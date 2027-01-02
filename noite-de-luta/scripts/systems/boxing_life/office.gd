@@ -200,7 +200,7 @@ func help(role: String) -> float:
 
 func _person(fem_one: bool) -> Dictionary:
 	var o := NameGenerator.pick_origin(w.rng, home, fem_one, 0.0)
-	var n := NameGenerator.generate(w.rng, String(o["c"]), used, fem_one, null, home)
+	var n := NameGenerator.generate(w.rng, String(o["c"]), used, fem_one, null, home, {"eth": o.eth, "born": 1985})
 	return {"first": String(n["first"]), "last": String(n["last"]), "fem": fem_one, "seed": int(w.rng.randi())}
 
 

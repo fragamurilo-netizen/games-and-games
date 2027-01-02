@@ -1,0 +1,394 @@
+@en 100
+m70: Paul, David, Mark, Andrew, Stephen, Ian, Darren, Lee, Jason, Gary, Simon, Michael, Neil, Kevin, Stuart, Wayne, Dean, Carl, Craig, Nigel
+m80: Lee, Michael, James, Daniel, Paul, David, Andrew, Ross, Christopher, Mark, Ryan, Craig, Dean, Robert, Matthew, Jamie, John, Steven, Jason, Ben, Scott, Carl, Stuart, Tom, Gavin, Luke, Phil, Adam, Aaron, Danny, Marc, Richard, Stephen, Liam, Simon
+m90: Jack, James, Thomas, Daniel, Joshua, Luke, Jake, Adam, Liam, Ryan, Sam, Connor, Jordan, Lewis, Nathan, Callum, Aaron, Matthew, Alex, Ben, Kyle, Bradley, Kieran, Charlie, Danny, Josh, Scott, Joe, George, Jamie, Dean, Brad, Harry, Ashley, Mason, Curtis, Tom, Joel, Reece, Rhys, Shane, Elliot, Jay, Lee, Dominic, Oliver, Louis, Max, Tyler, Toby, Brandon, Dale, Leon, Nicholas
+m00: Jack, Harry, Callum, George, Charlie, Joshua, Oliver, Lewis, Connor, Ethan, Luke, Alfie, William, Ben, Jake, Kieran, Tyler, Owen, Archie, Reece, Bradley, Jamie, Max, Harvey, Louie, Jay, Brandon, Cameron, Mason, Finley, Toby, Jude, Billy, Ellis, Kane, Alex, Dylan, Henry, Leo, Riley, Bailey, Rhys, Sonny, Kai, Aidan, Morgan, Corey
+m10: Oliver, Jack, Harry, Alfie, Charlie, Noah, George, Archie, Theo, Freddie, Leo, Arthur, Tommy, Teddy, Reggie, Ronnie, Albie, Louie, Jaxon
+f70: Sarah, Karen, Nicola, Tracey, Joanne, Lisa, Michelle, Sharon, Julie, Claire
+f80: Sarah, Laura, Gemma, Emma, Rebecca, Claire, Rachel, Kelly, Joanne, Samantha, Lisa, Leanne, Natalie, Lucy, Hayley, Amy, Vicky
+f90: Rebecca, Lauren, Jessica, Charlotte, Hannah, Sophie, Amy, Emily, Chloe, Emma, Lucy, Katie, Bethany, Jade, Megan, Danielle, Abigail, Georgia, Shannon, Molly, Kirsty, Ellie, Holly, Paige, Jodie, Melissa, Stephanie, Leah, Kayleigh, Gemma, Natasha, Zoe, Alice
+f00: Emily, Chloe, Megan, Ellie, Jessica, Lucy, Olivia, Grace, Mia, Lily, Holly, Ella, Amelia, Caitlin, Georgia, Millie, Erin, Poppy, Abbie, Libby, Evie, Courtney, Freya, Daisy, Amber, Jasmine, Skye, Niamh, Summer, Ruby, Shannon, Tia
+l: Smith, Jones, Taylor, Brown, Williams, Wilson, Johnson, Davies, Robinson, Wright, Thompson, Evans, Walker, White, Roberts, Green, Hall, Wood, Jackson, Clarke, Harris, Clark, Turner, Hill, Cooper, Ward, Moore, Morris, Baker, Harrison, King, Morgan, Allen, James, Scott, Ellis, Bennett, Shaw, Parker, Cook, Price, Young, Lee, Mitchell, Kelly, Bell, Watson, Richardson, Cox, Carter, Griffiths, Simpson, Marshall, Collins, Mills, Webb, Hughes, Foster, Rogers, Hunt, Chapman, Palmer, Barnes, Knight, Matthews, Holmes, Fisher, Butler, Russell, Stevens, Jenkins, Dixon, Powell, Pearson, Reynolds, Fletcher, Payne, Barker, Lawrence, Atkinson, Gibson, Saunders, Cole, Booth, Rose, Hudson, Barrett, Harvey, Fox, Ball, Wells, Dean, Lloyd, Burton, Walsh, Andrews, Armstrong, Brooks, Lowe, Poole, Day, Bradley, Spencer, Newman, Gill, Johnston, Woods, Bailey, Hawkins, Riley, Oliver, Cunningham, Dawson, Chambers, Carr, Watts, Elliott, Gregory, Harper, Kirk, Houghton, Ashton, Whittaker, Hodgson, Barton, Lister, Haigh, Sykes, Crossley, Tattersall, Ramsden, Greenwood, Holt, Kershaw, Bramley, Cartwright, Hartley, Nuttall, Ogden, Platt, Radcliffe, Schofield, Shepherd, Stubbs, Sutcliffe, Thornton, Tucker, Underwood, Wainwright, Warburton, Winstanley, Wilkinson, Peacock, Nicholls, Norris, Openshaw, Parkinson, Rhodes, Skelton, Slater, Stanley, Stokes, Storey, Sutton, Todd, Tomlinson, Townsend, Wade, Waller, Weston, Whitehead, Wilcox, Burgess, Burrows, Dalton, Dyer, Farrell, Finch, French, Garner, Goddard, Hancock, Hardy, Higgins, Hobbs, Hopkins, Horton, Howarth, Humphries, Hussey, Iveson, Jarvis, Kemp, Kendall, Lamb, Leach, Lomas, Mellor, Metcalfe, Middleton, Moss, Mullins, Birch, Bartlett, Baxter, Bolton, Bowen, Bryan, Cross, Curtis, Duckworth, Eaton, Entwistle, Fielding, Fry, Goodwin, Hammond, Heywood, Hilton, Holden, Hurst, Ingham, Jennings, Lambert, Marsden, Nash, Naylor, Pickering, Potter, Pratt, Preston, Procter, Rowley, Seddon, Sharples, Swift, Tyrer, Walton, Wilde, Worthington, Yates
+
+@ENG:waf_en 62
+m70: Michael, Anthony, Femi, Tunde, Ade, Emmanuel, Kwame, Kofi
+m80: Michael, Anthony, Emmanuel, David, Femi, Tunde, Daniel, Ade, Kola, Victor, Chidi, Kwame, Samuel, Dayo
+m90: Michael, David, Daniel, Joshua, Emmanuel, Samuel, Anthony, Tobi, Tolu, Ayo, Femi, Chidi, Kwame, Kofi, Caleb, Reuben, Jeremiah, Isaac, Joseph, Benjamin, Chike, Emeka, Solomon, Dami, Seun, Obinna, Ebenezer
+m00: David, Joshua, Daniel, Samuel, Emmanuel, Joel, Caleb, Elijah, Jeremiah, Nathaniel, Ayomide, Tobi, Kelechi, Chidera, Kobe, Micah, Josiah, Isaiah, Temi, Malachi, Ethan, Kojo
+f*: Blessing, Grace, Esther, Sarah, Rachel, Michelle, Temi, Tolu, Abigail, Adaeze, Ruth, Deborah, Abena, Chioma, Stephanie, Simi, Precious, Naomi, Bukola
+l: Adeyemi, Okafor, Mensah, Owusu, Boateng, Ogunleye, Balogun, Adebayo, Okonkwo, Asante, Osei, Appiah, Ojo, Bello, Olawale, Nwosu, Eze, Onuoha, Agyeman, Akinola, Oyelaran, Ogunbanjo, Adeleke, Ofori, Amoah, Addo, Sarpong, Afolabi, Adekunle, Obi, Chukwu, Ibe, Nwachukwu, Uzoma, Ayodele, Oladipo, Frimpong, Antwi, Quaye, Ansah, Ajayi, Akande, Ogbonna, Omotoso, Fashola, Idowu, Odukoya, Ekpo
+@ENG:waf_en 38
+m80: Marlon, Leon, Jermaine, Wayne, Delroy, Curtis, Carl, Jerome, Ashley, Nathan, Aaron
+m90: Jordan, Leon, Aaron, Marcus, Tyrone, Jerome, Nathan, Ashley, Kyle, Andre, Reece, Curtis, Dominic, Dujon, Kieran, Joshua, Kane, Theo, Remell, Jamal, Lerone
+m00: Tyrese, Jaden, Kai, Theo, Tyler, Kian, Zion, Malachi, Romario, Marley, Cameron, Rico, Reiss, Ellis, Omari, Tyreke, Kane
+f*: Leanne, Chantelle, Jade, Natasha, Monique, Tia, Shanice, Kiera, Simone, Jasmine, Chanel, Tanisha, Ebony
+l: Campbell, Brown, Williams, Francis, Clarke, Thomas, Edwards, Lewis, Grant, Gordon, Bailey, Morgan, Reid, Dixon, Henry, Samuels, Forbes, Charles, Joseph, Daley, Blake, Alexander, Duncan, Lindo, McKenzie, Palmer, Morrison, Nelson, Simpson, Barrett, Parchment, Whyte, Gayle, Dacosta, Pinnock, Bartley, Hylton, Lawrence, Hamilton, Fearon, Walters
+
+@ENG:maghreb 100
+m*: Mohammed, Hamza, Adam, Ibrahim, Yusuf, Ali, Bilal, Omar, Zakaria, Hassan, Amir, Usman, Imran, Haroon, Shahid, Adil, Tariq, Kasim, Aqib, Sohail, Umar
+f*: Aisha, Zainab, Sana, Iqra, Maryam, Amina, Ayesha, Sara, Fatima, Nadia, Hafsa
+l: Khan, Ahmed, Ali, Hussain, Akhtar, Iqbal, Mahmood, Malik, Hassan, Shah, Mirza, Aziz, Rashid, Farooq, Chaudhry, Begum, Rehman, Saleh, Yusuf, Abdi, Miah, Uddin, Raja, Sharif, Butt, Bashir, Javed, Mohamed
+
+@CAN:en 100
+m70: Michael, David, John, Robert, Mark, Jason, Kevin, Scott, Paul, Darren, Jeff, Brian, Chris
+m80: Michael, Jason, Chris, Ryan, Matthew, David, Mark, Jeff, Kyle, Sean, Adam, Jesse, John, Mike, Nick, Jordan, Tyler, Brad, Curtis, Mitch, Sheldon
+m90: Kyle, Tyler, Matthew, Michael, Ryan, Brandon, Jordan, Cody, Nathan, Josh, Alexander, Taylor, Brad, Mitchell, Dylan, Austin, Connor, Chad, Jesse, Tanner, Aaron, Zach, Cole, Hunter, Lucas, Brett, Shane, Dustin, Mike, Jared, Adam, Mitch, Tristan, Ben, Jamey, Evan, Jeremy
+m00: Ethan, Liam, Joshua, Matthew, Noah, Nathan, Jacob, Logan, Owen, Lucas, Dylan, Evan, Aiden, Tyler, Hunter, Carter, Cole, Brady, Mason, Keegan, Brayden, Riley, Chase, Wyatt, Nolan, Austin, Colton, Connor
+f70: Lisa, Jennifer, Michelle, Tracy, Heather, Kim
+f80: Sarah, Jennifer, Amanda, Charmaine, Jessica, Melissa, Lindsay, Valerie, Randa, Julia, Alexis, Nicole, Ashley, Heather
+f90: Jessica, Sarah, Jasmine, Emily, Samantha, Taylor, Ashley, Kayla, Rachel, Jillian, Alexandra, Megan, Brittany, Shelby, Jamey-Lyn, Victoria, Courtney, Danielle, Nicole, Brooke, Melissa, Haley, Kelsey, Lauren
+f00: Emma, Emily, Madison, Olivia, Hannah, Abigail, Sarah, Hailey, Grace, Chloe, Paige, Julia, Mackenzie, Brooke, Sydney, Kaitlyn, Taylor, Avery, Jordan, Sierra, Maya
+l: Smith, Brown, Wilson, Martin, MacDonald, Campbell, Taylor, Johnson, Anderson, Thompson, Jones, Williams, Scott, Miller, Stewart, Clark, Robinson, Reid, White, Walker, Ross, Young, Murphy, Fraser, Mitchell, King, Wright, Murray, Morrison, Graham, Hamilton, Kelly, Baker, Cameron, Hill, Bell, Watson, Henderson, Grant, McLeod, Bailey, Fisher, Sinclair, MacKenzie, MacLean, MacKay, Crawford, Simpson, Kennedy, Hughes, Burke, Wallace, Sullivan, Fleming, Gordon, Friesen, Penner, Wiebe, Klassen, Peters, Dyck, Thiessen, Reimer, Koop, Schmidt, Kowalchuk, Melnyk, Shewchuk, Kozak, Olson, Larson, Hansen, Nowak, Singh, Gill, Sidhu, Dhillon, Grewal, Sandhu, Wong, Chan, Rossi, Ricci, Costa, Pereira, Ferreira, Medeiros, Boyd, Chisholm, Gillis, MacNeil, Doyle, Power, Walsh, Tremblett, Hynes, Whalen, Cardinal, Bird, Bear, Fox, Whitford, Ducharme, Hutchinson, Lowe, Newman, Porter, Sharpe, Tait, Weir, Whyte, Bradshaw, Dawson, Drummond, Ferguson, Gillespie, Hogan, Irwin, Lockhart, McCallum, McIntyre, McKinnon, McMillan, Munro, Nesbitt, Patterson
+
+@CAN:fr 100
+m70: Stéphane, Patrick, Martin, Sylvain, Éric, Daniel, François, Alain, Steve, Marc
+m80: Patrick, Jonathan, Mathieu, Sébastien, Martin, David, Francis, Éric, Alexandre, Dominic, Jean-François, Marc-André, Guillaume, Nicolas, Steve, Philippe, Maxime, Yves, Simon
+m90: Alexandre, Maxime, Jonathan, Mathieu, Kevin, Olivier, Charles, Gabriel, Samuel, Francis, Guillaume, Vincent, Marc-André, David, Simon, Nicolas, Anthony, Alex, Antoine, William, Félix, Jérémy, Philippe, Yoan, Mickaël, Dave, Étienne, Louis, Charles-Antoine, Tristan, Pier-Luc
+m00: Samuel, William, Gabriel, Alexis, Félix, Jérémy, Olivier, Nathan, Xavier, Thomas, Antoine, Mathis, Zachary, Raphaël, Alexandre, Charles, Émile, Justin, Anthony, Jacob, Loïc, Édouard, Tristan, Vincent, Maxime, Zack, Benjamin, Mikaël
+f*: Marie-Ève, Jessica, Valérie, Mélanie, Émilie, Catherine, Audrey, Laurence, Camille, Ariane, Gabrielle, Joannie, Roxanne, Sabrina, Stéphanie, Noémie, Karine, Megan, Alexandra, Corinne, Jade, Sarah-Maude, Andréanne, Véronique, Léa, Maude
+l: Tremblay, Gagnon, Roy, Côté, Bouchard, Gauthier, Morin, Lavoie, Fortin, Gagné, Ouellet, Pelletier, Bélanger, Lévesque, Bergeron, Leblanc, Paquette, Girard, Simard, Boucher, Caron, Beaulieu, Cloutier, Dubé, Poirier, Fournier, Lapointe, Leclerc, Lefebvre, Poulin, Thibault, Martel, Hébert, Nadeau, Landry, Savard, Turcotte, Desjardins, Richard, Bédard, Lachance, Grenier, Proulx, Gosselin, Lessard, Michaud, Bernier, Gervais, Gendron, Plante, Boisvert, Villeneuve, Pépin, Langlois, Dion, Perron, Couture, Houle, Trudel, Veilleux, Rioux, Lemieux, Charbonneau, Vachon, Labelle, Beaudoin, Parent, Allard, Mercier, Larouche, Dufour, Deschênes, Bilodeau, Robitaille, Desrosiers, Arsenault, Cormier, Blanchette, Demers, Brisson, Carrier, Gingras, Lajoie, Laliberté, Racine, Rousseau, Ménard, Lepage, Boivin, Bolduc, Doyon, Duguay, Provost, Sauvé, St-Laurent, St-Amour, Théberge, Jutras, Marcotte, Paradis, Hamel, Drolet, Thériault
+
+@AUS:en 100
+m70: Mark, David, Peter, Michael, Andrew, Anthony, Jason, Craig, Shane, Brett, Darren, Paul
+m80: Michael, Daniel, Matthew, James, Luke, Adam, Brendan, Ben, Jason, Kyle, Mark, Dylan, Shane, Damien, Richard, Benny, Chris, Jake, Nathan, Brad, Robert, Anthony, Corey, Trent, Dean
+m90: Jake, Joshua, Jack, Daniel, Matthew, Robert, Jamie, Callum, Tyson, Jimmy, Josh, Alex, Nathan, Ben, Luke, Mitchell, Ryan, Thomas, Jordan, Jayden, Zac, Kyle, Blake, Brad, Aaron, Cody, Brendon, Dylan, Liam, Shannon, Lachlan, Cooper, Reece, Jesse, Rhys, Tim, Jarrod, Beau, Brodie, Kaleb, Steve, Casey, Mason, Kurt, Sean, Billy
+m00: Jack, Joshua, Lachlan, William, Thomas, James, Ethan, Cooper, Jayden, Riley, Liam, Samuel, Benjamin, Noah, Isaac, Tyler, Oliver, Mitchell, Jake, Cody, Zachary, Blake, Harrison, Hunter, Kai, Jye, Bailey, Archie, Flynn, Angus, Hamish, Quillan, Koby, Taj, Jett, Darcy, Connor, Beau, Xavier, Mason
+m10: Oliver, William, Jack, Noah, Lucas, Charlie, Hudson, Leo, Cooper, Archie, Levi, Banjo, Harvey, Ryder
+f70: Nicole, Michelle, Karen, Lisa, Kylie, Joanne
+f80: Sarah, Rebecca, Jessica, Bec, Melissa, Megan, Kate, Lauren, Kylie, Nicole, Jade, Amy, Emma, Arlene, Fiona, Alex
+f90: Jessica, Emily, Sarah, Megan, Stephanie, Chelsea, Shannon, Casey, Jacqueline, Nadia, Taylor, Caitlin, Brooke, Amy, Ashleigh, Courtney, Georgia, Kayla, Alexandra, Hannah, Molly, Tarryn, Maddison, Ebony, Bridget, Tahlia, Jaymee, Kirra
+f00: Chloe, Emily, Georgia, Olivia, Ella, Sophie, Charlotte, Jasmine, Mia, Lily, Hayley, Holly, Zoe, Isabella, Maddison, Tahlia, Paige, Shakira, Amber, Skye, Indiana, Matilda, Imogen, Summer
+l: Smith, Jones, Williams, Brown, Wilson, Taylor, Johnson, White, Martin, Anderson, Thompson, Thomas, Walker, Harris, Lee, Ryan, Robinson, Kelly, King, Davis, Wright, Evans, Roberts, Green, Hall, Wood, Jackson, Clarke, Campbell, Mitchell, Clark, Hill, Scott, Turner, Baker, Cooper, Young, Stewart, Edwards, Watson, Morris, Hughes, Ward, Allen, Bell, Parker, Cook, Murphy, Miller, Moore, Adams, Phillips, Collins, Murray, Simpson, Richardson, Marshall, Bennett, Gray, Carter, Russell, Hunt, Graham, Reid, Ross, Webb, Shaw, Palmer, Mills, Chapman, O'Brien, Dunn, Harvey, Harrison, Sullivan, Barnes, Kennedy, Wallace, Burns, Hamilton, Fraser, Crawford, Ferguson, Hogan, Doyle, Lynch, Walsh, Burke, McDonald, McKenzie, McLean, O'Connor, O'Neill, Byrne, Fitzgerald, Nolan, Costello, Gallagher, Hayes, Maher, Quinn, Schultz, Schneider, Zimmermann, Hoffmann, Noske, Petersen, Rowe, Saunders, Sharp, Pearce, Perkins, Osborne, Norris, Nicholls, Neale, Lawson, Jenkins, Hopkins, Holland, Hodge, Hicks, Henderson, Hawkins, Hart, Hancock, Gibson, Fuller, Flanagan, Field, Dwyer, Duncan, Dixon, Day, Curtis, Cunningham, Crowe, Cross, Coleman, Cameron, Burgess, Buckley, Bruce, Brooks, Brennan, Boyd, Blake, Black, Bishop, Barrett, Ball, Atkinson, Armstrong, Andrews, Abbott, Tran, Nguyen, Pham, Singh, Tuimavave, Fonoti, Tuala
+
+@NZL:en 62 eth=nor,cel,eur,afr,slv,med
+m70: Mark, Paul, David, Andrew, Craig, Shane, Michael, Wayne, Grant
+m80: Dan, Michael, Daniel, James, Dylan, Luke, Matt, Robert, Jason, Shane, Ben, Andrew, Kyle, Brad, Hamish
+m90: Daniel, Joshua, Jack, James, Brad, Matthew, Dan, Ben, Luke, Jordan, Liam, Logan, Blake, Kurt, Hamish, Cameron, Jesse, Sam, Ryan, Dylan, Reuben, Caleb, Tyler, Cody, Jayden, Navajo, Quinn, Callum
+m00: Joshua, Jack, Ethan, Liam, James, Cooper, Lachlan, Caleb, Jacob, Ryan, Blake, Logan, Oliver, Hunter, Jayden, Connor, Finn, Angus, Flynn, Jesse, Tane, Kahu
+f*: Hannah, Jessica, Emma, Sarah, Georgia, Olivia, Brooke, Caitlin, Genah, Kate, Ashleigh, Courtney, Emily, Hayley, Michelle, Kayla, Maia, Stacey, Jade, Aroha, Rebecca, Taylor
+l: Smith, Wilson, Williams, Brown, Taylor, Jones, Anderson, Thompson, Walker, King, Scott, White, Young, Campbell, Robinson, Harris, Clark, Stewart, Mitchell, Davis, Martin, Roberts, Murray, Reid, Evans, Turner, Cooper, Morgan, Watson, Edwards, Simpson, Hughes, Baker, Graham, Fraser, Bell, McDonald, Ross, Hamilton, Johnston, Kennedy, Henderson, Gibson, Burns, Crawford, Ferguson, Gordon, McKenzie, Sinclair, Robertson, Paterson, Duncan, Bennett, Palmer, Hunter, Cameron, Marshall, Ryan, O'Connor, Collins, Sutherland, McLeod, Buchanan, Hooper, Hodgson, Jamieson, Dixon, Ellis, Rangi, Parata, Whittaker, Nicholson, Ngata
+@NZL:en 24 eth=pac,mix,mel
+m80: Wiremu, Rangi, Hemi, Tama, Mana, Dion, Shane, Hoani, Te Kani, Nikora
+m90: Tama, Wiremu, Nikau, Kahu, Rawiri, Tane, Hemi, Te Ariki, Manaia, Ihaia, Tamati, Hohepa, Jordan, Dion, Kauri, Rangi, Boston, Cruz, Tyson
+m00: Nikau, Tane, Kahu, Wiremu, Manaia, Mana, Niko, Te Koha, Ariki, Kaea, Tawhiri, Te Manawa, Ihaia, Rawiri, Tamahou, Cairo
+f*: Aroha, Maia, Anahera, Hinemoa, Moana, Kiri, Mereana, Ngaio, Manaia, Ataahua, Tui, Kahurangi, Marama, Waimarie
+l: Ngata, Parata, Tamihana, Rangihuna, Henare, Waaka, Hohepa, Taiaroa, Karaka, Tawhai, Te Rangi, Paki, Kereama, Wihongi, Pene, Rapana, Matene, Hapeta, Tipene, Edmonds, Pomare, Kingi, Mahuta, Nathan, Hape, Rewi, Te Hira, Mihaere, Tauroa, Heke, Harawira, Keepa, Taituha, Wirihana, Ruru, Potaka, Hura, Poutama, Takerei, Te Moana, Manihera, Kawhena, Eruera
+@NZL:en 14 eth=pac,mix,mel como=pac
+
+@NZL:pac 100 como=pac
+
+# Samoa, Tonga, Fiji
+@pac 52
+m80: Junior, Sione, Faimafili, Mark, Tai, Jordan, Fa'asavalu, Tuli, James, Semi, Peni
+m90: Junior, Justin, Tuipoloto, Jordan, Sefo, Tyson, Carlos, Iosefa, Lio, Faleolo, Tama, Malakai, Pita, Ioane, Semisi, Logan, Tavita, Siaosi, Fatu, Tuaimalo, Mika, Penitito, Jarome, Leota
+m00: Iosia, Sione, Malakai, Junior, Elijah, Isaiah, Noah, Tavita, Ezekiel, Mateo, Lima, Josiah, Semi, Caleb, Losi, Toa, Petelo
+f*: Sina, Mele, Ana, Leilani, Talia, Moana, Lani, Malia, Losa, Sela, Tiana, Fetu, Salote, Mary, Alana, Tavake, Faith, Lupe
+l: Leota, Tuala, Faleolo, Tupou, Fonoti, Lealaiauloto, Tuimavave, Sapolu, Afoa, Vaipulu, Taufa, Fa'alogo, Tamasese, Mataele, Tuilagi, Seumanutafa, Fuimaono, Moli, Ioane, Malietoa, Pauga, Folau, Seiuli, Tonga, Vea, Lolohea, Fifita, Kaufusi, Langi, Havili, Mafi, Taumoepeau, Fainga'a, Vunipola, Pulu, Tafa, Paea, Latu, Kioa, Sopoaga, Muliaina, Fepulea'i, Toleafoa, Alaimoana, Lemalu, Letoa, Penitani, Saifoloi, Sialaoa, Toilolo, Nanai, Auimatagi, Vaega, Tavana, Solofa, Toelupe
+@FIJ:* 70 eth=mel,pac,mix,eur
+m*: Josefa, Semi, Waisea, Apisai, Iliesa, Josua, Kaliova, Meli, Peni, Ratu, Sakiusa, Seru, Vilimoni, Jone, Isoa, Viliame, Sikeli, Filimoni, Alivereti, Jerry, Levani, Api, Setareki
+f*: Adi, Ana, Litia, Losalini, Mereani, Sera, Vasiti, Laisani, Rusila, Salanieta, Raijieli
+l: Tuisova, Nayacalevu, Radradra, Waqa, Ravouvou, Tikoirotuma, Nadolo, Naulago, Vakatawa, Botia, Ratuva, Raiwalui, Tuilevu, Delai, Qera, Talemaitoga, Veremalua, Nasilasila, Yato, Mataitoga, Cakau, Koroi, Lomani, Kuruvoli, Draunidalo, Rokoduguni, Turaga, Vulivuli
+
+@ie 100
+m70: John, Patrick, Paul, Declan, Brendan, Noel, Seamus, Gerard, Aidan, Kieran, Martin
+m80: John, Paul, David, Barry, Ciaran, Alan, Brian, Darragh, Kieran, Colm, Declan, Gary, Stephen, Keith, Cathal, Patrick, Philip, Shane, Michael, James, Niall, Gerard
+m90: Conor, Sean, Patrick, James, Cian, Dylan, Shane, Aaron, Ryan, Kieran, Adam, Daniel, Niall, Lee, Cathal, Ian, Jack, Darragh, Eoin, Brian, Jordan, Stephen, Oisín, Karl, Nathan, Richie, Peter, Paddy, Craig, Glen, Dean, Gavin, Joseph, Michael, Callum, Tiernan, Ben, Declan, Rory, Caolan, Alan, Keith, Will, Padraig
+m00: Jack, Seán, Conor, Adam, Cian, James, Dylan, Luke, Daniel, Oisín, Aaron, Jamie, Darragh, Cathal, Callum, Evan, Ryan, Nathan, Ben, Eoin, Cillian, Kyle, Fionn, Tadhg, Rian, Killian, Odhrán, Finn, Rory, Matthew, Lorcan, Senan, Alex, Josh, Ruairí
+f70: Catherine, Mary, Siobhán, Deirdre, Ann, Fiona
+f80: Aisling, Sinéad, Catherine, Ciara, Sarah, Orla, Emma, Gráinne, Siobhán, Lisa, Niamh, Michelle
+f90: Dee, Aoife, Ciara, Leah, Shauna, Sinéad, Sarah, Emma, Niamh, Rebecca, Laura, Katie, Rachel, Amy, Róisín, Orla, Catherine, Kelly, Eimear, Danielle, Aisling, Lisa, Jade, Clodagh, Grace, Megan
+f00: Aoife, Emma, Saoirse, Ciara, Katie, Sarah, Leah, Amy, Chloe, Ella, Caoimhe, Niamh, Lucy, Róisín, Kate, Abbie, Shannon, Erin, Molly, Clodagh, Holly, Ava, Éabha, Sadhbh
+l: Murphy, Kelly, O'Sullivan, Walsh, Smith, O'Brien, Byrne, Ryan, O'Connor, O'Neill, O'Reilly, Doyle, McCarthy, Gallagher, Doherty, Kennedy, Lynch, Murray, Quinn, Moore, McLoughlin, Carroll, Connolly, Daly, Connell, Wilson, Dunne, Brennan, Burke, Collins, Campbell, Clarke, Johnston, Hughes, Farrell, Fitzgerald, Brown, Martin, Maguire, Nolan, Flynn, Thompson, O'Callaghan, O'Donnell, Duffy, Mahony, Boyle, Healy, O'Shea, White, Sweeney, Hayes, Kavanagh, Power, McGrath, Moran, Brady, Stewart, Casey, Foley, Fitzpatrick, Leary, McDonnell, MacMahon, Donnelly, Regan, Donovan, Burns, Flanagan, Mullan, Barry, Kane, Robinson, Cunningham, Griffin, Kenny, Sheehan, Ward, Whelan, Lyons, Reid, Graham, Higgins, Cullen, Keane, King, Maher, MacKenna, Bell, Scott, Hogan, O'Keeffe, Magee, MacNamara, MacDonald, MacDermott, Molony, O'Rourke, Buckley, O'Dwyer, Keogh, Tierney, Dempsey, Delaney, Corcoran, Cronin, Coughlan, Devlin, Geraghty, Hennessy, Heffernan, Joyce, Kinsella, Lawlor, Mooney, Mulligan, Nugent, O'Hara, O'Leary, Phelan, Rafferty, Reilly, Rooney, Shannon, Stapleton, Tobin, Wall, Loughran, McCann, McCourt, McElligott, Breen, Bohan, Cassidy, Conlon, Crowley, Dillon, Egan, Fallon, Finnegan, Gaffney, Hanlon, Hickey, Jennings, Kiely, Lennon, Meehan, Molloy, Neary, Rice, Roche, Scully, Traynor, Treacy
+@NIR:* 100
+m70: Stephen, Paul, Mark, David, Gary, Colin, William, Martin
+m80: Stephen, Paul, Ryan, Mark, Gareth, Gary, Norman, Andrew, Chris, Marc, David, Alan, Rodney, Ciarán, Liam
+m90: Ryan, Rhys, Jordan, Matthew, Adam, Conor, Aaron, Jamie, Curtis, Joseph, Leonard, Sean, Darren, Connor, Ross, Jack, Kyle, Dean, Chris, Stuart, Padraig, Kris
+m00: Jack, Conor, Matthew, James, Ryan, Ethan, Daniel, Adam, Callum, Jamie, Nathan, Charlie, Lewis, Joshua, Cormac, Odhrán, Reece, Caolan
+f*: Leah, Emma, Rebecca, Lauren, Shannon, Caitlin, Hannah, Erin, Niamh, Courtney, Aimee, Nicole, Chloe, Rachel, Kirsty, Claire
+l: Wilson, Campbell, Kelly, Johnston, Moore, Thompson, Smyth, Brown, O'Neill, Doherty, Stewart, Quinn, Robinson, Murphy, Graham, Martin, McLaughlin, Hamilton, Murray, Hughes, Johnson, McMaster, McKee, McCullough, Boyd, Craig, Irvine, McAllister, Magee, Maguire, McKeown, Patterson, McIlroy, Kerr, McAuley, McBride, McClelland, McConnell, McCann, McDowell, McCracken, Girvan, Devlin, Donnelly, Duffy, Ferguson, Gibson, Gilmore, Hanna, Kane, Lavery, Mallon, Nelson, Orr, Rainey, Reid, Rooney, Toner, Weir, Mulholland
+
+@sco 100
+m70: Steven, David, Paul, Alan, Derek, Scott, Gordon, Kenneth, Stuart, Iain
+m80: Scott, Steven, Stuart, Craig, David, Paul, Robert, Ross, Stephen, Ryan, Graeme, Michael, Derek, Andrew, Calum, Barry, Martin
+m90: Ryan, Jack, Ross, Callum, Liam, Connor, Lewis, Jordan, Scott, Stuart, Chris, Jamie, Declan, Kieran, Robert, Paul, Kyle, Sean, Cameron, Craig, Calum, Danny, Dean, Aidan, Euan, Fraser, Grant, Blair, Greg, Lee, Allan, Gordon, Duncan
+m00: Lewis, Jack, Callum, Cameron, Liam, Jamie, Ryan, Kyle, Logan, Aidan, Finlay, Euan, Fraser, Nathan, Dylan, Rory, Calum, Adam, Ewan, Finn, Brodie, Angus, Harris, Struan, Ruaridh, Murray, Kai
+f*: Joanne, Shannon, Nicole, Kirsty, Ashley, Emma, Rebecca, Amy, Lauren, Eilidh, Hannah, Casey, Stacey, Megan, Gemma, Catriona, Robyn, Erin, Courtney, Louise, Kayleigh, Isla, Skye, Beth, Claire
+l: Smith, Brown, Wilson, Robertson, Campbell, Stewart, Thomson, Anderson, Scott, MacDonald, Reid, Murray, Clark, Taylor, Ross, Young, Paterson, Watson, Mitchell, Fraser, Morrison, Walker, McDonald, Graham, Miller, Johnston, Henderson, Grant, Ferguson, Cameron, Davidson, Mackenzie, Gray, Duncan, Hamilton, Kerr, Hunter, Simpson, Martin, Bell, Allan, Mackay, McLean, MacLeod, Black, Kelly, Russell, Wallace, Marshall, Gibson, Gordon, Kennedy, Wright, Craig, Sinclair, Sutherland, Burns, Hughes, Gallacher, Docherty, Crawford, Munro, Boyle, McKay, Milne, McMillan, Muir, Rae, Gillespie, McIntosh, McIntyre, McFarlane, Cunningham, Currie, Donnelly, Drummond, Dunlop, Forbes, Ritchie, Rennie, Shaw, Sharp, Weir, Buchanan, Cairns, Christie, Coyle, Doherty, Findlay, Galbraith, Guthrie, Irvine, Jamieson, Laing, Lindsay, Logan, McAllister, McBride, McCallum, McGuire, McKenna, McNeil, Moffat, Nicol, Pollock, Rankin, Steele, Tait, Urquhart, Wylie, Baird, Aitken
+
+@wal 100
+m80: Gareth, Jack, Brett, John, Lee, Craig, Jason, Rhys, Andrew, Mark, Gavin, Ryan, Dean
+m90: Jack, Rhys, Brett, Mason, Lewis, Josh, Kyle, Scott, Aaron, Oban, Ashley, Jay, Kieran, Dewi, Gareth, Callum, Cory, Ieuan, Nathan, Morgan, Shay, Jordan, Joe, Craig, Liam, Gethin, Dylan, Tom
+m00: Rhys, Dylan, Morgan, Ethan, Jac, Osian, Callum, Owen, Joshua, Jack, Ioan, Harri, Cai, Ieuan, Lewis, Tomos, Kian, Iestyn, Evan, Macsen, Cameron, Gethin, Steffan
+f*: Cory, Megan, Rhiannon, Bethan, Chloe, Lauren, Sian, Ffion, Carys, Emily, Cerys, Ellie, Seren, Jade, Kayleigh, Georgia, Catrin, Nia, Angharad, Jodie, Lowri
+l: Jones, Williams, Davies, Evans, Thomas, Roberts, Lewis, Hughes, Morgan, Griffiths, Edwards, Owen, James, Rees, Morris, Price, Jenkins, Lloyd, Phillips, Parry, Powell, Richards, Harris, Bowen, Howells, Pritchard, Watkins, Llewellyn, Vaughan, Hopkins, Bevan, Ellis, Humphreys, Rowlands, Matthews, Cooper, Beynon, Francis, Prosser, Gibbs, Mainwaring, Jeremiah, Bowden, Probert, Pugh, Howell, Perkins, Gwynne, Havard, Protheroe, Meredith, Walters, Rosser, Thorne, Hopkin, Daniel, Tudor, Eynon
+
+@fr 100
+m70: Christophe, Stéphane, Laurent, Frédéric, Philippe, Olivier, David, Éric, Pascal, Jérôme, Thierry, Cyril, Bertrand
+m80: Nicolas, Julien, Sébastien, Jérôme, David, Guillaume, Mickaël, Cédric, Romain, Christophe, Thomas, Jonathan, Benjamin, Alexandre, Cyril, Fabrice, Mathieu, Damien, Loïc, Arnaud, Anthony, Vincent, Ludovic, Yohan
+m90: Kevin, Alexandre, Thomas, Maxime, Nicolas, Romain, Anthony, Quentin, Benjamin, Julien, Jérémy, Florian, Dylan, Morgan, Jordan, Valentin, Alexis, Damien, Benoît, Axel, Guillaume, Clément, Corentin, Adrien, Lucas, Antoine, Loïc, Vincent, Arnaud, Yohann, Mathieu, Steven, Bastien, Gaëtan, Jonathan, Sylvain, Rémi, William, Hugo, Mickaël, Robin, Kylian, Thibault, Johnny
+m00: Lucas, Enzo, Théo, Hugo, Maxime, Thomas, Clément, Nathan, Mathis, Axel, Alexis, Léo, Baptiste, Antoine, Mathéo, Ethan, Quentin, Tom, Noah, Louis, Jules, Dylan, Evan, Valentin, Romain, Tristan, Arthur, Adrien, Paul, Kylian, Gabriel, Esteban, Sacha, Rayan, Yanis, Killian, Loris, Titouan, Maël, Gabin, Timéo, Nolan
+m10: Gabriel, Louis, Raphaël, Jules, Léo, Lucas, Adam, Hugo, Arthur, Ethan, Noah, Liam, Nathan, Sacha, Tom, Maël, Eden
+f70: Sandrine, Nathalie, Stéphanie, Christelle, Karine, Valérie, Céline
+f80: Aurélie, Émilie, Céline, Laëtitia, Élodie, Julie, Jennifer, Delphine, Amandine, Vanessa, Mélanie, Audrey, Virginie, Cindy
+f90: Manon, Marine, Laura, Camille, Pauline, Marion, Mélissa, Morgane, Julie, Nora, Justine, Léa, Chloé, Anaïs, Lucie, Mathilde, Élodie, Charlotte, Ophélie, Claire, Jessica, Solène, Laurine, Coralie, Tiffany
+f00: Léa, Manon, Emma, Chloé, Camille, Océane, Lucie, Sarah, Inès, Clara, Anaïs, Mathilde, Lola, Jade, Maëlys, Lisa, Romane, Pauline, Eva, Louise, Noémie, Zoé, Juliette, Élise, Margaux, Ambre, Lilou
+l: Martin, Bernard, Dubois, Thomas, Robert, Richard, Petit, Durand, Leroy, Moreau, Simon, Laurent, Lefebvre, Michel, Garcia, David, Bertrand, Roux, Vincent, Fournier, Morel, Girard, André, Lefèvre, Mercier, Dupont, Lambert, Bonnet, François, Martinez, Legrand, Garnier, Faure, Rousseau, Blanc, Guérin, Muller, Henry, Roussel, Nicolas, Perrin, Morin, Mathieu, Clément, Gauthier, Dumont, Lopez, Fontaine, Chevalier, Robin, Masson, Sanchez, Gérard, Nguyen, Boyer, Denis, Lemaire, Duval, Joly, Gautier, Roger, Roche, Roy, Noël, Meyer, Lucas, Meunier, Jean, Perez, Marchand, Dufour, Blanchard, Marie, Barbier, Brun, Dumas, Brunet, Schmitt, Leroux, Colas, Fernandez, Pierre, Renard, Arnaud, Rolland, Caron, Aubert, Giraud, Leclerc, Vidal, Bourgeois, Renaud, Lemoine, Picard, Gaillard, Philippe, Leclercq, Lacroix, Fabre, Dupuis, Olivier, Rodriguez, Da Silva, Hubert, Louis, Charles, Guillot, Rivière, Le Gall, Guillaume, Adam, Rey, Moulin, Gonzalez, Berger, Lecomte, Menard, Fleury, Deschamps, Carpentier, Julien, Benoît, Paris, Maillard, Marchal, Aubry, Vasseur, Le Roux, Renault, Jacquet, Collet, Prévost, Poirier, Charpentier, Royer, Huet, Baron, Dupuy, Pons, Paul, Lainé, Carré, Breton, Rémy, Schneider, Perrot, Guyot, Barre, Marty, Cousin, Klein, Hoarau, Payet, Grondin, Marie-Louise, Le Goff, Le Borgne, Tanguy, Cariou, Delattre, Dumoulin, Delmas, Besson, Cordier, Hamon, Ferrand, Pichon, Gilles, Gilbert, Camus, Fischer, Bailly, Weber, Langlois, Lebrun, Millet, Lemaître, Chauvin, Tessier, Maury, Valette, Etienne, Lesage, Ollivier, Mallet, Delaunay
+
+@FRA:waf_fr 68
+m70: Mamadou, Moussa, Ibrahim, Jean-Claude, Abdoulaye, Serge, Alain
+m80: Moussa, Mamadou, Cheick, Francis, Christian, Alioune, Patrick, Cédric, Abdoulaye, Boubacar, Oumar, Thierry, Ousmane, Rodrigue
+m90: Moussa, Cheick, Mamadou, Ousmane, Ibrahim, Abdoul, Kevin, Christian, Bakary, Oumar, Yann, Steven, Jordan, Souleymane, Adama, Cédric, Alioune, Sofiane, Demba, Junior, Mickaël, Aboubacar, Lassana, Fodé, Amadou, William, Brice, Yves, Madi, Idriss, Gaël
+m00: Moussa, Ibrahim, Mamadou, Boubacar, Yanis, Abdoulaye, Kylian, Issa, Ismaël, Nathan, Enzo, Oumar, Sekou, Warren, Bradley, Isaac, Jordan, Souleymane, Brandon, Kenny, Noah, Cheikh, Samuel, Daouda, Khalil, Rayane, Bryan, Lenny, Loïc
+f*: Aminata, Fatoumata, Mariam, Clarisse, Bintou, Aïssata, Awa, Christelle, Audrey, Priscilla, Grâce, Gloria, Maïmouna, Kadiatou, Astou, Cindy, Mélissa, Ruth, Sephora
+l: Traoré, Diallo, Koné, Diarra, Coulibaly, Camara, Keita, Touré, Cissé, Sissoko, Diop, Ndiaye, Konaté, Doumbia, Sylla, Dembélé, Bamba, Kanté, Diaby, Mendy, Gomis, Soumaré, Sow, Ba, Fofana, Mbaye, Bathily, Sakho, Niang, Kamara, Mbemba, Ilunga, Mukendi, Kabongo, Mbala, Makiese, Lukoki, Nzuzi, Ngoma, Mavinga, Nkunku, Ngando, Essomba, Ekambi, Etoundi, Kouassi, Kouamé, Yao, Koffi, Bakayoko, Dosso, Gassama, Marega, Wagué, Niakaté, Tounkara, Kébé, Dramé, Danso, Diawara
+@FRA:waf_fr 32
+m70: Patrick, Thierry, Serge, Philippe, Max
+m80: Cyril, Cédric, Yannick, Ludovic, Mickaël, Loïc, David, Jérôme, Grégory, Christophe
+m90: Kevin, Steeve, Jordan, Anthony, Yohan, Dylan, Mickaël, Loïc, Jérémy, Morgan, Teddy, Christopher, William, Steven, Kenny, Willy, Rudy, Johan
+m00: Enzo, Mathis, Lenny, Noah, Mathéo, Kenny, Warren, Nolan, Evan, Loan, Ryan, Yoann, Dylan, Kylian
+f*: Laura, Cindy, Mélissa, Océane, Tiffany, Jessica, Anaïs, Axelle, Gwladys, Maëva, Coralie, Ludivine
+l: Jean-Baptiste, Joseph-Auguste, Marie-Joseph, Pierre-Louis, Placide, Lacrosse, Montout, Cadet, Gustave, Sainte-Rose, Dorival, Bellance, Zenon, Lubin, Saint-Louis, Rosamont, Toussaint, Charles, Jean-Louis, Célestin, Edouard, Nestor, Hippolyte, Valérius, Marie-Sainte, Mathurin, Annette, Luce, Théodore, Belrose, Payet, Hoarau, Grondin, Boyer, Techer, Fontaine, Dijoux, Maillot, Robert, Rivière
+
+@FRA:maghreb 100
+m70: Karim, Mohamed, Rachid, Abdel, Farid, Nordine, Kamel
+m80: Karim, Mehdi, Mohamed, Nabil, Samir, Farid, Yassine, Rachid, Mourad, Sofiane, Hakim, Salim, Djamel, Abdelkader, Nordine, Tarek, Toufik
+m90: Mehdi, Sofiane, Yassine, Karim, Mohamed, Amine, Nassim, Anis, Nabil, Bilel, Salahdine, Ilyes, Hakim, Walid, Hamza, Samir, Bilal, Zakaria, Ayoub, Nasser, Ryad, Rafik, Reda, Kamel, Aziz, Youssef, Abdel, Sami, Oualid, Jamel
+m00: Mohamed, Yanis, Rayan, Ilyes, Adam, Amine, Bilal, Nassim, Mehdi, Ayoub, Ismaël, Wassim, Yacine, Sofiane, Imran, Anis, Zakaria, Naïm, Ilian, Mathis, Hamza, Younes, Kaïs, Samy, Walid, Ibrahim, Farès, Marwan
+f*: Sarah, Inès, Nora, Samia, Yasmine, Sabrina, Myriam, Leïla, Lina, Amel, Sofia, Nadia, Farah, Imane, Assia, Hanane, Lamia, Kenza, Dounia, Naïma, Samira
+l: Benali, Haddad, Saïdi, Belkacem, Mansouri, Cherif, Bouazza, Hamidi, Boukhari, Benmoussa, Amrani, Slimani, Kaddour, Brahimi, Messaoudi, Boudjemaa, Khelifi, Zerrouki, Meziane, Ziani, Aït Ahmed, Ouali, Belhadj, Benaïssa, Bensaïd, Bouchareb, Bouaziz, Chaoui, Djebbar, Ferhat, Ghezali, Guerroudj, Hadj, Hamdi, Kaci, Lahlou, Larbi, Madani, Mebarki, Moussaoui, Nasri, Rahmani, Sahraoui, Taleb, Tahiri, Touati, Yahiaoui, Zidi, Trabelsi, Ben Amar, Ben Youssef, Jaziri, Idrissi, El Amrani, El Khattabi, Alaoui, Berkane, Boumediene, Bendjelloul, Chaabane
+
+@de 100
+m70: Thomas, Michael, Andreas, Stefan, Frank, Torsten, Jörg, Peter, Matthias, Markus, Ralf, Dirk, Martin, Uwe
+m80: Christian, Michael, Sebastian, Stefan, Daniel, Alexander, Andreas, Dennis, Peter, Tobias, Martin, Nick, Benjamin, Marcel, Sven, Thomas, Patrick, Matthias, Markus, David, Florian, Philipp, Marco, Björn, Jan, Kevin, Alan, Dominik
+m90: Jan, Niklas, Daniel, Lukas, Philipp, Kevin, Christian, Marcel, Tobias, Florian, Alexander, Dennis, Dominik, Patrick, Tim, Felix, Maximilian, Max, Sebastian, Marvin, David, Fabian, Pascal, Jonas, Robin, Julian, Nico, Leon, Simon, Lars, Jannik, Manuel, Marco, Steven, Oliver, Benedikt, Björn, Moritz, René, Marc, Timo, Nils, Erik, Johannes, Christopher, Mike, Andre
+m00: Leon, Lukas, Finn, Jonas, Luca, Tim, Niklas, Felix, Maximilian, Paul, Max, Jan, Philipp, Nico, Luis, Julian, Moritz, Tom, Fabian, Jannik, Justin, Simon, Ben, Noah, Elias, David, Erik, Lennard, Till, Marlon, Jason, Fynn, Jakob, Linus, Nils, Marvin, Dominik
+m10: Ben, Paul, Leon, Finn, Elias, Jonas, Luis, Noah, Felix, Henry, Emil, Oskar, Theo
+f70: Sandra, Nicole, Claudia, Stefanie, Melanie, Andrea, Tanja
+f80: Julia, Stefanie, Christina, Nadine, Katharina, Sabrina, Melanie, Jennifer, Sarah, Daniela, Nina, Sandra, Anja, Maria, Jessica
+f90: Julia, Lisa, Laura, Sarah, Anna, Vanessa, Katharina, Lena, Jessica, Alina, Franziska, Stephanie, Michelle, Sabrina, Jacqueline, Marie, Mandy, Judith, Nadine, Jana, Saskia, Carina, Melina, Svenja, Jasmin, Eva, Nina
+f00: Lea, Anna, Lena, Hannah, Leonie, Laura, Sophie, Emily, Lara, Marie, Emma, Mia, Johanna, Julia, Nele, Sarah, Lilly, Jana, Michelle, Celina, Luisa, Alina, Maja, Pia, Amelie, Vanessa
+l: Müller, Schmidt, Schneider, Fischer, Weber, Meyer, Wagner, Becker, Schulz, Hoffmann, Schäfer, Koch, Bauer, Richter, Klein, Wolf, Schröder, Neumann, Schwarz, Zimmermann, Braun, Krüger, Hofmann, Hartmann, Lange, Schmitt, Werner, Schmitz, Krause, Meier, Lehmann, Schmid, Schulze, Maier, Köhler, Herrmann, König, Walter, Mayer, Huber, Kaiser, Fuchs, Peters, Lang, Scholz, Möller, Weiß, Jung, Hahn, Schubert, Vogel, Friedrich, Keller, Günther, Frank, Berger, Winkler, Roth, Beck, Lorenz, Baumann, Franke, Albrecht, Schuster, Simon, Ludwig, Böhm, Winter, Kraus, Martin, Schumacher, Krämer, Vogt, Stein, Jäger, Otto, Sommer, Groß, Seidel, Heinrich, Brandt, Haas, Schreiber, Graf, Schulte, Dietrich, Ziegler, Kuhn, Kühn, Pohl, Engel, Horn, Busch, Bergmann, Thomas, Voigt, Sauer, Arnold, Wolff, Pfeiffer, Ernst, Nowak, Kowalski, Lindner, Ullrich, Fiedler, Barth, Reuter, Kirchner, Wendt, Kunz, Böttcher, Gerlach, Bock, Hübner, Beyer, Rudolph, Kern, Seifert, Dreyer, Hermann, Petersen, Thiel, Janssen, Hansen, Behrens, Ritter, Kessler, Ebert, Lutz, Hauser, Bachmann, Marx, Köster, Metzger, Grimm, Paul, Schütz, Kruse, Nagel, Eckert, Adam, Stephan, Brinkmann, Steffen, Wirth, Anders, Kramer, Zander, Wegner, Schilling, Hoppe, Rösler, Moser, Steiner, Gruber, Hesse, Kaufmann, Urban, Jahn, Siebert, Dörr, Stark, Rausch, Büttner, Scherer, Kolb, Reinhardt, Geiger, Wieland, Hein, Bender, Heller
+@AUT:de 100
+m80: Markus, Thomas, Michael, Andreas, Christian, Stefan, Martin, Daniel, Manuel, Alexander, Roland, Bernhard, Christoph
+m90: Lukas, Daniel, Stefan, Michael, Alexander, Philipp, Patrick, Manuel, Christoph, Florian, Dominik, Marcel, Andreas, David, Thomas, Markus, Fabian, Mario, Kevin, Martin, Simon, Matthias, Bernhard, Raphael, Clemens, Gerald
+m00: Lukas, Tobias, Florian, Maximilian, Julian, Jakob, David, Felix, Simon, Elias, Alexander, Fabian, Sebastian, Moritz, Jonas, Marcel, Leon, Paul, Dominik, Niklas, Valentin, Noah
+f*: Lisa, Anna, Julia, Sarah, Katharina, Lena, Laura, Stefanie, Magdalena, Bettina, Christina, Viktoria, Theresa, Verena, Carina, Jasmin, Jacqueline, Selina, Hannah, Bernadette
+l: Gruber, Huber, Bauer, Wagner, Müller, Pichler, Steiner, Moser, Mayer, Hofer, Leitner, Berger, Fuchs, Eder, Fischer, Schmid, Winkler, Weber, Schwarz, Maier, Schneider, Reiter, Mayr, Schmidt, Wimmer, Egger, Brunner, Lang, Baumgartner, Auer, Binder, Lechner, Wolf, Wallner, Aigner, Ebner, Koller, Lehner, Haas, Schuster, Heilig, Holzer, Strasser, Stadler, Wieser, Haider, Lackner, Koch, Ortner, Thaler, Hofbauer, Riegler, Ziegler, Kaufmann, Brandstätter, Rainer, Resch, Neubauer, Höller, Kofler, Pfeiffer, Kern, Novak, Horvath, Walcher, Stöger, Unger, Schober, Hölzl, Zauner, Kainz, Prinz, Trummer, Gasser, Oberhofer, Kogler, Rieder, Stocker
+@SUI:de 100
+m80: Daniel, Thomas, Michael, Marco, Patrick, Martin, Christian, Andreas, Stefan, Reto, Roger, Adrian, Beat, Urs
+m90: Michael, David, Marco, Patrick, Lukas, Fabian, Simon, Luca, Jonas, Nicolas, Pascal, Kevin, Stefan, Dominik, Raphael, Sandro, Yannick, Roman, Manuel, Silvan, Reto, Adrian, Marcel, Joël, Livio
+m00: Luca, Noah, Tim, Jan, Nico, Joel, Leon, David, Jonas, Simon, Lukas, Fabian, Yannick, Nils, Elias, Lars, Levin, Gian, Andrin, Silvan, Janis, Dario, Fabio, Robin
+f*: Stephanie, Laura, Sarah, Nicole, Sandra, Jasmin, Anja, Martina, Lea, Michelle, Nadine, Vanessa, Selina, Céline, Lara, Corina, Ramona, Fabienne, Aline, Flavia, Seraina
+l: Müller, Meier, Schmid, Keller, Weber, Huber, Schneider, Meyer, Steiner, Fischer, Gerber, Brunner, Baumann, Frei, Zimmermann, Moser, Widmer, Wyss, Graf, Roth, Suter, Baumgartner, Bachmann, Studer, Bucher, Berger, Kaufmann, Kunz, Hofer, Bühler, Lüthi, Lehmann, Marti, Christen, Egli, Frey, Koch, Arnold, Zürcher, Hofmann, Schwarz, Burri, Aebi, Sutter, Schär, Kohler, Hess, Kälin, Bühlmann, Ammann, Zbinden, Flückiger, Hauser, Wüthrich, Odermatt, Stalder, Vogel, Gasser, Herzog, Wenger, Mathis, Gisler, Küng, Kessler, Amstutz, Blaser, Aeschlimann, Nussbaumer, Rüegg, Stucki, Siegenthaler, Zaugg, Imhof, Bieri
+@SUI:fr 100
+m80: David, Nicolas, Christophe, Laurent, Olivier, Sébastien, Cédric, Yves, Julien
+m90: David, Kevin, Nicolas, Alexandre, Yannick, Loïc, Jonathan, Mathieu, Julien, Steve, Maxime, Benjamin, Quentin, Bastien, Jérémy, Florian, Grégory, Valentin
+m00: Luca, Noah, Maxime, Nathan, Théo, Lucas, Loïc, Bastien, Arthur, Simon, Alexandre, Samuel, Thibaud, Axel, Robin, Kilian
+f*: Mélanie, Céline, Laura, Aurélie, Jessica, Sarah, Camille, Léa, Chloé, Emma, Noémie, Vanessa, Elodie, Coralie
+l: Favre, Rochat, Martin, Blanc, Müller, Girard, Jaquet, Rey, Rossier, Bonvin, Monnier, Perrin, Chevalley, Pittet, Jeanneret, Perret, Robert, Cuendet, Aubert, Dubois, Fournier, Berset, Magnin, Dupont, Morand, Barras, Genoud, Carron, Pache, Chappuis, Guex, Roulin, Savary, Meylan, Golay, Clerc, Grandjean, Progin, Rime, Jordan, Lambert, Gremaud, Bays, Ducrey, Delaloye, Fardel, Pralong, Crettenand
+
+@it 100
+m70: Marco, Stefano, Andrea, Roberto, Massimo, Alessandro, Paolo, Fabio, Giuseppe, Luca, Salvatore, Antonio, Maurizio
+m80: Marco, Andrea, Alessandro, Luca, Giuseppe, Antonio, Alessio, Roberto, Francesco, Stefano, Simone, Fabio, Daniele, Salvatore, Matteo, Davide, Mario, Giovanni, Paolo, Massimiliano, Vincenzo, Ivan, Cristian, Michele
+m90: Andrea, Marco, Francesco, Alessandro, Matteo, Luca, Lorenzo, Davide, Simone, Federico, Daniele, Alessio, Giuseppe, Antonio, Mattia, Stefano, Gabriele, Giovanni, Riccardo, Michele, Carlo, Danilo, Salvatore, Giacomo, Nicolò, Valerio, Manolo, Vincenzo, Christian, Gianluca, Roberto, Enrico, Leon, Emanuele, Edoardo, Walter, Cristian, Fabio, Nicola, Angelo, Dario, Filippo, Manuel, Domenico, Jacopo, Raffaele, Pietro, Mirko, Giulio, Ivan
+m00: Francesco, Alessandro, Andrea, Lorenzo, Matteo, Gabriele, Mattia, Leonardo, Davide, Riccardo, Luca, Federico, Giuseppe, Tommaso, Simone, Marco, Antonio, Giovanni, Samuele, Filippo, Edoardo, Pietro, Christian, Diego, Nicolò, Michele, Alessio, Giacomo, Emanuele, Manuel, Kevin, Salvatore, Daniele, Elia, Cristian, Raffaele, Samuel, Gioele, Michael, Jacopo
+m10: Francesco, Alessandro, Leonardo, Lorenzo, Mattia, Andrea, Gabriele, Riccardo, Tommaso, Edoardo, Matteo, Giuseppe, Diego, Samuele
+f70: Barbara, Monica, Simona, Paola, Laura, Cristina, Daniela
+f80: Valentina, Silvia, Francesca, Elisa, Laura, Federica, Chiara, Sara, Alessandra, Elena, Simona, Roberta, Manuela
+f90: Chiara, Giulia, Francesca, Sara, Martina, Federica, Valentina, Alessia, Giorgia, Silvia, Jessica, Ilaria, Elisa, Serena, Roberta, Veronica, Marta, Eleonora, Laura, Noemi, Arianna, Debora, Claudia, Samantha, Angela
+f00: Giulia, Martina, Chiara, Sara, Alessia, Francesca, Giorgia, Sofia, Aurora, Elisa, Anna, Alice, Matilde, Gaia, Noemi, Ilaria, Arianna, Camilla, Beatrice, Ginevra, Asia, Greta, Rebecca, Nicole
+l: Rossi, Russo, Ferrari, Esposito, Bianchi, Romano, Colombo, Ricci, Marino, Greco, Bruno, Gallo, Conti, De Luca, Mancini, Costa, Giordano, Rizzo, Lombardi, Moretti, Barbieri, Fontana, Santoro, Mariani, Rinaldi, Caruso, Ferrara, Galli, Martini, Leone, Longo, Gentile, Martinelli, Vitale, Lombardo, Serra, Coppola, De Santis, D'Angelo, Marchetti, Parisi, Villa, Conte, Ferraro, Ferri, Fabbri, Bianco, Marini, Grasso, Valentini, Messina, Sala, De Angelis, Gatti, Pellegrini, Palumbo, Sanna, Farina, Rizzi, Monti, Cattaneo, Morelli, Amato, Silvestri, Mazza, Testa, Grassi, Pellegrino, Carbone, Giuliani, Benedetti, Barone, Rossetti, Caputo, Montanari, Guerra, Palmieri, Bernardi, Martino, Fiore, De Rosa, Ferretti, Bellini, Basile, Riva, Donati, Piras, Vitali, Battaglia, Sartori, Neri, Costantini, Milani, Pagano, Ruggiero, Sorrentino, D'Amico, Orlando, Negri, Cocco, Melis, Puddu, Murgia, Carta, Floris, Zanella, Zanetti, Marangon, Brambilla, Fumagalli, Colonna, Cirillo, Iovine, Scognamiglio, Improta, Cuomo, Ruocco, Ammendola, Catalano, Cusumano, Lo Presti, Di Stefano, Di Maria, La Rosa, Licata, Milazzo, Giuffrida, Puglisi, Spina, Trovato, Di Giovanni, Di Pietro, Di Lorenzo, Fiorentino, Tarantino, Lorusso, Cassano, Losito, Abbate, Angeletti, Proietti, Cecchini, Biagi, Bartoli, Innocenti, Lenzi, Casadei, Zoli, Ghirardi, Pozzi, Ronchi, Bosio, Ferrero, Giraudo, Viglione, Parodi, Bruzzone, Tosi, Rota, Locatelli
+
+@es 100
+m70: José Antonio, Francisco, Antonio, Manuel, José Luis, Juan Carlos, Javier, Miguel Ángel, Jesús, Carlos, Rafael
+m80: David, Javier, Daniel, Sergio, José, Antonio, Francisco, Alberto, Carlos, Rubén, Jorge, Enrique, Abel, Óscar, Raúl, Iván, Víctor, Juan Manuel, Jesús, Alejandro, Joel, Aitor, Jonathan
+m90: David, Alejandro, Daniel, Javier, Sergio, Adrián, Álvaro, Pablo, Carlos, Jorge, Víctor, Rubén, Iván, Alberto, Antonio, Mario, José, Ángel, Juan, Manuel, Diego, Raúl, Marcos, Miguel, Cristian, Jesús, Joel, Kevin, Francisco, Borja, Samuel, Guillermo, Jonathan, Christian, Óscar, Aitor, Rafael, Íker, Ignacio, Gonzalo, Roberto, Héctor, Ismael, Jaime
+m00: Alejandro, Daniel, Pablo, David, Adrián, Álvaro, Javier, Sergio, Carlos, Hugo, Mario, Iván, Marcos, Diego, Raúl, Jorge, Rubén, Víctor, Manuel, Miguel, Antonio, Nicolás, Izan, Samuel, Héctor, Ángel, Joel, Juan, Alberto, Jesús, Iker, Lucas, Jaime, Aarón, Marc, Rodrigo, Gonzalo, Ismael, Guillermo, Álex, Yeray, Saúl, Unai, Pol, Nil, Ian
+m10: Hugo, Daniel, Pablo, Alejandro, Álvaro, Adrián, David, Martín, Mateo, Lucas, Mario, Leo, Diego, Izan
+f70: Mónica, Silvia, Susana, Cristina, Raquel, Yolanda, Patricia
+f80: Laura, Vanesa, Cristina, Patricia, Silvia, Raquel, Verónica, Noelia, Beatriz, Lorena, Rocío, Sandra, Ana Belén
+f90: Laura, Cristina, Marta, Sara, Andrea, María, Ana, Alba, Patricia, Irene, Miriam, Lucía, Sandra, Paula, Tania, Sheila, Ainhoa, Jennifer, Noelia, Vanessa, Carla, Nerea, Aida, Rocío, Claudia, Jessica, Lydia
+f00: Lucía, Paula, María, Laura, Andrea, Alba, Marta, Sara, Claudia, Carla, Ana, Nerea, Irene, Ainhoa, Natalia, Julia, Carmen, Cristina, Noa, Daniela, Aitana, Celia, Lola, Martina, Candela, Ariadna
+l: García, Rodríguez, González, Fernández, López, Martínez, Sánchez, Pérez, Gómez, Martín, Jiménez, Hernández, Ruiz, Díaz, Moreno, Muñoz, Álvarez, Romero, Gutiérrez, Alonso, Navarro, Torres, Domínguez, Ramos, Vázquez, Ramírez, Gil, Serrano, Molina, Morales, Blanco, Suárez, Castro, Ortega, Delgado, Ortiz, Marín, Rubio, Núñez, Medina, Sanz, Castillo, Iglesias, Cortés, Garrido, Santos, Guerrero, Lozano, Cano, Cruz, Méndez, Flores, Prieto, Herrera, Peña, León, Márquez, Cabrera, Gallego, Calvo, Vidal, Campos, Vega, Reyes, Fuentes, Carrasco, Díez, Caballero, Aguilar, Nieto, Santana, Vargas, Pascual, Giménez, Herrero, Hidalgo, Montero, Lorenzo, Santiago, Benítez, Durán, Ibáñez, Arias, Mora, Ferrer, Carmona, Vicente, Rojas, Soto, Crespo, Román, Pastor, Velasco, Parra, Sáez, Moya, Bravo, Rivera, Gallardo, Soler, Esteban, Silva, Pardo, Rivas, Lara, Franco, Merino, Espinosa, Camacho, Mendoza, Izquierdo, Vera, Casado, Ríos, Arroyo, Redondo, Segura, Rey, Sierra, Otero, Luque, Heredia, Montes, Galán, Carrillo, Bernal, Marcos, Carrión, Robles, Soriano, Plaza, Expósito, Varela, Villar, Casas, Puig, Roca, Serra, Vila, Bosch, Costa, Pons, Mas, Rovira, Riera, Font, Solé, Camps, Sala, Batista, Padrón, Betancor, Quintana, Afonso, Trujillo, Pita, Seoane, Lago, Pazos, Rial, Etxebarria, Aguirre, Zabala, Urrutia, Goñi, Arrieta
+
+@pt 100
+m70: José, Paulo, João, Carlos, Rui, Luís, António, Jorge, Pedro
+m80: Pedro, João, Nuno, Ricardo, Bruno, Hugo, Luís, Tiago, Carlos, Rui, Filipe, André, Miguel, Paulo, Marco
+m90: João, André, Tiago, Pedro, Diogo, Fábio, Ricardo, Bruno, Rui, Miguel, Daniel, Luís, Filipe, Nuno, Gonçalo, Manuel, Rafael, José, Hugo, Carlos, Francisco, Vítor, Marco, Rúben, Nelson, Jorge, Bernardo, Márcio, David, Renato, Sérgio, Ivo
+m00: João, Rodrigo, Diogo, Miguel, Tiago, Francisco, Gonçalo, Pedro, Rafael, André, Tomás, Guilherme, Bernardo, Martim, Afonso, Daniel, Gabriel, Ruben, Duarte, Simão, Alexandre, José, Ricardo, Leandro, Dinis, Salvador, Vasco
+f*: Ana, Joana, Inês, Catarina, Sara, Mariana, Beatriz, Cátia, Carolina, Rita, Andreia, Marta, Daniela, Diana, Patrícia, Vanessa, Tânia, Filipa, Sofia, Raquel, Cláudia, Bárbara, Margarida, Leonor, Matilde, Telma, Débora, Soraia
+l: Silva, Santos, Ferreira, Pereira, Oliveira, Costa, Rodrigues, Martins, Jesus, Sousa, Fernandes, Gonçalves, Gomes, Lopes, Marques, Alves, Almeida, Ribeiro, Pinto, Carvalho, Teixeira, Moreira, Correia, Mendes, Nunes, Soares, Vieira, Monteiro, Cardoso, Rocha, Raposo, Neves, Coelho, Cruz, Cunha, Pires, Ramos, Reis, Simões, Antunes, Matos, Fonseca, Machado, Araújo, Barbosa, Tavares, Lourenço, Castro, Figueiredo, Azevedo, Freitas, Magalhães, Henriques, Lima, Guerreiro, Batista, Pinheiro, Faria, Miranda, Barros, Morais, Nogueira, Esteves, Anjos, Baptista, Campos, Mota, Andrade, Brito, Sá, Nascimento, Leite, Abreu, Borges, Melo, Vaz, Pinho, Vicente, Gaspar, Assunção, Maia, Moura, Valente, Carneiro, Garcia, Domingues, Amaral, Branco, Fidalgo, Câmara, Medeiros, Amorim, Torres, Couto, Serrano, Leal, Paiva, Duarte, Salgado, Rosa, Calado, Pacheco, Caldeira, Patrício, Bento, Serra, Quintas, Furtado
+
+@nl 100
+m70: Marco, Peter, Erik, Richard, Michel, Jeroen, Mark, Rob, Patrick, Dennis
+m80: Dennis, Jeroen, Mark, Bas, Marco, Stefan, Martijn, Michael, Jasper, Danny, Patrick, Sander, Erik, Robert, Niels, Rick, Kevin, Tim, Ruben, Marcel, Nordin, Wesley, Siyar
+m90: Kevin, Rick, Tim, Bas, Stefan, Thomas, Mike, Niels, Nick, Dennis, Jeroen, Robin, Wesley, Lars, Tom, Danny, Michel, Jesse, Luuk, Sander, Jordy, Patrick, Roy, Joey, Koen, Sven, Bram, Stijn, Ruben, Jasper, Roel, Maarten, Tommy, Gino, Sem, Jelle, Daan, Yorick, Jeffrey, Mitchell, Melvin
+m00: Daan, Sem, Thomas, Tim, Lars, Jesse, Thijs, Milan, Luuk, Ruben, Bram, Stijn, Max, Niels, Jayden, Sven, Finn, Levi, Julian, Nick, Koen, Mees, Joep, Tygo, Dylan, Mike, Robin, Gijs, Teun, Luca, Noah, Senna, Guus, Siem
+f*: Lisa, Anouk, Kim, Laura, Sanne, Demi, Manon, Melissa, Iris, Naomi, Lotte, Romy, Denise, Marloes, Amber, Michelle, Eva, Femke, Britt, Nicole, Maaike, Esther, Fleur, Anne, Julia, Linda, Jorina, Rianne, Sophie, Germaine
+l: de Jong, Jansen, de Vries, van den Berg, van Dijk, Bakker, Janssen, Visser, Smit, Meijer, de Boer, Mulder, de Groot, Bos, Vos, Peters, Hendriks, van Leeuwen, Dekker, Brouwer, de Wit, Dijkstra, Smits, de Graaf, van der Meer, van der Linden, Kok, Jacobs, de Haan, Vermeulen, van den Heuvel, van der Veen, van den Broek, de Bruijn, de Bruin, van der Heijden, Schouten, van Beek, Willems, van Vliet, van de Ven, Hoekstra, Maas, Verhoeven, Koster, van Dam, van der Wal, Prins, Blom, Huisman, Peeters, de Jonge, Kuipers, van Veen, Post, Kuiper, Veenstra, Kramer, van den Brink, Scholten, van Wijk, Postma, Martens, Vink, de Ruiter, Timmermans, Groen, Gerritsen, Jonker, van Loon, Boer, van der Velde, Willemsen, Smeets, de Lange, de Vos, Bosch, van Dongen, Schipper, de Koning, van der Laan, Koning, Driessen, van Doorn, Hermans, Evers, van den Bosch, van der Meulen, Hofman, Bosman, Wolters, Sanders, van der Horst, Mol, Kuijpers, Molenaar, van de Pol, van der Steen, Zijlstra, Hoogland, Kroon, Stam, Verbeek, Boersma, Haverkamp, Kerkhof, Oosterhuis, Sikkema, Terpstra, Wiersma, Tromp, Blok, Vroom, Roos, van Es, van Gils, Goossens
+@NED:waf_en 60
+m*: Gerson, Jairzinho, Romano, Glenn, Regilio, Ryan, Winston, Clyde, Xavier, Jermaine, Orlando, Jeffrey, Raymond, Giovanni, Denzel, Quincy, Sergio, Jordy, Steven, Errol, Milton, Dwight, Ricardo, Jaydon, Marciano, Calvin, Rodney, Kenneth
+f*: Naomi, Chantal, Shanice, Priscilla, Jolene, Melissa, Jennifer, Denise, Mercedes, Romana, Sharon, Shaniqua
+l: Pinas, Wijngaarde, Biervliet, Kromosoeto, Blokland, Landveld, Kartosen, Emanuelson, Zschusschen, Rozendaal, Bijnaar, Koenders, Lont, Braafheid, Tjon-A-Fat, Amatmoekrim, Graanoogst, Eersel, Linger, Vriesde, Winter, Aron, Pengel, Wijnaldum, Kenepa, Martina, Statia, Maduro, Richardson, Croes, Bernadina, Isenia, Cijntje, Jansen, Monsanto, Leito, Girigorie, Rijssel, Zandwijk, Sordam
+@NED:waf_en 40 como=gh
+@NED:maghreb 100 como=eu_ma
+@BEL:maghreb 100 como=eu_ma
+@GER:maghreb 100 como=eu_ma
+@ITA:maghreb 100 como=eu_ma
+@ESP:maghreb 100 como=eu_ma
+@DEN:maghreb 100 como=eu_ma
+@AUT:maghreb 100 como=eu_ma
+@eu_ma 100
+m80: Mohamed, Said, Karim, Mustapha, Abdelhak, Rachid, Hicham, Omar, Hassan, Youssef, Samir, Aziz, Tarik
+m90: Mohamed, Youssef, Ayoub, Bilal, Soufiane, Yassine, Ilias, Nabil, Hamza, Karim, Anouar, Brahim, Tarik, Nordin, Zakaria, Mounir, Redouan, Achraf, Hicham, Ismail, Rachid, Khalid, Omar, Jamal, Chakib, Badr, Younes, Oussama, Adil, Abdel
+m00: Mohamed, Bilal, Ayoub, Adam, Ilyas, Amine, Hamza, Yassin, Anass, Zakaria, Imran, Rayan, Ismail, Soufian, Walid, Nassim, Younes, Marouane, Ibrahim, Mehdi, Ilias, Othman, Noureddine, Sami
+f*: Fatima, Samira, Naima, Nora, Yasmina, Sara, Ikram, Hanane, Loubna, Imane, Salma, Siham, Meryem, Nisrine, Dounia, Chaimae, Karima
+l: El Idrissi, Bouzidi, El Amrani, Benali, El Hamdaoui, Azzouzi, Bouali, Chaouch, El Khattabi, El Yaakoubi, Amghar, Belkadi, Ben Haddou, Boulahrouz, El Ouahabi, Aarab, Akhrif, Bakkali, Boujemaa, Bensaid, Choukri, Daoudi, El Fassi, El Ghazi, El Haddad, El Kaddouri, El Mansouri, Essaidi, Haddouchi, Hajji, Karimi, Lazaar, Mimouni, Moussaoui, Ouali, Ouaziz, Oulad, Rahmouni, Saidi, Salhi, Tahiri, Talbi, Zaoui, Zerouali, Ziani, El Bouzidi, Achahbar, Bouchaib, Azaoum, El Morabit
+@eu_tr 100
+m80: Murat, Mehmet, Mustafa, Ali, Hakan, Serkan, Ahmet, Hasan, Ibrahim, Erkan, Levent, Attila
+m90: Emre, Ali, Deniz, Murat, Mehmet, Can, Burak, Yusuf, Onur, Serkan, Hakan, Kerem, Ömer, Volkan, Cem, Okan, Ferhat, Umut, Mert, Kaan, Tarik, Enes, Baran, Hüseyin, Ahmet, Furkan, Ibrahim
+m00: Emir, Yusuf, Kaan, Emre, Mert, Can, Efe, Ali, Berkay, Enes, Furkan, Ömer, Deniz, Batuhan, Eren, Mehmet, Arda, Hamza, Berat, Semih, Taylan, Devran
+f*: Elif, Esra, Merve, Zeynep, Aylin, Melisa, Selin, Derya, Ebru, Dilara, Büsra, Yasemin, Sibel, Leyla, Ceyda, Tugba
+l: Yilmaz, Kaya, Demir, Şahin, Çelik, Yildiz, Yildirim, Öztürk, Aydin, Özdemir, Arslan, Doğan, Kiliç, Aslan, Çetin, Kara, Koç, Kurt, Özkan, Şimşek, Polat, Erdoğan, Korkmaz, Acar, Aktaş, Keskin, Güneş, Bulut, Yüksel, Karaca, Karakaya, Bayram, Demirel, Ünal, Sari, Özcan, Tekin, Turan, Güler, Kaplan, Avci, Bozkurt, Toprak, Duman, Altun, Uzun, Karataş, Coşkun, Gök, Yavuz, Akgün, Topal, Uysal
+@GER:tr 100 como=eu_tr
+@NED:tr 100 como=eu_tr
+@BEL:tr 100 como=eu_tr
+@AUT:tr 100 como=eu_tr
+@DEN:tr 100 como=eu_tr
+@SWE:tr 100 como=eu_tr
+@SUI:tr 100 como=eu_tr
+
+@BEL:nl 100
+m80: Kevin, Tom, Bart, Dieter, Steven, Peter, Wim, Jeroen, Koen, Sven, Kristof, Stijn, Tim, Davy
+m90: Kevin, Jens, Thomas, Tim, Jordy, Kenny, Arne, Jonas, Dries, Michiel, Robin, Yannick, Stijn, Nick, Pieter, Wout, Glenn, Ruben, Jelle, Brecht, Joris, Sander, Matthias, Maarten, Simon, Tibo, Bram
+m00: Robbe, Lars, Senne, Jonas, Thibo, Seppe, Milan, Wout, Kobe, Arne, Lowie, Jarne, Mathis, Tuur, Ruben, Xander, Daan, Brent, Sander, Yaro, Warre, Siebe, Noah, Ferre
+f*: Laura, Lisa, Sarah, Cindy, Lotte, Charlotte, Jolien, Evelien, Emma, Silke, Kim, Amber, Julie, Ellen, Femke, Annelies, Britt, Lien, Ine, Jana, Delfine
+l: Peeters, Janssens, Maes, Jacobs, Mertens, Willems, Claes, Goossens, Wouters, De Smet, Vermeulen, Pauwels, Hermans, Aerts, Michiels, Lambrechts, Stevens, Desmet, De Clercq, Van Damme, Smets, Coppens, Segers, Martens, Hendrickx, Van den Broeck, Claeys, De Backer, Verhoeven, Van de Velde, Declercq, Lemmens, De Vos, Devos, Thijs, De Meyer, Van Hecke, De Cock, Wuyts, Vandenberghe, Nijs, Smet, Cools, Christiaens, Lenaerts, Van Acker, Baert, Van Dyck, Evens, Verstraete, Dewulf, Verbeke, Bosmans, Verlinden, De Pauw, Van Looy, Casteleyn, Vandamme, Daems, Geerts, Moens, Deprez, Vercammen, Verheyen, Raes, Cornelis
+@BEL:fr 100
+m80: Christophe, David, Nicolas, Olivier, Cédric, Jérôme, Laurent, Grégory, Sébastien
+m90: Kevin, Nicolas, Thomas, Maxime, Jonathan, Quentin, Julien, Alexandre, Antoine, Mathieu, Jérémy, Florian, François, Simon, Romain, Anthony, Logan, Donovan, Ludovic
+m00: Lucas, Noah, Nathan, Hugo, Louis, Maxime, Théo, Mathis, Arthur, Tom, Thomas, Romain, Simon, Diego, Martin, Logan, Axel, Matteo
+f*: Laura, Julie, Marie, Élodie, Aurélie, Céline, Manon, Camille, Léa, Charlotte, Emma, Chloé, Pauline, Marine
+l: Dubois, Lambert, Dupont, Martin, Simon, Dumont, Leclercq, Laurent, Lejeune, Denis, Renard, Lemaire, Leroy, François, Gérard, Mathieu, Fontaine, Collard, Bertrand, Charlier, Delvaux, Evrard, Hubert, Noël, Petit, Carlier, Dupuis, Wauters, Marchal, Thiry, Collin, Henry, Legrand, Michel, Bodart, Gilles, Lefèvre, Pirotte, Rousseau, Henrard, Dethier, Meunier, Urbain, Deltour, Baudoin, Warnier, Piron, Hanquet, Massart, Delcourt
+
+@se 100
+m70: Anders, Fredrik, Magnus, Peter, Johan, Mikael, Stefan, Niklas, Jonas
+m80: Johan, Andreas, Daniel, Fredrik, Martin, Marcus, Mattias, Niklas, Andréas, Magnus, Jonas, Henrik, David, Alexander, Robert, Erik, Joakim, Tobias, Peter, Christian, Simon, Nicklas
+m90: Alexander, Oliver, Andreas, Marcus, Simon, Anton, Erik, Viktor, Emil, Johan, Daniel, Oskar, Kevin, Sebastian, Jonathan, Filip, Robin, Fredrik, David, Christian, Joel, Linus, Jesper, Rasmus, Niklas, Mattias, Tobias, Adam, Martin, Pontus, Jakob, Gustav, Max, Philip, Ludvig, Hampus, Fabian, Dennis, Patrik, Tom, Jimmy, Khalid, Zebastian
+m00: Filip, Oscar, William, Viktor, Simon, Anton, Erik, Alexander, Emil, Lucas, Elias, Isak, Hugo, Linus, Gustav, Jonathan, Albin, Oliver, Max, Adam, Axel, Rasmus, David, Kevin, Melvin, Felix, Edvin, Noah, Joel, Ludvig, Arvid, Hampus, Liam, Theo, Elliot
+m10: William, Lucas, Liam, Oscar, Elias, Hugo, Oliver, Charlie, Axel, Vincent, Alexander, Ludvig
+f70: Anna, Maria, Åsa, Helena, Karin, Susanne
+f80: Anna, Maria, Sara, Emma, Jenny, Elin, Linda, Malin, Johanna, Lina, Sofia, Therese, Frida, Karolina
+f90: Emma, Sanna, Elin, Sara, Amanda, Julia, Lina, Johanna, Josefine, Hanna, Matilda, Ida, Rebecka, Frida, Sofia, Cornelia, Ellinor, Malin, Jennifer, Louise, Felicia, Linnea, Moa, Klara, Mikaela
+f00: Emma, Julia, Ella, Elsa, Alva, Linnea, Wilma, Maja, Ida, Klara, Alice, Hanna, Moa, Ebba, Felicia, Amanda, Tilda, Saga, Nellie, Tuva, Molly, Vera, Isabelle
+l: Andersson, Johansson, Karlsson, Nilsson, Eriksson, Larsson, Olsson, Persson, Svensson, Gustafsson, Pettersson, Jonsson, Jansson, Hansson, Bengtsson, Jönsson, Lindberg, Jakobsson, Magnusson, Lindström, Olofsson, Lindqvist, Lindgren, Axelsson, Berg, Bergström, Lundberg, Lind, Lundgren, Lundqvist, Mattsson, Berglund, Fredriksson, Sandberg, Henriksson, Forsberg, Sjöberg, Wallin, Engström, Eklund, Danielsson, Håkansson, Lundin, Björk, Bergman, Gunnarsson, Holm, Wikström, Samuelsson, Isaksson, Fransson, Bergqvist, Nyström, Holmberg, Arvidsson, Löfgren, Söderberg, Nyberg, Blomqvist, Claesson, Nordström, Mårtensson, Lundström, Viklund, Eliasson, Björklund, Berggren, Sandström, Nordin, Ström, Åberg, Ekström, Hermansson, Holmgren, Sundberg, Hedlund, Dahlberg, Hellström, Sjögren, Falk, Abrahamsson, Blom, Ek, Månsson, Martinsson, Dahl, Strömberg, Åkesson, Andreasson, Jonasson, Hansen, Norberg, Åström, Sundström, Ivarsson, Lindholm, Holmström, Dahlgren, Norén, Lundmark, Hedberg, Palm, Öberg, Höglund, Ågren, Rosén, Backlund, Hallberg, Hagström, Malm, Boström, Edlund, Skoglund, Stenberg, Wiklund, Oskarsson, Forslund, Sahlin, Tönnesson, Wester
+
+@no 100
+m80: Kjetil, Thomas, Espen, Morten, Anders, Lars, Øyvind, Simeon, Joachim, Ole, Emil, Frode, Stian, Kenneth, Christian, Håvard, Jon Olav, Marius
+m90: Jack, Emil, Kenneth, Thomas, Andreas, Marius, Kristian, Alexander, Martin, Daniel, Magnus, Håkon, Sander, Stian, Fredrik, Jonas, Mads, Lars, Ole Magnus, Henrik, Sindre, Eirik, Morten, Anders, Simen, Mikkel, Tobias, Sebastian, Christoffer, Petter, Erlend, Jørgen, Even, Vegard, Tom
+m00: Markus, Mathias, Sander, Jonas, Emil, Magnus, Henrik, Tobias, Andreas, Martin, Kristian, Fredrik, Adrian, Noah, Isak, Jakob, William, Elias, Oliver, Sondre, Erik, Oskar, Herman, Sigurd, Eirik, Sivert, Håkon, Iver, Mikkel, Jonathan, Aksel
+f*: Cecilia, Ida, Silje, Thea, Maria, Ingrid, Sara, Emma, Julie, Marte, Camilla, Karoline, Hanna, Malin, Stine, Nora, Kristine, Helene, Amalie, Vilde, Tuva, Marit, Mari, Oda, Sofie, Linn, Martine, Frida
+l: Hansen, Johansen, Olsen, Larsen, Andersen, Pedersen, Nilsen, Kristiansen, Jensen, Karlsen, Johnsen, Pettersen, Eriksen, Berg, Haugen, Hagen, Johannessen, Andreassen, Jacobsen, Halvorsen, Dahl, Jørgensen, Lund, Henriksen, Gundersen, Sørensen, Jakobsen, Moen, Iversen, Svendsen, Strand, Solberg, Martinsen, Knutsen, Eide, Bakken, Kristoffersen, Lie, Mathisen, Bakke, Rasmussen, Amundsen, Lunde, Kristensen, Bergersen, Berge, Moe, Nygård, Solheim, Fredriksen, Holm, Nguyen, Lien, Hauge, Andresen, Nielsen, Christensen, Hovland, Knudsen, Evensen, Sæther, Aas, Myhre, Haugland, Ahmed, Thomassen, Sivertsen, Simonsen, Danielsen, Berntsen, Sandvik, Arnesen, Rønning, Næss, Vik, Antonsen, Haug, Ellingsen, Thorsen, Edvardsen, Birkeland, Isaksen, Gulbrandsen, Ruud, Aasen, Strøm, Tveit, Ødegård, Myklebust, Paulsen, Brekke, Mikkelsen, Helland, Nordby, Engen, Fjeld, Sand, Tangen, Bråten
+
+@dk 100
+m80: Martin, Mads, Nicolas, Thomas, Kenneth, Christian, Mikkel, Michael, Anders, Morten, Jesper, Lars, Rasmus, Henrik, Søren, Damir, Simon
+m90: Mads, Mikkel, Frederik, Christian, Kasper, Rasmus, Jonas, Mark, Nicklas, Mathias, Emil, Martin, Simon, Oliver, Jacob, Andreas, Daniel, Lasse, Anders, Tobias, Patrick, Kristoffer, Casper, Magnus, Søren, Jeppe, Morten, Joachim, Niels, Louis, Steffen, Alexander
+m00: Mathias, Frederik, Mikkel, Emil, Magnus, Oliver, Rasmus, Lucas, Christian, Tobias, Victor, Jonas, William, Noah, Kasper, Gustav, Sebastian, Simon, Malthe, August, Marcus, Anton, Nikolaj, Valdemar, Silas, Asger, Jeppe, Tristan, Aksel, Villads
+f*: Camilla, Louise, Julie, Maria, Line, Sofie, Emma, Ida, Anne, Mathilde, Cecilie, Trine, Michelle, Katrine, Freja, Mette, Nanna, Caroline, Signe, Amalie, Laura, Sara, Emilie, Josefine, Maja
+l: Jensen, Nielsen, Hansen, Pedersen, Andersen, Christensen, Larsen, Sørensen, Rasmussen, Petersen, Jørgensen, Madsen, Kristensen, Olsen, Thomsen, Christiansen, Poulsen, Johansen, Møller, Mortensen, Knudsen, Jakobsen, Jacobsen, Mikkelsen, Olesen, Frederiksen, Laursen, Henriksen, Lund, Schmidt, Eriksen, Holm, Kristiansen, Clausen, Simonsen, Svendsen, Andreasen, Iversen, Jeppesen, Mogensen, Jespersen, Nissen, Lauridsen, Frandsen, Østergaard, Jepsen, Kjær, Carlsen, Vestergaard, Jessen, Nørgaard, Dahl, Christoffersen, Skov, Søndergaard, Bertelsen, Bruun, Lassen, Bach, Gregersen, Friis, Johnsen, Kjeldsen, Steffensen, Krogh, Lauritsen, Danielsen, Mathiesen, Andresen, Brandt, Winther, Toft, Ravn, Mathiasen, Dam, Holst, Nilsson, Lind, Berg, Schou, Overgaard, Kristoffersen, Schultz, Klausen, Karlsen, Paulsen, Hermansen, Thorsen, Koch, Thygesen, Bak, Kruse, Bang, Juhl, Davidsen, Berthelsen, Nygaard, Lorentzen, Villadsen, Lorenzen, Damgaard, Bjerregaard, Lange, Hedegaard, Bendtsen
+
+@fi 100
+m70: Jani, Timo, Mika, Jari, Petri, Marko, Sami, Janne
+m80: Jani, Anton, Teemu, Mikko, Olli, Tuomas, Jarkko, Janne, Antti, Ville, Juha, Niko, Aleksi, Timo, Joni, Marko, Jussi, Sami, Mika
+m90: Aleksi, Juho, Teemu, Joni, Ville, Antti, Mikko, Jesse, Juuso, Toni, Niko, Olli, Tuomas, Henri, Lauri, Tommi, Jere, Joonas, Eetu, Roope, Janne, Patrik, Jani, Mikael, Markus, Samuli, Miika, Otto, Matias, Elias, Sakari, Riku, Edward
+m00: Eetu, Aleksi, Veeti, Onni, Jesse, Joona, Juho, Arttu, Leevi, Niko, Eemeli, Oskari, Joonas, Lauri, Aaro, Miro, Roope, Valtteri, Topias, Samuel, Elias, Rasmus, Nooa, Kalle, Luka, Santeri, Otto, Daniel, Akseli, Konsta
+f*: Minna, Suvi, Sanna, Laura, Jenni, Eveliina, Emilia, Anna, Heidi, Sini, Riikka, Essi, Iida, Jenna, Veera, Saara, Noora, Katja, Emma, Roosa, Milla, Aino, Venla, Ella, Pinja, Tiia, Janika
+l: Korhonen, Virtanen, Mäkinen, Nieminen, Mäkelä, Hämäläinen, Laine, Heikkinen, Koskinen, Järvinen, Lehtonen, Lehtinen, Saarinen, Salminen, Heinonen, Niemi, Heikkilä, Kinnunen, Salonen, Turunen, Salo, Laitinen, Tuominen, Rantanen, Karjalainen, Jokinen, Mattila, Savolainen, Lahtinen, Ahonen, Ojala, Leppänen, Väisänen, Hiltunen, Leinonen, Miettinen, Kallio, Pitkänen, Aaltonen, Manninen, Hakala, Koivisto, Anttila, Laaksonen, Hirvonen, Räsänen, Lehto, Laakso, Toivonen, Rantala, Mustonen, Aalto, Nurmi, Peltonen, Moilanen, Hänninen, Seppälä, Partanen, Lappalainen, Kettunen, Karppinen, Kauppinen, Nurminen, Huttunen, Lampinen, Pulkkinen, Eskola, Vainio, Kemppainen, Ikonen, Kokkonen, Halonen, Niskanen, Oksanen, Uusitalo, Honkanen, Suominen, Vuorinen, Kärkkäinen, Immonen, Keränen, Mikkola, Pesonen, Parviainen, Koponen, Takala, Holopainen, Laukkanen, Kosonen, Ruotsalainen, Parkkinen, Sillanpää, Tolvanen, Jääskeläinen, Karvonen, Ruuska, Soininen, Tikkanen, Vartiainen, Hyvönen, Ronkainen, Lindroos
+
+@hu 100 ff=1
+m80: Zoltán, Gábor, László, Attila, Tamás, Péter, Balázs, Zsolt, Csaba, Krisztián, István, Norbert, Viktor, Róbert, János
+m90: Dávid, Dániel, Tamás, Ádám, Péter, Gergő, Bence, Attila, Gábor, Márk, Máté, László, Balázs, Zoltán, Krisztián, Roland, Richárd, Norbert, Viktor, István, András, Kristóf, Szabolcs, Ferenc, Zsolt, Patrik, Levente, Martin
+m00: Bence, Máté, Dániel, Balázs, Levente, Dávid, Ádám, Gergő, Kristóf, Márk, Martin, Milán, Zsombor, Marcell, Botond, Áron, Zalán, Patrik, Péter, Tamás, Dominik, László, Barnabás, Noel
+f*: Anna, Petra, Eszter, Vivien, Réka, Nikolett, Dóra, Viktória, Fanni, Bianka, Kitti, Alexandra, Zsófia, Boglárka, Lili, Katalin, Nóra, Barbara, Adrienn, Melinda, Krisztina, Luca, Hanna, Tímea
+l: Nagy, Kovács, Tóth, Szabó, Horváth, Varga, Kiss, Molnár, Németh, Farkas, Balogh, Papp, Lakatos, Takács, Juhász, Oláh, Mészáros, Simon, Rácz, Fekete, Szilágyi, Török, Fehér, Balázs, Gál, Kis, Szűcs, Orsós, Kocsis, Fodor, Pintér, Szalai, Sipos, Magyar, Lukács, Gulyás, Bíró, Király, Balog, László, Bogdán, Jakab, Katona, Sándor, Váradi, Boros, Fazekas, Kelemen, Antal, Orosz, Somogyi, Fülöp, Veres, Budai, Vincze, Hegedűs, Deák, Pap, Bálint, Illés, Pál, Vass, Szőke, Fábián, Vörös, Lengyel, Bognár, Bodnár, Jónás, Szűts, Hajdu, Halász, Máté, Székely, Gáspár, Kozma, Pásztor, Bakos, Dudás, Virág, Major, Hegyi, Orbán, Barta, Novák, Soós, Tamás, Nemes, Pataki, Faragó, Balla, Borbély, Kerekes, Szekeres, Csonka, Mezei, Dobos, Berki, Sárközi, Márton
+
+@ro 100
+m70: Gheorghe, Ion, Vasile, Marian, Cătălin, Adrian, Daniel
+m80: Cristian, Adrian, Florin, Ionuț, Bogdan, Daniel, Marius, Mihai, Alexandru, Sorin, Ion, Cătălin, Gabriel, Ciprian, Claudiu, Vasile, Răzvan, Cosmin, Dan
+m90: Alexandru, Andrei, Ionuț, Mihai, Cristian, Bogdan, Daniel, Adrian, Florin, Marian, George, Gabriel, Marius, Ștefan, Răzvan, Vlad, Alin, Cătălin, Nicolae, Ciprian, Claudiu, Cosmin, Denis, Radu, Robert, Petru, Constantin, Ilie, Vasile, Ion, Valentin, Sebastian, Dumitru, Ovidiu, Iulian, Laurențiu, Costel, Silviu
+m00: Andrei, Alexandru, David, Gabriel, Ștefan, Mihai, Darius, Ionuț, Cristian, Robert, Denis, Daniel, Luca, Mario, Matei, Marian, Eduard, Rareș, Vlad, Sebastian, Antonio, Adrian, Albert, Tudor, Raul, Victor, Patrick
+f*: Andreea, Alexandra, Ioana, Maria, Elena, Cristina, Diana, Mihaela, Bianca, Alina, Georgiana, Roxana, Denisa, Raluca, Ana Maria, Simona, Gabriela, Loredana, Larisa, Mădălina, Teodora, Daria, Iulia, Ștefania, Anca
+l: Popa, Popescu, Ionescu, Radu, Stan, Dumitru, Gheorghe, Stoica, Rusu, Munteanu, Matei, Ciobanu, Marin, Constantin, Dinu, Florea, Moldovan, Barbu, Toma, Nistor, Serban, Ion, Cojocaru, Neagu, Anghel, Pop, Lazăr, Ene, Dobre, Voicu, Cristea, Sandu, Mocanu, Lungu, Tudor, Ungureanu, Oprea, Preda, Rotaru, Diaconu, Nica, Manea, Coman, Bucur, Iordache, Luca, Muntean, Tănase, Olaru, Nedelcu, Vasile, Stanciu, Dragomir, Cozma, Apostol, Mureșan, Grigore, Chiriac, Zamfir, Balan, Ursu, Crăciun, Dima, Negru, Petcu, Enache, Petre, Albu, Filip, Costea, Iancu, Roman, Pavel, Suciu, Bratu, Croitoru, Crișan, Mihalache, Negrea, Păun, Sava, Simion, Stoian, Bogdan, Covaci, Lupu, Iacob, Ardelean, Buzatu, Cazacu, Drăgan, Marcu, Mitrea, Necula, Onofrei, Pîrvu, Rădulescu, Șerban, Trandafir, Vlad, Sorescu, Gavrilă
+
+@MDA:ro 100
+m80: Ion, Sergiu, Vitalie, Andrei, Alexandru, Iurie, Oleg, Igor, Vadim, Mihail, Ruslan, Dumitru
+m90: Ion, Alexandru, Sergiu, Andrei, Dumitru, Nicolae, Serghei, Victor, Vasile, Maxim, Denis, Dorin, Eugen, Radu, Mihail, Valeriu, Artiom, Cristian, Vlad, Pavel, Stanislav, Petru, Ștefan, Constantin, Anatolie
+m00: Maxim, Alexandru, Daniel, Andrei, Ion, Nichita, Cristian, Dumitru, David, Artiom, Nicolae, Victor, Mihail, Vladislav, Bogdan, Ștefan, Adrian, Damian, Sandu, Danu
+f*: Ana, Cristina, Anastasia, Irina, Mariana, Ecaterina, Alina, Daniela, Iulia, Maria, Victoria, Olga, Valeria, Tatiana, Elena, Natalia, Marina, Doina, Svetlana
+l: Rusu, Ceban, Munteanu, Ciobanu, Rotari, Lungu, Sîrbu, Cebotari, Popa, Guțu, Cojocaru, Moraru, Botnari, Ursu, Balan, Țurcan, Popescu, Cazacu, Russu, Melnic, Morari, Bivol, Negru, Grosu, Chiriac, Codreanu, Railean, Plămădeală, Ungureanu, Croitoru, Spînu, Gorea, Donica, Postica, Pascari, Casap, Dragan, Caraman, Ciorba, Golban, Roșca, Sandu, Cuciuc, Gore, Platon, Druc, Stratan, Damaschin, Jereghi, Creciun, Bîrsan, Untila
+
+@gr 100
+m80: Georgios, Ioannis, Andreas, Dimitrios, Konstantinos, Nikolaos, Michalis, Spyros, Panagiotis, Christos, Vasilis, Stavros
+m90: Giorgos, Dimitris, Giannis, Kostas, Nikos, Panagiotis, Christos, Vasilis, Andreas, Thanasis, Alexandros, Michalis, Spyros, Antonis, Stelios, Manolis, Theodoros, Petros, Stavros, Vangelis, Apostolos, Marios, Ilias, Sotiris, Anestis, Lefteris, Charalampos, Fotis, Aris
+m00: Giorgos, Dimitris, Konstantinos, Giannis, Nikos, Panagiotis, Christos, Alexandros, Vasilis, Thanasis, Angelos, Michalis, Stefanos, Marios, Orestis, Iasonas, Manos, Filippos, Petros, Raphail, Achilleas, Odysseas, Paris
+f*: Maria, Eleni, Katerina, Vasiliki, Sofia, Georgia, Dimitra, Ioanna, Konstantina, Christina, Anastasia, Evangelia, Eirini, Alexandra, Danai, Foteini, Anna, Marina, Despina, Nikoleta
+l: Papadopoulos, Vlachos, Angelopoulos, Nikolaidis, Georgiou, Petridis, Athanasiadis, Dimitriadis, Papadakis, Panagiotopoulos, Papantoniou, Antoniou, Ioannidis, Konstantinidis, Makris, Oikonomou, Karagiannis, Alexiou, Christodoulou, Nikolaou, Papageorgiou, Papanikolaou, Pappas, Samaras, Theodorou, Triantafyllou, Vasileiou, Giannopoulos, Anagnostou, Athanasiou, Dimopoulos, Economou, Galanis, Georgiadis, Ioannou, Kalogeropoulos, Karamanlis, Katsaros, Kontos, Kotsis, Koutsoukis, Kyriakidis, Lambrou, Michailidis, Mitropoulos, Moraitis, Panagiotidis, Pantazis, Papachristou, Raptis, Sideris, Spanos, Stamatopoulos, Stavropoulos, Tsakiris, Tsiakalos, Voulgaris, Xenos, Zacharias, Zervas, Zografos, Vasilakis, Manolakis, Kalogerakis, Stavrakis, Fragkos, Gkikas, Daskalakis, Chatzis, Kapetanakis, Markakis, Tsoukalas, Kostopoulos, Karras, Lekkas, Bakas, Gavalas
+
+@alb 100
+m80: Arben, Besnik, Ardian, Dritan, Genc, Agron, Ilir, Blerim, Fatos, Gentian, Skender, Altin
+m90: Ardit, Endrit, Erion, Florian, Gentian, Alban, Arber, Dardan, Valon, Besar, Kreshnik, Fatmir, Elvis, Klodian, Albert, Armend, Arlind, Blerim, Granit, Liridon, Ermal, Shpend, Visar, Bujar, Lulzim, Edon, Kushtrim, Xhevdet, Kastriot, Luan, Qendrim, Burim
+m00: Erion, Ardit, Enea, Klevis, Kristian, Arben, Leart, Erjon, Albion, Rinor, Diar, Ergi, Elvi, Lis, Ylli, Arian, Endi, Edon, Drin, Dion, Leon, Altin, Loris, Arijan
+f*: Arta, Blerta, Elona, Egzona, Albana, Arjeta, Liridona, Vlora, Fjolla, Erza, Rina, Era, Donjeta, Ornela, Klea, Anisa, Diellza, Gentiana, Besarta, Majlinda, Xheni
+l: Hoxha, Shehu, Krasniqi, Gashi, Berisha, Kelmendi, Shala, Morina, Bytyqi, Dervishi, Leka, Prifti, Gjoka, Marku, Muça, Hysa, Deda, Kola, Çela, Basha, Rama, Meta, Bega, Lleshi, Hoti, Thaçi, Rexhepi, Osmani, Sadiku, Ibrahimi, Zeqiri, Selimi, Dushku, Kastrati, Mustafa, Halili, Rrahmani, Salihu, Hasani, Bajrami, Ahmeti, Jashari, Haxhiu, Veliu, Gjini, Ndreca, Hyseni, Mehmeti, Islami, Ademi, Limani, Syla, Aliu, Beqiri, Kurti, Lushaj, Përgjoni, Dema, Zogaj, Ymeri, Gjonaj, Nikolli, Pali, Tahiri, Llapashtica, Murati, Balaj, Elezi, Ukaj, Avdiu, Maloku
+
+@south_slav 100
+m80: Goran, Dejan, Zoran, Darko, Marko, Nenad, Igor, Dragan, Milan, Admir, Edin, Senad, Ivan
+m90: Marko, Stefan, Aleksandar, Nikola, Ivan, Milan, Dejan, Darko, Adnan, Haris, Emir, Denis, Damir, Mirza, Luka, Filip, Igor, Dino, Armin, Nemanja, Miloš, Elvis, Almir, Kenan, Edin, Goran, Mario, Danijel
+m00: Luka, Stefan, Nikola, Filip, Marko, David, Adin, Amar, Tarik, Dino, Aleksandar, Emil, Benjamin, Leon, Armin, Matej, Ivan, Ajdin, Noel, Danijel
+f*: Ana, Ivana, Jelena, Marija, Sanja, Amina, Lejla, Selma, Dragana, Milica, Tamara, Emina, Ema, Nina, Katarina, Mirela, Anja, Sara, Adelina
+l: Jovanović, Petrović, Nikolić, Marković, Hadžić, Kovačević, Ilić, Hodžić, Popović, Pavlović, Milošević, Begić, Stanković, Babić, Novaković, Savić, Đorđević, Lukić, Halilović, Delić, Ibrahimović, Mehmedović, Mujić, Salihović, Horvat, Jurić, Vuković, Tomić, Božić, Perić, Marić, Knežević, Hasanović, Ramić, Suljić, Dedić, Ćosić, Kovač, Simić, Radić, Bešić, Husić, Omerović, Avdić, Stojanović, Matić, Filipović, Mitrović, Blažević, Grgić
+
+@hr 100
+m70: Goran, Zoran, Dražen, Ivica, Tomislav, Igor, Željko, Mirko
+m80: Ivan, Goran, Marko, Igor, Mario, Hrvoje, Tomislav, Zvonimir, Maro, Ante, Josip, Damir, Dario, Vedran, Krešimir, Mate, Siniša, Saša
+m90: Ivan, Marko, Luka, Josip, Ante, Filip, Mario, Ivo, Antonio, Matej, Tomislav, Petar, Stipe, Domagoj, Dominik, Marin, Nikola, Aleksandar, Zvonimir, Hrvoje, Mihael, Denis, Danijel, Dino, Goran, Bruno, Roberto, Vlado, Darko, Frane, Mate, Toni, Franjo
+m00: Luka, Ivan, Filip, Matej, Josip, Marko, Karlo, Jakov, Petar, Antonio, Lovro, David, Leon, Dominik, Borna, Ante, Fran, Roko, Mateo, Toma, Patrik, Domagoj, Gabriel, Noa, Šimun, Vito
+f*: Ivana, Ana, Marija, Petra, Martina, Lucija, Antonia, Mia, Lana, Ema, Nika, Matea, Josipa, Helena, Valentina, Nikolina, Katarina, Dora, Karla, Tea, Sara, Marta, Klara, Tena
+l: Horvat, Kovačević, Babić, Marić, Novak, Jurić, Kovačić, Vuković, Knežević, Marković, Petrović, Matić, Tomić, Pavlović, Kovač, Božić, Blažević, Grgić, Perić, Pavić, Radić, Šarić, Filipović, Lovrić, Vidović, Perković, Popović, Bošnjak, Jukić, Barišić, Nikolić, Martinović, Novosel, Mandić, Lončar, Šimić, Klarić, Brkić, Miletić, Jerković, Jozić, Galić, Vukić, Ivanković, Pranjić, Ćosić, Katić, Ivković, Bilić, Burić, Juričić, Mikulić, Jakšić, Rukavina, Dujmović, Rašić, Erceg, Medved, Golub, Topić, Mrkonjić, Cvitanović, Vlahović, Dragović, Krešić, Lukić, Prpić, Posavec, Zorić, Bašić, Herceg, Kolar, Kralj, Brajković, Stanić, Milić, Jelić, Majić, Ćavar, Zelić, Šokčević, Ljubičić, Kožul, Maras, Soldo, Vrdoljak, Župan, Bilandžić, Čović
+
+@rs 100
+m70: Zoran, Dragan, Goran, Dejan, Saša, Slobodan, Milan, Nenad
+m80: Nenad, Dejan, Goran, Miloš, Marko, Aleksandar, Ivan, Vladimir, Darko, Igor, Milan, Slobodan, Srđan, Nikola, Saša, Bojan, Predrag
+m90: Aleksandar, Nikola, Marko, Stefan, Miloš, Uroš, Dušan, Milan, Vaso, Ivan, Nemanja, Filip, Darko, Luka, Bojan, Lazar, Đorđe, Petar, Vladimir, Danilo, Strahinja, Jovan, Bogdan, Ognjen, Dejan, Igor, Milutin, Radoslav, Mladen, Zarko, Borislav, Dragoljub, Dimitrije, Mihailo
+m00: Luka, Nikola, Stefan, Lazar, Marko, Filip, Aleksandar, Vuk, Jovan, Uroš, Mihajlo, Ognjen, Petar, Strahinja, Nemanja, Miloš, Đorđe, Andrej, Dušan, Veljko, Pavle, Matija, Viktor, Bogdan, Kosta, Vukašin, Relja, Novak, Mateja
+f*: Jelena, Milica, Marija, Ivana, Jovana, Ana, Katarina, Dragana, Teodora, Anđela, Aleksandra, Nevena, Tamara, Kristina, Sanja, Bojana, Nina, Maja, Sara, Anastasija, Tijana, Isidora, Dunja, Mina, Sofija
+l: Jovanović, Petrović, Nikolić, Marković, Đorđević, Stojanović, Ilić, Stanković, Pavlović, Milošević, Popović, Jevtić, Lukić, Simić, Stefanović, Živković, Todorović, Savić, Kovačević, Tomić, Ristić, Mitrović, Radovanović, Bogdanović, Vasić, Kostić, Janković, Arsić, Milovanović, Filipović, Lazić, Đurić, Radosavljević, Milić, Gajić, Stevanović, Mladenović, Milanović, Vuković, Veljković, Knežević, Obradović, Ivanović, Babić, Cvetković, Antić, Krstić, Jakovljević, Perić, Urošević, Blagojević, Matić, Božić, Vujić, Zdravković, Milenković, Aleksić, Spasić, Rakić, Lončar, Miletić, Trajković, Maksimović, Andrić, Vidaković, Grujić, Damjanović, Novaković, Bošković, Mihajlović, Radulović, Medić, Stanojević, Bulatović, Vukčević, Rakočević, Đukić, Erić, Gavrić, Subotić, Despotović, Veselinović, Dragović, Kuzmanović, Mijatović, Terzić, Škorić, Maletić, Cvijić, Ninković, Ranković
+
+@ba 100
+m80: Admir, Edin, Ermin, Senad, Goran, Haris, Mirza, Damir, Almir, Dragan, Elvir, Nermin, Zoran
+m90: Armin, Haris, Emir, Adnan, Mirza, Damir, Nemanja, Kenan, Dino, Edin, Elvis, Aleksandar, Almir, Ermin, Amar, Ivan, Miloš, Nihad, Semir, Adis, Ajdin, Marko, Alen, Mirsad, Samir, Muhamed, Sead, Denis, Jasmin
+m00: Amar, Ahmed, Tarik, Adin, Hamza, Ajdin, Benjamin, Luka, Vedad, Kerim, Emin, Davud, Nikola, Stefan, Armin, Harun, Imran, Edin, Filip, Faris, Dženan, Eldar, Mahir, Haris
+f*: Amina, Lejla, Emina, Selma, Ajla, Merima, Amra, Aida, Jelena, Milica, Ivana, Sara, Lamija, Adna, Ema, Azra, Elma, Arijana, Nejra, Maja, Naida, Dženana
+l: Hodžić, Hadžić, Čengić, Delić, Begić, Mujić, Halilović, Hasanović, Mehmedović, Ibrahimović, Salihović, Ramić, Omerović, Suljić, Husić, Avdić, Marković, Kovačević, Petrović, Savić, Popović, Alić, Bajrić, Dedić, Bešić, Kovač, Smajić, Zukić, Jusić, Karić, Mešić, Hrustić, Memić, Mustafić, Osmanović, Muminović, Softić, Spahić, Sejdić, Selimović, Talić, Terzić, Vuković, Zahirović, Imamović, Kapić, Kurtović, Lukić, Musić, Nikolić, Pašić, Jurić, Tomić, Mulić, Hasić, Hukić, Hamzić, Fazlić, Đozić, Dizdarević, Bukvić, Babić, Aličković, Agić, Šabić, Šehić, Tahirović, Čaušević, Ćosić, Ćatić, Jahić, Kadrić, Krajina, Mandić, Milić, Ajanović, Bektić
+
+@si 100
+m80: Marko, Luka, Matej, Blaž, Aleš, Gregor, Tomaž, Uroš, Robert, Miha, Primož, Boštjan
+m90: Luka, Marko, Žan, Jan, Miha, Rok, Matej, Jure, Blaž, Nejc, David, Aljaž, Anže, Tadej, Gašper, Matic, Denis, Simon, Klemen, Domen, Gregor, Bojan, Andraž, Filip, Sebastjan
+m00: Luka, Nik, Žiga, Jan, Žan, Jaka, Nejc, Tim, Matic, Aljaž, Rok, Anže, Vid, Tilen, Gašper, David, Jakob, Lan, Maj, Mark, Urban, Jure, Erik, Gal
+f*: Nina, Eva, Ana, Maja, Sara, Anja, Katja, Tina, Urška, Petra, Nika, Tjaša, Lara, Neža, Špela, Polona, Lea, Kaja, Monika, Barbara, Teja
+l: Novak, Horvat, Kovačič, Krajnc, Zupančič, Potočnik, Kovač, Mlakar, Kos, Vidmar, Golob, Turk, Kralj, Božič, Zupan, Korošec, Bizjak, Hribar, Kotnik, Rozman, Kavčič, Kastelic, Oblak, Petek, Žagar, Hočevar, Kolar, Košir, Koren, Klemenčič, Zajc, Knez, Medved, Pirc, Zupanc, Hrovat, Lah, Pavlič, Kuhar, Lavrič, Sever, Babič, Pavlin, Erjavec, Zorko, Jerman, Majcen, Kranjc, Jereb, Uršič, Rupnik, Pušnik, Breznik, Tomažič, Lesjak, Perko, Močnik, Furlan, Pečnik, Dolenc, Pintar, Logar, Jenko, Ribič, Tomšič, Žnidaršič, Marolt, Jelen, Pintarič, Blatnik, Černe, Gregorič, Mihelič, Cerar, Zadravec, Fras, Lešnik, Hren, Lebar, Leban, Čeh, Bezjak, Dolinar, Vovk, Jug, Šuštar, Bregar, Rus
+
+@mk 100
+m*: Aleksandar, Stefan, Nikola, Filip, Darko, Bojan, Goran, Igor, Dejan, Viktor, Martin, Kiril, Zoran, Blagoja, Daniel, Hristijan, Dimitar, Marjan, Petar, Ilija, Vlatko, Boban, Trajko, Jovan, Mite, David, Luka, Damjan, Antonio, Marko
+f*: Elena, Ivana, Marija, Aleksandra, Simona, Ana, Kristina, Biljana, Sanja, Katerina, Angela, Natasha, Tamara, Monika, Teodora, Sara, Jovana, Martina
+l: Stojanovski, Nikolovski, Trajkovski, Petrovski, Jovanovski, Dimitrovski, Ristovski, Georgievski, Ivanovski, Stefanovski, Angelovski, Kostovski, Mitrevski, Naumovski, Todorovski, Pavlovski, Atanasovski, Ilievski, Spasovski, Bogdanovski, Cvetkovski, Gjorgjievski, Krstevski, Markovski, Milevski, Velkovski, Popovski, Simonovski, Stankovski, Lazarevski, Janevski, Blazhevski, Damjanovski, Filipovski, Andonov, Dimov, Kolev, Nikolov, Petkov, Stojkov, Trajanov, Jakimovski, Arsovski, Micevski
+
+@is 100
+m*: Gunnar, Árni, Jón, Magnús, Bjarki, Björn, Sigurður, Kristján, Birgir, Egill, Guðmundur, Ólafur, Stefán, Davíð, Andri, Aron, Hrafn, Þorgeir, Haraldur, Ragnar, Viktor, Daníel, Kári, Snorri, Sindri, Ingi, Hlynur, Arnar, Oddur, Benedikt, Logi, Dagur, Halldór, Einar, Óskar, Mikael
+f*: Sunna, Anna, Guðrún, Kristín, Katrín, Helga, Sigríður, Inga, Birta, Bergþóra, Hildur, Eva, Lilja, Ásta, Karen, Hrafnhildur, Valgerður, Margrét, Dagmar, Edda, Ísold, Þórdís, Steinunn
+l: Jónsson, Sigurðsson, Guðmundsson, Gunnarsson, Ólafsson, Einarsson, Magnússon, Kristjánsson, Björnsson, Stefánsson, Jóhannsson, Árnason, Halldórsson, Helgason, Pálsson, Ragnarsson, Þorsteinsson, Sveinsson, Bjarnason, Þórðarson, Haraldsson, Pétursson, Guðjónsson, Arnarson, Karlsson, Ingason, Birgisson, Kárason, Hauksson, Bragason, Baldursson, Davíðsson, Egilsson, Hilmarsson, Friðriksson, Steinarsson, Jónasson, Snorrason, Finnsson, Óskarsson
+
+@MLT:* 100
+m*: Matthew, Luke, Jean Paul, Mark, Daniel, Andrew, Karl, Kurt, Jake, Gianluca, Keith, Clint, Haithem, Neil, Ryan, Christian, Malcolm, Glenn, Roderick, Carmelo, Aidan
+f*: Maria, Francesca, Martina, Nicole, Michela, Claire, Kirsty, Amy, Sarah, Christine, Rebecca, Daniela
+l: Borg, Camilleri, Vella, Farrugia, Zammit, Galea, Micallef, Grech, Attard, Spiteri, Azzopardi, Mifsud, Caruana, Muscat, Agius, Pace, Schembri, Fenech, Sammut, Gauci, Abela, Cassar, Debono, Buttigieg, Bonnici, Ellul, Bugeja, Saliba, Portelli, Calleja, Cutajar, Falzon, Scicluna, Xuereb

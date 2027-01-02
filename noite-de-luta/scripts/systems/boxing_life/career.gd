@@ -84,7 +84,7 @@ func teach(id: int) -> float:
 func make_coach(level: int, nation: String, focus: String = "") -> Dictionary:
 	var rng := w.rng
 	var origin := NameGenerator.pick_origin(rng, nation, false, 0.0)
-	var n := NameGenerator.generate(rng, String(origin["c"]), used, false, null, nation)
+	var n := NameGenerator.generate(rng, String(origin["c"]), used, false, null, nation, {"eth": origin.eth, "born": 1973})
 	var t := {"id": w.new_id(), "first": String(n["first"]), "last": String(n["last"]), "nation": nation, "level": level, "seed": int(rng.randi()),
 		"focus": focus if focus != "" else String(Prep.FOCUS.keys()[rng.randi_range(0, 5)]), "way": rng.randi_range(0, 4),
 		"fee": 0.1, "month": [0, 60, 150, 400, 1200, 3500][level], "age": rng.randi_range(38, 70), "city": Atlas.city_of(rng, nation, 2)}

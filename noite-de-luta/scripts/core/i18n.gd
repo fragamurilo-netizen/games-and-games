@@ -212,6 +212,8 @@ static func _people_names() -> Dictionary:
 					if fem[c] is Array:
 						for n in fem[c]:
 							_people[String(n)] = true
+		for n: String in preload("res://scripts/generation/name_people.gd").every():
+			_people[n] = true
 	return _people
 
 

@@ -5,7 +5,12 @@ extends RefCounted
 ## vai para o rosto). Quem tem família de outra origem ganha nome misto. Nunca repete nome
 ## completo no mundo nem cria lutadores (ou jogadores) reais famosos.
 
+const People := preload("res://scripts/generation/name_people.gd")
 const MAX_TRIES := 60
+## Marca dos mundos criados com as listas de gente.json. Os de antes calculam na hora alguns nomes
+## que não ficam no save (rivais do começo da carreira, treinadores, marcas no quadro da academia), e
+## eles têm de continuar os mesmos.
+const MARK := "_nomes"
 const PARTICLES := {"Silva": "da ", "Santos": "dos ", "Lima": "de ", "Oliveira": "de ",
 	"Almeida": "de ", "Costa": "da ", "Nascimento": "do ", "Souza": "de ", "Sousa": "de ",
 	"Freitas": "de ", "Rocha": "da ", "Neves": "das ", "Cruz": "da ", "Jesus": "de ",
@@ -157,10 +162,18 @@ static func veiled(key: String) -> String:
 ## Nome e sobrenome. `used` guarda os nomes completos já usados (é atualizado). Mulheres
 ## usam a lista feminina da cultura (data/names/fight_names.json › female). `avoid`: sobrenomes
 ## que já existem na categoria; o gerador foge deles enquanto der (é atualizado).
-static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool = false, avoid: Variant = null, nation: String = "") -> Dictionary:
+## `who`: o que se sabe da pessoa: "born" (ano), "eth" (índice da etnia), "region" ou "city", "seed"
+## (semente já sorteada, para não gastar outra) e "old" (listas antigas, ver `recall`).
+static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool = false, avoid: Variant = null, nation: String = "", who: Dictionary = {}) -> Dictionary:
 	_prepare()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = rng_in.randi()
+	rng.seed = int(who.seed) if who.has("seed") else rng_in.randi()
+	if not who.get("old", false):
+		var nm := _from_people(rng, culture_id, used, fem, avoid, nation, who)
+		if not nm.is_empty():
+			return nm
+	elif who.get("bare", false):
+		nation = ""
 	var c := _blend(rng, culture_id)
 	var first := ""
 	var last := ""
@@ -250,6 +263,115 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", first_id == "hu" and last_id == "hu"))}
 
 
+## Para os nomes que o jogo calcula na hora e não guarda: num mundo de antes das listas novas, `who`
+## pede as antigas. `land`: quem chama já informava o país naquele tempo.
+static func recall(w: GameWorld, who: Dictionary = {}, land := false) -> Dictionary:
+	return who if w.event_counters.has(MARK) else {"old": true, "bare": not land}
+
+
+## Nome tirado das listas por povo, década e região (gente.json). Vazio se a cultura não tem lista.
+static func _from_people(rng: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool, avoid: Variant, nation: String, who: Dictionary) -> Dictionary:
+	var parts := culture_id.split("+")
+	var guest := parts.size() > 1
+	var eth := ""
+	if who.has("eth"):
+		var all: Array = DataDB.ethnicities()
+		eth = String(all[clampi(int(who.eth), 0, all.size() - 1)])
+	var region := String(who.get("region", ""))
+	if region == "" and String(who.get("city", "")) != "":
+		region = Bio.region_at(nation, String(who.city))
+	var home := People.key_of(nation, parts[0])
+	# Família que já tem lista própria com a do país ("us+afam").
+	if guest and People.has(parts[0] + "+" + parts[1]):
+		home = parts[0] + "+" + parts[1]
+		guest = false
+	# Lista que já fala do país inteiro, ou que tem grupo para aquele rosto: a família é dela.
+	if guest and (home.ends_with(":*") or (home.contains(":") and People.knows(home, eth))):
+		guest = false
+	if home == "":
+		return {}
+	var local := People.group(rng, home, eth, region)
+	var given := local
+	var family := local
+	if guest:
+		var abroad := People.key_of(nation, parts[1], true)
+		if abroad == "":
+			return {}
+		var theirs := People.group(rng, abroad, eth)
+		var lc := _culture(parts[0])
+		var fc := _culture(parts[1])
+		var swap := 0.3 if parts.size() > 2 and parts[2] == "m" else 0.04
+		var keep := clampf(float(fc.get("diaspora_first", 0.4)) + float(lc.get("first_pull", 0.0)), 0.0, 0.95)
+		var r := rng.randf()
+		if r < swap:
+			given = theirs
+		else:
+			family = theirs
+			if r >= swap + (1.0 - swap) * keep:
+				given = theirs
+	var born := int(who.get("born", 0))
+	var firsts := People.firsts(rng, given, fem, born)
+	var pairs := People.firsts(rng, given, fem, born, true)
+	var lasts := People.lasts(family)
+	var gc := _culture(String(given.c))
+	var c := _culture(String(family.c))
+	# Nomes compostos: os da lista ou, sem eles, os da cultura (José Luis, Juan Carlos).
+	var twins: Array = []
+	var chance := 0.14 if fem else float(gc.get("compound_chance", 0.0))
+	if pairs.is_empty() and not String(given.id).contains(":") and not given.g.has("ff"):
+		twins = DataDB.fight_names().get("female_compound", {}).get(String(given.c), []) if fem else gc.get("compound", [])
+	var rule := String(family.g.get("fem", FEM_SURNAME.get(String(family.c), ""))) if fem else ""
+	var front: bool = family.g.has("ff") and given.g.has("ff") and not (String(family.c) == "hu" and nation != "HUN" and nation != "")
+	var first := ""
+	var last := ""
+	var main := ""
+	var full := ""
+	for i in MAX_TRIES * 3:
+		if (not pairs.is_empty() or not twins.is_empty()) and rng.randf() < chance:
+			first = People.draw(rng, pairs) if not pairs.is_empty() else String(RngUtil.pick(rng, twins))
+		else:
+			first = People.draw(rng, firsts)
+		var s1 := feminine_surname(People.draw(rng, lasts), rule)
+		last = s1
+		main = s1
+		if not fem and c.has("suffixes") and rng.randf() < float(c.get("suffix_chance", 0.0)) * 0.5:
+			last = s1 + " " + String(RngUtil.pick(rng, c["suffixes"]))
+		elif rng.randf() < float(c.get("double_last_chance", 0.0)):
+			var s2 := feminine_surname(People.draw(rng, lasts), rule)
+			if s2 != s1:
+				last = s1 + " " + s2
+				main = s1 if String(c.get("main_surname", "last")) == "first" else s2
+		if String(family.c) in ["br", "pt"] and last == main and rng.randf() < 0.26:
+			last = String(PARTICLES.get(main, "")) + main
+		full = first + " " + last
+		if i >= MAX_TRIES * 3 - 1:
+			break
+		# Sobrenome repetido na categoria só quando a terra tem poucos (Kim, Wang, Nguyễn).
+		if avoid is Dictionary and i < MAX_TRIES and (avoid.has(last) or avoid.has(main)):
+			continue
+		if used.has(full) or used.has(first + " " + main) or _echo(first, main) or _is_famous(first, main, last, used):
+			continue
+		if front and used.has(_key(last + " " + first)):
+			continue
+		break
+	used[full] = true
+	used[_key(full)] = true
+	used[_key(first + " " + main)] = true
+	if front:
+		used[_key(last + " " + first)] = true
+	if avoid is Dictionary:
+		(avoid as Dictionary)[last] = true
+		(avoid as Dictionary)[main] = true
+	return {"first": first, "last": last, "main": main, "family_first": front}
+
+
+## Nome que soa como eco: "Martin Martin", "Martin Martinez", "Henrique Henriques".
+static func _echo(first: String, main: String) -> bool:
+	var a := _key(first)
+	var b := _key(main)
+	return a == b or (mini(a.length(), b.length()) >= 4 and (a.begins_with(b) or b.begins_with(a)))
+
+
 static func _pick_list(rng: RandomNumberGenerator, arr: Array, zipf: float) -> String:
 	if arr.is_empty():
 		return ""
@@ -266,6 +388,21 @@ const FEM_SURNAME := {
 }
 
 
+## O sobrenome da casa para um parente: a mãe de Ivan Sokolov é Sokolova e o pai de Anna Sokolova é
+## Sokolov. Onde o sobrenome não muda, volta igual.
+static func kin(last: String, culture_id: String, fem: bool) -> String:
+	var parts := culture_id.split("+")
+	var rule := String(FEM_SURNAME.get(parts[mini(1, parts.size() - 1)], ""))
+	if rule == "":
+		return last
+	if fem:
+		return feminine_surname(last, rule)
+	for pair: Array in [["ova", "ov"], ["eva", "ev"], ["ina", "in"], ["tskaya", "tsky"], ["skaya", "sky"], ["ska", "ski"], ["cka", "cki"]]:
+		if last.ends_with(pair[0]) and (rule in ["ru", "bg"] or (rule == "pl" and pair[1].ends_with("ki"))):
+			return last.left(last.length() - pair[0].length()) + pair[1]
+	return last
+
+
 static func _cut(s: String, n: int) -> String:
 	return s.substr(0, s.length() - n)
 
@@ -276,6 +413,14 @@ static func feminine_surname(s: String, rule: String) -> String:
 	if s.length() < 3:
 		return s
 	match rule:
+		"by":
+			for pair: Array in [["ou", "ova"], ["eu", "eva"], ["au", "ava"], ["ski", "skaya"], ["in", "ina"], ["yn", "yna"]]:
+				if s.ends_with(pair[0]):
+					return _cut(s, pair[0].length()) + pair[1]
+		"lv":
+			for pair: Array in [["sons", "sone"], ["iņš", "iņa"], ["ņš", "ņa"], ["š", "a"], ["is", "e"], ["us", "us"], ["s", "a"]]:
+				if s.ends_with(pair[0]):
+					return _cut(s, pair[0].length()) + pair[1]
 		"ru", "bg":
 			if s.ends_with("tsky") or s.ends_with("tski"):
 				return _cut(s, 1) + ("aya" if rule == "ru" else "a")

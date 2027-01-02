@@ -137,17 +137,17 @@ static func _add(w: GameWorld, p: Dictionary) -> Dictionary:
 
 
 ## Nome completo com o sobrenome da casa (ou um próprio, para quem veio de fora).
-static func _named(r: RandomNumberGenerator, f: Fighter, fem: bool, last := "") -> Dictionary:
+static func _named(r: RandomNumberGenerator, f: Fighter, fem: bool, last := "", born := 0) -> Dictionary:
 	var cult := Bio.culture(f)
 	if cult == "":
 		cult = String(NameGenerator.pick_origin(r, f.nation, fem)["c"])
-	var nm := NameGenerator.generate(r, cult, {}, fem)
-	var family := last if last != "" else String(nm.last)
+	var nm := NameGenerator.generate(r, cult, {}, fem, null, f.nation, {"eth": f.eth, "city": f.city, "born": f.birth_year if born <= 0 else born})
+	var family := NameGenerator.kin(last, cult, fem) if last != "" else String(nm.last)
 	return {"first": String(nm.first), "last": family, "name": (family + " " + String(nm.first)) if bool(nm.get("family_first", false)) else (String(nm.first) + " " + family)}
 
 
 static func _person(w: GameWorld, r: RandomNumberGenerator, f: Fighter, k: String, fem: bool, age_now: int, last := "", bond_now := 55.0) -> Dictionary:
-	var p := _named(r, f, fem, last)
+	var p := _named(r, f, fem, last, w.year() - age_now)
 	p.merge({"k": k, "fem": 1 if fem else 0, "age": age_now, "eth": f.eth, "face": r.randi() & 0x7fffffff, "nation": f.nation, "bond": bond_now})
 	return _add(w, p)
 
