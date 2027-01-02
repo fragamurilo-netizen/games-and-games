@@ -1232,7 +1232,10 @@ void fragment() {
 			float calf = spot(vec2(tp.x + .1, tp.y + 5.3), vec2(.7, .95));
 			float outer = smoothstep(-.2, .5, (abs(tp.z) - 1.5));
 			bruise = lead * (thigh * body_marks.y + calf * body_marks.z) * (.45 + .55 * outer);
-			ripe = .55;
+			// Chute repetido não pinta a perna por igual: o vermelho falha e o meio das manchas fica roxo.
+			float patchy = smoothstep(.28, .74, .64 * hn(tp * vec3(2.3, 1.5, 2.3) + skin_phase * 31.) + .36 * hn(tp * 7.3));
+			bruise *= .58 + .66 * patchy;
+			ripe = .26 + .62 * patchy * smoothstep(.35, .95, max(thigh * body_marks.y, calf * body_marks.z));
 		} else if (COLOR.r > .5) {
 			// Guarda marcada: manchas onde o golpe bateu no osso, nunca o antebraço inteiro de uma cor só.
 			float hits = hn(tp * vec3(2.6, 3.4, 2.6) + skin_phase * 23.);
@@ -1241,7 +1244,9 @@ void fragment() {
 		} else {
 			float x = tp.z * site_side.y;
 			bruise = body_marks.x * spot(vec2(x - .95, tp.y - 2.75 + .3 * x), vec2(.75, .62)) * smoothstep(-.4, .5, tp.x);
-			ripe = .5;
+			float patchy = smoothstep(.28, .74, .64 * hn(tp * vec3(2.4, 2.0, 2.4) + skin_phase * 29.) + .36 * hn(tp * 7.1));
+			ripe = .24 + .56 * patchy * smoothstep(.35, .95, bruise);
+			bruise *= .60 + .62 * patchy;
 		}
 	}
 	// Vergões: a faixa inclinada do punho ou da canela, vermelha no começo e funda depois.
