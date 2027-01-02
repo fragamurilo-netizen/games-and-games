@@ -12,6 +12,7 @@ const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Contender := preload("res://scripts/systems/athlete_contender.gd")
 const Path := preload("res://scripts/systems/athlete_path.gd")
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
 ## Semanas entre um retrato dos atributos e o outro.
 const TRAIL := 8
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
@@ -84,6 +85,7 @@ static func new_week(w: GameWorld) -> void:
 		return
 	People.ensure(w, f)
 	Rt.sync(w, f)
+	Turns.week(w, f)
 	Manager.week(w, f)
 	Story.week(w, f)
 
