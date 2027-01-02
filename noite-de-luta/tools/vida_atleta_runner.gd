@@ -119,6 +119,8 @@ func _ready() -> void:
 			await _turns()
 		"despedida":
 			await _farewell()
+		"tatame":
+			await _tatame()
 		"trajetoria":
 			await _path()
 		"ranking":
@@ -1918,6 +1920,100 @@ func _farewell() -> void:
 	check(f.retired and UIManager.current().screen_name == "athlete_turn", "Carreira fechada em %.0f s" % t)
 	await rest(0.5)
 	await shot("99-depois")
+
+
+## O sparring da carreira: a página, um treino jogado por robô, a fila e o que fica.
+func _tatame() -> void:
+	const Spar := preload("res://scripts/systems/athlete_sparring.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	f.condition = 92.0
+	UIManager.push("athlete_spar")
+	await faces(6.0)
+	var s := UIManager.current()
+	print("treinos ", s._jobs, " parceiros ", s._mates.map(func(m: Fighter) -> String: return "%s %.0f" % [m.short_name(), m.level()]), " atleta %.0f" % f.level())
+	check(s._jobs.size() >= 5 and s._mates.size() >= 2, "Há treinos e parceiros")
+	for i in s._jobs.size():
+		s._pick(i)
+		var why := Spar.blocked(w, f, s._jobs[i])
+		check(why == "", "%s livre %s" % [s._jobs[i], why])
+	s._pick(0)
+	await rest(0.4)
+	await shot("01-escolha")
+	var only := arg("treino", "")
+	if only != "":
+		s._jobs = [only]
+		s._at = 0
+	else:
+		s._pick(1)
+	s._start()
+	await _spar_round("02-round")
+	check(UIManager.current() == s and s._mode == "nota", "O treino voltou com a nota")
+	print("  nota %.2f tempo %.0f s linhas " % [float(s._got.get("score", -1)), float(s._got.get("secs", 0))], s._got.get("lines", []))
+	for r: Dictionary in s._all:
+		print("  ", r.landed, " de ", r.thrown, " pontos ", r.points, " pedidos ", r.calls, " metas ", r.goals.map(func(g: Dictionary) -> String: return "%s %d/%d" % [g.k, g.at, g.n]))
+	await rest(0.4)
+	await shot("03-nota")
+	# A fila, com o resumo inventado: o que se confere aqui é a conta e a tela entre um parceiro e outro.
+	s._mode = "escolha"
+	s.refresh()
+	s._pick(s._jobs.find("rei"))
+	await rest(0.4)
+	await shot("04-rei")
+	s._job = "rei"
+	s._line = Spar.queue(w, f)
+	s._faced = []
+	s._all = []
+	var fake := func(mine: int, his: int) -> Dictionary:
+		return {"finished": true, "rounds": 1, "seconds": 60.0, "landed": [mine, his], "thrown": [30, 30], "takedowns": [0, 0], "taps": [0, 0], "control_s": [0.0, 0.0],
+			"goals": [], "by": {"jab": 6}, "taken": {"head": his, "body": 2, "legs": 1}, "points": mine * 130, "calls": [3, 5], "knockout": false, "winner": -1}
+	for i in 3:
+		s._faced.append(s._mate_now())
+		s._back_from(fake.call(18 - i, 9 + i))
+	check(s._mode == "fila", "Ganhou, fica no tatame")
+	s.refresh()
+	await rest(0.5)
+	await shot("05-fila")
+	s._faced.append(s._mate_now())
+	s._back_from(fake.call(6, 15))
+	check(s._mode == "nota" and int(Spar.state(w).rei) == 3, "Perdeu, sai: recorde %d" % int(Spar.state(w).rei))
+	s.refresh()
+	await rest(0.5)
+	await shot("06-nota-rei")
+
+
+func _spar_round(name_: String) -> void:
+	var scr: Control = UIManager.current()
+	if not check(scr.screen_name == "sparring", "O octógono da academia abriu"):
+		return
+	scr.set_process(false)
+	var n := 0
+	var took := 0
+	while scr._phase != "fim" and n < 9000:
+		n += 1
+		if scr._phase == "descanso":
+			scr._again()
+		if scr._pad != null and scr._phase == "luta":
+			var ev := InputEventJoypadMotion.new()
+			ev.axis = JOY_AXIS_LEFT_X
+			ev.axis_value = clampf(1.1 - scr._e.direct_range, -0.9, 0.9) if scr._e.pos == "solto" else 0.0
+			scr._pad.handle(ev)
+			if n % 16 == 0:
+				for down: bool in [true, false]:
+					var tap := InputEventJoypadButton.new()
+					tap.button_index = [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_X, JOY_BUTTON_B][(n / 16) % 4]
+					tap.pressed = down
+					scr._pad.handle(tap)
+		scr._process(1.0 / 30.0)
+		scr._stage._process(1.0 / 30.0)
+		if took < 2 and n > 300 + took * 260:
+			took += 1
+			await shot("%s-%d" % [name_, took])
+	await rest(0.3)
+	await shot(name_ + "-fim")
+	scr._finish()
+	await rest(0.5)
 
 
 func _brand_turn(page: Control, seconds := 1.3) -> void:
