@@ -1,13 +1,12 @@
 extends Node3D
 ## A placa usa as duas palmas computadas na pose. O eixo entre as mãos
 ## dá o balanço do objeto. O número não gira para seguir a câmera.
+## A placa do round: um octógono regular e claro, de uns 61 cm de lado a lado, com o número grande e escuro.
+const APOTHEM := 1.09
+const THICK := 0.045
 var number := Label3D.new()
-var ticks: Array[MeshInstance3D] = []
 var _frame: Node3D
 var _used := -1
-var _total := -1
-var _tint: StandardMaterial3D
-var _empty: StandardMaterial3D
 
 
 static func _finish(color: Color, flat := false) -> StandardMaterial3D:
@@ -36,58 +35,87 @@ static func _box(group: Node3D, dim: Vector3, mat: Material, pos: Vector3) -> Me
 	return _piece(group, shape, mat, pos)
 
 
-func _word(label: Label3D, text: String, height: float, y: float, ink: Color) -> void:
+func _word(label: Label3D, text: String, height: float, y: float, ink: Color, widest := 1.5) -> void:
 	label.font = UfcTv.heavy()
-	label.font_size = 130
-	label.pixel_size = height/130.0
+	label.font_size = 260
+	label.pixel_size = height / 260.0
 	label.text = text
+	var wide := UfcTv.heavy().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 260).x * label.pixel_size
+	label.pixel_size *= minf(1.0, widest / maxf(wide, 0.001))
 	label.outline_size = 0
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	label.modulate = ink
-	label.position = Vector3(0,y,0.099)
+	label.position = Vector3(0, y, 0.012)
 	label.layers = 2
 	add_child(label)
 
 
-## Cantos chanfrados na frente e no verso. Cada faixa acompanha o giro
-## das mãos e tem espessura para continuar legível na câmera lateral.
-func _sign_face(w: float, h: float, z: float, rim: float, ink: Material) -> void:
-	var ring := PackedVector3Array([
-		Vector3(-w+rim,h,z),Vector3(w-rim,h,z),Vector3(w,h-rim,z),Vector3(w,-h+rim,z),
-		Vector3(w-rim,-h,z),Vector3(-w+rim,-h,z),Vector3(-w,-h+rim,z),Vector3(-w,h-rim,z)])
+static func _corner(apothem: float, i: int, z: float) -> Vector3:
+	var a := PI / 8.0 + i * PI / 4.0
+	return Vector3(cos(a), sin(a), 0.0) * apothem / cos(PI / 8.0) + Vector3(0, 0, z)
+
+
+## A chapa: frente, verso e a espessura na borda.
+func _plate(ink: Material) -> void:
 	var v := PackedVector3Array()
-	for i in ring.size():
-		var a := ring[i]
-		var b := ring[(i+1)%8]
-		var dz := Vector3.BACK * (0.086 if z < 0.01 else 0.024)
-		v.append_array([Vector3(0,0,z),a,b,a,a-dz,b,b,a-dz,b-dz])
-		if z < 0.01:
-			v.append_array([Vector3(0,0,z)-dz,b-dz,a-dz])
-	var mesh := ArrayMesh.new()
+	var n := PackedVector3Array()
+	for i in 8:
+		var a := _corner(APOTHEM, i, 0.0)
+		var b := _corner(APOTHEM, i + 1, 0.0)
+		var d := Vector3(0, 0, -THICK)
+		v.append_array([Vector3.ZERO, b, a, d, a + d, b + d, a, b, a + d, b, b + d, a + d])
+		var side := ((a + b) * 0.5).normalized()
+		for k in 12:
+			n.append(Vector3.BACK if k < 3 else (Vector3.FORWARD if k < 6 else side))
+	_solid(v, n, ink)
+
+
+## O filete: um contorno fino, paralelo à borda.
+func _line(outer: float, wide: float, ink: Material) -> void:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	for i in 8:
+		var a := _corner(outer, i, 0.006)
+		var b := _corner(outer, i + 1, 0.006)
+		var c := _corner(outer - wide, i, 0.006)
+		var d := _corner(outer - wide, i + 1, 0.006)
+		v.append_array([a, c, b, b, c, d])
+		for k in 6:
+			n.append(Vector3.BACK)
+	_solid(v, n, ink)
+
+
+func _solid(v: PackedVector3Array, n: PackedVector3Array, ink: Material) -> void:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = v
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	_piece(_frame,mesh,ink,Vector3.ZERO)
+	data[Mesh.ARRAY_NORMAL] = n
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	_piece(_frame, mesh, ink, Vector3.ZERO)
 
 
-func prepare(color: Color) -> void:
+## `house` é a marca da organização, na etiqueta de cima; `night`, o nome do evento, embaixo.
+func prepare(color: Color, house := "", night := "") -> void:
 	_frame = Node3D.new()
 	add_child(_frame)
-	_tint = _finish(Color("#F5F1E7"), true)
-	_empty = _finish(Color("#464B55"), true)
-	var dark := _finish(Color("#101521"),true)
-	var ink := _finish(color,true)
-	_sign_face(1.11,0.882,0.0,0.265,_tint)
-	_sign_face(1.066,0.839,0.018,0.243,ink)
-	_sign_face(0.993,0.78,0.037,0.216,dark)
-	_box(_frame, Vector3(1.58,0.292,0.023), ink, Vector3(0,0.644,0.055))
-	_word(Label3D.new(),I18n.t("ROUND"),0.27,0.647,OrgLook.ink_on(color))
-	_word(number,"",1.22,-0.067,Color.WHITE)
-	for sd in [-1.,1.]:
-		_box(_frame,Vector3(0.073,0.59,0.016),ink,Vector3(0.94*sd,-0.06,0.05))
+	var paper := _finish(Color("#F3F4F6"))
+	paper.roughness = 0.5
+	# A arena é escura e a placa precisa ser lida do outro lado dela.
+	paper.emission_enabled = true
+	paper.emission = Color("#F3F4F6") * 0.30
+	_plate(paper)
+	_line(0.80, 0.014, _finish(Color("#8E939C"), true))
+	var label := house if house != "" else I18n.t("ROUND")
+	var mark := Label3D.new()
+	_word(mark, label.to_upper(), 0.20, 0.93, OrgLook.ink_on(color), 0.72)
+	var wide := UfcTv.heavy().get_string_size(mark.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 260).x * mark.pixel_size
+	_box(_frame, Vector3(wide + 0.10, 0.20, 0.008), _finish(color, true), Vector3(0, 0.93, 0.002))
+	_word(number, "", 1.22, 0.0, Color("#14181F"))
+	_word(Label3D.new(), night.to_upper(), 0.13, -0.925, Color("#2A303A"), 0.78)
 
 
-func hold(pair: Dictionary, n: int, total: int) -> void:
+func hold(pair: Dictionary, n: int) -> void:
 	var a: Vector3 = pair.na_hand
 	var b: Vector3 = pair.fa_hand
 	var right := (a-b).normalized()
@@ -107,18 +135,10 @@ func hold(pair: Dictionary, n: int, total: int) -> void:
 		var turned := Basis(Vector3.UP, 0.0).rotated(Vector3.BACK, 0.10)
 		basis = Basis(basis.get_rotation_quaternion().slerp(turned.get_rotation_quaternion(), drop))
 		position = position.lerp(a - basis.y * 0.80 + basis.z * 0.16, drop)
-	_frame.scale.x = 1.0 if drop > 0.5 else clampf((a.distance_to(b) + 0.31)/2.22,0.96,1.22)
-	if _used == n and _total == total:
+	if _used == n:
 		return
 	number.text = str(n)
 	_used = n
-	_total = total
-	while ticks.size() < total:
-		ticks.append(_box(self, Vector3(0.15,0.061,0.021),_empty,Vector3.ZERO))
-	for i in ticks.size():
-		ticks[i].visible = i < total
-		ticks[i].position = Vector3((i-0.5*(total-1))*minf(0.219,1.8/total),-0.655,0.078)
-		ticks[i].material_override = _tint if i < n else _empty
 
 
 static func _tube(parent: Node3D, mat: Material, at: Vector3, h: float, top: float, bottom: float) -> void:

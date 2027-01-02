@@ -388,18 +388,20 @@ func _fit_fist(s: int) -> void:
 			_finger_rest.append(native.get_rotation_quaternion())
 
 
-## Mão que segura uma chapa pela borda de baixo (`tv_card_3d.gd`), por lado: a base dela no mundo, com Y da borda para
-## dentro da chapa e -X para a frente. Os quatro dedos ficam esticados atrás e o polegar passa por baixo e deita na frente.
+## Mão que segura uma chapa pela borda (`tv_card_3d.gd`), por lado: a base dela no mundo, com Y da borda para dentro da
+## chapa e -X para a chapa. Os quatro dedos ficam esticados numa face e o polegar passa pela borda e deita na outra.
 ## Nulo solta. Quem monta a cena diz a cada quadro.
 var clasp: Array = [null, null]
+## A mesma base, mas com a mão aberta e sem chapa: o aceno.
+var waves: Array[bool] = [false, false]
 const PINCHED := -2.0
-## Flexão do nó, do meio e da ponta dos dedos, em graus: quase retos, com a polpa apertando a chapa.
-const PINCH := [[9.0, 2.0, 1.0], [7.0, 3.0, 1.0], [8.0, 3.0, 1.0], [10.0, 3.0, 1.0]]
-const PINCH_FAN := [0.10, 0.02, -0.06, -0.15]
+## Flexão do nó, do meio e da ponta dos dedos, em graus: o nó afasta um pouco, o dedo arqueia e só a polpa aperta a chapa.
+const PINCH := [[-10.0, 21.0, 14.0], [-13.0, 25.0, 14.0], [-13.0, 26.0, 15.0], [-11.0, 26.0, 16.0]]
+const PINCH_FAN := [0.07, 0.01, -0.05, -0.12]
 ## Direção de cada osso do polegar: sai da palma, cruza a borda e sobe pela frente.
-const PINCH_THUMB := [Vector3(-0.72, 0.42, 0.55), Vector3(-0.86, 0.42, 0.28), Vector3(0.02, 0.97, 0.20)]
+const PINCH_THUMB := [Vector3(-0.66, 0.62, 0.48), Vector3(-0.62, 0.78, 0.14), Vector3(0.10, 0.99, -0.06)]
 ## Onde a borda da chapa encosta, a partir do punho, em unidades da luta: X para as costas da mão, Y para os dedos.
-const PINCH_AT := Vector3(-0.118, 0.225, 0.0)
+const PINCH_AT := Vector3(-0.118, 0.315, 0.0)
 
 
 func _pinch(s: int) -> void:
@@ -1342,7 +1344,9 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	_world[B_HAND + s] = Transform3D(hb, wr)
 	_bone(B_HAND + s, wr, hb)
 	var open: float = info[1]
-	if clasped:
+	if clasped and waves[s]:
+		open = 1.0
+	if clasped and not waves[s]:
 		if _curl[s] != PINCHED:
 			_curl[s] = PINCHED
 			_pinch(s)

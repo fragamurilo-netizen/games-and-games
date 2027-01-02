@@ -3947,9 +3947,9 @@ func _round_sign(fig: Dictionary, n := 0) -> void:
 	if _board == null:
 		_board = CeremonyProps.new()
 		_vp.add_child(_board)
-		_board.prepare(_org)
+		_board.prepare(_org, _logo, String(brain.bout_info.get("event", "")))
 	_board.visible = true
-	_board.hold(fig, n if n > 0 else brain._girl_n, brain.round_total())
+	_board.hold(fig, n if n > 0 else brain._girl_n)
 
 
 # --- Direção de TV ---------------------------------------------------------------------------
