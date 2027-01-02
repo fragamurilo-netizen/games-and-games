@@ -2061,8 +2061,9 @@ func style_name(i: int) -> String:
 func _present_round(n: int) -> void:
 	_girl_n = n
 	program.next_round(n)
-	_seat_girl(n)
+	# O pedido vem antes: retrato já guardado no aparelho entra na hora.
 	_ask_girl(n)
+	_seat_girl(n)
 
 
 ## Semente da equipe de placa desta noite: o mesmo evento traz sempre as mesmas quatro mulheres, uma de cada turma.

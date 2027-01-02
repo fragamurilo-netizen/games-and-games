@@ -19,6 +19,7 @@ var _kind := PackedVector2Array() # x: 0 fita, 1 trança ou coque; y: semente da
 var _col := PackedColorArray()
 var _tri := PackedInt32Array()
 var laid := false # o cabelo já nasce deitado no ombro e nas costas
+var _own := 0.0 # mecha medida no crânio deste corpo: a escala é a dele, e não a da cabeça do desenho da luta
 var _sheet := false # as mechas saíram de `hair_fall.gd` e leem a folha de fios
 
 
@@ -81,6 +82,9 @@ static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
 
 func pose(r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float, neck: Vector3, waist: Vector3) -> void:
 	if loose != null:
+		if _own > 0.0:
+			# O estúdio monta a cabeça no tamanho do molde (hr = 1). Na luta o osso ainda leva a escala do crânio do atleta.
+			hr = _own * (1.0 if hr == 1.0 else AthleteAnatomy.cranial_scale(r.face))
 		Fibers.update(loose, r, hr, head, fw, up, neck, waist, int(_hs.bun) == HairShape.BUN_TAIL, laid)
 	var hs := _hs
 	match int(hs.bun):
@@ -104,6 +108,11 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_TEX_UV2] = _kind
 	arrays[Mesh.ARRAY_COLOR] = _col
 	arrays[Mesh.ARRAY_INDEX] = _tri
+	if _own > 0.0 and not rigid:
+		var even := _pts.duplicate()
+		for i in even.size():
+			even[i] /= _own
+		arrays[Mesh.ARRAY_VERTEX] = even
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_pts = PackedVector3Array()
@@ -132,7 +141,7 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 		mat.set_shader_parameter("hair_mean", shown.cabelo)
 		mat.set_shader_parameter("photo_gain", HumanDress.FIBER_PAINT * HumanDress.FIBER_SHELL)
 		mat.set_shader_parameter("photo_lift", HumanDress.fiber_lift(shown.get("fio_claro", shown.cabelo)))
-		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un))
+		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un) / (_own if _own > 0.0 else 1.0))
 	mat.set_shader_parameter("sheeted", _sheet)
 	if _sheet:
 		mat.set_shader_parameter("mechas", Fall.sheet())
@@ -159,7 +168,10 @@ func _fall(r: Rig2D, tied: bool) -> void:
 	var ropes := bool(hs.get("strands", false))
 	if not tied:
 		var cask: Dictionary = HumanPortrait.pack(String(r.face.get("portrait_key", ""))).get("casco", {})
+		if (r.face.has("solto") or not cask.is_empty()) and not ropes:
+			_own = r.height_k
 		if r.face.has("solto") and r.face.solto.has("corda"):
+			_own = r.height_k
 			_cords(r.face.solto.corda, rng, r.face.solto.casco)
 		elif not ropes and not cask.is_empty() and not r.face.has("corte"):
 			_curtain(hs, rng, HumanPortrait.pack(String(r.face.portrait_key)), cask)
