@@ -61,6 +61,13 @@ var tee_cap_mark: Texture2D
 var tee_print: Texture2D
 var tee_ink := Color.WHITE
 var tee_cloth := Color("#17181C")
+## Camiseta de pano da vista 3D (shirt_3d.gd): o que vai escrito e o acabamento. Vazio na entrada é camiseta lisa; na equipe,
+## quem tem isto troca a polo por ela.
+var tee_look := {}
+## Gente de fundo: a camiseta acompanha o corpo sem passar pelo simulador.
+var tee_still := false
+## Entra já de luva (MMA).
+var gloved := false
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0

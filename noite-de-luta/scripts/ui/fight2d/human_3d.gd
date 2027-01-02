@@ -794,6 +794,20 @@ const Refine := preload("res://scripts/ui/fight2d/human_refine.gd")
 
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
+	# Com a camiseta de pano, por baixo vai o corpo da luta inteiro: calção, tatuagem e, no MMA, a luva.
+	var asked := r.outfit
+	var clad := asked == "walk" and r.walk_top % 2 == 0 and not r.boxing
+	if clad:
+		r.outfit = ""
+	_pieces(r, d, p, clad)
+	r.outfit = asked
+	if clad:
+		cloth_mat.set_shader_parameter("shoes", true)
+	if clad or asked == "polo" and not r.tee_look.is_empty():
+		wear_tee(r, true)
+
+
+func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
 	HumanFit.seat_lashes(d, p)
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
@@ -887,7 +901,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		for i in strands.materials.size():
 			if strands._kinds[i] != HumanStrands.Kind.BROW:
 				hair_mats.append(strands.materials[i])
-	if not staff and r.outfit != "walk" and not r.boxing:
+	if not staff and r.outfit != "walk" and not r.boxing and (r.gloved or not clad):
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
 		_layer(gm, arr, [])
@@ -896,33 +910,28 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	parts = {"body": mesh_i, "head": head_mesh}
 
 
-## Veste ou tira a camiseta por cima do calção. A malha é a mesma camisa solta da entrada, feita uma vez só.
-func wear_tee(r: Rig2D, on: bool) -> void:
-	if tee == null and on:
-		var d := HumanData.get_one()
-		var loose := _hang(d, shape_pos, 1.0, 0.14, true)
-		var m := ArrayMesh.new()
-		var arr := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
-		# O alto da coxa vira camisa: ganha a altura do tronco, para a barra sair reta em volta do quadril.
-		var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
-		var first := int(d.info.parts["cloth"][0])
-		for i in range(0, c0.size(), 4):
-			if c0[i] > 0.02 and c0[i] < 1.5:
-				var g := d.pos[d.rpos[first + i / 4]]
-				c0[i] = 0.0
-				c0[i + 1] = trunk_row(g)
-				c0[i + 2] = -0.35 if g.x > 0.2 else PI - 0.35
-		arr[Mesh.ARRAY_CUSTOM0] = c0
-		_layer(m, arr, [], CARE_CLOTH)
-		tee = _instance(m, HumanDress.tee(self, r))
-		_skin_coat = float(surface.get_shader_parameter("coat")) if surface.get_shader_parameter("coat") != null else 0.0
-	if tee != null:
-		tee.visible = on
-		surface.set_shader_parameter("coat", 0.09 if on else _skin_coat)
-
-
+const Shirt := preload("res://scripts/ui/fight2d/shirt_3d.gd")
+## A camiseta de pano (shirt_3d.gd) e a malha dela. Nascem na primeira vez que ele veste.
+var shirt: RefCounted
 var tee: MeshInstance3D
-var _skin_coat := 0.0
+var _bare := []
+
+
+## Veste ou tira a camiseta por cima do calção.
+func wear_tee(r: Rig2D, on: bool) -> void:
+	if shirt == null:
+		if not on:
+			return
+		shirt = Shirt.make(self, Shirt.look_of(r), r.tee_still, r.duty != "")
+		tee = shirt.mesh_i
+		_bare = [surface.get_shader_parameter("coat"), cloth_mat.get_shader_parameter("upper")]
+	shirt.wear(on)
+	# Embaixo do pano a pele recua dois dedos, até a boca da manga, e o top ou a polo somem.
+	surface.set_shader_parameter("coat", 0.14 if on else _bare[0])
+	surface.set_shader_parameter("coat_arm", Vector4(2.72, 2.98, 0.72, 0.98) if on else Vector4(2.15, 2.45, 1.0, 1.3))
+	cloth_mat.set_shader_parameter("upper", Vector4.ZERO if on else _bare[1])
+	cloth_mat.set_shader_parameter("under_shirt", on)
+	surface.set_shader_parameter("shirted", on)
 
 
 # --- Pose --------------------------------------------------------------------------------------
@@ -939,6 +948,12 @@ func bound() -> void:
 	for mi: MeshInstance3D in _skinned:
 		mi.custom_aabb = box
 		mi.extra_cull_margin = 0.0
+	if shirt != null:
+		shirt.follow(skel.get_process_delta_time())
+		if tee.visible:
+			tee.custom_aabb = box
+			surface.set_shader_parameter("shirt_at", PackedVector3Array([block(B_CHEST) * (Vector3(0.1, 4.5, 0.0) * unit),
+				_world[side_bone(0, P_UARM)].origin, _world[side_bone(1, P_UARM)].origin]))
 
 
 const BOUND := 1.8

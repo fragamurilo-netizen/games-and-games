@@ -239,6 +239,7 @@ func extra(side: int) -> Rig2D:
 		WalkHat3D.uniform(r, coach.walk_name, coach.kit_nation, hash([v.brain._fgt[side].id, "bone"]))
 		r.shirt = coach.shirt
 		r.trim = coach.trim
+		r.tee_look = coach.tee_look
 		r.shorts = Color("#1E2027")
 		r.hand = r.skin
 		_extras[side] = r
