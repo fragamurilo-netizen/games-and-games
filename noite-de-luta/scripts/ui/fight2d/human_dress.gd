@@ -918,6 +918,9 @@ func lining_limits(cut: Vector4) -> Vector2:
 	if r.outfit == "walk":
 		return Vector2(0.5 - cut.w * 5.35, 0.486 - 2.2 * (cut.x - cut.z * 0.35))
 	var seat := 0.486 - cut.w * 5.404 - 0.041
+	# No modelo duplo quem encosta na coxa é o forro, que desce além da barra de fora: medido pela barra, a coxa dobrada furava o forro.
+	if r.kit_cut == "duplo" and not r.boxing:
+		return Vector2(seat, 0.486 - 4.181 * (liner_hem(cut) - 0.015) - 0.28)
 	var tight := cut.y < 0.024
 	var rise := 0.015 if tight else 0.104
 	var slit := cut.z * (0.85 if cut.z > 0.1 else 0.35)
