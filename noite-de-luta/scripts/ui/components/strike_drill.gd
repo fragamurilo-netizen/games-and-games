@@ -1,6 +1,5 @@
 extends VBoxContainer
 ## Montagem isolada. Cada golpe escolhe quem inicia ou responde e se passa pela guarda.
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const Book := preload("res://scripts/ui/fight2d/technique_library.gd")
 const LIMIT := 5
 const PATTERNS := {
@@ -70,66 +69,57 @@ func _paint() -> void:
 		if owner!=null and is_ancestor_of(owner):
 			focus_name = owner.name
 	UIKit.clear(self)
-	var top := UIKit.hbox(12)
-	top.add_child(Kit.strip(Kit.RED,6,28))
-	top.add_child(Kit.fitted("SEQUÊNCIA   /   %02d" % _draft.size(),30))
-	top.add_child(Kit.button("Exemplos",_examples,"down"))
-	add_child(top)
-	add_child(UIKit.label("Monte até cinco golpes. Toque no número para escolher em qual contato pausar.","Small",true))
+	add_child(UIKit.section_header(I18n.t("Sequência"),I18n.t("Exemplos"),_examples))
+	add_child(UIKit.label(I18n.t("Até cinco golpes. O número claro é onde o treino para no contato."),"Small",true))
 	for i in _draft.size():
 		var slot: Dictionary = _draft[i]
-		var line := UIKit.hbox(8)
-		var target := Kit.button("%02d" % (i+1),func():
+		var line := UIKit.hbox(6)
+		var target := _key(str(i+1),"Focar%d" % i,func():
 			_focus_hit = i
-			_paint(),"",i==_focus_hit)
-		target.accessibility_name = "Focar golpe %d" % (i+1)
-		target.name = "Focar%d" % i
+			_paint(),i==_focus_hit)
+		target.accessibility_name = I18n.t("Parar no golpe %d") % (i+1)
+		target.custom_minimum_size.x = 54
 		line.add_child(target)
-		var btn := Kit.button(_labels[slot.k],_pick.bind(i),"down",false,21)
-		btn.size_flags_horizontal = Kit.WIDE
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var btn := _key(_labels[slot.k],"Golpe%d" % i,_pick.bind(i))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		line.add_child(btn)
-		btn.name = "Golpe%d" % i
-		var actor := Kit.button("Rival" if slot.other else "Base",func():
+		line.add_child(_key(I18n.t("Rival") if slot.other else I18n.t("Base"),"Autor%d" % i,func():
 			slot.other = not slot.other
-			_paint(),"",false,20)
-		actor.name = "Autor%d" % i
-		actor.add_theme_color_override("font_color",Color("#84BBFF") if slot.other else Color("#FF9389"))
-		line.add_child(actor)
-		var guard := Kit.button("Defesa" if slot.guard else "Limpo",func():
+			_paint()))
+		line.add_child(_key(I18n.t("Defende") if slot.guard else I18n.t("Entra"),"Defesa%d" % i,func():
 			slot.guard = not slot.guard
-			_paint(),"",false,20)
-		guard.name = "Defesa%d" % i
-		line.add_child(guard)
-		var remove := Kit.button("×",func():
+			_paint()))
+		var remove := _key("×","Excluir%d" % i,func():
 			_draft.remove_at(i)
 			if _focus_hit>i or _focus_hit>=_draft.size():
 				_focus_hit -= 1
 			_paint())
-		remove.name = "Excluir%d" % i
+		remove.custom_minimum_size.x = 48
 		remove.disabled = _draft.size()<=2
-		remove.accessibility_name = "Excluir golpe %d" % (i+1)
+		remove.accessibility_name = I18n.t("Excluir golpe %d") % (i+1)
 		line.add_child(remove)
 		add_child(line)
-	var controls := UIKit.hbox(10)
-	var more := Kit.button("+ Golpe",_pick.bind(_draft.size()))
-	more.disabled = _draft.size()>=LIMIT
-	controls.add_child(more)
-	var start := Kit.button("Treinar sequência",func():
+	if _draft.size()<LIMIT:
+		add_child(ProgrammeLine.make(I18n.t("Mais um golpe"),"%d/%d" % [_draft.size(),LIMIT],_pick.bind(_draft.size())))
+	var start := UIKit.button(I18n.t("Treinar a sequência"),"PrimaryButton",func():
 		UIManager.close_modal()
-		_apply.call(_draft,_focus_hit),"",true)
+		_apply.call(_draft,_focus_hit))
 	start.name = "Treinar"
-	start.size_flags_horizontal = Kit.WIDE
-	controls.add_child(start)
-	add_child(controls)
+	add_child(start)
 	if focus_name!="":
 		var pick := find_child(focus_name,true,false) as Button
 		if pick==null or pick.disabled:
 			pick = find_child("Focar%d" % _focus_hit,true,false) as Button
 		if pick!=null:
 			pick.grab_focus.call_deferred()
+
+
+static func _key(words: String, id: String, act: Callable, on := false) -> Button:
+	var b := UIKit.button(words,"InkButton" if on else "GhostButton",act)
+	b.name = id
+	b.custom_minimum_size.y = UITokens.H_BUTTON_SM
+	return b
 
 
 func _pick(i: int) -> void:

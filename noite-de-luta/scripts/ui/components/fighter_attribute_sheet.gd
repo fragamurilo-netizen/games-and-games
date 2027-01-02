@@ -1,7 +1,6 @@
 extends VBoxContainer
 ## Folha da ficha. Apenas números esportivos; o mesmo CareerEdit do editor geral
 ## confere o alvo, os limites e o contexto no momento da revisão e da gravação.
-const Art := preload("res://scripts/ui/components/attribute_art.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 
 var _source: BaseScreen
@@ -56,33 +55,13 @@ func setup(source: BaseScreen, w: GameWorld, f: Fighter) -> bool:
 
 
 func _heading(w: GameWorld, f: Fighter) -> HBoxContainer:
-	var line := UIKit.hbox(10)
-	var bg := Art.portrait_frame(UIColors.light)
-	if bg != null:
-		var mount := Control.new()
-		# 63 × 112 mantém o 9:16 inteiro; nenhuma informação repousa sobre a arte.
-		mount.custom_minimum_size = Vector2(63, 112)
-		mount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mount.clip_contents = true
-		mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mount.add_child(bg)
-		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var bust := FightKit.cutout(w, f, 61, false, 0.92)
-		bust.belt = false
-		bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mount.add_child(bust)
-		bust.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		bust.offset_left = -30.5
-		bust.offset_right = 30.5
-		bust.offset_top = -77.0
-		bust.offset_bottom = -2.0
-		line.add_child(mount)
-	var words := UIKit.vbox(4)
+	var line := UIKit.hbox(UITokens.S2)
+	line.add_child(FightKit.portrait(w, f, 104))
+	var words := UIKit.vbox(2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	words.add_child(UIKit.eyebrow(I18n.t("Editar atributos")))
-	words.add_child(UIKit.label(f.display_name(), "H2", true))
-	words.add_child(UIKit.label(I18n.t("Só vale nesta carreira. Resultados anteriores não mudam."), "Muted", true))
+	words.add_child(UIKit.label(f.short_name(), "Title", true))
+	words.add_child(UIKit.label(I18n.t("Só vale nesta carreira. Resultados anteriores não mudam."), "Small", true))
 	line.add_child(words)
 	return line
 
@@ -118,14 +97,11 @@ func _render(group: int) -> void:
 	var potential := Edit.label("potential")
 	_rows.add_child(UIKit.label("%s   %d → %d" % [potential, roundi(_actor.potential), roundi(_edit.draft.potential)], "Section"))
 	_rows.add_child(Desk.rating_steps(potential, func(amount: int): _shift("potential", amount, group)))
-	_rows.add_child(UIKit.segment([["1","± 1"],["5","± 5"],["10","± 10"]], str(_step), func(k: String): _step = int(k)))
+	_rows.add_child(OptionRow.pick(I18n.t("De quanto em quanto"), [[1, "1"], [5, "5"], [10, "10"]], _step, func(n: int): _step = n))
 	for key: String in Fighter.GROUPS[group][1]:
 		if not _edit.original.has(key):
 			continue
 		var row := UIKit.hbox(8)
-		var glyph := Art.icon(key, 32)
-		if glyph != null:
-			row.add_child(glyph)
 		var column := UIKit.vbox(2)
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_child(UIKit.label(Edit.label(key), "Body", true))
@@ -215,15 +191,11 @@ func _review() -> void:
 		return
 	var body := UIKit.vbox(9)
 	body.name = "FighterAttributesReview"
-	body.add_child(UIKit.label(I18n.t("Revisar atributos"), "H2", true))
-	body.add_child(UIKit.label(_actor.display_name(), "Section", true))
-	body.add_child(UIKit.label(I18n.t("Voltar mantém o rascunho."), "Muted", true))
+	body.add_child(UIKit.label(I18n.t("Salvar atributos de %s?") % _actor.short_name(), "Title", true))
+	var rows := []
 	for key: String in result.changes:
-		var card := UIKit.card()
-		card.add_child(UIKit.label(Edit.label(key), "H3", true))
-		card.add_child(UIKit.label(I18n.t("Antes: %s") % Edit.display(key, _edit.original[key]), "Small", true))
-		card.add_child(UIKit.label(I18n.t("Depois: %s") % Edit.display(key, result.changes[key]), "Small", true))
-		body.add_child(UIKit.card_panel(card))
+		rows.append([Edit.label(key), Edit.display(key, _edit.original[key]), Edit.display(key, result.changes[key])])
+	body.add_child(PaperSheet.of(PaperTable.make("", [I18n.t("Antes"), I18n.t("Depois")], rows).facts()))
 	body.add_child(UIKit.button(I18n.t("Salvar atributos"), "PrimaryButton", _commit))
 	body.add_child(UIKit.button(I18n.t("Continuar editando"), "GhostButton", UIManager.close_modal))
 	_receipt = _fingerprint()

@@ -131,52 +131,39 @@ static func favorite(w: GameWorld, b: Bout) -> Button:
 	return btn
 
 
-## Retratos com a mesma composição nos cartazes e nas miniaturas de cada luta.
+## Os dois rostos impressos em preto, um por cima do outro: a miniatura de uma luta nas listas da TV.
 static func matchup(w: GameWorld, b: Bout, px: int) -> Control:
 	var image := Control.new()
 	image.clip_contents = true
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	image.custom_minimum_size = Vector2(px * 1.54, px)
-	var large := px > 120
-	var a := FightKit.cutout(w, w.fighter(b.a), px, false, 1.04 if large else 1.13)
-	var d := FightKit.cutout(w, w.fighter(b.b), px, true, 1.04 if large else 1.13)
-	image.add_child(a)
-	image.add_child(d)
-	if large:
-		for i in 2:
-			var side := UIKit.flag(w.fighter(b.a if i == 0 else b.b).nation, 42)
-			image.add_child(side)
-			side.set_anchors_preset(Control.PRESET_TOP_LEFT if i == 0 else Control.PRESET_TOP_RIGHT)
-			side.offset_left = 12 if i == 0 else -54
-			side.offset_right = 54 if i == 0 else -12
-			side.offset_top = 12
-			side.offset_bottom = 40
-	image.resized.connect(func():
-		a.position = Vector2(image.size.x * 0.28 - px * 0.5, 0)
-		d.position = Vector2(image.size.x * 0.72 - px * 0.5, 0))
-	image.draw.connect(func():
-		var x := image.size.x
-		var y := image.size.y
-		image.draw_rect(Rect2(0, 0, x, y), Color("#172437"))
-		image.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(x * 0.55, 0),
-			Vector2(x * 0.45, y), Vector2(0, y)]), Color("#550e18"))
-		if large:
-			Ringside.mesh(image, 0.05)
-			Ringside.slash(image, x * 0.19, 0, x * 0.32, y, Color("#58060d"), x / y * 0.1)
-			Ringside.slash(image, x * 0.59, 0, x * 0.32, y, Color("#101c2c"), x / y * 0.1)
-		Ringside.slash(image, x * 0.55, 0, 3, y, Color("#888997"), x / y * 0.1))
+	image.draw.connect(func(): image.draw_rect(Rect2(Vector2.ZERO, image.size), Color("#1B1B1D")))
+	for i in 2:
+		var face := FightKit.cutout(w, w.fighter(b.a if i == 0 else b.b), px, i == 1, 1.13)
+		face.inked = true
+		image.add_child(face)
+		image.resized.connect(func(): face.position = Vector2(image.size.x * (0.28 if i == 0 else 0.72) - px * 0.5, 0))
 	return image
 
 
-static func listing(w: GameWorld, b: Bout, text: String, sub: String, play: Callable, icon := "play") -> PanelContainer:
+## Uma luta numa lista: a miniatura, os nomes em letra de cartaz e uma linha de apoio.
+static func listing(w: GameWorld, b: Bout, text: String, sub: String, play: Callable) -> PanelContainer:
+	var pc := AppSettings.only_3d()
 	var row := UIKit.hbox(UITokens.S2)
-	row.add_child(matchup(w, b, 80))
-	var labels := UIKit.vbox(0)
+	row.add_child(matchup(w, b, 64 if pc else 80))
+	var labels := UIKit.vbox(2)
 	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	labels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var heading := UIKit.fit_font(UIKit.label(text, "H3"), UITokens.F_META)
-	heading.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	labels.add_child(heading)
-	labels.add_child(UIKit.fit_font(UIKit.label(sub, "Meta"), UITokens.F_CAPTION))
+	var plate := NamePlate.of(text, 24 if pc else 28)
+	labels.add_child(plate)
+	var info := UIKit.label(sub, "Small")
+	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	labels.add_child(info)
 	row.add_child(labels)
-	row.add_child(UIKit.icon_rect(icon, 28, UIColors.INK_ACCENT))
-	return UIKit.tap_row(row, play)
+	var panel := UIKit.tap_row(row, play)
+	var tap := panel.find_child("Tap", true, false) as Button
+	if tap != null:
+		tap.accessibility_name = text
+		tap.accessibility_description = sub
+		plate.watch(tap)
+	return panel

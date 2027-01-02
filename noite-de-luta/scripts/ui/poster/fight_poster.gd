@@ -105,6 +105,8 @@ func _print(w: GameWorld, ev: FightEvent, compact: bool) -> FightPoster:
 			# Na parede, depois da noite, o pé diz como acabou em vez da data.
 			if over:
 				date = foot
+	elif compact and date == "":
+		date = foot
 	_make()
 	return self
 
