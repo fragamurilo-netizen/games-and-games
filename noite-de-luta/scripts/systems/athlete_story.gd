@@ -9,6 +9,9 @@ extends RefCounted
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Book := preload("res://scripts/systems/athlete_story_book.gd")
 const CampBook := preload("res://scripts/systems/athlete_camp_book.gd")
+const Novice := preload("res://scripts/systems/athlete_amateur_stories.gd")
+const Small := preload("res://scripts/systems/athlete_small_book.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
@@ -28,6 +31,11 @@ const CAST := {
 	"diretora": ["Diretor de documentário", "Diretora de documentário", 1.0, ""],
 	"professora": ["Professor", "Professora", 1.0, ""],
 	"fã": ["Torcedor", "Torcedora", 1.0, ""],
+	"patrao": ["Chefe", "Chefe", 0.35, ""],
+	"federacao": ["Secretaria da federação", "Secretaria da federação", 0.6, ""],
+	"projeto": ["Coordenador do projeto", "Coordenadora do projeto", 0.65, ""],
+	"selecao": ["Treinador da seleção", "Treinadora da seleção", 0.25, ""],
+	"galpao": ["", "", 0.0, "Sem nome"],
 	"desconhecido": ["", "", 0.0, "Número desconhecido"],
 	"comissão atlética": ["", "", 0.0, "Comissão atlética"],
 }
@@ -91,6 +99,8 @@ static func _args(w: GameWorld, f: Fighter, p: Dictionary, raw: String, more: Di
 	var out := {}
 	if not raw.contains("#"):
 		return out
+	if raw.contains("#camp") and not more.has("camp"):
+		out["camp"] = Novice.cup_name(w, f, "")
 	for key: String in more:
 		if raw.contains("#" + key):
 			out[key] = more[key]
@@ -322,6 +332,8 @@ static func _person(w: GameWorld, f: Fighter, who: String) -> Dictionary:
 			return _mate(w, f, who)
 		"rival":
 			return _rival_row(w, f)
+		"am_rival":
+			return Novice.rival(w, f)
 	return People.one(w, who)
 
 
@@ -424,7 +436,10 @@ static func holds(w: GameWorld, f: Fighter, key: String) -> bool:
 			return b != null and bool(w.athlete.get("trocou", false))
 		"caiu":
 			return b == null and bool(w.athlete.get("caiu", false))
-	return true
+	if key in Novice.KEYS or key.begins_with("orig_"):
+		return Novice.holds(w, f, key)
+	var small: Variant = Small.holds(w, f, key)
+	return true if small == null else bool(small)
 
 
 static func _absent(w: GameWorld) -> int:
@@ -487,7 +502,62 @@ static func week(w: GameWorld, f: Fighter) -> void:
 	_after(w, f)
 	for fio: Dictionary in threads(w).duplicate():
 		_march(w, f, fio)
-	_start(w, f)
+	if not _dates(w, f):
+		_start(w, f)
+
+
+## O calendário da casa: o aniversário dele, o de quem ele ama (alguém avisa na semana anterior; esqueceu, escuta),
+## o Natal e a virada. Devolve true quando a data já ocupou a semana.
+static func _dates(w: GameWorld, f: Fighter) -> bool:
+	if Small.falls(w.week, Small.own_day(f)):
+		var near := People.all(w).filter(func(p: Dictionary) -> bool:
+			return not bool(p.get("gone", false)) and Small.MINE.has(String(p.k)) and float(p.bond) >= 30.0 and (String(p.k) != "filho" or People.age(w, p) >= 4))
+		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.bond) > float(b.bond))
+		for p: Dictionary in near.slice(0, 4):
+			say(w, f, p, one(w, "meu_dia_" + String(p.k), Small.MINE[String(p.k)]), false, {"anos": str(w.age_of(f))})
+		if not near.is_empty():
+			Morale.bump(w, f, 2.0 + minf(3.0, near.size() * 0.6), "Aniversário")
+	if People.real(w, f):
+		return _season(w, f)
+	for p: Dictionary in People.all(w):
+		var k := String(p.k)
+		if bool(p.get("gone", false)) or not Small.HINTS.has(k) or p.has("fid"):
+			continue
+		var day := Small.born(p)
+		if Small.falls(w.week + 1, day):
+			_hint(w, f, p)
+		elif Small.falls(w.week - 1, day) and int(p.since) < w.week - 1 and int(p.get("niver", -9)) < w.week - 1:
+			p["niver"] = w.week - 1
+			if _did(w) == "familia" and k in People.FAMILY:
+				say(w, f, p, one(w, "niver_veio", Small.CAME))
+				People.feel(w, p, 7.0, I18n.t("Lembrou do aniversário"))
+			elif float(p.bond) > 34.0 and (k != "filho" or People.age(w, p) >= 4):
+				launch(w, f, "dt_ausente_" + k, {"dt_ausente_" + k: p})
+			else:
+				People.feel(w, p, -3.0, I18n.t("Esqueceu o aniversário"))
+	return _season(w, f)
+
+
+static func _season(w: GameWorld, f: Fighter) -> bool:
+	for id: String in ["dt_natal", "dt_natal_casa", "dt_virada"]:
+		var p := _fits(w, f, id, Small.STORIES[id])
+		if not p.is_empty():
+			launch(w, f, id, {id: p})
+			return true
+	return false
+
+
+## Alguém da casa lembra o atleta da data de outra pessoa.
+static func _hint(w: GameWorld, f: Fighter, whose: Dictionary) -> void:
+	if _roll(w, ["niver", int(whose.id)]) > 0.78:
+		return
+	for row: Array in Small.HINTS[String(whose.k)]:
+		var p := People.one(w, String(row[0]))
+		if p.is_empty() or int(p.id) == int(whose.id) or float(p.bond) < 32.0:
+			continue
+		for line: String in row.slice(1):
+			say(w, f, p, line)
+		return
 
 
 static func _did(w: GameWorld) -> String:
@@ -501,6 +571,15 @@ static func _march(w: GameWorld, f: Fighter, fio: Dictionary) -> void:
 	if int(fio.get("ask", -1)) >= 0:
 		if w.week - int(fio.ask) >= WAIT:
 			_ignored(w, f, fio)
+		return
+	if fio.has("cup"):
+		_cup_done(w, f, fio)
+		return
+	if fio.has("pro"):
+		if not Am.on(w) and w.week > int(Am.state(w).get("pro", w.week)):
+			var then := String(fio.pro)
+			fio.erase("pro")
+			_step(w, f, fio, then)
 		return
 	if fio.has("marca"):
 		var m: Array = fio.marca
@@ -542,12 +621,25 @@ static func _march(w: GameWorld, f: Fighter, fio: Dictionary) -> void:
 			_step(w, f, fio, go)
 
 
+## A história que esperava o campeonato: com medalha, sem medalha, ou ele desistiu da inscrição.
+static func _cup_done(w: GameWorld, f: Fighter, fio: Dictionary) -> void:
+	var c: Array = fio.cup
+	for row: Dictionary in Am.state(w).get("log", []):
+		if int(row.id) == int(c[0]) or (int(c[0]) < 0 and int(row.w) >= int(c[3]) and String(row.k) != "inter"):
+			fio.erase("cup")
+			_step(w, f, fio, String(c[1] if int(row.place) <= 3 else c[2]))
+			return
+	var e := Am.entry(w)
+	if not Am.on(w) or (int(c[0]) >= 0 and (e.is_empty() or int(e.id) != int(c[0]))) or w.week - int(c[3]) > 40:
+		_end(w, fio)
+
+
 ## Não respondeu: a pessoa entende o recado.
 static func _ignored(w: GameWorld, f: Fighter, fio: Dictionary) -> void:
 	var p := People.by_id(w, int(fio.get("quem", fio.p)))
 	fio["ask"] = -1
 	if not p.is_empty() and String(p.k) != "contato":
-		say(w, f, p, one(w, "visto", Book.SEEN))
+		say(w, f, p, one(w, "visto_" + String(p.k), Small.seen(p)))
 		People.feel(w, p, -4.0, I18n.t("Ficou sem resposta"))
 	_end(w, fio)
 
@@ -591,13 +683,14 @@ static func _start(w: GameWorld, f: Fighter) -> void:
 		return
 	var pool := {}
 	var cast := {}
-	for id: String in Book.STORIES:
-		var st: Dictionary = Book.STORIES[id]
-		var p := _fits(w, f, id, st)
-		if p.is_empty():
-			continue
-		cast[id] = p
-		pool[id] = float(st.get("w", 1.0)) * (1.35 if not finished(w).has(id) else 0.8)
+	for shelf: Dictionary in [Book.STORIES, Novice.STORIES] if Am.on(w) else [Book.STORIES]:
+		for id: String in shelf:
+			var st: Dictionary = shelf[id]
+			var p := _fits(w, f, id, st)
+			if p.is_empty():
+				continue
+			cast[id] = p
+			pool[id] = float(st.get("w", 1.0)) * (1.35 if not finished(w).has(id) else 0.8)
 	if pool.is_empty():
 		return
 	var r := RandomNumberGenerator.new()
@@ -622,13 +715,20 @@ static func launch(w: GameWorld, f: Fighter, id: String, cast := {}) -> Dictiona
 	var n := int(w.athlete.get("fio_n", 0)) + 1
 	w.athlete["fio_n"] = n
 	var fio := {"n": n, "id": id, "s": "a", "p": int(p.id), "wk": w.week, "ask": -1}
+	if Novice.STORIES.has(id):
+		fio["x"] = {"camp": Novice.cup_name(w, f, id)}
+	elif id == "dt_ausente_filho":
+		fio["x"] = {"anos": str(Small.turns(w, p))}
 	threads(w).append(fio)
 	_step(w, f, fio, "a")
 	return fio
 
 
 static func tale(id: String) -> Dictionary:
-	return Book.STORIES.get(id, CampBook.STORIES.get(id, {}))
+	for shelf: Dictionary in [Book.STORIES, CampBook.STORIES, Novice.STORIES, Small.STORIES]:
+		if shelf.has(id):
+			return shelf[id]
+	return {}
 
 
 static func _step_of(fio: Dictionary) -> Dictionary:
@@ -668,7 +768,7 @@ static func _step(w: GameWorld, f: Fighter, fio: Dictionary, key: String) -> voi
 
 ## Sem mais nada marcado, a história acaba.
 static func _settle(w: GameWorld, fio: Dictionary) -> void:
-	if int(fio.get("ask", -1)) >= 0 or fio.has("go") or fio.has("marca") or fio.has("luta") or fio.has("treino"):
+	if int(fio.get("ask", -1)) >= 0 or ["go", "marca", "luta", "treino", "cup", "pro"].any(func(k: String) -> bool: return fio.has(k)):
 		return
 	_end(w, fio)
 
@@ -692,6 +792,10 @@ static func _value(w: GameWorld, f: Fighter, fio: Dictionary, v: Variant) -> flo
 			return snappedf(float((fio.get("x", {}) as Dictionary).get("val", 900.0)) * 1.4, 50.0)
 		"desvio":
 			return snappedf(maxf(900.0, last_purse(w, f) * 0.16), 50.0)
+		"viagem":
+			return snappedf(Novice.trip(w, f, String(fio.id)), 5.0)
+		"meia_viagem":
+			return snappedf(Novice.trip(w, f, String(fio.id)) * 0.5, 5.0)
 	return 0.0
 
 
@@ -699,7 +803,7 @@ static func _money(fio: Dictionary, v: Variant) -> float:
 	if v is int or v is float:
 		return float(v)
 	var base := float((fio.get("x", {}) as Dictionary).get("val", 0.0))
-	return {"imposto": -base, "multa": -base, "desvio": base, "desvio_meio": snappedf(base * 0.5, 10.0)}.get(String(v), 0.0)
+	return {"imposto": -base, "multa": -base, "desvio": base, "desvio_meio": snappedf(base * 0.5, 10.0), "val": base}.get(String(v), 0.0)
 
 
 static func _apply(w: GameWorld, f: Fighter, p: Dictionary, fio: Dictionary, fx: Dictionary) -> void:
@@ -728,7 +832,7 @@ static func _apply(w: GameWorld, f: Fighter, p: Dictionary, fio: Dictionary, fx:
 			"cond":
 				f.condition = clampf(f.condition + float(v), 0.0, 100.0 if f.injury.is_empty() else maxf(f.condition, 80.0))
 			"cash":
-				var c := _money(fio, v)
+				var c := _money(fio, v) if v is not String or String(v) != "van" else snappedf(Novice.trip(w, f, "am_van") * 0.5, 5.0)
 				if c < 0.0:
 					spend(w, f, label, -c)
 				elif c > 0.0:
@@ -781,6 +885,21 @@ static func _apply(w: GameWorld, f: Fighter, p: Dictionary, fio: Dictionary, fx:
 				w.athlete["activity"] = "familia"
 			"treino":
 				fio["treino"] = [(v as Array)[0], (v as Array)[1], w.week]
+			"cup":
+				var e0 := Am.entry(w)
+				fio["cup"] = [int(e0.id) if not e0.is_empty() else -1, String((v as Array)[0]), String((v as Array)[1]), w.week]
+			"pro_vem":
+				fio["pro"] = String(v)
+			"arquibancada":
+				Am.invite(w, int(p.id))
+			"emprego":
+				Am.set_job(w, String(v))
+			"gancho":
+				f.suspension = maxi(f.suspension, int(v))
+			"mensalidade":
+				w.athlete["isento"] = w.week + int(v)
+			"contrata":
+				Manager.promote(w, f, p, String((v as Array)[0]), float((v as Array)[1]))
 			"agenda":
 				w.athlete["activity"] = String(v)
 			"torce":
@@ -924,6 +1043,26 @@ static func _after(w: GameWorld, f: Fighter) -> void:
 		say(w, f, p, one(w, "pos_" + String(p.k) + key, Book.AFTER[String(p.k)][key]), false, {}, {"pos": key})
 
 
+## Depois do campeonato amador: quem esperava o resultado fala por primeiro; depois, quem mais gosta dele.
+static func after_cup(w: GameWorld, f: Fighter, out: Dictionary) -> void:
+	var busy: Array = []
+	for fio: Dictionary in threads(w).duplicate():
+		if fio.has("cup"):
+			_cup_done(w, f, fio)
+			if not fio.has("cup"):
+				busy.append(int(fio.p))
+	var key := Novice.mood(out)
+	var rows := People.all(w).filter(func(p: Dictionary) -> bool:
+		return not bool(p.get("gone", false)) and Novice.AFTER.has(String(p.k)) and not busy.has(int(p.id)) and float(p.bond) >= 24.0 and (String(p.k) != "filho" or People.age(w, p) >= 4))
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.bond) + _roll(w, a.id) * 30.0 > float(b.bond) + _roll(w, b.id) * 30.0)
+	if key == "K":
+		# Nocaute: o técnico sempre fala.
+		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.k) == "tecnico" and String(b.k) != "tecnico")
+	var n: int = 1 if String(out.k) == "inter" and key != "K" else {"O": 3, "M": 2, "N": 1, "K": 2}[key]
+	for p: Dictionary in rows.slice(0, maxi(0, n - int(busy.size() > 1))):
+		say(w, f, p, one(w, "camp_" + String(p.k) + key, Novice.AFTER[String(p.k)][key]), false, {}, {"pos": "V" if key in ["O", "M"] else "D"})
+
+
 # --- Puxar assunto ---------------------------------------------------------------------------
 
 ## O que dá para mandar para alguém: [{"k","t","cost"}]. Uma vez por semana cada pessoa.
@@ -937,20 +1076,28 @@ static func topics(w: GameWorld, f: Fighter, p: Dictionary) -> Array:
 	var chat: Array = p.get("chat", [])
 	if not chat.is_empty() and (chat.back() as Dictionary).has("pos"):
 		out.append({"k": "valeu", "t": _mine(f, _thanks(chat.back()))})
-	if not Book.SMALL.has(k):
+	if not Small.SMALL.has(k):
 		return out
+	if Small.birthday(w, p) and int(p.get("niver", -9)) != w.week:
+		out.append({"k": "niver", "t": I18n.t(Small.cheer(p, false))})
+		out.append({"k": "presente", "t": I18n.t(Small.cheer(p, true)), "cost": float(Small.GIFT[k])})
 	if int(p.get("oi", -9)) != w.week:
-		out.append({"k": "oi", "t": I18n.t(String(Book.ASK_SMALL[absi(hash([w.week, p.id])) % Book.ASK_SMALL.size()]))})
-	var b := Camp.bout_of(w, f)
+		out.append({"k": "oi", "t": words(f, p, {"t": Small.opener(w, f, p)})})
+	var b := Rt.bout(w, f)
 	if b != null and b.week - w.week <= 7 and int(p.get("convite", -1)) != b.id:
-		out.append({"k": "convite", "t": I18n.t(Book.INVITE)})
+		out.append({"k": "convite", "t": I18n.t(Small.INVITE)})
 	if k == "par" and w.week - int(p.get("janta", -9)) >= 2:
-		out.append({"k": "janta", "t": I18n.t(String(Book.DINNER.t)), "cost": 90.0})
+		out.append({"k": "janta", "t": I18n.t(_rota(w, p, Small.DINNER.t)), "cost": 90.0})
 	if k == "amigo" and w.week - int(p.get("rua", -9)) >= 3:
-		out.append({"k": "rua", "t": I18n.t(String(Book.OUT.t))})
+		out.append({"k": "rua", "t": I18n.t(_rota(w, p, Small.OUT.t))})
 	if k in ["mae", "pai", "irmao", "amigo"] and wallet(w, f) < 900.0 and w.week - int(p.get("ajuda", -99)) >= 26:
-		out.append({"k": "ajuda", "t": _mine(f, String(Book.HELP.t))})
+		out.append({"k": "ajuda", "t": _mine(f, String(Small.HELP.t))})
 	return out
+
+
+## A frase do atleta para esta pessoa nesta semana: a mesma no botão e na conversa.
+static func _rota(w: GameWorld, p: Dictionary, rows: Array) -> String:
+	return String(rows[absi(hash([w.week, int(p.id)])) % rows.size()])
 
 
 static func _thanks(row: Dictionary) -> String:
@@ -974,49 +1121,88 @@ static func talk(w: GameWorld, f: Fighter, p: Dictionary, k: String) -> void:
 			People.feel(w, p, 2.0)
 		"oi":
 			p["oi"] = w.week
-			say(w, f, p, String(Book.ASK_SMALL[absi(hash([w.week, p.id])) % Book.ASK_SMALL.size()]), true)
-			var band := "perto" if float(p.bond) >= 62.0 else ("morno" if float(p.bond) > 34.0 else "longe")
-			say(w, f, p, one(w, "papo_" + kind + band, Book.SMALL[kind][band]))
+			say(w, f, p, Small.opener(w, f, p), true)
 			People.feel(w, p, 2.5)
+			if not _question(w, f, p):
+				_small(w, f, p)
+		"niver", "presente":
+			var gift := k == "presente"
+			p["niver"] = w.week
+			say(w, f, p, Small.cheer(p, gift), true)
+			if gift:
+				spend(w, f, I18n.t("Presente"), float(Small.GIFT[kind]))
+			say(w, f, p, one(w, "niver_%s%d" % [kind, int(gift)], Small.GLAD[kind][int(gift)]), false, {"anos": str(Small.turns(w, p))})
+			People.feel(w, p, 9.0 if gift else 6.0, I18n.t("Lembrou do aniversário"))
+			Morale.bump(w, f, 1.5, "Vida fora do tatame")
 		"convite":
-			var b := Camp.bout_of(w, f)
+			var b := Rt.bout(w, f)
 			if b == null:
 				return
 			p["convite"] = b.id
-			say(w, f, p, Book.INVITE, true)
+			say(w, f, p, Small.INVITE, true)
 			var need := {"mae": 62.0, "filho": 30.0, "pai": 46.0, "par": 40.0}.get(kind, 44.0) as float
+			# Campeonato fica mais perto de casa do que arena; o Nacional em diante pede passagem.
+			var far := b.id < 0 and String(Am.entry(w).get("k", "")) in ["nac", "cont", "mun"]
+			if b.id < 0:
+				need += 14.0 if far else -12.0
 			if float(p.bond) >= need:
-				_invite(w, f, p)
-				say(w, f, p, String(Book.INVITE_YES[kind]))
+				if b.id < 0:
+					Am.invite(w, int(p.id))
+				else:
+					_invite(w, f, p)
+				say(w, f, p, one(w, "vem_" + kind, Small.INVITE_YES[kind]))
 				People.feel(w, p, 3.0, I18n.t("Convite para a luta"))
 			else:
-				say(w, f, p, String(Book.INVITE_NO[kind]))
+				var no: Array = Novice.INVITE_FAR if far else (Novice.INVITE_NO.get(kind, Small.INVITE_NO[kind]) if b.id < 0 else Small.INVITE_NO[kind])
+				say(w, f, p, one(w, "longe" if far else "nao_vem_" + kind + ("_am" if b.id < 0 else ""), no))
 				People.feel(w, p, 1.0)
 		"janta":
 			p["janta"] = w.week
 			spend(w, f, I18n.t("Jantar"), 90.0)
-			say(w, f, p, String(Book.DINNER.t), true)
-			say(w, f, p, one(w, "janta", Book.DINNER.r))
+			say(w, f, p, _rota(w, p, Small.DINNER.t), true)
+			say(w, f, p, one(w, "janta", Small.DINNER.r))
 			People.feel(w, p, 6.0, I18n.t("Jantar a dois"))
 			Morale.bump(w, f, 1.5, "Vida fora do tatame")
 		"rua":
 			p["rua"] = w.week
-			say(w, f, p, String(Book.OUT.t), true)
-			say(w, f, p, one(w, "rua", Book.OUT.r))
+			say(w, f, p, _rota(w, p, Small.OUT.t), true)
+			say(w, f, p, one(w, "rua", Small.OUT.r))
 			People.feel(w, p, 5.0, I18n.t("Sábado na rua"))
 			Morale.bump(w, f, 3.0, "Vida fora do tatame")
 			f.condition = maxf(0.0, f.condition - 3.0)
 		"ajuda":
 			p["ajuda"] = w.week
-			say(w, f, p, String(Book.HELP.t), true)
+			say(w, f, p, String(Small.HELP.t), true)
 			if float(p.bond) >= 55.0:
-				say(w, f, p, one(w, "ajuda_s", Book.HELP.yes))
+				say(w, f, p, one(w, "ajuda_s", Small.HELP.yes))
 				w.user_team().add_money(w.week, String(p.name), 700.0)
 				People.feel(w, p, -2.0, I18n.t("Emprestou dinheiro"))
 			else:
-				say(w, f, p, one(w, "ajuda_n", Book.HELP.no))
+				say(w, f, p, one(w, "ajuda_n", Small.HELP.no))
 	People.mark(w, p)
 	p["new"] = 0
+
+
+## A resposta a um "oi": a da hora (venceu, corta peso, Natal) ou a de sempre.
+static func _small(w: GameWorld, f: Fighter, p: Dictionary) -> void:
+	var row := Small.reply(w, f, p)
+	say(w, f, p, one(w, String(row[0]), row[1]))
+
+
+## Às vezes quem recebe o "oi" devolve com uma pergunta, e a resposta vale.
+static func _question(w: GameWorld, f: Fighter, p: Dictionary) -> bool:
+	if Small.season(w.week) != "" or w.week - int(p.get("perg", -9)) < 3 or float(p.bond) <= 24.0 or _roll(w, ["perg", int(p.id)]) > 0.64:
+		return false
+	var pool: Array = []
+	for id: String in Small.STORIES:
+		if id.begins_with("pp_") and String((Small.STORIES[id] as Dictionary).who) == String(p.k) and int(_fits(w, f, id, Small.STORIES[id]).get("id", -1)) == int(p.id):
+			pool.append(id)
+	if pool.is_empty():
+		return false
+	p["perg"] = w.week
+	var id: String = pool[absi(hash([w.seed, w.week, int(p.id), "perg"])) % pool.size()]
+	launch(w, f, id, {id: p})
+	return true
 
 
 # --- Cara a cara -----------------------------------------------------------------------------
@@ -1031,13 +1217,18 @@ static func scene(w: GameWorld, f: Fighter, p: Dictionary) -> Dictionary:
 			lines.append(words(f, p, row))
 	p["new"] = 0
 	var opts: Array = []
+	# Cara a cara a pessoa também puxa assunto, se ninguém disse nada ainda nesta semana.
+	if lines.is_empty() and int(p.get("oi", -9)) != w.week and Small.SMALL.has(String(p.k)) and open_ask(w, p).is_empty() and not Small.birthday(w, p) and _question(w, f, p):
+		p["oi"] = w.week
+		p["new"] = 0
+		People.mark(w, p)
 	var asks := options(w, f, p)
 	if asks.is_empty():
 		if lines.is_empty():
 			var kind := String(p.k)
-			if Book.SMALL.has(kind):
-				var band := "perto" if float(p.bond) >= 62.0 else ("morno" if float(p.bond) > 34.0 else "longe")
-				lines.append(words(f, p, {"t": one(w, "papo_" + kind + band, Book.SMALL[kind][band])}))
+			if Small.SMALL.has(kind):
+				var row := Small.reply(w, f, p)
+				lines.append(words(f, p, {"t": one(w, String(row[0]), row[1])}))
 				p["oi"] = w.week
 				if not People.met(w, p):
 					People.feel(w, p, 3.0)

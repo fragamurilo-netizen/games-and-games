@@ -112,7 +112,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	var chest := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .064*support) * Basis(Vector3.BACK, -.017)
 	var neck := hip + Vector3(.011,1.,-.050*support).normalized() * r.torso_length
 	b.pose_block(Body3D.B_CHEST, neck, chest)
-	var crown := Vector3(.062 + .033 * cos(phase), 1., -.031*support).normalized()
+	# Eles posam de queixo baixo. Elas, de cabeça reta: olhando por baixo da testa todo rosto parecia bravo.
+	var crown := Vector3((.062 + .033 * cos(phase)) * (.0 if r.outfit == "ring" else .30 if r.fem else 1.), 1., -.031*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
 	var rest: Vector3 = b.rest_pos[Body3D.B_HEAD] - b.rest_pos[Body3D.B_CHEST]
 	var head := neck + Human3D.Cervical.studio_offset(rest,r.neck_length,chest,Basis(ahead, crown, ahead.cross(crown)))
@@ -150,6 +151,9 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	b.surface.set_shader_parameter("ceiling_lit", .22)
 	# Posando, a atleta olha para a lente de rosto solto; neles a testa pesa um pouco.
 	var set_face := .45 if r.fem else 1.
+	if r.outfit == "ring":
+		b.mood(0., 0., 0., 0., 0., .34)
+		return head.y
 	b.mood(0.0, 0.0, 0.0, (.14 + .10 * sin(phase)) * set_face, (.08 + .04 * cos(phase)) * set_face, .07 * maxf(cos(phase),0.0) + (.05 if r.fem else 0.))
 	return head.y
 

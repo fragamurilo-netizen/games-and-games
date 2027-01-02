@@ -15,7 +15,7 @@ extends RefCounted
 ## Só desenho: nada aqui mexe no sorteio da carreira nem no do palco (as sementes vêm do lutador).
 
 ## Segundos de cada um no corredor.
-const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
 const WALK_S := 10.4
 const SLOW_AT := 8.55
@@ -99,23 +99,14 @@ func _init(stage: FightStage2D) -> void:
 		if on_tv():
 			house_s = HOUSE_S if stage.marquee() else HOUSE_BRIEF
 		total = house_s + seg_s * 2.0
-	if stage.spatial_view:
-		# As duas estampas saem juntas, fora do quadro.
-		for i in 2:
-			TeeArt.order.callv(st._tee_words(i))
 	for i in 2:
 		cast[i] = _cast_of(i)
 		var c: Dictionary = cast[i]
 		var r: Rig2D = st.rigs[i]
-		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
+		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim, "tee_look": r.tee_look}
 		r.outfit = "walk"
 		r.walk_name = KitLabel.text_of(c["f"])
-		if stage.spatial_view:
-			r.tee_print = TeeArt.texture.callv(st._tee_words(i))
-			# A equipe entra com a mesma camiseta do atleta, estampa inclusive.
-			for g: Dictionary in c["crew"]:
-				if (g.rig as Rig2D).duty in ["tecnico", "auxiliar"]:
-					g.rig.tee_print = r.tee_print
+		r.tee_look = c["tee"]
 		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
 		r.tee_cap = (c["shirt"] as Color).darkened(0.15)
 		r.tee_cap_brim = c["trim"]
@@ -147,6 +138,7 @@ func _undress(i: int) -> void:
 	r.walk_top = int(keep["walk_top"])
 	r.shirt = keep["shirt"]
 	r.trim = keep["trim"]
+	r.tee_look = keep["tee_look"]
 	r.headwear = ""
 
 
@@ -298,7 +290,6 @@ func _strike_up(c: Dictionary, fade: float) -> void:
 
 func _cast_of(i: int) -> Dictionary:
 	var f: Fighter = st._fgt[i]
-	var w := st._wld
 	var night := Signature.night(f)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.face_seed, "caminhada"])
@@ -308,15 +299,12 @@ func _cast_of(i: int) -> Dictionary:
 	if STYLES.has(chosen_entry) and chosen_entry != "equipe":
 		ent = chosen_entry
 		night["entrance"] = ent
-	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.45 else 2)
+	# Quase todo mundo entra de camiseta; um em cada cinco vem de moletom.
+	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.20 else 2)
 	var rig: Rig2D = st.rigs[i]
-	var colors := Wardrobe.walk_colors(w, f, rig)
+	var colors := st.team_colors(i)
 	var shirt := colors[0]
 	var trim := colors[1]
-	if st._org_key == "ufc" and not f.look.has("kit_color") and NightDesign.cloth(f).is_empty():
-		# No UFC a camisa de entrada é a preta da casa, com o dourado só para o campeão.
-		shirt = Color("#141519")
-		trim = Color("#C9A24A") if rig.kit_title else Color("#E4E6EA")
 	var chosen := NightDesign.top(f)
 	if st.boxed():
 		# O pugilista vem de roupão curto de cetim nas cores do calção, de capuz quando entra fechado.
@@ -327,7 +315,10 @@ func _cast_of(i: int) -> Dictionary:
 			trim = Color("#F1F0EC") if shirt.get_luminance() < 0.5 else Color("#16171B")
 	if chosen > 0:
 		top = chosen
-	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
+	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim, "tee": st.team_tee(i)}
+	if st.spatial_view:
+		# As estampas saem juntas, fora do quadro.
+		TeamKit.order(c["tee"])
 	c["track"] = song(String(night["genre"]))
 	c["music"] = night["music"]
 	c["song"] = "♪ %s" % song_line(night)
@@ -372,14 +363,12 @@ func _cast_of(i: int) -> Dictionary:
 	var crew: Array = []
 	var coach: Rig2D = st.coaches[i] if i < st.coaches.size() else null
 	if coach != null:
-		if st._org_key == "ufc":
-			coach.shirt = shirt
-			coach.trim = trim
 		crew.append(_crew(coach, -2.76, 0.87, 0.34, v, r, "coach"))
 	var aide := Rig2D.referee(r, true)
 	aide.dress_staff("auxiliar")
 	aide.shirt = coach.shirt if coach != null else shirt
 	aide.trim = coach.trim if coach != null else trim
+	aide.tee_look = coach.tee_look if coach != null else c["tee"]
 	WalkHat3D.uniform(aide, KitLabel.text_of(f), f.nation, hash([f.id, "bone"]))
 	aide.shorts = Color("#1E2027")
 	aide.hand = aide.skin

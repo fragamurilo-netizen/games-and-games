@@ -3,11 +3,10 @@ const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 ## Cenas dos menus. Carrega somente a capa visível. Os textos ficam fora da imagem
 ## para conservar tradução, foco e legibilidade em layouts de celular e desktop.
 
-const ARENA := "res://assets/ui/menu/arena.png"
+const ARENA := "arena"
 const PLAYER := "athlete_cover"
-const Photo := preload("res://scripts/ui/components/cover_photo.gd")
-const GYM := "res://assets/ui/menu/academia.png"
-const FACEOFF := "res://assets/ui/menu/encarada.png"
+const GYM := "academia"
+const FACEOFF := "encarada"
 
 
 ## Preenche o espaço sem distorcer. O ponto focal da foto pode ser deslocado para
@@ -33,13 +32,8 @@ static func photo(panel: Control, path: String, tint := Color.WHITE, focus := Ve
 		panel.draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), Rect2(start, crop), tint))
 
 
-## Fora de uma carreira, a capa do modo usa uma fotografia licenciada ou
-## uma pose fixa do jogo no universo fictício. Sem carregar o elenco todo.
+## Fora de uma carreira, a capa do modo usa uma pose fixa do jogo. Sem carregar o elenco todo.
 static func _player(panel: Control) -> void:
-	if AppSettings.world_real:
-		Photo.apply_filter(panel)
-		panel.draw.connect(func(): Photo.draw(panel,"ilia-topuria",true))
-		return
 	photo(panel, FACEOFF, Color(0.6,0.6,0.65))
 	if DisplayServer.get_name() == "headless":
 		return

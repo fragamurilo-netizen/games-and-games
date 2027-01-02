@@ -272,7 +272,7 @@ func poster() -> FightPoster:
 	var p := FightPoster.of_pair(w, two[0], two[1], RealOrgs.title_of(w, ev, false).get_slice(" · ", 0) if ev != null else w.league_name(),
 		"%s · %s" % [words, Matchmaker.division_short(div)], OrgLook.of_event(w, ev) if ev != null else OrgLook.of(OrgLook.top_ident(w)), false, seats)
 	if ev != null:
-		p.date = GameWorld.fight_date_text(ev.week, false)
+		p.date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
 		p.place = ev.city
 	return p
 

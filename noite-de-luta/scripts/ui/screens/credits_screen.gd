@@ -45,9 +45,12 @@ func refresh() -> void:
 	c.add_child(UIKit.section_header("Feito com"))
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("gear", "Godot Engine %s" % _engine_version(), "Motor do jogo. Licença MIT.", func(): UIManager.push("licenses", {"doc": "godot"})),
-		UIKit.menu_row("book", "Barlow", "Fonte dos textos, de Jeremy Tribby. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "barlow"})),
-		UIKit.menu_row("book", "Saira", "Fonte da marca, de Omnibus-Type. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "saira"})),
-		UIKit.menu_row("book", "Noto Sans", "Fontes do russo e do chinês, do Google. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "noto"})),
+		UIKit.menu_row("book", "Archivo", "Letra dos menus e dos cartazes, de Omnibus-Type.", func(): UIManager.push("licenses", {"doc": "archivo"})),
+		UIKit.menu_row("book", "Barlow", "Letra da transmissão da luta, de Jeremy Tribby.", func(): UIManager.push("licenses", {"doc": "barlow"})),
+		UIKit.menu_row("book", "Cage Pulse Jornal", "Letra do Combate, feita da Noticia Text, de JM Solé.", func(): UIManager.push("licenses", {"doc": "jornal"})),
+		UIKit.menu_row("book", "Saira", "Letra da marca, de Omnibus-Type.", func(): UIManager.push("licenses", {"doc": "saira"})),
+		UIKit.menu_row("book", "Anton e Oswald", "Letras dos uniformes, de Vernon Adams e outros.", func(): UIManager.push("licenses", {"doc": "kit"})),
+		UIKit.menu_row("book", "Noto Sans", "Letras do russo e do chinês, do Google.", func(): UIManager.push("licenses", {"doc": "noto"})),
 		UIKit.menu_row("book", "FluidR3_GM", "Instrumentos gravados da trilha e dos sons, de Frank Wen. Licença MIT.", func(): UIManager.push("licenses", {"doc": "fluid"})),
 		UIKit.menu_row("book", "Vozes da cabine", "Narração da luta com vozes sintéticas do Kokoro (Apache 2.0) e do Piper (gravações CC0).", func(): UIManager.push("licenses", {"doc": "vozes"})),
 		UIKit.menu_row("archive", "Componentes da Godot", "Avisos de direitos autorais e licenças de terceiros.", func(): UIManager.push("licenses")),
@@ -56,9 +59,6 @@ func refresh() -> void:
 	var fic := UIKit.card()
 	fic.add_child(UIKit.section("Carreiras"))
 	fic.add_child(UIKit.label("Atletas, equipes, ligas e eventos deste jogo são fictícios. As lutas da carreira são simulações." if Edition.store else "O mundo real usa dados esportivos publicados. O mundo fictício adapta os elencos e campeonatos com outros nomes. As lutas da carreira são simulações.", "Muted", true))
-	if not Edition.store:
-		fic.add_child(UIKit.section("Fotografias das capas"))
-		fic.add_child(UIKit.label("Alex Pereira e Ilia Topuria na pesagem · Sgt. 1st Class Brittany Primavera, U.S. Army. Alex Pereira na coletiva · U.S. Department of the Interior. Kayla Harrison · Daniel Torok, White House. Acervo Wikimedia Commons.", "Muted", true))
 	fic.add_child(UIKit.section("Luta em 3D"))
 	fic.add_child(UIKit.label("Corpo a partir do MakeHuman e da anatomia do Human Base Meshes, do Blender Studio, pele de Toigo (CC0). Tatuagens a partir de gravuras em domínio público do Openclipart e da Grande Onda, de Hokusai, com letras do Google Fonts (OFL). Pontos do rosto pelo MediaPipe, do Google (Apache 2.0). Movimentos: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.", "Muted", true))
 	if not Edition.store:

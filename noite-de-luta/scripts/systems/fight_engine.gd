@@ -773,6 +773,9 @@ var boxe: Boxe
 const Doctor := preload("res://scripts/systems/ring_doctor.gd")
 ## Quem examina o atleta na luta jogada (`ring_doctor.gd`). Nulo em toda luta simulada, que segue com o sorteio dela.
 var doctor: Doctor
+const Hurt := preload("res://scripts/systems/fight_hurt.gd")
+## As feridas dos dois, ponto por ponto (`fight_hurt.gd`). Nulo em toda luta simulada, que segue com a conta dela.
+var hurt: Hurt
 var _pilot: Pilot
 var _paused_pilot: Pilot
 
@@ -831,6 +834,7 @@ func set_control(side: int) -> void:
 	if doctor == null and play_rules and side in [0, 1]:
 		doctor = Doctor.new()
 		doctor.setup("boxe" if boxe != null else "mma", _judge_seed)
+		hurt = Hurt.new(self)
 	if side not in [0, 1]:
 		# Quem larga o controle no meio do anel deixa o árbitro com os ajustes comuns.
 		if direct_duel != null:
@@ -895,9 +899,31 @@ func direct_control_edge() -> float:
 	return 0.0
 
 
+## Luta de boxe jogada, em pé: a cabeça anda com os pés plantados e o soco precisa achá-la (`boxing_slip.gd`).
+func ducking() -> bool:
+	return boxe != null and play_rules and _pilot != null and pos == "solto"
+
+
+## A cabeça de quem joga está fora do eixo, indo ou voltando.
+func direct_evading() -> bool:
+	return ducking() and _pilot._heads.evading(control_side)
+
+
 func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
+	var state := _direct_state()
+	if ducking():
+		# Metros de cada cabeça a partir da guarda parada: x na direção do outro, y para a esquerda do próprio corpo, z para
+		# baixo. `over` é o quanto cada um tombou atrás de um soco que não achou nada.
+		state["heads"] = _pilot._heads.shown(_pilot.accumulator)
+		state["over"] = _pilot._heads.over
+		state["lean"] = _pilot._heads.posture(control_side)
+		state["weave"] = 0.0
+	return state
+
+
+func _direct_state() -> Dictionary:
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds, "incoming": _pilot.incoming(), "weave": _pilot._step.weave(self),
 		"lean": _pilot._step.posture(self),
 		"floor_turn": _pilot._step.floor_turn, "floor_a": _pilot._step.athlete[0], "floor_b": _pilot._step.athlete[1],
@@ -1091,6 +1117,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_submission = null
 	boxe = null
 	doctor = null
+	hurt = null
 	round_no = 0
 	t = 0.0
 	finished = false
@@ -1383,6 +1410,8 @@ func begin_round() -> Array:
 	for st: Dictionary in s:
 		st["peak"] = st["bleed"]
 		st["trend"] = [FightDamage.index_of(st["bleed"])]
+	if hurt != null:
+		hurt.bell(self)
 	_reread()
 	_sk = [{}, {}]
 	if boxe != null:
@@ -1647,9 +1676,12 @@ func between_rounds() -> void:
 		var stop_chance := (severity - 1.05) * (0.32 + 0.48 * active)
 		s[i]["guard_load"] = 0.0
 		s[i]["shock"] = 0.0
-		for site in 4:
-			s[i]["flows"][site] *= 0.35
-		s[i]["bleed"] = active * 0.35
+		if hurt != null:
+			hurt.minute(self, i)
+		else:
+			for site in 4:
+				s[i]["flows"][site] *= 0.35
+			s[i]["bleed"] = active * 0.35
 		# Na luta jogada quem decide é o exame, depois do trabalho do canto.
 		if doctor == null and severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
 			if narrate or reel != null:
@@ -1659,8 +1691,9 @@ func between_rounds() -> void:
 			return
 		# Olho fechando: o cutman passa o ferro gelado, mas o médico olha se ainda enxerga.
 		var swell := float(s[i]["swell"]) + float(s[i]["edema"]) * 0.86
-		s[i]["edema"] = 0.0
-		s[i]["swell"] = swell * 0.82
+		if hurt == null:
+			s[i]["edema"] = 0.0
+			s[i]["swell"] = swell * 0.82
 		if doctor == null and swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
 			if narrate or reel != null:
 				_beat("medico", i, {"stop": true, "eye": true})
@@ -1739,13 +1772,16 @@ func _at(i: int, key: String) -> float:
 			# A guarda absorveu a sequência. O braço pesa até haver pausa.
 			v -= 3.7 * float(s[i].guard_load)
 		"defesa":
-			# O sangue perto dos olhos interfere mais na leitura do que
-			# um corte no lábio de mesmo fluxo.
-			var streams: Array = s[i].flows
-			v -= minf(5.0, 1.1 * float(s[i].bleed) + 4.0 * float(streams[0]) + 1.6 * float(streams[1]))
-			var marks: Array = s[i].marks
-			var orbit := float(marks[0]) + 0.68 * float(marks[1])
-			v -= 3.4 * smoothstep(0.08, 0.82, float(s[i].swell)) * minf(1.0, orbit)
+			if hurt != null:
+				v -= hurt.dim(i)
+			else:
+				# O sangue perto dos olhos interfere mais na leitura do que
+				# um corte no lábio de mesmo fluxo.
+				var streams: Array = s[i].flows
+				v -= minf(5.0, 1.1 * float(s[i].bleed) + 4.0 * float(streams[0]) + 1.6 * float(streams[1]))
+				var marks: Array = s[i].marks
+				var orbit := float(marks[0]) + 0.68 * float(marks[1])
+				v -= 3.4 * smoothstep(0.08, 0.82, float(s[i].swell)) * minf(1.0, orbit)
 		"cardio":
 			v -= float(s[i]["body"]) * 12.0
 		"queixo":
@@ -1877,6 +1913,8 @@ func _recover_effort(i: int, dt: float) -> void:
 	elif pos == "clinch":
 		recovery *= 0.65
 	recovery *= 1.0 - 0.32 * float(s[i].winded)
+	if hurt != null:
+		recovery *= 1.0 - hurt.choke(i)
 	s[i]["effort"] = float(s[i]["effort"]) * exp(-dt * recovery)
 	s[i]["guard_read"] = float(s[i]["guard_read"]) * exp(-dt * 0.095)
 
@@ -1892,6 +1930,8 @@ func _drain(dt: float) -> void:
 		if not adjustments.is_empty():
 			adjustments[i].decay(dt, pos == "solto")
 		_recover_contact(s[i], dt)
+		if hurt != null:
+			hurt.live(self, i, dt)
 		var base: float = float(DRAIN_RITMO[int(p["ritmo"])]) * float(DRAIN_POSTURA[int(p["postura"])])
 		if pos == "chao":
 			base = 0.9 if i == top else 1.1
@@ -3235,13 +3275,18 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 			return "block" if zone == "head" else "cover"
 		if direct_guard == "guarda_baixa" and zone == "body":
 			return "cover"
-		if direct_guard == "esquiva" and zone == "head":
+		if direct_guard == "esquiva" and zone == "head" and not ducking():
 			if _pilot._step.path == Pilot.Footwork.PULL:
 				return "lean"
 			if _pilot._step.path == Pilot.Footwork.WEAVE and Pilot.Footwork.arc(kind):
 				return "roll"
 			return "roll" if kind.begins_with("gancho") else "slip"
 	var early := _commitment if zone == _anticipated else 0.0
+	if ducking():
+		# A cabeça não saiu da frente: foram as luvas. A reta se desvia, o resto morre no antebraço.
+		if zone == "body":
+			return "cover"
+		return "parry" if roll > 0.56 - 0.22 * early and Pilot.Footwork.straight(kind) else "block"
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)
 	if zone == "legs":
 		var check_skill := maxf(_tr(d, "low_kicks"), _tr(d, "plum"))
@@ -3415,8 +3460,10 @@ func _odds(att: int, kind: String, sp: Dictionary, zone: String, idx: int, count
 	elif skill == "chutes" and pos != "clinch":
 		technique = _skill(att, "chute")
 	var off := technique * 0.55 + _at(att, "velocidade") * 0.2 + _at(att, "qi") * 0.1 + 15.0
-	var dfn := (_skill(d, "esquiva") if skill == "maos" else _at(d, "defesa")) * 0.6 + _at(d, "movimentacao") * 0.25 + _at(d, "velocidade") * 0.15
-	if String(sp["skill"]) == "maos":
+	# Na luta de boxe jogada a cabeça sai do lugar de verdade. Aqui só restam as luvas.
+	var sways := skill == "maos" and not ducking()
+	var dfn := (_skill(d, "esquiva") if sways else _at(d, "defesa")) * 0.6 + _at(d, "movimentacao") * 0.25 + _at(d, "velocidade") * 0.15
+	if sways:
 		dfn += 7.0 * _tr(d, "head_movement")
 	var acc := float(sp["acc"]) - 0.04 + _cal(_aim, 0.0) + (off - dfn) / 210.0
 	if kind in SPINNING:
@@ -3438,7 +3485,9 @@ func _odds(att: int, kind: String, sp: Dictionary, zone: String, idx: int, count
 		acc += 0.03
 	acc -= minf(0.05, maxf(0.0, float(seen_n) - 3.0) * 0.0035 * clampf(_at(d, "qi") / 70.0, 0.5, 1.4))
 	# Olho fechando: o golpe que vem por aquele lado nem é visto.
-	if zone == "head":
+	if hurt != null:
+		acc += hurt.odds(self, att, kind, zone)
+	elif zone == "head":
 		acc += clampf((float(s[d]["swell"]) - 0.8) * 0.08, 0.0, 0.07)
 	if not peek:
 		acc += _anticipate(d, idx, counter, kind, zone)
@@ -3472,6 +3521,10 @@ func _foresee(att: int, kind: String, zone: String, idx: int, counter: bool, rol
 	var d := 1 - att
 	var short: bool = _pilot != null and _pilot._striking.short_of_target(self, att, kind, zone)
 	var wide: bool = _pilot != null and _pilot._striking.passed(self, att, kind)
+	if ducking():
+		_met = _pilot._heads.foresee(self, att, kind, zone, _pilot._flight, _pilot._winds)
+		short = _met.def == "back"
+		wide = wide or _met.def != ""
 	var sp := _sheet(kind)
 	var known := int((s[d]["seen"] as Dictionary).get(kind, 0))
 	var acc := 0.0 if short or wide else _odds(att, kind, sp, zone, idx, counter, known, dist, true)
@@ -3479,12 +3532,36 @@ func _foresee(att: int, kind: String, zone: String, idx: int, counter: bool, rol
 		var quality := _contact_quality(att, acc, roll, String(sp["skill"]) == "chutes")
 		if _pilot != null and pos == "solto":
 			quality = minf(quality, _pilot._striking.quality_limit(self, att, kind, zone))
-		return {"hit": true, "def": "", "quality": quality}
+		return _glimpse({"hit": true, "def": "", "quality": quality})
 	var before := _seen_kick
 	_seen_kick = known
 	var defense := "back" if short else ("slip" if wide else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc)))
+	if not _met.is_empty() and _met.def != "":
+		defense = _met.def
 	_seen_kick = before
-	return {"hit": false, "def": defense, "quality": 0.0}
+	return _glimpse({"hit": false, "def": defense, "quality": 0.0})
+
+
+## O que a cabeça de quem defende fez com o soco em curso (`boxing_slip.gd`). Vazio fora da luta de boxe jogada.
+var _met := {}
+
+
+func _glimpse(data: Dictionary) -> Dictionary:
+	_ducked(data)
+	_met = {}
+	return data
+
+
+## Onde a cabeça está quando a luva chega e a que distância do rosto ela passa, em metros. `due` são os segundos até a luva
+## de quem joga chegar: o golpe dele é resolvido no aperto. É o que o desenho e a reprise precisam.
+func _ducked(data: Dictionary) -> void:
+	if _met.is_empty():
+		return
+	var at: Vector3 = _met.at
+	data["duck"] = [snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01)]
+	data["gap"] = snappedf(float(_met.gap), 0.01)
+	if _met.has("due"):
+		data["due"] = snappedf(float(_met.due), 0.01)
 
 
 ## O golpe do rival que já viajou traz o sorteio tirado na saída (`roll`) e o número do voo (`id`).
@@ -3508,6 +3585,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	# A troca de nível deve partir do alvo real do primeiro contato.
 	if _pilot != null and pos == "solto":
 		_pilot._striking.target[att] = zone
+	if hurt != null:
+		hurt.swing(self, att, kind)
 	# Leitura do defensor: o mesmo golpe, de novo e de novo, fica mais fácil de ver chegar.
 	var read: Dictionary = s[d]["seen"]
 	var seen_n := int(read.get(kind, 0))
@@ -3525,11 +3604,16 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		exertion *= 1.0 + 0.85 * smoothstep(0.25, 0.85, float(s[att].effort))
 	_spend(att, exertion)
 	var skill: String = sp["skill"]
+	if ducking():
+		_met = _pilot._heads.meet(self, att, kind, zone, _cast)
 	var acc := _odds(att, kind, sp, zone, idx, counter, seen_n, zone_dist if zone_dist >= 0 else dist)
 	# O mesmo alcance rege acerto, estatística, desgaste e animação.
 	# Sair da distância vale antes de qualquer resposta com contato.
 	var passed := _pilot != null and _pilot._striking.passed(self, att, kind)
 	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind, zone)
+	if not _met.is_empty():
+		missed_range = _met.def == "back"
+		passed = passed or _met.def != ""
 	if _pilot == null and pos == "solto":
 		_window_m = _strike_window(att, kind, skill, zone, dist if zone_dist < 0 else zone_dist, idx, counter)
 		missed_range = _window_m.x < _window_m.y
@@ -3551,7 +3635,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# esquiva do boxeador abre o contragolpe).
 		var defense := "back" if missed_range else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
 		if passed and not missed_range:
-			defense = "slip"
+			defense = "slip" if _met.is_empty() or _met.def == "" else String(_met.def)
 		_last_defense = defense
 		if not adjustments.is_empty() and pos == "solto":
 			adjustments[d].defend(defense)
@@ -3564,6 +3648,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			_denied[att][line] = minf(1.0, _denied[att][line] + 0.67)
 		_impact(att, kind, zone, float(sp["pow"]), 0.0, defense)
 		var touched := _impact_kind == "block"
+		if touched and hurt != null and zone != "legs":
+			hurt.guard(att, kind, float(sp["pow"]))
 		var withdrew := false
 		if not missed_range:
 			_defense_work(d, defense)
@@ -3589,6 +3675,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 				data.chk = checked
 			if withdrew:
 				data.merge({"step_back": true, "move": movement, "mover": mover, "angle": angle_edge})
+			_ducked(data)
 			_beat("golpe", att, data)
 		if boxe != null:
 			boxe.tally(self, att, kind, zone, false, defense, counter)
@@ -3646,6 +3733,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	dmg *= _transfer(att, kind, counter)
 	if _pilot != null and pos == "solto":
 		dmg *= _pilot._striking.transfer(self, att, kind, zone)
+	if not _met.is_empty():
+		dmg *= float(_met.force)
 	# No modo Jogo quem emenda golpe sem respirar bate cada vez mais leve: a sequência infinita não compensa.
 	dmg *= 1.0 - (0.44 if play_rules and _pilot != null else 0.14) * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
@@ -3667,7 +3756,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		"head":
 			var stood := _head_hit(att, kind, dmg, counter, quality)
 			if not finished:
-				incidents.on_head(self, d, dmg)
+				if hurt == null:
+					incidents.on_head(self, d, dmg)
 				if skill == "maos":
 					incidents.on_punch_impact(self, att, float(sp["pow"]), false)
 			return stood
@@ -3676,6 +3766,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			if _pilot != null and d == control_side:
 				_pilot.straighten()
 			_absorb_body(d, kind, bd, quality, false)
+			if hurt != null:
+				hurt.low(self, att, zone, kind, bd, quality)
 			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			incidents.on_body(self, d, bd)
@@ -3695,6 +3787,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			s[d]["legs"] = float(s[d]["legs"]) + dmg * 0.085 * lk
 			if kind.begins_with("chute_panturrilha"):
 				s[d]["calf"] += dmg * 0.085 * lk
+			if hurt != null:
+				hurt.low(self, att, zone, kind, dmg * lk, quality)
 			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.4):
@@ -3796,7 +3890,8 @@ func _absorb_body(d: int, kind: String, energy: float, quality: float, ground: b
 func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = false) -> float:
 	var state: Dictionary = s[d]
 	var site := FightDamage.location(kind, _heads(1 - d))
-	FightDamage.contusion(state, site, dmg, quality)
+	if hurt == null:
+		FightDamage.contusion(state, site, dmg, quality)
 	state.flurry = minf(4.0, float(state.flurry) + dmg * (0.48 + quality * 0.59))
 	var worn := float(state.head)
 	var shock := dmg * (1.0 + 0.38 * worn / (1.0 + _cal(HEAD_SOFT, 0.0) * worn)) * (1.3 - _at(d, "queixo") * 0.006)
@@ -3811,11 +3906,14 @@ func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = fa
 		shock *= 1.0 - 0.054 * smoothstep(74.0, 94.0, minf(float(night_mass[0]), float(night_mass[1])))
 	state.shock = minf(1.0, float(state.shock) + shock * 0.42)
 	state.head += dmg * (0.08 if ground else 0.09)
-	var swelling := dmg * (0.105 if kind in SWELLERS else 0.052) * (0.56 if ground else 1.0)
-	# Perto da órbita o volume cresce muito mais que no lábio.
-	swelling *= [1.22, 1.14, 0.73, 0.44][site] * lerpf(0.68, 1.08, quality)
-	state.swell += swelling * 0.42
-	state.edema += swelling * 0.58
+	if hurt != null:
+		hurt.head(self, 1 - d, kind, dmg, quality, ground)
+	else:
+		var swelling := dmg * (0.105 if kind in SWELLERS else 0.052) * (0.56 if ground else 1.0)
+		# Perto da órbita o volume cresce muito mais que no lábio.
+		swelling *= [1.22, 1.14, 0.73, 0.44][site] * lerpf(0.68, 1.08, quality)
+		state.swell += swelling * 0.42
+		state.edema += swelling * 0.58
 	if shock > 0.93:
 		round_stats.back()[1 - d]["hurt"] += 1
 		s[1 - d]["total"]["hurt"] += 1
@@ -3837,6 +3935,8 @@ func _recover_contact(st: Dictionary, dt: float) -> void:
 	st.sting = float(st.sting) * exp(-dt / 15.0)
 	st.shock = float(st.shock) * exp(-dt * 0.135)
 	st.guard_load = float(st.guard_load) * exp(-dt * 0.063)
+	if hurt != null:
+		return
 	if float(st.edema) > 0.0:
 		var spread := float(st.edema) * (1.0 - exp(-dt / 26.0))
 		st.swell = float(st.swell) + spread
@@ -3859,6 +3959,10 @@ func _cut_depth(d: int, kind: String, quality: float) -> float:
 ## O corte só reabre se houver contato na região. O fluxo local diminui com
 ## o tempo e o tratamento do corner sem apagar a marca na pele.
 func _bleeding(i: int, power: float, kind: String, new_cut: float = 0.0) -> void:
+	if hurt != null:
+		if new_cut > 0.0:
+			hurt.clash(self, i, new_cut)
+		return
 	var site := FightDamage.location(kind, _heads(1 - i))
 	var st: Dictionary = s[i]
 	if float(st.sites[site]) <= 0.0 and new_cut <= 0.0:
@@ -3879,7 +3983,9 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 	var d := 1 - att
 	var shock := _absorb(d, dmg, quality, kind)
 	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind in ELBOWS else (1.6 if kind in ["joelhada_voadora", "backfist", "chute_machado"] else 1.0)
-	if rng.randf() < dmg * 0.036 * cut_k:
+	if hurt != null:
+		pass
+	elif rng.randf() < dmg * 0.036 * cut_k:
 		_bleeding(d, dmg, kind, rng.randf_range(0.2, 0.45) * _cut_depth(d, kind, quality))
 		if narrate:
 			_log(att, "forte", "%s abre um corte em %s. O sangue escorre." % [f[att].short_name(), f[d].short_name()])
@@ -3887,6 +3993,10 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		_bleeding(d, dmg, kind)
 	if narrate or reel != null:
 		_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
+	if hurt != null:
+		hurt.tell(self, att)
+		if finished:
+			return true
 	var rock_p := clampf((shock - 0.64) * 0.5 * _round_danger() * _wear(d, shock), 0.0, 0.6)
 	if rng.randf() < rock_p:
 		# Perda de consciência depende do choque, do queixo e do dano acumulado.
@@ -4994,6 +5104,8 @@ func _gnp(tp: int, forced := "") -> void:
 	var gk := forced if gw.has(forced) else String(RngUtil.weighted_key(rng, gw))
 	if _trace != null and not gw.has(forced):
 		_trace.mark(self,tp,gw,gk,"Golpe por cima · " + gpos)
+	if hurt != null:
+		hurt.pound(self, tp, gk)
 	if bt == control_side and direct_guard == "guarda":
 		acc = maxf(0.08, acc - 0.24 * (1.0 - 0.65 * float(s[bt].guard_load)))
 	elif bt == control_side and direct_guard == "enquadrar":
@@ -5010,6 +5122,8 @@ func _gnp(tp: int, forced := "") -> void:
 		var target := "body" if gk == "joelhada" and not bool(rules.get("ground_knees", false)) else "head"
 		_impact(tp, gk, target, 0.45 * (0.7 + 0.6 * posture), 0.0, defense)
 		_defense_work(bt, defense)
+		if hurt != null and defense == "block" and target == "head":
+			hurt.guard(tp, gk, 0.45)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": false, "gk": gk, "posture": posture, "frame": frame, "z": target, "def": defense})
 		return
@@ -5045,12 +5159,18 @@ func _gnp(tp: int, forced := "") -> void:
 		var shock := _absorb(bt, dmg, quality, gk, true)
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
 			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
-		if rng.randf() < dmg * 0.04 * (2.5 if gk == "cotovelada" else (1.18 if gk == "martelo" else 0.9)):
+		if hurt != null:
+			pass
+		elif rng.randf() < dmg * 0.04 * (2.5 if gk == "cotovelada" else (1.18 if gk == "martelo" else 0.9)):
 			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4) * _cut_depth(bt, gk, quality))
 		else:
 			_bleeding(bt, dmg, gk)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "quality": quality, "z": "head", "gk": gk, "posture": posture, "frame": frame})
+		if hurt != null:
+			hurt.tell(self, tp)
+			if finished:
+				return
 		if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.3):
 			var gl: Array = {"soco": ["{a} castiga {b} com socos por cima.", "{a} solta o peso das mãos em {b}."],
 				"martelo": ["Martelada de {a} na cabeça de {b}.", "{a} desce o punho fechado como martelo em {b}."],
@@ -5076,6 +5196,8 @@ func _gnp(tp: int, forced := "") -> void:
 			rs[tp]["body"] += 1
 			s[tp]["total"]["body"] += 1
 		_absorb_body(bt, gk, dmg * (1.0 - 0.2 * _tr(bt, "tough")), quality, true)
+		if hurt != null:
+			hurt.low(self, tp, "body", gk, dmg, quality)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "quality": quality, "z": "body", "gk": gk, "posture": posture, "frame": frame})
 		if narrate and gk == "joelhada" and commentary_rng.randf() < 0.4:
@@ -5811,6 +5933,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	if reel == null and not narrate:
 		return
 	_dress(type, side, data)
+	if hurt != null:
+		hurt.mark(type, data)
 	if reel != null:
 		# A fita curta não pode perder a inversão de base numa instrução do córner.
 		if not data.has("stances") and (int(plans[0].base) != 0 or int(plans[1].base) != 0):
@@ -5941,6 +6065,8 @@ func _row(type: String, side: int, data: Dictionary) -> Dictionary:
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])],
 		"rock": [float(s[0]["rock"]), float(s[1]["rock"])], "swell": [float(s[0]["swell"]), float(s[1]["swell"])]}
 	b["damage"] = damage_snapshot()
+	if hurt != null:
+		b["harm"] = hurt.pages(t)
 	b.merge(data)
 	if side >= 0:
 		b["actor"] = f[side].id

@@ -3,6 +3,7 @@ extends RefCounted
 ## de repouso do rosto é +X. A raiz posiciona o ator perante a lente.
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 
 var root := Node3D.new()
 var rig: Rig2D
@@ -32,7 +33,8 @@ func mount(parent: Node3D, room: String, card: Fighter, who: int, at: Vector3, f
 		_height = clampf(card.height_cm / 179., .87, 1.11)
 		if place in ["press", "locker"]:
 			rig.outfit = "walk"
-			rig.walk_top = 1
+			rig.walk_top = 0
+			rig.tee_look = TeamKit.walk(null, card, card.nation)
 			rig.shirt = Color("#201F27") if side == 0 else Color("#243244")
 			rig.trim = Color("#C92235") if side == 0 else Color("#619ACC")
 			rig.walk_name = card.display_name().get_slice(" ", 0).to_upper()

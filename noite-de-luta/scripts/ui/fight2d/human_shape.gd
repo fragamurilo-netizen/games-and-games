@@ -21,7 +21,7 @@ static func macros(r: Rig2D) -> Dictionary:
 	var muscular := smoothstep(16.0 if r.fem else 18.0, 23.0 if r.fem else 26.0, lean_bmi)
 	var m := (0.19 if r.fem else 0.285) + 0.34 * muscle + 0.195 * muscular
 	m *= 1.0 - 0.44 * smoothstep(0.14, 0.35, fat)
-	if not (r.outfit in ["", "walk"]):
+	if not (r.outfit in ["", "walk", "ring"]):
 		# Gente de roupa: o porte vem do peso para a altura, com a barriga da função por cima.
 		var stout := bmi - (22.0 if r.fem else 24.0)
 		m = clampf(0.33 + 0.030 * stout, 0.20, 0.62)
@@ -36,7 +36,7 @@ static func macros(r: Rig2D) -> Dictionary:
 	for k: String in mix:
 		out["m:%s-%s" % [sx, k]] = mix[k]
 	out["m:%s-old" % sx] = 0.6 * smoothstep(30.0, 62.0, float(face.get("age", 28)))
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		# A anatomia vem de uma escultura (docs/CORPO_ESTUDIO.md) e soma ao porte da ficha: `studio` é a
 		# forma do atleta em repouso e `cut` separa ou funde os músculos conforme a definição e a gordura.
 		var build := Build.profile(r)
@@ -64,7 +64,7 @@ static func morphs(r: Rig2D) -> Dictionary:
 		return clampf((float(f.get(key, base)) - base) * k, -lim, lim)
 	var h := func(key: String, k: float, lim := 0.9) -> float:
 		return clampf((float(a.get(key, 1.0)) - 1.0) * k, -lim, lim)
-	var fighter := r.outfit in ["", "walk"]
+	var fighter := r.outfit in ["", "walk", "ring"]
 	var o := {
 		"torso-muscle-pectoral": h.call("pecs", 3.5), "torso-muscle-dorsi": h.call("lats", 3.5),
 		"upperarm-shoulder-muscle": h.call("delts", 3.5), "upperarm-muscle": h.call("biceps", 2.2) + h.call("triceps", 2.2) + h.call("upper", 1.6),
@@ -143,6 +143,9 @@ static func morphs(r: Rig2D) -> Dictionary:
 	var extra: Dictionary = f.get("m3d", {})
 	for k: String in extra:
 		o[k] = clampf(float(o.get(k, 0.0)) + float(extra[k]), -1.5, 1.5)
+	var own := Sculpt.shapes(f)
+	for k: String in own:
+		o[k] = clampf(float(o.get(k, 0.0)) + float(own[k]), -2.0, 2.0)
 	return o
 
 
@@ -221,7 +224,7 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"shank": 1.0 if r.fem else 0.68,
 	}
 	for field: String in _fields:
-		var k := float(effect[field])
+		var k := float(effect[field]) + Sculpt.relief(r.face, field)
 		if is_zero_approx(k):
 			continue
 		var ids: PackedInt32Array = _fields[field][0]

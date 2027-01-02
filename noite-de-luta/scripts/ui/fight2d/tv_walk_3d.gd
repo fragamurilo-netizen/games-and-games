@@ -251,7 +251,7 @@ func _lens_house(dt: float, cut: bool) -> void:
 
 ## De longe, com a jaula inteira no quadro, a tela de cá fica: some só quando a lente chega nela.
 func wide() -> bool:
-	return _now == "casa" or _who >= 0 and _now in ["costas", "fora"]
+	return _now == "casa" or (_who >= 0 and _now in ["costas", "fora"])
 
 
 func stage(data: Dictionary, who: int, lt: float) -> void:

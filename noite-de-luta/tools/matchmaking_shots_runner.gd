@@ -1,7 +1,7 @@
 extends Node
 ## Capturas do matchmaker do presidente (3.20.0): Ideias de luta (todas e uma categoria), Por
-## categoria com o momento de cada um, adversários pela nota de casamento, a oferta com a balança
-## de chances e as etiquetas, e o card completado pelo "Completar".
+## categoria com o momento de cada um, adversários pela nota de casamento, a dupla no cartaz com as
+## condições, e o card completado pelo "Completar".
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=matchmaking_shots_runner --out=DIR
 
 var out_dir := "user://shots"
@@ -81,10 +81,12 @@ func _run() -> void:
 	await _scroll(0)
 	await _shot("m04_ideias_meio_medio")
 	if not best.is_empty():
-		bk.call("_offer_sheet", w, ev, best[0]["a"], best[0]["b"])
+		bk.call("propose", best[0]["a"], best[0]["b"])
+		await _scroll(0)
 		await _shot("m05_oferta")
-		UIManager.close_modal()
 	bk.set("_mode", "categoria")
+	bk.set("_a", -1)
+	bk.set("_b", -1)
 	bk.set("_div", "M66")
 	bk.refresh()
 	await _scroll(0)
@@ -98,6 +100,7 @@ func _run() -> void:
 				break
 	if pick != null:
 		bk.set("_a", pick.id)
+		bk.set("_b", -1)
 		bk.refresh()
 		await _scroll(0)
 		await _shot("m07_adversarios")

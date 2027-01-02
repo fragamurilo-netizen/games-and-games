@@ -388,6 +388,8 @@ static func enter(w: GameWorld, f: Fighter, ev: Dictionary) -> bool:
 	var s := state(w)
 	_pay(w, f, "Inscrição e viagem", price(ev))
 	s["entry"] = ev.duplicate(true)
+	var late: Array = (s.get("vem", {}) as Dictionary).get("prox", [])
+	s["vem"] = {str(int(ev.id)): late} if not late.is_empty() else {}
 	if String(ev.k) == "inter":
 		# O interclubes casa a luta antes: dá para saber quem vem.
 		var row := _pick(w, f, "est", 1, hash([w.seed, ev.id, "casada"]))
@@ -552,8 +554,28 @@ static func _nerve(_w: GameWorld, f: Fighter, e: Dictionary) -> float:
 ## Quem da casa dele aparece: perto de casa vem quem gosta dele; longe, só em campeonato grande e com vínculo forte.
 static func stands(w: GameWorld, f: Fighter, e: Dictionary) -> Array:
 	var near: bool = String(e.k) in ["inter", "copa", "est"]
-	return People.kin(w).filter(func(p: Dictionary) -> bool:
-		return float(p.get("bond", 50.0)) >= (46.0 if near else 74.0) and People.age(w, p) >= 16).slice(0, 3)
+	var asked: Array = state(w).get("vem", {}).get(str(int(e.id)), [])
+	var rows := People.all(w).filter(func(p: Dictionary) -> bool:
+		return asked.has(int(p.id)) and not bool(p.get("gone", false)) and People.age(w, p) >= 16)
+	for p: Dictionary in People.kin(w):
+		if not asked.has(int(p.id)) and float(p.get("bond", 50.0)) >= (52.0 if near else 78.0) and People.age(w, p) >= 16:
+			rows.append(p)
+	return rows.slice(0, 3)
+
+
+## Alguém prometeu aparecer: no campeonato inscrito ou, sem inscrição, no próximo em que ele entrar.
+static func invite(w: GameWorld, id: int) -> void:
+	var s := state(w)
+	if s.is_empty():
+		return
+	var e := entry(w)
+	var key := str(int(e.id)) if not e.is_empty() else "prox"
+	var all: Dictionary = s.get("vem", {})
+	var rows: Array = all.get(key, [])
+	if not rows.has(id):
+		rows.append(id)
+	all[key] = rows
+	s["vem"] = all
 
 
 ## [a, b, vencedor (0 ou 1), método, round, segundos] da luta do atleta nesta rodada.
@@ -577,6 +599,40 @@ static func alive(c: Dictionary) -> int:
 
 static func round_title(c: Dictionary) -> String:
 	return round_name(alive(c), String((c.ev as Dictionary).k))
+
+
+# --- Relógio do dia ------------------------------------------------------------------------------
+
+const DAYS := ["Primeiro dia", "Segundo dia", "Terceiro dia", "Quarto dia"]
+## Hora de cada luta do dia, em minutos, conforme quantas o dia tem, e quanto dura cada tempo livre.
+const STARTS := {1: [840.0], 2: [660.0, 930.0], 3: [630.0, 840.0, 1080.0]}
+const BLOCK_MIN := 42.0
+
+
+## Que horas são agora no ginásio, em minutos.
+static func clock(c: Dictionary) -> float:
+	match String(c.phase):
+		"peso":
+			return 470.0 + 60.0 * int(c.sweat)
+		"chave":
+			return 540.0
+		"noite":
+			return 1290.0 - BLOCK_MIN * int(c.left)
+		"podio", "fim":
+			return 1160.0
+	return due(c) - 12.0 - BLOCK_MIN * int(c.left)
+
+
+## A que horas a mesa chama a próxima luta dele.
+static func due(c: Dictionary) -> float:
+	var plan: Array = KINDS[String(c.ev.k)].plan
+	var day := int(c.day)
+	var hours: Array = STARTS[clampi(plan.count(day), 1, 3)]
+	return float(hours[clampi(int(c.r) - plan.find(day), 0, hours.size() - 1)])
+
+
+static func hour(minutes: float) -> String:
+	return "%02d:%02d" % [(int(minutes) / 60) % 24, int(minutes) % 60]
 
 
 # --- Balança -----------------------------------------------------------------------------------
@@ -734,6 +790,15 @@ static func speak(w: GameWorld, k: String) -> void:
 ## Corpo inteiro, no formato que o motor recebe e devolve (Night.body_of).
 static func fresh(gas := 0.0) -> Dictionary:
 	return {"head": 0.0, "body": 0.0, "legs": 0.0, "calf": 0.0, "cut": 0.0, "swell": 0.0, "gas": gas, "marks": [0.0, 0.0, 0.0, 0.0], "sites": [0.0, 0.0, 0.0, 0.0]}
+
+
+## O corpo em quatro barras, de 0 a 1: [[nome, agora, antes], ...]. Quem desenha preenche o antes.
+static func bars(c: Dictionary) -> Array:
+	var b: Dictionary = c.body
+	return [[I18n.t("Fôlego"), clampf(1.0 - float(b.gas) / 0.9, 0.0, 1.0), 0.0],
+		[I18n.t("Pernas"), clampf(1.0 - maxf(float(b.legs), float(b.calf)) / 1.5, 0.0, 1.0), 0.0],
+		[I18n.t("Corpo"), clampf(1.0 - float(b.body) / 1.3, 0.0, 1.0), 0.0],
+		[I18n.t("Cabeça"), clampf(1.0 - float(b.head) / 2.5 * 0.75 - float(b.cut) / 1.05 * 0.25, 0.0, 1.0), 0.0]]
 
 
 static func _ease(b: Dictionary, k: Dictionary) -> void:
@@ -982,6 +1047,7 @@ static func record(w: GameWorld, f: Fighter, aw: GameWorld) -> Dictionary:
 		s["fast"] = [took, o.display_name(), title(c.ev), w.week]
 	Day.teach(w, f, "qi", 0.16)
 	Day.teach(w, f, "coracao", 0.10 if won else 0.14)
+	load("res://scripts/systems/athlete_arsenal.gd").fight(w, f, won, method, String(b.result.get("detail", "")), o, o.display_name())
 	if ok:
 		c["stars"] = int(c.stars) + 1
 		Day.teach(w, f, String(Book.GOALS[String(c.goal)].a), 0.34)
@@ -1173,6 +1239,8 @@ static func finish(w: GameWorld, f: Fighter) -> Dictionary:
 	_news(w, f, c, place, miss)
 	c["over"] = true
 	c["out"] = out
+	s["vem"] = {}
+	load("res://scripts/systems/athlete_story.gd").after_cup(w, f, out)
 	return out
 
 

@@ -106,7 +106,9 @@ const SURE := 0.3 ## A partir de que fração da folga necessária a gravação 
 
 
 ## Ajusta os raios ao corpo medido na malha (`apart_3d.gd`). Só o que engorda ou afina de um atleta para outro.
-func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void:
+## `own` são as medidas que o jogador mudou nas réguas do criador (`Sculpt`): passam do que o elenco tem, e aí coxa, braço,
+## peito, ombro e pescoço também contam.
+func fit(i: int, waist: float, hips: float, forearm: float, calf: float, own := {}) -> void:
 	var w := clampf(waist / float(MODEL.waist), 0.94, 1.45)
 	var h := clampf(hips / float(MODEL.hips), 0.94, 1.35)
 	var f := clampf(forearm / float(MODEL.forearm), 0.90, 1.30)
@@ -118,6 +120,16 @@ func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void
 		out[6 + s] = GIRTH[6 + s] * Vector2(c, 1.0)
 		out[12 + s] = GIRTH[12 + s] * Vector2(f, 1.0)
 	out[19] = GIRTH[19] * Vector2(w, 1.0)
+	if not own.is_empty():
+		var chest := maxf(float(own.get("chest", 1.0)), float(own.get("chest_depth", 1.0)))
+		var thigh := float(own.get("thigh", 1.0))
+		for s in 2:
+			out[4 + s] = GIRTH[4 + s] * Vector2(thigh, lerpf(1.0, thigh, 0.35))
+			out[10 + s] = GIRTH[10 + s] * lerpf(1.0, float(own.get("arm", 1.0)), 0.9)
+			out[17 + s].y *= chest
+		out[16] = GIRTH[16] * lerpf(1.0, maxf(chest, float(own.get("arm", 1.0))), 0.5)
+		out[19].y *= chest
+		out[2] = GIRTH[2] * Vector2(float(own.get("neck", 1.0)), 1.0)
 	girth[i] = out
 
 
