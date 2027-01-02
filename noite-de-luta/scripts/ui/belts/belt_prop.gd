@@ -136,6 +136,9 @@ func waist(body: Human3D, tight := 1.0) -> Line:
 		_measure(body)
 	var dressed := body.tee != null and body.tee.visible
 	_pinch = tight if dressed else 0.0
+	# O pano aperta primeiro e o couro vem por cima dele.
+	if dressed:
+		_pinch = smoothstep(0.0, 0.6, tight)
 	var loop := _girth_tee if dressed else _girth
 	if dressed and tight < 1.0 and _build():
 		# O couro corre por fora do pano solto e vem junto com ele quando aperta.
@@ -143,7 +146,7 @@ func waist(body: Human3D, tight := 1.0) -> Line:
 			_loosen(body)
 		loop = PackedVector3Array()
 		for i in _girth_tee.size():
-			loop.append(_girth_loose[i].lerp(_girth_tee[i], tight))
+			loop.append(_girth_loose[i].lerp(_girth_tee[i], smoothstep(0.35, 1.0, tight)))
 	return ring(loop, body.block(Human3D.B_WAIST))
 
 
@@ -176,6 +179,15 @@ func wrap(body: Human3D, k: float, from := 0) -> Line:
 		l.front[i] = worn.front[a].lerp(worn.front[b], at - a).normalized()
 		l.up[i] = worn.up[a].lerp(worn.up[b], at - a).normalized()
 		l.path[i] = worn.path[a].lerp(worn.path[b], at - a) + l.up[i].cross(l.front[i]) * (u - c) * step() * mm
+	if from == 0 and k < 1.0 and _build():
+		# Por cima do pano solto a curva não é a da placa: o couro embaixo dela toma a do metal, senão passa pela frente.
+		var was := [l.path.duplicate(), l.front.duplicate(), l.up.duplicate()]
+		_seat(l)
+		var w := smoothstep(0.85, 1.0, k)
+		for i in Belt3D.N:
+			l.path[i] = l.path[i].lerp(was[0][i], w)
+			l.front[i] = l.front[i].lerp(was[1][i], w).normalized()
+			l.up[i] = l.up[i].lerp(was[2][i], w).normalized()
 	return l
 
 
@@ -620,6 +632,10 @@ func _loosen(body: Human3D) -> void:
 		_girth_loose.append(Vector3(p.x, level, p.y))
 
 
+## Até que distância da borda do couro o pano é puxado junto, em mm.
+const GATHER := 90.0
+
+
 ## A camiseta do anúncio é solta e cobriria o cinturão. Os pontos do pano que ficam embaixo do couro são levados à cintura
 ## e presos nela; o resto continua caindo, e o que sobra em cima e embaixo franze sozinho. `k` é o quanto apertou.
 func _tie(body: Human3D, k: float) -> void:
@@ -630,11 +646,13 @@ func _tie(body: Human3D, k: float) -> void:
 		var trunk: PackedVector3Array = body.shirt.trunk()
 		for i in trunk.size():
 			var flat := Vector2(trunk[i].x, trunk[i].z) - _girth_mid
-			if absf(trunk[i].y - level) > _cover(flat) * mm:
+			# Logo acima e logo abaixo do couro o pano vem junto, cada vez menos: solto ali ele dobrava por cima da placa.
+			var past := (absf(trunk[i].y - level) / mm - _cover(flat)) / GATHER
+			if past > 1.0:
 				continue
 			var turn := fposmod(flat.angle() / TAU, 1.0) * RAYS
 			var r := lerpf(_girth_r[int(turn) % RAYS], _girth_r[(int(turn) + 1) % RAYS], fposmod(turn, 1.0))
-			var out := _girth_mid + flat.normalized() * minf(flat.length(), r + 5.0 * mm)
+			var out := _girth_mid + flat.normalized() * lerpf(minf(flat.length(), r + 5.0 * mm), flat.length(), smoothstep(0.0, 1.0, past) * 0.85)
 			ids.append(i)
 			to.append(Vector3(out.x, trunk[i].y, out.y) / preload("res://scripts/ui/fight2d/shirt_3d.gd").M)
 	body.shirt.cinch(k, ids, to)
