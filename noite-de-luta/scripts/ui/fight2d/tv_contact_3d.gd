@@ -14,7 +14,7 @@ const Actor := preload("res://scripts/ui/fight2d/tv_actor_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const FLAT := Vector3(1, 0, 1)
 ## Unidades do palco por metro.
-const M := 4.08
+const M := ArenaBowl.METER
 
 ## Cápsulas: [de, até, raio, quanto cede] em alturas de cabeça do corpo, e o trecho que vale quando não é o osso inteiro:
 ## o tronco afina antes do pescoço, e é por ali que passa o braço de quem abraça.

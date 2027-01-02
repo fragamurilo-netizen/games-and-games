@@ -8,7 +8,7 @@ extends RefCounted
 
 const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
-const METER := 4.08
+const METER := ArenaBowl.METER
 ## Cápsulas do corpo: [de, até, raio em alturas de cabeça do atleta, nome].
 const PARTS := [[P.HIP, P.NECK, 0.50, "tronco", 0.76], [P.NECK, P.HEAD, 0.20, "pescoço"],
 	[P.SH, P.EL, 0.17, "braço"], [P.SH + 1, P.EL + 1, 0.17, "braço"], [P.EL, P.WR, 0.13, "antebraço"], [P.EL + 1, P.WR + 1, 0.13, "antebraço"],

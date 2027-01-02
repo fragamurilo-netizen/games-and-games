@@ -22,8 +22,10 @@ static func macros(r: Rig2D) -> Dictionary:
 	var m := (0.19 if r.fem else 0.285) + 0.34 * muscle + 0.195 * muscular
 	m *= 1.0 - 0.44 * smoothstep(0.14, 0.35, fat)
 	if not (r.outfit in ["", "walk"]):
-		m = 0.35
-		w = clampf(0.5 + 0.35 * r.belly, 0.0, 1.0)
+		# Gente de roupa: o porte vem do peso para a altura, com a barriga da função por cima.
+		var stout := bmi - (22.0 if r.fem else 24.0)
+		m = clampf(0.33 + 0.030 * stout, 0.20, 0.62)
+		w = clampf(0.5 + 0.30 * r.belly + 0.042 * stout, 0.0, 1.0)
 	var out := {}
 	for a: Array in [["average", 1.0 - m], ["max", m]]:
 		var lo := maxf(0.0, 1.0 - w * 2.0)

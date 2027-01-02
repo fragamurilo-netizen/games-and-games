@@ -1,8 +1,9 @@
-// Água na pele: gotas paradas, caminhos por onde o suor escorre e o filme entre eles.
-// As duas folhas saem de tools/corpo3d/assar_suor.py. Uma leitura só de textura, em duas camadas.
+// Água e grão da pele: gotas paradas, caminhos por onde o suor escorre, o filme entre eles e o relevo fino da pele seca.
+// As três folhas saem de tools/corpo3d/assar_suor.py, numa textura só de três camadas.
 uniform sampler2DArray water_map : filter_linear_mipmap, repeat_enable;
 
 const float BEAD_TILE = 2.4; // decímetros de pele por folha
+const float GRAIN_TILE = 1.2;
 const float DRIP_TILE = 4.6; // os caminhos saem um pouco maiores que o natural: a câmera de TV precisa vê-los
 
 // Inclinação (xy) e cobertura (z) das gotas que já nasceram, e a espessura do filme entre elas (w).
@@ -71,4 +72,32 @@ vec2 drip_lane(vec3 p, float arm, float leg, out vec3 across, out vec3 along) {
 	across = vec3(-d.y, 0., d.x) * (radius / max(dot(d, d), .06));
 	across.z *= side_k;
 	return vec2(atan(d.y, d.x) * radius + 1.7 * side_k, -p.y);
+}
+
+// Grão da pele: sulco, poro, folículo, casca de laranja e mancha de pigmento. A folha entra pelos três lados do molde,
+// então não estica nem tem emenda. Devolve a inclinação no molde (xyz) e a altura (w); em stain sai a mancha. Altura e
+// mancha ficam em volta de zero, para a pele não mudar de tom quando o grão some de longe.
+vec4 skin_grain(vec3 p, vec3 side, float phase, float lod, out float stain) {
+	vec3 w = side * side;
+	w = max(w * w - .03, vec3(0.));
+	w /= w.x + w.y + w.z;
+	vec3 at = p / GRAIN_TILE + phase * vec3(3.7, 5.1, 2.3);
+	vec4 sum = vec4(0.);
+	stain = 0.;
+	if (w.x > .0) {
+		vec4 m = textureLod(water_map, vec3(at.zy, 2.), lod);
+		sum += w.x * vec4(0., m.g - .498, m.r - .498, m.b - .5);
+		stain += w.x * (m.a - .5);
+	}
+	if (w.y > .0) {
+		vec4 m = textureLod(water_map, vec3(at.xz + .37, 2.), lod);
+		sum += w.y * vec4(m.r - .498, 0., m.g - .498, m.b - .5);
+		stain += w.y * (m.a - .5);
+	}
+	if (w.z > .0) {
+		vec4 m = textureLod(water_map, vec3(at.xy + .71, 2.), lod);
+		sum += w.z * vec4(m.r - .498, m.g - .498, 0., m.b - .5);
+		stain += w.z * (m.a - .5);
+	}
+	return sum;
 }

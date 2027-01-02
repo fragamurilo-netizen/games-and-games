@@ -63,6 +63,7 @@ var shape_joints := PackedVector3Array()
 var parts := {}
 var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
+var lash_mat: ShaderMaterial
 ## Quanto o olhar sobe em relação à cabeça, em radianos.
 var _sight := 0.0
 ## Resposta de cada lado do rosto ao último contato, na ordem anatômica.
@@ -138,8 +139,13 @@ func _make(r: Rig2D, parent: Node) -> void:
 		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
+	elif r.outfit != "ring":
+		# Árbitro, médico, técnico: o mesmo porte medido pela altura e pelo peso, sem a escultura de atleta.
+		HumanFrame.fit(r, d, p, j)
 	if shown.has("pontos"):
 		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)))
+	if measured.is_empty() and not shown.has("pontos"):
+		HumanFrame.fit_head(r, d, p, j)
 	_place(r, d, p, j)
 	shape_pos = p
 	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
@@ -155,20 +161,29 @@ func _make(r: Rig2D, parent: Node) -> void:
 		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
-func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
+static func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
 	return j[d.joint_id[key]]
 
 
 ## Centro no quadril, sola no chão e escala pela altura do esqueleto do lutador.
-func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+## A sola do corpo em repouso, na unidade da malha.
+static func _lowest(d: HumanData, p: PackedVector3Array) -> float:
 	var low := INF
 	for i in d.tris["body"].size():
 		if i % 7 == 0:
 			low = minf(low, p[d.rpos[d.tris["body"][i]]].y)
+	return low
+
+
+## Unidades do palco por unidade da malha: a perna e o tronco do esqueleto da luta mandam no tamanho.
+static func scale_of(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> float:
+	return (r.thigh_length + r.shin_length + r.torso_length) * r.height_k / (_j(d, j, "neck").y - _lowest(d, p))
+
+
+func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var low := _lowest(d, p)
 	var hip := (_j(d, j, "l-upper-leg") + _j(d, j, "r-upper-leg")) * 0.5
-	var neck := _j(d, j, "neck")
-	var real := (hip.y - low) + (neck.y - hip.y)
-	unit = (r.thigh_length + r.shin_length + r.torso_length) * H / real
+	unit = scale_of(r, d, p, j)
 	for i in p.size():
 		p[i] = (p[i] - hip) * unit
 	for i in j.size():
@@ -769,6 +784,7 @@ const Refine := preload("res://scripts/ui/fight2d/human_refine.gd")
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
+	HumanFit.seat_lashes(d, p)
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
 	if r.outfit in ["", "walk"]:
 		HumanShape.skin_normals(ns, _padding)
@@ -814,6 +830,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
 		# índices da pele, da arcada e da língua nas superfícies anteriores.
 		var lashes := ShaderMaterial.new()
+		lash_mat = lashes
 		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
 		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
 		lashes.set_shader_parameter("fullness", float(r.fem))
@@ -1328,6 +1345,8 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
+	if lash_mat != null:
+		lash_mat.set_shader_parameter("lift", Vector2(maxf(0.0, -head_mesh.get_blend_shape_value(0)), maxf(0.0, -head_mesh.get_blend_shape_value(6))))
 
 
 ## Cabelo e barba respondem à inércia da cabeça. `dt` é o tempo de luta deste quadro; negativo é corte de câmera.

@@ -786,6 +786,16 @@ func _read_face() -> void:
 		eye_col = PortraitView._iris_natural(ec as Color)
 
 
+## Altura em centímetros e índice de massa de cada função: média e desvio, homens e depois mulheres. O árbitro de MMA
+## costuma ser grande (Herb Dean tem 1,85 m e uns 100 kg, Marc Goddard 1,88 m, Jason Herzog 1,80 m); o segurança é maior
+## ainda; o locutor e o médico são gente de altura comum.
+const STAFF_SIZE := {
+	"arbitro": [183.5, 4.0, 28.2, 1.5, 169.0, 3.5, 24.2, 1.3], "seguranca": [188.0, 3.5, 29.0, 1.6, 173.0, 3.5, 25.5, 1.4],
+	"medico": [178.0, 4.5, 25.4, 1.5, 166.0, 4.0, 22.8, 1.4], "locutor": [178.5, 3.0, 25.6, 1.0, 168.0, 3.5, 22.5, 1.2],
+	"reporter": [176.0, 4.5, 25.4, 1.4, 168.0, 4.0, 22.2, 1.2], "promotor": [180.0, 3.5, 29.0, 1.5, 168.0, 3.5, 24.0, 1.4],
+	"tecnico": [176.5, 5.0, 27.8, 2.0, 165.0, 4.0, 24.4, 1.6], "auxiliar": [176.5, 5.0, 26.6, 1.8, 165.0, 4.0, 23.6, 1.5]}
+
+
 ## Varia o físico sem interferir na equipe sorteada, nos atletas ou na simulação.
 ## A mesma identidade conserva a altura e a constituição em toda a transmissão.
 func dress_staff(job: String) -> void:
@@ -796,19 +806,26 @@ func dress_staff(job: String) -> void:
 	fem = bool(face.get("fem", false))
 	var build := rng.randf_range(0.0, 1.0)
 	var broad := job == "seguranca"
-	height_k = rng.randf_range(0.95, 1.025) * (0.945 if fem else (1.045 if broad else 1.0))
-	neck_length = rng.randf_range(0.20, 0.265)
+	# Altura e peso de gente de verdade: é a mesma régua do atleta ao lado dele.
+	var size: Array = STAFF_SIZE.get(job, STAFF_SIZE.tecnico)
+	var of := 4 if fem else 0
+	var tall := float(size[of]) + clampf(rng.randfn(), -2.0, 2.0) * float(size[of + 1])
+	var mass := float(size[of + 2]) + (clampf(rng.randfn(), -2.0, 2.0) * 0.6 + (build - 0.5) * 2.0) * float(size[of + 3])
+	face["stature_cm"] = tall
+	face["weight_kg"] = mass * pow(tall * 0.01, 2.0)
 	arm_k = (0.81 if fem else 0.91) + build * 0.125 + (0.08 if broad else 0.0)
 	chest_k = (0.85 if fem else 0.93) + build * 0.14 + (0.055 if broad else 0.0)
 	leg_k = (0.82 if fem else 0.88) + build * 0.085
 	belly = 0.05 + build * (0.32 if job in ["tecnico", "promotor"] else 0.18)
-	# Variações de proporção independentes da luta e do sorteio da carreira.
-	# Preserva o alcance para revista, anúncio e entrega do cinturão.
-	var span := 0.052 * sin(staff_phase)
-	upper_arm = L_UARM + span
-	forearm = L_FARM - span
-	thigh_length = L_THIGH + span * 1.37
-	shin_length = L_SHIN - span * 1.37
+	# O mesmo esqueleto medido dos atletas, com a envergadura de gente comum.
+	var frame := AthleteAnatomy.measure(face, tall, tall * 1.01)
+	neck_length = frame.neck
+	torso_length = frame.torso
+	upper_arm = frame.upper_arm
+	forearm = frame.forearm
+	thigh_length = frame.thigh
+	shin_length = frame.shin
+	height_k = tall / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(frame.heads)
 	hand_size = 1.012 if fem else 1.077
 	foot_size = 0.97 + 0.074 * build
 	if job == "arbitro":
