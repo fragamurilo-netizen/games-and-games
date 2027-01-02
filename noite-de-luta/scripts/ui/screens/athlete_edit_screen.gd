@@ -218,6 +218,8 @@ func _fill() -> void:
 				_rows.add(OptionRow.go(I18n.t(part[1]), _workshop.bind(part[0]), "", I18n.t("Editado") if Workshop.has_own(part[0], _f) else ""))
 			if not params.has("base"):
 				_rows.add(OptionRow.go(I18n.t("Carreira e contrato"), _career))
+				if _edit.travels() and world() == GameManager.world:
+					_rows.add(OptionRow.go(I18n.t("Levar ao meu pacote"), _to_pack))
 		_:
 			if _edit.travels() and _edit.row == "":
 				_rows.add(OptionRow.toggle(I18n.t("Em todas as carreiras"), AppSettings.edit_everywhere, _everywhere))
@@ -521,6 +523,16 @@ func _carry(one: AthleteEdit, was: Dictionary) -> void:
 func _career() -> void:
 	_was = _edit.snap()
 	UIManager.push("career_editor", {"fighter": _f.id, "tab": "ficha"})
+
+
+## Abre a linha dele no pacote aberto, onde "Usar o visual desta carreira" leva o rosto, o corpo e as tatuagens.
+func _to_pack() -> void:
+	_commit()
+	var id := ModBuilder.current()
+	if id == "":
+		UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
+		return
+	UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": _edit.key(), "fighter": _f.id})
 
 
 # --- Andar e desfazer ----------------------------------------------------------------------------

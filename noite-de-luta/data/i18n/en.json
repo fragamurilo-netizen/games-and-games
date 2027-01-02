@@ -19402,7 +19402,6 @@
 	"Troque e salve": "Change and save",
 	"Atleta tem nome, apelido e foto. Academia tem nome, escudo e duas cores. Liga tem nome, sigla, escudo, cores, lema e canal de TV.": "Fighters have a name, nickname and photo. Gyms have a name, crest and two colors. Leagues have a name, initials, crest, colors, motto and TV channel.",
 	"Leve o rosto e o corpo": "Bring the face and body",
-	"Mude o visual do atleta na carreira. Depois abra a ficha dele, toque em Editar, Levar ao meu pacote, e em Usar o visual desta carreira.": "Change the fighter's look in your career. Then open their profile, tap Edit, Add to my pack, and Use the look from this career.",
 	"Mude muitos de uma vez": "Change many at once",
 	"Em lote, Colar uma lista: um por linha, com o apelido entre parênteses.": "In bulk, Paste a list: one per line, with the nickname in parentheses.",
 	"Veja no jogo": "See it in the game",
@@ -25695,5 +25694,6 @@
 	"oficina|Nome": "Name",
 	"oficina|V": "V",
 	"oficina|Luzes": "Lights",
-	"oficina|Chapa": "Plate"
+	"oficina|Chapa": "Plate",
+	"Na ficha do atleta, toque em Editar e abra Visual e luta. Mude o que quiser, toque em Levar ao meu pacote e depois em Usar o visual desta carreira.": "On the athlete's page, tap Edit and open Looks and fighting. Change what you like, tap Add to my pack and then Use the look from this career."
 }
