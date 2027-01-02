@@ -896,9 +896,10 @@ func dress_staff(job: String) -> void:
 	hand = skin
 	match job:
 		"arbitro":
+			# Preto de transmissão: camisa e calça quase iguais, com a luva azul-escura de vinil.
 			outfit = "ref"
-			shirt = Color("#2A2D36")
-			shorts = Color("#30333D")
+			shirt = Color("#191A1E")
+			shorts = Color("#17181C")
 			hand = Color("#5F7E95") if rng.randf() < 0.36 else Color("#5E7186")
 			trim = Color("#E4E6EF")
 		"medico":

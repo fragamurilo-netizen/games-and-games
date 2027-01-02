@@ -1058,9 +1058,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
 	# outros cruzam as sombras das lâmpadas laterais. Desligadas, vale o desenho de antes.
 	var rich := AppSettings.mat_shadows
-	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref:
+	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich):
 		var pool := CanvasShadows.new()
-		if _adv and _quality.level >= FightQuality.HIGH:
+		if is_ref or _adv and _quality.level >= FightQuality.HIGH:
 			# Só o contato: é ele que assenta a sola na lona, embaixo das sombras abertas das caixas de luz.
 			pool.setup(false)
 		else:
