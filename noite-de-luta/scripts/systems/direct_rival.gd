@@ -134,7 +134,7 @@ func answer(e: FightEngine, i: int, repeated: float, roll: float) -> String:
 	if e.plans[i].contra == 1:
 		chance += 0.13
 	if e.play_rules:
-		chance *= e._pilot._rhythm.trap()
+		chance *= e._pilot._rhythm.trap(e.mind(i).drawing()) * e.mind(i).patience(e, i)
 	if e.dist > 0 and e.plans[i].jogo > 0:
 		var grip := maxf(e._tr(i, "throws"), e._tr(i, "plum"))
 		var drive := e._tr(i, "chain")

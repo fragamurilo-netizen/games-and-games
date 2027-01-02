@@ -132,6 +132,7 @@ var _lap := 0.0
 var _lap_left := 0.0
 var _inside := false
 var _met := false
+var _timed := false
 var _turned := 0.0
 
 
@@ -202,6 +203,7 @@ func _pace(e: FightEngine, i: int) -> float:
 	rate *= 1.0 - 0.34 * clampf(e._tr(1 - i, "chain") * 0.6 + float(e._level_threat[1 - i]) * 0.5, 0.0, 1.0)
 	if e.ducking():
 		rate *= 1.0 - 0.42 * float(e._pilot._heads.wary[i])
+	rate *= e.mind(i).pace(e, i)
 	# Quem viu o outro balançar não espera o relógio. Uns partem para fechar, outros conferem antes.
 	return rate + 2.6 * float(e.s[1 - i].rock) * float(conduct.faro)
 
@@ -219,7 +221,7 @@ func _want_hold(e: FightEngine, i: int, what: String) -> float:
 		rate *= 0.90 if e.round_no == 1 else 1.10
 	else:
 		rate = TIES * habit("clinch", 0.9) * SHOTS * [0.6, 1.0, 1.2][clampi(int(e.plans[i].jogo), 0, 2)]
-	return rate / 900.0 * smoothstep(0.12, 0.40, float(me.st))
+	return rate / 900.0 * smoothstep(0.12, 0.40, float(me.st)) * e.mind(i).shoot(e, i)
 
 
 func advance(e: FightEngine, i: int, dt: float) -> void:
@@ -236,7 +238,9 @@ func advance(e: FightEngine, i: int, dt: float) -> void:
 	_lap_left -= dt
 	_turned -= dt
 	_shaken(e, i)
+	e.mind(i).advance(e, i, dt)
 	_approach(e, i)
+	_time(e, i)
 	match phase:
 		Phase.MEDE:
 			if _since > _next_false and owed < _cost and e._pilot._preparing.is_empty():
@@ -280,6 +284,15 @@ func _approach(e: FightEngine, i: int) -> void:
 	_inside = near
 
 
+## O outro entra sempre no mesmo compasso: a resposta sai um instante antes da mão dele.
+func _time(e: FightEngine, i: int) -> void:
+	var now: bool = phase == Phase.MEDE and nerve.is_empty() and float(e.s[i].st) > 0.25 and e.mind(i).due(e)
+	if now and not _timed and e.rng.randf() < 0.15 + 0.50 * e._savvy(i) * e._support(i) * e.mind(i).patience(e, i):
+		_cue = 0.35
+		_met = true
+	_timed = now
+
+
 ## Onde o pé dele quer estar. Medindo, entra e sai, como quem marca o compasso do lado de fora.
 func place(e: FightEngine, i: int, goal: float) -> float:
 	var body: Dictionary = e.s[i]
@@ -302,7 +315,7 @@ func place(e: FightEngine, i: int, goal: float) -> float:
 	# Braço mais comprido mede de mais longe. Quem anda para a frente come a zona de fora do outro.
 	stand += 0.40 * float(conduct.pressao) - 0.16 * e._edge(i, e._span_edge)
 	# De costas para a grade o outro não tem para onde ir: fecha a saída. Balançado, mais ainda.
-	stand += 0.45 * smoothstep(0.55, 0.95, e._edge(i, e.space))
+	stand += 0.45 * smoothstep(0.55, 0.95, e._edge(i, e.space)) + e.mind(i).stand(e, i)
 	stand = lerpf(stand, float(WORK[1]), smoothstep(0.18, 0.45, float(e.s[1 - i].rock)) * float(conduct.faro))
 	if phase == Phase.SAI:
 		return clampf(stand - 0.30, -3.0, 2.0)
@@ -391,8 +404,8 @@ func weigh(until: float) -> void:
 
 
 ## Quanto ele espera pelo erro do outro. Multiplica a chance de responder a uma mão que passou.
-func trap() -> float:
-	return 0.80 + 0.75 * float(conduct.contra)
+func trap(baited := false) -> float:
+	return 0.80 + 0.75 * float(conduct.contra) + (0.9 if baited else 0.0)
 
 
 func paid() -> bool:
@@ -404,12 +417,15 @@ func meets(e: FightEngine, i: int) -> String:
 	if not _met:
 		return ""
 	_met = false
+	var mind := e.mind(i)
+	var options: Array = _meet + mind.extra_meets(e, i)
 	var weights: Array = []
-	for option: Array in _meet:
+	for option: Array in options:
 		var kind := String(option[0])
-		weights.append(float(option[2]) * float(_taste[option[1]]) if reaches(e, i, kind) else 0.0)
+		var fits: bool = reaches(e, i, kind) and (e.boxe == null or e.boxe.hand(kind))
+		weights.append(float(option[2]) * float(_taste[option[1]]) * mind.meets(e, i, kind) if fits else 0.0)
 	var pick := RngUtil.weighted_index(e.rng, weights)
-	return String(_meet[pick][0]) if pick >= 0 and float(weights[pick]) > 0.0 else ""
+	return String(options[pick][0]) if pick >= 0 and float(weights[pick]) > 0.0 else ""
 
 
 ## Respondeu ou puniu: a mão que entrou pode trazer a outra, se sobrar fôlego e escola para isso.
@@ -430,6 +446,11 @@ func reply(e: FightEngine, i: int, kind: String) -> String:
 			_late = 0.0
 			return ""
 		kind = longer
+	if e.STRIKES.has(kind) and e.dist < 2 and _class(kind) in ["jab", "reta"] and _owes_leg(e, i):
+		# Por baixo da mão que passou: a perna da frente do outro está plantada.
+		var low := "chute_panturrilha" if e.rng.randf() < 0.4 else "chute_baixo"
+		if reaches(e, i, low):
+			kind = low
 	phase = Phase.ENTRA
 	_since = 0.0
 	_late = 0.0
@@ -437,6 +458,9 @@ func reply(e: FightEngine, i: int, kind: String) -> String:
 	if AFTER.has(kind) and e.rng.randf() < 0.24 + 0.17 * float(e.plans[i].combinacoes) + 0.12 * Level.SERIES[e.level]:
 		var tail: Array = AFTER[kind]
 		line.assign(tail.slice(0, 2 if _want(e, i) > 2.4 else 1))
+		if _class(kind) != "perna" and _owes_leg(e, i):
+			# Mão, mão e perna: a saída mais comum de uma série no MMA.
+			line.append("chute_baixo")
 	return kind
 
 
@@ -569,7 +593,7 @@ static func _class(kind: String) -> String:
 func _want(e: FightEngine, i: int) -> float:
 	var body: Dictionary = e.s[i]
 	var n := 1.50 + 0.45 * float(e.plans[i].combinacoes) + 0.55 * (habit("volume", 1.0) - 1.0) + 0.35 * e._tr(i, "blitz") + 0.30 * e._tr(i, "volume")
-	n += 0.7 * e._late_risk[i] + 2.4 * float(e.s[1 - i].rock) * float(conduct.faro) + float(Level.SERIES[e.level])
+	n += 0.7 * e._late_risk[i] + 2.4 * float(e.s[1 - i].rock) * float(conduct.faro) + float(Level.SERIES[e.level]) + e.mind(i).series(e, i)
 	if e.ducking():
 		n -= 0.9 * float(e._pilot._heads.wary[i])
 	# De costas para a grade o outro não tem para onde recuar.
@@ -579,7 +603,16 @@ func _want(e: FightEngine, i: int) -> float:
 
 ## Quem já foi mais vezes naquele alvo do que costuma muda de andar. Quem ainda não foi, vai.
 func _share(zone: String, target: float) -> float:
-	return clampf(pow(2.2, target * float(_count.n + 4) - float(_count[zone])), 0.15, 3.2)
+	return clampf(pow(2.2, target * float(_count.n + 4) - float(_count[zone])), 0.15, 5.0)
+
+
+## A perna está atrasada na conta dele? Quase toda resposta sai com a mão, e sem isto o chute sumia da luta de quem é atacado.
+func _owes_leg(e: FightEngine, i: int) -> bool:
+	if e.boxe != null or e.spar != null or float(e.s[i].legs) > 0.6 or e.plans[i].alvo in [1, 2]:
+		return false
+	var want := float(conduct.perna) * float(LOW_BY_ROUND[clampi(e.round_no - 1, 0, 4)]) * (1.0 - 0.6 * e._pilot._striking.checked())
+	want *= 1.0 - 0.7 * e.mind(i).dives(e)
+	return want * float(_count.n + 2) - float(_count.legs) > 0.8 and e.rng.randf() < 0.5
 
 
 ## A próxima entrada é nas pernas ou no corpo do outro? Só quando o hábito dele já pagou.
@@ -606,6 +639,15 @@ func _plan_hold(e: FightEngine, i: int) -> bool:
 
 func _plan(e: FightEngine, i: int) -> void:
 	if _plan_hold(e, i):
+		return
+	var mind := e.mind(i)
+	var own := mind.line(e, i)
+	if not own.is_empty():
+		line.assign(own.s)
+		at = int(own.at)
+		step = 0
+		_name = "+".join(line)
+		_cost = maxi(1, line.size() - int(line.back() in ["queda", "clinch"])) * ENTRY * e.rng.randf_range(0.72, 1.20)
 		return
 	var foe: Dictionary = e.s[1 - i]
 	var me: Dictionary = e.s[i]
@@ -657,7 +699,7 @@ func _plan(e: FightEngine, i: int) -> void:
 				w = 0.0
 				break
 			var skill := String(e.STRIKES[kind].skill)
-			var fit := float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
+			var fit := mind.taste(e, i, kind) * float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
 			if lure != Vector2.ZERO and e.STRIKES[kind].zone == "head":
 				fit *= e.hurt.pull(e, i, kind, lure)
 			if e.spar != null:
