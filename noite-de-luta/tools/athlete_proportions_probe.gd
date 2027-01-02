@@ -56,7 +56,7 @@ func _measure(i: int, f: Fighter, r: Rig2D) -> void:
 	_check(i, "coxa", thigh > 0.085 and thigh < 0.129)
 	_check(i, "panturrilha", calf > 0.048 and calf < 0.076)
 	for side in 2:
-		var lengths := [r.upper_arm, r.forearm, r.thigh_length, r.shin_length]
+		var lengths := [r.upper_arm, r.forearm, r.thigh_length, body.shank(0)]
 		for part in lengths.size():
 			var limb: Array = u[Body3D.side_bone(side, part)]
 			_check(i, "comprimento %d/%d" % [side,part], absf(limb[0].distance_to(limb[1]) - lengths[part]) < 0.0001)

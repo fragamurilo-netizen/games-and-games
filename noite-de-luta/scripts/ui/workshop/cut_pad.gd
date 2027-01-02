@@ -78,7 +78,7 @@ func _lay_out(column: float) -> void:
 
 func _sync_bar() -> void:
 	UIKit.clear(_tabs)
-	_tabs.add_child(UIKit.scroll_tabs(HAIR_SIZES if _hair else BEARD_SIZES, _size, func(key: String):
+	_tabs.add_child(UIKit.scroll_tabs((HAIR_SIZES if _hair else BEARD_SIZES).map(func(it: Array) -> Array: return [it[0], I18n.tc("visual", it[1])]), _size, func(key: String):
 		_size = key
 		_sync_bar()
 		_sift()))
@@ -88,11 +88,11 @@ func _sync_bar() -> void:
 			old.queue_free()
 	_chip("2026/27", _today, func(): _today = not _today)
 	if _hair:
-		_chip(I18n.t(STRANDS.get(_strand, "Fio")), _strand != "", func(): _ask("Fio", STRANDS.keys().map(func(k: String) -> Array: return [k, STRANDS[k]]), _strand, func(k: String): _strand = k))
+		_chip(I18n.tc("visual", STRANDS.get(_strand, "Fio")), _strand != "", func(): _ask("Fio", STRANDS.keys().map(func(k: String) -> Array: return [k, I18n.tc("visual", STRANDS[k])]), _strand, func(k: String): _strand = k))
 	else:
 		_chip(I18n.t("Bigode"), _lip, func(): _lip = not _lip)
 	var kinds: Array = GroomCatalog.HAIR_KINDS if _hair else GroomCatalog.BEARD_KINDS
-	_chip(I18n.t(_named(_kind)) if _kind != "" else I18n.t("Tipo"), _kind != "", func():
+	_chip(_named(_kind) if _kind != "" else I18n.t("Tipo"), _kind != "", func():
 		_ask("Tipo", kinds.filter(func(k: String) -> bool: return _all.any(func(c: Dictionary) -> bool: return c.familia == k)).map(func(k: String) -> Array: return [k, _named(k)]), _kind, func(k: String): _kind = k))
 
 
@@ -100,7 +100,7 @@ const NAMES := {"bob": "Chanel", "cacho": "Cachos", "crop": "Crop", "flow": "Flo
 
 
 static func _named(kind: String) -> String:
-	return NAMES.get(kind, kind.left(1).to_upper() + kind.substr(1))
+	return I18n.tc("visual", NAMES.get(kind, kind.left(1).to_upper() + kind.substr(1)))
 
 
 ## Com o filtro ligado, o mesmo botão desliga.

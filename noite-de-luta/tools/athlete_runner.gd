@@ -173,7 +173,6 @@ func _ready() -> void:
 	var bid := b.id
 	var date := w.week
 	var rng := w.rng.state
-	var training_money := w.user_team().balance
 	GameManager.close_career()
 	check(GameManager.load_save(),"Continuação pelo arquivo de carreira")
 	w = GameManager.world
@@ -189,7 +188,9 @@ func _ready() -> void:
 	UIManager.restart_career()
 	await UIManager.current().call("_advance")
 	check(w.week == date + 1 and w.athlete.diary.size() == 1 and w.athlete.activity == "livre","Atividade resolvida uma única vez")
-	check(w.user_team().balance > training_money,"Receita do seminário")
+	# O fundo também paga mensalidade, aula e equipe na mesma semana: a receita é a linha do seminário, e não o saldo do fim.
+	var paid := float(w.athlete.diary[-1].cash)
+	check(paid > 0.0 and w.user_team().ledger.any(func(e: Dictionary) -> bool: return int(e.week) >= date and is_equal_approx(float(e.value), paid)),"Receita do seminário")
 	if has_video:
 		check(not w.athlete.has("video") or float(w.athlete.video.extra) > 0.0,"Vídeo melhora o preparo")
 	if active:
@@ -231,6 +232,7 @@ func _ready() -> void:
 	for key: String in ["lutas","evolucao","caca","ganhos"]:
 		UIManager.current().call("_open",key)
 		await shot("13-"+key)
+	_posters(GameManager.world)
 	GameManager.flush()
 	GameManager.close_career()
 	check(GameManager.load_save() and Mode.selected(GameManager.world).fights() == f.fights(),"Cartel preservado ao reabrir")
@@ -239,6 +241,22 @@ func _ready() -> void:
 
 ## Percorre o fluxo normal de geração em thread, incluindo um atleta que
 ## entra na carreira com uma luta assinada pela simulação.
+## A virada da semana roda em outra thread: a limpeza das fotos tem de mexer só no espaço da carreira aberta.
+func _posters(w: GameWorld) -> void:
+	var promo := load("res://scripts/systems/athlete_promo.gd") as GDScript
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(promo.FOLDER))
+	var other := 1 if GameManager.slot != 1 else 2
+	var kept := "%s/%d_abc_vizinha.webp" % [promo.FOLDER, other]
+	var old := "%s/%d_abc_antiga.webp" % [promo.FOLDER, GameManager.slot]
+	for path: String in [kept, old]:
+		FileAccess.open(path, FileAccess.WRITE).store_string("foto")
+	promo.state(w).erase("tidy")
+	var id := WorkerThreadPool.add_task(func() -> void: promo.tidy(w))
+	WorkerThreadPool.wait_for_task_completion(id)
+	check(FileAccess.file_exists(kept) and not FileAccess.file_exists(old), "Foto de outra carreira fica, a da carreira antiga deste espaço sai")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))
+
+
 func _entry() -> void:
 	await UIManager.current().call("_start")
 	if not check(UIManager.current().screen_name == "athlete_select","Geração pela tela de nova carreira"):

@@ -66,7 +66,8 @@ func _replay() -> void:
 	_check(Drape.strips({}, "fl") == Vector4.ZERO, "Reprise antiga sem repouso")
 	r.boxing = true
 	var box: Vector4 = dress.cloth().get_shader_parameter("fabric")
-	_check(mma.x > box.x and mma.y < box.y and box.y > 0.46, "Cetim de boxe e malha de MMA")
+	# O cetim brilha mais e espalha menos que a malha, sem virar espelho (4.63): a relação vale, não um número solto.
+	_check(mma.x > box.x + 0.1 and box.y > mma.y * 1.25 and box.y < 0.46, "Cetim de boxe e malha de MMA")
 
 
 func _initialize() -> void:

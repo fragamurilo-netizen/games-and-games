@@ -161,6 +161,7 @@ static func icon_button(icon_name: String, cb: Callable, tip: String = "") -> Bu
 	b.expand_icon = false
 	b.custom_minimum_size = Vector2(64, 64)
 	b.tooltip_text = tip
+	b.accessibility_name = tip
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	press_fx(b, null, 0.9)
@@ -600,6 +601,10 @@ static func kv(key: String, value: String, value_color: Color = UIColors.TEXT) -
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elif key.length() > 30:
+		# Nome longo também quebra, senão a coluna estreita do celular deitado passa por cima da vizinha.
+		k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
 		h.add_child(leader())
 	h.add_child(v)

@@ -124,6 +124,23 @@ Colunas: **4.26.0** e **4.30.0** dizem o que mudou em cada versão. Linha sem na
 | Temporada | `atl_season` |  | Idem |
 | Opções (carreira) | `atl_settings` | Cinco abas no celular |  |
 
+Telas novas do atleta na 4.63, no padrão de [cartaz](INTERFACE_CARTAZ.md). As fotos saem do `vida_atleta_runner`, e as regras estão em [MODO_ATLETA.md](MODO_ATLETA.md):
+
+| Tela | Registro em `UIManager` |
+|---|---|
+| Academia 3D | `place` |
+| Golpes | `athlete_moves` |
+| Sparring: escolha, fila e nota | `athlete_spar` |
+| Trajetória e recordes | `athlete_path` |
+| Celular: mensagens, redes, empresário e propostas | `athlete_phone` |
+| Patrocínios | `athlete_brands` |
+| Escritório | `athlete_office` |
+| Viradas: peso, sair da luta, parar, seguir com um aluno | `athlete_turn` |
+| Despedida | `farewell` |
+| Noite do Contender Series | `contender_night` |
+| Campeonato amador e dia no ginásio | `amateur`, `amateur_hall` |
+| Primeiro dia de profissional | `turn_pro` |
+
 ## Medição das telas (4.34.0)
 
 O `todas_telas_runner` passou a medir cada tela que abre e grava dois arquivos ao lado das fotos:

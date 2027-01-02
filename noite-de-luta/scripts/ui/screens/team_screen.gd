@@ -38,8 +38,12 @@ func refresh() -> void:
 		var state := _week(w, f)
 		var row := FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), String(state[0]), state[1])
 		list.add_child(row)
+		var tap: Button = row.find_child("Tap", true, false)
 		if look != null:
-			look.follow(row.find_child("Tap", true, false), str(f.id), _spotlight.bind(w, f))
+			look.follow(tap, str(f.id), _spotlight.bind(w, f))
+		# Com teclado e controle a tela abre no primeiro da lista.
+		if f == mine[0]:
+			tap.name = "PCDefault"
 	var lines: Array = [ProgrammeLine.make(I18n.t("Mercado"), I18n.t("Buscar reforço"), hire)]
 	var gone := Alumni.of_team(w, w.user_team_id).size()
 	if gone > 0:

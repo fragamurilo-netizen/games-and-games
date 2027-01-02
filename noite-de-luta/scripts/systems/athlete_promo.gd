@@ -238,11 +238,11 @@ static func _stem(w: GameWorld) -> String:
 	return "%s/%d_%x_" % [FOLDER, _slot(), absi(w.seed) & 0xffffff]
 
 
-## O espaço da carreira aberta. As regras carregam antes dos autoloads, então ele é lido na hora.
+## O espaço da carreira aberta. As regras carregam antes dos autoloads, então ele é lido na hora; e pelo script,
+## não pelo nó: a virada da semana roda em outra thread, onde a árvore não responde.
 static func _slot() -> int:
-	var tree := Engine.get_main_loop() as SceneTree
-	var keeper := tree.root.get_node_or_null(^"GameManager") if tree != null else null
-	return maxi(0, int((keeper.get_script() as GDScript).get(&"slot"))) if keeper != null else 1
+	var keeper := load("res://scripts/autoload/game_manager.gd") as GDScript
+	return maxi(1, int(keeper.get(&"slot"))) if keeper != null else 1
 
 
 ## Apaga as fotos da carreira que ocupava este espaço antes. Roda uma vez por carreira.

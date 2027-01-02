@@ -14,7 +14,7 @@ var amount := 0.0
 static func make(f: Dictionary, v: float, act: Callable) -> SlideRow:
 	var r := SlideRow.new()
 	r.kind = Kind.GAUGE
-	r.title = I18n.t(f.nome)
+	r.title = DesignSpec.word(f.nome)
 	r.hint = I18n.t(f.dica) if String(f.dica) != "" else ""
 	r.field = f
 	r.amount = v

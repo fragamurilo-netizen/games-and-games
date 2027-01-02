@@ -239,6 +239,8 @@ func face_piece(it: Dictionary) -> void:
 
 var _piece_at := []
 var _near := []
+## Enquanto o dedo leva a peça: [onde ela está na tela, o lugar da pele ali]. [] sem dedo.
+var _grip := []
 
 
 ## O quanto a peça anda na pele quando o dedo anda `by` na tela, em centímetros.
@@ -246,8 +248,28 @@ func _along(by: Vector2) -> Vector2:
 	var body: Human3D = _model.get_meta("body")
 	var at := body.skel.global_transform
 	var k := _box.size / Vector2(_view.size)
+	# A peça vai para a pele que está embaixo do dedo. Fora dela (o braço acaba, o tronco vira) vale a régua das vizinhas.
+	if _grip.is_empty():
+		_grip = [_cam.unproject_position(at * (_near[0][0] as Vector3)) * k, {}] if not _near.is_empty() else [Vector2.INF, {}]
+		_grip[1] = _under(_grip[0])
+	var last: Dictionary = _grip[1]
+	_grip = [_grip[0] + by, _under(_grip[0] + by)]
 	var way := InkTouch.slope(_near.map(func(it: Array) -> Array: return [_cam.unproject_position(at * (it[0] as Vector3)) * k, it[1]]))
-	return way[0] * by.x + way[1] * by.y if not way.is_empty() else by * float(_now[1]) / zoom / maxf(1.0, size.y) * 10.0
+	var guess: Vector2 = way[0] * by.x + way[1] * by.y if not way.is_empty() else by * float(_now[1]) / zoom / maxf(1.0, size.y) * 10.0
+	if last.is_empty() or _grip[1].is_empty():
+		return guess
+	var step := Vector2(_grip[1].x - last.x, _grip[1].y - last.y)
+	# Um salto é o dedo passando para outra dobra do corpo, não a peça andando.
+	return step if step.length() < guess.length() * 3.0 + 0.3 else guess
+
+
+## O lugar da pele da peça em mãos que aparece neste ponto do palco.
+func _under(at: Vector2) -> Dictionary:
+	if _skin == null or not at.is_finite() or _piece.is_empty():
+		return {}
+	var on := at * Vector2(_view.size) / _box.size
+	var back := (_model.get_meta("body") as Human3D).skel.global_transform.affine_inverse()
+	return _skin.hit(back * _cam.project_ray_origin(on), (back.basis * _cam.project_ray_normal(on)).normalized(), String(_piece.z))
 
 
 ## A tatuagem da mão aparece inteira: aqui o atleta fica sem luva.
@@ -345,9 +367,8 @@ func face_layer(l: Dictionary) -> void:
 func _tap(at: Vector2) -> void:
 	if _skin == null or scene != FIGHT:
 		return
-	var body: Human3D = _model.get_meta("body")
 	var on := at * Vector2(_view.size) / _box.size
-	var back := body.skel.global_transform.affine_inverse()
+	var back := (_model.get_meta("body") as Human3D).skel.global_transform.affine_inverse()
 	var place := _skin.hit(back * _cam.project_ray_origin(on), (back.basis * _cam.project_ray_normal(on)).normalized())
 	if not place.is_empty():
 		skin_touched.emit(place)
@@ -790,6 +811,7 @@ func _gui_input(event: InputEvent) -> void:
 	if _kind == "tinta" and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_pressed_at = event.position
+			_grip = []
 		elif _pressed_at.distance_to(event.position) < 10.0:
 			_tap(event.position)
 		elif not _piece.is_empty():
