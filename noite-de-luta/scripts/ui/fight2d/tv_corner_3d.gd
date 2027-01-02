@@ -811,15 +811,15 @@ func _verdict(look: Look, r: Rig2D, stop: bool, w: float, t: float, c: Dictionar
 	var face: Look = _faces[_who]
 	if stop:
 		# Cruza os braços no alto duas vezes, desce e fica com a mão no ombro de quem teve a luta tirada dele.
-		var held := w * (1.0 - smoothstep(1.55, 2.15, t))
-		var cross := 0.5 - 0.5 * cos(clampf(t - 0.25, 0.0, TAU / 4.6 * 2.0) * 4.6)
+		var held := minf(w, smoothstep(0.0, 0.85, t)) * (1.0 - smoothstep(2.0, 2.9, t))
+		var cross := 0.5 - 0.5 * cos(clampf(t - 0.55, 0.0, TAU / 4.2 * 2.0) * 4.2)
 		for s in 2:
 			var z := 1.0 if s == 0 else -1.0
 			var high := look.p[P.NECK] + (Vector3.UP * 1.50 + ch.x * 0.95 + ch.z * z * (0.62 - 0.92 * cross)) * u
 			Actor.reach(look.p, r, s, look.p[P.WR + s].lerp(high, held), ch.z * z - Vector3.UP * 0.3)
 		look.palms = Vector2(0.9, 0.9)
 		look.eyes = turn(look.eyes, (look.eyes + ch.z * 0.26 * sin(t * 5.4) * held).normalized(), 1.0)
-		rest(look, r, 1, face.p, v._figs[_who].rig, "ombro_d", 0.10, Vector3.UP * 0.8 + ch.x * -0.3, -ch.z - Vector3.UP * 0.5, smoothstep(2.0, 2.7, t), 0.0)
+		rest(look, r, 1, face.p, v._figs[_who].rig, "ombro_d", 0.10, Vector3.UP * 0.8 + ch.x * -0.3, -ch.z - Vector3.UP * 0.5, smoothstep(2.6, 3.5, t), 0.0)
 		return
 	var pat := face.p[P.SH + 1] + Vector3.UP * (0.30 + 0.20 * absf(sin(t * 6.0))) * u
 	Actor.reach(look.p, r, 1, look.p[P.WR + 1].lerp(pat, w), -ch.z - Vector3.UP * 0.5)
@@ -858,8 +858,8 @@ func _judge(i: int, stop: bool, verdict: float, far: float, aside: float) -> voi
 	if stop and verdict > 0.5:
 		# Ele repete para a mesa o que o médico mandou: duas voltas dos braços no alto, e as mãos descem.
 		var t := _exam - FINGER - 0.55
-		var held := smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(2.5, 3.1, t))
-		var wave := 0.5 - 0.5 * cos(clampf(t - 0.35, 0.0, TAU / 5.0 * 2.0) * 5.0)
+		var held := smoothstep(0.0, 0.8, t) * (1.0 - smoothstep(2.9, 3.8, t))
+		var wave := 0.5 - 0.5 * cos(clampf(t - 0.6, 0.0, TAU / 4.4 * 2.0) * 4.4)
 		for s in 2:
 			var z := 1.0 if s == 0 else -1.0
 			var ch := P.chest_of(look.p)

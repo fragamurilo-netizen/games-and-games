@@ -1811,9 +1811,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				var held_up := Motion.solve(s0, s0 + out, arc, out, a, b, 0.1, 1.0)
 				el = el.lerp(held_up[0], _ref_cross.x)
 				wr = wr.lerp(held_up[1], _ref_cross.x)
+				# O braço solto não tem a medida exata dos ossos: a correção entra junto com o sinal, e não de uma vez.
 				var fit := Motion.solve(s0, el, wr, el - (s0 + wr) * 0.5, a, b, 0.1, 1.0)
-				el = fit[0]
-				wr = fit[1]
+				var sure := smoothstep(0.0, 0.5, _ref_cross.x)
+				el = el.lerp(fit[0], sure)
+				wr = wr.lerp(fit[1], sure)
 			elif is_ref and _ref_on and brain.ref_grab() > 0.01 and brain._winner in [0, 1]:
 				# As duas palmas no peito e no ombro de quem ainda quer bater.
 				var won: Dictionary = _figs[brain._winner]
@@ -3141,14 +3143,14 @@ func _ref_watch(loose: bool) -> void:
 	f.ground = at + slide
 
 
-## Onde o árbitro trabalha na finalização: fora dos dois corpos, ao alcance do ombro de quem aperta e do lado de onde ele
+## Onde o árbitro trabalha na finalização e na parada por golpes no chão: fora dos dois corpos, ao alcance do ombro de quem aperta e do lado de onde ele
 ## vem.
 func _mark_ref(live: bool) -> void:
-	if not brain._ended or not live or brain._method != "FIN" or brain._winner not in [0, 1]:
+	if not brain._ended or not live or brain._method != "FIN" and not brain.mat_stop() or brain._winner not in [0, 1]:
 		if not brain._ended:
 			brain.ref_mark = Vector2.INF
 		return
-	if not brain.mat_spot.is_finite() or AppSettings.reduce_motion or not _ref_fig.has("ground") or _floor.weight < 0.9 or _tv.release.arrived():
+	if not brain.mat_spot.is_finite() or AppSettings.reduce_motion or not _ref_fig.has("ground") or _floor.weight < 0.9 and _tv.on != "separa" or _tv.release.arrived():
 		return
 	var bodies: Array[PackedVector3Array] = []
 	for f: Dictionary in _figs:
@@ -3161,6 +3163,8 @@ func _mark_ref(live: bool) -> void:
 	var chest := won[LooseBody.NECK].lerp(won[LooseBody.HIP], 0.25) * Vector3(1, 0, 1)
 	var here: Vector3 = (_ref_fig.ground as Vector3) * Vector3(1, 0, 1)
 	var was := Vector3(brain.ref_mark.x, 0.0, brain.ref_mark.y) if brain.ref_mark.is_finite() else here
+	# De frente para quem está sentado em cima, a cabeça dele e a do árbitro ocupam o mesmo lugar: ele chega de lado.
+	var ahead := LooseBody.chest_of(won).x * Vector3(1, 0, 1)
 	var best := INF
 	var spot := was
 	for n in 24:
@@ -3169,6 +3173,7 @@ func _mark_ref(live: bool) -> void:
 			if Vector2(at.x, at.z).length() > brain.bounds - 1.2:
 				continue
 			var cost := at.distance_to(here) * 0.25 + at.distance_to(was) * 0.5 + absf(at.distance_to(chest) - 2.3 * u) * 1.2
+			cost += 1.6 * maxf(0.0, ahead.dot((at - chest).normalized()) - 0.30)
 			# Ajoelhado ali, os joelhos dele ficam um palmo antes do corpo.
 			var knees := at + (chest - at).normalized() * 1.45 * u
 			for body: PackedVector3Array in bodies:
@@ -3178,7 +3183,7 @@ func _mark_ref(live: bool) -> void:
 					# De pé na marca os dois pés dele cabem, e o caminho até ela não passa por cima de ninguém.
 					var gap := Geometry3D.get_closest_point_to_segment(at, a, b).distance_to(at) / u - float(one[2])
 					cost += 9.0 * maxf(0.0, 0.62 - gap)
-					cost += 3.0 * maxf(0.0, 0.30 - (Geometry3D.get_closest_point_to_segment(knees, a, b).distance_to(knees) / u - float(one[2])))
+					cost += 6.0 * maxf(0.0, 0.42 - (Geometry3D.get_closest_point_to_segment(knees, a, b).distance_to(knees) / u - float(one[2])))
 					var near := Geometry3D.get_closest_points_between_segments(here, at, a, b)
 					cost += 3.0 * maxf(0.0, 0.40 - (near[0].distance_to(near[1]) / u - float(one[2])))
 			if cost < best:

@@ -16,6 +16,8 @@ const BONES := [[P.HIP, P.NECK], [P.NECK, P.HEAD], [P.NECK, P.SH], [P.NECK, P.SH
 
 var _held: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _faces: Array[Vector3] = [Vector3.UP, Vector3.UP]
+## A pose em que a parada por golpes os encontrou.
+var _from: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _free_at := -1.0
 var _there := -1.0
 var _near := 0
@@ -31,10 +33,10 @@ var _bed := {}
 var _chosen := false
 
 
-## Há uma finalização no chão em volume à espera da separação.
+## Há uma finalização, ou uma parada por golpes, no chão em volume à espera da separação.
 func wanted() -> bool:
 	var st := v.brain
-	if st._method != "FIN" or st._winner < 0 or not st.ref_mark.is_finite() or v._tv.on == "festa":
+	if st._method != "FIN" and not st.mat_stop() or st._winner < 0 or not st.ref_mark.is_finite() or v._tv.on == "festa":
 		return false
 	if v._tv.on != "separa":
 		return v._floor.weight > 0.9
@@ -54,6 +56,7 @@ func begin() -> void:
 	_free_at = -1.0
 	_there = -1.0
 	_chosen = false
+	_from = [PackedVector3Array(), PackedVector3Array()]
 
 
 func cue() -> String:
@@ -69,7 +72,12 @@ func play() -> void:
 	var st := v.brain
 	clock = st._end_t
 	if _free_at < 0.0:
-		if v._floor.live:
+		var busy: bool = v._floor.live
+		if st._method != "FIN":
+			busy = clock < st._stop_time()
+			if busy:
+				_pummel()
+		if busy:
 			for i in 2:
 				_held[i] = Steady.points(v._figs[i])
 				_faces[i] = v._figs[i].get("frame_face", Vector3.UP)
@@ -81,6 +89,68 @@ func play() -> void:
 		_play_beaten(free)
 		_play_winner(free)
 	_play_ref(free)
+
+
+# --- Golpes até o árbitro chegar ------------------------------------------------------------
+
+## Quem bate por cima só para quando a mão do árbitro chega: mais dois socos, com o tronco atrás. Quem está embaixo fecha
+## os braços na frente do rosto.
+func _pummel() -> void:
+	var st := v.brain
+	var a := st._winner
+	if _from[0].size() != P.COUNT:
+		for i in 2:
+			_from[i] = Steady.points(v._figs[i])
+			_faces[i] = v._figs[i].get("frame_face", Vector3.UP)
+	var looks: Array[Look] = []
+	for i in 2:
+		looks.append(Look.new(_from[i].duplicate(), _faces[i], (_from[i][P.HEAD] - _from[i][P.NECK]).normalized(), Vector2(0.05, 0.05)))
+	var won: Dictionary = v._figs[a]
+	var lost: Dictionary = v._figs[1 - a]
+	var r: Rig2D = won.rig
+	var u := r.height_k
+	var top := looks[a]
+	var low := looks[1 - a]
+	var lu: float = lost.rig.height_k
+	# Os braços de quem está embaixo sobem para o rosto.
+	var shut := smoothstep(0.0, 0.34, clock)
+	var lc := P.chest_of(low.p)
+	var face := (_faces[1 - a] + lc.x * 0.4).normalized()
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var guard := low.p[P.HEAD] + (face * 0.66 + lc.z * z * 0.22 + lc.y * 0.06) * lu
+		guard.y = maxf(guard.y, 0.2 * lu)
+		# Cotovelos para dentro: as coxas de quem está montado passam rente ao tronco dele.
+		Actor.reach(low.p, lost.rig, s, low.p[P.WR + s].lerp(guard, shut), lc.x * 0.9 - lc.y * 0.7 + lc.z * z * 0.10)
+	var target := low.p[P.HEAD] + face * 0.40 * lu
+	var lead := 0 if top.p[P.WR].distance_to(target) > top.p[P.WR + 1].distance_to(target) else 1
+	for n in st.MAT_BLOWS.size():
+		var t := clock - float(st.MAT_BLOWS[n])
+		if t <= 0.0 or t >= 0.62:
+			continue
+		var s := (lead + n) % 2
+		var z := 1.0 if s == 0 else -1.0
+		var cock := smoothstep(0.0, 0.19, t) * (1.0 - smoothstep(0.19, 0.28, t))
+		var hit := smoothstep(0.17, 0.27, t) * (1.0 - smoothstep(0.31, 0.60, t))
+		var c := P.chest_of(top.p)
+		lean(top.p, c.y, z * (0.34 * hit - 0.30 * cock))
+		lean(top.p, c.z, -0.12 * hit + 0.08 * cock)
+		c = P.chest_of(top.p)
+		var back := top.p[P.SH + s] + (c.y * 0.62 - c.x * 0.30 + c.z * z * 0.55) * u
+		var hand := top.p[P.WR + s].lerp(back, cock).lerp(target + (top.p[P.SH + s] - target).normalized() * 0.30 * u, hit)
+		Actor.reach(top.p, r, s, hand, c.z * z * 0.9 + c.y * 0.25 - c.x * 0.2)
+		# A cabeça de quem recebe vai com o golpe.
+		var push := (target - back).normalized()
+		low.p[P.HEAD] += push.slide(low.crown) * 0.16 * lu * smoothstep(0.25, 0.30, t) * (1.0 - smoothstep(0.30, 0.55, t))
+	var tall: float = (lost.rig.neck_length + Rig2D.R_HEAD) * lu
+	low.p[P.HEAD] = low.p[P.NECK] + (low.p[P.HEAD] - low.p[P.NECK]).normalized() * tall
+	low.p[P.HEAD].y = maxf(low.p[P.HEAD].y, 0.40 * lu)
+	low.crown = (low.p[P.HEAD] - low.p[P.NECK]).normalized()
+	watch(top, low.p[P.HEAD])
+	top.mood = face_of(URGE, 0.25)
+	low.mood = PackedFloat32Array([0.85, 0.20, 0.5, 0.7, 0.4, 0.0])
+	wear(won, top)
+	wear(lost, low)
 
 
 # --- Quem venceu ----------------------------------------------------------------------------
@@ -128,7 +198,8 @@ func _plan() -> void:
 			var to := at + Vector3.RIGHT.rotated(Vector3.UP, TAU * n / 24.0) * (1.7 + 0.5 * ring) * u
 			if to.length() > v._bowl.apothem - 2.6:
 				continue
-			var cost := ring * 0.25 + maxf(0.0, 2.3 * u - to.distance_to(mark)) * 2.0
+			# Folga para os braços do árbitro, que sobem no sinal, e ninguém na frente do rosto dele.
+			var cost := ring * 0.25 + maxf(0.0, 2.9 * u - to.distance_to(mark)) * 2.0 + 1.5 * maxf(0.0, 1.0 - _beside(mark, to) / u)
 			cost += 2.2 * maxf(0.0, 1.35 - minf(_gap(to, foe), _gap(to, laid)) / u) + 0.5 * maxf(0.0, 0.5 - _gap(at.lerp(to, 0.6), foe) / u)
 			# Na frente da lente ele taparia quem ficou na lona.
 			cost += 1.6 * maxf(0.0, (to - foe[P.HIP] * FLAT).normalized().dot(lens_at.normalized()) - 0.35)
@@ -158,6 +229,14 @@ func _plan() -> void:
 		_plant += way * 0.16 * u
 	_over[_first] = maxf(_hurdle(from[P.AN + _first], _plant, foe, u), _hurdle(from[P.AN + _first], _plant, laid, u))
 	_over[1 - _first] = maxf(_hurdle(from[P.AN + 1 - _first], _spot, foe, u), _hurdle(from[P.AN + 1 - _first], _spot, laid, u))
+
+
+## A que distância `who` passa da linha entre a câmera e `to`. INF quando está atrás dele.
+func _beside(who: Vector3, to: Vector3) -> float:
+	var cam := v._cam_pos * FLAT
+	var line := to - cam
+	var along := (who - cam).dot(line.normalized())
+	return INF if along > line.length() else (who - cam - line.normalized() * along).length()
 
 
 ## A altura que um pé precisa para ir de um ponto ao outro sem passar por dentro de quem está no caminho.
@@ -237,8 +316,8 @@ func _climb(from: PackedVector3Array, to: Look, r: Rig2D, body: Human3D, p: floa
 	# A bacia sobe até a altura do joelho, passa para cima do primeiro pé e só então sobe de vez.
 	var start := from[P.HIP]
 	var low := maxf(start.y, 1.72 * u)
-	var hip := (start * FLAT).lerp(_plant.lerp(start * FLAT, 0.42), smoothstep(0.14, 0.50, p)).lerp(goal[P.HIP] * FLAT, smoothstep(0.48, 0.94, p))
-	hip.y = lerpf(lerpf(lerpf(start.y, low, smoothstep(0.03, 0.36, p)), 2.45 * u, smoothstep(0.36, 0.60, p)), goal[P.HIP].y, smoothstep(0.54, 0.92, p))
+	var hip := (start * FLAT).lerp(_plant.lerp(start * FLAT, 0.42), smoothstep(0.18, 0.62, p)).lerp(goal[P.HIP] * FLAT, smoothstep(0.50, 0.94, p))
+	hip.y = lerpf(lerpf(lerpf(start.y, low, smoothstep(0.03, 0.34, p)), 2.70 * u, smoothstep(0.32, 0.58, p)), goal[P.HIP].y, smoothstep(0.54, 0.92, p))
 	var out := PackedVector3Array()
 	out.resize(P.COUNT)
 	out[P.HIP] = hip
@@ -290,11 +369,12 @@ func _foot(out: PackedVector3Array, from: PackedVector3Array, goal: PackedVector
 		at = was.lerp(end, a)
 		at.y += maxf(0.46, float(_over[s])) * sin(PI * clampf((p - 0.47) / 0.32, 0.0, 1.0)) * u
 		way = toe.slerp(end_toe, a)
-		bend = smoothstep(0.42, 0.68, p)
+		bend = smoothstep(0.34, 0.56, p)
 	var h0 := out[P.HP + s]
 	var pole := from[P.KN + s] - (from[P.HP + s] + was) * 0.5
 	var full := goal[P.KN + s] - (goal[P.HP + s] + end) * 0.5
-	pole = pole.normalized().lerp((ahead + side * 0.35 + Vector3.UP * 0.2).normalized(), bend).lerp(full.normalized(), smoothstep(0.80, 1.0, p))
+	# A perna que passa por cima vai com o joelho alto.
+	pole = pole.normalized().lerp((ahead + side * 0.35 + Vector3.UP * (0.2 if lead else 1.1)).normalized(), bend).lerp(full.normalized(), smoothstep(0.80, 1.0, p))
 	var leg: Array = Motion.solve(h0, h0, at, pole, r.thigh_length * u, r.shin_length * u, 0.1, 1.0)
 	out[P.KN + s] = leg[0]
 	out[P.KN + s].y = maxf(out[P.KN + s].y, 0.17 * u)
@@ -309,6 +389,16 @@ func _foot(out: PackedVector3Array, from: PackedVector3Array, goal: PackedVector
 func beaten() -> void:
 	if _free_at >= 0.0 and not _bed.is_empty():
 		_play_beaten(v.brain._end_t - _free_at)
+
+
+## Ele descansa na lona na pose desta cena.
+func resting() -> bool:
+	return _free_at >= 0.0 and not _bed.is_empty()
+
+
+## A pose em que ele acaba, com as pernas já recolhidas.
+func later() -> PackedVector3Array:
+	return _resting(5.0).p
 
 
 ## Deitado de costas, os joelhos dobrados, uma mão na barriga e a outra no rosto. De bruços, a testa nas mãos. Quem apagou
@@ -360,7 +450,9 @@ func _play_beaten(free: float) -> void:
 	var rest_at := _resting(free)
 	# O peso sai de cima dele primeiro; então ele rola.
 	var w := smoothstep(0.30, 1.95, free)
-	var look := Look.new(_rolled(held, rest_at.p, w, fig.rig.height_k), rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
+	# Depois dos socos ele segue com as mãos no rosto até o outro sair de cima: só então os braços descem.
+	var arms := w if st._method == "FIN" else smoothstep(1.25, 2.6, free)
+	var look := Look.new(_rolled(held, rest_at.p, w, fig.rig.height_k, arms), rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
 	# A cabeça vira junto com o peito: girar só o olhar quebrava o pescoço no meio do caminho.
 	var a := P.chest_of(held)
 	var b := P.chest_of(rest_at.p)
@@ -377,10 +469,10 @@ func _play_beaten(free: float) -> void:
 
 
 ## De uma pose a outra com o corpo rolando: o tronco gira inteiro e cada osso vai dentro do quadro dele.
-static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: float) -> PackedVector3Array:
-	if w <= 0.0:
+static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: float, arms: float) -> PackedVector3Array:
+	if w <= 0.0 and arms <= 0.0:
 		return a
-	if w >= 1.0:
+	if w >= 1.0 and arms >= 1.0:
 		return b
 	var ca := P.chest_of(a)
 	var cb := P.chest_of(b)
@@ -390,7 +482,8 @@ static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: f
 	for e: Array in BONES:
 		var from := ca.inverse() * (a[e[1]] - a[e[0]])
 		var to := cb.inverse() * (b[e[1]] - b[e[0]])
-		out[e[1]] = out[e[0]] + c * from.normalized().slerp(to.normalized(), w) * lerpf(from.length(), to.length(), w)
+		var k := arms if int(e[1]) >= P.EL and int(e[1]) <= P.WR + 1 else w
+		out[e[1]] = out[e[0]] + c * from.normalized().slerp(to.normalized(), k) * lerpf(from.length(), to.length(), k)
 	# Nada passa por baixo da lona no meio do giro.
 	var low := 0.0
 	for e: Array in THICK:
@@ -427,7 +520,9 @@ func _play_ref(free: float) -> void:
 	var held := _held[st._winner] if free >= 0.0 else body
 	var chest := held[P.NECK].lerp(held[P.HIP], 0.3) * FLAT
 	var toward := (chest - mark).normalized()
-	var look := on_knees(r, fig.body, mark, Actor.yaw_of(toward), clock, 0.66, 1.58)
+	# Com o outro sentado em cima, ele fica mais alto e menos debruçado: os rostos não se encontram.
+	var sat := smoothstep(0.45, 0.92, P.chest_of(held).y.y)
+	var look := on_knees(r, fig.body, mark, Actor.yaw_of(toward), clock, lerpf(0.66, 0.26, sat), lerpf(1.58, 1.86, sat))
 	bow_head(look, r, body[P.HEAD], 0.3)
 	watch(look, body[P.HEAD])
 	# Uma mão no ombro e a outra no braço que aperta, do lado de cá. Solta quando ele começa a subir.

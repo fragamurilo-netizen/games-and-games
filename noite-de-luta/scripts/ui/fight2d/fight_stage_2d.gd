@@ -3538,6 +3538,9 @@ func _start(b: Dictionary) -> void:
 					_fall_begin(1 - int(b["side"]))
 					if _follow > 0:
 						_act["dur"] = float(_act["dur"]) + _pounce_at()
+				if mat_stop():
+					for blow: float in MAT_BLOWS:
+						_sound_later(blow + 0.26, "gnp", -7.0, "hit", 0.05)
 				if not boxing:
 					# A transmissão fica ao vivo até o árbitro separar e quem venceu sair comemorando.
 					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + _live_after())
@@ -5385,11 +5388,23 @@ func _blow_at(i: int) -> float:
 func _stop_time() -> float:
 	if _follow > 0:
 		return _follow_end()
+	if mat_stop():
+		return MAT_STOP
 	if _method == "TKO" and (_ko_kind == 4 or _fall.is_empty()):
 		return 0.62
 	if _method == "FIN" and tv_scenes():
 		return 0.65 / FIN_PACE
 	return maxf(0.5, float(_fall.get("end", 0.55)) + 0.1) + (HUNT_WAIT if _hunt > 0 else 0.0)
+
+
+## Parada por golpes no chão, com as cenas de TV: quem bate por cima solta mais dois golpes enquanto o árbitro corre; ele
+## chega, tira o atleta de cima com as mãos e só depois sinaliza (`tv_release_3d.gd`).
+const MAT_STOP := 1.20
+const MAT_BLOWS := [0.08, 0.56]
+
+
+func mat_stop() -> bool:
+	return _ended and _method == "TKO" and _ko_kind != 4 and _fall.is_empty() and String(st.get("pos", "")) == "chao" and tv_scenes()
 
 
 ## O relógio da finalização. Com as cenas de TV ela tem o tempo de gente: quem bateu segue batendo enquanto o árbitro corre,
@@ -5480,6 +5495,9 @@ func _ref_stops(dt: float) -> Dictionary:
 		hold = beside
 		grab *= 0.35
 	var out := {"x": lerpf(hold, beside, split), "face": toward}
+	if ref_mark.is_finite():
+		# Em volume, com os dois na lona, ele trabalha de uma marca só, ao lado deles.
+		out.x = ref_mark.x
 	if run > 0.35 and absf(ref.px - float(out.x)) > 1.6:
 		out.face = signf(float(out.x) - ref.px)
 	if _end_t > stop - 0.42 and (wr.px - ref.px) * toward > 0.0:
@@ -5496,7 +5514,7 @@ func _ref_stops(dt: float) -> Dictionary:
 	# Os dois braços no alto, cruzados em X e abertos: acabou.
 	if _cross_t >= 0.0:
 		_cross_t += dt
-	elif _end_t > stop + 0.34 and absf(ref.px - float(out.x)) < 1.5:
+	elif _end_t > stop + (1.05 if ref_mark.is_finite() else 0.34) and absf(ref.px - float(out.x)) < 1.5:
 		_cross_t = 0.0
 	var cross := ref_cross()
 	if standing:
