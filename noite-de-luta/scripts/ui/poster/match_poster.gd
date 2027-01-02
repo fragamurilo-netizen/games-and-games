@@ -122,12 +122,17 @@ func set_night(look_: Dictionary, name_: String, arena: String, city: String, lo
 		for one: Control in [self, _sheet]:
 			(one.material as ShaderMaterial).set_shader_parameter(&"block", _inks["block"])
 	queue_redraw()
+	_place()
 	_back.queue_redraw()
 	_type.queue_redraw()
 
 
 func _wide() -> bool:
 	return size.x > size.y * 1.12
+
+
+func _title_room() -> float:
+	return (size.x - 40.0 * _unit) * (0.33 if _wide() else 0.374)
 
 
 func _place() -> void:
@@ -145,8 +150,13 @@ func _place() -> void:
 	(_wear.material as ShaderMaterial).set_shader_parameter(&"fold", _fold)
 	_stage.size = Vector2(size.x, _fold + 2.0)
 	var h := (_fold - 30.0 * _unit) / (CUT - CROWN)
-	var w := h * Figure.ASPECT
 	var apart := clampf(h * 0.205, size.x * 0.19, size.x * 0.27)
+	# O nome da noite não fica atrás da cabeça: quando ele chega até lá, os corpos descem.
+	var head := size.x * (0.30 if alone else 0.5) - (0.0 if alone else apart) - h * 0.045
+	if title != "" and 20.0 * _unit + PosterLabel.span(title.to_upper(), roundi(42.0 * _unit), _title_room(), 96.0) > head:
+		h = (_fold - 54.0 * _unit) / (CUT - CROWN)
+		apart = clampf(h * 0.205, size.x * 0.19, size.x * 0.27)
+	var w := h * Figure.ASPECT
 	for i in _bodies.size():
 		var mid := size.x * (0.30 if alone else 0.5) + (0.0 if alone else (apart if i == 1 else -apart))
 		_bodies[i].size = Vector2(w, h).round()
@@ -164,6 +174,9 @@ func _place() -> void:
 ## A marca da competição, do tamanho do bloco, atrás dos dois: clara o bastante para dizer de quem é a noite e escura o
 ## bastante para os corpos saltarem.
 func _draw_back() -> void:
+	if look.has("ropes"):
+		ropes(_back, Vector2(size.x, _fold), Color(_inks["on"], 0.24))
+		return
 	var tex := OrgLook.mark(look, 400, true) if not look.is_empty() else null
 	if tex == null:
 		return
@@ -181,7 +194,7 @@ func _draw_type() -> void:
 	var pad := 20.0 * u
 	var room := size.x - pad * 2.0
 	var side := room * (0.30 if wide else 0.34)
-	_line(Rect2(pad, 14.0 * u, side * 1.1, 36.0 * u), title, 42.0, on, 96.0)
+	_line(Rect2(pad, 14.0 * u, _title_room(), 36.0 * u), title, 42.0, on, 96.0)
 	_line(Rect2(size.x - pad - side, 14.0 * u, side, 19.0 * u), date, 22.0, on, 78.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	_line(Rect2(size.x - pad - side, 35.0 * u, side, 19.0 * u), place, 22.0, on, 78.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	if alone:

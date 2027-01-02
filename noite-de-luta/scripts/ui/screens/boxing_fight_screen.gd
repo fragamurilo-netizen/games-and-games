@@ -491,7 +491,7 @@ func _corner(c: VBoxContainer) -> void:
 				refresh()
 				scroll().scroll_vertical = 0))
 	if first and (split or _panel != "advanced"):
-		overview.add_child(UIKit.ink_card(func(box: VBoxContainer): BoxUI.faceoff(box,_world,_f[0],_f[1],content_width()-40)))
+		BoxUI.faceoff(overview,_world,_f[0],_f[1],_row)
 		Report.line(overview,"%d / %d" % [_f[0].height_cm,_f[0].reach_cm],"Altura / alcance (cm)","%d / %d" % [_f[1].height_cm,_f[1].reach_cm])
 	if not first and (split or _panel != "advanced"):
 		Report.reading(overview,_history,_names())

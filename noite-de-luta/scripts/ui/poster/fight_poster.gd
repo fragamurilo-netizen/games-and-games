@@ -281,9 +281,21 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 
 
+## As cordas do ringue, de ponta a ponta, atrás de quem luta boxe.
+static func ropes(ci: CanvasItem, room: Vector2, tint: Color) -> void:
+	var thick := maxf(4.0, room.y * 0.022)
+	for k in 4:
+		ci.draw_rect(Rect2(0, roundf(room.y * (0.34 + k * 0.17)), room.x, thick), tint)
+	for x: float in [0.20, 0.80]:
+		ci.draw_rect(Rect2(room.x * x - thick * 0.5, room.y * 0.34 + thick, thick, room.y * 0.51 - thick), Color(tint, tint.a * 0.7))
+
+
 ## Atrás das cabeças: a marca da liga, grande, da cor do próprio bloco um tom acima.
 func _draw_back() -> void:
 	var on: Color = _inks["on"]
+	if look.has("ropes"):
+		ropes(_back, Vector2(size.x, _fold), Color(on, 0.20))
+		return
 	var tex := OrgLook.mark(look, 400 if not small else 128, true)
 	if tex != null:
 		var full := tex.get_size()

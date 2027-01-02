@@ -3,26 +3,28 @@ extends Control
 ## é um botão, então a chave funciona com o dedo, o mouse e o controle. Quem perdeu perde tinta.
 signal chosen(match: Dictionary)
 
-const Cup := preload("res://scripts/systems/cup_run.gd")
+const Roster := preload("res://scripts/systems/exhibition_roster.gd")
 const INK := FightPoster.INK
 const HEAD := 40.0
 ## Com coluna larga, o rosto de cada um entra ao lado do nome.
 const FACES := 236.0
-var _run: Cup
+## O torneio: CupRun ou, no boxe, BoxBracket. Os dois respondem às mesmas perguntas.
+var _run: RefCounted
 var _cells: Array = []
 var _second := INK
 
 
-func _init(run: Cup, width: float, pick: Dictionary, second := INK) -> void:
+## `world` é de onde vêm os rostos; sem ele, o elenco da luta rápida. `bars` é o que as barras da tela tomam da altura.
+func _init(run: RefCounted, width: float, pick: Dictionary, second := INK, world: GameWorld = null, bars := 300.0) -> void:
 	_run = run
 	_second = second
 	var first: int = run.state.cards.size() / 2
 	# Deitado, a chave cresce até encher a altura da janela; os nomes e os rostos crescem junto.
-	var line := clampf((UILayout.viewport.y - 300.0) / first, 84.0, 190.0) if UILayout.is_landscape() else 86.0
+	var line := clampf((UILayout.viewport.y - bars) / first, 84.0, 190.0) if UILayout.is_landscape() else 86.0
 	var tall := clampf(roundf(line * 0.68), 74.0, 112.0)
 	custom_minimum_size = Vector2(width, HEAD + first * line)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var total := run.stage_total()
+	var total: int = run.stage_total()
 	var gap := 16.0 if width < 700 else 40.0
 	var cw := (width - gap * (total - 1)) / total
 	for s in total:
@@ -32,7 +34,7 @@ func _init(run: Cup, width: float, pick: Dictionary, second := INK) -> void:
 		for i in count:
 			var known: bool = s < run.state.stages.size()
 			var m: Dictionary = run.state.stages[s][i] if known else {}
-			var cell := Match.new().of(run, m, cw >= FACES, tall / 74.0)
+			var cell := Match.new().of(run, m, cw >= FACES, tall / 74.0, world if world != null else Roster.world())
 			cell.position = Vector2(s * (cw + gap), HEAD + step * (i + 0.5) - tall * 0.5)
 			cell.size = Vector2(cw, tall)
 			cell.chosen = not m.is_empty() and m == pick
@@ -49,8 +51,8 @@ func _draw() -> void:
 	for s in _cells.size():
 		var column: Array = _cells[s]
 		var head: Rect2 = column[0]
-		var on := s == _run.stage() and not _run.finished()
-		PosterLabel.print_line(self, Rect2(head.position.x, 0, head.size.x, 30), _run.stage_name(s).to_upper(), 24, _second if on else Color(INK, 0.62), 92.0)
+		var on: bool = s == _run.stage() and not _run.finished()
+		PosterLabel.print_line(self, Rect2(head.position.x, 0, head.size.x, 30), String(_run.stage_name(s)).to_upper(), 24, _second if on else Color(INK, 0.62), 92.0)
 		if s == 0:
 			continue
 		for i in column.size():
@@ -76,7 +78,7 @@ class Match extends TapedButton:
 	## Quanto o confronto cresceu em relação à altura de 74.
 	var _k := 1.0
 
-	func of(run: Cup, m: Dictionary, faces: bool, k := 1.0) -> Match:
+	func of(run: RefCounted, m: Dictionary, faces: bool, k: float, world: GameWorld) -> Match:
 		_k = k
 		disabled = m.is_empty()
 		if m.is_empty():
@@ -85,7 +87,7 @@ class Match extends TapedButton:
 			return self
 		var two := [int(m.a), int(m.b)]
 		for i in 2:
-			var f := run.fighter(two[i])
+			var f: Fighter = run.fighter(two[i])
 			_names[i] = f.short_name().to_upper()
 			if two[i] == int(run.state.me):
 				_mine = i
@@ -94,7 +96,7 @@ class Match extends TapedButton:
 				face.cutout = true
 				face.inked = true
 				face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				face.setup(Portraits.spec_of(Cup.Roster.world(), f), 64 if k < 1.2 else 96)
+				face.setup(Portraits.spec_of(world, f), 64 if k < 1.2 else 96)
 				face.custom_minimum_size = Vector2.ZERO
 				face.size = Vector2(40, 40) * k
 				face.position = Vector2(2, -3 + i * 37) * k
