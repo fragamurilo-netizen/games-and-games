@@ -559,7 +559,7 @@ jobs:
       - name: Biomecânica nas 14 situações
         env:
           CI_TIMEOUT: "1500"
-        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=55 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
+        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=59 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
       - name: Posturas do chão, nocaute e andada no octógono
         run: |
           bash tools/ci_run.sh posturas res://tools/posturas_probe.gd

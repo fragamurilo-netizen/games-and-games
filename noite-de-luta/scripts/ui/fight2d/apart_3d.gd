@@ -366,6 +366,9 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 		# Na queda quem manda é o encosto dos dois corpos: o membro freado ficava dentro do peito do outro.
 		if works and (not trunk or bool(pair[i].f.get("locked", false))):
 			_flow(pair[i], trunk, dt, tick)
+	if fence.y > 0.0 and trunk:
+		_hold_inside(pair, fence)
+	for i in 2:
 		if pair[i].moved:
 			_apply(pair[i])
 			pair[i].f.parted_tick = tick
@@ -525,6 +528,39 @@ static func _keep_inside(pair: Array[Fighter3], fence: Vector2) -> void:
 			s.moved = true
 			for j in s.at.size():
 				s.at[j] -= n * over
+
+
+## Agarrados na grade, nada dos dois passa da tela no quadro que vai ao ar: a dupla volta junta, sem soltar a pegada. Fica fora
+## da conta que amacia a separação, porque o corpo já chega à tela na velocidade dele.
+static func _hold_inside(pair: Array[Fighter3], fence: Vector2) -> void:
+	var reach := fence.x - 4.0 * maxf(pair[0].u, pair[1].u)
+	if maxf(pair[0].core.length(), pair[1].core.length()) < reach:
+		return
+	for k in int(fence.y):
+		var angle := TAU * k / fence.y
+		var n := Vector3(sin(angle), 0.0, cos(angle))
+		if maxf(pair[0].core.dot(n), pair[1].core.dot(n)) < reach:
+			continue
+		var over := 0.0
+		for s in pair:
+			var spots: Array = s.f.get("spots", [])
+			if spots.is_empty():
+				return
+			for j in 3:
+				over = maxf(over, (s.to_world * (spots[0][j] as Vector3) + s.shift).dot(n) + LooseBody.RADIUS[j] * s.u - fence.x)
+			for j in s.at.size():
+				over = maxf(over, s.at[j].dot(n) + LooseBody.RADIUS[WHERE[j]] * s.u - fence.x)
+		if over <= 0.0:
+			continue
+		for s in pair:
+			s.shift -= n * over
+			s.core -= n * over
+			s.moved = true
+			var kept := PackedVector3Array([s.shift])
+			for j in s.at.size():
+				s.at[j] -= n * over
+				kept.append(s.at[j] - s.was[j])
+			s.f.parted = kept
 
 
 ## A correção que foi ao ar neste quadro, para a fita da reprise: o tronco e depois cada junta. Vazia sem correção.

@@ -1321,7 +1321,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	# Quem está lutando arregala um pouco: a pálpebra sobe e a íris aparece inteira sob a sobrancelha.
-	var follow := _sight * 1.43 + (0.0 if rig.ko or rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
+	var follow := _sight * 1.43 + (0.0 if rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
 	var lids := Vector2.ZERO
 	for side in 2:
 		var index := 0 if side == 0 else 6
