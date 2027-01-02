@@ -1687,6 +1687,11 @@ var _ann := -1.0
 ## Quanto cada um ainda está além da distância de luta na saída do canto, e a velocidade da chegada.
 var _away := 0.0
 var _away_v := 0.0
+## Quanto falta para cada um chegar, contado do corpo na tela (negativo: ninguém está saindo do canto). Ver `out_left`.
+var _out := false
+var _out_left := [-1.0, -1.0]
+## 1 quando os dois já chegaram e a luta voltou a circular e a medir distância.
+var _settled := 1.0
 ## Entrevista no octógono depois do anúncio (1.73, CageInterview): quem conduz, o corte de câmera
 ## na troca de quem fala, se a câmera está nela e a fala que o jogador já escolheu (lado → texto).
 var _iv: CageInterview = null
@@ -2593,9 +2598,27 @@ func count_clock() -> float:
 	return float(_act.b.t) + (elapsed if _act.type == "kd" else 0.0)
 
 
-## Os dois saindo do canto para o meio, depois do sinal do árbitro. O relógio do round espera o primeiro passo ao alcance.
+## Os dois saindo do canto para o meio, depois do sinal do árbitro. O relógio do round espera o último passo pousar: um
+## golpe no meio da caminhada sairia sem base.
 func coming_out() -> bool:
-	return _away > 0.9 and _intro_p() < 0.0 and _live_cam()
+	return _away > 0.25 and _intro_p() < 0.0 and _live_cam()
+
+
+## Quanto falta para o atleta `i` chegar à distância de luta, em U. Negativo quando ele não está saindo do canto.
+func out_left(i: int) -> float:
+	return _out_left[i]
+
+
+## O sinal acabou e eles já andam.
+func setting_off() -> bool:
+	return _out and (_away_v > 0.0 or _away <= 0.0)
+
+
+## Quem atravessa a lona vem reto e no mesmo passo: a volta em torno do outro, o passeio da dupla e os passos de medir
+## distância só começam quando os dois chegam. De longe eles levavam o corpo para o lado, freavam e disparavam no meio do
+## caminho, e os pés não acompanhavam.
+func _arrived() -> float:
+	return smoothstep(0.0, 1.0, _settled)
 
 
 ## Ninguém começa o round já ao alcance do outro: cada um sai do seu lado e anda até o meio.
@@ -2618,6 +2641,7 @@ func _way_in(room: float) -> float:
 
 
 func _advance_out(dt: float) -> void:
+	_settled = 0.0 if _intro_p() < 0.0 and maxf(_away, maxf(_out_left[0], _out_left[1])) > 0.45 else minf(1.0, _settled + dt / 0.7)
 	if _away <= 0.0 or _intro_p() >= 0.0:
 		return
 	if st.pos != "solto" or _ended or _between:
@@ -5846,7 +5870,7 @@ func _animate(dt: float) -> void:
 		if _pair_depth.length_squared() < 0.000001:
 			_pair_depth = Vector2.ZERO
 	if spatial_view and not boxing:
-		orbit = _glide(orbit + _tie_turn, dt)
+		orbit = _glide(orbit * _arrived() + _tie_turn, dt)
 	var exiting := measuring and not boxing and not AppSettings.reduce_motion and direct_side()<0 and (_duel.measure or _duel.exit_lane!=0.0)
 	var stepping := (measuring and _eng < 0.14) or bool(_act.get("measure",false)) or exiting or _drives_clinch()
 	for r: Rig2D in rigs:
@@ -5865,9 +5889,13 @@ func _animate(dt: float) -> void:
 			(rigs[i] as Rig2D).pose = _raw[i]
 			_raw[i] = {}
 	_free_legs(dirs, poses)
-	if _away > 0.0 and _intro_p() < 0.0:
+	var coming := _away > 0.0 and _intro_p() < 0.0
+	if coming:
 		pxs[0] = float(pxs[0]) - _away
 		pxs[1] = float(pxs[1]) + _away
+	# O corpo vem um pouco atrás do alvo: a caminhada só acaba quando ele chega. Um golpe no caminho encerra antes.
+	_out = String(_act.get("type", "")) in ["", "round", "move", "estudo", "pausa"] and st.pos == "solto" and not _ended and not _between \
+		and (coming or _out and maxf(_out_left[0], _out_left[1]) > 0.08)
 	# No chão ninguém fica de pé plantado: o joelho e o quadril vão à lona como a pose manda.
 	var s_now: Dictionary = st
 	var sole_load := 1.0
@@ -6052,6 +6080,7 @@ func _animate(dt: float) -> void:
 			_stride_speed[i] = clampf(advance / maxf(0.001, dt), -4.0, 4.0)
 			_brake_load[i] = Vector2.ZERO
 		r.px = clampf(r.px + advance, -bounds + 0.6, bounds - 0.6)
+		_out_left[i] = maxf(0.0, (float(pxs[i]) - r.px) * r.dir + _away) if _out else -1.0
 		if dt > 0.0005:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
 			var length := r.style_motion.gait.y if standing else 1.0
@@ -8827,6 +8856,7 @@ func _base(s: Dictionary) -> Array:
 		# entrada para a troca: quem ataca cobre quase toda a distância até o golpe; o outro vem um
 		# pouco ao encontro. Depois da troca os dois voltam a medir (a saída).
 		var idle_k := 1.0 - _eng
+		var near := _arrived()
 		# 3.47: o passo de medir distância fica onde estava quando o lance
 		# começa. O golpe planeja o alcance a partir dali e o alvo não
 		# continua andando no meio do chute.
@@ -8836,7 +8866,7 @@ func _base(s: Dictionary) -> Array:
 				_fw_hold[i] = 0.0
 			elif free_steps:
 				_fw_hold[i] = _footwork_offset(i)
-			pxs[i] = float(pxs[i]) + float(dirs[i]) * float(_fw_hold[i]) * idle_k
+			pxs[i] = float(pxs[i]) + float(dirs[i]) * float(_fw_hold[i]) * idle_k * near
 		if _eng > 0.001:
 			var a := clampi(_eng_side, 0, 1)
 			var shrink := (absf(float(pxs[1]) - float(pxs[0])) - _eng_gap) * smoothstep(0.0, 1.0, _eng)
@@ -8890,7 +8920,7 @@ func _advance_roam(dt: float, standing: bool) -> void:
 		_roam_left = lerpf(1.6, 3.6, _hash01(_roam_n, 13)) * (0.72 if spatial_view and not boxing else 1.0)
 	var tired := 0.5 * (clampf(1.0 - float(stamina[0]), 0.0, 1.0) + clampf(1.0 - float(stamina[1]), 0.0, 1.0))
 	var top := ((2.1 if spatial_view and not boxing else 1.35) - 0.55 * tired) * free
-	var want := clampf((_roam_goal - _roam) * 2.4, -top, top)
+	var want := clampf((_roam_goal - _roam) * 2.4, -top, top) * _arrived()
 	_roam_v = lerpf(_roam_v, want, 1.0 - exp(-3.2 * dt))
 	_roam = clampf(_roam + _roam_v * dt, -reach, reach)
 
@@ -8962,7 +8992,7 @@ func _advance_circle(dt: float, standing: bool) -> void:
 		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
 		_circle_pivot = float((rigs[1 - who] as Rig2D).px)
 		_circle_left = lerpf(1.2, 3.4, _hash01(_circle_n, 241))
-	var goal := _circle_goal * free * (1.0 - 0.9 * wall) if open else Vector2.ZERO
+	var goal := _circle_goal * free * (1.0 - 0.9 * wall) * _arrived() if open else Vector2.ZERO
 	# Encostado: o painel de trás fica de frente para quem empurra, e a dupla no meio dele.
 	var panels := 24.0 if _circle else float(cage_sides)
 	var off := wrapf(mat_turn.x, -PI / panels, PI / panels)
