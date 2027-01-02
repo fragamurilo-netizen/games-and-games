@@ -2528,6 +2528,9 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				_blow.figs = _figs
 				out = _blow.over(i, brain, r, f.body, goal, seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
 				_hand_feet_back(i, r, f, u)
+				var up := _blow.lifted(i)
+				var back := 0 if (r.rear() == "n") == (r.dir > 0.0) else 1
+				_capture.aloft(i, up[back], up[1 - back])
 				if not r.ko and String(brain.st.get("pos", "solto")) == "solto":
 					out = _reel.over(i, brain, r, f, _figs[1 - i], out, goal, [line[2], line[3], line[4]], u, _blow)
 				else:
@@ -2758,6 +2761,8 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var kn := p[LooseBody.KN + s]
 		var an := p[LooseBody.AN + s]
 		var toe := p[LooseBody.TO + s]
+		if loose.has("w"):
+			kn = _mesh_knee(body, r, s, h0, kn, an, toe, u)
 		var front := LooseBody._front(pelvis, (kn - h0).normalized())
 		var lhint := (kn - (h0 + an) * 0.5) * 2.5 + front * 0.9
 		if loose.has("w"):
@@ -2769,6 +2774,21 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		axes[s] = Rig2D.DrapeMotion.leg_axis(r.pose, ld, h0, kn)
 		f[ld + "_foot"] = toe.lerp(an, 0.38)
 	Rig2D.DrapeMotion.bind_panels(body.cloth_mat, r, u, axes[0], axes[1], chest.y)
+
+
+## O tornozelo da pose fica na sola e o da malha um palmo acima dela. De pé, o joelho vai para onde a coxa e a canela da malha
+## têm a proporção dos ossos do atleta, como faz `Motion.support_knee` na guarda: sem isso ele descia três centímetros na perna
+## quando um golpe de corpo inteiro começava.
+static func _mesh_knee(body: Human3D, r: Rig2D, s: int, hip: Vector3, knee: Vector3, heel: Vector3, toe: Vector3, u: float) -> Vector3:
+	var weight := (1.0 - smoothstep(0.058, 0.51, minf(heel.y, toe.y) / u)) * smoothstep(1.6, 2.4, hip.y / u)
+	if weight < 0.001:
+		return knee
+	var height := float(body.joint_pos["l-ankle" if s == 0 else "r-ankle"].y) - body.sole
+	var ankle := heel + Vector3.UP.slide(heel.direction_to(toe)).normalized() * height
+	var length := (r.thigh_length + r.shin_length) * u
+	var span := maxf(length - height, hip.distance_to(ankle) * 1.003)
+	var thigh := span * r.thigh_length * u / length
+	return Motion.solve(hip, knee, ankle, knee - hip.lerp(heel, 0.5), thigh, span - thigh, 0.12, weight)[0]
 
 
 ## Monta cada participante só na primeira aparição. Os atores usam as mesmas
@@ -2942,13 +2962,16 @@ func _pair_targets() -> Array:
 			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]), hurt, smoothstep(0.5, 0.97, rig.wince), brain.rigs[1 - i])
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
+		if not cap.is_empty():
+			cap.hw = (_figs[i].body as Human3D).hw
 		_recorded(rig, j, cap, motion, i, cue)
-		motion.ready(rig,brain.rigs[1-i],i,cue,j)
+		var settled := float(cap.get("firm", 0.0)) * float(cap.get("w", 0.0))
+		motion.ready(rig,brain.rigs[1-i],i,cue,j,settled)
 		if fade > 0.0:
 			var prior := Motion.new()
 			Motion.restore_exit(rig,carry,cue.previous,i,Vector3(0,0,1))
 			_recorded(rig, carry, cap.duplicate(), prior, i, cue.previous)
-			prior.ready(rig,brain.rigs[1-i],i,cue.previous,carry)
+			prior.ready(rig,brain.rigs[1-i],i,cue.previous,carry,settled)
 			Motion.bridge_joints(j,carry,fade)
 			motion.bridge_spatial(prior,fade)
 		z += motion.shift

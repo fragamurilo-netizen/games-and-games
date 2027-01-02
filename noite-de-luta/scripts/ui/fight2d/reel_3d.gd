@@ -293,7 +293,7 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		b.push(HAND + s, (Vector3.DOWN * 2.6 + level * 1.6 + out * 1.5) * gain)
 	# O joelho cede um instante depois da cabeça: é a perna que perde o chão numa pancada de verdade.
-	b.ask(HIPS, Vector3.DOWN * (0.76 if rising else 0.30) * clampf(power - 0.35, 0.0, 1.0), 0.04 if rising else 0.02)
+	b.ask(HIPS, Vector3.DOWN * (0.66 if rising else 1.0) * clampf(power - 0.32, 0.0, 1.0), 0.04 if rising else 0.02)
 	# Depois do estalo ele esconde o queixo e ergue as luvas.
 	b.ask(NAPE, Vector3.UP.cross(front) * 0.13 * minf(power, 1.2))
 	b.ask(RIBS, Vector3.UP.cross(front) * 0.10 * minf(power, 1.2))
@@ -327,7 +327,7 @@ func _trunk(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vec
 	var wait := 0.13 if kick else 0.03
 	b.ask(TRUNK, Vector3.UP.cross(front) * 0.13 * hold, wait)
 	b.ask(RIBS, fold * 0.20 * hold + Vector3.UP.cross(front) * 0.16 * hold, wait)
-	b.ask(HIPS, Vector3.DOWN * 0.13 * hold + level * 0.10 * hold, wait)
+	b.ask(HIPS, Vector3.DOWN * (0.74 if kick else 0.37) * hold + level * 0.10 * hold, wait)
 	for s in 2:
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		# O lado atingido: é o cotovelo dele que desce para a costela.
