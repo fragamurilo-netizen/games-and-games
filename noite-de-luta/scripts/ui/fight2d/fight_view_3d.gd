@@ -2534,6 +2534,7 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 					[line[2], line[3], line[4]], f.get("ups", []) if fresh else [], _figs[1 - i], _dt)
 				if _fist.began(i):
 					_blow.drop(i)
+				brain.stand_at(i, _fist.owed(i))
 				out = _blow.over(i, brain, r, f.body, fist.points if not fist.is_empty() else goal, seen[0] if fresh else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
 				if out.is_empty():
 					out = fist
@@ -2954,13 +2955,33 @@ func _share_jolt() -> void:
 		_felt.slump[i] = (_inertia.slump[i] as Vector3) * rest
 
 
+## Quem soca com o corpo inteiro (`punch_flow_3d.gd`) deixa a pose da transmissão na guarda. Devolve as poses do palco, para serem
+## repostas depois da montagem.
+var _hushed := [0.0, 0.0]
+
+func _hush(live: bool) -> Array:
+	var kept := []
+	for i in 2:
+		var r: Rig2D = _figs[i].rig
+		_hushed[i] = 0.0
+		if live:
+			_hushed[i] = _fist.calm(i) if r.plant and not r.ko else 0.0
+		elif brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 10:
+			_hushed[i] = float(brain.capture_tape[i][10])
+		kept.append(r.pose)
+		if float(_hushed[i]) > 0.0:
+			r.pose = PunchFlow.rested(r, _hushed[i])
+	return kept
+
+
 func _pair_targets() -> Array:
 	var targets := []
 	var heads := []
-	var cue := brain.motion_cue()
-	var state := cue if not cue.is_empty() else brain.st
+	var seen := brain.motion_cue()
+	var state := seen if not seen.is_empty() else brain.st
 	var clinch := String(state.get("pos","solto")) in ["chao","clinch"]
 	for i in 2:
+		var cue := PunchFlow.rest(seen) if float(_hushed[i]) > 0.0 and PunchFlow.covers(seen, i) else seen
 		var rig: Rig2D = _figs[i].rig
 		var j := rig.joints(0.0,0.0,1.0)
 		var z := float(rig.pose.get("zz",0.0)) + float(rig.pose.get("orbit",0.0))
@@ -3352,6 +3373,7 @@ func _stage_cast() -> void:
 		for i in 2:
 			_capture.sway[i] = _reel.base(i)
 			_capture.urge[i] = _reel.hurry(i)
+	var kept := _hush(live) if paired else []
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	var striker := _blow.striker() if _blow.striker() >= 0 else _fist.striker()
@@ -3366,6 +3388,8 @@ func _stage_cast() -> void:
 		fig.staged = not show.is_empty()
 		staged = staged or fig.staged
 		_pose_fighter(fig,0.0,show if fig.staged else (contacts[i] if paired else {}))
+	for i in kept.size():
+		_figs[i].rig.pose = kept[i]
 	if live:
 		brain.seen_gap = PunchFlow.apart(_figs, _tick) if paired else -1.0
 	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
@@ -3402,6 +3426,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
 		brain.capture_tape[i].append(_aimed[i] if paired and _reel.busy(i) else PackedVector3Array())
+		brain.capture_tape[i].append(_hushed[i])
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):

@@ -8991,6 +8991,15 @@ static func on_mat(at: Vector3, from: Vector2, to: Vector2) -> Vector3:
 	return out
 
 
+## O golpe levou o corpo do atleta `i` `step` para o lado no eixo da dupla, e não para onde o palco contava. O palco passa a contar
+## com ele ali, e a volta à distância sai dos próprios passos dele.
+func stand_at(i: int, step: float) -> void:
+	if step == 0.0 or not step == step:
+		return
+	(rigs[i] as Rig2D).px += step
+	_push[i] = clampf(float(_push[i]) + step, -2.2, 2.2)
+
+
 ## Volta ao eixo da transmissão num corte: a dupla fica onde está e o octógono é que troca de lado.
 func mat_home() -> void:
 	mat_cuts += 1
