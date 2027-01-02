@@ -417,9 +417,9 @@ void vertex() {
 		}
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
-	// Por baixo da camiseta o calção assenta no corpo e volta a abrir depois da barra dela. O molde da coxa já nasce a quatro
-	// milímetros da pele: mais fundo que isso a coxa apareceria através do pano.
-	if (under_shirt) push = min(push, cc.x > .5 ? mix(mix(-.015, .12, smoothstep(.05, .45, cc.y)), push, smoothstep(.45, .80, cc.y)) : -.05);
+	// Por baixo da camiseta o calção assenta bem fundo (a pele da coxa também recua) e volta a abrir depois da barra dela, que
+	// cai a dois quintos da coxa. No calção curto, abre o bastante para a própria barra ficar por fora da pele.
+	if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
