@@ -25,12 +25,12 @@ const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 ## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
 const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
 ## Íris, da preta à azul, na ordem do bloco `iris`.
-const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#50503A"), Color("#5E7D93"), Color("#68757C")]
+const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#433D2A"), Color("#40566A"), Color("#485259")]
 ## Barba, na ordem do bloco `barba_tipo`: tipo, bigode, mosca, queixo, mandíbula e comprimento. Onde ela nasce sai do mapa.
 const BEARDS := [
 	[HairShape.BD_NONE, 0, 0.0, 0.0, 0.0, 0.0], [HairShape.BD_STUBBLE, 1, 1.0, 1.0, 1.0, 0.0], [HairShape.BD_MUSTACHE, 3, 0.0, 0.0, 0.0, 0.04],
-	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.20],
-	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.42], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.19]]
+	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.155],
+	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.32], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.12]]
 
 ## Contornos no mapa de 478 pontos do rosto: lábios, olho de cada lado e sobrancelha de cada lado.
 const RINGS := [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146,

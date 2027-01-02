@@ -344,7 +344,8 @@ func _build_sections(w: GameWorld) -> void:
 		mine.clear()
 		for tab: Array in BottomNav.TABS_BY_ROLE["atleta"]:
 			mine.append([tab[2], I18n.t(tab[1]), UIManager.switch_area.bind(tab[0])])
-		mine.append(["clock", I18n.t("Agenda e contratos"), _go.bind("athlete_office"), I18n.t("Patrocínio, academia e imprensa")])
+		mine.append(["clock", I18n.t("Escritório"), _go.bind("athlete_office"), I18n.t("Dinheiro, agenda e aulas")])
+		mine.append(["money", I18n.t("Patrocínios"), _go.bind("athlete_brands"), I18n.t("Marcas e contratos")])
 	var league := [
 		["chart", I18n.t("Rankings"), UIManager.switch_area.bind("rankings"), I18n.t("Categorias e peso por peso")],
 		["hash", "Fighter Stats", _go.bind("fighter_stats"), I18n.t("Os números de cada lutador e o frente a frente")],
@@ -357,6 +358,7 @@ func _build_sections(w: GameWorld) -> void:
 		["trophy", I18n.t("Legado"), _go.bind("legacy"), I18n.t("Prêmios do ano, Hall da Fama e recordes")],
 		["book", I18n.t("História da liga"), _go.bind("history"), I18n.t("Campeões de cada categoria desde 1993")],
 		["users", I18n.t("Elencos"), _go.bind("elencos"), I18n.t("Quem luta em cada liga")],
+		["globe", I18n.t("Mapa do mundo"), _go.bind("mapa"), I18n.t("Onde cada luta, liga e academia fica")],
 		["globe", I18n.t("Mundo"), _go.bind("competicao"), I18n.t("Todas as ligas, noites e cinturões")],
 	]
 	if not pres:

@@ -22,6 +22,12 @@ const WR := LooseBody.WR
 const HP := LooseBody.HP
 const KN := LooseBody.KN
 const AN := LooseBody.AN
+## Até quando, antes do contato, o pé de trás ainda pode pousar, e quanto ele aponta para a frente nessa hora
+## (cosseno) no soco da mão da frente e no da mão de trás, que gira o pé inteiro.
+const LANDED := -0.014
+const AHEAD := Vector2(0.96, 0.99)
+## Seno do ângulo entre a sola e a lona com o calcanhar no alto: 33 graus.
+const TIPTOE := 0.55
 const TO := LooseBody.TO
 const PATH := "res://data/corpo3d/socos.bin"
 const FPS := 60.0
@@ -832,7 +838,8 @@ func _advance(i: int, b: Punch, brain: FightStage2D, cue: Dictionary, dt: float)
 	if b.leave >= 0.0:
 		b.leave += dt
 	elif b.met and b.t >= b.lasting:
-		_return(b, 0.28)
+		# Quem parou mais longe da própria guarda demora mais para chegar nela.
+		_return(b, 0.28 + 0.20 * smoothstep(0.30, 1.0, b.last[HIP].distance_to(b.last_goal[HIP]) + 0.5 * absf(b.last[HEAD].y - b.last_goal[HEAD].y)))
 
 
 ## Quantos quadros faltam para o contato. O palco gasta a espera e o lance em quadros inteiros, um depois do outro.
@@ -1008,12 +1015,15 @@ func _plan_feet(b: Punch, m: Flow.Build) -> void:
 	if will > 0.54 * m.leg:
 		# A perna de trás não estica mais que isso: o pé sai antes de ela puxar o corpo para baixo, e pode pousar depois do contato.
 		if walk == Vector2.ZERO:
-			go = line * (will - 0.54 * m.leg)
+			go = line * (will - 0.50 * m.leg)
+		else:
+			go += line * maxf(0.0, will - 0.50 * m.leg - go.dot(line))
 		var late := clampf((0.50 * m.leg - was) / maxf(0.01, will - was), 0.0, 1.0)
 		var leave := clampf(lerpf(start, 0.0, late) - 0.04, start, maxf(start, -0.08))
 		if walk == Vector2.ZERO or leave < walk.x:
 			walk = Vector2(leave, clampf(leave + 0.17 + 0.50 * go.length() / m.leg, maxf(0.03, walk.y), 0.14))
 	_walk(b, m, rear, go, walk, line, start)
+	_push_off(b, rear, start)
 	walk = _window(b, b.front, start, 0.05)
 	# O meio dos pés anda com a bacia: o que o de trás não andou, o da frente anda.
 	go = shift * 2.0 - _flat(b.to[rear] - b.from[rear])
@@ -1047,6 +1057,18 @@ static func _walk(b: Punch, m: Flow.Build, s: int, go: Vector3, walk: Vector2, l
 		walk.x = maxf(start, walk.y - 0.16)
 		walk.y = maxf(walk.y, walk.x + 0.09)
 	b.step[s] = walk
+
+
+## Quem empurra o soco é o pé de trás: na hora em que a luva chega a bola dele está na lona. O passo que cairia bem nessa hora
+## pousa antes dela ou espera por ela.
+static func _push_off(b: Punch, s: int, start: float) -> void:
+	var walk := b.step[s]
+	if walk == Vector2.ZERO or walk.y <= LANDED or walk.x >= 0.0:
+		return
+	if LANDED - walk.x >= 0.10 or b.from[s].y > 0.02:
+		b.step[s] = Vector2(maxf(start, minf(walk.x, LANDED - 0.13)), LANDED)
+	else:
+		b.step[s] = Vector2(0.004, 0.004 + maxf(0.16, walk.y - walk.x))
 
 
 ## Quando o pé `s` anda na gravação, entre `a` e `z` segundos do contato. Zero quando ele não anda.
@@ -1303,7 +1325,10 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 		sight = out[HEAD].direction_to(spots[0][HEAD])
 	var touch := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 	touch[b.arm] = _knuckles(b, out, gone) * w
-	return {"points": out, "roll": 0.0, "gaze": sight * w, "spine": [pel, che], "palms": Vector3(0.05, 0.05, w), "touch": touch, "w": w, "air": float(line[2])}
+	# Quem bate fecha o punho; a mão que espera na guarda fica meio solta dentro da luva.
+	var palms := Vector3(0.05, 0.05, w)
+	palms[1 - b.arm] = 0.0 if r.boxing else 0.13
+	return {"points": out, "roll": 0.0, "gaze": sight * w, "spine": [pel, che], "palms": palms, "touch": touch, "w": w, "air": float(line[2])}
 
 
 ## Para onde vai o dorso da mão que bate: de lado na guarda, para cima no soco reto, para a frente no gancho e no uppercut.
@@ -1359,6 +1384,14 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 			soles[s] = b.sole[s].slerp(own, smoothstep(0.0, 1.0, clampf(b.aged / maxf(0.08, b.join * 1.3), 0.0, 1.0)))
 	if b.leave < 0.0 and b.aged > b.join * 1.3:
 		b.sole = [soles[0], soles[1]]
+	var push := 1 - b.front
+	var turned := _driven(soles[push], b.line, AHEAD.x if b.arm == b.front else AHEAD.y, smoothstep(-0.28, -0.06, tau) * (1.0 - smoothstep(0.06, 0.34, tau)) * w)
+	if not turned.is_equal_approx(soles[push]):
+		# A coxa gira com o pé: o joelho de trás entra junto.
+		var middle := (out[HP + push] + out[AN + push]) * 0.5
+		var yaw := _flat(soles[push]).signed_angle_to(_flat(turned), Vector3.UP)
+		out[KN + push] = middle + (out[KN + push] - middle).rotated(Vector3.UP, yaw * 0.85)
+		soles[push] = turned
 	for s in 2:
 		if b.in_air[s]:
 			var free := toes[s]
@@ -1381,7 +1414,7 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 static func _release(b: Punch, m: Flow.Build, p: PackedVector3Array, tau: float) -> void:
 	var s := 1 - b.front
 	var walk := b.step[s]
-	if b.in_air[s] or walk != Vector2.ZERO and tau >= walk.x:
+	if b.in_air[s] or walk != Vector2.ZERO and tau >= walk.x or tau > -0.13 and tau < 0.004:
 		return
 	var far := (_flat(p[HIP]) - _flat(b.from[s])).dot(b.line)
 	if far < 0.50 * m.leg:
@@ -1391,6 +1424,8 @@ static func _release(b: Punch, m: Flow.Build, p: PackedVector3Array, tau: float)
 		go = b.line * (far - 0.40 * m.leg)
 		b.to[s] = _flat(b.from[s]) + go
 	b.step[s] = Vector2(tau - 0.001, maxf(walk.y if walk != Vector2.ZERO else 0.0, tau + 0.16 + 0.40 * go.length() / m.leg))
+	if tau < 0.0:
+		b.step[s].y = LANDED
 
 
 ## Um pé no ar não segura ninguém: se a bacia se afasta, ele vai atrás.
@@ -1409,13 +1444,19 @@ static func _tow(p: PackedVector3Array, s: int, toes: Array[Vector3], soles: Arr
 static func _settle(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Vector3], m: Flow.Build) -> Vector3:
 	var most := 0.992 * m.leg
 	var sunk := Vector3.ZERO
+	var along := [_flat(soles[0]), _flat(soles[1])]
+	for s in 2:
+		soles[s] = _arched(soles[s], along[s])
+		# O passo gravado entra com a ponta do pé no alto; com ela já na lona, o calcanhar não desce mais do que a lona.
+		soles[s].y = maxf(soles[s].y, -maxf(0.0, toes[s].y) / m.foot)
+		soles[s] = soles[s].normalized()
 	for turn in 2:
 		for s in 2:
 			var hip := p[HP + s]
 			for lift in 3:
 				if hip.distance_to(toes[s] + soles[s].normalized() * m.foot) <= most:
 					break
-				soles[s] = soles[s].normalized().slerp(toes[s].direction_to(hip), 0.22)
+				soles[s] = _arched(soles[s].normalized().slerp(toes[s].direction_to(hip), 0.22), along[s])
 			var ankle := toes[s] + soles[s].normalized() * m.foot
 			if hip.distance_to(ankle) <= most:
 				continue
@@ -1430,6 +1471,27 @@ static func _settle(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Ve
 				p[n] += step
 			sunk += step
 	return sunk
+
+
+## O pé que empurra roda na bola dele até apontar para a frente: o calcanhar sai para fora e a perna termina atrás do soco.
+static func _driven(sole: Vector3, line: Vector3, ahead: float, w: float) -> Vector3:
+	var along := -_flat(sole)
+	if w <= 0.0 or along.length() < 0.02:
+		return sole
+	var now := along.normalized()
+	var aim := now.dot(line)
+	if aim >= ahead:
+		return sole
+	var off := now.signed_angle_to(line, Vector3.UP)
+	return sole.rotated(Vector3.UP, (off - signf(off) * acos(ahead)) * w)
+
+
+## O calcanhar sobe até onde o tornozelo de alguém vai: o pé fica na ponta, e nunca passa da vertical.
+static func _arched(sole: Vector3, along: Vector3) -> Vector3:
+	var d := sole.normalized()
+	if d.y <= TIPTOE and d.dot(along) > 0.0 or along.length() < 0.02:
+		return d
+	return along.normalized() * sqrt(1.0 - TIPTOE * TIPTOE) + Vector3.UP * TIPTOE
 
 
 ## A que distância do centro da cabeça passa o braço que errou: o raio dela mais meia luva.

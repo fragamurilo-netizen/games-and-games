@@ -844,6 +844,7 @@ func _update_preview() -> void:
 		var colors := Wardrobe.walk_colors(w, actor, _rig.rig)
 		_rig.rig.outfit = "walk"
 		_rig.rig.walk_top = int(actor.look.sh_walk)
+		_rig.rig.tee_look = preload("res://scripts/ui/fight2d/team_kit.gd").walk(w, actor, actor.nation)
 		_rig.rig.shirt = colors[0]
 		_rig.rig.trim = colors[1]
 	if _rig.kit_detail:

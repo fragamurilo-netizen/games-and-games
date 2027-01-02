@@ -163,7 +163,7 @@ static func models() -> Array[Dictionary]:
 static func edits(look: Dictionary) -> Dictionary:
 	var sheet: Dictionary = look.get("real", {})
 	var out := {}
-	for k: String in ["cinturao_modelo", "cinturao_metal2", "cinturao_esmalte"]:
+	for k: String in ["cinturao_modelo", "cinturao_cor", "cinturao_metal2", "cinturao_esmalte"]:
 		if not String(sheet.get(k, "")).is_empty():
 			out[k] = String(sheet[k])
 	return out
@@ -204,6 +204,13 @@ static func of(look: Dictionary, kind := "") -> Dictionary:
 		out.a = metal(belt.get("metal", Color("#D4B15A")))
 		out.stone = gem
 		out.enamel = _deep(Color(String(own.cinturao_esmalte)) if own.has("cinturao_esmalte") else enamel(gem))
+	elif own.has("cinturao_cor"):
+		# Só a cor mudou: o desenho da casa fica.
+		if "metal" in own.cinturao_cor:
+			out.a = metal(belt.get("metal", Color("#D4B15A")))
+		if "pedra" in own.cinturao_cor:
+			out.stone = belt.get("gem", out.stone)
+			out.enamel = _deep(enamel(out.stone))
 	if own.has("cinturao_metal2"):
 		out.b = metal(Color(String(own.cinturao_metal2)))
 	_cache[key] = out

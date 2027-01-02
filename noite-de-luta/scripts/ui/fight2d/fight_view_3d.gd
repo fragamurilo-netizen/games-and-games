@@ -834,6 +834,8 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	# As filas mais perto são gente em 3D (CrowdPeople); as de trás continuam figuras.
 	var near: int = 0 if CrowdPeople.pack(_adv).is_empty() else FightQuality.CROWD_BODIES[lively]
 	var bodies: Array = []
+	# A malha mais fina do celular é de quem fica na grade do corredor, a um palmo da câmera; em volta da jaula basta a seguinte.
+	var step := 0 if _adv else 1
 	# Tudo daqui em diante na régua do prédio.
 	var floor_y := _bowl.base()
 	var first := _bowl.edge() + 9.0
@@ -847,12 +849,12 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 			var far := 0.12 * row / rows
 			if row < near:
 				bodies.append([Vector3(sin(a) * r, floor_y, cos(a) * r), a + PI + rng.randf_range(-0.07, 0.07), rng.randf_range(ArenaBowl.CROWD.x, ArenaBowl.CROWD.y),
-					lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.80, 1.12), CrowdPeople.Place.SEAT, row / 2])
+					lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.80, 1.12), CrowdPeople.Place.SEAT, row / 2 + step])
 				continue
 			spots.append([Vector3(sin(a) * r, floor_y + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(ArenaBowl.CROWD.x, ArenaBowl.CROWD.y), far])
 	for place: Array in ([] if gym else ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y)):
 		if near > 0:
-			bodies.append([place[0], float(place[1]) + PI, float(place[2]), 0.72 * seat_rng.randf_range(0.85, 1.08), CrowdPeople.Place.DESK, 0])
+			bodies.append([place[0], float(place[1]) + PI, float(place[2]), 0.72 * seat_rng.randf_range(0.85, 1.08), CrowdPeople.Place.DESK, step])
 		else:
 			spots.push_front(place)
 	_people = CrowdPeople.make(_hall, bodies, _fans, _adv, _house.light, seat_rng)
@@ -3496,7 +3498,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(_felt.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
-		brain.capture_tape[i].append(_aimed[i] if paired and _reel.busy(i) else PackedVector3Array())
+		brain.capture_tape[i].append(_aimed[i] if paired and _aimed[i] != PackedVector3Array(STILL) else PackedVector3Array())
 		brain.capture_tape[i].append(_hushed[i])
 	brain.finish_capture()
 	var intro := brain._intro_p()
@@ -3901,6 +3903,8 @@ const PunchFlow := preload("res://scripts/ui/fight2d/punch_flow_3d.gd")
 var _fist := PunchFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
+## O quadro em que a reação acaba porque ele já bate ainda foi mirado com a sobra dela: é a sobra que vai para a fita.
+const STILL := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 ## O tranco das molas antigas, que ainda vale no chão e no clinch, já com o que cabe a cada uma das duas.
 var _felt := HitInertia.new()

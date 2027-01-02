@@ -5,6 +5,7 @@ const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Path := preload("res://scripts/systems/athlete_path.gd")
 const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 const Moves := preload("res://scripts/ui/career/move_parts.gd")
@@ -134,6 +135,11 @@ func _index() -> void:
 	if pro:
 		lines.append([I18n.t("Recordes"), _near(), _open.bind("caca")])
 	lines.append([I18n.t("Bolsas e prêmios"), Fmt.money(Fortuna.career_total(_f)), _open.bind("ganhos")])
+	if _f.retired:
+		lines.append([I18n.t("Depois das luvas"), "", UIManager.push.bind("athlete_turn", {"parte": "depois"})])
+	elif pro:
+		lines.append([I18n.t("Categoria"), Matchmaker.division_name(_f.division), UIManager.push.bind("athlete_turn", {"parte": "categoria"})])
+		lines.append([I18n.t("Parar de lutar"), I18n.t("A próxima é a última") if Turns.saying_bye(_w) else "", UIManager.push.bind("athlete_turn", {"parte": "parar"})])
 	var high := 66 if _side else 62
 	for row: Array in lines:
 		var b := ProgrammeLine.make(row[0], row[1], row[2])

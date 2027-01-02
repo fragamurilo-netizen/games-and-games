@@ -11,7 +11,11 @@ v/bin/python grava.py --lingua=pt --modelos=MODELOS --tmp=TMP --nomes  # sobreno
 v/bin/python grava.py --lingua=pt --tmp=TMP --junta                    # monta assets/audio/voz/cabine/
 ```
 
-O TMP não vai para o repositório: sem ele, uma fala nova pede gravar o idioma inteiro de novo (uns 30 minutos por idioma em um núcleo). `nomes_reais.txt` e os bancos `reais_*` não entram na edição da loja (`tools/edicao_loja.gd`). Mudou uma chave, rode `cabine_probe`.
+O TMP não vai para o repositório. Para gravar só uma fala nova, `--semeia` antes: ele tira do banco do jogo as falas que já existem e as põe no TMP, e a gravação faz só o que falta. `--nucleos=N` limita os núcleos.
+
+`--motor=qwen` grava com o Qwen3-TTS (Apache 2.0) a partir das vozes de referência de `vozes/`, que são sintéticas e fictícias; `--modelos` aponta a pasta do modelo e `--ouvido` a do Whisper que confere. Ainda não é a voz que está no jogo.
+
+`nomes_reais.txt` e os bancos `reais_*` não entram na edição da loja (`tools/edicao_loja.gd`). Mudou uma chave, rode `cabine_probe`.
 
 # Gravar o locutor da arena
 

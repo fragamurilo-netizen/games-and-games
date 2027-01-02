@@ -50,7 +50,7 @@ func _draw() -> void:
 	if ident.is_empty():
 		return
 	# Mundo real: o logo oficial no fundo em que ele foi feito para aparecer (o selo do site).
-	var real := RealOrgs.of(ident) if String(ident.get("key", "")) != "ufc" or MirrorWorld.active() else {}
+	var real := RealOrgs.of(ident) if String(ident.get("key", "")) != "ufc" or MirrorWorld.active() or LeagueSheet.touched("ufc") else {}
 	if not real.is_empty() and RealOrgs.has_logo(real):
 		_draw_real(real)
 		return
@@ -138,7 +138,7 @@ func _draw_wordmark(logo: String, red: Color) -> void:
 
 ## Selo da casa real: placa arredondada na cor de fundo do logo, com o logo inteiro dentro.
 func _draw_real(real: Dictionary) -> void:
-	if real.get("mirror",false):
+	if real.get("mirror",false) or LeagueSheet.crest(real) != null or real.get("id") == "ufc":
 		var mark := RealOrgs.logo(real, "cor" if UIColors.light else "escuro")
 		OrgMarks.draw_centered(self, mark, size * 0.5, minf(size.y, size.x * 0.93 / OrgMarks.aspect(mark)))
 		return

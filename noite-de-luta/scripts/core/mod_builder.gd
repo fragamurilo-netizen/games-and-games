@@ -171,6 +171,8 @@ static func dress(id: String, name: String, kind: String, data: Dictionary) -> b
 
 ## Põe uma criação da Oficina no pacote, para quem instalar usar onde quiser. Devolve o id dela ou "".
 static func add_creation(id: String, kind: String, title: String, data: Dictionary) -> String:
+	if kind == "competicao":
+		data = LeagueSheet.portable(id, data)
 	var p := get_pack(id)
 	if p.is_empty():
 		return ""

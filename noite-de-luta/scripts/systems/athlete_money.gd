@@ -137,6 +137,7 @@ static func tickets(w: GameWorld, b: Bout, f: Fighter) -> float:
 static func on_bout(w: GameWorld, b: Bout, f: Fighter) -> void:
 	if f.id == int(w.athlete.get("id", -1)):
 		preload("res://scripts/systems/athlete_manager.gd").on_bout(w, b, f)
+		preload("res://scripts/systems/athlete_brands.gd").on_bout(w, b, f)
 		var thanks := Promo.bonus(b, f)
 		if thanks > 0.0:
 			w.user_team().add_money(w.week, "Bônus de divulgação", thanks)

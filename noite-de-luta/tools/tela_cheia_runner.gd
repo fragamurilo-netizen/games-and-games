@@ -100,6 +100,9 @@ func _run_to(f: FightScreen, sec: float) -> void:
 	for i in 9000:
 		if f._state != "round" or f._clock >= sec and String(f._stage.st.get("pos", "")) == "solto" and bool(f._stage._act.get("hit", false)):
 			break
+		# Luta toda agarrada: para com o round ainda correndo, porque depois da buzina não há o que pausar.
+		if f._clock >= 240.0:
+			break
 		_step(f, 1.0 / 30.0)
 		if i % 200 == 0:
 			await get_tree().process_frame

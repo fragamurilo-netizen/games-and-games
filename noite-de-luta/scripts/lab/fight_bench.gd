@@ -36,6 +36,7 @@ var shots: Array = []
 var step := STEP
 var look := {} ## Ajustes de corpo dos dois atletas (chaves `an_*` do editor).
 var dressing := Callable() ## Chamado com (atleta, lado) antes de a cena montar: a Oficina veste aqui a criação da vez.
+var house := Callable() ## Chamado com o palco antes de a arena subir: a Oficina põe aqui a casa da noite.
 var who: Array[Fighter] = [] ## Atletas da cena no lugar dos do `pair`.
 ## Estado forçado na prévia: suor, cansaço, sangue, hematoma e inchaço (0 a 1). Só no laboratório.
 var condition := {}
@@ -139,6 +140,8 @@ func mount(code: String) -> void:
 	stage.intro = false
 	stage.time_scale = AppSettings.FIGHT_MOTION[0]
 	stage.set_clock(1, "4:12")
+	if house.is_valid():
+		house.call(stage)
 	view = FightView3D.new()
 	view.setup(stage)
 	add_child(view)
