@@ -59,6 +59,8 @@ var _look := Vector2.ZERO
 var _tall := 1.0
 var _shade: MeshInstance3D
 var _skip := 0
+## O que a luta deixou no corpo: campos do boneco (bruise, swelling, sheen…), repostos quando ele é refeito.
+var worn := {}
 
 
 ## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia),
@@ -191,6 +193,16 @@ func _flesh() -> void:
 	u = float(rig.joints(0.0, 0.0, 1.0).U)
 	body = Human3D.make(rig, root)
 	locks = HumanLocks.make(rig, root)
+	mark_up()
+
+
+## Veste as marcas de `worn`.
+func mark_up() -> void:
+	if worn.is_empty():
+		return
+	for key: String in worn:
+		rig.set(key, worn[key])
+	body.damage([], 0)
 
 
 ## Sombra de contato: lê o peso no piso em qualquer nível de gráfico.

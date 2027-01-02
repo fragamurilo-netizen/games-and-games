@@ -127,6 +127,10 @@ func _ready() -> void:
 			await _camp()
 		"promo":
 			await _promo()
+		"contender":
+			await _contender()
+		"convite":
+			await _invite()
 		"poses":
 			await _poses()
 		"mural":
@@ -1167,6 +1171,157 @@ func _book_fight() -> Bout:
 		b.main_event = n == 3
 		b.title = false
 	return b
+
+
+## Uma noite do Contender Series com cinco lutas, a dele na posição --pos (0 abre a noite). --res=sim|nao|perdeu muda a resposta.
+func _series_night(w: GameWorld, f: Fighter, pos: int, res: String) -> FightEvent:
+	f.bout_id = -1
+	f.promo = {} # Fora do elenco: é o que a noite decide.
+	Promotions.dwcs_event(w, w.week)
+	var ev: FightEvent = null
+	for e: FightEvent in Calendar.events_in_week(w, w.week):
+		if e.kind == "dwcs":
+			ev = e
+	var pool: Array = w.fighters.values().filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and not c.retired and c.injury.is_empty() and Promotions.dwcs_eligible(w, c))
+	pool.sort_custom(func(a: Fighter, b: Fighter) -> bool: return absf(a.level() - f.level()) < absf(b.level() - f.level()))
+	var pair := func(div: String) -> Array:
+		var got: Array = []
+		for c: Fighter in pool:
+			if (div == "" or c.division == div) and (got.is_empty() or c.division == (got[0] as Fighter).division):
+				got.append(c)
+				if got.size() == 2:
+					break
+		for c: Fighter in got:
+			pool.erase(c)
+		return got
+	var foe: Array = pair.call(f.division)
+	if foe.is_empty():
+		foe = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0)
+	var mine: Bout = null
+	for i in 5:
+		if i == pos:
+			mine = Matchmaker.make_bout(w, ev, f, foe[0])
+		else:
+			var two: Array = pair.call("")
+			if two.size() == 2:
+				Matchmaker.make_bout(w, ev, two[0], two[1])
+	# A ordem da noite é a da criação; a lista guarda a principal primeiro.
+	ev.bouts.sort()
+	ev.bouts.reverse()
+	Career.weigh_in(w, mine)
+	Career.simulate(w, mine)
+	for bid: int in ev.bouts:
+		w.bout(bid).result.erase("contrato")
+	mine.result["winner_id"] = mine.other(f.id) if res == "perdeu" else f.id
+	mine.result["method"] = "KO" if res == "sim" else "DEC"
+	mine.result["detail"] = "Nocaute" if res == "sim" else "Decisão unânime"
+	mine.result["round"] = 2 if res == "sim" else 3
+	mine.result["time"] = 143.0 if res == "sim" else 300.0
+	ContenderSeries.close(w, ev)
+	var note := ContenderSeries.nota_de(mine, f.id)
+	if res != "sim" and not note.is_empty():
+		note.merge({"ok": false, "why": "morna" if res == "nao" else "perdeu", "like": 0.3, "say": I18n.t("Ganhou, mas não me tirou da cadeira. Hoje não.") if res == "nao" else I18n.t("Não foi hoje. A porta fica aberta.")}, true)
+		f.vida.dwcs["ok"] = false
+	return ev
+
+
+func _contender() -> void:
+	const Cs := preload("res://scripts/systems/athlete_contender.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	var res := arg("res", "sim")
+	var ev := _series_night(w, f, int(arg("pos", "2")), res)
+	if not check(Cs.pending(w, f) == ev and ev != null, "Noite fechada, resposta por ouvir"):
+		return
+	for b: Bout in Cs.night(w, ev):
+		print("  ", w.fighter(b.a).short_name(), " x ", w.fighter(b.b).short_name(), " -> ", w.fighter(int(b.result.winner_id)).short_name() if int(b.result.winner_id) >= 0 else "-", " ", b.result.method, " ", b.result.contrato)
+	var start := Time.get_ticks_msec()
+	UIManager.push("contender_night")
+	var s := UIManager.current()
+	if not check(s.screen_name == "contender_night", "Tela da noite"):
+		return
+	if AppSettings.no_rigs:
+		await rest(3.0)
+		await shot("papel")
+		return
+	while s._act == null and Time.get_ticks_msec() - start < 40000:
+		await get_tree().process_frame
+		s._process(0.034)
+	if not check(s._act != null, "Bastidores montados em %d ms" % (Time.get_ticks_msec() - start)):
+		return
+	var a: Control = s._act
+	a.touch = not "--pc" in OS.get_cmdline_user_args()
+	a.get_script().ROBOT = int(arg("escolha", "1"))
+	var times: Array = Array(arg("fotos", "3,6,12,20,28,36,44,52").split(",")).map(func(t: String) -> float: return float(t))
+	var t := 0.0
+	var taken := 0
+	var last := ""
+	var stop := float(arg("ate", "200"))
+	if arg("ir", "") == "contrato":
+		s._heard({"ok": res == "sim"})
+	while s._mode == "cena" and t < stop:
+		t += 0.034
+		s._process(0.034)
+		s._view._process(0.034)
+		if a.phase != last:
+			last = a.phase
+			print("  %.1f s %s" % [t, last])
+		if taken < times.size() and t > float(times[taken]):
+			taken += 1
+			await shot("%s-%02d-%s" % [res, taken, a.phase])
+	a.get_script().ROBOT = -1
+	if t >= stop:
+		return
+	check(s._mode != "cena", "Cena fechada em %.0f s" % t)
+	if res != "sim":
+		check(Cs.pending(w, f) == null and UIManager.current().screen_name != "contender_night", "De volta para casa")
+		return
+	check(s._mode == "folha", "Contrato na mesa")
+	await _walk_night(s, 2.5)
+	await shot("sim-contrato")
+	s._finish()
+	await _walk_night(s, 1.6)
+	await shot("sim-assinado")
+	await _walk_night(s, 8.0, func() -> bool: return s._mode == "fim")
+	await _walk_night(s, 1.2)
+	await shot("sim-foto")
+	check(Promotions.on_roster(w, f) and Cs.pending(w, f) == null, "No elenco, estreia %s" % [s._debut])
+
+
+func _walk_night(s: Control, seconds: float, until := Callable()) -> void:
+	var t := 0.0
+	while t < seconds and not (until.is_valid() and until.call()):
+		t += 0.034
+		s._process(0.034)
+		if s._view != null:
+			s._view._process(0.034)
+		if s._mode == "foto":
+			RenderingServer.render_loop_enabled = true
+		await get_tree().create_timer(0.02).timeout
+	RenderingServer.render_loop_enabled = false
+
+
+## O convite no celular: quem ligou, por que e o que está em jogo.
+func _invite() -> void:
+	const Manager := preload("res://scripts/systems/athlete_manager.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	f.bout_id = -1
+	w.offers.clear()
+	Promotions.dwcs_event(w, w.week + 4)
+	var ev: FightEvent = null
+	for e: FightEvent in Calendar.events_in_week(w, w.week + 4):
+		if e.kind == "dwcs":
+			ev = e
+	var o: Fighter = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and Promotions.dwcs_eligible(w, c))[0]
+	w.offers.append(ContenderSeries._proposta(w, f, o, ev, w.week + 2))
+	Manager.week(w, f)
+	UIManager.push("athlete_phone", {"who": int(Manager.voice(w, f).id)})
+	await faces()
+	await rest(1.0)
+	await shot("convite")
 
 
 ## Folha das poses de palco, de frente e de três quartos, para conferir mão, punho e rosto.
