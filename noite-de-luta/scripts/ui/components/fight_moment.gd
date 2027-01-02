@@ -84,8 +84,6 @@ func _row(p: Dictionary) -> Control:
 	v.add_child(note)
 	var h := UIKit.hbox(UITokens.S2)
 	h.add_child(v)
-	if not _wide:
-		h.add_child(UIKit.icon_rect("forward", 20, UIColors.DIM))
 	var row := UIKit.tap_row(h, _choose.bind(p))
 	row.custom_minimum_size.y = UITokens.H_ROW
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL

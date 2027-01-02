@@ -3,8 +3,8 @@ const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Playbook := preload("res://scripts/systems/corner_book.gd")
 ## Transmissão, instruções de intervalo e reprises do circuito de boxe.
 ## O relógio só revela os dados que já chegaram ao ringue.
-## Desde a 4.23, durante o round ficam só o ringue, o placar e as ordens do córner. Velocidade, mapa,
-## tela cheia e pular moram num botão (`FightOptions`), a faixa conta o que a ordem rendeu e a luta
+## Desde a 4.23, durante o round ficam só o ringue, o placar e as ordens do córner. Velocidade, danos,
+## tela cheia e pular moram na pausa (`PauseMenu`), a faixa conta o que a ordem rendeu e a luta
 ## para nos momentos decisivos (`BoxingMoments`).
 const PC := preload("res://scripts/ui/pc_controls.gd")
 const Theater := preload("res://scripts/ui/components/fight_theater.gd")
@@ -16,7 +16,6 @@ const Report := preload("res://scripts/ui/components/boxing_report.gd")
 const Moments := preload("res://scripts/systems/boxing_moments.gd")
 const EchoStrip := preload("res://scripts/ui/components/fight_echo.gd")
 const MomentCard := preload("res://scripts/ui/components/fight_moment.gd")
-const Options := preload("res://scripts/ui/components/fight_options.gd")
 ## O nome curto de cada ordem, do jeito que se grita do canto.
 const SHOUTS := [["sair","Jab!"],["cortar","Cerca!"],["pare","Amarra!"],["baixo","Corpo!"],["agora","Acelera!"]]
 ## Segundos de luta até a faixa contar o que a ordem rendeu.
@@ -183,6 +182,9 @@ func on_hide() -> void:
 func editor_back() -> bool:
 	if is_instance_valid(_moment_card):
 		_moment_card.leave()
+		return true
+	if _state in ["live", "ceremony"]:
+		_pause_menu()
 		return true
 	if not _full:
 		return false
@@ -605,7 +607,13 @@ func _fit_ring() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not PC.enabled() or UIManager.current() != self or UIManager.has_modal():
+	if UIManager.current() != self or UIManager.has_modal():
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START and _state in ["live", "ceremony"]:
+		_pause_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if not PC.enabled():
 		return
 	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
 		return
@@ -621,7 +629,7 @@ func _input(event: InputEvent) -> void:
 	if _state != "live":
 		return
 	match event.keycode:
-		KEY_SPACE: _pause()
+		KEY_SPACE: _pause_menu()
 		KEY_T: _choose_full()
 		KEY_C:
 			if _can_call():
@@ -721,9 +729,9 @@ func _controls() -> void:
 		var skip := UIKit.button("Pular round","GhostButton",_skip)
 		skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(skip)
-	var gear := UIKit.icon_button("gear",_options_menu,I18n.t("Transmissão"))
-	gear.custom_minimum_size = Vector2(UITokens.H_BUTTON_SM,UITokens.H_BUTTON_SM)
-	row.add_child(gear)
+	var stop := UIKit.icon_button("pause",_pause_menu,I18n.t("Pausa"))
+	stop.custom_minimum_size = Vector2(UITokens.H_BUTTON_SM,UITokens.H_BUTTON_SM)
+	row.add_child(stop)
 	foot.add_child(row)
 
 
@@ -814,41 +822,34 @@ func _decide(pick: Dictionary) -> void:
 		_pause()
 
 
-## Velocidade, mapa, tela cheia e pular, com o round parado enquanto a folha está aberta.
-func _options_menu() -> void:
-	if _state != "live" or UIManager.has_modal() or is_instance_valid(_moment_card):
+## A mesma pausa do MMA (PauseMenu): velocidade, danos, opções, pular e sair, com o round parado.
+func _pause_menu() -> void:
+	if _state not in ["live", "ceremony"] or UIManager.has_modal() or is_instance_valid(_moment_card):
 		return
-	var resume := not _paused
-	if resume:
+	if _choosing_call:
+		_finish_call()
+	if not _paused:
 		_pause()
-	var rows: Array = [["cinema","tela_cheia",I18n.t("Tela cheia")]]
-	if _shown > 0:
-		rows.append(["damage","heart",I18n.t("Mapa de danos")])
-	rows.append(["skip","skip",I18n.t("Pular o round")])
-	var sheet := Options.new()
-	sheet.setup({"speed":str(_speed),"speeds":[["0","1×"],["1","2×"],["2","6×"]],"rows":rows})
-	var after := {"do":""}
-	sheet.action.connect(_options_action.bind(after))
-	UIManager.show_modal(sheet,true).tree_exited.connect(_options_closed.bind(after,resume),CONNECT_ONE_SHOT)
+	var lines: Array = [{"title": I18n.t("Continuar")}]
+	if _state == "live":
+		lines.append({"title": _speed_line(), "stay": func() -> String:
+			_set_speed((_speed + 1) % SPEED.size())
+			return _speed_line()})
+		if _shown > 0:
+			lines.append({"title": I18n.t("Danos"), "page": func(_menu: PauseMenu, _tab: String) -> Control:
+				return DamageMap.boxing_panel(_f[0], _f[1], _damage_rounds(), true, int(_engine.limit))})
+	lines.append(PauseMenu.options_line({"fight": true, "speed": _speed, "speeds": [[0, "1×"], [1, "2×"], [2, "6×"]], "set_speed": _set_speed,
+		"cinema": _full, "set_cinema": func(_on: bool): _choose_full()}))
+	lines.append({"title": I18n.t("Pular o round") if _state == "live" else I18n.t("Pular a cerimônia"), "go": _skip})
+	lines.append(PauseMenu.ask_line(I18n.t("Sair da luta"), I18n.t("Sair"), _leave))
+	PauseMenu.open({"stage": func() -> Control: return _display, "head": "%s  %s" % [I18n.t("%dº round") % _engine.round_no, Fmt.clock(maxf(0, _engine.limit - _clock))],
+		"lines": lines, "hide": [_theater], "closed": func():
+			if is_inside_tree() and _paused and _state in ["live", "ceremony"]:
+				_pause()})
 
 
-func _options_action(command: String, value: String, after: Dictionary) -> void:
-	if command == "speed":
-		_set_speed(int(value))
-		return
-	after["do"] = command
-	UIManager.close_modal()
-
-
-func _options_closed(after: Dictionary, resume: bool) -> void:
-	if not is_inside_tree() or _state != "live":
-		return
-	if resume and _paused:
-		_pause()
-	match String(after["do"]):
-		"cinema": _choose_full()
-		"damage": _open_damage()
-		"skip": _skip()
+func _speed_line() -> String:
+	return "%s %d×" % [I18n.t("Velocidade"), int(SPEED[_speed])]
 
 
 func _set_speed(k: int) -> void:
@@ -945,7 +946,7 @@ func _theater_action(command: String) -> void:
 		return
 	match command:
 		"call": _call_menu()
-		"pause": _pause()
+		"pause": _pause_menu()
 		"speed":
 			_set_speed((_speed + 1) % SPEED.size())
 			_theater_buttons()
@@ -1100,14 +1101,17 @@ func _store_damage() -> void:
 	_inspect = _history.size() - 1
 
 
-func _open_damage() -> void:
+func _damage_rounds() -> Array:
 	var rounds := _reports.duplicate()
-	var live := _state == "live"
-	if live:
-		if _shown == 0:
-			return
+	if _state == "live" and _shown > 0:
 		rounds.append(DamageMap.boxing_round(_round.beats,_shown,int(_engine.limit)))
-	if rounds.is_empty():
+	return rounds
+
+
+func _open_damage() -> void:
+	var live := _state == "live"
+	var rounds := _damage_rounds()
+	if rounds.is_empty() or (live and _shown == 0):
 		return
 	var resume := live and not _paused
 	if resume:

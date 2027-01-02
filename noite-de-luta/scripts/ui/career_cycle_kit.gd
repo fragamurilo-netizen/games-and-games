@@ -51,9 +51,8 @@ static func featured(w: GameWorld,ev: FightEvent,b: Bout,night := false) -> Cont
 	# só aparece com a luta feita, e as consequências vêm abertas, sem toque.
 	if w.is_president() and b.status != "feita":
 		return null
-	var card := UIKit.card("CardHighlight",UITokens.S1)
-	card.add_child(UIKit.kicker("Confronto acompanhado"))
-	card.add_child(UIKit.label("%s × %s" % [w.fighter(b.a).display_name(),w.fighter(b.b).display_name()],"H3",true))
+	var card := UIKit.vbox(UITokens.S1)
+	card.add_child(UIKit.label("%s vs %s" % [w.fighter(b.a).short_name(),w.fighter(b.b).short_name()],"Section",true))
 	if b.status == "feita":
 		card.add_child(UIKit.label(result_line(w,b),"Small",true))
 		card.add_child(impact_rows(w,b))
@@ -67,7 +66,7 @@ static func featured(w: GameWorld,ev: FightEvent,b: Bout,night := false) -> Cont
 		card.add_child(UIKit.label(I18n.t("A luta abre na semana de %s.") % GameWorld.week_short(ev.week),"Small",true))
 	elif FightWeek.has_incident(w,b.id):
 		card.add_child(UIKit.label("Há uma pendência no Diário do Card.","Small",true))
-	return UIKit.card_panel(card)
+	return card
 
 
 static func _label(pos: Array, f: Fighter) -> String:

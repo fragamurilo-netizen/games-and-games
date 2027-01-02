@@ -240,6 +240,26 @@ void fragment() {
 }
 "
 
+## O recorte impresso em preto sobre o papel do cartaz (FightPoster): a pele vira papel e a sombra, tinta.
+const SHADER_INK := "
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+uniform vec3 paper : source_color = vec3(0.925, 0.900, 0.840);
+" + PHOTO_SHADER + "
+void fragment() {
+" + PHOTO_PIXEL + "
+	vec3 c = t.rgb / max(t.a, 0.004);
+	float l = dot(c, vec3(0.45, 0.42, 0.13));
+	// Curva de fotocópia: a luz do rosto chega ao papel e a sombra fecha no preto.
+	l = clamp((pow(l, 0.62) - 0.46) * 1.62 + 0.46, 0.0, 1.0);
+	float bottom = 1.0 - smoothstep(0.955, 1.0, UV.y);
+	COLOR = vec4(mix(vec3(0.055, 0.053, 0.052), paper, l) * t.a, t.a) * (bottom * tint.a);
+}
+"
+
+static var _mat_ink: ShaderMaterial
+static var _studio_ink: ShaderMaterial
+static var _pose_ink: ShaderMaterial
 static var _mat_tile: ShaderMaterial
 static var _mat_empty: ShaderMaterial
 static var _mat_photo: ShaderMaterial
@@ -264,6 +284,11 @@ var cutout := false:
 			_ask()
 		_pick_material()
 		queue_redraw()
+## Impresso em preto no papel do cartaz, em vez da foto em cores. Só vale no recorte.
+var inked := false:
+	set(v):
+		inked = v
+		_pick_material()
 ## Espelha o retrato (o lutador do corner azul olha para a esquerda).
 var flip := false:
 	set(v):
@@ -372,6 +397,14 @@ static func _prepare() -> void:
 	_mat_pose = ShaderMaterial.new()
 	_mat_pose.shader = b
 	_mat_pose.set_shader_parameter(&"photograph", true)
+	var c := Shader.new()
+	c.code = SHADER_INK
+	_mat_ink = ShaderMaterial.new()
+	_mat_ink.shader = c
+	_studio_ink = _mat_ink.duplicate()
+	_studio_ink.set_shader_parameter(&"studio", true)
+	_pose_ink = _mat_ink.duplicate()
+	_pose_ink.set_shader_parameter(&"photograph", true)
 	var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_blank = ImageTexture.create_from_image(img)
@@ -388,7 +421,9 @@ func _pick_material() -> void:
 	var photo := _tex != null and _tex.has_meta(&"photograph")
 	if _belt != null:
 		_belt.visible = _tex != null and _tex != Portraits.SILHOUETTE and not photo
-	if photo:
+	if inked and cutout:
+		material = _pose_ink if photo else (_studio_ink if _spec.get("studio", false) else _mat_ink)
+	elif photo:
 		material = _mat_pose if cutout else _mat_photo
 	elif _tex != null and _spec.get("studio", false):
 		material = _studio_cut if cutout else (_list_tile if _fiction() and not belt else _studio_tile)

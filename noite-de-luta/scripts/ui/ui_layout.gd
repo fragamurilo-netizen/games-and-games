@@ -26,8 +26,18 @@ static func is_wide() -> bool:
 	return size_class() != COMPACT
 
 
+## A largura da navegação lateral. No computador ela fica no alto e não tira largura da tela.
+static func rail() -> float:
+	return RAIL_W if is_wide() and not AppSettings.only_3d() else 0.0
+
+
 static func is_landscape() -> bool:
 	return viewport.x > viewport.y
+
+
+## Duas colunas: o que se olha à esquerda, o que se resolve à direita (celular deitado, tablet deitado e computador).
+static func side_by_side() -> bool:
+	return viewport.x >= 1000.0 and viewport.x > viewport.y * 1.15
 
 
 ## Tela baixa (celular deitado): cartões altos precisam dividir o conteúdo em colunas.
