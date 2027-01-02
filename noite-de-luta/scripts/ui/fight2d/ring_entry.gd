@@ -19,10 +19,13 @@ const PASS_GATE := 1.4
 const CENTRE := 2.4
 const SALUTE := 2.1
 const CORNER := 3.7
-## Degraus da escada (a plataforma é o sexto apoio), piso e espelho em unidades do palco.
+## Degraus da escada (a plataforma é o sexto apoio): piso de 28 cm e espelho de 20 cm numa plataforma de 1,20 m, em
+## unidades do palco. `TOP` é a queda da plataforma ao degrau de cima e `STEP` a distância da beira ao meio dele.
 const TREADS := 5
-const RUN := 1.3
-const RISE := 1.08
+const RUN := 1.08
+const RISE := 0.77
+const TOP := 0.77
+const STEP := 0.74
 ## Até onde as duas cordas do meio abrem para ele passar.
 const ROPE_LOW := 1.95
 const ROPE_HIGH := 5.45
@@ -53,7 +56,7 @@ static func opening(at: float, ropes: bool) -> float:
 ## Medidas da casa: `edge` é a beira da plataforma, `barrier` as cordas ou a grade, `ground` o piso da arena.
 static func site(apothem: float, walkway: float, ground: float) -> Dictionary:
 	var edge := apothem + walkway
-	return {"edge": edge, "barrier": apothem, "ground": ground, "foot": edge + 0.9 + (TREADS - 1) * RUN + 1.15}
+	return {"edge": edge, "barrier": apothem, "ground": ground, "foot": edge + STEP + (TREADS - 1) * RUN + 1.15}
 
 
 ## Apoio `k` da escada (0 = o piso, 1 a 5 os degraus, 6 a plataforma), no mundo.
@@ -63,7 +66,7 @@ static func tread(s: Dictionary, k: int) -> Vector3:
 	if k > TREADS:
 		return Vector3(-float(s.edge) + 0.75, 0.03, 0)
 	var n := TREADS - k
-	return Vector3(-(float(s.edge) + 0.9 + n * RUN), -0.44 - n * RISE, 0)
+	return Vector3(-(float(s.edge) + STEP + n * RUN), -TOP - n * RISE, 0)
 
 
 ## A cena do instante. Devolve a raiz no mundo (`root`), a pose (`walk`, no formato do `Gait.solve`), o trecho

@@ -5,6 +5,8 @@ const LINER := Color("#0C0D10")
 const LEATHER := Color("#17191D")
 const STEEL := Color("#6E7176")
 const EDGE := Color("#2C2F34")
+## Vão do portão entre os eixos dos batentes: a passagem livre fica com 3 pés (91 cm).
+const GATE := 3.0 * ArenaBowl.FOOT * ArenaBowl.METER + .25
 var _meshes := {}
 var _batch: SurfaceTool
 var _part := BoxMesh.new()
@@ -39,10 +41,10 @@ func _append(shape: PrimitiveMesh, at: Vector3, dims: Vector3, ink: Color, tr :=
 		_batch.add_vertex(at+tr*(verts[id]*dims))
 
 
-func _door(height: float, tone: Color) -> void:
+func _door(height: float, tone: Color, ajar := false) -> void:
 	# Dobradiças e trinco ficam do lado de fora. O lado de dentro só tem espuma.
 	for sign_x: float in [-1.,1.]:
-		var x := 2.68*sign_x
+		var x := GATE*.5*sign_x
 		_piece(Vector3(x,height*.5,.12),Vector3(.24,height-.42,.24),LINER)
 		_piece(Vector3(x,height*.5,-.051),Vector3(.19,height-.55,.13),LEATHER)
 		_piece(Vector3(x-sign_x*.076,height*.5,-.123),Vector3(.023,height-.64,.016),EDGE)
@@ -57,15 +59,18 @@ func _door(height: float, tone: Color) -> void:
 			# A cabeça de cada pino fica recuada atrás da espuma.
 			_append(_bolt,Vector3(x+.14*sign_x,y,.20),Vector3(.11,.16,.11),STEEL,Basis(Vector3.RIGHT,PI*.5))
 		_piece(Vector3(x,height-.53,-.14),Vector3(.23,.2,.05),tone)
-	_piece(Vector3(2.88,3.72,.22),Vector3(.65,.68,.2),STEEL)
-	_piece(Vector3(3.13,3.72,.34),Vector3(.86,.13,.12),LINER)
-	_append(_bolt,Vector3(3.53,3.72,.35),Vector3(.19,.24,.19),EDGE,Basis(Vector3.RIGHT,PI*.5))
-	_piece(Vector3(2.88,3.56,.36),Vector3(.25,.086,.04),tone)
-	_piece(Vector3(0.,.59,-.044),Vector3(5.52,.12,.21),LEATHER)
+	var latch := Vector3(GATE*.5+.17,height*.47,.22)
+	_piece(latch,Vector3(.54,.56,.2),STEEL)
+	_piece(latch+Vector3(.21,0.,.12),Vector3(.71,.12,.12),LINER)
+	_append(_bolt,latch+Vector3(.54,0.,.13),Vector3(.17,.24,.17),EDGE,Basis(Vector3.RIGHT,PI*.5))
+	_piece(latch+Vector3(0.,-.14,.14),Vector3(.21,.075,.04),tone)
+	if not ajar:
+		_piece(Vector3(0.,.59,-.044),Vector3(GATE+.13,.12,.21),LEATHER)
 
 
-func mesh_for(width: float, height: float, gate: bool, tone: Color) -> ArrayMesh:
-	var key := [width,height,gate,tone]
+## Com `ajar` o miolo do painel fica livre: é a passagem de um portão aberto (`doorway`).
+func mesh_for(width: float, height: float, gate: bool, tone: Color, ajar := false) -> ArrayMesh:
+	var key := [width,height,gate,tone,ajar]
 	if _meshes.has(key):
 		return _meshes[key]
 	_batch = SurfaceTool.new()
@@ -73,6 +78,8 @@ func mesh_for(width: float, height: float, gate: bool, tone: Color) -> ArrayMesh
 	var n := maxi(6,roundi(width/1.15))
 	for i in n:
 		var x := width*((i+.5)/n-.5)
+		if ajar and absf(x)<GATE*.5+.1:
+			continue
 		# Presilhas sobre a tela, e a aba que envolve o cabo superior.
 		_piece(Vector3(x,.58,-.043),Vector3(.083,.43,.09),LINER)
 		# A tira sai por trás do rodapé e tensiona a lona na passarela.
@@ -88,9 +95,13 @@ func mesh_for(width: float, height: float, gate: bool, tone: Color) -> ArrayMesh
 		_piece(Vector3(end,height+.19,0.),Vector3(.36,.685,.68),LINER)
 		_piece(Vector3(end-s*.14,height+.19,0.),Vector3(.034,.695,.69),tone.darkened(.30))
 		# Esguio vivo de borracha na junção entre a lona e o rodapé.
-		_piece(Vector3(0,.12+s*.09,-.038),Vector3(width,.044,.117),EDGE if s>0 else LINER)
+		if ajar:
+			for run: Vector2 in flanks(width):
+				_piece(Vector3((run.x+run.y)*.5,.12+s*.09,-.038),Vector3(run.y-run.x,.044,.117),EDGE if s>0 else LINER)
+		else:
+			_piece(Vector3(0,.12+s*.09,-.038),Vector3(width,.044,.117),EDGE if s>0 else LINER)
 	if gate:
-		_door(height,tone)
+		_door(height,tone,ajar)
 	_batch.index()
 	var surface := _batch.commit()
 	_meshes[key] = surface
@@ -102,6 +113,75 @@ func install(view: FightView3D, wall: Array, a: float, distance: float, width: f
 	var module := view._add(mesh,_material,Vector3(sin(a),0.,cos(a))*distance,a)
 	module.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wall.append(module)
+
+
+## Os dois trechos do painel ao lado da passagem do portão, em x.
+static func flanks(width: float) -> Array[Vector2]:
+	return [Vector2(-width*.5,-GATE*.5),Vector2(GATE*.5,width*.5)]
+
+
+## O portão aberto, do lado do corredor. No octógono a porta sai inteira de entre os batentes e leva junto a tela, a
+## espuma de cima e o rodapé: por cima de quem entra não passa nada. `wall` é o painel fechado (tela e espuma), que some
+## enquanto este aparece. Devolve a raiz e a folha, que gira para a passarela pela dobradiça.
+func doorway(view: FightView3D, wall: Array, foot: Array, width: float, detailed: bool) -> Array:
+	var height := FightView3D.FENCE_H
+	var net: MeshInstance3D = wall[0]
+	var root := Node3D.new()
+	root.position = Vector3(net.position.x,0.,net.position.z)
+	root.rotation.y = net.rotation.y
+	view._venue.add_child(root)
+	var leaf := Node3D.new()
+	leaf.position.x = -GATE*.5
+	root.add_child(leaf)
+	var runs := flanks(width)
+	runs.append(Vector2(-GATE*.5,GATE*.5))
+	for i in runs.size():
+		var run := runs[i]
+		var host := leaf if i==2 else root
+		var mid := (run.x+run.y)*.5+(GATE*.5 if i==2 else 0.)
+		var size := run.y-run.x
+		var screen := view._add(_net(run,width,height),net.material_override,Vector3(GATE*.5 if i==2 else 0.,0.,0.),0.,host)
+		screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var skin: ShaderMaterial = (wall[1] as MeshInstance3D).material_override.duplicate()
+		skin.set_shader_parameter("length_ratio",8.*size/width)
+		skin.set_shader_parameter("bands",maxf(1.,roundf(4.*size/width)))
+		var rail := view._add(pad(size,true,detailed),skin,Vector3(mid,height+.2,0.),0.,host)
+		rail.rotate_object_local(Vector3.FORWARD,PI*.5)
+		for part: MeshInstance3D in foot:
+			var block := (part.mesh as BoxMesh).duplicate() as BoxMesh
+			block.size.x = size
+			view._add(block,part.material_override,Vector3(mid,part.position.y,.26),0.,host)
+	var tone := view._org.lightened(.13)
+	var frame := view._add(mesh_for(width,height,true,tone,true),_material,Vector3.ZERO,0.,root)
+	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view._add(_leaf(height,tone),_material,Vector3.ZERO,0.,leaf)
+	return [root,leaf]
+
+
+## Pedaço da tela com os losangos no mesmo lugar do painel inteiro.
+func _net(run: Vector2, width: float, height: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner: Vector2 in [Vector2(run.x,height),Vector2(run.y,height),Vector2(run.y,0.),Vector2(run.x,height),Vector2(run.y,0.),Vector2(run.x,0.)]:
+		st.set_normal(Vector3.BACK)
+		st.set_uv(Vector2(corner.x/width+.5,1.-corner.y/height))
+		st.add_vertex(Vector3(corner.x,corner.y,0.))
+	return st.commit()
+
+
+## Quadro da folha: montantes com espuma por dentro, travessa no meio e a chapa do trinco na ponta que abre.
+func _leaf(height: float, tone: Color) -> ArrayMesh:
+	_batch = SurfaceTool.new()
+	_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x: float in [.27,GATE-.27]:
+		_piece(Vector3(x,height*.5,.06),Vector3(.15,height-.3,.15),LINER)
+		_piece(Vector3(x,height*.5,-.05),Vector3(.13,height-.5,.09),LEATHER)
+	_piece(Vector3(GATE*.5,height*.47,.09),Vector3(GATE-.5,.13,.1),LINER)
+	_piece(Vector3(GATE*.5,.59,-.01),Vector3(GATE-.3,.12,.16),LEATHER)
+	_piece(Vector3(GATE-.33,height*.47,.17),Vector3(.33,.5,.07),STEEL)
+	_piece(Vector3(GATE-.33,height*.47-.13,.215),Vector3(.19,.07,.03),tone)
+	_batch.index()
+	return _batch.commit()
 
 
 ## Seção oval achatada para que a inscrição assente na frente do poste.

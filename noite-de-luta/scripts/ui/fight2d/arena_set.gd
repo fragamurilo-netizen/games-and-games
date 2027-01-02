@@ -1,7 +1,7 @@
 class_name ArenaSet
 extends RefCounted
 ## Peças fixas em volta do octógono: mesas dos jurados e da transmissão, monitores e os
-## fotógrafos na beira da grade. Tudo em poucas malhas de instâncias.
+## fotógrafos na beira da grade. Tudo em poucas malhas de instâncias, na régua do prédio (`ArenaBowl`).
 
 
 ## Quatro mesas entre a grade e a primeira fila. Devolve os lugares sentados, no formato da torcida.
@@ -29,7 +29,7 @@ static func ringside(view: FightView3D, radius: float, org: Color, level: int, g
 			if n % 2 == 0 or k % 2 == 0:
 				monitors.append([at + Vector3.UP * (table + 0.62), Color("#0A0B0E"), a + rng.randf_range(-0.2, 0.2)])
 				faces.append([at + Vector3.UP * (table + 0.62) + dir * 0.08, Color("#3E5470"), a])
-			seats.append([at + dir * 2.4 + Vector3.UP * ground, a, 0.74, 0.0])
+			seats.append([at + dir * 2.4 + Vector3.UP * ground, a, rng.randf_range(ArenaBowl.CROWD.x, ArenaBowl.CROWD.y), 0.0])
 			if (n + k) % 2 == 0:
 				hats.append([at + Vector3.UP * (table + 0.12) + along * 0.55, Color("#C9CCD2"), a])
 	var dark := FightView3D._mat(Color.WHITE, 0.55)
@@ -37,13 +37,13 @@ static func ringside(view: FightView3D, radius: float, org: Color, level: int, g
 	dark.vertex_color_is_srgb = true
 	var glow: StandardMaterial3D = view._lit(Color.WHITE)
 	glow.vertex_color_is_srgb = true
-	view._cluster(view._venue, _box(12.6, 0.14, 2.6), dark, tops)
-	view._cluster(view._venue, _box(12.6, 3.4, 0.08), dark, fronts)
-	view._cluster(view._venue, _box(12.4, 0.16, 0.04), glow, strips)
-	view._cluster(view._venue, _box(2.3, 1.35, 0.12), dark, monitors)
+	view._cluster(view._hall, _box(12.6, 0.14, 2.6), dark, tops)
+	view._cluster(view._hall, _box(12.6, 3.4, 0.08), dark, fronts)
+	view._cluster(view._hall, _box(12.4, 0.16, 0.04), glow, strips)
+	view._cluster(view._hall, _box(2.3, 1.35, 0.12), dark, monitors)
 	if level > 0:
-		view._cluster(view._venue, _box(2.1, 1.18, 0.02), glow, faces)
-		view._cluster(view._venue, _box(0.9, 0.04, 0.7), dark, hats)
+		view._cluster(view._hall, _box(2.1, 1.18, 0.02), glow, faces)
+		view._cluster(view._hall, _box(0.9, 0.04, 0.7), dark, hats)
 	return seats
 
 
@@ -98,11 +98,11 @@ static func press(view: FightView3D, out: float, ground: float, sides: int) -> S
 	mmi.material_override = mat
 	mmi.extra_cull_margin = 2.0
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	view._venue.add_child(mmi)
+	view._hall.add_child(mmi)
 	var steel := FightView3D._mat(Color.WHITE, 0.6)
 	steel.vertex_color_use_as_albedo = true
 	steel.vertex_color_is_srgb = true
-	view._cluster(view._venue, _box(2.6, 1.1, 2.2), steel, stools)
+	view._cluster(view._hall, _box(2.6, 1.1, 2.2), steel, stools)
 	return mat
 
 

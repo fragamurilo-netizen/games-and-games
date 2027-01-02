@@ -1,6 +1,6 @@
 class_name Jumbotron3D
 extends Node3D
-## Telões pendurados na treliça. Mostram o sinal que está no ar: a imagem da própria luta, copiada
+## Telões pendurados na treliça, na régua do prédio (`ArenaBowl`). Mostram o sinal que está no ar: a imagem da própria luta, copiada
 ## numa textura pequena, sem desenhar a arena de novo. O placar embaixo é o mesmo dos outros painéis.
 const Board := preload("res://scripts/ui/fight2d/arena_board_3d.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
@@ -37,7 +37,8 @@ func setup(view: FightView3D, source: SubViewport, low: bool, top: float, reach:
 	glass.set_shader_parameter("tint", view._org)
 	var wide := 15.0 if low else 21.5
 	var tall := wide * 9.0 / 16.0
-	var base := 12.6 if low else 14.2
+	# A borda de baixo fica acima da cabeça de quem está na passarela e fora do quadro da câmera da luta.
+	var base := 16.0 if low else 19.6
 	var metal := FightView3D._mat(Color("#1B1D22"), 0.5)
 	for angle: float in (ANGLES.slice(0, 1) if level == FightQuality.PERFORMANCE else ANGLES):
 		var hang := Node3D.new()
