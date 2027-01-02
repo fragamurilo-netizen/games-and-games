@@ -2888,6 +2888,12 @@ func _ref_watch(loose: bool) -> void:
 		var look := lerpf(float(brain.rigs[1].px), float(brain.rigs[0].px), switch)
 		var listen := smoothstep(0.54, 0.57, intro) * (1.0 - smoothstep(0.81, 0.86, intro))
 		target.x = lerpf(mid.x, look, listen)
+	if brain.is_counting() and not brain._ended:
+		# O palco já o pôs ao lado: ele olha para o corpo, não para o meio dos dois.
+		var laid: Dictionary = _figs[1 - clampi(int(brain._act.side), 0, 1)]
+		slide = Vector3.ZERO
+		if laid.has("frame_head"):
+			target = ((laid.frame_head as Vector3) + (laid.frame_hip as Vector3)) * Vector3(0.5, 0.0, 0.5)
 	var to := target - (at + slide)
 	if brain._ended and brain.replay.is_empty():
 		# Chega de frente para a dupla e vira para a mesa só depois de
@@ -3001,6 +3007,10 @@ func _stage_cast() -> void:
 						# alcança os ombros ao interromper uma sequência.
 						back = 9.3
 					back -= press*(1.92 if back<8. else 3.2)*(1.-.42*cross)
+			if live and not brain._ended and brain.is_counting():
+				# Boxe: conta abaixado, a um passo de quem caiu e de frente para ele.
+				back = 2.7
+				loose = true
 			var yields := live and brain._ended and brain.aid.on
 			if yields:
 				# O médico assume quem caiu: o árbitro dá dois passos para trás e deixa o lugar livre.
@@ -3443,6 +3453,10 @@ const SHOTS := {
 	"replay2": {"yaw": 1.0, "pitch": 10.0, "pad": 1.05},
 }
 var _live_distance := 0.0
+## A contagem no ringue: a lente em quem caiu, e o quanto a imagem tomba com ele.
+const CountShot := preload("res://scripts/ui/fight2d/count_shot_3d.gd")
+var _counted := false
+var _tilt := 0.0
 var _tracking_zoom := 0.0
 var _lead := Vector3.ZERO
 var _prior_aim := Vector3.ZERO
@@ -4138,6 +4152,16 @@ func _direct(delta: float) -> void:
 		_live_distance = 0.0
 		_shot_age = 0.0 if cut else _shot_age + delta
 		return
+	# Boxe: durante a contagem a lente fica em quem caiu e na mão do juiz.
+	var counted: bool = _scene == "luta" and _figs.size() == 2 and _figs[0].has("frame_head") and CountShot.on(brain)
+	if counted != _counted:
+		_counted = counted
+		cut = true
+	if counted:
+		_shot_age = 0.0 if cut else _shot_age + delta
+		CountShot.lens(self, delta, cut)
+		return
+	_tilt = 0.0
 	var rep := brain.on_tape()
 	# Trocar de tomada é um corte mesmo quando o plano tem o mesmo nome.
 	var take := brain.replay_take() if rep else -1
@@ -4671,6 +4695,8 @@ func _aim(delta: float) -> void:
 	_mat_lag = 0.0 if _shot_age <= 0.0 else clampf(_mat_lag * exp(-1.1 * delta), -most, most)
 	var eye := _cam_look + (_cam_pos - _cam_look).rotated(Vector3.UP, -_mat_lag)
 	_cam.look_at_from_position(eye + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
+	if _tilt != 0.0:
+		_cam.rotate_object_local(Vector3.BACK, _tilt)
 	if _lens != null:
 		_pull_focus(delta)
 	var cflat := on_canvas(Vector3(eye.x, 0, eye.z))
