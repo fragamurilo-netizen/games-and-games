@@ -40,6 +40,8 @@ var _plant := Vector3.ZERO
 ## Até que altura cada pé sobe para passar por cima de quem está deitado.
 var _over := [0.0, 0.0]
 ## Onde quem bateu descansa: {at, axis, near, prone}.
+var _sweep := PackedVector3Array()
+var _sweep_t := 0.0
 var _bed := {}
 var _chosen := false
 ## Quem caiu acordado: há quanto tempo está na lona, e quanto os braços já cobriram o rosto.
@@ -77,6 +79,7 @@ func begin() -> void:
 	_there = -1.0
 	_chosen = false
 	_bed = {}
+	_sweep = PackedVector3Array()
 	_from = [PackedVector3Array(), PackedVector3Array()]
 
 
@@ -585,6 +588,7 @@ func _play_beaten(free: float) -> void:
 	if risen:
 		w = smoothstep(0.5, 3.9, free)
 	var body := _kneel_up(held, rest_at.p, w, fig.rig) if risen else _rolled(held, rest_at.p, w, fig.rig.height_k, arms)
+	body = _swept(body, fig.rig.height_k, free)
 	var look := Look.new(body, rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
 	# A cabeça vira junto com o peito: girar só o olhar quebrava o pescoço no meio do caminho.
 	var a := P.chest_of(held)
@@ -668,6 +672,30 @@ static func _grounded(out: PackedVector3Array, a: PackedVector3Array, b: PackedV
 	for n in P.COUNT:
 		out[n] += fix
 	return _limbs_up(out, a, b, w, u)
+
+
+## Perna ou braço que troca de lado varre a lona até lá. Um osso quase em pé, ao deitar, escolhia o lado oposto de um
+## quadro para o outro, e o pé pulava. Só o rumo na lona tem limite: a altura de cada ponta é a da pose.
+func _swept(p: PackedVector3Array, u: float, free: float) -> PackedVector3Array:
+	var dt := free - _sweep_t
+	var out := p.duplicate()
+	if _sweep.size() == P.COUNT and dt >= 0.0 and dt < 0.2:
+		var step := 3.5 * u * dt
+		for s in 2:
+			for chain: Array in [[P.SH + s, P.EL + s, P.WR + s], [P.HP + s, P.KN + s, P.AN + s, P.TO + s]]:
+				for k in range(1, chain.size()):
+					var i: int = chain[k - 1]
+					var j: int = chain[k]
+					var was := (_sweep[j] - _sweep[i]) * FLAT
+					var now := (p[j] - p[i]) * FLAT
+					if was.distance_to(now) > step and was.length() > 0.02 * u and now.length() > 0.02 * u:
+						var turn := was.signed_angle_to(now, Vector3.UP)
+						var most := step / now.length()
+						now = was.normalized().rotated(Vector3.UP, clampf(turn, -most, most)) * now.length()
+					out[j] = out[i] + now + Vector3.UP * (p[j].y - p[i].y)
+	_sweep = out
+	_sweep_t = free
+	return out
 
 
 ## Braço, perna e pé que ficariam embaixo da lona deitam nela, do ombro e do quadril para as pontas.
