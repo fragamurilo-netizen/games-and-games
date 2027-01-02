@@ -74,6 +74,12 @@ const COMMISSION_BREAK := 26
 ## o que pesa é a idade e cada nocaute sofrido (docs/COMPORTAMENTO_REAL.md).
 const WEAR_FIGHT := 0.05
 const WEAR_KO := 0.3
+## Quanto de queixo vale cada nocaute sofrido acima do comum para o tanto de lutas dele (um em cada oito), e cada ano depois
+## dos 30. Sai da mesma conta: quem já caiu cinco vezes perde por nocaute em 34 de cada 100 lutas; quem nunca caiu, em 9.
+const ROAD_KO := 7.4
+const ROAD_SHARE := 0.12
+const ROAD_YEAR := 0.45
+const ROAD_MAX := 20.0
 
 
 static func _rng(w: GameWorld, f: Fighter, salt: String) -> RandomNumberGenerator:
@@ -462,6 +468,12 @@ static func rest_weeks(w: GameWorld, f: Fighter, b: Bout, dmg: float, res_code: 
 	if res_code == "D" and method in ["KO", "TKO"]:
 		rest = maxf(rest, float(f.suspension) + 2.0)
 	return clampi(int(round(rest)), 3, 20)
+
+
+## Pontos de queixo que a estrada tira na noite da luta (negativo: o veterano que nunca caiu aguenta mais).
+static func road(f: Fighter, age: int) -> float:
+	var over := minf(6.0, float(f.record.get("ko_l", 0))) - ROAD_SHARE * f.fights()
+	return clampf(ROAD_KO * over + ROAD_YEAR * (age - 30), -ROAD_MAX, ROAD_MAX)
 
 
 ## Carreira salva antes da 4.63: cada luta gastava dez vezes mais queixo. Uma vez só, o desgaste volta para a régua de hoje.

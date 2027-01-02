@@ -598,7 +598,7 @@ var _mass_recovery := 0.0
 ## tools/sim_realism_probe.gd.
 const KO_TUNE := {"M93": 1.03, "F57": 0.93, "F61": 0.96, "F66": 0.93}
 ## O que a luta simulada muda por cima disso, peso a peso.
-const KO_SIM := {"M57": 1.055, "M61": 1.065, "M66": 1.03, "M70": 1.01, "M77": 1.00, "M84": 0.985, "M93": 0.97, "M120": 0.98, "F52": 1.06, "F57": 1.07, "F61": 1.04, "F66": 1.07}
+const KO_SIM := {"M57": 1.081, "M61": 1.092, "M66": 1.056, "M70": 1.035, "M77": 1.025, "M84": 1.010, "M93": 0.994, "M120": 1.004, "F52": 1.035, "F57": 1.035, "F61": 1.075, "F66": 1.050}
 ## Volume de quedas pela massa da dupla: no UFC o peso-mosca tenta 7,5 quedas por luta e o pesado
 ## 3,7 (cada mergulho custa mais caro em quem carrega 110 kg). Sem isso o pesado tentava tanto
 ## quanto o mosca e todo mundo tentava o dobro do MMA de verdade.
@@ -666,11 +666,11 @@ const ROUND_PACE := [0.90, 1.08, 1.19, 1.38, 1.46]
 const ROUND_PACE_PLAYED := [0.85, 1.02, 1.15, 1.22, 1.28]
 ## Peso de cada alvo por assalto: o corpo e a perna abrem a luta, a cabeça decide.
 const ROUND_AIM := [
-	{"head": 1.70, "body": 0.35, "legs": 1.62},
-	{"head": 2.60, "body": 0.32, "legs": 1.45},
-	{"head": 3.60, "body": 0.31, "legs": 1.35},
-	{"head": 3.60, "body": 0.31, "legs": 1.20},
-	{"head": 3.60, "body": 0.31, "legs": 1.05}]
+	{"head": 1.70, "body": 0.30, "legs": 2.20},
+	{"head": 2.60, "body": 0.27, "legs": 1.97},
+	{"head": 3.60, "body": 0.26, "legs": 1.84},
+	{"head": 3.60, "body": 0.26, "legs": 1.63},
+	{"head": 3.60, "body": 0.26, "legs": 1.43}]
 const ROUND_AIM_PLAYED := [
 	{"head": 1.70, "body": 0.36, "legs": 1.30},
 	{"head": 2.60, "body": 0.33, "legs": 1.15},
@@ -1106,7 +1106,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_tempo = 1.50 if women else 1.47
 	var known := 0.5 * (float(RealRep.measured(fa)) + float(RealRep.measured(fb)))
 	_hit_sim = float(KO_SIM.get(fa.division, 1.0)) * lerpf(1.0, float(REAL_HIT.get(fa.division, 0.95)), known)
-	_sub_volume = SUB_VOLUME * (1.25 if women else 1.0) * lerpf(1.0, REAL_SUB * (0.84 if women else 1.0), known)
+	_sub_volume = SUB_VOLUME * (1.25 if women else 1.0) * lerpf(1.0, REAL_SUB * (0.98 if women else 1.0), known)
 	var rough := _roughness(0.5 * (fa.level() + fb.level()))
 	_hit_sim *= lerpf(rough.x, 1.0, known)
 	_sub_volume *= lerpf(rough.y, 1.0, known)
@@ -4805,7 +4805,8 @@ func _gnp(tp: int, forced := "") -> void:
 	var frame := clampf(_hip_space + 0.35 * maxf(0.0, -pin_edge) - 0.2 * float(_grip_load[bt]), 0.0, 1.0)
 	acc = clampf(acc + 0.085 * pin_edge - 0.106 * frame, 0.15, 0.9)
 	# Na contagem do UFC, o golpe curto de quem só segura por cima não é significativo.
-	var heavy := not _by_ufc() or rng.randf() < clampf((posture + 0.35 * float(s[bt]["rock"]) - SIG_POSTURE) / 0.9 + 0.5, 0.0, 1.0)
+	var room := posture + 0.35 * float(s[bt]["rock"]) - SIG_POSTURE
+	var heavy := _pilot != null or (rng.randf() < clampf(room / 0.9 + 0.5, 0.0, 1.0) if _by_ufc() else room >= 0.0)
 	var tried := "sig_att" if heavy else "soft_att"
 	rs[tp][tried] += 1
 	s[tp]["total"][tried] += 1

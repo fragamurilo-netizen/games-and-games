@@ -131,7 +131,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 			var stats := UIKit.hbox(8)
 			stats.add_child(UIKit.stat(Fmt.money(quote.show), "Garantido"))
 			stats.add_child(UIKit.stat("%d sem." % mini(ev.week - w.week, Camp.WEEKS), "Camp"))
-			stats.add_child(UIKit.stat(Fmt.percent(OfferRead.chance(f, o)), "Vitória"))
+			stats.add_child(UIKit.stat(Fmt.percent(OfferRead.chance(f, o, w)), "Vitória"))
 			card.add_child(stats)
 			card.add_child(UIKit.button("Negociar luta", "GhostButton", _review.bind(pick)))
 			c.add_child(UIKit.card_panel(card))
