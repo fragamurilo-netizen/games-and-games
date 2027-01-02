@@ -61,7 +61,7 @@ const SNATCH := 1.28
 ## Em quantos segundos o braço que bateu chega à guarda quando o lance acaba antes de ele voltar.
 const ARM_HOME := 0.17
 ## Quanto o cotovelo roda em volta da linha do ombro à mão enquanto ela volta, em radianos por segundo.
-const ELBOW_TURN := 9.0
+const ELBOW_TURN := 24.0
 
 static var _book := Takes.new(PATH)
 static var _wide_rear := []
