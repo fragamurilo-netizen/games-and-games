@@ -100,3 +100,10 @@ Provas na automação: `menus-navegacao`, `toques`, `interface-426`, `opcoes-cel
 (do LUTAR e da revanche até o sino) e `luta-rapida-deitado`.
 
 Classe nova: importe o projeto e rode `python3 tools/gen_screen_warmup.py`.
+
+## Mouse por cima
+
+- `RowOverlay` é a camada de toque que fica **atrás** do conteúdo da linha (`UIKit.attach_row_overlay`). O fundo dela é cheio.
+- `CoverOverlay` é a camada de toque que fica **por cima** do desenho (cartaz, ingresso, recorte, mapa). É só um véu. Nunca use
+  `RowOverlay` por cima: com o mouse, o cartaz inteiro some.
+- Confira com `tools/mouse_por_cima_runner.gd`, com tela (compara a imagem) ou sem (confere os estilos).

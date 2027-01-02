@@ -1320,6 +1320,41 @@ opentype_features = {
 }
 spacing_space = 3
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_cov1x"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cov2x"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0, 0, 0, 0)
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cov3x"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.5, 0.5, 0.5, 0.14)
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cov4x"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.5, 0.5, 0.5, 0.28)
+corner_detail = 1
+anti_aliasing = false
+
 [resource]
 default_font = SubResource("FontVariation_xtv6g")
 default_font_size = 24
@@ -1403,6 +1438,13 @@ ChipButton/styles/hover = SubResource("StyleBoxFlat_qa820")
 ChipButton/styles/hover_pressed = SubResource("StyleBox_slmf7")
 ChipButton/styles/normal = SubResource("StyleBoxFlat_133ov")
 ChipButton/styles/pressed = SubResource("StyleBox_slmf7")
+CoverOverlay/base_type = &"Button"
+CoverOverlay/styles/disabled = SubResource("StyleBoxEmpty_cov1x")
+CoverOverlay/styles/focus = SubResource("StyleBoxFlat_cov2x")
+CoverOverlay/styles/hover = SubResource("StyleBoxFlat_cov3x")
+CoverOverlay/styles/hover_pressed = SubResource("StyleBoxFlat_cov4x")
+CoverOverlay/styles/normal = SubResource("StyleBoxEmpty_cov1x")
+CoverOverlay/styles/pressed = SubResource("StyleBoxFlat_cov4x")
 DangerButton/base_type = &"Button"
 DangerButton/colors/font_color = Color(0.7019608, 0.09019608, 0.15294118, 1)
 DangerButton/colors/font_disabled_color = Color(0.36862746, 0.3529412, 0.3254902, 1)

@@ -33,7 +33,7 @@ static func make(words: String, high: Array, low: Array, look := {}) -> PaperStr
 func open(go: Callable) -> PaperStrip:
 	var tap := Button.new()
 	tap.name = "Tap"
-	tap.theme_type_variation = "RowOverlay"
+	tap.theme_type_variation = "CoverOverlay"
 	tap.accessibility_name = accessibility_name
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

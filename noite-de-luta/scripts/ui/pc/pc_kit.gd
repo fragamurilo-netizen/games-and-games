@@ -281,8 +281,7 @@ static func _commands(title: String, pairs: Array) -> VBoxContainer:
 static func game_theme(source: Theme) -> Theme:
 	var t := source.duplicate() as Theme
 	for entry: Array in [
-			["BottomBar", "panel", INK],
-			["RowOverlay", "hover", Color("#FFFFFF12")]]:
+			["BottomBar", "panel", INK]]:
 		var kind := StringName(entry[0])
 		var state := StringName(entry[1])
 		var base := source.get_stylebox(state, kind)
