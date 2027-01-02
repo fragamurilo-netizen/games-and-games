@@ -6,7 +6,7 @@ const Boxer := preload("res://scripts/systems/boxing_life/boxer.gd")
 const Office := preload("res://scripts/systems/boxing_life/office.gd")
 const EFFORT := [[0.2, "Leve"], [0.5, "Normal"], [0.85, "Forte"]]
 const REACH := ["", "Só o bairro", "A cidade", "O país", "O continente", "O mundo inteiro"]
-const LEGACY := [[120, "Lenda do boxe"], [85, "Ídolo da torcida"], [55, "Nome respeitado"], [28, "Profissional de verdade"], [-999, "Nome do bairro"]]
+const LEGACY := [[150, "Lenda do boxe"], [85, "Ídolo da torcida"], [55, "Nome respeitado"], [28, "Profissional de verdade"], [-999, "Nome do bairro"]]
 const ENDING := {"escolha": "Saiu quando quis, com as próprias pernas.", "exame": "A comissão negou a licença. O corpo já tinha avisado.", "treinador": "Quem ensinou a bater foi quem pediu para parar."}
 
 var g: Boxer
