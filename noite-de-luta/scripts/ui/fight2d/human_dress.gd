@@ -193,6 +193,7 @@ func skin() -> ShaderMaterial:
 				m.set_shader_parameter("crisp", 1.0)
 			if portrait.has("mapa"):
 				m.set_shader_parameter("fine_map", 1.0)
+				m.set_shader_parameter("pure_map", float(portrait.get("puro", 0.0)))
 			else:
 				_sharpen(m)
 	# Três campos de altura em uma única leitura. O atlas de 512 já
@@ -384,10 +385,10 @@ func head_fields(m: ShaderMaterial) -> void:
 			var d: Vector4 = m.get_shader_parameter("hair_d")
 			m.set_shader_parameter("hair_d", Vector4(line.x + a.z * 0.10, (line.y - line.x - 0.06) / 0.26, d.z, d.w))
 	if portrait.has("pelo"):
-		m.set_shader_parameter("whole_fur", 1.0)
+		m.set_shader_parameter("whole_fur", 2.0 if portrait.has("puro") else 1.0)
 		m.set_shader_parameter("beard_off", float(portrait.get("dourada", 0.0)))
 		# Bigode ou cavanhaque: a foto dá a densidade, mas o desenho da ficha diz onde pode haver pelo.
-		m.set_shader_parameter("partial_beard", float(r.beard_kind in [HairShape.BD_MUSTACHE, HairShape.BD_GOATEE]))
+		m.set_shader_parameter("partial_beard", float(not portrait.has("puro") and r.beard_kind in [HairShape.BD_MUSTACHE, HairShape.BD_GOATEE]))
 	var bound := r.tie > 0 or int(hs.get("bun", 0)) != HairShape.BUN_NONE or int(hs.get("rows", 0)) > 0
 	if not r.bald and not body.crown.is_empty() and not bound:
 		m.set_shader_parameter("hair_rim", body.crown.contorno)

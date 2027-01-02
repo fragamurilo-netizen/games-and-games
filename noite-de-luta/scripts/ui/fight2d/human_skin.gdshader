@@ -18,6 +18,7 @@ uniform float scanned = 0.;
 uniform vec2 neck_pose = vec2(0.); // giro lateral e flexão em relação ao tórax
 uniform vec3 scan_gain : source_color, color_conversion_disabled = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
+uniform float pure_map = 0.; // mapa já sem a luz do estúdio (human_likeness.gd): os remendos da foto crua não entram
 uniform sampler2D face_fine : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable; // poro, sarda, ruga e fio curto da foto, de frente, pela metade
 uniform float crisp = 0.;
 uniform vec4 tone : source_color, color_conversion_disabled = vec4(.75, .55, .43, 1.);
@@ -548,6 +549,7 @@ void fragment() {
 	vec3 mc = (fract(tp * 5.) - .5 - .3 * vec3(fract(mole * 71.), fract(mole * 37.), 0.));
 	base *= 1. - .38 * step(.975, mole) * (1. - smoothstep(.03, .10, length(mc))) * light_skin;
 
+	vec3 bare = base;
 	// Lábios: o tom da própria pele puxado para o rosa, mais fechado no canto e na linha da boca.
 	vec2 lq = vec2(tp.z / .245, (tp.y - 6.605) / (tp.y > 6.605 ? .094 + .022 * smoothstep(.0, .05, abs(tp.z)) : .125));
 	float mouth = face * step(1.15, tp.x) * (1. - smoothstep(.72, 1.08, length(lq)));
@@ -595,29 +597,35 @@ void fragment() {
 			vec3 under = textureLod(face_map, face_uv(vec3(tp.x, 7.080, sign(tp.z) * mix(abs(tp.z), .36, .35))), 4.).rgb;
 			map.rgb = mix(map.rgb, mix(under * vec3(.93, .87, .86), above, .32), lid_skin);
 		}
-		// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
-		float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
-		map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth);
-		// O contraluz do estúdio deixa a maçã e a têmpora cinza na pele negra e morena. A claridade fica, a cor é a do atleta.
-		float map_l = dot(map.rgb, vec3(.3, .6, .1));
-		vec3 own = tone.rgb * map_l / max(lum, .01);
-		// O rosto fotografado sob luz fria não pode ficar mais pálido que o pescoço: um terço do matiz é o do corpo.
-		map.rgb = mix(map.rgb, own, .36 * smoothstep(.45, .80, map_l / max(lum, .01)) * (1. - mouth));
-		// Lábio na pele escura: a foto com flash o devolvia alaranjado e mais claro que o rosto.
-		float lip_dark = mouth * smoothstep(.58, .34, lum);
-		map.rgb = mix(map.rgb, tone.rgb * vec3(1.04, .80, .80) * min(map_l / max(lum, .01), .96), .72 * lip_dark);
-		float ashy = smoothstep(.01, .15, (own.r - own.b) / max(own.r, .01) - (map.r - map.b) / max(map.r, .01)) * (1. - mouth);
-		float lit_skin = smoothstep(.38, .60, map_l / max(lum, .01));
-		map.rgb = mix(map.rgb, own, .9 * ashy * lit_skin);
-		// O fio preto borrado no mapa vira cinza-azulado: sobrancelha e bigode voltam para o escuro do fio.
-		map.rgb = mix(map.rgb, map_l * .62 * vec3(1.06, .98, .90), .8 * ashy * (1. - lit_skin));
-		// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
-		float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
-		map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
-		// A bochecha magra vinha com a sombra lateral do estúdio pintada, uma mancha escura que não mudava com a
-		// luz da arena. O volume já faz essa sombra: aqui ela volta para perto do tom da pele.
-		float hollow = spot(vec2(abs(tp.z) - .56, tp.y - 6.72), vec2(.30, .42)) * (1. - smoothstep(.04, .30, beard)) * (1. - mouth);
-		map.rgb *= mix(1., clamp(lum * .80 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.4), clamp(hollow * 1.7, 0., .85));
+		if (pure_map > .5) {
+			// O mapa diz quanto cada ponto foge do tom do atleta. A mancha, o poro e o calor da pele são os do corpo
+			// inteiro: assim o rosto não termina numa borda na têmpora e no pescoço.
+			map.rgb *= scan_gain * bare / max(tone.rgb, vec3(.004));
+		} else {
+			// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
+			float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
+			map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth);
+			// O contraluz do estúdio deixa a maçã e a têmpora cinza na pele negra e morena. A claridade fica, a cor é a do atleta.
+			float map_l = dot(map.rgb, vec3(.3, .6, .1));
+			vec3 own = tone.rgb * map_l / max(lum, .01);
+			// O rosto fotografado sob luz fria não pode ficar mais pálido que o pescoço: um terço do matiz é o do corpo.
+			map.rgb = mix(map.rgb, own, .36 * smoothstep(.45, .80, map_l / max(lum, .01)) * (1. - mouth));
+			// Lábio na pele escura: a foto com flash o devolvia alaranjado e mais claro que o rosto.
+			float lip_dark = mouth * smoothstep(.58, .34, lum);
+			map.rgb = mix(map.rgb, tone.rgb * vec3(1.04, .80, .80) * min(map_l / max(lum, .01), .96), .72 * lip_dark);
+			float ashy = smoothstep(.01, .15, (own.r - own.b) / max(own.r, .01) - (map.r - map.b) / max(map.r, .01)) * (1. - mouth);
+			float lit_skin = smoothstep(.38, .60, map_l / max(lum, .01));
+			map.rgb = mix(map.rgb, own, .9 * ashy * lit_skin);
+			// O fio preto borrado no mapa vira cinza-azulado: sobrancelha e bigode voltam para o escuro do fio.
+			map.rgb = mix(map.rgb, map_l * .62 * vec3(1.06, .98, .90), .8 * ashy * (1. - lit_skin));
+			// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
+			float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
+			map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
+			// A bochecha magra vinha com a sombra lateral do estúdio pintada, uma mancha escura que não mudava com a
+			// luz da arena. O volume já faz essa sombra: aqui ela volta para perto do tom da pele.
+			float hollow = spot(vec2(abs(tp.z) - .56, tp.y - 6.72), vec2(.30, .42)) * (1. - smoothstep(.04, .30, beard)) * (1. - mouth);
+			map.rgb *= mix(1., clamp(lum * .80 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.4), clamp(hollow * 1.7, 0., .85));
+		}
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
@@ -950,10 +958,10 @@ void fragment() {
 		covered_sky = max(covered_sky,.66 * hair_shadow);
 	}
 	// A beira da barba rareia fio a fio; só a barba comprida fecha.
-	float thick = mix(mix(.61, .88, whole_fur), .91, smoothstep(.01, .09, beard_b.w));
+	float thick = mix(mix(.61, .88, min(whole_fur, 1.)), .91, smoothstep(.01, .09, beard_b.w));
 	float grown = mix(clamp(beard * thick, 0., 1.), smoothstep(grit * .55, grit * .55 + .50, beard) * thick, .75 * dots);
 	// Na lateral do rosto a barba da foto sai do mapa e nasce aqui, fio a fio; a clara, no rosto inteiro.
-	float strandy = max(beard_off, whole_fur * smoothstep(.070, .100, abs(fuv.x - .5)) * smoothstep(6.95, 6.80, tp.y));
+	float strandy = max(beard_off, min(whole_fur, 1.) * smoothstep(.070, .100, abs(fuv.x - .5)) * smoothstep(6.95, 6.80, tp.y));
 	if (strandy > .0) {
 		// Cada fio tem a sua cor, com a pele limpa no meio.
 		float lay = hn(vec3(tp.x * 34. + tp.z * 60., tp.y * 26., abs(tp.z) * 74. - tp.x * 30.) + 5. * hn(tp * 6.));
@@ -1044,7 +1052,7 @@ void fragment() {
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));
 		if (fine_skin && near > .001 && (tp.y > 7.04 || (tp.y < 6.87 && abs(tp.z) < .42))) {
 			float lid = clamp(tp.z > 0. ? lids.x : lids.y, 0., 1.);
-			vec4 folds = expression_folds(base, tone.rgb, tp, eye, expression, lid, beard, scan, fine_k, skin_phase);
+			vec4 folds = expression_folds(base, tone.rgb, tp, eye, expression, lid, beard, scan * (1. - pure_map), fine_k, skin_phase);
 			float weight = near * smoothstep(1.13, 1.24, tp.x);
 			base = mix(base, folds.rgb, weight);
 			expression_fold = folds.a * weight;
