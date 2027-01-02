@@ -491,7 +491,6 @@ func _race(c: VBoxContainer, d: int) -> void:
 	panel.add_child(_fighter_name(champ,24))
 	panel.add_child(_text(_path_label(d,target),"Small",MUTED))
 	row.add_child(panel)
-	row.add_child(UIKit.icon_rect("forward",22,GOLD))
 	var press := UIKit.tap_row(row, _division_story.bind(d),"RowPanel")
 	press.find_child("Tap",true,false).accessibility_name = "Histórico do cinturão"
 	c.add_child(press)

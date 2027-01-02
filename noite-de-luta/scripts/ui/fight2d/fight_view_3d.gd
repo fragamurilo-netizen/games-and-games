@@ -1224,6 +1224,7 @@ const MatFlow := preload("res://scripts/ui/fight2d/mat_flow_3d.gd")
 ## O mais que o punho fecha para a palma deitar nas costas do outro, em radianos.
 const WRIST_CURL := 0.95
 const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
+const CornerWalk := preload("res://scripts/ui/fight2d/corner_walk_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 const VictoryCast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
 const TvScenes := preload("res://scripts/ui/fight2d/tv_scenes_3d.gd")
@@ -2438,13 +2439,24 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			out = _tied(f, i, goal, u, line)
 		elif out.is_empty() and not AppSettings.reduce_motion and paired_now():
 			var seen: Array = f.get("spots", [])
-			_blow.figs = _figs
-			out = _blow.over(i, brain, r, f.body, goal, seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
-			_hand_feet_back(i, r, f, u)
-			if not r.ko and String(brain.st.get("pos", "solto")) == "solto":
-				out = _reel.over(i, brain, r, f, _figs[1 - i], out, goal, [line[2], line[3], line[4]], u, _blow)
-			else:
+			# A caminhada do canto manda sozinha até os pés estarem na guarda. Depois a sobra dela é a pose de onde o golpe sai.
+			var walk := _corner[i].drive(self, f, i, goal, line, u)
+			if _corner[i].on:
+				out = walk
+				_blow.drop(i)
 				_reel.drop(i)
+			else:
+				if not walk.is_empty():
+					goal = walk.points
+				_blow.figs = _figs
+				out = _blow.over(i, brain, r, f.body, goal, seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
+				_hand_feet_back(i, r, f, u)
+				if not r.ko and String(brain.st.get("pos", "solto")) == "solto":
+					out = _reel.over(i, brain, r, f, _figs[1 - i], out, goal, [line[2], line[3], line[4]], u, _blow)
+				else:
+					_reel.drop(i)
+				if out.is_empty():
+					out = walk
 		else:
 			_blow.drop(i)
 			_reel.drop(i)
@@ -3406,7 +3418,7 @@ func _steady_bodies(corner: bool) -> void:
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
 		f.locked = locked
-		f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty()
+		f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty() or i < 2 and _corner[i].on
 		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
 			f.erase("steady")
 			f.erase("shown")
@@ -3554,6 +3566,8 @@ const WINNER_RISE_S := 1.9
 ## Onde e para que lado ficou quem foi finalizado: [quadril, rumo dos pés], ou vazio.
 var _rest: Array = [[], []]
 var _free: Array = [{}, {}]
+## A caminhada de cada um do canto até o alcance do outro.
+var _corner: Array[CornerWalk] = [CornerWalk.new(), CornerWalk.new()]
 var _floor := MatFlow.new()
 var _tie := Clinch.new()
 ## Golpe de corpo inteiro gravado, em pé.
@@ -4625,6 +4639,8 @@ func _turn_venue() -> void:
 		return
 	_mat_lag += angle_difference(was.x, now.x)
 	_capture.follow_mat(was, now)
+	for walk in _corner:
+		walk.follow_mat(was, now)
 	for feet in _tie._steps:
 		feet.follow_mat(was, now)
 	_blow.follow_mat(was, now)

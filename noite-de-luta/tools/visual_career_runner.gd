@@ -2,15 +2,22 @@ extends "res://tools/ranking_event_layout_runner.gd"
 ## Para --night, use XDG_DATA_HOME=$(mktemp -d /tmp/cage-test.XXXXXX).
 ## godot --resolution 390x844 -s res://tools/design_shots.gd -- --runner=visual_career_runner --out=DIR
 
+## A cor em que a letra se apoia: a da caixa, a da fita ou, sem caixa, a da página.
+func _ground(box: StyleBox) -> Color:
+	if box is StyleBoxFlat:
+		return (box as StyleBoxFlat).bg_color
+	return (box as TapeBox).color if box is TapeBox else UIColors.BG
+
+
 func _themes() -> void:
 	for path: String in ["res://assets/theme/main_theme.tres", "res://assets/theme/dark_theme.tres"]:
 		var th: Theme = load(path)
-		var paper := (th.get_stylebox(&"panel", &"Card") as StyleBoxFlat).bg_color
+		var paper := UIColors.L_BG if path.contains("main") else UIColors.D_BG
 		for role: String in ["Small", "Section", "Caps", "Kicker", "Value"]:
 			var ink := th.get_color(&"font_color", role)
 			_check(UIColors.contrast(ink, paper) >= 4.5, path + " · contraste em " + role)
 		for role: String in ["PrimaryButton", "InkButton", "GhostButton"]:
-			var bg := (th.get_stylebox(&"normal", role) as StyleBoxFlat).bg_color
+			var bg := _ground(th.get_stylebox(&"normal", role))
 			_check(UIColors.contrast(th.get_color(&"font_color", role), bg) >= 4.5, path + " · contraste de " + role)
 		for role: String in ["Title", "Screen", "TabButton", "PrimaryButton"]:
 			var font := th.get_font(&"font", role)
@@ -56,7 +63,7 @@ func _ready() -> void:
 				await _frames(5)
 				await _capture("perfil")
 		if item[0] == "org_event":
-			await _tap("Horários")
+			await _tap("Horários e regras")
 			_check(UIManager.has_modal(), "Agenda da transmissão")
 			UIManager.close_modal()
 		if item[0] == "org":
@@ -122,11 +129,12 @@ func _ready() -> void:
 		UIManager.push("fighter", {"id":athlete.id})
 		await _frames(8)
 		await _capture("ultima")
+		await _tap("Última luta")
+		await _frames(8)
 		var label := UIManager.current().find_child("FightEventTitle", true, false) as Label
 		_check(label != null and " vs. " in label.text and label.get_visible_line_count() > 0, "Nome do evento na ficha")
 		var loaded := Fighter.from_dict(athlete.to_dict())
 		_check(loaded.history.back().get("bill", "") == RealOrgs.title_of(w, ev), "Nome gravado no histórico")
-		await _tap("Histórico completo")
 		_check(UIManager.current().scroll().scroll_vertical > 0, "Acesso direto à lista")
 		await _capture("historico")
 		UIManager.push("fight", {"bout": first.id, "spectator": true})

@@ -98,9 +98,6 @@ static func option(o: Dictionary, cb: Callable) -> PanelContainer:
 		var note := I18n.t("Combina com o atleta. A moral sobe.") if fit > 0 else I18n.t("Foge do perfil. A moral cai.")
 		v.add_child(UIKit.colored(note, UIColors.GREEN if fit > 0 else UIColors.ORANGE, "Small", true))
 	h.add_child(v)
-	var arrow := UIKit.icon_rect("forward", 24, UIColors.DIM)
-	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(arrow)
 	var row := UIKit.tap_row(h, cb)
 	# Cartão com contorno fino: parece botão, não texto solto.
 	var sb := StyleBoxFlat.new()
@@ -122,7 +119,8 @@ static func _tone(b: Bout, f: Fighter) -> Color:
 # --- Coletiva ------------------------------------------------------------------------------
 
 ## O bloco da coletiva para o cartaz da noite (vazio quando não há coletiva desta luta).
-static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control:
+## `sheet`: o bloco está numa folha, que fecha antes de a manchete abrir.
+static func presser_block(w: GameWorld, b: Bout, on_change: Callable, sheet := false) -> Control:
 	var me := Press.mine(w, b)
 	if me == null or (not Press.done(b) and not Press.presser_open(w, b)):
 		return null
@@ -143,6 +141,8 @@ static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control
 			GameManager.save_now()
 			if String(oo["key"]) == "provocar":
 				Sfx.play("applause", -8.0)
+			if sheet:
+				UIManager.close_modal()
 			_result_sheet("Coletiva", me, w, String(oo["quote"]), res)
 			on_change.call()))
 	return v

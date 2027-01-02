@@ -189,24 +189,43 @@ func _turn() -> void:
 	await _frames(10)
 
 
+## Com a pausa aberta: Opções, Luta, "Ao assistir".
+func _watch(f: FightScreen, mode: String) -> bool:
+	_check(UIManager.has_modal() and f._desk_paused, "A pausa para a luta")
+	for words: String in [I18n.t("Opções"), I18n.t("Luta").to_upper()]:
+		var step := _tap(UIManager.main, words)
+		if not _check(step != null, words + " na pausa"):
+			return false
+		step.pressed.emit()
+		await _frames(4)
+	var how: OptionRow
+	for n: Node in UIManager.main.find_children("*", "OptionRow", true, false):
+		if not n.is_queued_for_deletion() and (n as OptionRow).title == I18n.t("Ao assistir"):
+			how = n
+	if not _check(how != null, "O jeito de assistir nas opções"):
+		return false
+	for i in how.values.size():
+		if how.value() != mode:
+			how.nudge(1)
+	var now: String = how.value()
+	UIManager.close_modal()
+	await _frames(6)
+	return _check(now == mode and not UIManager.has_modal() and not f._desk_paused, "A pausa fecha e a luta segue")
+
+
 func _cinema(f: FightScreen, _w: GameWorld) -> void:
 	var win := get_window()
 	var upright := win.size.y > win.size.x
 	if upright:
 		_panels(f, "Em pé")
-		# A tela cheia mora no botão de ajustes (4.23), com vista, velocidade e painel.
-		var gear := _tap(f._footer_box, I18n.t("Transmissão"))
-		if not _check(gear != null, "Botão de ajustes no rodapé"):
+		# A tela cheia mora na pausa (4.63): Opções, Luta, "Ao assistir".
+		var stop := _tap(f._footer_box, I18n.t("Pausa"))
+		if not _check(stop != null, "Pausa no rodapé"):
 			return
-		gear.pressed.emit()
+		stop.pressed.emit()
 		await _frames(6)
-		_check(UIManager.has_modal() and f._desk_paused, "Os ajustes param a luta")
-		var open := _tap(UIManager.main, I18n.t("Tela cheia"))
-		if not _check(open != null, "Tela cheia nos ajustes"):
+		if not await _watch(f, "deitada"):
 			return
-		open.pressed.emit()
-		await _frames(6)
-		_check(not UIManager.has_modal() and not f._desk_paused, "A folha fecha e a luta segue")
 		_freeze(f)
 		await _full(f, "Botão, em pé")
 		_check(AppSettings.fight_theater, "Escolha guardada")
@@ -224,7 +243,7 @@ func _cinema(f: FightScreen, _w: GameWorld) -> void:
 	f._theater.wake()
 	await _frames(3)
 	await _shot("cheia_comandos")
-	_check(f._theater.awake() and f._theater.button("exit") != null, "Um toque mostra os comandos")
+	_check(f._theater.awake() and f._theater.button("pause") != null, "Um toque mostra os comandos")
 	if f._side >= 0:
 		_check(f._shout_row.is_visible_in_tree(), "Gritos do corner na tela cheia")
 	for b: Button in f._theater._buttons.values():
@@ -232,12 +251,14 @@ func _cinema(f: FightScreen, _w: GameWorld) -> void:
 	f._theater._process(10.0)
 	_check(not f._theater.awake(), "Comandos somem sozinhos")
 	f._theater.press("pause")
-	f._theater._process(10.0)
-	_check(f._desk_paused and f._theater.awake(), "Pausa segura os comandos na tela")
+	await _frames(3)
+	_check(f._desk_paused and UIManager.has_modal(), "Pausar abre o menu da luta")
 	var t0 := f._clock
 	f._process(0.5)
 	_check(t0 == f._clock, "Pausa para o relógio")
-	f._theater.press("pause")
+	UIManager.handle_back()
+	await _frames(3)
+	_check(not f._desk_paused and not UIManager.has_modal(), "Voltar na pausa devolve a luta")
 	_freeze(f)
 	f._theater.press("score")
 	_check(not f._stage.theater_score, "Sem placar")
@@ -263,10 +284,13 @@ func _cinema(f: FightScreen, _w: GameWorld) -> void:
 	main._update_safe_area()
 	f._sync_cinema()
 	await _frames(3)
-	# Voltar do Android fecha a tela cheia, não a luta.
+	# Voltar do Android abre a pausa, não larga a luta; dali se volta aos painéis.
 	UIManager.handle_back()
-	await _frames(6)
-	_check(UIManager.current() == f and not AppSettings.fight_theater, "Voltar sai só da tela cheia")
+	await _frames(4)
+	_check(UIManager.current() == f and AppSettings.fight_theater, "Voltar não sai da luta nem muda a escolha")
+	if not await _watch(f, "paineis"):
+		return
+	_check(not AppSettings.fight_theater and AppSettings.fight_panels, "Com números ao lado vira a escolha")
 	_panels(f, "Depois do voltar")
 	await _turn()
 	_panels(f, "Em pé de novo")
@@ -344,7 +368,7 @@ func _clean(w: GameWorld) -> void:
 		f._process(0.05)
 		await _frames(4)
 		_full(f, who + ", abertura em pé")
-		_check(f._theater._row.get_child_count() == 5 and f._theater.button("skip") != null, who + ": pular a entrada é o primeiro comando")
+		_check(f._theater._row.get_child_count() == 3 and f._theater.button("skip") == f._theater._row.get_child(0), who + ": pular a entrada é o primeiro comando")
 		f._theater._process(10.0)
 		_check(not f._theater.awake(), who + ": a entrada passa sem botões")
 		await _shot("limpa_entrada_" + who.to_lower())
@@ -382,16 +406,14 @@ func _clean(w: GameWorld) -> void:
 		_check(not f._desk_paused and f._cinema, who + ": fechar os ajustes devolve a luta")
 		UIManager.handle_back()
 		await _frames(3)
-		_check(UIManager.current() == f and f._desk_paused and f._cinema and f._theater.awake(), who + ": voltar para a luta e mostra os comandos")
+		_check(UIManager.current() == f and f._desk_paused and f._cinema and UIManager.has_modal(), who + ": voltar para a luta e abre a pausa")
 		_check(not AppSettings.fight_theater and not AppSettings.fight_panels, who + ": voltar não troca a preferência")
 		UIManager.handle_back()
 		await _frames(4)
-		if spectator:
-			_check(UIManager.current() != f, "Assistir: voltar de novo sai")
-		else:
-			_check(UIManager.current() == f, "Treinador: a luta da carreira não se abandona pelo voltar")
-			UIManager.back()
-			await _frames(3)
+		_freeze(f)
+		_check(UIManager.current() == f and not f._desk_paused and not UIManager.has_modal(), who + ": voltar de novo devolve a luta, sem sair dela")
+		UIManager.back()
+		await _frames(3)
 		await _turn()
 	AppSettings.fight_panels = true
 

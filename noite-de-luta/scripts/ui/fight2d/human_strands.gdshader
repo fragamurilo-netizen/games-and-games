@@ -263,6 +263,9 @@ void vertex() {
 	// Na raiz chega pouca luz; a ponta e a mecha mais alta recebem tudo.
 	float shade_k = mix(.74 + .36 * s, (.44 + .66 * smoothstep(.02, .95, s)) * (.84 + .32 * lock.x), body);
 	deep = mix(shade_k, 1., .6 * rare);
+	// Entre uma mecha e outra a luz não entra: o fio da beira da mecha é o fundo do sulco.
+	float gap = smoothstep(.006, .034, length(rb.xyz - nn * dot(rb.xyz, nn)));
+	deep *= 1. - .46 * gap * body * (1. - .5 * s) * (kind == 0 ? 1. : .5);
 	if (kind == 2) deep = .84 + .2 * s;
 	grain = luck.z;
 	float lum = dot(pig, vec3(.3, .6, .1));
@@ -303,6 +306,9 @@ void light() {
 	float a2 = dot(t2, h);
 	float tl = dot(t, LIGHT);
 	float wrap = kind == 1 ? clamp(dot(NORMAL, LIGHT) * .56 + .44, 0., 1.) : clamp(dot(NORMAL, LIGHT) * .70 + .30, 0., 1.);
+	// O fio escuro engole a luz que entra nele; o claro espalha. Sem isto o cabelo preto saía cinza debaixo do refletor.
+	float pale = smoothstep(.012, .16, dot(ALBEDO, vec3(.3, .6, .1)));
+	wrap *= mix(.34, 1., pale);
 	DIFFUSE_LIGHT += wrap * mix(.72, 1.12, sqrt(max(0., 1. - tl * tl))) * .92 * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		DIFFUSE_LIGHT += vec3(.69, .79, .88) * (kind == 1 ? .20 : .047) * LIGHT_COLOR / PI;

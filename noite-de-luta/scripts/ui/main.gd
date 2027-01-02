@@ -18,7 +18,7 @@ var _safe := Rect2()
 var _keyboard_up := false
 var _shadow: TextureRect
 var _fade: TextureRect
-var _night: TextureRect
+var _night: ColorRect
 ## Faixas pretas nas bordas que o sistema reserva (recorte da câmera, barras), coladas na barra
 ## de cima e na navegação, que são pretas nos menus desde a 1.67.
 var _insets: Control
@@ -103,31 +103,11 @@ func _ready() -> void:
 	BootClock.after_first_frame(self)
 
 
-## A noite atrás das telas: o clarão do refletor no alto e um resto de vermelho e de azul nos
-## cantos (os dois corners). Uma imagem pequena esticada, um quadrilátero só.
+## O fundo das telas escuras: preto de vinil, liso. 4.63: o clarão do refletor e os dois brilhos de canto saíram.
 func _add_night() -> void:
-	var w := 48
-	var h := 96
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	var bg := UIColors.D_BG
-	for y in h:
-		for x in w:
-			var u := float(x) / float(w - 1)
-			var v := float(y) / float(h - 1)
-			var top := maxf(0.0, 1.0 - Vector2((u - 0.5) * 1.5, v * 2.4).length())
-			var red := maxf(0.0, 1.0 - Vector2(u * 1.7, v * 3.4).length())
-			var blue := maxf(0.0, 1.0 - Vector2((1.0 - u) * 1.7, v * 3.4).length())
-			var c := bg
-			c = c.lerp(Color("#2A2724"), top * top * 0.5)
-			c = c.lerp(UIColors.CORNER_RED, red * red * 0.1)
-			c = c.lerp(UIColors.CORNER_BLUE, blue * blue * 0.1)
-			img.set_pixel(x, y, c)
-	var r := TextureRect.new()
+	var r := ColorRect.new()
 	r.name = "Night"
-	r.texture = ImageTexture.create_from_image(img)
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	r.color = UIColors.D_BG
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(r)
@@ -351,11 +331,11 @@ func _update_safe_area() -> void:
 
 
 ## Onde os avisos aparecem. Nos menus, logo acima do rodapé ou da navegação: no alto eles tapavam
-## o título e o botão de voltar. Na noite, com janela aberta e no PC, no alto.
+## o título e o botão de voltar. Na noite e com janela aberta, no alto.
 func place_toasts() -> void:
 	var tbox := toast_host.get_parent() as MarginContainer
 	var cur := UIManager.current()
-	var low := desktop == null and not _is_night and not UIManager.has_modal() and is_instance_valid(cur) and cur.scroll() != null
+	var low := not _is_night and not UIManager.has_modal() and is_instance_valid(cur) and cur.scroll() != null
 	toasts_low = low
 	toast_host.size_flags_vertical = Control.SIZE_SHRINK_END if low else Control.SIZE_SHRINK_BEGIN
 	toast_host.alignment = BoxContainer.ALIGNMENT_END if low else BoxContainer.ALIGNMENT_BEGIN
@@ -366,7 +346,7 @@ func place_toasts() -> void:
 	tbox.add_theme_constant_override(&"margin_bottom", below)
 
 
-## Os avisos estão embaixo (menus) ou no alto (noite, janela aberta, PC).
+## Os avisos estão embaixo (menus) ou no alto (noite, janela aberta).
 var toasts_low := false
 
 
@@ -412,6 +392,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 		bottom_nav.hide()
 		desktop.header.sync(screen, can_go_back)
 		desktop.restore_focus.call_deferred(screen)
+		place_toasts.call_deferred()
 		return
 	top_bar.visible = screen.show_top
 	# Celular deitado: a altura é curta, a barra superior encolhe.
@@ -419,6 +400,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	bottom_nav.visible = screen.show_nav and GameManager.has_career()
 	if screen.show_top:
 		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team, screen.show_money)
+		top_bar.hush(screen.title_on_page(), false)
 		var count := 0
 		if team != null:
 			count = preload("res://scripts/systems/athlete_career.gd").pending(GameManager.world) if GameManager.world.role == "atleta" else Inbox.pending(GameManager.world).size()
@@ -427,6 +409,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	place_toasts.call_deferred()
 	bottom_nav.set_role(GameManager.world.role if GameManager.has_career() else "empresario")
 	bottom_nav.select(UIManager.area)
+	bottom_nav.sync_key(GameManager.world if GameManager.has_career() else null, screen)
 	bottom_nav.queue_redraw()
 	if _insets != null:
 		_insets.queue_redraw()

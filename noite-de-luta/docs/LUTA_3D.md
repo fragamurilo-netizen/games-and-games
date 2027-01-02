@@ -18,6 +18,7 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | Telões com a luta ao vivo | `jumbotron_3d.gd`, `jumbotron_3d.gdshader`, placar em `arena_board_3d.gd` |
 | Captura na guarda e nos socos, guarda por atleta (`OWN`), bacia assentada | `capture_layer.gd` |
 | Passos: procura na gravação o andar que a luta pede | `footwork_3d.gd` |
+| Do canto até o alcance do outro, andando | `corner_walk_3d.gd` |
 | Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
 | Últimos centímetros da canela e da luva | `shin_contact.gd`, `strike_contact_3d.gd` |
 | Corpo solto no nocaute e no knockdown | `loose_body_3d.gd` |
@@ -44,6 +45,26 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   continuam com a velocidade que o corpo tinha.
 - Para ver um golpe raro: `footwork_3d_probe.gd -- --golpes=chute_alto:head --fotos=4,6,6 --tira=a.png` (com tela).
   `--out=` grava os pontos por quadro. `tools/captura/comparar.py` compara com a gravação.
+
+### Do canto até o outro
+
+Do sinal do árbitro até a distância de luta o atleta anda como gente, e não no passo de guarda: um pé passa do outro, o
+tronco vai a prumo e a guarda fecha no último apoio (`corner_walk_3d.gd`). O palco continua dono do caminho e da
+velocidade. `FightStage2D.out_left(i)` diz quanto falta para cada um, e a caminhada decide onde cada pé pisa.
+
+- **Por que existe.** A saída do canto da 4.62 levava os dois a 76 cm/s com o passo de guarda, feito para quem já está
+  perto. Os pés não acompanhavam: por cerca de um segundo e meio, em todo começo de round, os dois ficavam atrás do
+  quadril com o tronco a 20 ou 30 graus. Na foto parecia que o atleta caía para a frente.
+- **Pés.** A conta começa da chegada para trás: o último pouso de cada pé já é o lugar dele na guarda, e os outros dividem
+  o que falta em passos perto de 0,72 perna. No chão a ponta não se mexe. Bacia, tronco, braços e inclinação dos pés saem
+  da caminhada gravada da CMU, no compasso desses passos.
+- **Vem reto.** `FightStage2D._arrived()` segura a volta em torno do outro, o passeio da dupla e os passos de medir
+  distância até os dois chegarem. Antes eles já corriam de longe, e o corpo freava e disparava no meio do caminho.
+- **O relógio espera** o último passo pousar (`coming_out`). Golpe, queda ou fim de round encerram a caminhada na hora, e o
+  passo de guarda assume de onde os pés estão (`adopt`).
+- **Reprise.** Os pontos vão para a fita com o resto do corpo, e a caminhada não é recalculada.
+- **Prova:** `andar_probe.gd -- --modo=canto --teto`, com limite por atleta. `--folga`, `--ritmo` e `--caso` mudam a
+  distância de largada, a velocidade da luta e o que acontece no caminho.
 
 ## Como a bacia fica quieta
 

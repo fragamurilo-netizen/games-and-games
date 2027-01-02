@@ -54,6 +54,7 @@ jobs:
           bash tools/ci_run.sh andar-tras res://tools/andar_probe.gd -- --modo=tras --s=10 --teto
           bash tools/ci_run.sh andar-cima res://tools/andar_probe.gd -- --modo=cima --s=10 --teto
           bash tools/ci_run.sh andar-auto res://tools/andar_probe.gd -- --modo=auto --s=10 --teto
+          bash tools/ci_run.sh andar-canto res://tools/andar_probe.gd -- --modo=canto --teto
           bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd
           bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
           bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd

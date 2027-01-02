@@ -3,6 +3,18 @@ extends RefCounted
 const Review := preload("res://scripts/systems/weekly_review.gd")
 
 
+## O que se faz com a prioridade, em um verbo: vai na ponta da linha da ficha.
+static func verb(item: Dictionary) -> String:
+	match String(item.route):
+		"book":
+			return I18n.t("Escolher")
+		"offer":
+			return I18n.t("Responder")
+		"fighter":
+			return I18n.t("Renovar") if String((item.args as Dictionary).get("tab", "")) == "contrato" else I18n.t("Ajustar")
+	return I18n.t("Ver")
+
+
 static func _action(item: Dictionary) -> Control:
 	var caption := I18n.t("Abrir card")
 	match item.route:

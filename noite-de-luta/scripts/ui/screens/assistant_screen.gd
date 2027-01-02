@@ -388,10 +388,6 @@ func _advice(w: GameWorld, items: Array) -> Control:
 		var l := UIKit.label(String(a["t"]), "Body", true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		if act != "":
-			var ic := UIKit.icon_rect("forward", 18, UIColors.DIM)
-			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(ic)
 		var cb := Callable()
 		if act != "":
 			cb = func(): _go(act, arg)

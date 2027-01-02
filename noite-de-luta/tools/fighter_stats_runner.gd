@@ -137,7 +137,7 @@ func _screens(w: GameWorld, div: String) -> void:
 	var link := UIManager.current().find_child("FighterStatsLink", true, false)
 	_check(link != null, "A ficha leva ao Fighter Stats")
 	if link != null:
-		(link.find_child("Tap", true, false) as Button).pressed.emit()
+		(link as Button).pressed.emit()
 		await _frames(8)
 		_check(UIManager.current().screen_title == "Fighter Stats", "O atalho da ficha abre a tela")
 	UIManager.goto("secoes")

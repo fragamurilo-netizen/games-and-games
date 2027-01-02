@@ -5,6 +5,8 @@ extends RefCounted
 const ROOT := "res://assets/ui/menu/"
 const ART := ["charles-oliveira", "islam-makhachev", "valentina-shevchenko"]
 const KEYS := ["alex-pereira", "kayla-harrison", "ilia-topuria", "alex-cinturoes"] + ART
+## A foto que o jogador põe na tela inicial: só existe se ele escolher uma.
+const MENU := "menu"
 const COVERS := [
 	["charles-oliveira", "CHARLES OLIVEIRA", "BRA", "PESO-LEVE"],
 	["islam-makhachev", "ISLAM MAKHACHEV", "RUS", "PESO-MEIO-MÉDIO"],
@@ -22,18 +24,24 @@ const PATH := "user://capas/"
 const CONFIG := PATH + "enquadramento.cfg"
 
 
+static func slot(key: String) -> bool:
+	return key == MENU or key in KEYS
+
+
 static func custom(key: String) -> bool:
-	return key in KEYS and FileAccess.file_exists(PATH + key + ".png")
+	return slot(key) and FileAccess.file_exists(PATH + key + ".png")
 
 
 static func photo(key: String) -> Texture2D:
-	if key not in KEYS:
+	if not slot(key):
 		return null
 	if not _images.has(key):
 		if custom(key):
 			var img := Image.load_from_file(PATH + key + ".png")
 			if img != null and not img.is_empty():
 				_images[key] = ImageTexture.create_from_image(img)
+		if not _images.has(key) and key == MENU:
+			return null
 		if not _images.has(key):
 			var poster := AtlasTexture.new()
 			var first := key in ART
@@ -47,7 +55,7 @@ static func photo(key: String) -> Texture2D:
 
 
 static func install(key: String, path: String) -> Error:
-	if key not in KEYS:
+	if not slot(key):
 		return ERR_INVALID_PARAMETER
 	var file := FileAccess.open(path, FileAccess.READ)
 	if not file or file.get_length() > 32 * 1024 * 1024:
