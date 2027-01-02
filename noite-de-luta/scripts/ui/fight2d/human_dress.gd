@@ -1134,7 +1134,7 @@ func cloth() -> ShaderMaterial:
 		"walk":
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
-			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.18, 0.0)
+			upper = Vector4(2.0, 0.62 if r.walk_top < 2 else 1.9, 0.18, 0.0)
 	if r.outfit == "" and cut.y > 0.1:
 		m.set_shader_parameter("folds_map", FOLDS)
 		m.set_shader_parameter("folds_shade", FOLDS_SHADE)

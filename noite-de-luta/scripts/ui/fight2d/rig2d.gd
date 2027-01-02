@@ -162,6 +162,14 @@ var outfit := ""
 ## Na roupa da caminhada: 1 camiseta, 2 moletom (capuz caído nas costas), 3 moletom com o capuz na
 ## cabeça.
 var walk_top := 0
+
+
+
+## A peça de pano que a entrada pede em cima do calção (`shirt_3d.gd`): camiseta, moletom ou, no boxe, o roupão.
+func cloth_piece() -> String:
+	return "roupao" if boxing else ("moletom" if walk_top >= 2 else "")
+
+
 ## Passada: 1 é a base de luta (passos curtos e rápidos); maior dá o passo largo e calmo de quem
 ## anda (a ring girl desfilando).
 var step_k := 1.0

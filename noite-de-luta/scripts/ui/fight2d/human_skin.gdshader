@@ -302,7 +302,9 @@ void vertex() {
 		// ponto dentro do corpo; perto da gola e da boca da manga continua inteira.
 		if (shirted && tp.y > 3.1 && tp.y < 5.9) {
 			if (COLOR.r > .5) {
-				if (abs(tp.z) < coat_arm.x - .38) VERTEX = tp.z > 0. ? shirt_at[1] : shirt_at[2];
+				if (abs(tp.z) < min(coat_arm.x, 2.72) - .38) VERTEX = tp.z > 0. ? shirt_at[1] : shirt_at[2];
+				// Na manga comprida o braço afina por dentro do pano: o cotovelo que dobra não sai pela emenda.
+				else if (coat_arm.x > 3.) VERTEX -= NORMAL * .24 * dm * (1. - smoothstep(coat_arm.x - .45, coat_arm.x, abs(tp.z)));
 			} else if (tp.y < 4.3 || neck > coat_arm.w - .04) {
 				VERTEX = shirt_at[0];
 			}

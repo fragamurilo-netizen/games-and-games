@@ -83,7 +83,10 @@ def monta(cfg,niv,K=16):
     tri=np.concatenate([idx[:,[0,1,2]],idx[:,[0,2,3]]]); R=dict(ctrl=g['V'],cq=g['Q'],cp=g['P'],I=I,W=W,uv=vs[:,2:4],carta=vs[:,1].astype(int),tri=tri,quad=idx,C=C,nome=g['nome'],cfg=g['cfg']); R['cheio']=cheio; return R
 def avalia(R,X):
     w=R['W']; p=(X[R['I']]*w[...,:1]).sum(1); a=(X[R['I']]*w[...,1:2]).sum(1); b=(X[R['I']]*w[...,2:3]).sum(1); n=np.cross(a,b); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; return p,a,b,n
-NIV={'celular':(dict(NF=10,NS=4,RT=10,RY=5,RS=5,NN=6),1),'medio':(dict(NF=12,NS=4,RT=12,RY=6,RS=6,NN=6),2),'pc':(dict(NF=16,NS=6,RT=16,RY=8,RS=8,NN=8),2)}
+# Outras peças do mesmo molde. Roupão: até a coxa, aberto em V, cinto na cintura, manga larga até o punho da luva. Moletom: manga comprida, barra no quadril.
+PECAS={'roupao':{'corte':dict(hem=-.34,ax=.142,az=.224,punho=.074,longa=.17,abre=.16,cinto=(.13,.13),decote=(.116,.385)),'celular':dict(RT=15,RS=8),'medio':dict(RT=18,RS=11)},
+ 'moletom':{'corte':dict(hem=-.10,ax=.138,az=.218,punho=.050,longa=.245),'celular':dict(RT=9,RS=9),'medio':dict(RT=11,RS=12)}}
+NIV={'celular':(dict(NF=10,NS=4,RT=10,RY=5,RS=5,NN=6),1),'medio':(dict(NF=12,NS=4,RT=12,RY=6,RS=6,NN=6),2),**{f'{r}_{n}':(dict(**b,**PECAS[r][n],**PECAS[r]['corte']),s) for r in PECAS for n,b,s in (('celular',dict(NF=10,NS=4,RY=5,NN=6),1),('medio',dict(NF=12,NS=4,RY=6,NN=6),2))},'pc':(dict(NF=16,NS=6,RT=16,RY=8,RS=8,NN=8),2)}
 if __name__=='__main__':
     import pickle,time
     for k in (sys.argv[1:] or NIV):
