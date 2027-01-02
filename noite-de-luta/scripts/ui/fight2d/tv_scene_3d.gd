@@ -179,10 +179,18 @@ func wear(fig: Dictionary, look: Look) -> void:
 		(fig.body as Human3D).mood(m[0], m[1], m[2], m[3], m[4], m[5])
 
 
-## Olha para um ponto sem quebrar o pescoço: o olhar não passa de uns 65 graus do peito.
+## Olha para um ponto sem quebrar o pescoço: o olhar não passa de uns 65 graus do peito. O que está atrás ninguém acompanha
+## com a cabeça: virar para lá pelo caminho mais curto jogava o queixo para o teto.
 static func watch(look: Look, target: Vector3, w := 1.0) -> void:
 	var chest := P.chest_of(look.p)
-	var want := (target - look.p[P.HEAD]).normalized()
+	var to := chest.inverse() * (target - look.p[P.HEAD]).normalized()
+	var aside := atan2(to.z, to.x)
+	w *= 1.0 - smoothstep(1.95, 2.55, absf(aside))
+	if w <= 0.0:
+		return
+	aside = clampf(aside, -1.15, 1.15)
+	var high := clampf(asin(clampf(to.y, -1.0, 1.0)), -1.05, 1.0)
+	var want := chest * Vector3(cos(high) * cos(aside), sin(high), cos(high) * sin(aside))
 	var front := (chest.x + chest.y * 0.1).normalized()
 	var off := front.angle_to(want)
 	if off > 1.15:

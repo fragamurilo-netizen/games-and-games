@@ -174,11 +174,17 @@ func _engine(number: int, play := true) -> FightEngine:
 	return e
 
 
+## Abre o supercílio direito com esta profundidade e joga o sangue no olho. Na luta jogada o machucado mora nas feridas.
 func _open(e: FightEngine, i: int, deep: float, wet: float) -> void:
-	e.s[i].sites[0] = deep
-	e.s[i].flows[0] = wet
-	e.s[i].cut = deep
-	e.s[i].bleed = wet
+	var w: RefCounted = e.hurt.skin[i]
+	var goal := deep / float(w.DEPTH[w.sport])
+	if w.chief(0) < 0:
+		w.strike("cotovelada", 0.7, 1.0, -1.0, false, 0.0, goal, -1, Vector2(0.36, 0.31))
+	var n: int = w.chief(0)
+	var now: Vector4 = w.cut_now[n]
+	w.cut_now[n] = Vector4(maxf(now.x, goal), now.y, wet, now.w)
+	w.eyes.x = wet
+	w.fill(e.s[i])
 
 
 func _played() -> void:
@@ -243,8 +249,7 @@ func _played() -> void:
 		k.doctor.hands_on = shown
 		k.t = k.round_s - 0.01
 		k.direct_step(1.0 / 30.0, Vector2.ZERO)
-		_open(k, 1, 0.66, 0.2)
-		k.s[1].bleed = 0.2
+		_open(k, 1, 0.84, 0.3)
 		k.between_rounds()
 		if shown:
 			_check(k.doctor.notes.is_empty() and k.doctor.rounds(k) and not k.doctor.due[1].is_empty(), "Com a tela no comando, o médico espera o trabalho do canto")

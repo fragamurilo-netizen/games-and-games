@@ -14,6 +14,8 @@ var _ranked := true
 ## Duas casas lado a lado: nenhuma coluna pesa mais que a outra.
 var _even := false
 var _row := 48.0
+## Quanto da largura uma coluna pode tomar.
+var _most := 0.34
 ## Posição de cada linha quando há empate; vazio, é a ordem.
 var _places: Array = []
 
@@ -58,6 +60,16 @@ func _high() -> float:
 	return 44.0 if _title != "" or _heads.any(func(h: Variant) -> bool: return String(h) != "") else 2.0
 
 
+## Um nome e o que vale para ele (o regulamento): sem posição nem soma, e o valor pode tomar metade da folha.
+func facts() -> PaperTable:
+	_ranked = false
+	_even = true
+	_most = 0.66
+	_row = 46.0
+	custom_minimum_size.y = _high() + _lines.size() * _row
+	return self
+
+
 ## Duas casas comparadas: sem posição, sem soma, e a maior de cada linha em tinta cheia.
 func versus() -> PaperTable:
 	_ranked = false
@@ -77,7 +89,7 @@ func _draw() -> void:
 		var need := PosterLabel.span(String(_heads[k]).to_upper(), 21, w, 84.0)
 		for r: Array in _lines:
 			need = maxf(need, PosterLabel.span(String(r[k + 1]), 31 if k == n - 1 else 26, w, 94.0))
-		cols.append(clampf(need + 20.0, 52.0, w * 0.34))
+		cols.append(clampf(need + 20.0, 52.0, w * _most))
 		used += cols[k]
 	PosterLabel.print_line(self, Rect2(0, 0, w - used, 36), _title, 27, _second, 96.0)
 	var x := w - used

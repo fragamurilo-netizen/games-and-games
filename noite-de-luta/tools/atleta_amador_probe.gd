@@ -1,13 +1,19 @@
 extends SceneTree
 ## Uma carreira amadora inteira sem tela: inscrição em tudo o que dá, campeonatos no automático, assinatura como
-## profissional e a turma chegando atrás. godot --headless --path . --script res://tools/atleta_amador_probe.gd -- --semente=3 --semanas=110 [--log]
+## profissional e a turma chegando atrás. As mensagens são respondidas no caminho e, com --vida, mostradas no fim.
+## godot --headless --path . --script res://tools/atleta_amador_probe.gd -- --semente=3 --semanas=110 [--log] [--vida] [--origem=bairro]
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Night := preload("res://scripts/systems/fight_night.gd")
+const Story := preload("res://scripts/systems/athlete_story.gd")
+const People := preload("res://scripts/systems/athlete_people.gd")
+const Novice := preload("res://scripts/systems/athlete_amateur_stories.gd")
 
 var _bad: Array = []
 var _args := {}
+var _dice := RandomNumberGenerator.new()
+var _told := {}
 
 
 func _init() -> void:
@@ -18,6 +24,28 @@ func _need(ok: bool, what: String) -> void:
 	if not ok and not _bad.has(what):
 		_bad.append(what)
 		print("FALHOU: ", what)
+
+
+## Responde tudo o que chegou, às vezes puxa assunto, e confere se sobrou marca no texto.
+func _life(w: GameWorld, f: Fighter) -> void:
+	for p: Dictionary in Story.inbox(w):
+		for k in 4:
+			var opts := Story.options(w, f, p)
+			var open := range(opts.size()).filter(func(n: int) -> bool: return String(opts[n].off) == "")
+			if open.is_empty():
+				break
+			Story.answer(w, f, p, open[_dice.randi() % open.size()])
+		if _dice.randf() < 0.25:
+			var tops := Story.topics(w, f, p)
+			if not tops.is_empty() and String(tops[0].k) != "fim":
+				Story.talk(w, f, p, String(tops[_dice.randi() % mini(2, tops.size())].k))
+	for p: Dictionary in People.all(w):
+		for row: Dictionary in (p.get("chat", []) as Array).slice(-3):
+			var t := Story.words(f, p, row)
+			_need(not t.contains("#") and not t.contains("{") and not t.contains("[") and t != "", "marca sobrando: " + t)
+	for id: String in Story.finished(w):
+		if Novice.STORIES.has(id):
+			_told[id] = true
 
 
 func _go() -> void:
@@ -31,6 +59,9 @@ func _go() -> void:
 	var f := FighterGenerator.make(w, div, 40.0, 18, true, "BRA")
 	f.potential = float(_args.get("teto", "84"))
 	f.natural_kg = WeightPlan.limit_of(div) * 1.05
+	_dice.seed = seed_v * 977
+	if _args.has("origem"):
+		f.vida["origem"] = String(_args.origem)
 	w.fighters[f.id] = f
 	_need(Mode.begin(w, f), "começou a carreira")
 	_need(Am.on(w), "entrou no circuito")
@@ -77,6 +108,7 @@ func _go() -> void:
 				_need(int(x.t) <= 180, "round de três minutos")
 			bodies.append(c.body)
 			print("s", w.week, " ", out.name, " lugar ", out.place, " pts ", out.pts, " rk ", out.rank0, "→", out.rank, " kg ", kg, " nv ", f.level(), " cond ", roundi(f.condition), " ", (out.fights as Array).map(func(x: Dictionary) -> String: return ("V" if x.won else "D") + " " + x.m + " R%d" % x.r + (" ★" if x.ok else "")), " lesão ", out.hurt, " olheiro ", Am.state(w).scout, " saldo ", roundi(Am.wallet(w, f)))
+		_life(w, f)
 		Career.advance_week(w, true)
 	f = Mode.selected(w)
 	var s := Am.state(w)
@@ -99,8 +131,17 @@ func _go() -> void:
 		var os := Mode.offers(w, f)
 		if not os.is_empty():
 			Mode.book(w, os[0])
+		_life(w, f)
 		Career.advance_week(w, true)
 	f = Mode.selected(w)
+	if _args.has("vida"):
+		for p: Dictionary in People.all(w):
+			if (p.get("chat", []) as Array).is_empty():
+				continue
+			print("\n== %s · %s · vínculo %d%s" % [p.name, People.role_name(p), int(p.bond), " · saiu" if bool(p.get("gone", false)) else ""])
+			for row: Dictionary in p.chat:
+				print("  [%3d] %s%s" % [int(row.w) - int(w.athlete.start), "            EU: " if row.has("m") else "", Story.words(f, p, row)])
+	print("histórias do amador: %d de %d · %s · andando %s" % [_told.size(), Novice.STORIES.size(), ", ".join(_told.keys()), Story.threads(w).map(func(x: Dictionary) -> String: return "%s/%s" % [x.id, x.s])])
 	print("profissional ", f.record_text(), " turma no mundo: ", w.fighters.values().filter(func(x: Fighter) -> bool: return x.vida.has("amador") and x.id != f.id).map(func(x: Fighter) -> String: return "%s %s (rivalidade %d)" % [x.short_name(), x.record_text(), roundi(Rivalry.heat(w, f, x))]))
 	print("RESULTADO: ", "ok" if _bad.is_empty() else str(_bad))
 	quit(0 if _bad.is_empty() else 1)

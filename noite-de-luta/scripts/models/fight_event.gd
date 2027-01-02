@@ -34,6 +34,11 @@ var kind: String = ""
 var elbow_profile: String = ""
 
 
+## O dia da semana da noite (0 é segunda): sábado, e terça no Contender Series.
+func weekday() -> int:
+	return 1 if kind == "dwcs" else 5
+
+
 func to_dict() -> Dictionary:
 	var d := {"id": id, "week": week, "tier": tier, "name": name, "city": city, "nation": nation, "bouts": bouts, "slots": slots, "done": done,
 		"ppv": ppv, "closed": closed, "report": report, "hype": hype}

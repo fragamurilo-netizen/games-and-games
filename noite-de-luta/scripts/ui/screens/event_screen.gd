@@ -36,8 +36,22 @@ func refresh() -> void:
 	if main != null:
 		poster.open(_bout_sheet.bind(w, ev, main))
 	var parts: Array = []
-	var bill := CardBill.of_event(w, ev, main, func(b: Bout): _bout_sheet(w, ev, b), HubKit.wide())
-	if HubKit.wide() or bill == null:
+	# A noite do Contender Series é uma cena só: quem ficou com contrato, na mesma tela em que se escolhe (presidente).
+	var series := ContenderKit.cabe(w, ev)
+	var bill := null if series else CardBill.of_event(w, ev, main, func(b: Bout): _bout_sheet(w, ev, b), HubKit.wide())
+	if series:
+		var side := HubKit.wide()
+		var scene := ContenderKit.noite(w, ev, func(b: Bout): _bout_sheet(w, ev, b), refresh, not side)
+		if side:
+			parts.append([HubKit.ACT, poster])
+			parts.append([HubKit.LOOK, scene])
+		else:
+			poster.cut_low()
+			var roll := UIKit.vbox(0)
+			roll.add_child(poster)
+			roll.add_child(scene)
+			parts.append([HubKit.LOOK, roll])
+	elif HubKit.wide() or bill == null:
 		parts.append([HubKit.LOOK, poster])
 		parts.append([HubKit.ACT, bill])
 	else:
@@ -172,7 +186,7 @@ func _details(w: GameWorld, ev: FightEvent, fights: Array) -> void:
 	v.add_child(UIKit.label(I18n.t("Horários e regras"), "Title"))
 	var channel := String(OrgLook.of(ident).get("channel", ""))
 	var list: Array = [[I18n.t("Arena"), Promotions.venue(w, ev)], [I18n.t("Cidade"), "%s, %s" % [ev.city, DataDB.nation_name(ev.nation)]],
-		[I18n.t("Data"), GameWorld.fight_date_text(ev.week)]]
+		[I18n.t("Data"), GameWorld.fight_date_text(ev.week, true, ev.weekday())]]
 	if not ev.done:
 		for block: Dictionary in Broadcast.blocks(ev, w):
 			if String(block.k) != "early" or fights.size() > Card.main_card_size(ev) + 4:

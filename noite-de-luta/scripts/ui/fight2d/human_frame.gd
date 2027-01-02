@@ -92,19 +92,39 @@ static func goal(r: Rig2D) -> Dictionary:
 			o.arm += clampf((biceps - float(o.arm)) * .82, 0., 2.5)
 		if not r.body_edits.has("forearms"):
 			o.forearm += clampf((forearm - float(o.forearm)) * .76, 0., 1.65)
-	# O volume sai das seções (contas tiradas de 300 corpos montados, erro médio de 1,3%). A diferença para os
-	# quilos da ficha engrossa ou afina o corpo por igual, até 5%.
-	var solid := 0.00156 * pow(cm, 3)
-	var flesh: float = cm * (0.1773 * o.chest * o.chest_depth + 0.0973 * o.waist * o.waist_depth + 0.0422 * o.hips * o.hips
-			+ 0.0261 * o.arm * o.arm + 0.0230 * o.thigh * o.thigh)
-	var trim := sqrt(clampf((1000.0 * kg / HumanFit.density(fat) - solid) / flesh, 0.90, 1.10))
+	# O volume sai das seções (`bulk`). A diferença para os quilos da ficha engrossa ou afina o corpo por igual: no peso leve
+	# a reta das medidas deixava o atleta até 9% mais pesado que a balança.
+	var want := 1000.0 * kg / HumanFit.density(fat)
+	var solid := float((BULK_W if fem else BULK_M)[0]) * pow(cm, 3)
+	var trim := 1.0
+	var thin := {}
+	for turn in 5:
+		for key: String in o:
+			thin[key] = float(o[key]) * lerpf(1.0, trim, float(TRIM.get(key, 1.0)))
+		trim = clampf(trim * pow(clampf((want - solid) / (bulk(thin, cm, fem) - solid), 0.5, 2.0), 0.6), 0.90, 1.07)
 	for key: String in o:
-		o[key] = float(o[key]) * lerpf(1.0, trim, {"shoulder": 0.35, "chest": 0.6, "neck": 0.5, "wrist": 0.2, "ankle": 0.3}.get(key, 1.0))
+		o[key] = float(o[key]) * lerpf(1.0, trim, float(TRIM.get(key, 1.0)))
 	# As réguas do criador vêm depois do peso: engrossar o braço não emagrece a coxa.
 	if f.has("regua"):
 		for key: String in o:
 			o[key] = float(o[key]) * Sculpt.girth(f, key)
 	return o
+
+
+## Quanto cada medida acompanha o peso; osso não emagrece.
+const TRIM := {"shoulder": 0.35, "chest": 0.6, "neck": 0.5, "wrist": 0.2, "ankle": 0.3}
+## Peso de cada seção no volume, tirado de 214 corpos montados (desvio de 1,5%; conta em docs/IMAGEM_PC.md): o que não muda
+## com a medida, peito, cintura, quadril, braço, coxa, panturrilha e antebraço.
+const BULK_M := [0.00165, 0.10134, 0.11699, 0.04180, 0.03628, 0.01104, 0.04339, 0.02883]
+const BULK_W := [0.00135, 0.08995, 0.15444, 0.04500, 0.01672, 0.01796, 0.04388, 0.03588]
+
+
+## Volume do corpo em cm³ pelas medidas dele.
+static func bulk(o: Dictionary, cm: float, fem: bool) -> float:
+	var k: Array = BULK_W if fem else BULK_M
+	return k[0] * pow(cm, 3) + cm * (k[1] * o.chest * o.chest_depth + k[2] * o.waist * o.waist_depth
+			+ k[3] * o.hips * (o.hips_depth if fem else o.hips) + k[4] * o.arm * o.arm
+			+ k[5] * (o.top * o.top if fem else o.thigh * o.thigh) + k[6] * o.calf * o.calf + k[7] * o.forearm * o.forearm)
 
 
 ## Medida, eixo da ficha, coluna da foto, quanto a ficha pesa, menor e maior desvio.
@@ -164,21 +184,6 @@ static func fit_head(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVec
 		for i in list.size():
 			if list[i].y > chin:
 				list[i].y = chin + (list[i].y - chin) * k
-
-
-## Cabeça maior ou menor, da nuca para cima, com o pescoço acompanhando na emenda.
-static func resize_head(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, k: float) -> void:
-	if is_equal_approx(k, 1.0):
-		return
-	_prepare(d)
-	var at: Vector3 = j[d.joint_id["head"]]
-	var ids := _ids[HEAD]
-	var w := _w[HEAD]
-	for n in ids.size():
-		p[ids[n]] += (p[ids[n]] - at) * ((k - 1.0) * w[n])
-	for name: String in d.joint_id:
-		if name.trim_prefix("l-").trim_prefix("r-") in ["head-2", "jaw", "mouth", "eye"]:
-			j[d.joint_id[name]] += (j[d.joint_id[name]] - at) * (k - 1.0)
 
 
 static var _skull := PackedFloat32Array()
@@ -308,6 +313,21 @@ static func full_head(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVe
 		for i in p.size():
 			if _dome[i] > 0.0:
 				p[i].z *= 1.0 + widen * _dome[i]
+
+
+## Cabeça maior ou menor, da nuca para cima, com o pescoço acompanhando na emenda.
+static func resize_head(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, k: float) -> void:
+	if is_equal_approx(k, 1.0):
+		return
+	_prepare(d)
+	var at: Vector3 = j[d.joint_id["head"]]
+	var ids := _ids[HEAD]
+	var w := _w[HEAD]
+	for n in ids.size():
+		p[ids[n]] += (p[ids[n]] - at) * ((k - 1.0) * w[n])
+	for name: String in d.joint_id:
+		if name.trim_prefix("l-").trim_prefix("r-") in ["head-2", "jaw", "mouth", "eye"]:
+			j[d.joint_id[name]] += (j[d.joint_id[name]] - at) * (k - 1.0)
 
 
 # --- Malha -------------------------------------------------------------------------------------

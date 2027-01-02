@@ -655,8 +655,8 @@ static func _gesture(t0: float, start: float, at: float, until: float, end: floa
 func _team_pose(p: Dictionary, role: String, lt: float, pole: bool) -> void:
 	match role:
 		"coach":
-			var cheer := _gesture(lt, 0.82, 1.38, 2.04, 2.64)
-			var call := _gesture(lt, 4.34, 4.95, 5.68, 6.34)
+			var cheer := _gesture(lt, 0.62, 1.42, 2.04, 2.88)
+			var call := _gesture(lt, 4.14, 5.02, 5.68, 6.62)
 			p["na_s"] = lerpf(float(p["na_s"]), 82.0 + 24.0 * cheer, cheer + call)
 			p["na_e"] = lerpf(float(p["na_e"]), 12.0 + 48.0 * cheer, cheer + call)
 			p["head"] = float(p["head"]) - 7.0 * cheer + 4.0 * call
@@ -667,8 +667,8 @@ func _team_pose(p: Dictionary, role: String, lt: float, pole: bool) -> void:
 				p["fa_s"] = 37.0
 				p["fa_e"] = 69.0
 		"security":
-			var ear := _gesture(lt, 0.08, 0.55, 1.4, 1.95)
-			var guide := _gesture(lt, 3.96, 4.64, 4.92, 5.58)
+			var ear := _gesture(lt, 0.02, 0.86, 1.5, 2.36)
+			var guide := _gesture(lt, 3.76, 4.62, 4.96, 5.86)
 			p["na_s"] = lerpf(float(p["na_s"]), 79.0, ear)
 			p["na_e"] = lerpf(float(p["na_e"]), 147.0, ear)
 			p["fa_s"] = lerpf(float(p["fa_s"]), 78.0, guide)

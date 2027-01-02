@@ -10,6 +10,8 @@ const SIZE := Vector2i(1080, 1350)
 ## tamanho de sempre; a imagem sai 1,8 vez maior, nítida. Se o miolo não couber (nome longo, manchete
 ## de três linhas), o cartaz cresce na mesma proporção e tudo sai um pouco menor na imagem.
 const LOGICAL := Vector2i(600, 750)
+## A página de jornal é alta: sai no tamanho de uma tela de celular em pé.
+const TALL := Vector2i(1080, 1920)
 
 
 # --- Cartazes ---------------------------------------------------------------------------------
@@ -34,99 +36,49 @@ static func night_poster(w: GameWorld, ev: FightEvent, main: Bout) -> Control:
 	return v
 
 
-## A vitória de quem venceu: o rosto, o nome grande, como acabou e, no cinturão, "novo campeão" ou
-## "defendeu o cinturão".
+## A vitória de quem venceu, no papel da liga: o que ele ganhou, o nome, como acabou e contra quem.
 static func win_poster(w: GameWorld, b: Bout) -> Control:
 	var wid := int(b.result.get("winner_id", -1))
 	var f := w.fighter(wid)
 	var o := w.fighter(b.other(wid))
 	var ev := w.event(b.event_id)
-	var v := UIKit.vbox(10)
-	var kick := "Vitória"
-	if b.title or b.interim:
+	var won := I18n.t("Vitória")
+	if b.interim:
+		won = I18n.t("Cinturão interino")
+	elif b.title:
 		# Ranking de antes da luta (0 = campeão), guardado no resultado por Career.resolve.
 		var before := int(b.result.get("ra" if wid == b.a else "rb", -1))
-		kick = ("Defendeu o cinturão" if before == 0 else ("Nova campeã" if f.is_female() else "Novo campeão")) if b.title else "Cinturão interino"
-	v.add_child(UIKit.kicker(kick, UIColors.L_RED))
-	v.add_child(_fill())
-	var pr := FightKit.portrait(w, f, 300, FightKit.tone_of(w, f))
-	pr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(pr)
-	var n := UIKit.label(f.display_name(), "Big", true)
-	n.uppercase = true
-	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(n)
-	var how := UIKit.label(FightKit.result_text(b), "H3", true)
-	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(how)
-	var line := UIKit.label("contra %s · %s" % [o.display_name() if o != null else "", ev.name if ev != null else ""], "Small", true)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(line)
-	var rec := UIKit.label("%s · %s" % [f.record_text(), Matchmaker.division_name(b.division)], "Small", true)
-	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(rec)
-	v.add_child(_fill())
-	return v
+		won = I18n.t("Defendeu o cinturão") if before == 0 else (I18n.t("Nova campeã") if f.is_female() else I18n.t("Novo campeão"))
+	var p := AthletePoster.of_prize(w, f, won, FightKit.result_text(b), false, OrgLook.of_event(w, ev) if ev != null else {})
+	p.high = [won, ev.name if ev != null else ""]
+	# "Nocaute técnico (socos no chão), 1º round, 3:13" não cabe ao lado do adversário: fica "Nocaute técnico, 1º round".
+	var how := FightKit.result_text(b)
+	if "(" in how:
+		how = how.get_slice("(", 0).strip_edges() + ("" if Bout.full_time(b.result) else I18n.t(", %dº round") % int(b.result.get("round", 1)))
+	p.foot = [how, "", I18n.t("contra %s") % o.short_name() if o != null else f.record_text()]
+	p.custom_minimum_size = Vector2(560, 640)
+	return p
 
 
-## Espaço que estica: centra a vitória entre o título e o rodapé.
-static func _fill() -> Control:
-	var c := Control.new()
-	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return c
-
-
-## A capa do Combate da semana: o logotipo, a manchete com o encontro (ou o rosto) e as outras três.
+## A capa do Combate da semana, como aparece na tela: o letreiro, a manchete e as duas chamadas. A largura é fixa: se
+## a folha alargasse, as manchetes cresceriam junto e ela nunca caberia.
 static func combate_cover(w: GameWorld) -> Control:
-	var v := UIKit.vbox(10)
-	var logo := UIKit.hbox(8)
-	var tick := ColorRect.new()
-	tick.color = UIColors.L_RED
-	tick.custom_minimum_size = Vector2(12, 38)
-	tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	logo.add_child(tick)
-	var name := UIKit.label("COMBATE", "Display")
-	name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	logo.add_child(name)
-	var ed_l := UIKit.label("Edição de %s" % GameWorld.week_short(w.week), "Caps")
-	ed_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	logo.add_child(ed_l)
-	v.add_child(logo)
-	var arts: Array = Combate.latest(w).get("a", [])
-	if arts.is_empty():
-		v.add_child(UIKit.label("Semana calma no mundo do MMA.", "Title", true))
-		return v
-	var a: Dictionary = arts[0]
-	var desk := preload("res://scripts/ui/components/combate_desk.gd")
-	v.add_child(desk.picture(w,a,273,true,false))
-	v.add_child(UIKit.colored(Combate.kind_name(String(a["k"])).to_upper(), Color("#FF4A4A"), "Kicker"))
-	var t := UIKit.label(String(a["t"]), "Title", true)
-	t.uppercase = true
-	v.add_child(t)
-	v.add_child(UIKit.label(String(a["l"]), "Muted", true))
-	for i in range(1, mini(arts.size(), 3)):
-		var row := UIKit.hbox(8)
-		var num := UIKit.label(str(i + 1), "H3")
-		num.add_theme_color_override(&"font_color", UIColors.L_RED)
-		row.add_child(num)
-		var at := UIKit.label(String((arts[i] as Dictionary)["t"]), "Small", true)
-		at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(at)
-		v.add_child(row)
-	return v
+	var page := Newspaper.front(w, 560.0)
+	page.custom_minimum_size = Vector2(560, 960)
+	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return page
 
 
 # --- Imagem -----------------------------------------------------------------------------------
 
-## Monta o cartaz (`build` devolve o miolo) fora da tela e devolve a imagem pronta.
-static func render(build: Callable) -> Image:
+## Monta o cartaz (`build` devolve o miolo) fora da tela e devolve a imagem pronta, em `px`.
+static func render(build: Callable, px := SIZE) -> Image:
+	var page := Vector2i(LOGICAL.x, roundi(LOGICAL.x * float(px.y) / px.x))
 	var was_light := UIColors.light
 	UIColors.set_dark(true)
 	var root := PanelContainer.new()
 	root.theme = UIManager.dark_theme()
-	root.size = Vector2(LOGICAL)
+	root.size = Vector2(page)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.INK
 	sb.set_content_margin_all(20)
@@ -152,8 +104,8 @@ static func render(build: Callable) -> Image:
 	if was_light:
 		UIColors.set_dark(false)
 	var sv := SubViewport.new()
-	sv.size = SIZE
-	sv.size_2d_override = LOGICAL
+	sv.size = px
+	sv.size_2d_override = page
 	sv.size_2d_override_stretch = true
 	sv.transparent_bg = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -161,12 +113,14 @@ static func render(build: Callable) -> Image:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(sv)
 	# Miolo maior que o cartaz: aumenta o cartaz na mesma proporção (4:5) até caber. O tamanho é
-	# reposto a cada volta porque um rótulo com quebra de linha mede alto no primeiro quadro e o
+	# reposto a cada volta porque um rótulo com quebra de linha mede alto nos primeiros quadros e o
 	# painel não encolhe sozinho.
-	var logical := Vector2(LOGICAL)
+	var logical := Vector2(page)
 	for i in 4:
 		root.size = logical
-		await tree.process_frame
+		for settle in 3:
+			await tree.process_frame
+		root.size = logical
 		var need := root.get_combined_minimum_size()
 		if need.x <= logical.x + 0.5 and need.y <= logical.y + 0.5:
 			break
@@ -197,9 +151,9 @@ static func fallback_dir() -> String:
 
 ## Monta e oferece para guardar: o seletor do sistema pergunta onde (no Android, a galeria ou os
 ## downloads); sem seletor, vai para Imagens/NoiteDeLuta.
-static func save(build: Callable, slug: String) -> void:
+static func save(build: Callable, slug: String, px := SIZE) -> void:
 	UIManager.toast("Preparando a imagem...")
-	var img: Image = await render(build)
+	var img: Image = await render(build, px)
 	var buf := img.save_png_to_buffer()
 	var d := Time.get_date_dict_from_system()
 	var file := "noite-de-luta-%s-%04d%02d%02d.png" % [slug.to_lower().validate_filename().replace(" ", "-"), int(d["year"]), int(d["month"]), int(d["day"])]

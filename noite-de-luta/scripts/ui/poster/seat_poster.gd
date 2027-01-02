@@ -59,7 +59,7 @@ func set_night(w: GameWorld, ev: FightEvent, pr: Dictionary) -> SeatPoster:
 	_city = ev.city.to_upper()
 	var home := Venue.place(w, ev)
 	_place = home if home != "" else I18n.t(Venue.type_name(ev))
-	_date = GameWorld.fight_date_text(ev.week, false)
+	_date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
 	_price = Fmt.money(float(pr.ticket))
 	_crowd = int(pr.crowd)
 	_cap = maxi(1, int(pr.capacity))

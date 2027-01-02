@@ -31,6 +31,13 @@ func _tap(label: String) -> bool:
 	return _check(false,"Botão ausente: " + label)
 
 
+## Com os gritos do córner no rodapé, quem só assiste pula o round pelo menu de pausa.
+func _skip_round(fight: FightScreen) -> bool:
+	fight._pause_menu()
+	await _frames()
+	return await _tap("Pular apresentação" if fight._held else "Pular o round")
+
+
 func _fit(why: String) -> void:
 	var sc := UIManager.current().scroll()
 	var c := sc.get_child(0) as Control
@@ -149,7 +156,7 @@ func _run_live(b: Bout) -> bool:
 	for i in 20:
 		if fight._state == "round":
 			fight._process(2.0)
-			if not await _tap("Pular"):
+			if not await _skip_round(fight):
 				return false
 			for tick in 16:
 				if fight._state != "round":
@@ -182,7 +189,7 @@ func _calendar_card(event: FightEvent, bout: Bout, past: bool) -> bool:
 	await _frames()
 	UIManager.push("circuito",{"tab":"agenda","scope":"draw","past":past})
 	await _frames()
-	if not await _tap(event.name):
+	if not await _tap(RealOrgs.title_of(GameManager.world, event)):
 		return false
 	_check(UIManager.current().screen_name == "event" and UIManager.current().params.id == event.id
 		and UIManager.current().params.bout == bout.id and UIManager.current().params.event_tab == "bracket","Da Agenda ao confronto e à aba certos")

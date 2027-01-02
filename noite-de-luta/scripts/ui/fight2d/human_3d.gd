@@ -119,6 +119,9 @@ func _make(r: Rig2D, parent: Node) -> void:
 			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
 		elif not cords.is_empty():
 			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
+	if r.face.has("corte"):
+		# Penteado com as medidas do barbeiro (`ring_cast.gd`): a cor e a linha do cabelo são as do retrato.
+		r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, r.face.corte)
 	shape_joints = j
 	_hinge_weights(d)
 	_skeleton(parent, d)
@@ -165,12 +168,12 @@ func mould(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array)
 			crown.contorno = ImageTexture.create_from_image(crown.contorno)
 			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	preload("res://scripts/ui/fight2d/face_relief.gd").sculpt(r, d, p)
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
-	elif r.outfit != "ring":
+	else:
 		# Árbitro, médico, técnico: o mesmo porte medido pela altura e pelo peso, sem a escultura de atleta.
 		HumanFrame.fit(r, d, p, j)
 	if shown.has("pontos"):
@@ -839,7 +842,7 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
 	HumanFit.seat_lashes(d, p)
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		HumanShape.skin_normals(ns, _padding)
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
@@ -869,7 +872,7 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
 	var moods := _shapes(d, "head", ns)
-	if (not staff or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
+	if (not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		Refine.refine(scalp, unit, "head", moods)
 	_layer(face, scalp, moods, CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
@@ -879,7 +882,7 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	_teeth_tone = _teeth.albedo_color
 	face.surface_set_material(1, _teeth)
 	face.surface_set_material(2, dress.tongue())
-	if not staff and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
+	if (not staff or r.outfit == "ring") and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
 		# índices da pele, da arcada e da língua nas superfícies anteriores.
 		var lashes := ShaderMaterial.new()
@@ -1351,10 +1354,10 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A inclinação do canto da boca já está na forma do retrato.
 	# A contração de guarda desfaz só o sorriso residual da foto.
 	# A provocação comandada pelo atleta continua com o peso original.
+	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	if rig.fem:
 		# A mesma testa franzida pesa o dobro num rosto de arcada lisa.
 		frown *= .5
-	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
 	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))

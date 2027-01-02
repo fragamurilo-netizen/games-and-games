@@ -78,6 +78,20 @@ static func flight(command: String) -> float:
 	return time * (float(SPECIAL[command].tempo) if SPECIAL.has(command) else 1.0)
 
 
+## No ringue a luva vem de mais longe, com o quadril por trás, e a cabeça tem tempo de sair da frente dela.
+const RING := 1.52
+
+
+## Segundos de viagem com este atleta, cansado como está. No ringue vale para os dois lados.
+static func voyage(e: FightEngine, i: int, command: String) -> float:
+	var time := flight(command) * (RING if e.ducking() else 1.0)
+	return time * clampf(1.16 - e._at(i, "velocidade") * 0.0023, 0.88, 1.19) * (1.0 + 0.14 * float(e.s[i].effort))
+
+
+static func _lead(e: FightEngine, i: int, command: String) -> float:
+	return EARLY * (voyage(e, i, command) if e.ducking() else flight(command))
+
+
 ## Válido apenas enquanto o motor resolve o golpe, inclusive na gravação
 ## de uma defesa ou de um nocaute. Não acompanha a próxima ação da fila.
 var variant := ""
@@ -147,6 +161,9 @@ func _margin(e: FightEngine, i: int, command: String, zone: String) -> float:
 		else:
 			extension = 1.15 if e.POOL[0].has(kind) else 1.08
 		extension += reach - 0.078 * (1.0 - support)
+		if e.ducking():
+			# O tronco que avança ou recua leva o ombro junto.
+			extension += e._pilot._heads.lengthen(i)
 	# As pistas da interface podem consultar o alcance antes do golpe.
 	var technique := command if SPECIAL.has(command) else variant
 	if not technique.is_empty() and kind == SPECIAL[technique].base:
@@ -371,7 +388,7 @@ func can_stop(e: FightEngine, i: int, kind: String, incoming: String, left: floa
 	if e._support(i) < 0.70 or passed(e, i, kind) or short_of_target(e, i, kind):
 		return false
 	if travel > 0.0:
-		return left >= EARLY * flight(kind) and left <= travel + 0.16
+		return left >= _lead(e, i, kind) and left <= travel + 0.16
 	return left >= 0.11 and left <= 0.29
 
 
@@ -383,7 +400,7 @@ const EARLY := 0.86
 func beats_to_it(e: FightEngine, i: int, command: String, left: float) -> bool:
 	if e.pos != "solto" or e.s[i].st < 0.18 or e.s[i].rock > 0.24 or e._support(i) < 0.55:
 		return false
-	return left >= EARLY * flight(command) and not short_of_target(e, i, command)
+	return left >= _lead(e, i, command) and not short_of_target(e, i, command)
 
 
 func answer(e: FightEngine, i: int, roll: float) -> String:
@@ -455,8 +472,11 @@ func _kick_fit(e: FightEngine, i: int, kind: String, zone: String) -> float:
 func quality_limit(e: FightEngine, i: int, kind: String, zone: String) -> float:
 	if e.play_rules and e.STRIKES[kind].skill == "chutes":
 		return .18 + .82 * _kick_fit(e, i, kind, zone)
-	var reach := smoothstep(0.0, 0.12, _margin(e, i, kind, zone))
 	var line := 1.0 - smoothstep(0.68, 1.0, _deviation(e, i, kind))
+	if not e._met.is_empty():
+		# No ringue quem mede a raspada é a cabeça: o quanto ela saiu e o que sobrou de braço até ela.
+		return minf(float(e._met.limit), 0.18 + 0.82 * line)
+	var reach := smoothstep(0.0, 0.12, _margin(e, i, kind, zone))
 	return 0.18 + 0.82 * minf(reach, line)
 
 
@@ -489,7 +509,9 @@ func transfer(e: FightEngine, i: int, kind: String, zone := "") -> float:
 		power *= 1.0 - 0.25 * smoothstep(1.44, 2.0, e.direct_range)
 	# Quem esquivou para um lado carregou a mão daquele lado. A outra sai sem o quadril.
 	var load := step.leaning(e) if i == e.control_side and e.STRIKES[kind].skill == "maos" else 0.0
-	if load != 0.0:
+	if e.ducking():
+		power *= e._pilot._heads.power(e, i, kind)
+	elif load != 0.0:
 		var left := (kind in PadMoves.FRONT) == (e._stance(i) == 0)
 		power *= 1.10 if left == (load > 0.0) else 0.94
 	# Só a aproximação medida no chão entra na velocidade de encontro.

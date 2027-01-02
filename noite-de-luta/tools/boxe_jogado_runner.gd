@@ -277,18 +277,14 @@ func _friendly(home: Node) -> void:
 		return
 	# Quem só assistiu trata o atleta pelo painel: corte aberto, olho inchado, uma vez por intervalo.
 	var hurt = ring._engine.boxer(0)
-	hurt.swell = 0.9
-	hurt.marked = [0.6, 0.8, 0.2, 0.1]
-	hurt.sites = [0.36, 0.0, 0.0, 0.0]
-	hurt.flows = [0.40, 0.0, 0.0, 0.0]
-	hurt.cut = 0.36
-	hurt.bleed = 0.40
-	hurt.active = 0.40
+	_batter(hurt.wounds, 0.62, 0.45)
+	hurt.mirror()
 	ring._tend_here()
 	var hands := _tending(ring)
 	_check(hands != null and hands.cut.tool == "cotonete" and not hands._plan.visible, "O painel abre o canto com o cotonete, que é a urgência")
 	_roll(ring, hands)
 	_check(hands.view.corner_point(hands.cut.spots[0]).is_finite(), "A ferida tem lugar na tela")
+	_check(hands.cut.spots[0].distance_to(Vector2(-0.36, 0.31)) < 0.02 and hands.cut.lumps[1].x > 0.0, "O cotonete vai ao corte e o ferro ao outro olho: %s, %s" % [hands.cut.spots[0], hands.cut.lumps[1]])
 	_minute(ring, true)
 	var care: Array = ring._engine.record(3).get("care", [])
 	_check(_tending(ring) == null and ring._state == "corner" and care.size() == 11, "O trabalho volta para o painel")
@@ -315,6 +311,15 @@ func _friendly(home: Node) -> void:
 	await get_tree().process_frame
 
 
+## Um rosto castigado: o supercílio direito aberto e correndo, e o olho esquerdo fechando.
+func _batter(w: RefCounted, deep: float, flow: float) -> void:
+	w.strike("gancho", 0.9, 1.0, -1.0, false, 0.0, deep, -1, Vector2(0.36, 0.31))
+	var n: int = w.chief(0)
+	w.cut_now[n] = Vector4(w.cut_now[n].x, w.cut_now[n].y, flow, 4.0)
+	w.swell[1] = Vector4(0.35, 0.62, 0.45, 0.1)
+	w._lids()
+
+
 ## O médico nas duas horas dele: no meio do round, com o relógio parado, e antes do gongo, quando ele não deixa voltar.
 func _medic(home: Node) -> void:
 	var row := _exhibition(home, 2, 9, 6, 83)
@@ -324,13 +329,11 @@ func _medic(home: Node) -> void:
 	var e: FightEngine = live.e
 	_run(ring, 12.0, func() -> bool: return e.t > 6.0 and e.pos == "solto")
 	# Corte no supercílio jogando sangue no olho.
-	var st: Dictionary = e.s[0]
-	st.sites = [0.44, 0.0, 0.0, 0.0]
-	st.cut = 0.44
+	var skin: RefCounted = e.hurt.skin[0]
+	skin.strike("gancho", 0.9, 1.0, -1.0, false, 0.0, 0.70, -1, Vector2(0.36, 0.31))
 	_check(_run(ring, 40.0, func() -> bool:
 		if not live.examining():
-			st.flows = [0.95, 0.0, 0.0, 0.0]
-			st.bleed = 0.95
+			skin.eyes.x = 0.95
 		return live.examining()), "Sangue no olho chama o médico no meio do round")
 	if not live.examining():
 		return
@@ -347,8 +350,9 @@ func _medic(home: Node) -> void:
 	_check(_run(ring, 12.0, func() -> bool: return not live.playing()), "O gongo fecha o round")
 	_minute(ring, false)
 	var hurt = ring._engine.boxer(0)
-	hurt.swell = 1.25
-	hurt.marked = [0.9, 0.8, 0.2, 0.1]
+	hurt.wounds.swell[0] = Vector4(0.9, 1.0, 0.8, 0.2)
+	hurt.wounds._lids()
+	hurt.mirror()
 	ring._play_on()
 	_check(live.examining() and ring._engine.round_no == 1, "O olho fechado chama o médico antes do gongo")
 	if not live.examining():

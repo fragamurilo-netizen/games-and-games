@@ -191,7 +191,7 @@ func _priority(o: Dictionary, key: String) -> float:
 		"t2_fights":
 			weight += float(_w.event(o.event).tier) * 0.4
 		"wins", "pos", "fin", "streak":
-			weight += OfferRead.chance(_w.fighter(o.fighter), _w.fighter(o.opp)) * 0.9
+			weight += OfferRead.chance(_w.fighter(o.fighter), _w.fighter(o.opp), _w) * 0.9
 	return weight
 
 
@@ -233,7 +233,7 @@ func _budget() -> void:
 		pick.add_child(title)
 		pick.add_child(UIKit.icon_button("forward", _move.bind(1), I18n.t("Próximo evento")))
 		box.add_child(pick)
-		box.add_child(UIKit.label("%s  ·  %s" % [_event.city, GameWorld.fight_date_text(_event.week)], "Meta"))
+		box.add_child(UIKit.label("%s  ·  %s" % [_event.city, GameWorld.fight_date_text(_event.week, true, _event.weekday())], "Meta"))
 	_previews = options(_w, _event)
 	_choice = _current()
 	var labels := []

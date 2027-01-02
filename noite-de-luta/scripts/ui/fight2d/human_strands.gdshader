@@ -126,7 +126,7 @@ void vertex() {
 			float here = dot(seen.rgb, vec3(.3, .6, .1));
 			float side = abs(uv.x - .5);
 			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
-			shade = smoothstep(.26, .54, 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
+			shade = smoothstep(mix(.26, .17, soft_line), mix(.54, .50, soft_line), 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
 				* smoothstep(.030, .044, side) * smoothstep(.172, .142, side);
 			// O fio acaba onde acaba o rosto da foto: passada a borda o mapa só tem a sombra do cabelo, e a ponta abria em garfo.
 			shade *= smoothstep(.45, .90, seen.a);

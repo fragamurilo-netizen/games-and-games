@@ -1073,6 +1073,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 	var legs := (rig.thigh_length + rig.shin_length) * u
 	var busy := false
 	var firm := false
+	var kick := false
 	for s in 2:
 		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 		var kicks := motion != null and motion.strike_side == side and motion.part in ["l", "k"]
@@ -1080,6 +1081,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 			# Antes da impulsão e no pouso, o pé que chuta também pode
 			# prender na lona. A altura da sola decide quando ele sai.
 			kicks = motion.drive > 0.0 or motion.contact > 0.0
+		kick = kick or kicks
 		busy = busy or motion != null and motion.strike_side == side and maxf(motion.windup, maxf(motion.drive, motion.contact)) > 0.05
 		firm = firm or motion != null and motion.strike_side == side and (motion.contact > 0.05 or motion.travel > 0.45)
 		goals[s] = out[AN + s] + soles[s]
@@ -1104,7 +1106,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		var pin: Biomech.Foot = pins[s]
 		pin.pull = pin.pull.lerp(pull[s], 1.0 - exp(-dt / PULL_S))
 		goals[s] += pin.pull
-	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
+	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u, kick)
 	for s in 2:
 		var pin: Biomech.Foot = pins[s]
 		if pin.peel > 0.0:

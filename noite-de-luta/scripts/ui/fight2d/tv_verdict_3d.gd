@@ -5,7 +5,7 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 const Script3 := preload("res://scripts/ui/fight2d/tv_verdict.gd")
 
 ## Do árbitro a cada atleta, em alturas de cabeça.
-const APART := 2.12
+const APART := 2.52
 const TENSE := [0.10, 0.02, 0.10, 0.50, 0.30, 0.0]
 const CRUSHED := [0.55, 0.06, 0.05, 0.70, 0.35, 0.0]
 
@@ -208,13 +208,13 @@ func _referee(looks: Array[Look]) -> void:
 		var lift := _up(0.0, 0.42) if won else (_up(0.05, 0.4) if st._winner < 0 else 0.0)
 		var free := 0.0 if won or st._winner < 0 else _up(0.0, 0.5)
 		# Embaixo, o punho do atleta fica à frente da coxa, na mão do árbitro; no alto, os dois braços esticam juntos.
-		var low := him.p[P.SH + arm] + (c.z * z * 0.45 - Vector3.UP * 1.72 + c.x * 0.30) * hu
+		var low := him.p[P.SH + arm] + (c.z * z * 0.56 - Vector3.UP * 1.66 + c.x * 0.40) * hu
 		var toward := Vector3(-_sgn(i), 0, 0)
 		var high := him.p[P.SH + arm] + (Vector3.UP * 1.88 + toward * 0.52 + c.x * 0.15) * hu
 		var held := low.lerp(high, lift)
 		if free > 0.0:
 			held = held.lerp(him.p[P.SH + arm] + (c.z * z * 0.22 - Vector3.UP * 1.9 + c.x * 0.12) * hu, free)
-		Actor.reach(him.p, hr, arm, held, (c.z * z * 0.7 - c.x * 0.5).lerp(toward * 0.9 + Vector3.BACK * 0.2, lift))
+		Actor.reach(him.p, hr, arm, held, (c.z * z * 0.10 - c.x).lerp(toward * 0.9 + Vector3.BACK * 0.2, lift))
 		# A mão dele fecha logo acima da luva.
 		var wrist: Vector3 = him.p[P.WR + arm]
 		var sleeve := (him.p[P.EL + arm] - wrist).normalized()
@@ -225,7 +225,7 @@ func _referee(looks: Array[Look]) -> void:
 			var mc := P.chest_of(look.p)
 			var mz := 1.0 if mine == 0 else -1.0
 			goal = goal.lerp(shoulder + (mc.z * mz * 0.26 - Vector3.UP * 1.85 + mc.x * 0.10) * u, free)
-		Actor.reach(look.p, r, mine, goal, Vector3(signf(shoulder.x) * 0.5, -0.6, -0.6).lerp(Vector3(signf(shoulder.x), 0.1, -0.2), lift))
+		Actor.reach(look.p, r, mine, goal, Vector3(-signf(shoulder.x) * 0.10, -0.45, -1.0).lerp(Vector3(signf(shoulder.x), 0.1, -0.2), lift))
 	look.palms = Vector2(0.10, 0.10)
 	var gaze := Vector3(0, look.p[P.HEAD].y, 12.0)
 	if st._winner >= 0:

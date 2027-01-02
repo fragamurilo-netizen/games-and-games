@@ -53,9 +53,10 @@ func _run() -> void:
 		var plan := Book.mma_plan(FightPlan.DEFAULT,k)
 		for field: Array in FightPlan.FIELDS:
 			_check(plan[field[0]]>=0 and plan[field[0]]<field[2].size(),field[0])
-	UIManager.goto("menu",{"tv":true})
+	UIManager.goto("assistir")
 	await _frames()
-	await _press("Comandar")
+	UIManager.current()._side = "corner"
+	await _press("PCDefault")
 	await _press("Canto1")
 	await _press("start")
 	await _press("Item_ride")

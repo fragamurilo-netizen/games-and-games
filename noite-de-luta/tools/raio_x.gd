@@ -8,7 +8,7 @@ extends RefCounted
 
 const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
-const METER := 4.08
+const METER := ArenaBowl.METER
 ## Cápsulas do corpo: [de, até, raio em alturas de cabeça do atleta, nome].
 const PARTS := [[P.HIP, P.NECK, 0.50, "tronco", 0.76], [P.NECK, P.HEAD, 0.20, "pescoço"],
 	[P.SH, P.EL, 0.17, "braço"], [P.SH + 1, P.EL + 1, 0.17, "braço"], [P.EL, P.WR, 0.13, "antebraço"], [P.EL + 1, P.WR + 1, 0.13, "antebraço"],
@@ -21,6 +21,8 @@ const FAST := {"cabeça": 5.5, "quadril": 5.5, "mão": 10.0, "pé": 10.0}
 const CALM := {"cabeça": 1.6, "quadril": 1.5, "mão": 3.4, "pé": 4.2}
 const NAMES := {P.HEAD: "cabeça", P.HIP: "quadril", P.WR: "mão", P.WR + 1: "mão", P.AN: "pé", P.AN + 1: "pé"}
 
+## Quem seguir de perto, com o trecho: ["técnico", "18.3", "18.5"]. Escreve cabeça, quadril, mãos e pés quadro a quadro.
+var watching: PackedStringArray = []
 var fights := false
 var _was := {}
 var _speed := {}
@@ -122,6 +124,11 @@ func step(view: FightView3D, t: float, dt: float) -> void:
 	var list := people(view)
 	var now := {}
 	for e: Array in list:
+		if watching.size() > 2 and String(e[0]).begins_with(watching[0]) and t >= float(watching[1]) and t <= float(watching[2]):
+			var line := "%.3f %s [%s]%s" % [t, e[0], name, " CORTE" if cut else ""]
+			for n: Array in [["cab", P.HEAD], ["qua", P.HIP], ["mD", P.WR], ["mE", P.WR + 1], ["pD", P.AN], ["pE", P.AN + 1]]:
+				line += "  %s %.2f %.2f %.2f" % [n[0], e[2][n[1]].x, e[2][n[1]].y, e[2][n[1]].z]
+			print(line)
 		now[e[0]] = e[2]
 		_body(view, e, t, dt, cut)
 	for i in list.size():
@@ -172,11 +179,12 @@ func _body(view: FightView3D, e: Array, t: float, dt: float, cut: bool) -> void:
 		note("pescoço fora do tamanho", who, t, absf(nape.length() / rest - 1.0) * 100.0, "%% · %.2f de %.2f" % [nape.length(), rest])
 	if bend > 62.0:
 		note("pescoço dobrado", who, t, bend, "graus")
-	# Quem está no chão não fica com o braço parado no ar.
-	if p[P.HIP].y < 1.0 * u and p[P.NECK].y < 1.5 * u:
+	# Quem está no chão não fica com o braço parado no ar. O corredor e o bastidor ficam abaixo da lona.
+	var ground := minf(minf(p[P.AN].y, p[P.AN + 1].y), p[P.HIP].y) - 0.12 * u
+	if p[P.HIP].y - ground < 1.0 * u and p[P.NECK].y - ground < 1.5 * u:
 		for s in 2:
-			if p[P.WR + s].y > 1.35 * u and p[P.WR + s].y > p[P.EL + s].y + 0.15 * u:
-				note("braço no ar no chão", who, t, p[P.WR + s].y / METER * 100.0, "cm do chão")
+			if p[P.WR + s].y - ground > 1.35 * u and p[P.WR + s].y > p[P.EL + s].y + 0.15 * u:
+				note("braço no ar no chão", who, t, (p[P.WR + s].y - ground) / METER * 100.0, "cm do chão")
 	if cut or not _was.has(who):
 		_speed[who] = {}
 		_still[who] = [t, p]

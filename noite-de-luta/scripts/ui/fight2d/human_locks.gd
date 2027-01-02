@@ -3,6 +3,7 @@ extends RefCounted
 ## Cabelo comprido e preso da luta 3D: mechas soltas na nuca, rabo, tranças de três pernas e coque.
 ## As mechas são fitas com fios recortados no shader; a curva e a inércia vêm da mola do penteado.
 const Fibers := preload("res://scripts/ui/fight2d/fibers_3d.gd")
+const Fall := preload("res://scripts/ui/fight2d/hair_fall.gd")
 
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 var _compact := false
@@ -17,6 +18,9 @@ var _uv := PackedVector2Array()
 var _kind := PackedVector2Array() # x: 0 fita, 1 trança ou coque; y: semente da mecha
 var _col := PackedColorArray()
 var _tri := PackedInt32Array()
+var laid := false # o cabelo já nasce deitado no ombro e nas costas
+var _own := 0.0 # mecha medida no crânio deste corpo: a escala é a dele, e não a da cabeça do desenho da luta
+var _sheet := false # as mechas saíram de `hair_fall.gd` e leem a folha de fios
 
 
 static func _cut(r: Rig2D) -> String:
@@ -27,7 +31,7 @@ static func _cut(r: Rig2D) -> String:
 ## é presa, com a raiz rente em fileiras e uma ou duas tranças soltas.
 static func shape(r: Rig2D) -> Dictionary:
 	var hs := r.hair_shape
-	if r.tie > 0 and r.outfit in ["", "walk"]:
+	if r.tie > 0 and r.outfit in ["", "walk", "ring"]:
 		return _bound(hs, r.tie)
 	if hs.is_empty() or int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false)) or float(hs.get("back", 0.0)) < 0.2:
 		return hs
@@ -78,7 +82,10 @@ static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
 
 func pose(r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float, neck: Vector3, waist: Vector3) -> void:
 	if loose != null:
-		Fibers.update(loose, r, hr, head, fw, up, neck, waist, int(_hs.bun) == HairShape.BUN_TAIL)
+		if _own > 0.0:
+			# O estúdio monta a cabeça no tamanho do molde (hr = 1). Na luta o osso ainda leva a escala do crânio do atleta.
+			hr = _own * (1.0 if hr == 1.0 else AthleteAnatomy.cranial_scale(r.face))
+		Fibers.update(loose, r, hr, head, fw, up, neck, waist, int(_hs.bun) == HairShape.BUN_TAIL, laid)
 	var hs := _hs
 	match int(hs.bun):
 		HairShape.BUN_TOP:
@@ -101,6 +108,11 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_TEX_UV2] = _kind
 	arrays[Mesh.ARRAY_COLOR] = _col
 	arrays[Mesh.ARRAY_INDEX] = _tri
+	if _own > 0.0 and not rigid:
+		var even := _pts.duplicate()
+		for i in even.size():
+			even[i] /= _own
+		arrays[Mesh.ARRAY_VERTEX] = even
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_pts = PackedVector3Array()
@@ -129,7 +141,16 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 		mat.set_shader_parameter("hair_mean", shown.cabelo)
 		mat.set_shader_parameter("photo_gain", HumanDress.FIBER_PAINT * HumanDress.FIBER_SHELL)
 		mat.set_shader_parameter("photo_lift", HumanDress.fiber_lift(shown.get("fio_claro", shown.cabelo)))
-		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un))
+		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un) / (_own if _own > 0.0 else 1.0))
+	mat.set_shader_parameter("sheeted", _sheet)
+	if _sheet:
+		mat.set_shader_parameter("mechas", Fall.sheet())
+		mat.set_shader_parameter("dyed", 0.0)
+		var tones := HumanDress.lock_tones(r, shown)
+		mat.set_shader_parameter("tint", tones[1])
+		mat.set_shader_parameter("root_col", tones[0])
+		mat.set_shader_parameter("tip_col", tones[2])
+		_sheet = false
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -147,10 +168,20 @@ func _fall(r: Rig2D, tied: bool) -> void:
 	var ropes := bool(hs.get("strands", false))
 	if not tied:
 		var cask: Dictionary = HumanPortrait.pack(String(r.face.get("portrait_key", ""))).get("casco", {})
+		if (r.face.has("solto") or not cask.is_empty()) and not ropes:
+			_own = r.height_k
 		if r.face.has("solto") and r.face.solto.has("corda"):
+			_own = r.height_k
 			_cords(r.face.solto.corda, rng, r.face.solto.casco)
-		elif not ropes and not cask.is_empty():
+		elif not ropes and not cask.is_empty() and not r.face.has("corte"):
 			_curtain(hs, rng, HumanPortrait.pack(String(r.face.portrait_key)), cask)
+		elif not ropes and r.face.has("solto") and r.face.solto.has("corte"):
+			_sheet = true
+			laid = true
+			var seen := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
+			if seen.has("franja") and not seen.franja.is_empty():
+				r.face.solto.corte["testa"] = snappedf(HumanPortrait.brow_line(seen).x, 0.01)
+			Fall.grow(self, r.face.solto, int(r.face.get("hair_seed", 0)), 0 if _compact else (2 if _ultra else 1))
 		elif not ropes and r.face.has("solto"):
 			_curtain(hs, rng, r.face.solto, r.face.solto.casco)
 		elif ropes:
@@ -665,6 +696,49 @@ func _coil(r: Rig2D) -> void:
 			if i > 0 and j > 0:
 				var q := j * (sides + 1) + i
 				_tri.append_array([q - sides - 2, q - sides - 1, q, q - sides - 2, q, q - 1])
+
+
+## Uma mecha de `hair_fall.gd`: fita de três colunas (duas no perfil leve), com a raiz fechada e a ponta aberta pela folha.
+## `mark` é a coluna da folha mais a sorte da mecha, em oitavos; `long` o comprimento em dm.
+func lay(path: Array, outs: Array, half: float, mark: float, depth: float, long: float, sheet_len: float, light: bool) -> void:
+	var base := _pts.size()
+	var n := path.size()
+	var wide := 2 if light else 3
+	var run := 0.0
+	var total := 0.0
+	for i in range(1, n):
+		total += (path[i] as Vector3).distance_to(path[i - 1])
+	# A ponta da mecha é sempre a ponta da folha.
+	var start := maxf(0.0, 1.0 - long / sheet_len)
+	for i in n:
+		if i > 0:
+			run += (path[i] as Vector3).distance_to(path[i - 1])
+		var v := run / maxf(total, 1e-5)
+		var along: Vector3 = (path[mini(n - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var out: Vector3 = outs[i]
+		out = (out - along * out.dot(along)).normalized()
+		var axis := along.cross(out)
+		var w := half * (0.55 + 0.45 * smoothstep(0.0, 0.16, v))
+		var data := Color(depth, 0.5 + 0.5 * along.x, 0.5 + 0.5 * along.z, v)
+		for k in wide:
+			var u := 2.0 * k / (wide - 1) - 1.0
+			_put(path[i] + axis * u * w - out * absf(u) * w * 0.34, (out + axis * u * 0.62).normalized(), Vector2(0.5 + 0.5 * u, lerpf(start, 1.0, v)), Vector2(0.0, mark), data)
+			if i > 0 and k > 0:
+				var q := base + i * wide + k
+				_tri.append_array([q - wide - 1, q - wide, q, q - wide - 1, q, q - 1])
+
+
+func taken() -> Array:
+	return [_pts, _nrm, _uv, _kind, _col, _tri]
+
+
+func give(a: Array) -> void:
+	_pts = a[0]
+	_nrm = a[1]
+	_uv = a[2]
+	_kind = a[3]
+	_col = a[4]
+	_tri = a[5]
 
 
 func _put(p: Vector3, n: Vector3, uv: Vector2, kind: Vector2, tone: Color) -> void:

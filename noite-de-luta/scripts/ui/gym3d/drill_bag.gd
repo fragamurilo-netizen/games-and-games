@@ -8,6 +8,8 @@ const CALLS := [
 	["jab", "direto", "corpo"], ["jab", "direto", "chute"], ["jab", "upper", "gancho"], ["jab_corpo", "overhand"], ["direto", "corpo", "gancho"],
 	["jab", "direto", "gancho", "chute_baixo"], ["jab", "direto", "corpo", "gancho"], ["gancho", "direto", "chute"], ["jab", "cotovelo", "joelho"],
 	["jab", "jab", "direto", "gancho", "chute"], ["direto_corpo", "gancho", "direto", "chute"], ["jab", "direto", "upper", "gancho", "chute_alto"], ["corpo", "gancho", "direto", "chute_baixo"]]
+## Com um golpe em treino, metade dos pedidos passa por ele.
+const LESSONS := [["arma"], ["jab", "arma"], ["arma", "direto"], ["jab", "direto", "arma"], ["jab", "arma", "jab", "arma"], ["direto", "gancho", "arma"]]
 ## Pontos de uma sessão excelente de quem tem nível médio. Acerta a nota.
 const REF := 22000.0
 
@@ -99,7 +101,7 @@ func _run(delta: float) -> void:
 			if combo_t <= 0.0:
 				combo = []
 				combo_gap = 1.6
-	hands.ask = String(combo[combo_i]) if not combo.is_empty() and combo_i < combo.size() and calls_done < 3 else ""
+	hands.ask = String(combo[combo_i]) if not combo.is_empty() and combo_i < combo.size() and (calls_done < 3 or String(combo[combo_i]) == ARM) else ""
 	_tick_view(delta)
 
 
@@ -117,6 +119,11 @@ func stop() -> void:
 
 
 func _next_call() -> void:
+	if not study.is_empty() and _last_call != -2:
+		_last_call = -2
+		var list: Array = LESSONS[rng.randi() % clampi(2 + int((length - left) / length * 7.0), 2, LESSONS.size())]
+		_order(list, 4.2 + 0.7 * list.size())
+		return
 	var span := clampi(4 + int((length - left) / length * 9.0) + roundi(3.0 * skill_k()), 4, CALLS.size())
 	var pick := rng.randi() % span
 	if pick == _last_call:
@@ -138,6 +145,7 @@ func _contact(move: String) -> void:
 		chain = chain / 2
 		return
 	landed += 1
+	_studied(over_bag)
 	_same = _same + 1 if move == _last else 0
 	_last = move
 	used[move] = int(used.get(move, 0)) + 1

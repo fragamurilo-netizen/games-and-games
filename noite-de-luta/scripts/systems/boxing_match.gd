@@ -10,6 +10,7 @@ const MOMENTS := {"acabar":"Ir para acabar", "trocar":"Trocar no meio", "aposta"
 const Ring := preload("res://scripts/systems/boxing_ring.gd")
 const Bout := preload("res://scripts/systems/boxing_bout.gd")
 const Cutman := preload("res://scripts/systems/cutman.gd")
+const Wounds := preload("res://scripts/systems/fight_wounds.gd")
 const LEADS := ["livre", "duplo", "isca", "tronco"]
 const EXITS := ["livre", "pivo", "cerco", "amarrar"]
 const TRIGGERS := ["livre", "salvar", "ferir", "roubar"]
@@ -132,6 +133,14 @@ const JUDGES := [Vector3(0.42, 0.47, 0.11), Vector3(0.59, 0.33, 0.08), Vector3(0
 const REST_DRY := 0.24
 const TEAM_DRY := 0.19
 const TEAM_ICE := 0.72
+## Com as feridas ponto por ponto: a equipe sempre encosta no rosto, e no que o canto mandou cuidar ela faz o serviço inteiro.
+const TEAM_HAND := 0.45
+const TEAM_TOUCH := 0.35
+## O quanto a torcida da casa pesa em cada round na conta de um jurado. Só decide round parelho.
+const HOME := 0.40
+## Luva de 8 onças chega mais dura e corta mais que a de 10; a de 12, menos.
+const PAD_FORCE := 0.35
+const PAD_CUT := 0.80
 
 class Boxer:
 	var style: String
@@ -174,8 +183,16 @@ class Boxer:
 	var chain := 0
 	var stats := {}
 	var total := {}
+	## As feridas ponto por ponto, desde o primeiro round jogado na mão. Nulo na luta só simulada, que segue com os índices.
+	var wounds: Wounds = null
+	## Quem ele é, para a pele dele ser sempre a mesma.
+	var who := 0
+	var miles := 0.0
+	var _job := ""
 
 	func _init(f: Fighter) -> void:
+		who = f.id
+		miles = f.wear / 12.0
 		style = String(f.look.get("bx_style", "equilibrado"))
 		if not style in TACTIC:
 			style = "equilibrado"
@@ -210,10 +227,14 @@ class Boxer:
 		if n > 1:
 			# Um minuto de intervalo para recuperar o fôlego e reduzir o sangramento.
 			stamina = minf(1.0, stamina + maxf(0.03, 0.102 * duration / 180.0 + cardio * 0.033 - body * 0.052))
-			bleed *= REST_DRY
-			active *= REST_DRY
-			for site in 4:
-				flows[site] *= REST_DRY
+			if wounds != null:
+				_minute(wounds, _job)
+				mirror()
+			else:
+				bleed *= REST_DRY
+				active *= REST_DRY
+				for site in 4:
+					flows[site] *= REST_DRY
 			winded = 0.0
 			shock *= 0.19
 			effort *= 0.12
@@ -233,8 +254,43 @@ class Boxer:
 			if active > 0.0:
 				source = flows.find(flows.max())
 
+	## O minuto no banco com as feridas: descanso, toalha, a mão de sempre da equipe e o serviço que o canto pediu.
+	static func _minute(w: Wounds, job: String) -> void:
+		w.rest(60.0)
+		w.treat(TEAM_HAND, TEAM_TOUCH)
+		match job:
+			"gelo":
+				for eye in 2:
+					w.ice_eye(eye, 0.80)
+			"corte":
+				for n in Wounds.CUTS:
+					w.press(n, 0.85)
+				w.cotton(0.85)
+
+	## Passa para os índices de sempre o que as feridas dizem. A simulação, o painel e o juiz continuam lendo dali.
+	func mirror() -> void:
+		var st := {"sites":sites, "flows":flows, "marks":marked, "peak":0.0, "source":source}
+		wounds.fill(st)
+		cut = st.cut
+		active = st.bleed
+		bleed = st.bleed
+		swell = float(st.swell) + float(st.edema)
+		source = st.source
+
+	## O round simulado depois de um jogado: o tempo passa nas feridas e elas assumem os golpes que a conta somou.
+	func catch_up(seconds: float, side: int) -> void:
+		if wounds == null or seconds <= 0.0:
+			return
+		var left := seconds
+		while left > 0.0:
+			wounds.step(minf(5.0, left), 0.5)
+			left -= 5.0
+		wounds.adopt({"sites":sites, "flows":flows, "marks":marked, "swell":swell}, side)
+
 	func corner(fields: Array, n: int, duration: float) -> void:
+		_job = fields[3]
 		start(fields[0], n, duration)
+		_job = ""
 		guard = fields[1]
 		pace = fields[2]
 		stats["deductions"] = 0
@@ -249,9 +305,9 @@ class Boxer:
 				"folego":
 					stamina = minf(1.0, stamina + 0.042 * (1.0 - 0.46 * body))
 					effort *= 0.52
-				"gelo":
+				"gelo" when wounds == null:
 					swell *= TEAM_ICE
-				"corte":
+				"corte" when wounds == null:
 					bleed *= TEAM_DRY
 					active *= TEAM_DRY
 					for site in 4:
@@ -264,6 +320,11 @@ class Boxer:
 	## O minuto trabalhado com a mão (`cutman.gd`). Entra por cima do cuidado da equipe, então um intervalo bem feito vale
 	## mais que a ordem automática e nunca menos.
 	func tend(care: Array) -> void:
+		stamina = minf(1.0, stamina + Cutman.wind(care) * (1.0 - 0.46 * body))
+		if wounds != null:
+			wounds.tend(care)
+			mirror()
+			return
 		swell = Cutman.eased(swell, marked, care)
 		var before := 0.0
 		var after := 0.0
@@ -276,11 +337,18 @@ class Boxer:
 		var dry := after / before if before > 0.0 else 1.0
 		bleed *= dry
 		active *= dry
-		stamina = minf(1.0, stamina + Cutman.wind(care) * (1.0 - 0.46 * body))
 
 	## O rosto que ele leva de volta para o meio do ringue, sem mexer nele: o médico olha depois do descanso e do cuidado.
 	## `job` é o da equipe, `work` o da mão (vazio se ninguém encostou).
 	func mended(job: String, work: Array) -> Dictionary:
+		if wounds != null:
+			var w: Wounds = wounds.twin()
+			_minute(w, job)
+			if not work.is_empty():
+				w.tend(work)
+			var st := {"sites":[0.0, 0.0, 0.0, 0.0], "flows":[0.0, 0.0, 0.0, 0.0], "marks":[0.0, 0.0, 0.0, 0.0], "peak":0.0, "source":0}
+			w.fill(st)
+			return {"sites":st.sites, "flows":st.flows, "swell":float(st.swell) + float(st.edema), "marked":st.marks, "head":head, "wounds":w}
 		var dry := REST_DRY * (TEAM_DRY if job == "corte" else 1.0)
 		var puffed := swell * (TEAM_ICE if job == "gelo" else 1.0)
 		var face := {"sites":sites.duplicate(), "flows":[], "swell":puffed, "marked":marked, "head":head}
@@ -335,10 +403,29 @@ var seed_value := 0
 var played: Array = []
 ## Os lances dos rounds jogados nesta sessão, para a reprise mostrar o que aconteceu. Não vão para o arquivo.
 var reels := {}
+## Onças da luva (0 é a de sempre, 10), de que lado é a casa (1 o atleta 0, -1 o 1) e quanto a simulação arrisca queda e parada.
+var gloves := 0.0
+var home := 0
+var risk := 1.0
+var _pad := 1.0
+var _edge := 1.0
+## Até onde o round anda. Só é menor que `limit` quando a toalha caiu no meio dele.
+var _bell := 180.0
+var _origin := []
+var _orders := []
 
 
+## Opções que a carreira pode mandar, além das de sempre (`played`, `record`, `corner`, `pro`): `gloves` (8, 10 ou 12), `home`
+## (1, 0 ou -1) e `risk` (1.0 é o circuito). Sem elas a luta é exatamente a mesma.
 func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_at: int, opts: Dictionary = {}) -> void:
 	seed_value = seed_at
+	_origin = [fa, fb, n_rounds, seed_at, opts]
+	_orders = []
+	gloves = clampf(float(opts.get("gloves", 0.0)), 0.0, 16.0)
+	_pad = pow(10.0 / gloves, PAD_FORCE) if gloves > 0.0 else 1.0
+	_edge = pow(10.0 / gloves, PAD_CUT) if gloves > 0.0 else 1.0
+	home = signi(int(opts.get("home", 0)))
+	risk = clampf(float(opts.get("risk", 1.0)), 0.0, 4.0)
 	played = opts.get("played", [])
 	reels = {}
 	_rng.seed = seed_value
@@ -479,7 +566,8 @@ func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 	var rec := record(round_no)
 	if rec.has("b"):
 		return play_round(pair, rec, reels.get(round_no, []))
-	while _time < limit and _stop.is_empty():
+	_bell = clampf(float(rec.get("at", limit)), 0.0, limit)
+	while _time < _bell and _stop.is_empty():
 		_exchange()
 	return close_round(pair)
 
@@ -516,6 +604,7 @@ func open_round(plan_a: String, plan_b: String) -> Array:
 			plan_b = suggest(1).order if pro else read_corner(1).order
 	round_no += 1
 	_time = 0.0
+	_bell = limit
 	_beats = []
 	_space = 0.0
 	_lane = 0.0
@@ -539,6 +628,7 @@ func open_round(plan_a: String, plan_b: String) -> Array:
 	if not care.is_empty() and round_no > 1:
 		a.tend(care)
 	_event("round", -1, {"n":round_no})
+	_orders.append([plan_a, plan_b])
 	return [plan_a, plan_b]
 
 
@@ -550,17 +640,22 @@ func play_round(pair: Array, rec: Dictionary, reel: Array = []) -> Dictionary:
 	_rng.seed = hash([seed_value, round_no, rec.t, rec.b, [int(rec.s[0].landed), int(rec.s[1].landed)]])
 	_beats.append_array(reel)
 	# Quem entregou o round no meio deixa o resto com o atleta, do ponto em que os dois estavam.
+	var from := _time
 	while _time < limit and _stop.is_empty():
 		_exchange()
-	return close_round(pair)
+	return close_round(pair, from)
 
 
-func close_round(pair: Array) -> Dictionary:
+## `from` é até onde o round foi jogado na mão: daí em diante quem bateu foi a simulação.
+func close_round(pair: Array, from := 0.0) -> Dictionary:
 	var a := _pair[0]
 	var b := _pair[1]
+	for i in 2:
+		_pair[i].catch_up(_time - from, i)
 	var scores := [[0,0], [0,0], [0,0]]
+	var towel := _bell < limit and _stop.is_empty()
 	# Só rounds completos entram no placar.
-	if _stop.is_empty():
+	if _stop.is_empty() and not towel:
 		_time = limit
 		scores = _score()
 		if modern:
@@ -570,7 +665,10 @@ func close_round(pair: Array) -> Dictionary:
 	for boxer in _pair:
 		for field in boxer.stats:
 			boxer.total[field] += boxer.stats[field]
-	if round_no == rounds or not _stop.is_empty():
+	if towel:
+		var out := record(round_no)
+		_keep_out(int(out.get("out", 0)), String(out.get("why", "toalha")))
+	elif round_no == rounds or not _stop.is_empty():
 		if _stop.is_empty():
 			_stop = _verdict()
 		_conclude()
@@ -595,6 +693,8 @@ func _conclude() -> void:
 		"time":_time, "cards":cards.duplicate(true), "stats":[a.total.duplicate(), b.total.duplicate()],
 		"damage":[a.damage(), b.damage()], "stamina":[a.stamina, b.stamina],
 		"medical":_stop.get("medical",false), "count":_stop.get("count",0)}
+	if _stop.get("towel", false):
+		result["towel"] = true
 	var ending := _stop.duplicate()
 	ending["m"] = _stop.method
 	ending["follow"] = 0
@@ -602,10 +702,16 @@ func _conclude() -> void:
 	_event("fim", int(_stop.winner), ending)
 
 
-## O médico examina no intervalo de um round jogado e não deixa o boxeador `side` voltar. O round que passou já está nos
-## cartões e a luta acaba nele. `why` é o que ele viu: corte, olho ou cabeca. Devolve a folha do round com os lances do fim.
-func halt(side: int, why: String) -> Dictionary:
-	if not result.is_empty() or round_no < 1 or not record(round_no).has("b"):
+## O boxeador `side` não volta para o round seguinte. O round que passou já está nos cartões e a luta acaba nele. `why` é o que o
+## médico viu (corte, olho ou cabeca, só depois de round jogado) ou "toalha", o canto dele desistindo, que não é parada médica.
+## Com `at`, a toalha cai no segundo `at` do round que está passando na tela, que não entra na papeleta. Devolve a folha do round
+## com os lances do fim. Fica gravado em `played`, como o resto.
+func halt(side: int, why: String, at := -1.0) -> Dictionary:
+	if round_no < 1 or not side in [0, 1] or why != "toalha" and not record(round_no).has("b"):
+		return {}
+	if at >= 0.0:
+		return _throw_in(side, at)
+	if not result.is_empty():
 		return {}
 	write(round_no, {"out":side, "why":why})
 	_keep_out(side, why)
@@ -613,10 +719,67 @@ func halt(side: int, why: String) -> Dictionary:
 	return _sheet
 
 
+## A folha do round já tinha o round inteiro. A luta volta ao começo, com as mesmas ordens e o mesmo sorteio, e para em `at`.
+func _throw_in(side: int, at: float) -> Dictionary:
+	var n := round_no
+	if at >= limit or record(n).has("b"):
+		return {}
+	write(n, {"out":side, "why":"toalha", "at":snappedf(at, 0.01)})
+	var orders := _orders.duplicate(true)
+	var opts: Dictionary = (_origin[4] as Dictionary).duplicate()
+	opts["played"] = played
+	var seen := reels
+	setup(_origin[0], _origin[1], _origin[2], _origin[3], opts)
+	reels = seen
+	var last := {}
+	for pair: Array in orders:
+		last = run_round(pair[0], pair[1])
+		if not result.is_empty():
+			break
+	return last
+
+
 func _keep_out(side: int, why: String) -> void:
-	_stop = {"winner":1 - side, "method":"TKO", "medical":true, "ko":"em_pe"}
-	_event("medico", side, {"stop":true, "eye":why == "olho", "kind":why})
+	var towel := why == "toalha"
+	_stop = {"winner":1 - side, "method":"TKO", "medical":not towel, "ko":"em_pe"}
+	if towel:
+		_stop["towel"] = true
+	else:
+		_event("medico", side, {"stop":true, "eye":why == "olho", "kind":why})
 	_conclude()
+
+
+## O que cada um leva para casa (`Wounds.report`): cortes com lado, tamanho e pontos, nariz, mão, olhos, pancada na cabeça e
+## semanas sem contato. Sai da luta que aconteceu, jogada, assistida ou simulada, sem sortear nada.
+func health() -> Array:
+	var out := []
+	for i in 2:
+		var b := _pair[i]
+		var w := b.wounds
+		if w == null:
+			w = Wounds.new("boxe", hash([seed_value, i, "saude"]), gloves)
+			w.skin_of(b.who, b.miles)
+			# Sem a folha de lances a simulação só guarda o total: o corte vai para o supercílio e o roxo para o olho.
+			var marks := b.marked.duplicate()
+			var sites := b.sites.duplicate()
+			if sites.max() <= 0.0 and b.cut > 0.0:
+				sites[0] = b.cut
+			if marks.max() <= 0.0:
+				marks[1] = clampf(b.swell * 0.8, 0.0, 1.0)
+			w.adopt({"sites":sites, "flows":b.flows, "marks":marks, "swell":b.swell}, i)
+		out.append(w.report(b.head, int(_pair[1 - i].total.get("kd", 0)), _hand(i)))
+	return out
+
+
+## Mão quebrada no osso duro da testa: rara, e mais de quem acertou muita pancada forte. 1 direita, -1 esquerda, 0 nenhuma.
+func _hand(i: int) -> int:
+	var hard := int(_pair[i].total.landed) - int(_pair[i].total.jab_landed) - int(_pair[i].total.body)
+	var roll := absi(hash([seed_value, i, "mao"])) % 10000
+	if roll >= 90 + 3 * maxi(0, hard):
+		return 0
+	# A de trás leva a maior parte do trabalho pesado.
+	var rear := -1 if _pair[i].southpaw else 1
+	return rear if roll % 3 != 0 else -rear
 
 
 func _summary(stats: Dictionary) -> Dictionary:
@@ -652,13 +815,13 @@ func _event(kind: String, side: int, data: Dictionary = {}) -> void:
 
 
 func _advance(seconds: float) -> bool:
-	var dt := minf(seconds, limit - _time)
+	var dt := minf(seconds, _bell - _time)
 	if pro:
 		_ring.track(dt, _space, _pair)
-	_time = minf(limit, _time + dt)
+	_time = minf(_bell, _time + dt)
 	_pair[0].advance(dt)
 	_pair[1].advance(dt)
-	return _time < limit
+	return _time < _bell
 
 
 func _initiative(boxer: Boxer) -> float:
@@ -926,6 +1089,7 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 		impulse *= _ring.strength(i,a,jab,_dist)
 	if counter and step == 0:
 		impulse *= 1.1
+	impulse *= _pad
 	if guard:
 		d.load = minf(1.0, d.load + impulse * 0.25)
 		a.stats.blocked += 1
@@ -951,7 +1115,7 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 			var before := d.cut
 			if site < 2:
 				d.swell += impulse * 0.024
-			if quality > 0.52 and _rng.randf() < 0.015 * impulse + d.cut * 0.033:
+			if quality > 0.52 and _rng.randf() < (0.015 * impulse + d.cut * 0.033) * _edge:
 				d.cut = minf(1.0, d.cut + 0.27 * impulse + 0.09)
 				d.bleed = minf(1.0, d.bleed + d.cut)
 			if _record:
@@ -1002,18 +1166,18 @@ func _check_stop(i: int, kind: String, body: bool, impulse: float) -> bool:
 	var threshold := 0.39
 	if pro:
 		threshold += 0.068 * (1 - _ring.strict)
-	if medical or (unanswered and _rng.randf() < d.shock * threshold):
+	if medical or (unanswered and _rng.randf() < d.shock * threshold * risk):
 		_stop = {"winner":i,"method":"TKO","medical":medical,"ko":"em_pe"}
 		if medical:
 			_event("medico", 1-i, {"stop":true, "eye":d.swell > 1.30})
 		return true
 	var count_kd := int(a.stats.kd) + int(a.total.kd)
 	var force := maxf(0.0, impulse - 0.37)
-	var risk := force * force * 0.048 * _mass * (1.0 - 0.35*d.chin)
-	risk *= 0.67 + d.damage() * 1.28 + d.shock * 0.59 + (1.0 - d.stamina) * 0.38
+	var fall_p := force * force * 0.048 * _mass * (1.0 - 0.35*d.chin)
+	fall_p *= 0.67 + d.damage() * 1.28 + d.shock * 0.59 + (1.0 - d.stamina) * 0.38
 	if body:
-		risk *= 0.48 + d.body
-	if force <= 0.0 or _rng.randf() >= risk:
+		fall_p *= 0.48 + d.body
+	if force <= 0.0 or _rng.randf() >= fall_p * risk:
 		return false
 	a.stats.kd += 1
 	d.shock = 1.0
@@ -1047,6 +1211,7 @@ func _score() -> Array:
 		if pro:
 			margin = _ring.margin(j, a, b, margin)
 		margin += _rng.randf_range(-2.06, 2.06)
+		margin += HOME * home
 		# Uma queda em um round muito desfavorável ainda pode valer 10–9.
 		# Duas derrubadas na mesma parcial geralmente rendem 10–7.
 		var winner := 0 if kd > 0 or (kd == 0 and margin > 0.0) else 1

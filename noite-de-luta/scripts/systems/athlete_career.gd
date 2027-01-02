@@ -8,6 +8,9 @@ const Promo := preload("res://scripts/systems/athlete_promo.gd")
 const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
+const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
+## Semanas entre um retrato dos atributos e o outro.
+const TRAIL := 8
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -56,6 +59,8 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 		Am.begin(w, f)
 	Money.begin(w, f)
 	People.ensure(w, f)
+	Arms.state(w, f)
+	_trail(w, f)
 	Story.hello(w, f)
 	Tutorial.start(w, false)
 	Camp.ensure(w, f)
@@ -124,6 +129,8 @@ static func finish_week(w: GameWorld) -> void:
 	if f == null or f.retired:
 		return
 	Am.week(w, f)
+	_arms(w, f)
+	_trail(w, f)
 	Rt.close_week(w, f)
 	Promo.tidy(w)
 	Feed.week(w, f)
@@ -170,3 +177,29 @@ static func finish_week(w: GameWorld) -> void:
 	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)
 	Money.week(w, f)
 	People.week(w, f)
+
+
+## O golpe em treino anda com o quadro da semana, e o técnico avisa quando fica pronto ou decide uma luta.
+static func _arms(w: GameWorld, f: Fighter) -> void:
+	var ready := Arms.week(w, f, Rt.plan(w, f), Rt.state(w, f).play)
+	var told := Arms.news(w, f, ready)
+	if not told.is_empty():
+		var k := String(told[1])
+		Story.say(w, f, People.one(w, "tecnico"), String(told[0]), false, {"G": I18n.t(Arms.label(k, f)), "g": Arms.name_in(k, f)})
+
+
+## Retrato dos atributos de tempos em tempos: é o que a folha do técnico desenha em Trajetória.
+static func _trail(w: GameWorld, f: Fighter) -> void:
+	var t: Array = w.athlete.get("trail", [])
+	if t.is_empty():
+		t.append([int(w.athlete.get("start", w.week)), _round(w.athlete.get("attrs", f.attrs))])
+	if w.week - int((t.back() as Array)[0]) >= TRAIL:
+		t.append([w.week, _round(f.attrs)])
+	w.athlete["trail"] = t
+
+
+static func _round(attrs: Dictionary) -> Dictionary:
+	var out := {}
+	for k: String in attrs:
+		out[k] = roundi(float(attrs[k]))
+	return out

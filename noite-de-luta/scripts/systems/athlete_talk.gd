@@ -8,6 +8,7 @@ const Program := preload("res://scripts/systems/athlete_program.gd")
 const Corner := preload("res://scripts/systems/athlete_corner.gd")
 const Read := preload("res://scripts/systems/athlete_read.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
+const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 const TEACH_GAP := 5
 
 const COACH := {
@@ -35,6 +36,7 @@ const TIPS := {
 	"forca": ["Barra. Estão te levando na força e eu não gosto.", "Barra, pouca repetição, costas retas."],
 	"corrida": ["Esteira. Tiro curto: luta não é maratona.", "Esteira. Seu terceiro round está curto."],
 	"sprawl": ["Sprawl. Ninguém te derruba de graça.", "Sprawl no apito até a perna reclamar."],
+	"chutes": ["Aparador. Quero ouvir o estalo lá da rua.", "Aparador de chute. Sua perna anda de férias."],
 	"sparring": ["Sparring. Preciso te ver em movimento.", "Sparring. Leve na mão, sério na cabeça."],
 	"chao": ["Tatame. Quero você saindo de baixo.", "Rola um pouco. Você anda fugindo do chão."],
 	"queda": ["Queda. Entra e termina, sem parar no meio.", "Queda. Quero a cabeça colada no peito."],
@@ -88,6 +90,10 @@ const LESSONS := {
 	"cardio": "Corre quando ninguém está vendo. É lá que se ganha o quarto round.",
 	"qi": "No primeiro minuto eu só olho. O resto fica fácil.",
 }
+## Como anda o golpe que ele está aprendendo: cru, pegando forma e quase lá.
+const STUDY := [["Ainda está cru. Repetição, sem pressa.", "Por enquanto você pensa antes de soltar. Quando parar de pensar, aprendeu.", "Está duro. Solta o ombro e repete."],
+	["Já tem cara de golpe. Agora é fazer com a pessoa se mexendo na sua frente.", "A entrada está boa. Falta voltar para a guarda.", "Metade do caminho. É aqui que quase todo mundo larga."],
+	["Falta pouco. Mais um treino bom e é seu.", "Hoje mesmo eu vi sair sozinho. Está quase.", "Está na beira. Não me some agora."]]
 const AFTER_GOOD := ["É isso. Guarda essa sensação.", "Hoje você treinou como quem quer.", "Gostei. Repete na quinta."]
 const AFTER_MID := ["Dá para tirar mais daí.", "Foi. Amanhã a gente aperta.", "Está no caminho. Falta capricho."]
 const AFTER_BAD := ["Dia ruim também conta. Água e casa.", "Sua cabeça não veio hoje.", "Esquece esse. O próximo é melhor."]
@@ -249,6 +255,8 @@ static func _coach_menu(w: GameWorld, f: Fighter, lines: Array) -> Dictionary:
 		opts.append({"k": "eu", "t": I18n.t("Onde eu estou mal?")})
 		if not f.retired:
 			opts.append({"k": "quem", "t": I18n.t("Quem eu enfrento agora?")})
+	if Arms.on(w, f) and not f.retired:
+		opts.append({"k": "arte", "t": I18n.t("Quero aprender um golpe") if Arms.studying(w, f).is_empty() else I18n.t("Como está o golpe novo?")})
 	var at := _past_ready(w, p)
 	if at >= 0:
 		opts.append({"k": "antes", "t": I18n.t(String(PAST_ASK[at]))})
@@ -256,9 +264,41 @@ static func _coach_menu(w: GameWorld, f: Fighter, lines: Array) -> Dictionary:
 	return {"name": String(p.name), "role": People.role_name(p), "lines": lines, "options": opts}
 
 
+## O técnico mostra um golpe, ou conta como anda o que ele já está ensinando.
+static func _art(w: GameWorld, f: Fighter) -> Dictionary:
+	var p := People.one(w, "tecnico")
+	var now := Arms.studying(w, f)
+	var scene := {"name": String(p.name), "role": People.role_name(p), "lines": [], "options": []}
+	if not now.is_empty():
+		var n := 0 if float(now.x) < 34.0 else (1 if float(now.x) < 74.0 else 2)
+		scene.lines = [_g(f, line(w, "golpe_%d" % n, STUDY[n])), "%s: %s." % [I18n.t(Arms.label(String(now.k), f)), _lower(Arms.where(String(now.k)))]]
+		scene.options = [{"k": "golpes", "t": I18n.t("Ver meus golpes")}, {"k": "", "t": I18n.t("Valeu")}]
+		return scene
+	for row: Dictionary in Arms.offers(w, f):
+		if String(row.r) in ["tecnico", "derrota"] and String(row.get("shut", "")) == "":
+			scene.lines = [Arms.pitch(f, row), "%s. %s" % [I18n.t(Arms.label(String(row.k), f)), I18n.t(Arms.use(String(row.k)))]]
+			scene.options = [{"k": "arte_sim:" + String(row.k), "t": I18n.t("Vamos nesse")}, {"k": "golpes", "t": I18n.t("Quero ver os outros")}, {"k": "", "t": I18n.t("Agora não")}]
+			return scene
+	return {"open": "golpes"}
+
+
+static func _take(w: GameWorld, f: Fighter, k: String) -> void:
+	for row: Dictionary in Arms.offers(w, f):
+		if String(row.k) == k:
+			Arms.take(w, f, row)
+			return
+
+
 static func _coach_pick(w: GameWorld, f: Fighter, k: String) -> Dictionary:
 	var p := People.one(w, "tecnico")
+	if k.begins_with("arte_sim:"):
+		_take(w, f, k.trim_prefix("arte_sim:"))
+		return _coach_menu(w, f, [_g(f, line(w, "golpe_sim", ["Então vem. Devagar primeiro, depois rápido.", "Gostei. Enrola a mão que a gente começa hoje.", "Fechado. Toda vez que eu chamar, é esse que eu quero ver."]))])
 	match k:
+		"arte":
+			return _art(w, f)
+		"golpes":
+			return {"open": "golpes"}
 		"dica":
 			var id := suggest(w, f)
 			Day.state(w)["tip"] = {"id": id, "week": w.week}
@@ -418,7 +458,10 @@ static func _mate(w: GameWorld, f: Fighter, m: Fighter) -> Dictionary:
 static func _mate_menu(w: GameWorld, f: Fighter, m: Fighter, lines: Array) -> Dictionary:
 	var p := mate_row(w, m)
 	var opts: Array = [{"k": "sparring", "t": I18n.t("Bora fazer um sparring?")}]
-	if lesson_of(w, f, m) != "":
+	var row := _art_of(w, f, m)
+	if not row.is_empty():
+		opts.append({"k": "arte", "t": I18n.t("Me ensina aquele golpe?")})
+	elif lesson_of(w, f, m) != "":
 		opts.append({"k": "ensina", "t": I18n.t("Me ensina alguma coisa")})
 	var b := Camp.bout_of(w, m)
 	if b != null and b.week - w.week <= 3 and int(p.get("sorte", -1)) != b.id:
@@ -427,9 +470,32 @@ static func _mate_menu(w: GameWorld, f: Fighter, m: Fighter, lines: Array) -> Di
 	return {"name": m.display_name(), "role": Matchmaker.division_short(m.division), "lines": lines, "options": opts}
 
 
+## O golpe que este colega se ofereceu para ensinar, ou {}.
+static func _art_of(w: GameWorld, f: Fighter, m: Fighter) -> Dictionary:
+	if not Arms.on(w, f) or f.retired or not Arms.studying(w, f).is_empty():
+		return {}
+	for row: Dictionary in Arms.offers(w, f):
+		if String(row.r) == "colega" and int(row.id) == m.id:
+			return row
+	return {}
+
+
 static func _mate_pick(w: GameWorld, f: Fighter, m: Fighter, k: String) -> Dictionary:
 	var p := mate_row(w, m)
 	match k:
+		"arte":
+			var row := _art_of(w, f, m)
+			if row.is_empty():
+				return {}
+			return {"name": m.display_name(), "role": Matchmaker.division_short(m.division), "lines": [Arms.pitch(f, row), "%s. %s" % [I18n.t(Arms.label(String(row.k), f)), I18n.t(Arms.use(String(row.k)))]],
+				"options": [{"k": "arte_sim", "t": I18n.t("Quero")}, {"k": "", "t": I18n.t("Agora não")}]}
+		"arte_sim":
+			var row := _art_of(w, f, m)
+			if row.is_empty():
+				return {}
+			Arms.take(w, f, row)
+			People.feel(w, p, 4.0, I18n.t("Ensinando um golpe no tatame"))
+			return _mate_menu(w, f, m, [_g(m, line(w, "col_golpe", ["Fechou. Começa devagar e me chama quando sair certo.", "Boa. Primeiro o pé, depois o resto.", "Combinado. Só não usa em mim."]))])
 		"sparring":
 			return {"open": "sparring"}
 		"sorte":

@@ -6,6 +6,9 @@ extends SceneTree
 ## Com som: rode de novo a mesma noite com `--som` e `--write-movie /tmp/som.avi --fixed-fps 60`. Essa volta não desenha o 3D e só
 ## serve pelo áudio; "som começa em" diz quantos segundos cortar do começo para casar com os quadros.
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
+## `--trechos=0:5,31:38.5` guarda só esses pedaços da noite (`trecho_quadro.png`) e para no último; `--parte=i/n` divide os quadros entre n
+## processos abertos ao mesmo tempo na mesma pasta; `--corta=40:285` pula esse pedaço do relógio do 1º round; `--anuncio` segue até
+## o resultado lido. Sem `--direto`, para o som da outra volta casar.
 
 const League := preload("res://scripts/systems/boxing_world.gd")
 
@@ -33,6 +36,13 @@ func _initialize() -> void:
 	var rounds := int(_arg("rounds", "4"))
 	var diary := _has("diario")
 	var sound_only := _has("som")
+	var cuts: Array[Vector2] = []
+	for piece in _arg("trechos", "").split(",", false):
+		cuts.append(Vector2(float(piece.get_slice(":", 0)), float(piece.get_slice(":", 1))))
+	if not cuts.is_empty():
+		to = cuts[-1].y
+	var part := _arg("parte", "0/1").split("/")
+	var skip := _arg("corta", "")
 	AppSettings.versus_face = int(_arg("rosto", "0"))
 	seed(seed_v)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -82,7 +92,7 @@ func _initialize() -> void:
 		st.setup(w, fa, fb)
 		if _has("cabine"):
 			st.set_scorebug({"a": fa.short_name(), "b": fb.short_name(), "ta": "", "tb": "", "title": "", "rounds": 3})
-			AppSettings.booth = 2
+			AppSettings.booth = 2 if _has("legenda") else 1
 			booth = BroadcastBooth.attach(st, [fa.short_name(), fb.short_name()], false, {"main": true, "styles": ["trocacao", "chao"]})
 			booth._rng.seed = seed_v
 			booth.follow = false
@@ -130,6 +140,9 @@ func _initialize() -> void:
 	await process_frame
 	st.set_process(false)
 	view.set_process(false)
+	OS.low_processor_usage_mode = false
+	if not cuts.is_empty():
+		RenderingServer.render_loop_enabled = false
 	if sound_only:
 		view._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		print("som começa em %.3f" % (Engine.get_process_frames() / 60.0))
@@ -160,6 +173,14 @@ func _initialize() -> void:
 		else:
 			while mma.round_live and mma.t <= clock:
 				mma.step_round()
+			if skip != "" and mma.round_no == 1 and clock >= float(skip.get_slice(":", 0)) and st.idle():
+				# O meio do round fica de fora: o palco retoma do lance que vier depois.
+				clock = float(skip.get_slice(":", 1))
+				skip = ""
+				while mma.round_live and mma.t <= clock:
+					mma.step_round()
+				while bi < mma.beats.size() and float((mma.beats[bi] as Dictionary)["t"]) <= clock:
+					bi += 1
 			while bi < mma.beats.size() and float((mma.beats[bi] as Dictionary)["t"]) <= clock:
 				st.add_beat(mma.beats[bi])
 				bi += 1
@@ -185,6 +206,14 @@ func _initialize() -> void:
 		elif not flat and (not _has("direto") or real > from - 3.0):
 			# `--direto` só acorda o 3D perto do trecho pedido: chega ao fim do round em segundos.
 			view._process(dt)
+		if not boxing and _has("anuncio") and st._ended and not st._ann_on and st.idle():
+			# Como na tela da luta: o anúncio só é pedido depois do lance e da reprise.
+			var won := int(mma.result.get("winner", 0))
+			var how := String(mma.result.get("detail", ""))
+			st.result_info = {"side": won, "name": st._fgt[won].display_name(), "method": how.substr(0, 1).to_upper() + how.substr(1),
+				"when": "%s %d · %s" % [I18n.t("ROUND"), mma.round_no, Fmt.elapsed(float(mma.result.get("time", 0.0)))], "caption": "", "cards": [],
+				"round": mma.round_no, "secs": float(mma.result.get("time", 0.0)), "rounds": 3}
+			st.announce(_has("titulo"), "E O NOVO CAMPEÃO!" if _has("titulo") else "")
 		real += dt
 		tick += 1
 		if diary and tick % 30 == 0:
@@ -192,6 +221,16 @@ func _initialize() -> void:
 			print("%6.2f %s p=%.2f anda=%s segura=%s" % [real, act.get("type", "-"), float(act.get("p", 0.0)), st._walk_on(), st.holding()])
 		if sound_only or real < from or tick % every != 0:
 			continue
+		var piece := -1
+		if not cuts.is_empty():
+			for n in cuts.size():
+				if real >= cuts[n].x and real < cuts[n].y:
+					piece = n
+			if piece < 0:
+				continue
+			shot += 1
+			if shot % int(part[1]) != int(part[0]):
+				continue
 		if _arg("segue", "") != "":
 			# `--segue=x,y,z,lente` anda junto de quem entra (ou do canto 0/1 com um quinto número), a essa distância.
 			var off := _arg("segue", "").split_floats(",")
@@ -207,9 +246,19 @@ func _initialize() -> void:
 		if flat:
 			# O retrato chega de outra linha de execução, no relógio de verdade.
 			OS.delay_msec(400)
+		RenderingServer.render_loop_enabled = true
 		await process_frame
 		if not warm:
 			warm = true
+			if cuts.is_empty():
+				continue
+			await RenderingServer.frame_post_draw
+			await process_frame
+		if not cuts.is_empty():
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
+			root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%02d_%05d.png" % [dir, piece, shot])
 			continue
 		root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d.png" % [dir, shot])
 		shot += 1

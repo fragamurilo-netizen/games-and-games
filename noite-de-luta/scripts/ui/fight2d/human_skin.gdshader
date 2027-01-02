@@ -39,6 +39,7 @@ uniform bool shoes = false;
 uniform vec4 ref_glove : source_color = vec4(.38, .47, .56, 1.);
 uniform vec4 ref_cuff : source_color, color_conversion_disabled = vec4(0.);
 uniform float lash_k = 0.;
+uniform vec4 lock_root : source_color, color_conversion_disabled = vec4(.05, .04, .03, 1.); // raiz das mechas compridas
 uniform float ceiling_lit = 1.; // quanto da luz vem do teto: 1 na arena, menos no estúdio, que ilumina de frente
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
@@ -515,6 +516,14 @@ float landmarks(vec3 p, vec2 mask, float lean, float reach, float close_k) {
 	return (h*lean + soft_fold)*close_k;
 }
 
+// Faixa da sobrancelha no mapa do rosto: ele é aberto pelos pontos da face, então ela cai sempre no mesmo lugar.
+float brow_band(vec2 uv) {
+	float side = abs(uv.x - .5);
+	float from = side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.));
+	float v = uv.y - from;
+	return smoothstep(-.016, -.004, v) * smoothstep(.062, .048, v) * smoothstep(.026, .040, side) * smoothstep(.180, .158, side);
+}
+
 void fragment() {
 	// Pele que o calção sempre cobre: sem ela, o quadril dobrado não atravessa o pano.
 	if (trunks.x > trunks.y && COLOR.r < .5 && tp.y < trunks.x - .03 && tp.y > trunks.y + .5) discard;
@@ -709,7 +718,18 @@ void fragment() {
 		// Fica a claridade, com teto, na cor da própria pele.
 		float rim_k = 1. - smoothstep(1.10, 1.75, lid_r);
 		float rim_l = clamp(dot(map.rgb, vec3(.3, .6, .1)) / max(dot(bare, vec3(.3, .6, .1)), .01), .72, 1.05);
-		map.rgb = mix(map.rgb, bare * rim_l * vec3(1.01, .98, .975), rim_k);
+		vec3 seen_eye = map.rgb;
+		map.rgb = mix(map.rgb, bare * rim_l * vec3(1.01, .98, .975), rim_k * (1. - .42 * lash_k));
+		if (lash_k > .0) {
+			// Nelas a linha dos cílios e a sobrancelha são o desenho do olhar. O escuro da foto na beira da pálpebra volta,
+			// mais forte em cima, e a sobrancelha fica inteira até a ponta, que desce para a têmpora.
+			float seen_dark = 1. - seen_l / max(photo_skin, .05);
+			float upper = smoothstep(7.262, 7.300, tp.y);
+			float rim_line = smoothstep(.66, .84, lid_r) * (1. - smoothstep(1.26, 1.58, lid_r)) * mix(.45, 1., upper);
+			float kohl = lash_k * rim_line * smoothstep(.34, .66, seen_dark) * (1. - brow_band(fuv));
+			map.rgb = mix(map.rgb, vec3(.052, .036, .031) + .10 * bare, .90 * kohl);
+			painted_fur = max(painted_fur, kohl);
+		}
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
@@ -749,7 +769,25 @@ void fragment() {
 		float arch_h = dot(brow_tint.rgb, vec3(.3, .6, .1));
 		vec3 arch_c = mix(brow_tint.rgb, vec3(1.14, .97, .84) * arch_h, .4) * min(1., .80 * arch_l / max(arch_h, .01));
 		map.rgb = mix(map.rgb, mix(bare, arch_c, .94 * smoothstep(.03, .80, darker)), arch_k);
-		painted_fur = max(arch_k * smoothstep(.03, .80, darker), .6 * seen_beard) * scan;
+		painted_fur = max(painted_fur, max(arch_k * smoothstep(.03, .80, darker), .6 * seen_beard) * scan);
+		if (lash_k > .0) {
+			float band = lash_k * brow_band(fuv) * smoothstep(.45, .90, map.a);
+			float ink = smoothstep(.07, .54, 1. - seen_l / max(photo_skin, .05));
+			// A mecha que cai na têmpora da foto não é sobrancelha: o outro lado do rosto confere.
+			if (band > .01) {
+				float other = dot(textureLod(face_map, vec2(1. - fuv.x, fuv.y), 1.5).rgb, vec3(.3, .6, .1));
+				ink = min(ink, smoothstep(.0, .40, 1. - other / max(photo_skin, .05)) + .10);
+			}
+			// O tom é o do pelo na foto, sem o roxo da compressão, e sobre a pele do rosto dela.
+			vec3 hairy = bare * mix(1., .44, ink) * mix(vec3(1.), vec3(1.02, .97, .92), ink);
+			map.rgb = mix(map.rgb, hairy, band);
+			painted_fur = max(painted_fur, band * ink);
+			// O lábio de cima está na sombra do próprio nariz na foto, e na arena ele faria sombra outra vez.
+			float lip_l = dot(map.rgb, vec3(.3, .6, .1));
+			float want = dot(bare, vec3(.3, .6, .1)) * mix(.66, .74, smoothstep(6.63, 6.57, tp.y));
+			map.rgb *= mix(1., clamp(want / max(lip_l, .004), .9, 1.9), .72 * lash_k * mouth * (1. - pure_map));
+			map.rgb = mix(map.rgb, vec3(1.10, .80, .80) * dot(map.rgb, vec3(.3, .6, .1)) * mix(vec3(1.), vec3(1.06, .90, .94), glam), .45 * lash_k * mouth * (1. - pure_map));
+		}
 		scan = max(scan, photo_hair);
 		if (crisp > .0) {
 			// A foto é de frente: na lateral da bochecha e da mandíbula ela se estica, e poro e fio viravam sujeira.
@@ -760,6 +798,12 @@ void fragment() {
 			map.rgb *= tooth_l;
 		}
 		base = mix(base, map.rgb, scan);
+	}
+	if (under_locks > .0 && tp.y > 6.9) {
+		// Debaixo das mechas compridas o couro está na sombra delas, da cor da raiz: nem têmpora raspada nem risca cinza.
+		float rooty = smoothstep(-.03, .07, hair_edge(tp)) * under_locks;
+		base = mix(base, lock_root.rgb * (.55 + .5 * hn(tp * vec3(40., 16., 40.))), .92 * rooty);
+		painted_fur = max(painted_fur, rooty);
 	}
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
