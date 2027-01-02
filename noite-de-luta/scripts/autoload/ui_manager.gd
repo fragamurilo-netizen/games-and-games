@@ -962,7 +962,8 @@ func _release_modal(layer: Control) -> void:
 	if ref_id != 0 and is_instance_id_valid(ref_id):
 		var prior := instance_from_id(ref_id) as Control
 		if is_instance_valid(prior) and prior.is_visible_in_tree() and prior.get_focus_mode_with_override() != Control.FOCUS_NONE:
-			prior.grab_focus()
+			# Com o dedo, a linha que abriu a folha não fica pintada depois que ela fecha.
+			prior.grab_focus(not by_keys)
 
 ## O diálogo que está por cima, para quem precisa saber quando ele fecha.
 ## A janela ainda está aberta (fechar tira da lista na hora; o nó some depois da animação).

@@ -3,6 +3,7 @@ extends Node
 ## as plaquinhas e a faixa dos quatro cinturões, e a história da categoria.
 ## godot --headless --path . --script res://tools/design_shots.gd -- --runner=boxe_cinturoes_runner [--out=DIR] [--pc]
 const League := preload("res://scripts/systems/boxing_world.gd")
+const Tela := preload("res://tools/tela.gd")
 var out_dir := "user://boxe-cinturoes"
 var prefix := ""
 var checks := 0
@@ -35,22 +36,8 @@ func _shot(title: String, page: BaseScreen) -> void:
 	print("Cinturões ", title)
 
 
-func _texts(node: Node, into: PackedStringArray) -> void:
-	if node is Label and (node as Label).is_visible_in_tree():
-		into.append((node as Label).text)
-	if node is Button and (node as Button).is_visible_in_tree():
-		into.append((node as Button).text)
-	for child in node.get_children():
-		_texts(child, into)
-
-
 func _has(page: Node, piece: String) -> bool:
-	var all := PackedStringArray()
-	_texts(page, all)
-	for line in all:
-		if line.to_lower().contains(piece.to_lower()):
-			return true
-	return false
+	return Tela.has(page, piece)
 
 
 func _ready() -> void:
@@ -140,14 +127,12 @@ func _ready() -> void:
 		l.belt_runs[d][2] = 0
 		home._navigate("camp")
 		await _shot("05b-prazo-das-entidades", home)
-		_check(_has(home, "para manter o cinturão") and _has(home, "em até 1 luta "), "campeão unificado vê o prazo das entidades")
+		_check(_has(home, "Para manter o da LAB") and _has(home, "em até 1 luta"), "campeão unificado vê o prazo das entidades")
 		_check(l.options().has(l.belt_challenger(d, 1)) and l.options().has(l.belt_challenger(d, 2)), "os desafiantes das entidades estão entre as propostas")
 		_check(_has(home, "Desafiante da LAB"), "a proposta diz de qual entidade é o desafiante")
 	home._cup_drop()
-	home._navigate("quick")
-	home._quick_page = "torneio"
 	home.group = d
-	home.refresh()
+	home._navigate("cup")
 	await _shot("06-torneio-inscricao", home)
 	home._cup_start()
 	_check((home.cup.stages as Array).size() == 1 and (home.cup.stages[0] as Array).size() == 4, "chave de oito abre com quatro lutas")

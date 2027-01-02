@@ -527,17 +527,15 @@ func _offer(me: Fighter, id: int) -> PaperRow:
 
 ## O que a luta contra `f` vale, quando vale alguma coisa além do ranking.
 func _stakes_of(me: Fighter, f: Fighter, row: Dictionary) -> String:
-	if row.get("stage", "ranked") != "ranked" or not (row.get("belts", []) as Array).is_empty():
-		return BoxKit.stage(row)
-	if league.reigns[group].challenger == f.id:
-		return I18n.t("Desafiante oficial")
 	# Para o campeão unificado, o que importa na proposta é de qual entidade o rival é desafiante.
 	var held := league.belts_of(me.id)
 	if held.size() >= 2:
 		for k: int in held:
 			if k > 0 and league.belt_challenger(group, k) == f.id:
 				return I18n.t("Desafiante da %s") % League.BODIES[k][0]
-	return ""
+	if row.get("stage", "ranked") != "ranked" or not (row.get("belts", []) as Array).is_empty():
+		return BoxKit.stage(row)
+	return I18n.t("Desafiante oficial") if league.reigns[group].challenger == f.id else ""
 
 
 func _take(id: int) -> void:
@@ -1315,6 +1313,7 @@ func _pound(c: VBoxContainer) -> void:
 		var r := _boxer(f, _bio.bind(f))
 		r.lead = str(i + 1)
 		r.under = "%s · %s" % [BoxKit.weight(entry.div), f.record_text()]
+		r.loud = false
 		r.side = str(entry.score)
 		v.add_child(r)
 	page.add_child(PaperSheet.of(v))
