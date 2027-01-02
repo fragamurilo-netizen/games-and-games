@@ -120,6 +120,30 @@ static func exact(text: String) -> String:
 	return table.exact(text) if lang != DEFAULT and table != null else ""
 
 
+static var _name_bits: RegEx
+
+
+## A tradução do texto só quando ela sai inteira; senão, o texto como veio. Para prosa: uma frase em
+## português se lê, uma metade em cada idioma não.
+static func whole(text: String) -> String:
+	var table: PatternTranslation = _tables.get(lang, null)
+	if lang == DEFAULT or table == null or text == "":
+		return in_world(text)
+	var own := table.exact(text)
+	if own != "":
+		return in_world(own)
+	var out := table.lookup(text)
+	# Em espanhol, "dos" também é dois; e a partícula de um nome ("Vila do Conde") não é frase pela metade.
+	if _name_bits == null:
+		_name_bits = RegEx.create_from_string("(?<=\\p{L}) (?:do|da|dos|das|de|e|na|em) (?=\\p{Lu})")
+	var bare := _name_bits.sub(out, " ", true)
+	if out == "" or table._half_done(bare.replace(" dos ", " ") if lang == "es" else bare):
+		if log_misses and not table._outs.has(text):
+			note_miss("t: " + text)
+		return in_world(text)
+	return in_world(out)
+
+
 ## Palavra de marca (nome de equipe, organização ou arena): só a chave "marca|palavra", nunca o
 ## sentido comum ("Samurai" o coque, "Âncora" a barba). Sem chave, fica como está.
 static func brand(word: String) -> String:
