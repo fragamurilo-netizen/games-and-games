@@ -30,6 +30,11 @@ func _initialize() -> void:
 	for g: Fighter in w.fighters.values():
 		if RealPhotos.slug(g.first, g.last) == who:
 			f = g
+	# --gerado=M70:5 usa um atleta inventado (divisão e semente).
+	if _arg("gerado", "") != "":
+		var made := GameWorld.new()
+		made.rng.seed = int(_arg("gerado", "").get_slice(":", 1))
+		f = FighterGenerator.make(made, _arg("gerado", "").get_slice(":", 0), 62.0, 24, false, "BRA")
 	_lights()
 	var cam := Camera3D.new()
 	cam.fov = 24.0
@@ -45,7 +50,7 @@ func _initialize() -> void:
 	walker.rig.shirt = Color(_arg("cor", "#17181C"))
 	walker.rig.trim = Color(_arg("cor2", "#C8A040"))
 	walker.rig.tee_still = OS.get_cmdline_user_args().has("--parada")
-	walker.rig.tee_look = {"first": f.first, "last": f.last, "call": f.nickname, "land": "BRASIL", "seed": seed_v, "front": int(_arg("frente", "-1")), "design": int(_arg("desenho", "1")), "marks": ["GARRA", "NORTE", "COMETA"]}
+	walker.rig.tee_look = {"first": f.first, "last": f.last, "call": f.nickname, "land": "BRASIL", "seed": seed_v, "front": int(_arg("frente", "-1")), "design": int(_arg("desenho", "1")), "marks": ["GARRA", "NORTE", "COMETA"], "length": float(_arg("barra", "0.95"))}
 	walker._tall = clampf(f.height_cm / 179.0, 0.86, 1.14)
 	var t0 := Time.get_ticks_usec()
 	walker._mount(floor_node)
@@ -53,6 +58,11 @@ func _initialize() -> void:
 	await process_frame
 	var b := walker.body
 	walker.tick(1.0 / 60.0)
+	# --cinto=1,1.6 fecha o cinturão por cima da camiseta entre esses dois segundos.
+	var tie := _arg("cinto", "").split_floats(",")
+	var belt: BeltProp = null
+	if tie.size() == 2:
+		belt = BeltProp.make(walker.root, {"look": OrgLook.top(null), "info": {"name": f.last, "nation": f.nation, "division": "", "wins": 2}}, BeltProp.MM * walker.rig.height_k, false)
 	var shirt: RefCounted = b.shirt
 	print("nível ", shirt.level, "; ", shirt.rest.size(), " pontos; simulada ", shirt.live)
 	# --esconde=3:5 apaga peças do corpo, para achar quem fura o pano.
@@ -64,6 +74,8 @@ func _initialize() -> void:
 			if str(i) in _arg("esconde", "").split(":"):
 				parts[i].visible = false
 	# --calcao=ARQ guarda o calção, os sólidos e a pose da última foto.
+	if OS.get_cmdline_user_args().has("--sem-pano"):
+		b.tee.layers = 0
 	var shorts: FileAccess = FileAccess.open(_arg("calcao", ""), FileAccess.WRITE) if _arg("calcao", "") != "" else null
 	var shots := Array(_arg("t", "0.1,0.5,1,1.5,2,2.5").split_floats(","))
 	var scene := _arg("cena", "anda")
@@ -95,6 +107,8 @@ func _initialize() -> void:
 		elif scene == "vira":
 			go = Vector2.from_angle(t * 1.6) * walker.stride()
 		walker.tick(d, go)
+		if belt != null and t >= tie[0]:
+			belt.put(belt.wrap(b, clampf((t - tie[0]) / (tie[1] - tie[0]), 0.0, 1.0)))
 		n += 1
 		var mid: Vector3 = b.skel.global_transform * (b._world[Human3D.B_CHEST] as Transform3D).origin - Vector3.UP * float(_arg("desce", "0.9"))
 		cam.look_at_from_position(mid + Vector3(cos(walker.yaw + turn), 0.06, sin(walker.yaw + turn)) * 15.0 / close, mid)

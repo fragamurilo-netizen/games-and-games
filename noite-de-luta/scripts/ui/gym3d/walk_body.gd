@@ -5,6 +5,7 @@ const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 ## Unidades do corpo por metro.
 const M := ArenaBowl.METER
 ## Qual das esperas gravadas (Cena3D.WAITS) é a quieta.
@@ -64,10 +65,12 @@ func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F2
 	_tall = clampf(f.height_cm / 179.0, 0.86, 1.14)
 	if wear not in ["luta", "balanca"]:
 		rig.outfit = "walk"
-		rig.walk_top = 2 if wear == "treino" else 1
+		rig.walk_top = 0 if wear == "treino" else 1
 		rig.shirt = tint
 		rig.trim = accent
 		rig.walk_name = print
+		if wear == "treino":
+			rig.tee_look = TeamKit.gym(print, "", 0.1 + 0.5 * fmod(f.id * 0.37, 1.0))
 	_mount(parent)
 	if wear == "balanca" and body.glove_mat != null:
 		for piece in body.skel.get_children():

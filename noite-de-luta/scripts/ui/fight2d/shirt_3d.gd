@@ -19,6 +19,8 @@ const ROW := 1024
 const LIVE := [3, 4, 8, 12]
 ## Folga entre a pele e o pano, em metros: a superfície lisa passa um pouco para dentro da malha de controle.
 const AIR := 0.011
+## Altura da axila no molde, em metros a partir do quadril.
+const ARMPIT := 0.40
 ## Calção ou calça por baixo, no quadril e na coxa.
 const SHORTS := 0.016
 const LOW := [Human3D.B_PELVIS, Human3D.B_WAIST, 5, 10]
@@ -104,22 +106,23 @@ static func _points(name: String) -> PackedVector3Array:
 	return _bytes(name).to_vector3_array()
 
 
-## `still`: gente de fundo, que nunca chega perto da câmera.
-static func make(b: Human3D, look := {}, still := false) -> RefCounted:
+## `still`: gente de fundo, que nunca chega perto da câmera. `crew`: quem trabalha no córner; duas vagas do simulador
+## ficam sempre para os atletas.
+static func make(b: Human3D, look := {}, still := false, crew := false) -> RefCounted:
 	var s := new()
-	s._make(b, look, still)
+	s._make(b, look, still, crew)
 	return s
 
 
-func _make(b: Human3D, look: Dictionary, still: bool) -> void:
+func _make(b: Human3D, look: Dictionary, still: bool, crew: bool) -> void:
 	_skel = b.skel
 	_world = b._world
 	_rests = b.rests
 	_inv = b._inv
 	var grade := clampi(Quality.of("corpo"), 0, LIVE.size() - 1)
-	live = not still and _live < int(LIVE[grade])
+	live = not still and _live < int(LIVE[grade]) - (2 if crew else 0)
 	level = "medio" if live and grade >= Quality.HIGH else "celular"
-	_fit(b)
+	_fit(b, float(look.get("length", 0.95)))
 	_draw_mesh(b, int(_open().id.niveis[level][1]))
 	dress(look)
 	if live:
@@ -174,7 +177,8 @@ func dress(look: Dictionary) -> void:
 
 ## Leva o molde do corpo médio para este. Da axila para cima e na manga, cada ponto anda o que a pele vizinha dele andou do
 ## corpo médio para este atleta. Da axila para baixo a camiseta é um tubo reto: quem manda é a parte mais larga do tronco.
-func _fit(b: Human3D) -> void:
+## `length`: comprimento da axila à barra; 1 é o uniforme longo, 0,88 a camisa de treino.
+func _fit(b: Human3D, length: float) -> void:
 	var id: Dictionary = _open().id
 	rest = _points(level + "_ponto")
 	var share := _bytes(level + "_manga").to_float32_array()
@@ -212,7 +216,7 @@ func _fit(b: Human3D) -> void:
 		own.x = lerpf(own.x, mid + (v.x - mid0) * deep, loose)
 		own.z = lerpf(own.z, v.z * wide, loose)
 		# A altura só obedece à pele no ombro e na gola: dali para baixo o pano não estica.
-		own.y = lerpf(own.y, v.y * tall, (1.0 - smoothstep(0.42, 0.54, v.y)) * trunk)
+		own.y = lerpf(own.y, (v.y if v.y > ARMPIT else ARMPIT + (v.y - ARMPIT) * length) * tall, (1.0 - smoothstep(0.42, 0.54, v.y)) * trunk)
 		moved[i] = own - v
 	_ease(moved)
 	for i in rest.size():
@@ -275,6 +279,33 @@ func _draw_mesh(b: Human3D, count: int) -> void:
 		raw.resize(tall * ROW * 8)
 		_weights[level] = ImageTexture.create_from_image(Image.create_from_data(ROW, tall, false, Image.FORMAT_RGBAH, raw))
 	_lock.unlock()
+	# A malha da camiseta viva só tem os pesos e o tecido aberto: é a mesma para todos os corpos.
+	var m: ArrayMesh = _weights.get(level + "_malha") if live else null
+	if m == null:
+		m = _build_mesh(count)
+		if live:
+			_weights[level + "_malha"] = m
+	mat = ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter("weights", _weights[level])
+	_img_size = Vector2i(WIDE, ceili(rest.size() / float(WIDE)))
+	_tex = ImageTexture.create_from_image(Image.create_empty(_img_size.x, _img_size.y, false, Image.FORMAT_RGBF))
+	mat.set_shader_parameter("knots", _tex)
+	mat.set_shader_parameter("knots_rest", ImageTexture.create_from_image(_picture(Transform3D(Basis.from_scale(Vector3.ONE * M), Vector3.ZERO) * rest)))
+	mat.set_shader_parameter("wrinkles", _wrinkles())
+	mat.set_shader_parameter("round_s", float(_open().id.niveis[level][3]))
+	if not live:
+		mat.set_shader_parameter("still", true)
+		mesh_i = b._instance(m, mat)
+		return
+	mesh_i = MeshInstance3D.new()
+	mesh_i.mesh = m
+	mesh_i.material_override = mat
+	mesh_i.layers = 2
+	_skel.add_child(mesh_i)
+
+
+func _build_mesh(count: int) -> ArrayMesh:
 	var cloth := _bytes(level + "_uv").to_float32_array()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -301,24 +332,7 @@ func _draw_mesh(b: Human3D, count: int) -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	m.custom_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))
-	mat = ShaderMaterial.new()
-	mat.shader = SHADER
-	mat.set_shader_parameter("weights", _weights[level])
-	_img_size = Vector2i(WIDE, ceili(rest.size() / float(WIDE)))
-	_tex = ImageTexture.create_from_image(Image.create_empty(_img_size.x, _img_size.y, false, Image.FORMAT_RGBF))
-	mat.set_shader_parameter("knots", _tex)
-	mat.set_shader_parameter("knots_rest", ImageTexture.create_from_image(_picture(Transform3D(Basis.from_scale(Vector3.ONE * M), Vector3.ZERO) * rest)))
-	mat.set_shader_parameter("wrinkles", _wrinkles())
-	mat.set_shader_parameter("round_s", float(_open().id.niveis[level][3]))
-	if not live:
-		mat.set_shader_parameter("still", true)
-		mesh_i = b._instance(m, mat)
-		return
-	mesh_i = MeshInstance3D.new()
-	mesh_i.mesh = m
-	mesh_i.material_override = mat
-	mesh_i.layers = 2
-	_skel.add_child(mesh_i)
+	return m
 
 
 ## A conta do vértice feita uma vez só, com o caimento já assentado, e os ossos da pele vizinha.
@@ -541,18 +555,27 @@ func _paint(at: PackedVector3Array) -> void:
 var drawn := PackedVector3Array()
 
 
-## Depois de posar o corpo. Lê o pano do último passo, leva-o até a pose de agora e entrega a pose ao próximo passo.
+## Depois de posar o corpo. A mesma cena pode posar duas vezes no quadro (a marcação do corredor e, por cima, o abraço do
+## técnico, em outro lugar da arena): o pano espera a última pose antes de andar.
 func follow(delta: float) -> void:
-	if not live or not mesh_i.visible:
+	if live and mesh_i.visible and not _asked:
+		_asked = true
+		_step.call_deferred(delta)
+
+
+var _asked := false
+
+
+## Lê o pano do último passo, leva-o até a pose de agora e entrega a pose ao próximo passo.
+func _step(delta: float) -> void:
+	_asked = false
+	if not mesh_i.visible:
 		return
 	var tick := Engine.get_process_frames()
 	if not _awake or tick - _seen > 12:
 		_awake = true
 		_seen = tick
 		_drop()
-		return
-	if tick == _seen:
-		# A mesma pose resolvida de novo neste quadro: o pano já foi lido.
 		return
 	_seen = tick
 	var ps := PhysicsServer3D
@@ -582,6 +605,7 @@ func follow(delta: float) -> void:
 		for r in _rows:
 			var a: int = _first[s] + r * _ring
 			out.append_array(chest.interpolate_with(arm, minf(1.0, _share[r] * 1.4)) * at.slice(a, a + _ring))
+	_cinched(out)
 	_paint(out)
 	for s: Array in _solids:
 		var now := _bone(s[0])
@@ -591,6 +615,53 @@ func follow(delta: float) -> void:
 	var t := {}
 	for i in _pins:
 		ps.soft_body_move_point(_cloth, i, _on_skin(i, t))
+
+
+# --- O cinturão por cima do pano ------------------------------------------------------------------
+
+## Pontos presos embaixo do couro e, no corpo em repouso e em metros, de onde saem e aonde chegam.
+var _held := PackedInt32Array()
+var _held_from := PackedVector3Array()
+var _held_to := PackedVector3Array()
+var _tight := 0.0
+
+
+## Pontos da frente e das costas com o caimento assentado, no corpo em repouso e na unidade da luta. As mangas ficam de fora.
+func trunk() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(_first[0])
+	for i in out.size():
+		out[i] = (rest[i] + (_sag[i] if live else Vector3.ZERO)) * M
+	return out
+
+
+## Cintura fechada (`belt_prop.gd`): os pontos `ids` deixam de cair e vão para `to`, presos à coluna. `k` é o quanto o couro já
+## apertou; em zero o pano volta a ser solto.
+func cinch(k: float, ids := PackedInt32Array(), to := PackedVector3Array()) -> void:
+	if not live:
+		return
+	if k <= 0.0:
+		for i in _held:
+			PhysicsServer3D.soft_body_pin_point(_cloth, i, false)
+		_held = PackedInt32Array()
+	elif _held.is_empty():
+		_held = ids
+		_held_to = to
+		_held_from = PackedVector3Array()
+		var home := _skin_bone(Human3D.B_WAIST).affine_inverse()
+		for i in ids:
+			_held_from.append(home * PhysicsServer3D.soft_body_get_point_global_position(_cloth, i))
+			PhysicsServer3D.soft_body_pin_point(_cloth, i, true)
+	_tight = k
+
+
+func _cinched(at: PackedVector3Array) -> void:
+	if _held.is_empty():
+		return
+	var now := _skin_bone(Human3D.B_WAIST)
+	for n in _held.size():
+		at[_held[n]] = now * _held_from[n].lerp(_held_to[n], _tight)
+		PhysicsServer3D.soft_body_move_point(_cloth, _held[n], at[_held[n]])
 
 
 ## Medidas para a prancha de teste: o quanto as tramas esticam e o quanto o pano entra no corpo.

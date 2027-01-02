@@ -1322,7 +1322,7 @@ func _contact_light(paired: bool) -> void:
 		var fig: Dictionary = _figs[i]
 		var body: Human3D = fig.body
 		var walls := _wall_normals(shapes[8*i+1]) if ready else Vector4.ZERO
-		for mat: ShaderMaterial in [fig.surface, body.cloth_mat, null if brain.boxing else body.glove_mat]:
+		for mat: ShaderMaterial in [fig.surface, body.cloth_mat, null if brain.boxing else body.glove_mat, body.shirt.mat if body.shirt != null else null]:
 			if mat == null:
 				continue
 			mat.set_shader_parameter("contact_light", ready)

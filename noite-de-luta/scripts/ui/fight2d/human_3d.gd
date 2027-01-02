@@ -911,15 +911,16 @@ func wear_tee(r: Rig2D, on: bool) -> void:
 	if shirt == null:
 		if not on:
 			return
-		shirt = Shirt.make(self, Shirt.look_of(r), r.tee_still)
+		shirt = Shirt.make(self, Shirt.look_of(r), r.tee_still, r.duty != "")
 		tee = shirt.mesh_i
 		_bare = [surface.get_shader_parameter("coat"), cloth_mat.get_shader_parameter("upper")]
 	shirt.wear(on)
 	# Embaixo do pano a pele recua dois dedos, até a boca da manga, e o top ou a polo somem.
 	surface.set_shader_parameter("coat", 0.14 if on else _bare[0])
-	surface.set_shader_parameter("coat_arm", Vector4(2.60, 2.86, 0.72, 0.98) if on else Vector4(2.15, 2.45, 1.0, 1.3))
+	surface.set_shader_parameter("coat_arm", Vector4(2.72, 2.98, 0.72, 0.98) if on else Vector4(2.15, 2.45, 1.0, 1.3))
 	cloth_mat.set_shader_parameter("upper", Vector4.ZERO if on else _bare[1])
 	cloth_mat.set_shader_parameter("under_shirt", on)
+	surface.set_shader_parameter("shirted", on)
 
 
 # --- Pose --------------------------------------------------------------------------------------
@@ -938,6 +939,10 @@ func bound() -> void:
 		mi.extra_cull_margin = 0.0
 	if shirt != null:
 		shirt.follow(skel.get_process_delta_time())
+		if tee.visible:
+			tee.custom_aabb = box
+			surface.set_shader_parameter("shirt_at", PackedVector3Array([block(B_CHEST) * (Vector3(0.1, 4.5, 0.0) * unit),
+				_world[side_bone(0, P_UARM)].origin, _world[side_bone(1, P_UARM)].origin]))
 
 
 const BOUND := 1.8

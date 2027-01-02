@@ -40,6 +40,8 @@ uniform float lash_k = 0.;
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
 uniform vec4 coat_arm = vec4(2.15, 2.45, 1.0, 1.3); // onde a manga acaba e onde a gola começa, no molde
+uniform bool shirted = false; // camiseta de pano: tronco e ombro somem por dentro dela, em vez de só recuar
+uniform vec3 shirt_at[3]; // meio do peito e os dois ombros, na pose
 uniform vec2 trunks = vec2(0.); // cós e barra do calção no molde: a pele recua embaixo do pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
@@ -282,6 +284,8 @@ void vertex() {
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
+		// Na frente a gola assenta mais perto do pescoço, e com a cabeça baixa o esterno passava por cima dela.
+		if (shirted) neck += .24 * smoothstep(.45, .85, tp.x) * smoothstep(5.35, 5.05, tp.y);
 		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(coat_arm.z, coat_arm.w, neck) : 1.);
 		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
 		under *= COLOR.r > .02 ? 1. - smoothstep(coat_arm.x, coat_arm.y, abs(tp.z)) : 1.;
@@ -290,6 +294,15 @@ void vertex() {
 		// O busto é cheio demais para recuar pela normal: as faces se cruzariam.
 		under *= 1. - bust_cover * smoothstep(.2, .6, tp.x) * (1. - COLOR.r) * smoothstep(2.9, 3.3, tp.y) * (1. - smoothstep(4.3, 4.7, tp.y));
 		VERTEX -= NORMAL * under * coat * dm;
+		// Da barriga para cima ninguém vê a pele embaixo do pano, e um ombro que sobe depressa furava a camiseta. Ela fecha num
+		// ponto dentro do corpo; perto da gola e da boca da manga continua inteira.
+		if (shirted && tp.y > 3.1 && tp.y < 5.9) {
+			if (COLOR.r > .5) {
+				if (abs(tp.z) < coat_arm.x - .38) VERTEX = tp.z > 0. ? shirt_at[1] : shirt_at[2];
+			} else if (tp.y < 4.3 || neck > coat_arm.w - .04) {
+				VERTEX = shirt_at[0];
+			}
+		}
 	}
 	// Faixa comum aos recortes do top. Comprimir o tecido macio no centro
 	// sem apagar a pele junto à cava ou na abertura das costas.

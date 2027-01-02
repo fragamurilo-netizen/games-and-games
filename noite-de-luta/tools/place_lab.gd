@@ -58,14 +58,17 @@ func _ready() -> void:
 			view.drive = Vector2(0.0, -1.0)
 			for i in 26:
 				view._process(0.034)
+				await get_tree().physics_frame
 			await snap("t%d-andando" % tier)
 			view.drive = Vector2(0.8, -0.5)
 			for i in 26:
 				view._process(0.034)
+				await get_tree().physics_frame
 			await snap("t%d-virando" % tier)
 			view.drive = Vector2.ZERO
 			for i in 30:
 				view._process(0.034)
+				await get_tree().physics_frame
 			await snap("t%d-parado" % tier)
 		"teste":
 			for i in 3:

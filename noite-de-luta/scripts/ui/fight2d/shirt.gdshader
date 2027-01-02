@@ -77,8 +77,10 @@ void vertex() {
 	float r = length(swing);
 	spare = clamp(-(mid - r) * .5, 0., .5);
 	fold_a = r > 1e-4 ? -swing / r * spare : vec2(0.);
-	VERTEX = p;
 	NORMAL = normalize(cross(a, b)) * UV2.y;
+	// A boca da manga abre meio dedo: a superfície lisa passa por dentro dos pontos, e o bíceps saía através dela.
+	p += NORMAL * (chart > 1.5 ? .024 * (1. - smoothstep(.1, .9, seam.b)) : 0.);
+	VERTEX = p;
 	vec3 s1 = normalize(a);
 	vec3 t1 = normalize(b - s1 * dot(b, s1));
 	dir_s = (MODELVIEW_MATRIX * vec4(s1, 0.)).xyz;
@@ -181,11 +183,11 @@ void fragment() {
 			float k = pattern(vec2(face.x, at.y), side, top, px);
 			col = mix(col, trim_c.rgb, k);
 			if (print_on > .0) {
-				// 38 cm de largura por 38 de altura, 7 cm abaixo da gola na frente e 5 atrás.
-				vec2 q = vec2((face.x + .19) / .38, (face.y - (back ? .075 : .115)) / .38);
+				// 34 cm de largura por 34 de altura, 7 cm abaixo da gola na frente e 5 atrás.
+				vec2 q = vec2((face.x + .17) / .34, (face.y - (back ? .075 : .120)) / .34);
 				if (q.x > .0 && q.x < 1. && q.y > .0 && q.y < 1.) {
 					vec2 uv = vec2((q.x + (back ? 1. : 0.)) * .5, q.y);
-					vec2 cover = textureGrad(prints, uv, dFdx(at) / .38 * vec2(.5, 1.), dFdy(at) / .38 * vec2(.5, 1.)).rg;
+					vec2 cover = textureGrad(prints, uv, dFdx(at) / .34 * vec2(.5, 1.), dFdy(at) / .34 * vec2(.5, 1.)).rg;
 					// Tinta gasta: falha em grãos e quebra nas dobras.
 					float grain = cn(at * 1100.) * .30 + cn(at * 310. + 7.) * .38 + cn(at * 70. + 3.) * .32;
 					float gone = smoothstep(.79 - worn * .40, .87 - worn * .36, grain + .9 * spare);

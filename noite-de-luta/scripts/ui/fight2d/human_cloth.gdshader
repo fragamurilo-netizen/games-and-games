@@ -437,8 +437,9 @@ void vertex() {
 		}
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
-	// O molde do calção já nasce dois dedos fora da pele: por baixo da camiseta ele assenta.
-	if (under_shirt) push = min(push, cc.x > .5 ? mix(-.11, .03, smoothstep(.25, .85, cc.y)) : -.05);
+	// Por baixo da camiseta o calção assenta no corpo e volta a abrir depois da barra dela. O molde da coxa já nasce a quatro
+	// milímetros da pele: mais fundo que isso a coxa apareceria através do pano.
+	if (under_shirt) push = min(push, cc.x > .5 ? mix(mix(-.015, .12, smoothstep(.05, .45, cc.y)), push, smoothstep(.45, .80, cc.y)) : -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
