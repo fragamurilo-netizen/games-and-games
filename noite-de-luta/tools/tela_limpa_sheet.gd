@@ -30,7 +30,8 @@ class Board extends Control:
 		else:
 			draw_rect(Rect2(0, 0, w, h), Color(0.42, 0.44, 0.46))
 			draw_rect(Rect2(0, 0, w, h * 0.45), Color(0.06, 0.065, 0.08))
-		var d := {"a": "Topuria", "b": "Holloway", "r": 2, "rounds": 3, "clock": "3:07", "accent": UfcTv.RED, "na": "ESP", "nb": "USA"}
+		var d := {"a": "Topuria", "b": "Holloway", "r": 2, "rounds": 3, "clock": "3:07", "tags": ["C", "6"], "kits": [Color("#15161A"), Color("#C2203A")],
+			"line": "Luta principal peso-leve", "mark": OrgMarks.ufc(true) if OrgMarks.ufc(true) != null else OrgEmblems.texture("vanta", 96, Color.WHITE, Color.BLACK, true)}
 		match what:
 			"placar":
 				TV.score(self, w, h, d)
@@ -38,10 +39,10 @@ class Board extends Control:
 				d.merge({"age": t if t < 9.0 else 2.4, "clock": "4:58"}, true)
 				TV.score(self, w, h, d)
 			"placar_folego":
-				d.merge({"gas": [0.82, 0.31], "burst": [0.55, 0.9], "mine": 0})
+				d.merge({"gas": [0.82, 0.31], "burst": [0.55, 0.9], "mine": 0, "tags": ["11", ""], "kits": [Color("#E9B52C"), Color("#1B6B3A")], "line": "Peso-leve"}, true)
 				TV.score(self, w, h, d)
 			"placar_titulo":
-				d.merge({"title": true, "clock": "0:08", "r": 5, "rounds": 5, "a": "Nurmagomedov", "b": "Du Plessis", "gas": [0.4, 0.18]}, true)
+				d.merge({"title": true, "clock": "0:08", "r": 5, "rounds": 5, "a": "Nurmagomedov", "b": "Du Plessis", "gas": [0.4, 0.18], "line": "Cinturão peso-leve"}, true)
 				TV.score(self, w, h, d)
 			"placar_alto":
 				d.merge({"gas": [0.82, 0.61], "burst": [0.55, 0.9], "mine": 1, "age": 2.4, "label": "ÚLTIMO ROUND"})

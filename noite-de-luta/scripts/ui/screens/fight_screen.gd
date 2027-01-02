@@ -503,6 +503,7 @@ func _sync_cinema() -> void:
 		_stage.theater_gas = _side >= 0 or _pad != null
 		if _pad is PlayPad:
 			(_pad as PlayPad).belt_fight = _b.title or _b.interim or _b.belt != ""
+			(_pad as PlayPad).tv = _stage
 		_stage.set_theater(on, AppSettings.theater_score and _pad == null, body_edge.position,
 			body_edge.size.y + (_theater.calls_height() if _theater != null and _pad == null else 0.0))
 	if _pad != null:
@@ -1208,7 +1209,7 @@ func _prepare_stage(w: GameWorld) -> void:
 	if ev0 != null:
 		_stage.bout_info = {"event": RealOrgs.title_of(w, ev0, false), "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
 			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
-			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"]}
+			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"], "interim": _b.interim}
 	if _b.bmf and not _b.title:
 		_stage.belts = [{"look": OrgLook.top(w), "kind": "duro", "holder": _champ_before}]
 

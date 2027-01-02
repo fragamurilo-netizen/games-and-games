@@ -113,6 +113,7 @@ func _take_pad() -> void:
 	pad = PlayPad.new() if AppSettings.fight_controls == "jogo" else FightPad.new()
 	if pad is PlayPad:
 		pad.belt_fight = title
+		pad.tv = stage
 	add_child(pad)
 	move_child(_gauge, -1)
 	pad.resized.connect(_fit)
