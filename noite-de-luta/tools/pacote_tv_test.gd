@@ -85,7 +85,7 @@ func _scores() -> void:
 						for who: Array in NAMES:
 							for more: bool in [false, true]:
 								var d := {"a": skin.say(who[0]), "b": skin.say(who[1]), "r": 5, "rounds": 5, "clock": "0:08", "accent": UfcTv.RED, "na": "RUS", "nb": "RSA", "dur": 300,
-									"full": [skin.say("Nome " + who[0]), skin.say("Nome " + who[1])], "ranks": ["C", "15"], "faces": [null, null], "title": more, "label": "ÚLTIMO ROUND"}
+									"full": [skin.say("Nome " + who[0]), skin.say("Nome " + who[1])], "tags": ["C", "15"], "faces": [null, null], "title": more, "label": "ÚLTIMO ROUND"}
 								if more:
 									d.merge({"gas": [0.4, 0.2], "burst": [0.5, 0.5], "mine": 0})
 								var box := TV.score(probe, v.x, v.y, d, 0.0, false)

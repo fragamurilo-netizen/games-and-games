@@ -70,8 +70,12 @@ var replaying := false:
 var _view3d := false
 ## Luta de cinturão: o placar leva o filete dourado.
 var belt_fight := false
-## O que só um pacote de transmissão mostra (nome inteiro, posição, bandeira, rosto). Quem abre a luta responde.
-var tv_card := Callable()
+## O palco desta luta: dele vêm a marca da noite, o ranking, a cor dos calções e a linha da categoria no placar.
+var tv: FightStage2D
+## No computador, câmera e pausa só aparecem enquanto o mouse se mexe.
+const POINTER_S := 2.2
+var _pointer := Vector2.INF
+var _pointer_t := 0.0
 var _clock := ""
 var _round := 1
 var _names := ["", ""]
@@ -271,6 +275,9 @@ func _process(dt: float) -> void:
 		return
 	_stepping = maxf(0.0, _stepping - dt)
 	_hand_time = maxf(0.0, _hand_time - dt)
+	var at := get_local_mouse_position()
+	_pointer_t = POINTER_S if _pointer != Vector2.INF and at.distance_squared_to(_pointer) > 4.0 else maxf(0.0, _pointer_t - dt)
+	_pointer = at
 	for key: String in _flash.keys():
 		_flash[key] = float(_flash[key]) - dt
 		if _flash[key] <= 0.0:
@@ -971,21 +978,23 @@ func _draw() -> void:
 		_draw_broadcast(u)
 	else:
 		_draw_seal(u, wide)
-	if _e != null and not _e.direct_command.is_empty() and not _waiting and not _dueling():
+	if _e != null and AppSettings.pad_hints and not _e.direct_command.is_empty() and not _waiting and not _dueling():
 		var top := _touching() or not wide
 		var label := title_of(_e, _e.direct_command).to_upper()
 		var at_cmd := Vector2(160 * u, 128 * u if top else size.y - 148 * u)
 		var color := GOLD if not _e.direct_buffered().is_empty() else OPEN
 		_text(Fonts.ui(860, 74), label, at_cmd, maxi(12, roundi(19 * u)), color, true)
-	for key: String in ["start", "select"]:
+	var tools := 1.0 if _touching() or not wide else clampf(_pointer_t / 0.3, 0.0, 1.0)
+	for key: String in ["start", "select"] if tools > 0.0 else []:
 		var spot: Dictionary = _spots[key]
-		draw_circle(spot.at, spot.r, Color(INK, 0.55), true, -1.0, true)
-		draw_arc(spot.at, spot.r, 0.0, TAU, 32, Color(STEEL, 0.55), 1.5, true)
+		draw_circle(spot.at, spot.r, Color(INK, 0.55 * tools), true, -1.0, true)
+		draw_arc(spot.at, spot.r, 0.0, TAU, 32, Color(STEEL, 0.55 * tools), 1.5, true)
+		var white := Color(1, 1, 1, tools)
 		if key == "start":
 			for x: float in [-0.22, 0.22]:
-				draw_line(spot.at + Vector2(x, -0.36) * spot.r, spot.at + Vector2(x, 0.36) * spot.r, Color.WHITE, spot.r * 0.17)
+				draw_line(spot.at + Vector2(x, -0.36) * spot.r, spot.at + Vector2(x, 0.36) * spot.r, white, spot.r * 0.17)
 		else:
-			_text(Fonts.ui(860, 74), "CAM" if AppSettings.only_3d() else ("2D" if _view3d else "3D"), spot.at, roundi(spot.r * (0.62 if AppSettings.only_3d() else 0.86)), Color.WHITE)
+			_text(Fonts.ui(860, 74), "CAM" if AppSettings.only_3d() else ("2D" if _view3d else "3D"), spot.at, roundi(spot.r * (0.62 if AppSettings.only_3d() else 0.86)), white)
 	if _touching():
 		_draw_touch(u)
 	elif not _guide.is_empty():
@@ -1031,12 +1040,15 @@ func _draw_strip() -> void:
 	var burst := [1.0, 1.0]
 	for i in 2:
 		burst[i] = 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0)
-	var card := {"a": _names[0], "b": _names[1], "r": _round, "clock": _clock, "title": belt_fight,
-		"accent": Essential.corner(_player), "gas": _gas, "burst": burst, "mine": _player}
-	if TvSkin.now().own and tv_card.is_valid():
-		card.merge(tv_card.call(), true)
-	# Um placar que mora no alto fica no meio: os cantos de cima são da câmera e da pausa.
-	Essential.score(self, size.x, size.y, card, 1.0, not _strip_low() or TvSkin.now().high_up)
+	var d := {"a": _names[0], "b": _names[1], "title": belt_fight}
+	if is_instance_valid(tv):
+		d.merge(Essential.frame(tv), true)
+	d.merge({"r": _round, "clock": _clock, "gas": _gas, "burst": burst, "mine": _player, "accent": Essential.corner(_player)}, true)
+	if not _strip_low():
+		# No toque a linha de baixo só diz o round, na volta dele: o resto do alto é da luta.
+		d.erase("line")
+	# Um placar de pacote que mora no alto fica no meio: os cantos de cima são da câmera e da pausa.
+	Essential.score(self, size.x, size.y, d, 1.0, not _strip_low() or TvSkin.now().high_up)
 
 
 func _draw_broadcast(u: float) -> void:

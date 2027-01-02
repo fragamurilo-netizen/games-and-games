@@ -107,7 +107,7 @@ static func _flag_in(s: TvSkin) -> bool:
 static func _tag(d: Dictionary, i: int, s: TvSkin, px: int, u: float) -> Dictionary:
 	var t := {"name": name_of(d, i, s), "rank": "", "nat": "", "chip": 0.0, "flag": 0.0}
 	if bool(s.pick("posicao", false)):
-		var tag := String(d.get("ranks", ["", ""])[i])
+		var tag := String(d.get("tags", ["", ""])[i])
 		if tag != "":
 			t.rank = tag if tag in ["C", "IC"] else "#" + tag.trim_prefix("#")
 			t.chip = s.wide(H, t.rank, roundi(px * 0.74)) + 8.0 * u

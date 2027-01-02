@@ -202,3 +202,27 @@ static func flag(ci: CanvasItem, nation: String, r: Rect2, a: float) -> void:
 	var deep := Color(0, 0, 0, 0.30 * a)
 	four(ci, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.45)), bright, bright, Color(1, 1, 1, 0), Color(1, 1, 1, 0))
 	four(ci, Rect2(r.position + Vector2(0, r.size.y * 0.45), Vector2(r.size.x, r.size.y * 0.55)), Color(0, 0, 0, 0), Color(0, 0, 0, 0), deep, deep)
+
+
+## A marca no tamanho exato em que vai à tela. A arte tem centenas de pontos de largura: encolhida na hora, a borda serrilha.
+static func small(tex: Texture2D, to: Vector2) -> Texture2D:
+	var size := Vector2i(to.round())
+	if tex == null or size.x < 2 or size.y < 2 or tex.get_width() < size.x * 1.5:
+		return tex
+	var key := "%d|%d|%d" % [tex.get_rid().get_id(), size.x, size.y]
+	if not _small.has(key):
+		if _small.size() > 24:
+			_small.clear()
+		var img := tex.get_image()
+		if img == null:
+			return tex
+		if img.is_compressed() and img.decompress() != OK:
+			return tex
+		img.convert(Image.FORMAT_RGBA8)
+		img.fix_alpha_edges()
+		img.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+		_small[key] = ImageTexture.create_from_image(img)
+	return _small[key]
+
+
+static var _small := {}

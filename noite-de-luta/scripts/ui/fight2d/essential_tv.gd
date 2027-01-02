@@ -17,12 +17,20 @@ const LATE := Color("#FF6A5C")
 const SAFE := 0.045
 ## Segundos de cada coisa no ar.
 const NAME_S := 4.2
-const STATS_S := 5.0
+const STATS_S := 3.6
+## O intervalo abre limpo no córner; os números entram depois destes segundos.
+const STATS_AT := 1.0
 const FINISH_S := 4.4
+## Na volta de cada round, o selo do canal de um pacote fica por este tempo.
 const MARK_S := 5.0
-## Na volta de cada round o placar abre com as bandeiras e o nome do round. Depois fica só o que a luta precisa.
-const FLAGS_S := 5.2
+## Na volta de cada round a linha do placar diz o round por este tempo. Depois volta a dizer que luta é.
 const ROUND_S := 4.2
+## No celular a linha da categoria sai depois destes segundos de round.
+const LINE_S := 12.0
+## Medidas do placar: altura, a cor do calção e o selo do ranking.
+const HIGH := 38.0
+const TAB := 10.0
+const BADGE := 19.0
 
 
 static func corner(i: int) -> Color:
@@ -67,148 +75,230 @@ static func _mid(ci: CanvasItem, font: Font, box: Rect2, words: String, px: int,
 
 # --- Placar -------------------------------------------------------------------------------
 
-## `d`: {a, b, r, clock, title, gas: [0..1, 0..1], burst: [0..1, 0..1], mine, late}. Sem `gas` some a linha de fôlego,
-## que é coisa de quem está lutando ou no córner. `rounds` acende um traço por round. Com `age` (segundos desde a volta do
-## round) o placar abre do relógio para fora e mostra por um instante as bandeiras (`na`, `nb`) e o nome do round.
+## Uma peça só no pé da tela, como na transmissão de verdade: nome, a cor do calção, a marca da noite, o relógio, os rounds,
+## a cor do calção, nome. Embaixo dela, numa linha pequena, que luta é esta.
+## `d`: {a, b, r, clock, rounds, title, tags: [posição no ranking ou "C", ...], kits: [cor, cor], mark: textura, line, gas: [0..1, 0..1],
+## burst: [0..1, 0..1], mine}. Sem `gas` some a linha de fôlego, que é coisa de quem está lutando ou no córner. Com `age` (segundos
+## desde a volta do round) a peça abre do relógio para fora e a linha de baixo diz primeiro qual é o round.
 ## `top`: no alto, para o toque ter o pé da tela inteiro.
 static func score(ci: CanvasItem, w: float, h: float, d: Dictionary, k: float = 1.0, top: bool = false, inset: Vector2 = Vector2.ZERO) -> Rect2:
 	var u := unit(w, h)
 	var s := TvSkin.now()
 	if s.own:
 		return Boards.score(ci, w, h, d, s, u * s.size, k, top, inset)
-	var high := 38.0 * u
+	var high := HIGH * u
+	# Em pé não cabe tudo: ficam os nomes, o relógio e o round.
+	var slim := w < 600.0 * u
+	var mark: Texture2D = null if slim else d.get("mark") as Texture2D
+	var mark_w := minf(20.0 * u * OrgMarks.aspect(mark), 58.0 * u) if mark != null else 0.0
+	var total := int(d.get("rounds", 0))
+	var bars := total if total >= 2 and total <= 5 and not slim else 0
+	var chip_w := 30.0 * u
+	var rounds_w := chip_w + maxi(0, bars - 1) * 8.5 * u
+	var clock_px := roundi(25.0 * u)
+	var clock := String(d.get("clock", ""))
+	# O relógio reserva sempre a mesma largura: a peça não treme a cada segundo.
+	var clock_w := Ink.wide(digits(), "0:00" if clock.length() <= 4 else "00:00", clock_px)
+	var air := 17.0 * u if not slim else 11.0 * u
+	var hub := air * 2.0 + clock_w + air * 0.8 + rounds_w + (mark_w + air if mark_w > 0.0 else 0.0)
 	var names := [String(d.get("a", "")).to_upper(), String(d.get("b", "")).to_upper()]
-	var font := UfcTv.heavy()
-	var px := roundi(23.0 * u)
-	var cell := 86.0 * u
-	for i in 2:
-		cell = maxf(cell, UfcTv.tw(font, names[i], px) + 30.0 * u)
-	cell = minf(cell, 184.0 * u)
-	var hub := 114.0 * u
-	var tick := 5.0 * u
-	var wide := (cell + tick) * 2.0 + hub
+	var tags: Array = d.get("tags", ["", ""])
+	var fit := _cells(w, hub, u, names, tags)
+	var cell := fit.x
+	var px := int(fit.y)
+	var wide := cell * 2.0 + hub
 	var at := Vector2((w - wide) * 0.5, h * SAFE * 0.6 + inset.y if top else h - h * SAFE - inset.y - high)
 	var box := Rect2(at, Vector2(wide, high))
 	if k <= 0.0:
 		return box
-	var age := 99.0 if AppSettings.reduce_motion and float(d.get("age", 99.0)) > FLAGS_S else float(d.get("age", 99.0))
 	var still := AppSettings.reduce_motion
+	var age := 99.0 if still and float(d.get("age", 99.0)) > ROUND_S else float(d.get("age", 99.0))
 	var hub_k := 1.0 if still else Ink.part(age / 0.40, 0.0, 1.0)
 	var cell_k := 1.0 if still else Ink.part((age - 0.14) / 0.50, 0.0, 1.0)
 	var name_k := 1.0 if still else clampf((age - 0.28) / 0.52, 0.0, 1.0)
-	var flag_k := 0.0
-	var tab_k := 0.0
-	if age < FLAGS_S:
-		flag_k = 1.0 if still else Ink.part((age - 0.66) / 0.5, 0.0, 1.0) * (1.0 - Ink.part((age - FLAGS_S + 0.45) / 0.45, 0.0, 1.0))
-	if age < ROUND_S:
-		tab_k = 1.0 if still else Ink.part((age - 0.50) / 0.42, 0.0, 1.0) * (1.0 - Ink.part((age - ROUND_S + 0.38) / 0.38, 0.0, 1.0))
 	var gas: Array = d.get("gas", [])
 	var burst: Array = d.get("burst", [])
 	var mine := int(d.get("mine", -1))
 	var title := bool(d.get("title", false))
-	var accent := GOLD if title else Color(d.get("accent", SNOW))
-	var mid := Rect2(at.x + tick + cell + hub * 0.5 * (1.0 - hub_k), at.y, hub * hub_k, high)
-	var open := (cell + tick) * cell_k
-	var flag_w := high * 1.5 * flag_k if w > cell * 2.0 + hub + high * 3.4 else 0.0
-	Ink.drop(ci, Rect2(at.x + tick + cell - open - flag_w, at.y, hub + (open + flag_w) * 2.0, high), u, k * minf(hub_k, 1.0))
-	if tab_k > 0.0:
-		_round_tab(ci, Rect2(at.x + tick + cell, at.y, hub, high), d, u, tab_k, k, top, accent)
-	for i in 2:
-		if open < 1.0:
-			break
-		# O canto corre para fora a partir do relógio: a chapa abre, o nome acende e a bandeira sai de trás.
-		var x0 := at.x + tick + cell - open if i == 0 else at.x + tick + cell + hub
-		var pane := Rect2(x0 + (tick if i == 0 else 0.0), at.y, maxf(0.0, open - tick), high)
-		Ink.plate(ci, pane, Color(PLATE, 0.93 * k))
-		var glow := Rect2(pane.position.x if i == 0 else pane.end.x - pane.size.x * 0.62, at.y, pane.size.x * 0.62, high)
-		Ink.tint(ci, glow, Color(corner(i), 0.40 * k), i == 1)
-		if flag_w > 1.0:
-			Ink.flag(ci, String(d.get("na" if i == 0 else "nb", "")), Rect2(x0 - flag_w if i == 0 else x0 + open, at.y, flag_w, high), k)
-		Ink.block(ci, Rect2(x0 if i == 0 else x0 + open - tick, at.y, tick, high), Color(corner(i), k))
-		var size := UfcTv.fit(font, names[i], px, cell - 18.0 * u)
-		var rest := Rect2(at.x + tick if i == 0 else at.x + tick + cell + hub, at.y, cell, high - (5.0 * u if not gas.is_empty() else 0.0))
-		var wide_n := UfcTv.tw(font, names[i], size)
-		Ink.write(ci, font, Vector2(rest.get_center().x - wide_n * 0.5, rest.get_center().y + size * 0.35), names[i], size,
-			Color(SNOW, k * (1.0 if mine < 0 or mine == i else 0.74)), name_k, 0.0, i == 0)
-		if gas.size() != 2:
-			continue
+	var kits := tabs(d.get("kits", []))
+	var open := cell * cell_k
+	var left := at.x + cell
+	Ink.drop(ci, Rect2(left - open, at.y, hub + open * 2.0, high), u, 0.8 * k * minf(hub_k, 1.0))
+	_wings(ci, Rect2(left, at.y, hub, high), cell, open, u, k, names, tags, kits, px, name_k, mine, 4.0 * u if gas.size() == 2 else 0.0)
+	for i in 2 if gas.size() == 2 and open >= 1.0 else 0:
 		# O fôlego esvazia na direção do relógio. O trecho claro é o que dá para gastar agora.
-		var track := Rect2(pane.position.x, at.y + high - 4.5 * u, pane.size.x, 4.5 * u)
-		ci.draw_rect(track, Color(0, 0, 0, 0.42 * k))
-		ci.draw_rect(track, Color(1, 1, 1, 0.10 * k))
-		var left := clampf(float(gas[i]), 0.0, 1.0)
-		var tint := LATE if left < 0.2 else (GOLD if left < 0.36 else corner(i))
-		_bar(ci, track, left, i == 0, Color(tint.darkened(0.25), k))
+		var track := Rect2(left - open if i == 0 else left + hub, at.y + high - 4.0 * u, open, 4.0 * u)
+		ci.draw_rect(track, Color(0, 0, 0, 0.46 * k))
+		var full := clampf(float(gas[i]), 0.0, 1.0)
+		var tint := LATE if full < 0.2 else (GOLD if full < 0.36 else corner(i))
+		_bar(ci, track, full, i == 0, Color(tint.darkened(0.25), k))
 		if burst.size() == 2:
-			_bar(ci, track, left * clampf(float(burst[i]), 0.0, 1.0), i == 0, Color(tint.lightened(0.24), k))
+			_bar(ci, track, full * clampf(float(burst[i]), 0.0, 1.0), i == 0, Color(tint.lightened(0.24), k))
 		else:
-			_bar(ci, track, left, i == 0, Color(tint, k))
-	_hub(ci, mid, Rect2(at.x + tick + cell, at.y, hub, high), d, u, k, hub_k, accent, title)
-	if not still:
-		Ink.gleam(ci, box, (age - 0.55) / 0.75, 0.16 * k)
+			_bar(ci, track, full, i == 0, Color(tint, k))
+	_hub(ci, Rect2(left, at.y, hub, high), d, u, k, hub_k, {"mark": mark, "mark_w": mark_w, "air": air, "clock_w": clock_w, "clock_px": clock_px, "chip": chip_w, "bars": bars, "title": title})
+	var under := minf(19.0 * u, h * SAFE - 6.0 * u) if not top else 19.0 * u
+	_line_under(ci, Rect2(left, at.y + high + 5.0 * u, hub, under), d, u, k, age, still, maxf(0.0, w - 20.0 * u))
 	return box
 
 
-## O relógio. Uma altura só, mais escuro que os nomes, com um traço por round no pé: aceso o que já foi, cheio o de agora.
-static func _hub(ci: CanvasItem, mid: Rect2, full: Rect2, d: Dictionary, u: float, k: float, hub_k: float, accent: Color, title: bool) -> void:
-	Ink.plate(ci, mid, Color(NIGHT, 0.97 * k), 0.0)
-	var clock := String(d.get("clock", ""))
-	var secs := UfcTv._secs(clock)
-	var late := secs > 0 and secs <= 10
-	if late:
-		# Os dez segundos finais: a caixa do relógio fica vermelha, como na mesa do cronometrista.
-		Ink.block(ci, mid, Color(Color("#B4231B"), 0.96 * k))
-	ci.draw_rect(Rect2(mid.position, Vector2(mid.size.x, 2.0 * u)), Color(LATE if late else accent, k))
+## As chapas dos nomes, dos dois lados do miolo. Deixam a imagem passar: o miolo é que é cheio, e é ele que segura a leitura.
+static func _wings(ci: CanvasItem, hub: Rect2, cell: float, open: float, u: float, k: float, names: Array, tags: Array, kits: Array[Color], px: int, name_k: float, mine: int = -1, foot_h: float = 0.0) -> void:
+	if open < 1.0:
+		return
+	var high := hub.size.y
+	var badge := BADGE * u
+	var gap := 1.5 * u
+	var tab := TAB * u
+	for i in 2:
+		var pane := Rect2(hub.position.x - open if i == 0 else hub.end.x, hub.position.y, open, high)
+		var dark := Color(0.135, 0.145, 0.155, 0.80 * k)
+		var pale := Color(0.235, 0.25, 0.265, 0.74 * k)
+		if i == 0:
+			Ink.four(ci, pane, dark, pale, pale, dark)
+		else:
+			Ink.four(ci, pane, pale, dark, dark, pale)
+		ci.draw_rect(Rect2(pane.position, Vector2(pane.size.x, maxf(1.0, 1.2 * u))), Color(1, 1, 1, 0.16 * k))
+		# A cor do calção encosta no meio: é por ela que se acha quem é quem na lona.
+		ci.draw_rect(Rect2(hub.position.x - tab if i == 0 else hub.end.x, hub.position.y + 5.0 * u, tab * minf(1.0, open / (tab * 2.0)), high - 10.0 * u), Color(kits[i], k))
+		var has := String(tags[i]) != ""
+		var word := Ink.wide(letters(), names[i], px, gap)
+		var all := word + (badge + 8.0 * u if has else 0.0)
+		var mid := hub.position.x - cell + (cell - tab) * 0.5 if i == 0 else hub.end.x + tab + (cell - tab) * 0.5
+		var x := mid - all * 0.5
+		var y := hub.position.y + (high - foot_h) * 0.5
+		if has and name_k > 0.2:
+			_badge(ci, Rect2(x, y - badge * 0.5, badge, badge), String(tags[i]), u, k * clampf((name_k - 0.2) / 0.5, 0.0, 1.0))
+		Ink.write(ci, letters(), Vector2(x + (badge + 8.0 * u if has else 0.0), y + px * 0.36), names[i], px,
+			Color(0.93, 0.94, 0.95, k * (1.0 if mine < 0 or mine == i else 0.78)), name_k, gap, i == 0)
+
+
+## Largura de cada chapa de nome e o tamanho da letra: os dois nomes saem iguais, e se um precisa encolher o outro acompanha.
+static func _cells(w: float, hub: float, u: float, names: Array, tags: Array) -> Vector2:
+	var px := roundi(17.5 * u)
+	var gap := 1.5 * u
+	var most := minf((w - 16.0 * u - hub) * 0.5, 210.0 * u)
+	var cell := minf(136.0 * u, most)
+	for i in 2:
+		cell = maxf(cell, Ink.wide(letters(), names[i], px, gap) + ((BADGE + 8.0) * u if String(tags[i]) != "" else 0.0) + 34.0 * u)
+	cell = minf(cell, most)
+	for i in 2:
+		px = mini(px, Ink.fit(letters(), names[i], px, cell - (TAB + 22.0) * u - ((BADGE + 8.0) * u if String(tags[i]) != "" else 0.0), gap))
+	return Vector2(cell, px)
+
+
+## A letra do placar: larga, aberta e de peso médio. Lê de longe sem gritar.
+static func letters() -> Font:
+	if _letters == null:
+		_letters = Fonts.saira(510.0, 92.0)
+	return _letters
+
+
+static func digits() -> Font:
+	if _digits == null:
+		_digits = Fonts.saira(720.0, 94.0)
+		_digits.opentype_features = {"tnum": 1}
+	return _digits
+
+
+static var _letters: FontVariation
+static var _digits: FontVariation
+
+
+## A cor de cada calção. Calções parecidos não dizem quem é quem: aí vale a cor do canto.
+static func tabs(kits: Array) -> Array[Color]:
+	if kits.size() != 2:
+		return [corner(0), corner(1)]
+	var a: Color = kits[0]
+	var b: Color = kits[1]
+	if Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length() < 0.26:
+		return [corner(0), corner(1)]
+	return [Color(a, 1.0), Color(b, 1.0)]
+
+
+## Posição no ranking em cinza, campeão em dourado. A letra é sempre escura.
+static func _badge(ci: CanvasItem, r: Rect2, words: String, u: float, k: float) -> void:
+	var champ := words in ["C", "IC"]
+	ci.draw_rect(r, Color(GOLD if champ else Color(0.72, 0.735, 0.75), 0.96 * k))
+	var px := Ink.fit(digits(), words, roundi(15.0 * u), r.size.x - 3.0 * u)
+	Ink.center(ci, digits(), r, words, px, Color(0.07, 0.075, 0.085, k))
+
+
+static func _hub_box(ci: CanvasItem, full: Rect2, open: float, u: float, k: float) -> void:
+	var box := Rect2(full.get_center().x - full.size.x * 0.5 * open, full.position.y, full.size.x * open, full.size.y)
+	var top := Color(0.105, 0.11, 0.118, 0.985 * k)
+	var low := Color(0.040, 0.043, 0.048, 0.985 * k)
+	Ink.four(ci, box, top, top, low, low)
+	ci.draw_rect(Rect2(box.position, Vector2(box.size.x, maxf(1.0, 1.2 * u))), Color(1, 1, 1, 0.20 * k))
+
+
+## O miolo: a marca da noite, o relógio e os rounds. Os que passaram são barras claras, o de agora é a etiqueta, os que faltam, barras apagadas.
+static func _hub(ci: CanvasItem, full: Rect2, d: Dictionary, u: float, k: float, hub_k: float, m: Dictionary) -> void:
+	_hub_box(ci, full, hub_k, u, k)
 	if hub_k < 0.6:
 		return
 	var show := k * smoothstep(0.6, 1.0, hub_k)
-	var total := int(d.get("rounds", 0))
+	var mid := full.get_center().y
+	var x := full.position.x + float(m.air)
+	if m.mark != null and float(m.mark_w) > 0.0:
+		var tall := float(m.mark_w) / OrgMarks.aspect(m.mark)
+		var spot := Rect2(Vector2(x, mid - tall * 0.5).round(), Vector2(float(m.mark_w), tall).round())
+		ci.draw_texture_rect(Ink.small(m.mark, spot.size), spot, false, Color(1, 1, 1, show))
+		x += float(m.mark_w) + float(m.air)
+	var clock := String(d.get("clock", ""))
+	var secs := UfcTv._secs(clock)
+	# Os dez segundos finais: os números ficam vermelhos.
+	var px: int = m.clock_px
+	var have := Ink.wide(digits(), clock, px)
+	ci.draw_string(digits(), Vector2(x + (float(m.clock_w) - have) * 0.5, mid + px * 0.36).round(), clock, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(LATE if secs > 0 and secs <= 10 else SNOW, show))
+	x += float(m.clock_w) + float(m.air) * 0.8
 	var now := maxi(1, int(d.get("r", 1)))
-	var pips := total >= 2 and total <= 12
-	var round_tag := "R%d" % now
-	var font := UfcTv.heavy()
-	var small := roundi(17.0 * u)
-	var big := roundi(25.0 * u)
-	var gap := 9.0 * u
-	# O relógio reserva sempre a mesma largura: o placar não treme a cada segundo.
-	var clock_w := UfcTv.tw(UfcTv.num(), "0:00" if clock.length() <= 4 else "00:00", big)
-	var tag_w := UfcTv.tw(font, round_tag, small)
-	var x0 := full.get_center().x - (tag_w + gap + clock_w) * 0.5
-	var y := full.get_center().y + (-1.0 if pips else 1.0) * u
-	_line(ci, font, Vector2(x0, y + small * 0.36), round_tag, small, Color(SNOW if late else (GOLD if title else Color(0.7, 0.73, 0.78)), show * (0.82 if late else 1.0)))
-	_line(ci, UfcTv.num(), Vector2(x0 + tag_w + gap, y + big * 0.35), clock, big, Color(SNOW, show))
-	if not pips:
+	var count: int = m.bars
+	var tall_bar := 21.0 * u
+	for n in maxi(count, 1):
+		if count == 0 or n + 1 == now:
+			var chip := Rect2(x, mid - tall_bar * 0.5, m.chip, tall_bar)
+			ci.draw_rect(chip, Color(GOLD if bool(m.title) else Color(0.70, 0.715, 0.73), 0.96 * show))
+			Ink.center(ci, digits(), chip, "R%d" % now, roundi(14.5 * u), Color(0.07, 0.075, 0.085, show))
+			x += float(m.chip) + 5.0 * u
+		else:
+			ci.draw_rect(Rect2(x, mid - tall_bar * 0.5, 3.5 * u, tall_bar), Color(0.62, 0.635, 0.65, (0.92 if n + 1 < now else 0.34) * show))
+			x += 8.5 * u
+
+
+## Que luta é esta, numa linha só. Na volta do round ela diz primeiro o round. `line_s`: no celular a letra é miúda, então ela
+## fica esse tempo e sai. Sem altura para a linha (a janela pequena da mesa de trabalho), fica só o placar.
+static func _line_under(ci: CanvasItem, slot: Rect2, d: Dictionary, u: float, k: float, age: float, still: bool, room: float) -> void:
+	if slot.size.y < 13.0 * u:
 		return
-	var dash := minf(11.0 * u, (full.size.x - 24.0 * u) / total - 2.5 * u)
-	var step := dash + 2.5 * u
-	var px0 := full.get_center().x - (step * total - 2.5 * u) * 0.5
-	for n in total:
-		var ink := Color(1, 1, 1, 0.20) if n + 1 > now else (Color(accent if title else SNOW, 1.0) if n + 1 == now else Color(0.62, 0.65, 0.70, 0.85))
-		ci.draw_rect(Rect2(px0 + step * n, full.end.y - 5.0 * u, dash, 2.4 * u), Color(ink, ink.a * show))
-
-
-## A aba do round: sai de trás do relógio na volta do round e se recolhe.
-static func _round_tab(ci: CanvasItem, hub: Rect2, d: Dictionary, u: float, open: float, k: float, top: bool, accent: Color) -> void:
-	var words := String(d.get("label", ""))
+	var stays := String(d.get("line", "")).to_upper()
+	if d.has("line_s"):
+		k *= 1.0 - clampf((age - float(d.line_s)) / 0.4, 0.0, 1.0)
+		if k <= 0.0:
+			return
+	var round_name := String(d.get("label", ""))
+	if round_name.is_empty():
+		round_name = I18n.t("ROUND %d") % maxi(1, int(d.get("r", 1)))
+	var first := age < ROUND_S
+	var words := round_name if first else stays
 	if words.is_empty():
-		words = I18n.t("ROUND %d") % maxi(1, int(d.get("r", 1)))
-	var high := 23.0 * u
-	var px := roundi(15.0 * u)
-	var gap := 0.9 * u
-	var wide := maxf(hub.size.x, Ink.wide(Ink.BOLD, words, px, gap) + 26.0 * u)
-	var y := hub.end.y - high * (1.0 - open) if top else hub.position.y - high * open
-	var box := Rect2(hub.get_center().x - wide * 0.5, y, wide, high)
-	# Só o pedaço que já passou da borda do relógio aparece.
-	var seen := box
-	if top:
-		seen.position.y = hub.end.y
-		seen.size.y = high * open
-	else:
-		seen.size.y = high * open
-	Ink.plate(ci, seen, Color(accent if accent.get_luminance() > 0.16 else accent.lightened(0.08), 0.98 * k))
-	if open > 0.72:
-		var ink := NIGHT if accent.get_luminance() > 0.42 else SNOW
-		Ink.center(ci, Ink.BOLD, box, words, px, Color(ink, k * smoothstep(0.72, 1.0, open)), 1.0, gap)
+		return
+	var px := roundi(12.5 * u)
+	var gap := 1.3 * u
+	var show := 1.0
+	if not still:
+		show = Ink.part((age - 0.50) / 0.42, 0.0, 1.0) if first else 1.0
+		if first and stays.is_empty():
+			show *= 1.0 - Ink.part((age - ROUND_S + 0.38) / 0.38, 0.0, 1.0)
+	# A troca do round para a categoria é um apagar e acender da letra; a chapa fica.
+	var ink_k := 1.0 if still or stays.is_empty() else clampf(absf(age - ROUND_S) / 0.22, 0.0, 1.0)
+	var wide := minf(maxf(slot.size.x, Ink.wide(letters(), words, px, gap) + 24.0 * u), room)
+	px = Ink.fit(letters(), words, px, wide - 14.0 * u, gap)
+	var box := Rect2(slot.get_center().x - wide * 0.5, slot.position.y, wide, slot.size.y * show)
+	ci.draw_rect(box, Color(0.085, 0.09, 0.10, 0.72 * k))
+	if show > 0.7:
+		var tint := GOLD if first and bool(d.get("title", false)) else Color(0.90, 0.91, 0.92)
+		Ink.center(ci, letters(), Rect2(box.position, Vector2(wide, slot.size.y)), words, px, Color(tint, k * ink_k * smoothstep(0.7, 1.0, show)), 1.0, gap)
 
 
 static func _bar(ci: CanvasItem, track: Rect2, value: float, from_right: bool, ink: Color) -> void:
@@ -388,87 +478,56 @@ static func speech(caption: String) -> PackedStringArray:
 
 # --- Intervalo, cartões e reprise ------------------------------------------------------------
 
-## Os três números que explicam o round, numa faixa baixa: o meio do quadro continua do córner. Embaixo de cada um, a barra
-## mostra de relance para quem pendeu.
-static func round_stats(ci: CanvasItem, w: float, h: float, names: Array, rows: Array, round_no: int, k: Vector2, lift: float = 0.0, nations: Array = []) -> void:
+## Os números que explicam o round, na mesma peça do placar: no lugar do relógio, um de cada vez, com o de cada um do lado dele.
+## `t`: segundos desde que entrou.
+static func round_stats(ci: CanvasItem, w: float, h: float, names: Array, rows: Array, round_no: int, k: Vector2, lift: float = 0.0, kits: Array = [], t: float = 0.0) -> void:
 	if k.x <= 0.0 or k.y >= 1.0 or rows.is_empty():
 		return
 	var u := unit(w, h)
-	var s := TvSkin.now()
-	if s.own:
-		var by := String(s.pick("oferece", ""))
-		Boards.stats(ci, w, h, names, rows, s.say(I18n.t("ROUND %d") % round_no + ("   ·   " + by if by != "" else "")), k, lift, nations, s, u)
-		return
-	var tall := w < h
-	var head := 36.0 * u
-	var wide := minf(w * 0.92, (726.0 if not tall else 424.0) * u)
-	var body := 56.0 * u if not tall else 46.0 * u * rows.size() + 8.0 * u
+	var high := HIGH * u
+	var hub := (250.0 if w >= 600.0 * u else 184.0) * u
+	var who := [String(names[0]).to_upper(), String(names[1]).to_upper()]
+	var none := ["", ""]
+	var fit := _cells(w, hub, u, who, none)
+	var box := Rect2((w - hub) * 0.5, h - h * SAFE - lift - high, hub, high)
 	var fade := 1.0 - k.y
-	var at := Vector2((w - wide) * 0.5, h - h * SAFE - lift - head - body)
-	var open := Ink.part(k.x, 0.0, 0.42)
-	var fall := Ink.part(k.x, 0.22, 0.62)
-	var strip := Rect2(at.x + wide * 0.5 * (1.0 - open), at.y, wide * open, head)
-	var pen := Rect2(at + Vector2(0, head), Vector2(wide, body * fall))
-	Ink.drop(ci, Rect2(strip.position, Vector2(strip.size.x, head + pen.size.y)), u, fade)
-	Ink.plate(ci, pen, Color(PLATE, 0.93 * fade), 0.0)
-	Ink.plate(ci, strip, Color(NIGHT, 0.97 * fade))
-	var font := UfcTv.heavy()
-	var px := roundi(23.0 * u)
-	var lit := clampf((k.x - 0.24) / 0.5, 0.0, 1.0)
-	for i in 2:
-		var tick := 5.0 * u
-		var ink := corner(i)
-		Ink.tint(ci, Rect2(strip.position.x if i == 0 else strip.end.x - strip.size.x * 0.26, strip.position.y, strip.size.x * 0.26, head), Color(ink, 0.44 * fade), i == 1)
-		Ink.block(ci, Rect2(strip.position.x if i == 0 else strip.end.x - tick, at.y, tick, head + pen.size.y), Color(ink, fade))
-		var nation := String(nations[i]) if nations.size() == 2 else ""
-		var flag := Vector2(head * 0.50 * 1.5, head * 0.50) if Ink.has_flag(nation) and not tall else Vector2.ZERO
-		var gap := 9.0 * u if flag.x > 0.0 else 0.0
-		var name := String(names[i]).to_upper()
-		var size := UfcTv.fit(font, name, px, wide * 0.34 - flag.x)
-		var x := at.x + 17.0 * u if i == 0 else at.x + wide - 17.0 * u - flag.x
-		if flag.x > 0.0:
-			Ink.flag(ci, nation, Rect2(Vector2(x, at.y + (head - flag.y) * 0.5), flag), fade * smoothstep(0.35, 0.7, k.x))
-		var nx := x + flag.x + gap if i == 0 else x - gap - UfcTv.tw(font, name, size)
-		Ink.write(ci, font, Vector2(nx, at.y + head * 0.5 + size * 0.35), name, size, Color(SNOW, fade), lit, 0.0, i == 1)
-	Ink.center(ci, UfcTv.heavy(), Rect2(at, Vector2(wide, head)), I18n.t("ROUND %d") % round_no, roundi(18.0 * u), Color(0.74, 0.77, 0.82, fade), lit, 0.9 * u)
-	Ink.gleam(ci, Rect2(at, Vector2(wide, head)), (k.x - 0.45) / 0.55, 0.15 * fade)
-	if fall < 0.5:
-		return
-	for n in rows.size():
-		var cell := Rect2(at + Vector2(wide * n / rows.size(), head), Vector2(wide / rows.size(), body)) if not tall \
-			else Rect2(at + Vector2(0, head + 4.0 * u + 46.0 * u * n), Vector2(wide, 46.0 * u))
-		_stat(ci, cell, rows[n], u, clampf((k.x - 0.46 - 0.07 * n) / 0.40, 0.0, 1.0), fade)
-		if n > 0 and not tall:
-			ci.draw_rect(Rect2(cell.position.x, cell.position.y + 10.0 * u, maxf(1.0, u), body - 20.0 * u), Color(1, 1, 1, 0.09 * fade))
+	var hub_k := Ink.part(k.x, 0.0, 0.5)
+	var open := fit.x * Ink.part(k.x, 0.16, 0.80)
+	Ink.drop(ci, Rect2(box.position.x - open, box.position.y, hub + open * 2.0, high), u, 0.8 * fade * hub_k)
+	_wings(ci, box, fit.x, open, u, fade, who, none, tabs(kits), int(fit.y), clampf((k.x - 0.34) / 0.6, 0.0, 1.0))
+	_hub_box(ci, box, hub_k, u, fade)
+	var each := STATS_S / rows.size()
+	var n := clampi(int(t / each), 0, rows.size() - 1)
+	var age := t - n * each
+	# Um número sai e o outro entra no mesmo lugar, como quem vira a folha.
+	var turn := 1.0 if AppSettings.reduce_motion or n == 0 else Ink.part(age / 0.34, 0.0, 1.0)
+	var show := fade * smoothstep(0.6, 1.0, hub_k)
+	if turn < 1.0:
+		_stat(ci, box, rows[n - 1], u, show * (1.0 - minf(1.0, turn * 1.6)), -turn * 9.0 * u)
+	_stat(ci, box, rows[n], u, show * turn, (1.0 - turn) * 9.0 * u)
+	_line_under(ci, Rect2(box.position.x, box.end.y + 5.0 * u, hub, minf(19.0 * u, h * SAFE - 6.0 * u)), {"line": I18n.t("ROUND %d") % round_no}, u, fade * smoothstep(0.5, 1.0, k.x), 99.0, true, w - 20.0 * u)
 
 
-static func _stat(ci: CanvasItem, cell: Rect2, row: Array, u: float, k: float, fade: float) -> void:
-	if k <= 0.0:
+static func _stat(ci: CanvasItem, box: Rect2, row: Array, u: float, k: float, drop_y: float) -> void:
+	if k <= 0.01:
 		return
-	var num := UfcTv.num()
-	var big := roundi(29.0 * u)
-	var small := roundi(16.0 * u)
-	var inner := cell.grow_individual(-20.0 * u, 0, -20.0 * u, 0)
-	var y := cell.position.y + cell.size.y * 0.5 - 5.0 * u
-	Ink.center(ci, UfcTv.mid(), Rect2(inner.position.x, y - small * 0.5, inner.size.x, small), I18n.t(String(row[0])), small, Color(0.74, 0.77, 0.82, fade), k, 0.7 * u)
+	var mid := box.get_center() + Vector2(0, drop_y)
+	var big := roundi(24.0 * u)
 	var va := float(row[3])
 	var vb := float(row[4])
-	var a := String(row[1])
-	var b := String(row[2])
-	_line(ci, num, Vector2(inner.position.x, y + big * 0.35), a, big, Color(SNOW, fade * k * (1.0 if va >= vb else 0.55)))
-	_line(ci, num, Vector2(inner.end.x - UfcTv.tw(num, b, big), y + big * 0.35), b, big, Color(SNOW, fade * k * (1.0 if vb >= va else 0.55)))
-	# A barra: cada canto empurra a sua cor até onde o round foi dele.
-	var line := Rect2(inner.position.x, y + 19.0 * u, inner.size.x, 3.6 * u)
-	ci.draw_rect(line, Color(1, 1, 1, 0.10 * fade))
-	if va + vb <= 0.0:
-		return
-	var run := Ink.part(k, 0.15, 1.0)
-	var cut := clampf(va / (va + vb), 0.0, 1.0)
-	var gap := 1.5 * u if va > 0.0 and vb > 0.0 else 0.0
-	var wa := maxf(0.0, line.size.x * cut - gap) * run
-	var wb := maxf(0.0, line.size.x * (1.0 - cut) - gap) * run
-	ci.draw_rect(Rect2(line.position, Vector2(wa, line.size.y)), Color(corner(0).lightened(0.10), fade))
-	ci.draw_rect(Rect2(line.end.x - wb, line.position.y, wb, line.size.y), Color(corner(1).lightened(0.16), fade))
+	var edge := 18.0 * u
+	var nums := [String(row[1]), String(row[2])]
+	var side := 0.0
+	for i in 2:
+		var wide := Ink.wide(digits(), nums[i], big)
+		side = maxf(side, wide)
+		var ahead := va >= vb if i == 0 else vb >= va
+		ci.draw_string(digits(), Vector2(box.position.x + edge if i == 0 else box.end.x - edge - wide, mid.y + big * 0.36).round(), nums[i], HORIZONTAL_ALIGNMENT_LEFT, -1, big, Color(SNOW, k * (1.0 if ahead else 0.52)))
+	var label := I18n.t(String(row[0]))
+	var gap := 1.5 * u
+	var room := box.size.x - (edge + side + 10.0 * u) * 2.0
+	var px := Ink.fit(letters(), label, roundi(14.0 * u), room, gap)
+	Ink.center(ci, letters(), Rect2(mid.x - room * 0.5, mid.y - px, room, px * 2.0), label, px, Color(0.86, 0.87, 0.89, k), 1.0, gap)
 
 
 ## Os cartões. `ages` são os segundos desde que o locutor leu cada um: a nota entra quando ele termina, e só os números, que
@@ -669,13 +728,14 @@ static func _blade(ci: CanvasItem, from: float, to: float, slant: float, h: floa
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(from + slant * 0.5, 0), Vector2(to + slant * 0.5, 0), Vector2(to - slant * 0.5, h), Vector2(from - slant * 0.5, h)]), ink)
 
 
-# --- Quem está no ar ------------------------------------------------------------------------
-
+## Entra e sai com calma entre dois instantes.
 static func _window(t: float, from: float, to: float, ease_s: float = 0.32) -> float:
 	if t <= from or t >= to:
 		return 0.0
 	return 1.0 if AppSettings.reduce_motion else smoothstep(from, from + ease_s, t) * (1.0 - smoothstep(to - ease_s, to, t))
 
+
+# --- Quem está no ar ------------------------------------------------------------------------
 
 ## A cor da casa, para o fio do placar, a etiqueta do replay e a vinheta.
 static func _accent(stage: FightStage2D) -> Color:
@@ -725,8 +785,8 @@ static func _live(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 		return
 	if stage.archive_clip:
 		tag(ci, w, h, stage.theater_inset, _accent(stage), 1.0, _board)
-	else:
-		_mark(stage, ci, w, h, 1.0 if s.pick("quando", "volta") == "sempre" else _window(stage.score_age, 0.5, MARK_S, 0.5))
+	elif s.own:
+		_seal(stage, ci, w, h, 1.0 if s.pick("quando", "volta") == "sempre" else _window(stage.score_age, 0.5, MARK_S, 0.5))
 	# Ponto tirado, médico e advertência mudam a luta: ficam, em uma linha, enquanto valem.
 	if stage._caption_t > 0.0 and stage._cap_rule and stage._caption != "":
 		subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), s.gold, clampf(stage._caption_t * 3.0, 0.0, 1.0), lift + (62.0 if not s.own else (foot(w, h) - h * SAFE) / unit(w, h) + 12.0) * unit(w, h))
@@ -734,10 +794,13 @@ static func _live(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 
 static func frame(stage: FightStage2D) -> Dictionary:
 	var d := {"a": stage.bug.get("a", ""), "b": stage.bug.get("b", ""), "r": stage.bug.get("r", 1), "clock": stage.bug.get("clock", ""),
-		"title": bool(stage.bout_info.get("title", false)), "accent": stage._broadcast.stripe if not stage._ufc() else UfcTv.RED,
-		"rounds": int(stage.bout_info.get("rounds", stage.bug.get("rounds", 0))), "na": stage._nat(0), "nb": stage._nat(1)}
+		"title": bool(stage.bout_info.get("title", false)), "rounds": int(stage.bout_info.get("rounds", stage.bug.get("rounds", 0))),
+		"tags": [stage._rank_tag(0), stage._rank_tag(1)], "mark": stage._tv_mark(), "line": bout_line(stage)}
+	d["kits"] = kit_pair(stage)
 	if not stage.archive_clip:
 		d["age"] = stage.score_age
+		if not AppSettings.desktop_build:
+			d["line_s"] = LINE_S
 		if int(d.rounds) >= 3 and int(d.r) == int(d.rounds):
 			d["label"] = I18n.t("ÚLTIMO ROUND")
 	if stage.theater_gas and not stage.archive_clip:
@@ -747,13 +810,12 @@ static func frame(stage: FightStage2D) -> Dictionary:
 	return d
 
 
-## O que só um pacote mostra: nome inteiro, posição, rosto e quanto dura o round.
+## O que só um pacote mostra: nome inteiro, bandeira, rosto e quanto dura o round.
 static func card(stage: FightStage2D) -> Dictionary:
-	var out := {"full": ["", ""], "ranks": ["", ""], "rounds": int(stage.bout_info.get("rounds", stage.bug.get("rounds", 0))), "dur": int(stage.bug.get("duration", 300)),
+	var out := {"accent": _accent(stage), "full": ["", ""], "dur": int(stage.bug.get("duration", 300)),
 		"na": stage._nat(0), "nb": stage._nat(1)}
 	for i in 2:
 		out.full[i] = named(stage, i) if stage._info.size() == 2 else ""
-		out.ranks[i] = stage._rank_tag(i)
 		# O placar chega em caixa alta: o sobrenome como se escreve vem do atleta, quando é o mesmo nome.
 		if not TvSkin.now().capital and stage._fgt.size() == 2:
 			var key := "a" if i == 0 else "b"
@@ -785,23 +847,26 @@ static func _staff(role: String, usual: String) -> String:
 	return usual.to_upper() if TvSkin.now().capital else usual
 
 
-## A marca da casa aparece na volta de cada round e sai, como o selo de um canal.
-static func _mark(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
+## O selo do canal de um pacote. Sem pacote, a marca da noite já está no placar.
+static func _seal(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
 	var s := TvSkin.now()
-	if s.own:
-		var channel := String(s.pick("canal", ""))
-		Boards.seal(ci, w, h, k, stage._tv_mark(), channel if channel != "" else stage._tv_name, stage.direct_side() >= 0, stage.theater_inset, _board, s, unit(w, h))
-		return
-	var tex := stage._tv_mark()
-	if tex == null or k <= 0.0:
-		return
-	var u := unit(w, h)
-	var high := 24.0 * u
-	var wide := minf(high * OrgMarks.aspect(tex), 120.0 * u)
-	high = wide / OrgMarks.aspect(tex)
-	# Com alguém no controle, o canto direito é da câmera e da pausa.
-	var at := Vector2(w * 0.05 if stage.direct_side() >= 0 else w * 0.95 - wide, h * SAFE) + Vector2(stage.theater_inset.x if stage.direct_side() >= 0 else 0.0, stage.theater_inset.y)
-	ci.draw_texture_rect(tex, Rect2(at, Vector2(wide, high)), false, Color(1, 1, 1, 0.62 * k))
+	var channel := String(s.pick("canal", ""))
+	Boards.seal(ci, w, h, k, stage._tv_mark(), channel if channel != "" else stage._tv_name, stage.direct_side() >= 0, stage.theater_inset, _board, s, unit(w, h))
+
+
+static func kit_pair(stage: FightStage2D) -> Array:
+	return [(stage.rigs[0] as Rig2D).shorts, (stage.rigs[1] as Rig2D).shorts] if stage.rigs.size() == 2 else []
+
+
+## Cinturão, luta principal ou só a categoria.
+static func bout_line(stage: FightStage2D) -> String:
+	var info := stage.bout_info
+	var div := I18n.t(String(info.get("div", "")))
+	if bool(info.get("title", false)):
+		return (I18n.t("Cinturão interino %s") if bool(info.get("interim", false)) else I18n.t("Cinturão %s")) % div if div != "" else I18n.t("Disputa de cinturão")
+	if String(info.get("slot", "")) == "Luta principal" and div != "":
+		return I18n.t("Luta principal %s") % div
+	return div
 
 
 static func _rank(stage: FightStage2D, i: int) -> String:
@@ -900,7 +965,18 @@ static func _corner(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lif
 	if stage._medical_side >= 0:
 		return
 	var t := stage._bt - 0.8 - stage._girl_span()
-	round_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, Ink.span(t, 0.25, 0.25 + float(TvSkin.now().pick("numeros_tempo", STATS_S)), 0.9), lift, [stage._nat(0), stage._nat(1)])
+	if TvSkin.now().own:
+		pack_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, t, lift, [stage._nat(0), stage._nat(1)])
+		return
+	round_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, Ink.span(t, STATS_AT, STATS_AT + STATS_S, 0.7), lift, kit_pair(stage), t - STATS_AT)
+
+
+## Os números do intervalo no desenho do pacote que está no ar. `t`: segundos desde que o intervalo abriu.
+static func pack_stats(ci: CanvasItem, w: float, h: float, names: Array, rows: Array, round_no: int, t: float, lift: float, nations: Array) -> void:
+	var s := TvSkin.now()
+	var by := String(s.pick("oferece", ""))
+	Boards.stats(ci, w, h, names, rows, s.say(I18n.t("ROUND %d") % round_no + ("   ·   " + by if by != "" else "")),
+		Ink.span(t, 0.25, 0.25 + float(s.pick("numeros_tempo", 5.0)), 0.9), lift, nations, s, unit(w, h))
 
 
 ## Golpes certos, quedas e controle. Um knockdown toma o lugar do controle: é ele que decide o round.

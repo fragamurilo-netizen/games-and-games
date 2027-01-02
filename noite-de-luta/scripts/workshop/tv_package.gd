@@ -94,7 +94,7 @@ static func fields() -> Array:
 			_drawn(D.pick("numeros_estilo", "Modelo", TABLES, "faixa", "Intervalo")),
 			D.measured(D.num("numeros_tempo", "Tempo na tela", 2.0, 9.0, 5.0, "Intervalo", "", 0.1), " s", 1.0, 1),
 			D.pick("papeleta", "Notas dos juízes", [["caixas", "Lado a lado"], ["lista", "Em lista"]], "caixas", "Intervalo"),
-			D.num("legenda_tam", "Tamanho da legenda", 0.8, 1.6, 1.0, "Intervalo"),
+			D.num("legenda_tam", "Legenda", 0.8, 1.6, 1.0, "Intervalo"),
 			D.flag("legenda_caixa", "Legenda com fundo", false, "Intervalo"),
 
 			D.some("ficha", "O que compara", TAPE, ["cartel", "idade", "altura", "peso", "alcance"], 0, "Confronto"),
@@ -197,7 +197,7 @@ static func seal(s: TvSkin) -> Texture2D:
 
 # --- Miniaturas ----------------------------------------------------------------------------------
 
-const SAMPLE := {"a": "SILVA", "b": "ROCHA", "r": 2, "clock": "3:07", "rounds": 3, "dur": 300, "accent": Color("#D20A0A"), "na": "BRA", "nb": "USA", "ranks": ["C", "3"],
+const SAMPLE := {"a": "SILVA", "b": "ROCHA", "r": 2, "clock": "3:07", "rounds": 3, "dur": 300, "accent": Color("#D20A0A"), "na": "BRA", "nb": "USA", "tags": ["C", "3"],
 	"full": ["Davi Silva", "Caio Rocha"], "faces": [null, null], "gas": [0.85, 0.6], "burst": [0.7, 0.9]}
 static var _tiles := {}
 

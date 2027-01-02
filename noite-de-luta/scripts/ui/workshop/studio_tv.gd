@@ -201,10 +201,10 @@ func _name(i: int) -> String:
 
 func _bug(clock: String, more := {}) -> Dictionary:
 	var st := _bench.stage
-	var d := {"clock": clock, "r": 2, "accent": TV._accent(st)}
+	var d := {"clock": clock, "r": 2, "kits": TV.kit_pair(st), "mark": mark(), "line": TV.bout_line(st)}
 	d.merge(TV.card(st))
 	d.merge({"a": _name(0), "b": _name(1), "rounds": 5, "dur": 300}, true)
-	d["ranks"] = ["C", "3"]
+	d["tags"] = ["C", "3"]
 	d.merge(more, true)
 	return d
 
@@ -214,8 +214,6 @@ func _seal(ci: Control, w: float, h: float, board: Rect2, k := 1.0) -> void:
 	if s.own:
 		var channel := String(s.pick("canal", ""))
 		TV.Boards.seal(ci, w, h, k, mark(), channel if channel != "" else "CagePulse TV", false, Vector2.ZERO, board, s, TV.unit(w, h))
-	else:
-		TV._mark(_bench.stage, ci, w, h, k)
 
 
 func _lower(ci: Control, w: float, h: float, i: int, t: float, from: float) -> void:
@@ -231,7 +229,10 @@ func _numbers(ci: Control, w: float, h: float, t: float, from: float) -> void:
 	var st := _bench.stage
 	var s := TvSkin.now()
 	var rows := TV.figures(STAT, HELD, false, s.pick("numeros", ["golpes", "quedas", "controle"]))
-	TV.round_stats(ci, w, h, [_name(0), _name(1)], rows, 1, Ink.span(t, from, from + float(s.pick("numeros_tempo", TV.STATS_S)), 0.9), 0.0, [st._nat(0), st._nat(1)])
+	if s.own:
+		TV.pack_stats(ci, w, h, [_name(0), _name(1)], rows, 1, t - from + 0.25, 0.0, [st._nat(0), st._nat(1)])
+	else:
+		TV.round_stats(ci, w, h, [_name(0), _name(1)], rows, 1, Ink.span(t, from, from + TV.STATS_S, 0.7), 0.0, TV.kit_pair(st), t - from)
 
 
 func _wipe(ci: Control, w: float, h: float, t: float, from: float) -> void:

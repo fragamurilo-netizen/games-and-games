@@ -6,10 +6,24 @@ extends RefCounted
 
 const SHADER := preload("res://scripts/ui/fight2d/walk_hat.gdshader")
 const SIDES := 56
+## A equipe do córner trabalha de boné.
+const CREW := ["tecnico", "auxiliar", "cutman"]
+
+
+## Equipe de um atleta se veste igual: a mesma camiseta, com o sobrenome dele nas costas, e quase sempre o boné da noite.
+## `who` decide quem vai de boné, e é a mesma pessoa toda vez.
+static func uniform(r: Rig2D, name: String, nation: String, who: int) -> void:
+	r.walk_name = name
+	r.kit_nation = nation
+	# Cabelo grisalho de perto vira chiado na imagem: esse vai sempre de boné.
+	var habit := 0 if r.hair.get_luminance() > 0.30 and not r.bald else absi(who) % 7
+	r.headwear = "" if habit >= 5 else ("bone_tras" if habit == 4 else "bone")
+	r.tee_cap = Color("#15171B")
+	r.tee_cap_brim = Color("#15171B")
 
 
 static func make(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
-	if (r.tee or r.outfit == "walk") and r.headwear.begins_with("bone"):
+	if (r.tee or r.outfit == "walk" or r.duty in CREW) and r.headwear.begins_with("bone"):
 		return _cap(r, body, parent)
 	if r.outfit != "walk" or not r.headwear in ["papakha", "tymaq"]:
 		return null
@@ -52,7 +66,10 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 			var tilt := _rim(cos(a)) * (1.0 - h) * u
 			var shade := r.tee_cap.darkened(0.20 if k == 0 else 0.0)
 			if absf(cos(a * 3.0)) > 0.995 and k > 0:
-				shade = shade.darkened(0.16)
+				shade = shade.lightened(0.20) if r.duty in CREW else shade.darkened(0.16)
+			elif r.duty in CREW:
+				# Os gomos da frente são lisos; do meio para trás o pano é mais claro, como o boné de duas cores da equipe.
+				shade = shade.lightened(0.07 * smoothstep(0.35, -0.35, cos(a)))
 			st.set_color(shade)
 			st.set_uv(Vector2(float(i) / SIDES, h))
 			# A borda abraça a cabeça: um pouco mais fechada que o corpo do boné.
@@ -101,26 +118,59 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	parent.add_child(mi)
-	if not back:
-		# A marca bordada na frente.
-		var logo := MeshInstance3D.new()
-		var plate := QuadMesh.new()
-		plate.size = Vector2(0.44, 0.37) * u
-		logo.mesh = plate
-		logo.layers = 2
-		var ink := StandardMaterial3D.new()
-		var mark := AtlasTexture.new()
-		mark.atlas = preload("res://scripts/ui/fight2d/kit_print.gd").emblem(r.kit_title)
-		mark.region = Rect2(80, 84, 160, 160)
-		ink.albedo_texture = mark.atlas
-		ink.uv1_scale = Vector3(0.5, 0.625, 1.0)
-		ink.uv1_offset = Vector3(0.25, 0.328, 0.0)
-		ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		ink.roughness = 0.8
-		logo.material_override = ink
-		logo.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-0.22, 1, 0).normalized(), Vector3(1, 0.22, 0).normalized()), Vector3(c.x + rx * 0.99, base + 0.42 * u, c.z))
-		mi.add_child(logo)
+	var house := r.tee_cap_mark
+	# Equipe: a marca da noite na frente, pequena dos dois lados e na nuca. De cima e de trás também se sabe de quem é.
+	var spots: Array = [[0.0, 0.42, 0.30], [1.55, 0.40, 0.17], [-1.55, 0.40, 0.17], [PI, 0.44, 0.18]] if r.duty in CREW else [[0.0, 0.42, 0.37]]
+	var ratio := clampf(OrgMarks.aspect(house), 0.6, 4.0) if house != null else 1.0
+	for one: Array in spots:
+		var a := float(one[0])
+		if back and absf(a) < 0.1:
+			continue
+		var high: float = float(one[2]) * u * (minf(1.0, 2.2 / ratio) if house != null else 1.0)
+		var wide := pow(maxf(0.0, 1.0 - pow(clampf(float(one[1]) * u / (top - base), 0.0, 1.0), 2.9)), 0.47)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var at_cloth := Vector3(c.x + cos(a) * rx * wide, base + _rim(cos(a)) * u * 0.6 + float(one[1]) * u, c.z + sin(a) * rz * wide)
+		_patch(mi, house if house != null else _emblem(r.kit_title), Vector2(high * ratio, high), at_cloth + out * 0.014 * u, out)
 	return mi
+
+
+## Só o escudo do fabricante, sem a margem da folha em que ele vem.
+static func _emblem(gold: bool) -> Texture2D:
+	var key := int(gold)
+	if not _marks.has(key):
+		var img: Image = (preload("res://scripts/ui/fight2d/kit_print.gd").emblem(gold) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		var w := img.get_width()
+		var h := img.get_height()
+		var cutout := img.get_region(Rect2i(roundi(w * 0.25), roundi(h * 0.328), roundi(w * 0.5), roundi(h * 0.625)))
+		cutout.clear_mipmaps()
+		cutout.generate_mipmaps()
+		_marks[key] = ImageTexture.create_from_image(cutout)
+	return _marks[key]
+
+
+static var _marks := {}
+
+
+## Um bordado deitado no pano, virado para `out`.
+static func _patch(on: Node3D, tex: Texture2D, size: Vector2, at: Vector3, out: Vector3) -> MeshInstance3D:
+	var logo := MeshInstance3D.new()
+	var plate := QuadMesh.new()
+	plate.size = size
+	logo.mesh = plate
+	logo.layers = 2
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = tex
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	ink.alpha_scissor_threshold = 0.45
+	ink.roughness = 0.8
+	logo.material_override = ink
+	var n := (out + Vector3.UP * 0.22).normalized()
+	var up := (Vector3.UP - out * 0.22).normalized()
+	logo.transform = Transform3D(Basis(up.cross(n), up, n), at)
+	on.add_child(logo)
+	return logo
 
 
 ## Altura da borda em volta da cabeça: na testa fica acima da sobrancelha; na orelha e na nuca ela desce, senão o boné parece

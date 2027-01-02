@@ -32,7 +32,7 @@ class Board extends Control:
 		var u := TV.unit(w, h)
 		var accent := skin.house if skin.has_house else UfcTv.RED
 		var d := {"a": "TOPURIA", "b": "HOLLOWAY", "r": 2, "rounds": 3, "clock": "3:07", "accent": accent, "na": "ESP", "nb": "USA", "dur": 300,
-			"full": ["ILIA TOPURIA", "MAX HOLLOWAY"] if skin.capital else ["Ilia Topuria", "Max Holloway"], "ranks": ["C", "3"], "faces": [null, null]}
+			"full": ["ILIA TOPURIA", "MAX HOLLOWAY"] if skin.capital else ["Ilia Topuria", "Max Holloway"], "tags": ["C", "3"], "faces": [null, null]}
 		if not skin.capital:
 			d.merge({"a": "Topuria", "b": "Holloway"}, true)
 		var say := func(s: String) -> String: return skin.say(s)
@@ -62,7 +62,7 @@ class Board extends Control:
 				TV.subtitle(self, w, h, "Tá tomando muito na cabeça. Mexe essa cabeça e encurta a distância!", "DUTRA", skin.gold, 1.0)
 			"numeros":
 				var stat := [{"g": 23, "a": 41, "h": 15, "c": 5, "p": 3, "kd": 1, "q": 1, "sub": 0}, {"g": 14, "a": 39, "h": 9, "c": 2, "p": 3, "kd": 0, "q": 0, "sub": 1}]
-				TV.round_stats(self, w, h, ["Topuria", "Holloway"], TV.figures(stat, [{"ctrl": 72.0}, {"ctrl": 20.0}], false, skin.pick("numeros", [])), 1, _in(0.9), 0.0, ["ESP", "USA"])
+				TV.pack_stats(self, w, h, ["Topuria", "Holloway"], TV.figures(stat, [{"ctrl": 72.0}, {"ctrl": 20.0}], false, skin.pick("numeros", [])), 1, 2.4, 0.0, ["ESP", "USA"])
 			"cartoes":
 				TV.cards(self, w, h, [["Sal Prado", 48, 47], ["Derek Couto", 47, 48], ["Ivo Reis", 49, 46]], [t, t - 0.10, t - 0.20], 0.0, 0.0, true)
 			"reprise":

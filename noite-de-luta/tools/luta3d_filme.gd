@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma a luta de verdade do motor na vista 3D, quadro a quadro, para comparar antes e depois de uma mudança.
-## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77] [--qualidade=2] [--diario]
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77] [--qualidade=2] [--diario] [--placar]
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
 ## `--cam=perto` filma de lado na altura do quadril; `--cam=frente` olha por trás de um atleta, para ver a bacia de frente.
 
@@ -18,6 +18,7 @@ func _initialize() -> void:
 	var every := 2
 	var div := "M77"
 	var diary := false
+	var board := "--placar" in OS.get_cmdline_user_args()
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = 3
 	for a in OS.get_cmdline_user_args():
@@ -63,6 +64,11 @@ func _initialize() -> void:
 	var view := FightView3D.new()
 	view.setup(st)
 	view.size = Vector2(W, H)
+	if board:
+		# Como na tela da luta: placar no pé e mais nada.
+		st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "C", "tb": "3", "title": "", "rounds": 3})
+		st.bout_info = {"event": "CagePulse 1", "div": Matchmaker.division_name(div), "slot": "Luta principal", "rounds": 3, "title": false}
+		st.set_theater(true, true)
 	root.add_child(view)
 	# Só depois de _ready o Godot termina de habilitar _process nos
 	# dois nós. Daqui em diante, somente o relógio do filme avança.
@@ -103,6 +109,8 @@ func _initialize() -> void:
 		while bi < e.beats.size() and float((e.beats[bi] as Dictionary)["t"]) <= clock:
 			st.add_beat(e.beats[bi])
 			bi += 1
+		if board:
+			st.set_clock(e.round_no, Fmt.clock(maxf(0.0, FightEngine.ROUND_S - clock)))
 		st._process(dt)
 		view._process(dt)
 		real += dt

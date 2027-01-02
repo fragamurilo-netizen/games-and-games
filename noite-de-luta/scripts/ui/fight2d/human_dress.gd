@@ -1064,6 +1064,10 @@ func cloth() -> ShaderMaterial:
 	elif r.outfit == "walk" and (r.walk_name if r.walk_name != "" else r.kit_label) != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name if r.walk_name != "" else r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
 		m.set_shader_parameter("lettered", true)
+	elif r.duty in ["tecnico", "auxiliar"] and r.walk_name != "":
+		# A equipe veste o nome do atleta dela.
+		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name, r.kit_nation, KitLabel.ink(r.shirt)))
+		m.set_shader_parameter("lettered", true)
 	elif r.duty == "medico":
 		# A função nas costas e, menor, no peito: de qualquer câmera se sabe quem entrou.
 		m.set_shader_parameter("badge", KitLabel.texture(MedicKit3D.word_of(), "+", r.trim))
