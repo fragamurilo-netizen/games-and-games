@@ -28,6 +28,7 @@ const REMOVE := ["data/mods/mundo_real.json",
 	"assets/audio/voz/cabine/reais_pt.bin", "assets/audio/voz/cabine/reais_en.bin", "assets/audio/voz/cabine/reais_es.bin",
 	"assets/audio/voz/cabine/reais_pt.json", "assets/audio/voz/cabine/reais_en.json", "assets/audio/voz/cabine/reais_es.json",
 	"tools/audio/locucao/nomes_reais.txt",
+	"tools/audio/locucao/nomes_arena_reais.txt", "pc/audio/reais_locutor.bin", "pc/audio/reais_locutor.json",
 	# Os três cinturões que lembram peças de verdade; as casas da loja usam os outros dezoito.
 	"data/modelagem/cinturoes/legado.bin", "data/modelagem/cinturoes/pesado.bin", "data/modelagem/cinturoes/real.bin",
 	"pc/cinturoes/legado.bin", "pc/cinturoes/pesado.bin", "pc/cinturoes/real.bin", "tools/cinturoes/legado.py"]

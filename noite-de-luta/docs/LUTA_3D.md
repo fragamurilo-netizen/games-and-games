@@ -71,6 +71,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 
 ## Entrada, ida ao centro e passos do árbitro
 
+Com cortes de câmera ligados, entrada, apresentação, intervalo, fim e anúncio são as cenas de [CENAS_DE_TV.md](CENAS_DE_TV.md). O que segue vale para o caminho sem cortes e para o que ele ainda empresta às cenas.
+
 - Tudo o que se vê do corredor até a encarada é gente gravada (Carnegie Mellon): `tools/captura/cenas.py` corta os
   trechos e os junta ao `captura.bin`. A passada sai assentada (cada tornozelo na altura do apoio) e presa (o pé que
   pisa não anda). `Capture.advance` interpola o avanço da bacia entre os quadros: truncado, o pé tremia no chão.

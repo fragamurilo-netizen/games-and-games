@@ -1224,6 +1224,7 @@ const WRIST_CURL := 0.95
 const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 const VictoryCast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
+const TvScenes := preload("res://scripts/ui/fight2d/tv_scenes_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
@@ -2252,7 +2253,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		strain *= 0.4
 		resolve = 0.16
 	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*.23+.40*strain+.56*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
-	body.hair_move(hf,hu,r,_film_dt)
+	if absf(_t - float(f.get("worn_at", -9.0))) > 0.12:
+		# Numa cena de gente gravada quem balança o cabelo é `Actor.wear`, com a cabeça no lugar final.
+		body.hair_move(hf,hu,r,_film_dt)
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
@@ -2623,16 +2626,19 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 	var keep := [r.pose, r.dir, r.px, r.plant]
 	var ph := Walkout._phase(gait,lt)
 	var team: Dictionary = brain._wk.cast[brain._wk.who()]
-	r.pose = Walkout.pose_at(ph, gait.sty, entry, lt)
+	# Na entrada com cortes os gestos do corredor começam quando a torcida o vê.
+	var tv: bool = _tv.walks()
+	var act := _tv.walk.act_t(lt) if tv else lt
+	r.pose = Walkout.pose_at(ph, gait.sty, entry, act)
 	# O que a entrada faz com os braços além do balanço do passo.
 	var s := sin(ph)
 	var arm := float(gait.sty.arm)
 	var plain := {"na_s": 4.0 - arm * s, "fa_s": 4.0 + arm * s}
 	if gait.has("role"):
-		brain._wk._team_pose(r.pose, gait.role, lt, team.pole)
+		brain._wk._team_pose(r.pose, gait.role, act, team.pole and not (tv and _tv.walk.indoors()))
 	r.dir = 1.0
 	r.plant = false
-	var spot: Array = CREW.get(gait.get("role", ""), [0.0, 0.0])
+	var spot: Array = _tv.walk.formation(gait.get("role", "")) if tv else CREW.get(gait.get("role", ""), [0.0, 0.0])
 	var x := _aisle.track(lt, _pace(team), team.ent) + float(spot[0])
 	var z := float(spot[1])
 	# O corpo é montado em volta da origem e a raiz leva a figura pelo corredor.
@@ -2653,22 +2659,22 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 			acts.fa = 1.0
 		var glance := 0.16 * sin(lt * 0.83 + float(r.manner.phase)) if not gait.has("role") else 0.24 * sin(lt * 0.61 + float(r.manner.phase) * 2.0)
 		if not gait.has("role"):
-			var coach := Walkout._gesture(lt, 4.76, 5.30, 5.71, 6.32)
+			var coach := Walkout._gesture(act, 4.76, 5.30, 5.71, 6.32)
 			glance = lerpf(glance, .67, coach)
 			if entry in ["escuta", "festa", "saudacao"]:
-				glance = lerpf(glance, -0.48, Walkout._gesture(lt, 0.58, 1.22, 2.43, 3.19))
-			r.pose.head += 7.0 * Walkout._gesture(lt, 5.48, 5.71, 5.78, 6.09) if not AppSettings.reduce_motion else 0.0
+				glance = lerpf(glance, -0.48, Walkout._gesture(act, 0.58, 1.22, 2.43, 3.19))
+			r.pose.head += 7.0 * Walkout._gesture(act, 5.48, 5.71, 5.78, 6.09) if not AppSettings.reduce_motion else 0.0
 		if AppSettings.reduce_motion:
 			glance = 0.0
 		pair = {"walk": Gait.solve(r, u, String(gait.get("role", entry)), _pace(team) * Walkout.stride_time(lt), 0.0, z, still, glance, lt), "acts": acts}
 		if not gait.has("role"):
-			Gait.perform(pair.walk, r, entry, lt, u, gait.sty)
+			Gait.perform(pair.walk, r, entry, act, u, gait.sty)
 			if entry == "oracao":
 				acts.na = 1.0
 				acts.fa = 1.0
-	fig.root.position = Vector3(x, _aisle.ground, 0)
+	fig.root.position = _tv.walk.ground_at(x) if tv else Vector3(x, _aisle.ground, 0)
 	var own := entry == "bandeira"
-	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != ""
+	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != "" and not (tv and _tv.walk.indoors())
 	if has_flag:
 		pair["flag"] = true
 	_pose_fighter(fig, z, pair)
@@ -2917,7 +2923,7 @@ const MEET := [FightStage2D.MEET_FROM, FightStage2D.MEET_TO]
 ## pisa, e espera parado diante do outro. Vazio quando a pose é a do palco: na revista, no ritual e da luva em diante.
 func _present(i: int) -> Dictionary:
 	var p := brain._intro_p()
-	if p < 0.0 or p > 0.70 or brain._loc_on() or brain._walk_on() or AppSettings.reduce_motion or not Cena3D.ready():
+	if p < 0.0 or p > 0.70 or brain._loc_on() and not brain.tv_opens() or brain._walk_on() or AppSettings.reduce_motion or not Cena3D.ready():
 		return {}
 	var r: Rig2D = _figs[i].rig
 	var u := float(r.joints(0.0, 0.0, 1.0).U)
@@ -2931,6 +2937,9 @@ func _present(i: int) -> Dictionary:
 	var solemn: bool = String((brain._info[i] as Dictionary).get("ritual", "")) in SOLEMN
 	# Quanto a pose é a do palco agora.
 	var drawn := smoothstep(0.14, 0.24, ep) * (1.0 - (smoothstep(0.93, 1.0, ep) if solemn else smoothstep(0.50, 0.62, ep)))
+	if brain.tv_opens():
+		# Com os cortes de TV a revista já foi na entrada e o gesto do canto é de `tv_intro_3d.gd`.
+		drawn = 0.0
 	if p < MEET[0]:
 		if drawn >= 1.0:
 			return {}
@@ -3046,6 +3055,9 @@ func _stage_cast() -> void:
 		var data: Dictionary = brain._wk.cast[who]
 		var lt := brain._wk.local_t()
 		_runway(data, who, minf(lt, Walkout.WALK_S))
+		if _tv.walks():
+			_tv.walk.stage(data, who, lt)
+			return
 		if brain._wk.arrive_t() >= 0.0:
 			# Fim do corredor: ele sobe a escada, entra no ringue, saúda a casa e vai para o canto.
 			if _entry == null:
@@ -3096,7 +3108,7 @@ func _stage_cast() -> void:
 	for slot in _figs.size():
 		var i := 1-slot if first == 1 else slot
 		var fig: Dictionary = _figs[i]
-		fig.root.visible = not brain._loc_on()
+		fig.root.visible = not brain._loc_on() or brain.tv_opens()
 		var show := _present(i) if live else {}
 		fig.staged = not show.is_empty()
 		staged = staged or fig.staged
@@ -3109,6 +3121,7 @@ func _stage_cast() -> void:
 	if (paired or mounted) and apart and not staged:
 		_part_bodies(mounted)
 	VictoryCast.play(self)
+	_tv.stage()
 	_frame_supports()
 	_contact_light(paired)
 	if not live:
@@ -3168,7 +3181,7 @@ func _stage_cast() -> void:
 		# O desenho é lido fora da linha principal enquanto os cartões ainda estão na tela.
 		for k in clampi(brain.belts.size(), 1, 3):
 			belt_of(_figs[brain._winner], k)
-	if brain.promoter != null and brain._ann >= 0.0 and brain._ann < 7.2:
+	if brain.promoter != null and brain._ann >= 0.0 and brain._ann < 7.2 and _tv.on != "veredito":
 		var official := _guest(brain.promoter, -1.0)
 		if brain._ann_belt and brain._winner in [0,1] and brain._ann < 3.03:
 			# Uma única peça viaja das mãos do dirigente para a cintura. Só os nós visuais se deslocam, sem
@@ -3219,6 +3232,37 @@ func _stage_cast() -> void:
 		brain._pose_doctor()
 		_scene = "medico"
 		_subjects = [_figs[brain._medical_side], _guest(brain.doctor, -0.6)]
+	_tv.cast()
+
+
+## Cenas com gente gravada: comemoração, córner, cerimônia.
+var _tv := TvScenes.new(self)
+
+
+## Tratar o atleta no córner (`tv_corner_3d.gd`). `corner_open` põe a câmera no canto do lado pedido, mesmo fora do
+## intervalo da luta; com `near`, pelos olhos do cutman, colada no rosto. Ferramentas: "ferro" (gelado), "cotonete",
+## "vaselina", "gelo", "agua" (sempre na boca) e "toalha". O ponto do rosto vai de -1 (direita do atleta, queixo) a 1 (esquerda dele, testa);
+## `force` encosta a ferramenta.
+func corner_open(side: int, near := true) -> void:
+	_tv.corner.open(side, near)
+
+
+func corner_tool(what: String) -> void:
+	_tv.corner.tool = what
+
+
+func corner_aim(at: Vector2, force: float) -> void:
+	_tv.corner.aim = at.clamp(-Vector2.ONE, Vector2.ONE)
+	_tv.corner.press = clampf(force, 0.0, 1.0)
+
+
+## O ponto do rosto debaixo do dedo ou do mouse, na posição `at` desta vista.
+func corner_face_at(at: Vector2) -> Vector2:
+	return _tv.corner.face_at(at / size.max(Vector2.ONE))
+
+
+func corner_close() -> void:
+	_tv.corner.close()
 
 
 ## Desligado só pelas provas que comparam o antes e o depois.
@@ -3370,16 +3414,17 @@ func _seat(i: int) -> void:
 			var base := Vector3(cos(PI * k / 2.0), 0.0, sin(PI * k / 2.0))
 			_seg(_part(_taper(1.0), _mat(Color.SILVER)), base * 0.59, base * 0.4 + Vector3.UP * 1.56, 0.08)
 		_building = null
+	_seats[i].transform = Transform3D(Basis.IDENTITY, Vector3((-1.0 if i == 0 else 1.0) * (brain.bounds - 2.4), 0, 0))
 	_seats[i].visible = true
 
 
-func _round_sign(fig: Dictionary) -> void:
+func _round_sign(fig: Dictionary, n := 0) -> void:
 	if _board == null:
 		_board = CeremonyProps.new()
 		_vp.add_child(_board)
 		_board.prepare(_org)
 	_board.visible = true
-	_board.hold(fig, brain._girl_n, brain.round_total())
+	_board.hold(fig, n if n > 0 else brain._girl_n, brain.round_total())
 
 
 # --- Direção de TV ---------------------------------------------------------------------------
@@ -3754,7 +3799,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var lower_third := AppSettings.desktop_build and brain.direct_side() >= 0 and aspect >= 1.32 and not still
 	if lower_third:
 		aim.y -= (crown - floor_y) * .037
-	if brain._score_visible() and not brain.theater:
+	if brain._score_visible() and brain._low_bug():
 		aim.y -= (crown - floor_y) * 0.028
 	if not still:
 		aim.x += brain._pan_lead * 0.69
@@ -4057,6 +4102,9 @@ func _direct(delta: float) -> void:
 		_opening = 0.0 if AppSettings.reduce_motion or brain.direct_side() >= 0 else 1.0
 	_last_scene = _scene
 	_snap = false
+	if _scene == "cena" or _tv.walks():
+		_tv.lens(delta, cut)
+		return
 	if _scene == "assinatura":
 		_shot_age = 0. if cut else _shot_age+delta
 		_live_distance = 0.
@@ -4361,7 +4409,7 @@ func _direct(delta: float) -> void:
 					dist = maxf(dist, _safe_distance(fist - c, .55 * float(champ.rig.height_k), dirv, right, tv, aspect))
 	elif _scene == "round":
 		dist *= 1.0 + 0.11 * (1.0-smoothstep(0.2,1.58,_shot_age))
-	elif brain._score_visible() and not brain.theater:
+	elif brain._score_visible() and brain._low_bug():
 		# A dupla fica acima do relógio, mesmo no chão.
 		c.y -= minf(0.54,box.size.y * 0.041)
 		dist *= 1.025
@@ -4637,7 +4685,7 @@ func _aim(delta: float) -> void:
 		_pull_focus(delta)
 	var cflat := on_canvas(Vector3(eye.x, 0, eye.z))
 	var lflat := on_canvas(Vector3(_cam_look.x, 0, _cam_look.z))
-	var outside := cflat.length() > _oct * 0.8
+	var outside := cflat.length() > _oct * 0.8 and not _tv.keeps_fence()
 	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
 	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
 	for fs: Array in _fence:

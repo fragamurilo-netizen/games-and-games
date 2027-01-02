@@ -118,4 +118,4 @@ Canal `Locucao`, com volume próprio, que abaixa a torcida enquanto fala. Ver [T
 - **Ninguém ouviu.** Quem fez não tem ouvido: conferiu sonoridade, pico, espectro, emenda do laço e se cada pista toca. O dono precisa ouvir no celular e dizer o que soa errado.
 - O banco FluidR3_GM é de 2002. Guitarra distorcida e metais soam a teclado em trecho exposto. Uma gravação de verdade (ou um banco melhor com licença clara) melhora mais do que qualquer ajuste.
 - A torcida ainda parte de vozes sintetizadas. Gravação de arena com licença livre seria o passo seguinte.
-- A voz do locutor (`assets/audio/voz/`) não tem licença registrada no repositório.
+- A voz antiga do locutor, sem licença registrada, saiu na 4.63. A nova é sintética (Kokoro, Apache 2.0): ver [CENAS_DE_TV.md](CENAS_DE_TV.md).

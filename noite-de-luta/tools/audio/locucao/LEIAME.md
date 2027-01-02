@@ -12,3 +12,16 @@ v/bin/python grava.py --lingua=pt --tmp=TMP --junta                    # monta a
 ```
 
 O TMP não vai para o repositório: sem ele, uma fala nova pede gravar o idioma inteiro de novo (uns 30 minutos por idioma em um núcleo). `nomes_reais.txt` e os bancos `reais_*` não entram na edição da loja (`tools/edicao_loja.gd`). Mudou uma chave, rode `cabine_probe`.
+
+# Gravar o locutor da arena
+
+`falas_arena.txt` tem as chamadas (`a_*` na apresentação, `r_*` no resultado) com a energia de cada uma; notas e cartéis saem de `arena.py`. `nomes_arena_gerados.txt` e `nomes_arena_reais.txt` têm `p Nome` e `s Sobrenome`.
+
+```bash
+v/bin/python arena.py --modelos=MODELOS --tmp=TMP --so=falas,numeros,cartel --parte=0/3   # só o que falta; três processos
+v/bin/python arena.py --modelos=MODELOS --tmp=TMP --so=nomes --parte=0/2                 # uns 4.300 nomes, mais de uma hora
+v/bin/python arena.py --modelos=MODELOS --tmp=TMP --confere --so=falas                   # transcreve e mostra o que soou errado
+python3 arena.py --tmp=TMP --junta                                                       # monta assets/audio/voz/arena e pc/audio
+```
+
+Depois rode `arena_voice_probe`.
