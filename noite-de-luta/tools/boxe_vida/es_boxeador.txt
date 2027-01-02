@@ -1,0 +1,722 @@
+# rival_nasce
+Un nombre para recordar
+{rival} baja del ring, se detiene delante de ti y te tiende la mano. "Nos volveremos a ver. Sin casco." Todo el gimnasio lo oyó.
+Darle la mano
+Aprietas con firmeza. {amigo} escribe el nombre en la pared del gimnasio.
+Responder: "Trae una ambulancia"
+La frase corre por los pasillos. Ahora son dos esperando ese día.
+# lesao_camp
+Sangre en el sparring
+El entrenamiento se detuvo. {treinador} mira la lesión, mira el calendario y no dice nada por un rato. "Se puede pelear así. Se puede aplazar. Decides tú."
+Pelear igual
+Queda entre ustedes. Vendaje, silencio y de vuelta al trabajo.
+Pedir cuatro semanas más
+La promotora se queja, pero encuentra otra fecha.
+Cancelar la pelea
+El cartel ya estaba en la calle. Ves a alguien pegar otro nombre encima del tuyo.
+# rival_fora
+Sin rival
+{proximo} se lesionó entrenando y queda fuera. {empresario} ya está al teléfono. "Hay gente que quiere el puesto. O esperamos."
+Aceptar un reemplazo
+Rival nuevo, estudio a la basura, misma fecha.
+Pedir un nombre más fuerte
+<x:Él|Ella> cobra más, y tú también.
+Esperar otra fecha
+Semanas de entrenamiento sin pelea al final. Al menos la rodilla se deshinchó.
+# rival_fora_hora
+Faltan seis días
+{proximo} no pasó el examen médico. La sala está vendida, la promotora está desesperada y alguien viene en un autobús desde otra ciudad.
+Pelear con quien llegue
+{chefe} te abraza en el pasillo. Lo va a recordar.
+Pelear, pero por la bolsa justa
+La bolsa sube mientras el autobús sigue en la carretera.
+No subir
+La fila de las entradas abuchea tu nombre hasta que la calle se vacía.
+# conta_no_vermelho
+En números rojos
+La tarjeta no pasó en la farmacia. Miras el extracto dos veces. Faltan once días para el alquiler.
+Volver a trabajar
+Entrenamiento por la mañana, calle por la tarde, dolor de piernas por la noche.
+Pedir un adelanto a la promotora
+El dinero llega el mismo día, con un recibo para que lo firmes.
+Recortar todo lo posible
+Mudanza un sábado, con la ayuda de {amigo} y una furgoneta prestada.
+# fugindo
+Dicen que huyes
+Tres propuestas rechazadas y un video con tu cara y una gallina. Ya lo vieron más de doscientas mil personas.
+Aceptar la próxima, sea cual sea
+Llamas a la promotora. "Manda el contrato."
+Explicar: la bolsa era mala
+La mitad lo entiende. La otra mitad manda más gallinas.
+No responder
+El video desaparece en una semana. En algunos gimnasios sigues siendo la gallina.
+# estreia_venceu
+La primera victoria
+Vestuario pequeño, una ducha para seis personas. Tu nombre seguía mal escrito en el cartel, pero el resultado salió bien.
+Guardar el cartel
+Va a la pared de la sala, con error y todo.
+Llamar a casa
+{Familia} contesta al primer timbre. Ya lo sabía.
+# estreia_perdeu
+Mal comienzo
+Perder en el debut. Nadie habla en el auto. {treinador} apaga la radio. "La mitad de los campeones que vi empezó peor."
+"Enséñame en qué fallé"
+Ven la pelea tres veces esa noche.
+Desaparecer una semana
+El gimnasio te escribe al cuarto día. Respondes al séptimo.
+# primeira_derrota
+Se fue el cero
+Se acabó el invicto. Al día siguiente el teléfono suena menos. {treinador} está en el lugar de siempre, con las mismas manoplas.
+Volver a lo básico
+Un mes de jab y piernas, con {treinador} contando en voz alta.
+Pedir la revancha ya
+{ultimo} sonríe en la entrevista. "Que se ponga en la fila."
+Buscar un culpable
+Al día siguiente, nadie en el gimnasio se sienta cerca de ti.
+# nocaute_sofrido
+Lo que no recuerdas
+Viste la caída en el teléfono de otra persona. De la pelea te quedó el ruido y el techo del gimnasio.
+Parar tres meses
+Caminatas, luz baja y nada de sparring. {Familia} duerme mejor.
+Volver cuando la comisión lo permita
+Cuentas los días de la suspensión en un papel.
+Cambiar la guardia
+La mano derecha pasa a vivir pegada al mentón.
+# campeao_nacional
+<e:Campeón|Campeona> del país
+El cinturón pesa más de lo que parecía en la televisión. Un señor en la fila del aeropuerto pide sostenerlo y llora.
+Llevarlo al gimnasio donde empezaste
+Veinte niños se sacan una foto con él en la cintura. Arrastra por el suelo.
+Pensar en lo que sigue
+Guardas el cinturón en el armario y preguntas quién es el primero del ranking.
+# campeao_mundial
+<e:Campeón|Campeona> del mundo
+Son las cuatro de la mañana y nadie puede dormir. El cinturón está sobre la mesa del hotel, al lado de una caja de pizza.
+Desfilar por {cidade}
+Auto descubierto, bocinas, gente en las ventanas. Saludas hasta que el brazo no da más.
+Una semana solo con la familia
+Nadie habla de boxeo por siete días. Casi nadie.
+Entrenar el lunes
+{treinador} llega a las seis. Ya estabas calentando.
+# venceu_rival
+Cuenta saldada
+{rival} entra en tu vestuario con la cara hinchada. "Hoy fue tuya." Esta vez es <r:él|ella> quien tiende la mano.
+Abrazarse
+Alguien los fotografía por la puerta entreabierta. Es la foto del año.
+"Da tiempo para una más"
+<r:Él|Ella> se ríe, con dolor. El público va a querer verla.
+# perdeu_cinturao
+El armario vacío
+El cinturón dejó una marca en la madera. {empresario} dice que el teléfono sigue sonando. Solo que ahora suena con otro precio.
+Ir por la revancha
+Enciendes la pantalla y ves la pelea entera, sin saltarte el final.
+Descansar de verdad
+Dos meses sin balanza. El cuerpo vuelve a sentirse tuyo.
+Cambiar de entrenador
+La conversación dura cinco minutos. La ensayaste cinco días.
+# olho
+Una sombra en el rincón
+Desde la pelea hay una mancha en tu ojo. El médico habla de retina, de cirugía y de meses. También dice nunca más, pero bajito.
+Operarse
+Dos semanas boca abajo. Después, el mundo vuelve a estar enfocado.
+Ocultarlo a la comisión
+Solo lo saben {treinador} y tú. La mancha sigue en el mismo lugar.
+# mao_cronica
+La mano que avisa
+Por la mañana no puedes cerrar la mano derecha. El médico muestra la radiografía y niega con la cabeza.
+Operarse
+Clavos, yeso y cinco meses de jab con la otra mano.
+Infiltrarse y seguir
+Esa misma tarde vuelves a pegar fuerte en el saco.
+Pegar más suave en el entrenamiento
+Saco pesado solo dos veces por semana, con guantes grandes.
+# roubo
+El público abucheó
+Dos jueces vieron otra pelea. {ultimo} ni siquiera levantó el brazo. {empresario} ya le grita a alguien de la comisión.
+Protestar ante la comisión
+Una jueza admite el error. La derrota queda, la revancha también.
+Respuesta en dos líneas: resultado confirmado.
+Quejarse en la entrevista
+El fragmento da la vuelta al mundo. La promotora habría preferido silencio.
+Tragar y entrenar
+"La próxima, no se la dejes a ellos", dice {treinador}.
+# aviso_obrigatoria
+Carta del organismo
+Papel membretado, tres párrafos y una fecha. O enfrentas al retador obligatorio, o el cinturón cambia de dueño sin pelea.
+"Ponle fecha"
+El equipo empieza a buscar sede.
+Dejar la carta en la mesa
+La fecha no cambia por eso.
+# cinturao_tirado
+Te quitaron el cinturón
+Sin campana y sin jueces. Solo un comunicado a las cinco de la tarde de un viernes: plazo vencido, título vacante.
+Ir a recuperarlo
+Imprimes el comunicado y lo clavas encima del saco.
+Llamarlo una vergüenza
+Los aficionados están de acuerdo. El organismo no responde.
+# contrato_promotora
+Fin de contrato
+El contrato con la promotora terminó a medianoche. A las nueve de la mañana, {chefe} ya había enviado el desayuno a tu casa.
+Renovar
+Firma nueva, guantes nuevos, misma silla.
+Quedar libre en el mercado
+Tu nombre sale en la lista de quienes no tienen contrato. El teléfono suena dos veces antes del almuerzo.
+# contrato_empresario
+Tres años después
+El contrato con {empresario} llega a su fin. Se conocen hace demasiado tiempo para andarse con rodeos.
+Renovar por dos años
+Primero el apretón de manos, después el papel.
+Seguir otro camino
+{empresario} guarda el bolígrafo despacio. "Suerte. De verdad."
+# hora_de_parar
+Charla en la puerta
+{treinador} te espera en la acera con las llaves del gimnasio en la mano. "Ya vi esta película. No la quiero ver contigo."
+"Solo una más"
+Él abre la puerta sin responder.
+Parar hoy
+Entregas los guantes. Él no logra hablar.
+Buscar a alguien que crea
+El tercer entrenador al que llamas dice que sí.
+# exame_atencao
+Una línea más en el informe
+La licencia salió, con una nota en letra pequeña: repetir el examen de la cabeza en seis meses.
+Reducir el sparring
+Tres rounds en lugar de ocho. {treinador} lo aprueba.
+Guardar el papel en el cajón
+En el cajón ya hay otros papeles así.
+# exame_suspensa
+Licencia suspendida
+Seis meses sin pelear, por orden médica. La comisaria habla despacio, como quien ya dio esta noticia antes.
+Cumplir y cuidarse
+Meses de acostarse temprano. Los dolores de cabeza se van uno a uno.
+Entrenar a escondidas
+La puerta trasera del gimnasio queda sin llave para ti.
+# exame_negada
+Licencia denegada
+Esta vez no hay fecha para repetir. El médico gira la pantalla para que veas la imagen y te explica dónde mirar.
+Aceptar
+Das las gracias. Él se extraña. Casi nadie da las gracias.
+Probar con una comisión más blanda
+Un sello en otra ciudad. Nadie hizo preguntas.
+Ninguna firma. Se acabó aquí.
+# turno_dobrado
+Turno doble
+El jefe necesita a alguien en el horario del entrenamiento toda la semana. Paga el doble.
+Trabajar
+Los guantes quedan colgados hasta el viernes.
+Entrenar
+Consigue a otra persona. No te garantiza el puesto el mes que viene.
+Hacer las dos cosas
+Te duermes en el autobús y te pasas de parada dos veces.
+# luva_rasgada
+Se abrió el guante
+La costura cedió en plena sesión de manoplas. Unos buenos guantes cuestan casi un mes de supermercado.
+Comprar unos nuevos
+Olor a cuero nuevo. Duermes con ellos en la habitación.
+Remendarlos con cinta
+Aguantan. La muñeca siente cada golpe.
+Pedirlos prestados
+{amigo} te presta los suyos, dos tallas más grandes.
+# peneira
+Convocatoria de la selección
+Diez días en el centro de la selección, con los mejores del país. Sin sueldo, con tres comidas al día.
+Ir
+Te pegan el primer día, empatas el quinto y eliges a tu compañero el décimo.
+Quedarse con {treinador}
+Él finge que no le importó. Le importó.
+# provocacao_rua
+A la salida del supermercado
+Un tipo te reconoce y quiere saber si a <e:un boxeador|una boxeadora> le puede ganar alguien común. Sus amigos ya están grabando.
+Irse
+Se queda con un video de diez segundos de tu espalda.
+Invitarlo al gimnasio
+Aparece el miércoles. El viernes ya paga la mensualidad.
+Nunca apareció. La invitación sigue en pie.
+Darle una lección
+Medio segundo de pelea y tres horas en la comisaría.
+# padrinho
+Carnicería Dos Hermanos
+El dueño de la carnicería del barrio quiere el nombre del local en tu pantalón. Paga poco, pero también paga en carne.
+Cerrar el trato
+Nadie en el gimnasio come mejor que tú este mes.
+Agradecer y rechazar
+Él insiste con un kilo de lomo. Aceptas el kilo.
+# amigo_larga
+{amigo} quiere dejarlo
+{amigo} llega sin la mochila. Consiguió un trabajo de verdad, con sueldo fijo. Quería contártelo primero.
+"Hiciste bien"
+Empieza a ir a tus peleas, en primera fila.
+"Entrena conmigo un año más"
+Se queda. Va a ser tu sparring en todos los campamentos.
+Sonríe incómodo. La semana siguiente no viene.
+# video_sparring
+Quince segundos
+Alguien grabó tu sparring y le puso música. Un millón de vistas, y ni sabías que estaban grabando.
+Compartirlo
+Llegan trescientos mensajes. Uno es de una marca de creatina.
+Pedir que lo borren
+{treinador} lo agradece. Ahí se veía todo lo que ensayaron.
+# prova_final
+Examen la misma semana
+El último examen del curso cae en la semana más dura de entrenamiento. {Familia} pregunta todos los días si ya estudiaste.
+Estudiar
+Aprobaste. El diploma va a la pared, junto a las medallas.
+Entrenar
+Prometes hacerlo el año que viene.
+# ingressos
+Ochenta entradas
+La promotora te entrega un sobre con ochenta entradas. "Tu bolsa es lo que vendas." Así empieza casi todo el mundo.
+Vender puerta a puerta
+Las vendiste todas. Medio barrio va a gritar tu nombre.
+Sobraron cincuenta. {Familia} se quedó con seis.
+Dejárselas a {amigo}
+Vende las que puede y lo anota todo en un cuaderno.
+Devolver el sobre
+El contrato es para pelear. Ellos toman nota.
+# primeiro_cheque
+Un cheque pequeño
+Entrenador, cutman, examen, licencia, pasaje. Lo que queda de la bolsa cabe en un recibo del supermercado.
+Dar la mitad en casa
+{Familia} no quería aceptarlo. Lo aceptó.
+Comprar zapatillas para correr
+Las viejas tenían un agujero que solo conocías tú.
+Guardarlo todo
+Una lata debajo de la cama. Cabe más de lo que parecía.
+# onibus
+Catorce horas en autobús
+La pelea es en un pueblo de otro estado. La promotora paga el autobús. El avión sale de tu bolsillo.
+Ir en autobús
+Conoces cada gasolinera del camino.
+Pagar el avión
+Llegas un día antes, duermes y te levantas con energía.
+# sparring_campeao
+Tres semanas en campamento ajeno
+<e:Un campeón|Una campeona> mundial necesita a alguien con tu estilo por tres semanas de campamento. Buena paga diaria, mal hotel, golpes de verdad.
+Ir
+El último día <e:él|ella> te pide el teléfono. "Vas a llegar lejos. Cuida el lado izquierdo."
+Rechazar
+{treinador} no quería verte recibiendo golpes por el cinturón de otros.
+# largar_emprego
+Dos trabajos
+Es la cuarta vez que llegas tarde al entrenamiento. {treinador} cierra la puerta. "O es boxeo, o son horas extra."
+Dejar el trabajo
+Carta entregada un lunes. El miedo llega el martes.
+Negociar media jornada
+El jefe acepta. Descubrió que tiene <e:un boxeador|una boxeadora> en el equipo y ahora se lo cuenta a todos.
+Seguir con los dos
+Café, carretera, café, guantes.
+# rival_no_hospital
+Noticias del hospital
+{ultimo} sigue en el hospital desde la pelea. Los médicos dicen que se va a recuperar. No duermes bien desde el sábado.
+Visitar
+Abre la puerta la familia, en silencio. Después llega un abrazo.
+Mandar dinero en silencio
+Nadie se entera. Esa era la idea.
+Hablar con alguien
+Una hora por semana, en una sala con plantas. Ayuda más de lo que creías.
+# bolsa_sem_fundo
+Cheque sin fondos
+El banco devolvió el pago de la última pelea. La secretaria de la promotora dice que {chefe} está de viaje.
+Esperar en la puerta de la oficina
+A las seis de la tarde <c:él|ella> vuelve del viaje. De la sala de al lado.
+La oficina está vacía. Se llevaron hasta el dispensador de agua.
+Contratar a un abogado
+Tres cartas después, pagan. En cuatro cuotas.
+# academia_grande
+La invitación del gimnasio grande
+Un gimnasio con hielo, piscina y seis campeones en la pared. Te quieren allí desde el lunes. {treinador} todavía no lo sabe.
+Quedarse con {treinador}
+Se lo cuentas igual. Él mira a otro lado y te manda a calentar.
+Aceptar la invitación
+Te estrecha la mano con las dos suyas. "Ya era hora."
+# ciume_treinador
+Demasiada gente en la esquina
+El preparador manda correr, {treinador} manda saltar la cuerda. Dejaron de hablarse y los dos hablan contigo.
+Ponerse del lado de {treinador}
+El preparador pasa a venir solo los fines de semana.
+Ponerse del lado del preparador
+Tu fondo mejora. {treinador} deja de dar los buenos días.
+Sentarse con los dos
+Dos horas, una pizarra y un solo plan.
+Terminó con una silla en el suelo.
+# treinador_doente
+{treinador} en el hospital
+Se cayó en el vestuario, con la manopla todavía en la mano. El corazón. Va a estar unas semanas lejos del ring.
+Pagar el tratamiento
+Se queja de la comida y manda recados sobre tu guardia.
+Visitarlo todos los días
+Llevas el teléfono con los videos del próximo rival. La enfermera finge que no ve.
+Entrenar con el asistente
+El asistente es bueno. No es la misma voz.
+# golpe_novo
+El gancho que faltaba
+{treinador} paró el entrenamiento a la mitad. "Tu gancho de izquierda no le duele a nadie. Vamos a desarmarlo y hacerlo de nuevo."
+Desarmarlo
+Dos semanas horribles. A la tercera, el saco se rompe.
+Dejarlo como está
+Los que van ganando también pierden, dice él, saliendo de la sala.
+# sparring_pesado
+Dos categorías más
+El compañero de hoy está dos categorías arriba. {treinador} quiere ver cómo reaccionas cuando duele.
+Hacer los ocho rounds
+Terminas de pie. Él guarda el protector sin decir nada, y eso es un elogio.
+Hacer cuatro, técnicos
+Aprendiste a no estar donde cae el golpe.
+Decir que no
+Cambia al compañero y pasa el resto de la sesión sin hablar.
+# cabeca_de_luta
+Manos frías
+Falta poco y no estás durmiendo. No es miedo a que te peguen. Es miedo a quedar mal.
+Contárselo a {treinador}
+"Yo vomité antes de todas", dice. "De todas."
+Ver a una psicóloga del deporte
+Te enseña a respirar. Parece una tontería hasta que funciona.
+Fingir que todo va bien
+Tres de la mañana, techo, reloj, techo.
+# peso_travado
+La balanza no baja
+Tres semanas de dieta y la aguja no se mueve. {treinador} le saca la pila a la balanza, sopla, la vuelve a poner. Nada.
+Sauna y carrera con plástico
+Bajó. Necesitas ayuda para levantarte del banco.
+Cambiar el menú
+Pescado, arroz y una planilla pegada en la nevera.
+Confiar en el último día
+Todavía hay tiempo. Siempre lo hubo.
+# noite_fora
+El cumpleaños de {amigo}
+Una fiesta, un viernes, a dos cuadras de tu casa. Faltan semanas para la pelea. "Solo pasa y da un abrazo."
+Pasar y dar un abrazo
+Un agua, un abrazo, en la cama a las once.
+Te despiertas con el sol en la cara y cuatro llamadas perdidas de {treinador}.
+Mandar un regalo
+Él manda una foto de la torta.
+# hotel
+Tres de la mañana en el hotel
+Música en el pasillo, el teléfono suena y no hay nadie, alguien golpea la puerta equivocada. Pelear fuera de casa es así.
+Cambiar de hotel ahora
+{treinador} conduce en pijama. Todavía se ríen de eso.
+Tapones para los oídos
+Duermes a ratos.
+Salir al pasillo a resolverlo
+Eran aficionados <x:de él|de ella>. Ahora son cuatro aficionados asustados.
+# juizes
+Tres jueces de la casa
+Salió la lista. Los tres jueces viven en la ciudad de tu rival. {empresario} quiere saber hasta dónde vas a llegar con esto.
+Exigir uno neutral
+Cambian a uno de los tres. Era lo que se podía.
+Denegado. Y ahora saben que te preocupa.
+"Entonces no llega a los jueces"
+La frase es titular. Ahora hay que cumplirla.
+# empresario_sumido
+Buzón de voz
+{empresario} no contesta hace nueve días. El último mensaje fue un pulgar arriba.
+Ir a la oficina
+Estaba cerrando un patrocinio para ti. Se olvidó de avisar.
+La oficina es una sala alquilada por hora.
+Llamar directo a la promotora
+A {chefe} le gusta hablar sin intermediarios.
+Esperar
+Al undécimo día, otro pulgar.
+# desconto_estranho
+Cuentas que no cierran
+Un amigo contador miró tus contratos. La bolsa que pagó la promotora no es la bolsa que te llegó.
+Reclamar con los papeles en la mano
+{empresario} lo devuelve todo en una semana. Dice que fue un error de contabilidad.
+Reclamar y despedir
+Recuperas el dinero y pierdes su teléfono.
+Hacer como que no lo viste
+Ahora son dos los que lo saben.
+# emprestimo
+Dinero fácil
+{empresario} empuja un sobre por la mesa. "Un adelanto. Después lo arreglamos con la bolsa." Nadie habló de intereses.
+Tomarlo
+El alquiler del semestre está pagado. {empresario} guarda tu recibo en la caja fuerte.
+Rechazar
+<m:Él|Ella> guarda el sobre. "La oferta sigue."
+# cobranca
+El ajuste de cuentas
+Llegó la hora del adelanto. Con una planilla que solo entiende {empresario}, tres mil quinientos se convirtieron en seis mil.
+Pagar y terminar
+Rompes la planilla a la salida.
+Pelear por el monto correcto
+<m:Él|Ella> retrocede cuando oye la palabra comisión.
+Tu firma estaba en todas las páginas.
+# geladeira
+En el congelador
+Cuatro meses sin pelear. La promotora tiene contrato contigo, pero las fechas son para otros.
+Quejarse en público
+{chefe} responde con una nota de tres líneas.
+Almorzar con {chefe}
+Entre el café y la cuenta, <c:él|ella> anota una fecha en la servilleta.
+Pagaste el almuerzo. La fecha no llegó.
+Romper el contrato
+Abogado, multa y la agenda en tus manos.
+# documentario
+Cámara en el baño
+Una productora quiere filmarte durante dos meses. Todo: entrenamiento, pesaje, peleas en casa.
+Aceptar
+El director te pide que repitas un llanto. No lo repites.
+Solo en el gimnasio
+Quedó corto y bueno.
+No
+El director invita a otro boxeador esa misma semana.
+# patrocinio_bebida
+Cerveza en el pantalón
+Una cervecera quiere tu pantalón por un año. Es mucho dinero. En la primera fila hay niños con tu camiseta.
+Firmar
+El logotipo queda justo en el medio. Imposible no verlo.
+Rechazar y decir por qué
+Una escuela imprime la entrevista y la cuelga en el tablón.
+# patrocinio_bom
+Marca de ropa deportiva
+Quieren su marca en tus pies, en tus manos y en la foto. El contrato tiene once páginas.
+Pagar a un abogado para que lo lea
+Tacha la página nueve entera. Valió cada centavo.
+Firmar ya
+Guantes bonitos, espuma floja. Estaba en la página nueve.
+# exibicao
+Pelea con un influencer
+Cuatro rounds con un tipo de internet, guantes grandes, casco. Pagan más que tus últimas tres peleas.
+Aceptar
+No pegas. Él cree que lo hizo bien.
+Rechazar
+"Gracias", dice {treinador}. Es la primera vez que te da las gracias.
+# convite_mma
+Ocho lados
+Una organización de MMA ofrece una sola pelea. Dinero de verdad, reglas que no son las tuyas.
+Escuchar y agradecer
+Sales con una gorra y la certeza de que no sabes caer.
+Usarlo para negociar
+Se filtra la foto de la reunión. La promotora llama en una hora, con un bono.
+# primo
+¿Primo de quién?
+Hay gente nueva en el vestuario. Uno lleva la toalla, otro graba, otro come. Todos dicen que son del equipo.
+Pagarles a todos
+La mesa del restaurante ahora es para doce.
+Recortar la lista
+Quedaron cuatro. Los cuatro que ya estaban antes.
+Dejar que {amigo} lo resuelva
+Hace credenciales. Funciona mejor de lo que debería.
+# carro
+El auto de la vitrina
+El vendedor vio tu pelea. Ya bordó tu nombre en el asiento. "La gente famosa no pide que la lleven."
+Comprarlo
+El motor despierta a toda la calle. {Familia} manda estacionar lejos.
+Alquilarlo un fin de semana
+Fotos, bocinas, devolución el lunes a las ocho.
+Salir a pie
+Te quedas con el bordado.
+# imposto
+Carta de Hacienda
+Tres años de bolsas, una cuota que nadie pagó e intereses sobre intereses. El contador anterior se mudó de ciudad.
+Pagar todo de una vez
+Duele una sola vez.
+Pagar en cuotas
+Cuarenta y ocho meses. Ya habrás dejado de pelear cuando termine.
+Contratar a un contador serio
+Separa las facturas por color. No llegan más cartas.
+# pizzaria
+La pizzería de {amigo}
+{amigo} tiene el local, la receta de la abuela y un cuaderno de cuentas. Falta el dinero.
+Entrar como parte del negocio
+Hay fila los viernes. Una pizza lleva tu nombre, y es buena.
+Cerró en ocho meses. Quedaron dos mesas, que fueron a tu cocina.
+Prestar sin entrar
+Te paga en pizza. Durante años.
+Quedarse fuera
+Lo entiende. Tarda, pero lo entiende.
+# mural
+El muro de la esquina
+Te pintaron en el muro de la esquina, de dos pisos de alto, en el centro de {cidade}. La nariz quedó distinta, pero eres tú.
+Pasar por sorpresa
+Firmas la pared. Al día siguiente hay fila para sacarse fotos.
+Mandarle material al pintor
+Promete arreglar la nariz.
+# crianca
+Mini boxeador
+Un niño de ocho años copia todo lo que haces en el entrenamiento, un paso atrás, con guantes de cocina.
+Parar y enseñarle el jab
+Vuelve todos los días. Llega antes que tú.
+Regalarle tu primer par de guantes
+Duerme con ellos. La madre manda una foto.
+# projeto
+El proyecto sin techo
+El proyecto social de {cidade} perdió el techo con la lluvia. Doscientos niños sin clases.
+Pagar el techo
+Nadie lo grabó. Alguien lo contó igual.
+Donar el pantalón de la última pelea
+La subasta pagó la mitad. Un vecino pagó el resto.
+Difundirlo
+En dos días aparecen tejas.
+# entrevista_isca
+La pregunta incómoda
+El presentador espera a que la cámara grabe. "Dicen que te eligieron los rivales a dedo. ¿Peleaste con alguien de verdad?"
+"Dame un nombre"
+Lo da. Ahora hay un contrato circulando.
+Reírse y cambiar de tema
+El fragmento dura cuatro segundos y nadie lo comenta.
+Levantarse e irse
+La silla girando sola se volvió sticker.
+# rival_provoca
+{rival} en directo
+{rival} pasó una hora en directo hablando de ti. Mostró la foto del amateur y preguntó si alguien sabe dónde estás.
+Entrar en la transmisión
+Cien mil personas los ven callados durante diez segundos. Después lo dicen todo.
+Responder con un video de entrenamiento
+Treinta segundos de saco. Sin texto.
+Silencio
+"Guárdalo", dice {treinador}. "Guárdalo todo para ese día."
+# rival_queda
+{rival} en la lona
+{rival} perdió feo anoche. Salió en camilla, con la toalla en la cara. Tu teléfono no para de sonar.
+Mandar un mensaje
+Dos horas después llega la respuesta: "Espérame".
+Comentar la pelea en la televisión
+Hablas bien. Sales del estudio con mal sabor de boca.
+# par_conhece
+La fila del cine
+Una persona en la fila no tiene idea de quién eres. Pregunta qué te pasó en el ojo. Se llama {novo}.
+"Me golpeé con el armario"
+Risa suelta, teléfono anotado en la entrada. De la película nadie se acuerda.
+"Trabajo de esto"
+Tres horas de charla en la acera del cine.
+Concentrarse en la pelea
+La entrada queda en tu cartera por un año.
+# par_reclama
+La cama vacía
+{par} se cansó de cenar con una silla. Ocho semanas de campamento, cinco peleas en el año, ningún cumpleaños.
+Llevar a {par} al campamento
+{treinador} tuerce la boca. Después pide la receta de la torta.
+Prometer que ya pasa
+Pasó, sí. El campamento, no el rencor.
+Un fin de semana fuera
+Dos días sin teléfono. Parece un mes.
+# casamento
+La pregunta
+Ya eligieron nevera, perro y nombre para los hijos. Falta la pregunta.
+Pedirlo en el ring, después de la pelea
+El presentador llora antes que nadie.
+Pedirlo en casa, a solas
+El perro fue el único testigo.
+Todavía no
+{par} no pregunta. Notas que se dio cuenta.
+# filho
+Dos rayas
+{par} deja la prueba encima de tus guantes. Miras, vuelves a mirar y te sientas en el suelo del vestuario.
+Llamar a todo el mundo
+{Familia} ya había comprado un body con guantecitos bordados.
+Quedarte un minuto en silencio
+Después abrazas a {par} y llegas tarde al entrenamiento.
+# filho_dela
+Dos rayas
+Tienes la prueba en la mano y faltan ocho minutos para entrenar. Lees el prospecto otra vez, desde el principio.
+Contárselo a {par} y parar un año
+{treinador} guarda tus guantes en su propio armario. La vuelta ya tiene fecha en el calendario del gimnasio.
+Contárselo primero a {treinador}
+Él se queda sin palabras y te manda sentarte. Después empieza a planear la vuelta.
+# separacao
+Dos maletas
+Las maletas de {par} están en la puerta. Nadie gritó. Hay cansancio de los dos lados.
+Pedir otra oportunidad
+Una maleta vuelve al cuarto. Después, la otra.
+{par} deja la llave encima de la nevera.
+Ayudar a cargarlas
+Se abrazan en la acera. El taxi espera.
+# familia_medo
+La silla de espaldas
+{Familia} sigue tus peleas de espaldas al televisor. Hoy te lo pidió sin mirarte: "Promete que paras a tiempo".
+Prometerlo
+La palabra queda en la mesa, entre los platos.
+Explicar que es tu vida
+{Familia} asiente y vuelve a la cocina.
+Invitar a la esquina
+La primera pelea de frente. Nadie gritó más fuerte.
+"No me invites nunca más a eso."
+# familia_doente
+Llamada del hospital
+{Familia} se descompuso. Le están haciendo exámenes. Faltan pocas semanas para la pelea y son seis horas de carretera.
+Ir ahora
+Fue un susto. Duermes dos noches en una silla y te despiertas con una mano en el pelo.
+Mandar dinero y llamar
+Fue un susto. Por teléfono dicen que todo está bien, demasiado rápido.
+Aplazar la pelea
+{chefe} suspira al otro lado. "La familia es la familia. Ve."
+# casa_cheia
+Domingo en casa
+Veinte personas en el patio, la pelea otra vez en la televisión, alguien imitando tu gancho con un muslo de pollo.
+Quedarse hasta el final
+Lavas los platos. Nadie se lo cree.
+Comer poco e irse a dormir
+{Familia} te prepara una vianda. Con una nota.
+# suplemento
+El frasco sin etiqueta
+Un tipo simpático del gimnasio te ofrece un frasco. "Lo usa todo el mundo. No aparece en nada." Nada de eso está escrito en ninguna parte.
+Rechazar
+Dos meses después desaparece del gimnasio, y otros tres con él.
+Denunciarlo a la comisión
+Ponen una cámara en el vestuario. Algunos dejan de saludarte.
+Tomarlo
+El examen no lo detectó. Ahora te asusta cada llamada de la comisión.
+Examen sorpresa, resultado positivo, ocho meses fuera y tu nombre en una lista.
+# oferta_suja
+El hombre del estacionamiento
+Auto oscuro, ventanilla baja. Sabe la fecha de tu pelea, cuánto debes y en qué round quiere que caigas.
+Denunciar
+Dos patrullas rondan el gimnasio por un mes. Él no vuelve.
+Darle la espalda
+Caminas hasta la puerta sin correr. Costó no correr.
+# velho_campeao
+El campeón que tiembla
+Un antiguo campeón visita el gimnasio. Sostiene el vaso con las dos manos. "Para un día antes de lo que crees que debes."
+Preguntarle cómo fue
+Habla durante dos horas. Se olvida del final y empieza de nuevo.
+Sacarse una foto
+Levanta los puños. Por un segundo todo sigue ahí.
+# chaves
+Las llaves en la nevera
+Tercera vez esta semana. Las llaves, el nombre del vecino, el camino a casa por un segundo.
+Hacerse los exámenes
+El médico pide descanso y te habla de igual a igual.
+Contárselo a {treinador}
+Se acabó el sparring duro. Sin discusión.
+Reírse de eso
+{amigo} se ríe contigo. Solo un poco.
+# novato_bate
+El chico del fondo
+Un chico de diecinueve años te acertó tres veces en el sparring. Hace cinco años no te habría encontrado ni una.
+Enseñarle lo que no sabe
+Aprende rápido. Tú también, mirando.
+Mostrar quién manda
+Lo mostraste. Y pasaste dos días con hielo en la rodilla.
+# livro
+Alguien quiere tu historia
+Una editorial ofrece un adelanto por el libro de tu vida. Piden "todo, también lo que duele".
+Contarlo todo
+{Familia} lo lee en una noche. Por la mañana, su único comentario es sobre una coma.
+Contar casi todo
+El capítulo siete tiene tres páginas. Podría tener treinta.
+Todavía no termina
+El editor sonríe. "Entonces vuelvo a llamar después del final."
+# campeao_noite
+Once días sin correr
+Quien tiene un cinturón no paga la cuenta. Ni el lunes, ni el martes. {treinador} ya llamó seis veces.
+Levantarse a las cinco mañana
+Al tercer kilómetro te paras y vomitas. {treinador} toca la bocina desde el auto.
+Disfrutar una semana más
+Estás en las páginas de sociales y en la lista de preocupaciones de {treinador}.
+# desafio_publico
+Frente a frente
+En medio de un evento, <e:un boxeador más ligero, más joven y más ruidoso|una boxeadora más ligera, más joven y más ruidosa> sube al escenario y apoya su frente en la tuya.
+Quedarte sin moverte, con una sonrisa
+La foto que sale en el diario es la tuya.
+Empujar
+Multa de la comisión, entradas agotadas.
+Invitar a un sparring
+<e:Fue, duró dos rounds y salió como amigo|Fue, duró dos rounds y salió como amiga>.
+# sonho_dinheiro
+Propuesta del desierto
+Un evento en la otra punta del mundo, estadio de lujo, rival conocido. Dinero para cambiar de vida. Tu afición no va a poder ir.
+Decir que escuchas ofertas
+La señal entra en la cuenta. El contrato queda para después.
+"Mi afición está aquí"
+{cidade} imprime la frase en camisetas.

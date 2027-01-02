@@ -1,0 +1,3096 @@
+{
+	"eventos": [
+		{
+			"id": "rival_nasce",
+			"title": "Um nome para guardar",
+			"text": "{rival} desce do ringue, para na sua frente e estende a mão. \"A gente ainda se encontra. Sem capacete.\" O ginásio inteiro ouviu.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Apertar a mão",
+					"fx": {
+						"moral": 4
+					},
+					"out": "Você aperta firme. {amigo} anota o nome na parede da academia."
+				},
+				{
+					"t": "Responder: \"Traz ambulância\"",
+					"fx": {
+						"fame": 1,
+						"at_coracao": 0.5
+					},
+					"out": "A frase corre pelos corredores. Agora são dois esperando esse dia."
+				}
+			]
+		},
+		{
+			"id": "lesao_camp",
+			"title": "Sangue no sparring",
+			"text": "O treino parou. {treinador} olha o machucado, olha o calendário e não fala nada por um tempo. \"Dá para lutar assim. Dá para adiar. Quem decide é você.\"",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Lutar assim mesmo",
+					"fx": {
+						"hurt": 1,
+						"moral": 3
+					},
+					"out": "Fica entre vocês. Curativo, silêncio e volta ao treino."
+				},
+				{
+					"t": "Pedir mais quatro semanas",
+					"fx": {
+						"delay": 4,
+						"rel_promotora": -4
+					},
+					"out": "A promotora reclama, mas acha outra data."
+				},
+				{
+					"t": "Cancelar a luta",
+					"fx": {
+						"cancel": 10,
+						"rel_promotora": -10,
+						"moral": -5
+					},
+					"out": "O cartaz já estava na rua. Você vê alguém colar outro nome por cima do seu."
+				}
+			]
+		},
+		{
+			"id": "rival_fora",
+			"title": "Sem rival",
+			"text": "{proximo} se machucou no treino e está fora. {empresario} já está no telefone. \"Tem gente querendo a vaga. Ou a gente espera.\"",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Aceitar um substituto",
+					"fx": {
+						"swap": "leve"
+					},
+					"out": "Rival novo, estudo jogado fora, mesma data."
+				},
+				{
+					"t": "Pedir um nome mais forte",
+					"fx": {
+						"swap": "duro"
+					},
+					"out": "<x:Ele|Ela> cobra mais caro, e você também."
+				},
+				{
+					"t": "Esperar outra data",
+					"fx": {
+						"cancel": 3,
+						"moral": -4
+					},
+					"out": "Semanas de treino sem luta no fim. Pelo menos o joelho desinchou."
+				}
+			]
+		},
+		{
+			"id": "rival_fora_hora",
+			"title": "Faltando seis dias",
+			"text": "{proximo} não passou no exame médico. O salão está vendido, a promotora está desesperada e tem alguém num ônibus vindo de outra cidade.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Lutar com quem chegar",
+					"fx": {
+						"swap": "leve",
+						"rel_promotora": 8
+					},
+					"out": "{chefe} te abraça no corredor. Vai lembrar disso."
+				},
+				{
+					"t": "Lutar, mas pela bolsa certa",
+					"fx": {
+						"swap": "duro",
+						"rel_promotora": 2
+					},
+					"out": "A bolsa sobe enquanto o ônibus ainda está na estrada."
+				},
+				{
+					"t": "Não subir",
+					"fx": {
+						"cancel": 3,
+						"rel_promotora": -9,
+						"rel_torcida": -4
+					},
+					"out": "A fila do ingresso vaia o seu nome até a rua esvaziar."
+				}
+			]
+		},
+		{
+			"id": "conta_no_vermelho",
+			"title": "Conta no vermelho",
+			"text": "O cartão não passou na farmácia. Você olha o extrato duas vezes. Faltam onze dias para o aluguel.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Voltar a trabalhar",
+					"fx": {
+						"job": "entregas",
+						"moral": -3
+					},
+					"out": "Treino de manhã, rua à tarde, dor nas pernas à noite."
+				},
+				{
+					"t": "Pedir adiantamento à promotora",
+					"fx": {
+						"money": 4000,
+						"rel_promotora": -7
+					},
+					"out": "O dinheiro cai no mesmo dia, com um recibo para você assinar.",
+					"when": {
+						"house": true
+					}
+				},
+				{
+					"t": "Cortar tudo que der",
+					"fx": {
+						"level": -1,
+						"moral": -5
+					},
+					"out": "Mudança num sábado, com a ajuda de {amigo} e de uma perua emprestada."
+				}
+			]
+		},
+		{
+			"id": "fugindo",
+			"title": "Dizem que você foge",
+			"text": "Três propostas recusadas e um vídeo com o seu rosto e uma galinha. Já passou de duzentas mil pessoas.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Aceitar a próxima, seja qual for",
+					"fx": {
+						"rel_torcida": 4,
+						"rel_promotora": 5,
+						"moral": 3
+					},
+					"out": "Você liga para a promotora. \"Pode mandar o contrato.\""
+				},
+				{
+					"t": "Explicar: a bolsa era ruim",
+					"fx": {
+						"fame": 1,
+						"rel_torcida": -2,
+						"rel_empresario": 3
+					},
+					"out": "Metade entende. A outra metade manda mais galinhas."
+				},
+				{
+					"t": "Não responder",
+					"fx": {
+						"rel_torcida": -5
+					},
+					"out": "O vídeo some em uma semana. Em algumas academias você ainda é a galinha."
+				}
+			]
+		},
+		{
+			"id": "estreia_venceu",
+			"title": "A primeira vitória",
+			"text": "Vestiário pequeno, um chuveiro para seis pessoas. Seu nome ainda estava escrito errado no cartaz, mas o resultado saiu certo.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Guardar o cartaz",
+					"fx": {
+						"moral": 8
+					},
+					"out": "Ele vai para a parede da sala, com o erro e tudo."
+				},
+				{
+					"t": "Ligar para casa",
+					"fx": {
+						"rel_familia": 6,
+						"moral": 5
+					},
+					"out": "{Familia} atende no primeiro toque. Já sabia."
+				}
+			]
+		},
+		{
+			"id": "estreia_perdeu",
+			"title": "Começo torto",
+			"text": "Perder na estreia. Ninguém fala nada no carro. {treinador} desliga o rádio. \"Metade dos campeões que eu vi começou pior.\"",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "\"Me mostra onde errei\"",
+					"fx": {
+						"rel_treinador": 6,
+						"at_defesa": 1.0,
+						"moral": 4
+					},
+					"out": "Vocês veem a luta três vezes naquela noite."
+				},
+				{
+					"t": "Sumir uma semana",
+					"fx": {
+						"rel_treinador": -4,
+						"load": -12,
+						"moral": 1
+					},
+					"out": "A academia manda mensagem no quarto dia. Você responde no sétimo."
+				}
+			]
+		},
+		{
+			"id": "primeira_derrota",
+			"title": "O zero foi embora",
+			"text": "Acabou a invencibilidade. No dia seguinte o telefone toca menos. {treinador} está no lugar de sempre, com a mesma manopla.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Voltar ao básico",
+					"fx": {
+						"at_defesa": 1.2,
+						"at_qi": 0.8,
+						"rel_treinador": 5
+					},
+					"out": "Um mês de jab e perna, com {treinador} contando em voz alta."
+				},
+				{
+					"t": "Pedir a revanche agora",
+					"fx": {
+						"fame": 1,
+						"moral": 5,
+						"trilogy": 1
+					},
+					"out": "{ultimo} sorri na entrevista. \"<e:Ele|Ela> que entre na fila.\""
+				},
+				{
+					"t": "Procurar um culpado",
+					"fx": {
+						"rel_treinador": -10,
+						"moral": 3
+					},
+					"out": "No dia seguinte, ninguém na academia senta perto de você."
+				}
+			]
+		},
+		{
+			"id": "nocaute_sofrido",
+			"title": "O que você não lembra",
+			"text": "Você viu a queda pela tela do celular de outra pessoa. Da luta, mesmo, sobrou o barulho e o teto do ginásio.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Parar três meses",
+					"fx": {
+						"rest": 14,
+						"head": -6,
+						"rel_familia": 6
+					},
+					"out": "Caminhada, luz baixa e nada de sparring. {Familia} dorme melhor."
+				},
+				{
+					"t": "Voltar quando a comissão deixar",
+					"fx": {
+						"moral": 4,
+						"head": 3
+					},
+					"out": "Você conta os dias da suspensão num papel."
+				},
+				{
+					"t": "Mudar a guarda",
+					"fx": {
+						"at_defesa": 1.4,
+						"at_potencia": -0.6,
+						"rel_treinador": 4
+					},
+					"out": "A mão direita passa a morar colada no queixo."
+				}
+			]
+		},
+		{
+			"id": "campeao_nacional",
+			"title": "<e:Campeão|Campeã> do país",
+			"text": "O cinturão pesa mais do que parecia na televisão. Um senhor na fila do aeroporto pede para segurar e chora.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Levar à academia onde começou",
+					"fx": {
+						"rel_treinador": 5,
+						"rel_torcida": 5,
+						"moral": 6
+					},
+					"out": "Vinte crianças tiram foto com ele na cintura. Arrasta no chão."
+				},
+				{
+					"t": "Pensar no próximo",
+					"fx": {
+						"moral": 3,
+						"at_coracao": 0.6
+					},
+					"out": "Você põe o cinturão no armário e pede o nome do líder do ranking."
+				}
+			]
+		},
+		{
+			"id": "campeao_mundial",
+			"title": "<e:Campeão|Campeã> do mundo",
+			"text": "São quatro da manhã e ninguém consegue dormir. O cinturão está em cima da mesa do hotel, ao lado de uma caixa de pizza.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Desfilar em {cidade}",
+					"fx": {
+						"money": -3000,
+						"fame": 3,
+						"rel_torcida": 12,
+						"moral": 8
+					},
+					"out": "Carro aberto, buzina, gente na janela. Você acena até o braço cansar."
+				},
+				{
+					"t": "Uma semana só com a família",
+					"fx": {
+						"rel_familia": 14,
+						"rel_par": 10,
+						"load": -20,
+						"moral": 10
+					},
+					"out": "Ninguém fala de boxe por sete dias. Quase ninguém."
+				},
+				{
+					"t": "Treinar na segunda-feira",
+					"fx": {
+						"rel_treinador": 8,
+						"at_coracao": 0.8,
+						"rel_par": -6
+					},
+					"out": "{treinador} chega às seis. Você já estava no aquecimento."
+				}
+			]
+		},
+		{
+			"id": "venceu_rival",
+			"title": "Conta acertada",
+			"text": "{rival} entra no seu vestiário com o rosto inchado. \"Hoje foi seu.\" Dessa vez é <r:ele|ela> quem fica com o braço estendido.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Abraçar",
+					"fx": {
+						"moral": 9,
+						"rel_torcida": 5
+					},
+					"out": "Alguém fotografa pela fresta da porta. Vira a foto do ano."
+				},
+				{
+					"t": "\"Dá tempo de mais uma\"",
+					"fx": {
+						"moral": 5,
+						"fame": 2
+					},
+					"out": "<r:Ele|Ela> ri, com dor. O público vai querer ver."
+				}
+			]
+		},
+		{
+			"id": "perdeu_cinturao",
+			"title": "O armário vazio",
+			"text": "O lugar do cinturão ficou marcado na madeira. {empresario} diz que o telefone ainda toca. Só que agora toca com outro preço.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Buscar a revanche",
+					"fx": {
+						"moral": 6,
+						"trilogy": 1
+					},
+					"out": "Você liga a tela e vê a luta inteira, sem pular o fim."
+				},
+				{
+					"t": "Descansar de verdade",
+					"fx": {
+						"load": -30,
+						"head": -4,
+						"rel_familia": 6
+					},
+					"out": "Dois meses sem balança. O corpo lembra que é um corpo."
+				},
+				{
+					"t": "Mudar de treinador",
+					"fx": {
+						"kin_out": 1,
+						"rel_treinador": -20,
+						"moral": 2
+					},
+					"out": "A conversa dura cinco minutos. Você ensaiou por cinco dias."
+				}
+			]
+		},
+		{
+			"id": "olho",
+			"title": "Uma sombra no canto",
+			"text": "Desde a luta existe uma mancha no olho. O médico fala em retina, em cirurgia e em meses. Também fala em nunca mais, mas baixo.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Operar",
+					"fx": {
+						"money": -9000,
+						"rest": 32,
+						"eye": -24,
+						"moral": -4
+					},
+					"out": "Duas semanas de bruços. Depois, o mundo volta com foco."
+				},
+				{
+					"t": "Esconder da comissão",
+					"fx": {
+						"eye": 12,
+						"moral": -6,
+						"flag": "olho_escondido"
+					},
+					"out": "Só você e {treinador} sabem. A mancha continua no mesmo lugar."
+				}
+			]
+		},
+		{
+			"id": "mao_cronica",
+			"title": "A mão que avisa",
+			"text": "Você não consegue fechar a mão direita de manhã. O médico mostra a radiografia e balança a cabeça.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Operar",
+					"fx": {
+						"money": -6000,
+						"rest": 20,
+						"hand": -40
+					},
+					"out": "Pinos, gesso e cinco meses de jab com a outra mão."
+				},
+				{
+					"t": "Infiltrar e seguir",
+					"fx": {
+						"money": -700,
+						"hand": 10,
+						"moral": 2
+					},
+					"out": "Na mesma tarde você volta a bater forte no saco."
+				},
+				{
+					"t": "Bater menos forte no treino",
+					"fx": {
+						"hand": -12,
+						"at_potencia": -0.8
+					},
+					"out": "Saco de areia só duas vezes por semana, com luva grande."
+				}
+			]
+		},
+		{
+			"id": "roubo",
+			"title": "O ginásio vaiou",
+			"text": "Dois jurados viram outra luta. {ultimo} nem levantou o braço direito. {empresario} já está gritando com alguém da comissão.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Protestar na comissão",
+					"chance": 0.3,
+					"ok": {
+						"fx": {
+							"rel_torcida": 6,
+							"moral": 8,
+							"trilogy": 1
+						},
+						"out": "Uma jurada admite o erro. A derrota fica, a revanche também."
+					},
+					"bad": {
+						"fx": {
+							"moral": -5
+						},
+						"out": "Resposta em duas linhas: resultado mantido."
+					}
+				},
+				{
+					"t": "Reclamar na entrevista",
+					"fx": {
+						"fame": 3,
+						"rel_torcida": 4,
+						"rel_promotora": -4
+					},
+					"out": "O trecho roda o mundo. A promotora preferia silêncio."
+				},
+				{
+					"t": "Engolir e treinar",
+					"fx": {
+						"at_coracao": 0.8,
+						"rel_treinador": 4
+					},
+					"out": "\"Da próxima, não deixa com eles\", diz {treinador}."
+				}
+			]
+		},
+		{
+			"id": "aviso_obrigatoria",
+			"title": "Carta da entidade",
+			"text": "Papel timbrado, três parágrafos e uma data. Ou você enfrenta o desafiante obrigatório, ou o cinturão muda de dono sem luta.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "\"Marca logo\"",
+					"fx": {
+						"rel_empresario": 2
+					},
+					"out": "A equipe começa a procurar local."
+				},
+				{
+					"t": "Deixar a carta na mesa",
+					"fx": {
+						"moral": 1
+					},
+					"out": "A data não muda por causa disso."
+				}
+			]
+		},
+		{
+			"id": "cinturao_tirado",
+			"title": "Tiraram o cinturão",
+			"text": "Não teve gongo nem jurado. Foi um comunicado às cinco da tarde de uma sexta-feira: prazo vencido, título vago.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Ir buscar de volta",
+					"fx": {
+						"moral": -6,
+						"at_coracao": 0.6
+					},
+					"out": "Você imprime o comunicado e prega em cima do saco de pancada."
+				},
+				{
+					"t": "Chamar de vergonha",
+					"fx": {
+						"fame": 2,
+						"rel_torcida": 3,
+						"moral": -8
+					},
+					"out": "Os torcedores concordam. A entidade não responde."
+				}
+			]
+		},
+		{
+			"id": "contrato_promotora",
+			"title": "Fim de contrato",
+			"text": "O contrato com a promotora acabou à meia-noite. Às nove da manhã, {chefe} já tinha mandado café da manhã para a sua casa.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Renovar",
+					"fx": {
+						"house_again": 1,
+						"rel_promotora": 10
+					},
+					"out": "Assinatura nova, luvas novas, mesma cadeira."
+				},
+				{
+					"t": "Ficar livre no mercado",
+					"fx": {
+						"house_end": 1,
+						"moral": 4
+					},
+					"out": "Seu nome sai na lista de quem está sem contrato. O telefone toca duas vezes antes do almoço."
+				}
+			]
+		},
+		{
+			"id": "contrato_empresario",
+			"title": "Três anos depois",
+			"text": "O contrato com {empresario} chega ao fim. Vocês se conhecem há tempo demais para fazer rodeio.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Renovar por dois anos",
+					"fx": {
+						"renew": 1,
+						"rel_empresario": 8
+					},
+					"out": "Aperto de mão antes do papel."
+				},
+				{
+					"t": "Seguir outro caminho",
+					"fx": {
+						"no_agent": 1,
+						"rel_empresario": -20
+					},
+					"out": "{empresario} guarda a caneta devagar. \"Boa sorte. De verdade.\""
+				}
+			]
+		},
+		{
+			"id": "hora_de_parar",
+			"title": "Conversa de portão",
+			"text": "{treinador} te espera na calçada, com as chaves da academia na mão. \"Eu já vi esse filme. Não quero ver com você.\"",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "\"Só mais uma\"",
+					"fx": {
+						"rel_treinador": -6,
+						"moral": 5
+					},
+					"out": "Ele destranca a porta sem responder."
+				},
+				{
+					"t": "Parar hoje",
+					"fx": {
+						"retire": "treinador"
+					},
+					"out": "Você entrega as luvas. Ele não consegue falar."
+				},
+				{
+					"t": "Procurar quem acredite",
+					"fx": {
+						"kin_out": 1,
+						"rel_treinador": -30
+					},
+					"out": "O terceiro treinador que você procura diz sim."
+				}
+			]
+		},
+		{
+			"id": "exame_atencao",
+			"title": "Uma linha a mais no laudo",
+			"text": "A licença saiu, com uma observação em letra miúda: repetir o exame da cabeça em seis meses.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Diminuir o sparring",
+					"fx": {
+						"head": -5,
+						"ritmo": -6,
+						"rel_familia": 4
+					},
+					"out": "Três rounds no lugar de oito. {treinador} aprova."
+				},
+				{
+					"t": "Guardar o papel na gaveta",
+					"fx": {
+						"moral": 1
+					},
+					"out": "A gaveta já tem outros papéis assim."
+				}
+			]
+		},
+		{
+			"id": "exame_suspensa",
+			"title": "Licença suspensa",
+			"text": "Seis meses sem lutar, por ordem médica. A comissária fala devagar, como quem já deu essa notícia antes.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Cumprir e cuidar",
+					"fx": {
+						"head": -12,
+						"load": -20,
+						"rel_familia": 8,
+						"moral": -6
+					},
+					"out": "Meses de sono cedo. As dores de cabeça somem uma a uma."
+				},
+				{
+					"t": "Treinar escondido",
+					"fx": {
+						"head": 4,
+						"moral": 2,
+						"gas": 8
+					},
+					"out": "A porta dos fundos da academia fica destrancada para você."
+				}
+			]
+		},
+		{
+			"id": "exame_negada",
+			"title": "Licença negada",
+			"text": "Dessa vez não há prazo para repetir. O médico vira a tela para você ver a imagem e explica onde olhar.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Aceitar",
+					"fx": {
+						"retire": "exame"
+					},
+					"out": "Você agradece. Ele estranha. Quase ninguém agradece."
+				},
+				{
+					"t": "Tentar uma comissão mais branda",
+					"chance": 0.35,
+					"ok": {
+						"fx": {
+							"money": -5000,
+							"head": 8,
+							"flag": "licenca_fora",
+							"rest": 10
+						},
+						"out": "Um carimbo em outra cidade. Ninguém fez perguntas."
+					},
+					"bad": {
+						"fx": {
+							"retire": "exame"
+						},
+						"out": "Nenhuma assina. Acabou aqui."
+					}
+				}
+			]
+		},
+		{
+			"id": "turno_dobrado",
+			"title": "Turno dobrado",
+			"text": "O chefe precisa de alguém no horário do treino a semana inteira. Paga em dobro.",
+			"when": {
+				"job": true
+			},
+			"opts": [
+				{
+					"t": "Trabalhar",
+					"fx": {
+						"money": 380,
+						"ritmo": -7,
+						"rel_treinador": -4
+					},
+					"out": "A luva fica pendurada até sexta."
+				},
+				{
+					"t": "Treinar",
+					"fx": {
+						"rel_treinador": 4,
+						"gas": 5
+					},
+					"out": "Ele arruma outro. Não garante a vaga no mês que vem."
+				},
+				{
+					"t": "Fazer os dois",
+					"fx": {
+						"money": 380,
+						"load": 16,
+						"cond": -10
+					},
+					"out": "Você dorme no ônibus e perde o ponto duas vezes."
+				}
+			]
+		},
+		{
+			"id": "luva_rasgada",
+			"title": "A luva abriu",
+			"text": "A costura cedeu no meio da manopla. Luva boa custa quase um mês de mercado.",
+			"when": {
+				"max_money": 2500,
+				"max_fights": 6
+			},
+			"opts": [
+				{
+					"t": "Comprar uma nova",
+					"fx": {
+						"money": -160,
+						"moral": 4,
+						"hand": -3
+					},
+					"out": "Cheiro de couro novo. Você dorme com ela no quarto."
+				},
+				{
+					"t": "Remendar com fita",
+					"fx": {
+						"hand": 5
+					},
+					"out": "Aguenta. O punho sente cada soco."
+				},
+				{
+					"t": "Pedir emprestada",
+					"fx": {
+						"rel_amigo": 2,
+						"hand": 1
+					},
+					"out": "{amigo} empresta a dele, dois números maior."
+				}
+			]
+		},
+		{
+			"id": "peneira",
+			"title": "Convite da seleção",
+			"text": "Dez dias no centro de treinamento da seleção, com os melhores do país. Sem salário, com três refeições por dia.",
+			"w": 1.6,
+			"once": true,
+			"when": {
+				"phase": "amador",
+				"no_flag": "selecao"
+			},
+			"opts": [
+				{
+					"t": "Ir",
+					"fx": {
+						"at_qi": 1.4,
+						"at_movimentacao": 1.0,
+						"load": 14,
+						"fame": 0.5,
+						"flag": "selecao"
+					},
+					"out": "Você apanha no primeiro dia, empata no quinto e escolhe o parceiro no décimo."
+				},
+				{
+					"t": "Ficar com {treinador}",
+					"fx": {
+						"rel_treinador": 8,
+						"moral": 2
+					},
+					"out": "Ele finge que não ligou. Ligou."
+				}
+			]
+		},
+		{
+			"id": "provocacao_rua",
+			"title": "Na saída do mercado",
+			"text": "Um sujeito reconhece você e quer saber se <e:boxeador|boxeadora> apanha de gente comum. Os amigos dele já filmam.",
+			"cool": 150,
+			"when": {
+				"max_fame": 30
+			},
+			"opts": [
+				{
+					"t": "Ir embora",
+					"fx": {
+						"at_coracao": 0.3,
+						"moral": -1
+					},
+					"out": "Ele ganha um vídeo de dez segundos das suas costas."
+				},
+				{
+					"t": "Convidar para a academia",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"rel_treinador": 3,
+							"moral": 5
+						},
+						"out": "Ele aparece na quarta. Na sexta já está pagando mensalidade."
+					},
+					"bad": {
+						"fx": {
+							"moral": 1
+						},
+						"out": "Ele nunca apareceu. O convite continua de pé."
+					}
+				},
+				{
+					"t": "Dar uma lição",
+					"fx": {
+						"hand": 9,
+						"fame": 1,
+						"rel_familia": -8,
+						"money": -300
+					},
+					"out": "Meio segundo de luta e três horas de delegacia."
+				}
+			]
+		},
+		{
+			"id": "padrinho",
+			"title": "Açougue Dois Irmãos",
+			"text": "O dono do açougue do bairro quer o nome da loja no seu calção. Paga pouco, mas paga em carne também.",
+			"w": 1.3,
+			"once": true,
+			"when": {
+				"max_fame": 18
+			},
+			"opts": [
+				{
+					"t": "Fechar negócio",
+					"fx": {
+						"money": 450,
+						"rel_torcida": 3,
+						"gas": 3
+					},
+					"out": "Ninguém na academia come melhor que você neste mês."
+				},
+				{
+					"t": "Agradecer e recusar",
+					"fx": {
+						"moral": 1
+					},
+					"out": "Ele insiste num quilo de alcatra. Você aceita o quilo."
+				}
+			]
+		},
+		{
+			"id": "amigo_larga",
+			"title": "{amigo} quer parar",
+			"text": "{amigo} chega sem a mochila. Arrumou emprego de verdade, com salário fixo. Queria contar primeiro para você.",
+			"once": true,
+			"when": {
+				"min_rel_amigo": 40
+			},
+			"opts": [
+				{
+					"t": "\"Você fez certo\"",
+					"fx": {
+						"rel_amigo": 10,
+						"moral": -2
+					},
+					"out": "Ele passa a aparecer nas lutas, na primeira fila."
+				},
+				{
+					"t": "\"Treina comigo mais um ano\"",
+					"chance": 0.45,
+					"ok": {
+						"fx": {
+							"rel_amigo": 6,
+							"ritmo": 8
+						},
+						"out": "Ele fica. Vai ser o seu sparring em todos os camps."
+					},
+					"bad": {
+						"fx": {
+							"rel_amigo": -8
+						},
+						"out": "Ele sorri sem graça. Na semana seguinte não vem."
+					}
+				}
+			]
+		},
+		{
+			"id": "video_sparring",
+			"title": "Quinze segundos",
+			"text": "Alguém filmou o seu sparring e pôs música. Um milhão de visualizações, e você nem sabia que estavam filmando.",
+			"cool": 120,
+			"when": {
+				"max_fame": 40
+			},
+			"opts": [
+				{
+					"t": "Repostar",
+					"fx": {
+						"fame": 2.5,
+						"rel_torcida": 4
+					},
+					"out": "Chegam trezentas mensagens. Uma é de uma marca de creatina."
+				},
+				{
+					"t": "Pedir para apagar",
+					"fx": {
+						"rel_treinador": 4,
+						"leitura": 4
+					},
+					"out": "{treinador} agradece. Ali dava para ver tudo o que vocês ensaiaram."
+				}
+			]
+		},
+		{
+			"id": "prova_final",
+			"title": "Prova na mesma semana",
+			"text": "A última prova do curso cai na semana do treino mais pesado. {Familia} pergunta todo dia se você já estudou.",
+			"once": true,
+			"when": {
+				"max_age": 22
+			},
+			"opts": [
+				{
+					"t": "Estudar",
+					"fx": {
+						"rel_familia": 9,
+						"ritmo": -6,
+						"at_qi": 0.6
+					},
+					"out": "Você passou. O diploma vai para a parede, do lado das medalhas."
+				},
+				{
+					"t": "Treinar",
+					"fx": {
+						"rel_familia": -7,
+						"ritmo": 5
+					},
+					"out": "Você promete para o ano que vem."
+				}
+			]
+		},
+		{
+			"id": "ingressos",
+			"title": "Oitenta ingressos",
+			"text": "A promotora entrega um envelope com oitenta ingressos. \"Sua bolsa é o que você vender.\" É assim que começa para quase todo mundo.",
+			"w": 2.0,
+			"cool": 40,
+			"when": {
+				"phase": "pro",
+				"max_fights": 9,
+				"camp": true
+			},
+			"opts": [
+				{
+					"t": "Vender de porta em porta",
+					"chance": 0.6,
+					"ok": {
+						"fx": {
+							"money": 900,
+							"rel_torcida": 6,
+							"load": 5
+						},
+						"out": "Vendeu todos. Metade do bairro vai gritar o seu nome."
+					},
+					"bad": {
+						"fx": {
+							"money": 250,
+							"load": 7
+						},
+						"out": "Sobraram cinquenta. {Familia} ficou com seis."
+					}
+				},
+				{
+					"t": "Deixar com {amigo}",
+					"fx": {
+						"money": 350,
+						"rel_amigo": -2
+					},
+					"out": "Ele vende o que dá e anota tudo num caderno."
+				},
+				{
+					"t": "Devolver o envelope",
+					"fx": {
+						"rel_promotora": -6,
+						"moral": 3
+					},
+					"out": "O contrato é para lutar. Eles anotam isso."
+				}
+			]
+		},
+		{
+			"id": "primeiro_cheque",
+			"title": "Cheque pequeno",
+			"text": "Treinador, cutman, exame, licença, passagem. O que sobra da bolsa cabe numa nota de mercado.",
+			"w": 3,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_fights": 1,
+				"max_fights": 4
+			},
+			"opts": [
+				{
+					"t": "Dar metade em casa",
+					"fx": {
+						"money": -180,
+						"rel_familia": 9,
+						"moral": 4
+					},
+					"out": "{Familia} não queria aceitar. Aceitou."
+				},
+				{
+					"t": "Comprar tênis de corrida",
+					"fx": {
+						"money": -150,
+						"gas": 5
+					},
+					"out": "O antigo tinha um buraco que só você sabia."
+				},
+				{
+					"t": "Guardar tudo",
+					"fx": {
+						"moral": 1
+					},
+					"out": "Uma lata, embaixo da cama. Cabe mais do que parecia."
+				}
+			]
+		},
+		{
+			"id": "onibus",
+			"title": "Catorze horas de ônibus",
+			"text": "A luta é no interior de outro estado. A promotora paga ônibus. Avião sai do seu bolso.",
+			"w": 2.2,
+			"cool": 50,
+			"when": {
+				"phase": "pro",
+				"max_fights": 14,
+				"camp": true,
+				"max_left": 2,
+				"max_money": 20000
+			},
+			"opts": [
+				{
+					"t": "Ir de ônibus",
+					"fx": {
+						"cond": -7,
+						"rel_amigo": 4
+					},
+					"out": "Você conhece cada posto de gasolina do caminho."
+				},
+				{
+					"t": "Pagar o avião",
+					"fx": {
+						"money": -420,
+						"cond": 3
+					},
+					"out": "Chega um dia antes, dorme e acorda leve."
+				}
+			]
+		},
+		{
+			"id": "sparring_campeao",
+			"title": "Três semanas de camp alheio",
+			"text": "<e:Um campeão|Uma campeã> mundial precisa de alguém com o seu jeito para três semanas de camp. Diária boa, hotel ruim, pancada de verdade.",
+			"w": 1.5,
+			"cool": 110,
+			"when": {
+				"phase": "pro",
+				"min_fights": 5,
+				"min_rank": 20,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Ir",
+					"fx": {
+						"money": 1900,
+						"at_qi": 1.6,
+						"at_defesa": 1.0,
+						"load": 20,
+						"head": 3
+					},
+					"out": "No último dia <e:ele|ela> pede o seu telefone. \"Você vai longe. Protege o lado esquerdo.\""
+				},
+				{
+					"t": "Recusar",
+					"fx": {
+						"rel_treinador": 2
+					},
+					"out": "{treinador} não queria ver você apanhando para o cinturão dos outros."
+				}
+			]
+		},
+		{
+			"id": "largar_emprego",
+			"title": "Dois trabalhos",
+			"text": "É a quarta vez que você chega tarde ao treino. {treinador} fecha a porta. \"Ou é boxe, ou é hora extra.\"",
+			"w": 2.4,
+			"cool": 40,
+			"when": {
+				"phase": "pro",
+				"job": true,
+				"min_fights": 3
+			},
+			"opts": [
+				{
+					"t": "Largar o emprego",
+					"fx": {
+						"job": "",
+						"rel_treinador": 8,
+						"rel_familia": -5,
+						"gas": 6
+					},
+					"out": "Carta entregue numa segunda. O medo bate na terça."
+				},
+				{
+					"t": "Negociar meio turno",
+					"fx": {
+						"money": -120,
+						"rel_treinador": 3
+					},
+					"out": "O chefe topa. Descobriu que tem <e:um boxeador|uma boxeadora> na equipe e agora conta para todo mundo."
+				},
+				{
+					"t": "Continuar nos dois",
+					"fx": {
+						"load": 10,
+						"rel_treinador": -5
+					},
+					"out": "Café, estrada, café, luva."
+				}
+			]
+		},
+		{
+			"id": "rival_no_hospital",
+			"title": "Notícia do hospital",
+			"text": "{ultimo} ainda está no hospital desde a luta. Os médicos dizem que vai ficar bem. Você não dorme direito desde sábado.",
+			"w": 0.8,
+			"cool": 260,
+			"when": {
+				"phase": "pro",
+				"min_kos": 3,
+				"lost_last": false,
+				"min_streak": 1,
+				"max_weeks_off": 6
+			},
+			"opts": [
+				{
+					"t": "Visitar",
+					"fx": {
+						"moral": 4,
+						"rel_torcida": 6,
+						"at_coracao": 0.5
+					},
+					"out": "Quem abre a porta é a família, em silêncio. Depois vem um abraço."
+				},
+				{
+					"t": "Mandar dinheiro em silêncio",
+					"fx": {
+						"money": -1200,
+						"moral": 5
+					},
+					"out": "Ninguém fica sabendo. Era essa a ideia."
+				},
+				{
+					"t": "Falar com alguém",
+					"fx": {
+						"moral": 7,
+						"money": -200
+					},
+					"out": "Uma hora por semana, numa sala com plantas. Ajuda mais do que você achava."
+				}
+			]
+		},
+		{
+			"id": "bolsa_sem_fundo",
+			"title": "Cheque sem fundo",
+			"text": "O banco devolveu o pagamento da última luta. A secretária da promotora diz que {chefe} está viajando.",
+			"w": 0.8,
+			"cool": 200,
+			"when": {
+				"phase": "pro",
+				"max_fights": 14,
+				"min_fights": 3
+			},
+			"opts": [
+				{
+					"t": "Esperar na porta do escritório",
+					"chance": 0.6,
+					"ok": {
+						"fx": {
+							"money": 700,
+							"rel_promotora": -3
+						},
+						"out": "Às seis da tarde <c:ele|ela> volta de viagem. Da sala ao lado."
+					},
+					"bad": {
+						"fx": {
+							"money": -500,
+							"moral": -4
+						},
+						"out": "A sala esvaziou. Levaram até o bebedouro."
+					}
+				},
+				{
+					"t": "Chamar um advogado",
+					"fx": {
+						"money": -300,
+						"rel_promotora": -8,
+						"moral": 2
+					},
+					"out": "Três cartas depois, pagam. Em quatro vezes."
+				}
+			]
+		},
+		{
+			"id": "academia_grande",
+			"title": "O convite da academia grande",
+			"text": "Ginásio com gelo, piscina e seis campeões na parede. Querem você lá a partir de segunda. {treinador} ainda não sabe.",
+			"w": 2,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_fights": 9,
+				"max_rank": 180,
+				"min_rel_treinador": 30
+			},
+			"opts": [
+				{
+					"t": "Ficar com {treinador}",
+					"fx": {
+						"rel_treinador": 14,
+						"moral": 4
+					},
+					"out": "Você conta mesmo assim. Ele vira o rosto e manda você aquecer."
+				},
+				{
+					"t": "Aceitar o convite",
+					"fx": {
+						"kin_out": 1,
+						"rel_treinador": -10,
+						"rel_familia": -4,
+						"money": -600
+					},
+					"out": "Ele aperta a sua mão com as duas dele. \"Já estava na hora.\""
+				}
+			]
+		},
+		{
+			"id": "ciume_treinador",
+			"title": "Gente demais no canto",
+			"text": "O preparador manda correr, {treinador} manda pular corda. Os dois pararam de se falar e os dois falam com você.",
+			"cool": 140,
+			"when": {
+				"phase": "pro",
+				"min_fights": 8,
+				"camp": true
+			},
+			"opts": [
+				{
+					"t": "Ficar do lado de {treinador}",
+					"fx": {
+						"rel_treinador": 8,
+						"gas": -5
+					},
+					"out": "O preparador vira figura de fim de semana."
+				},
+				{
+					"t": "Ficar do lado do preparador",
+					"fx": {
+						"rel_treinador": -9,
+						"gas": 9
+					},
+					"out": "Seu fôlego melhora. {treinador} para de dar bom-dia."
+				},
+				{
+					"t": "Sentar com os dois",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"rel_treinador": 5,
+							"gas": 6,
+							"ritmo": 3
+						},
+						"out": "Duas horas, uma lousa e um plano só."
+					},
+					"bad": {
+						"fx": {
+							"rel_treinador": -5,
+							"moral": -4
+						},
+						"out": "Terminou com uma cadeira no chão."
+					}
+				}
+			]
+		},
+		{
+			"id": "treinador_doente",
+			"title": "{treinador} no hospital",
+			"text": "Ele caiu no vestiário, com a manopla ainda na mão. Coração. Vai ficar umas semanas longe do ringue.",
+			"w": 0.5,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_fights": 6
+			},
+			"opts": [
+				{
+					"t": "Pagar o tratamento",
+					"fx": {
+						"money": -2500,
+						"rel_treinador": 18,
+						"moral": 3
+					},
+					"out": "Ele reclama da comida e manda recado sobre a sua guarda.",
+					"need": 2500
+				},
+				{
+					"t": "Visitar todo dia",
+					"fx": {
+						"rel_treinador": 10,
+						"ritmo": -6
+					},
+					"out": "Você leva o celular com os vídeos do próximo rival. A enfermeira finge que não vê."
+				},
+				{
+					"t": "Treinar com o assistente",
+					"fx": {
+						"rel_treinador": -3,
+						"ritmo": 2
+					},
+					"out": "O assistente é bom. Não é a mesma voz."
+				}
+			]
+		},
+		{
+			"id": "golpe_novo",
+			"title": "O gancho que faltava",
+			"text": "{treinador} parou o treino no meio. \"Seu gancho de esquerda não machuca ninguém. Vamos desmontar e fazer de novo.\"",
+			"cool": 130,
+			"when": {
+				"phase": "pro",
+				"min_rel_treinador": 45,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Desmontar",
+					"fx": {
+						"at_potencia": 2.2,
+						"ritmo": -10
+					},
+					"out": "Duas semanas horríveis. Na terceira, o saco rasga."
+				},
+				{
+					"t": "Deixar como está",
+					"fx": {
+						"ritmo": 3
+					},
+					"out": "Time que está ganhando também perde, diz ele, saindo da sala."
+				}
+			]
+		},
+		{
+			"id": "sparring_pesado",
+			"title": "Um quilo ou dez a mais",
+			"text": "O parceiro de hoje é duas categorias acima. {treinador} quer ver como você reage quando dói.",
+			"cool": 90,
+			"when": {
+				"camp": true,
+				"min_left": 2
+			},
+			"opts": [
+				{
+					"t": "Fazer os oito rounds",
+					"fx": {
+						"at_coracao": 1.4,
+						"at_queixo": 0.5,
+						"head": 4,
+						"load": 14
+					},
+					"out": "Você termina em pé. Ele guarda o protetor sem dizer nada, e isso é um elogio."
+				},
+				{
+					"t": "Fazer quatro, técnicos",
+					"fx": {
+						"at_qi": 0.6,
+						"load": 5
+					},
+					"out": "Aprendeu a não estar onde o soco cai."
+				},
+				{
+					"t": "Dizer não",
+					"fx": {
+						"rel_treinador": -4
+					},
+					"out": "Ele troca o parceiro e passa o resto do treino sem falar."
+				}
+			]
+		},
+		{
+			"id": "cabeca_de_luta",
+			"title": "Mãos geladas",
+			"text": "Falta pouco e você não está dormindo. Não é medo de apanhar. É medo de fazer feio.",
+			"w": 1.5,
+			"cool": 70,
+			"when": {
+				"camp": true,
+				"max_moral": 58,
+				"max_left": 4
+			},
+			"opts": [
+				{
+					"t": "Contar para {treinador}",
+					"fx": {
+						"rel_treinador": 6,
+						"moral": 6
+					},
+					"out": "\"Eu vomitei antes de todas\", ele diz. \"Todas.\""
+				},
+				{
+					"t": "Procurar uma psicóloga do esporte",
+					"fx": {
+						"money": -250,
+						"moral": 9,
+						"at_qi": 0.5
+					},
+					"out": "Ela ensina a respirar. Parece bobagem até funcionar."
+				},
+				{
+					"t": "Fingir que está tudo bem",
+					"fx": {
+						"moral": -5
+					},
+					"out": "Três da manhã, teto, relógio, teto."
+				}
+			]
+		},
+		{
+			"id": "peso_travado",
+			"title": "A balança travou",
+			"text": "Três semanas de dieta e o ponteiro não desce. {treinador} tira a pilha da balança, sopra, põe de volta. Nada.",
+			"w": 1.3,
+			"cool": 70,
+			"when": {
+				"camp": true,
+				"max_left": 4,
+				"min_fights": 2
+			},
+			"opts": [
+				{
+					"t": "Sauna e corrida com plástico",
+					"fx": {
+						"kg": -1.6,
+						"gas": -7,
+						"cond": -5
+					},
+					"out": "Desceu. Você precisa de ajuda para levantar do banco."
+				},
+				{
+					"t": "Trocar o cardápio",
+					"fx": {
+						"money": -220,
+						"kg": -1.0
+					},
+					"out": "Peixe, arroz e uma planilha colada na geladeira."
+				},
+				{
+					"t": "Confiar no último dia",
+					"fx": {
+						"kg": 0.4,
+						"gas": 3
+					},
+					"out": "Ainda dá tempo. Sempre deu."
+				}
+			]
+		},
+		{
+			"id": "noite_fora",
+			"title": "Aniversário do {amigo}",
+			"text": "Festa, sexta-feira, a dois quarteirões da sua casa. Faltam semanas para a luta. \"É só passar e dar um abraço.\"",
+			"cool": 70,
+			"when": {
+				"camp": true,
+				"min_left": 2
+			},
+			"opts": [
+				{
+					"t": "Passar e dar um abraço",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"rel_amigo": 8,
+							"moral": 5
+						},
+						"out": "Uma água, um abraço, cama às onze."
+					},
+					"bad": {
+						"fx": {
+							"rel_amigo": 8,
+							"load": 10,
+							"cond": -8,
+							"rel_treinador": -5,
+							"kg": 0.6
+						},
+						"out": "Você acorda com o sol na cara e quatro chamadas perdidas de {treinador}."
+					}
+				},
+				{
+					"t": "Mandar um presente",
+					"fx": {
+						"money": -80,
+						"rel_amigo": 2,
+						"rel_treinador": 2
+					},
+					"out": "Ele manda foto do bolo."
+				}
+			]
+		},
+		{
+			"id": "hotel",
+			"title": "Três da manhã no hotel",
+			"text": "Música no corredor, telefone tocando sem ninguém do outro lado, alguém batendo na porta errada. Luta fora de casa tem dessas coisas.",
+			"w": 5,
+			"cool": 40,
+			"when": {
+				"camp": true,
+				"away": true,
+				"max_left": 1
+			},
+			"opts": [
+				{
+					"t": "Trocar de hotel agora",
+					"fx": {
+						"money": -350,
+						"cond": 2
+					},
+					"out": "{treinador} dirige de pijama. Vocês riem disso até hoje."
+				},
+				{
+					"t": "Tampão no ouvido",
+					"fx": {
+						"cond": -5,
+						"at_coracao": 0.3
+					},
+					"out": "Você dorme aos pedaços."
+				},
+				{
+					"t": "Ir ao corredor resolver",
+					"fx": {
+						"cond": -7,
+						"moral": 4,
+						"fame": 0.5
+					},
+					"out": "Eram torcedores <x:dele|dela>. Agora são quatro torcedores assustados."
+				}
+			]
+		},
+		{
+			"id": "juizes",
+			"title": "Três jurados da casa",
+			"text": "Saiu a lista. Os três jurados moram na cidade do seu rival. {empresario} quer saber até onde você vai com isso.",
+			"w": 3,
+			"when": {
+				"camp": true,
+				"away": true,
+				"min_fights": 8,
+				"max_left": 4
+			},
+			"opts": [
+				{
+					"t": "Exigir um neutro",
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"moral": 5,
+							"rel_promotora": -2
+						},
+						"out": "Trocam um dos três. É o que dava."
+					},
+					"bad": {
+						"fx": {
+							"rel_promotora": -5,
+							"moral": -2
+						},
+						"out": "Negado. E agora eles sabem que isso te preocupa."
+					}
+				},
+				{
+					"t": "\"Então não vai para os jurados\"",
+					"fx": {
+						"at_potencia": 0.5,
+						"moral": 5,
+						"fame": 1
+					},
+					"out": "A frase vira manchete. Vai ter que bancar."
+				}
+			]
+		},
+		{
+			"id": "empresario_sumido",
+			"title": "Caixa postal",
+			"text": "{empresario} não atende há nove dias. A última mensagem foi um polegar para cima.",
+			"cool": 110,
+			"when": {
+				"phase": "pro",
+				"agent": true,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Ir até o escritório",
+					"chance": 0.6,
+					"ok": {
+						"fx": {
+							"rel_empresario": 4,
+							"money": 300
+						},
+						"out": "Estava fechando um patrocínio para você. Esqueceu de avisar."
+					},
+					"bad": {
+						"fx": {
+							"rel_empresario": -10
+						},
+						"out": "O escritório é uma sala alugada por hora."
+					}
+				},
+				{
+					"t": "Ligar direto para a promotora",
+					"fx": {
+						"rel_empresario": -7,
+						"rel_promotora": 5
+					},
+					"out": "{chefe} gosta de falar sem intermediário."
+				},
+				{
+					"t": "Esperar",
+					"fx": {
+						"moral": -3
+					},
+					"out": "No décimo primeiro dia, outro polegar."
+				}
+			]
+		},
+		{
+			"id": "desconto_estranho",
+			"title": "Conta que não fecha",
+			"text": "Um amigo contador olhou os seus contratos. A bolsa que a promotora pagou não é a bolsa que chegou.",
+			"w": 6,
+			"cool": 40,
+			"when": {
+				"phase": "pro",
+				"agent": true,
+				"min_stolen": 1500
+			},
+			"opts": [
+				{
+					"t": "Cobrar com papel na mão",
+					"fx": {
+						"audit": 1,
+						"rel_empresario": -25,
+						"moral": 3
+					},
+					"out": "{empresario} devolve tudo em uma semana. Diz que foi erro da contabilidade."
+				},
+				{
+					"t": "Cobrar e demitir",
+					"fx": {
+						"audit": 1,
+						"fire_agent": 1,
+						"moral": 4
+					},
+					"out": "Você recupera o dinheiro e perde o telefone <m:dele|dela>."
+				},
+				{
+					"t": "Fingir que não viu",
+					"fx": {
+						"moral": -8,
+						"rel_empresario": 2
+					},
+					"out": "Agora são dois que sabem."
+				}
+			]
+		},
+		{
+			"id": "emprestimo",
+			"title": "Dinheiro fácil",
+			"text": "{empresario} empurra um envelope pela mesa. \"Adiantamento. Depois a gente acerta na bolsa.\" Ninguém falou em juros.",
+			"w": 2,
+			"cool": 150,
+			"when": {
+				"phase": "pro",
+				"agent": true,
+				"max_money": 3000,
+				"max_honest": 0.7,
+				"no_flag": "devendo"
+			},
+			"opts": [
+				{
+					"t": "Pegar",
+					"fx": {
+						"money": 3500,
+						"rel_empresario": -4,
+						"flag": "devendo"
+					},
+					"out": "O aluguel do semestre está pago. {empresario} guarda o seu recibo no cofre.",
+					"then": [
+						"cobranca",
+						26
+					]
+				},
+				{
+					"t": "Recusar",
+					"fx": {
+						"rel_empresario": -2,
+						"moral": 3
+					},
+					"out": "<m:Ele|Ela> guarda o envelope. \"A oferta fica.\""
+				}
+			]
+		},
+		{
+			"id": "cobranca",
+			"title": "O acerto",
+			"text": "Chegou a hora do adiantamento. Com uma planilha que só {empresario} entende, três mil e quinhentos viraram seis mil.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Pagar e encerrar",
+					"fx": {
+						"money": -6000,
+						"unflag": "devendo",
+						"moral": -3
+					},
+					"out": "Você rasga a planilha na saída."
+				},
+				{
+					"t": "Brigar pelo valor certo",
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"money": -3800,
+							"unflag": "devendo",
+							"rel_empresario": -10
+						},
+						"out": "<m:Ele|Ela> recua quando ouve a palavra comissão."
+					},
+					"bad": {
+						"fx": {
+							"money": -6800,
+							"unflag": "devendo",
+							"rel_empresario": -15
+						},
+						"out": "Tinha assinatura sua em todas as páginas."
+					}
+				}
+			]
+		},
+		{
+			"id": "geladeira",
+			"title": "Na geladeira",
+			"text": "Quatro meses sem luta. A promotora tem contrato com você, mas a agenda é dos outros.",
+			"w": 5,
+			"cool": 30,
+			"when": {
+				"phase": "pro",
+				"house": true,
+				"camp": false,
+				"min_weeks_off": 16
+			},
+			"opts": [
+				{
+					"t": "Reclamar em público",
+					"fx": {
+						"fame": 2,
+						"rel_promotora": -10,
+						"rel_torcida": 4
+					},
+					"out": "{chefe} responde com uma nota de três linhas."
+				},
+				{
+					"t": "Almoçar com {chefe}",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"rel_promotora": 12,
+							"moral": 3
+						},
+						"out": "Entre o café e a conta, <c:ele|ela> anota uma data no guardanapo."
+					},
+					"bad": {
+						"fx": {
+							"rel_promotora": 3,
+							"money": -120
+						},
+						"out": "Você pagou o almoço. A data não veio."
+					}
+				},
+				{
+					"t": "Romper o contrato",
+					"fx": {
+						"house_end": 1,
+						"money": -2500,
+						"moral": 5
+					},
+					"out": "Advogado, multa e a agenda na sua mão."
+				}
+			]
+		},
+		{
+			"id": "documentario",
+			"title": "Câmera no banheiro",
+			"text": "Uma produtora quer filmar você por dois meses. Tudo: treino, pesagem, briga em casa.",
+			"cool": 200,
+			"when": {
+				"phase": "pro",
+				"min_fame": 26
+			},
+			"opts": [
+				{
+					"t": "Topar",
+					"fx": {
+						"money": 5000,
+						"fame": 4,
+						"ritmo": -5,
+						"rel_par": -6
+					},
+					"out": "O diretor pede para você repetir um choro. Você não repete."
+				},
+				{
+					"t": "Só na academia",
+					"fx": {
+						"money": 1800,
+						"fame": 1.5
+					},
+					"out": "Ficou curto e bom."
+				},
+				{
+					"t": "Não",
+					"fx": {
+						"rel_par": 3,
+						"rel_familia": 2
+					},
+					"out": "O diretor convida outro boxeador na mesma semana."
+				}
+			]
+		},
+		{
+			"id": "patrocinio_bebida",
+			"title": "Cerveja no calção",
+			"text": "Uma cervejaria quer o seu calção por um ano. O dinheiro é grande. Na primeira fila tem criança com camiseta sua.",
+			"cool": 240,
+			"when": {
+				"phase": "pro",
+				"min_fame": 20
+			},
+			"opts": [
+				{
+					"t": "Assinar",
+					"fx": {
+						"money": 9000,
+						"rel_torcida": -5,
+						"rel_familia": -5,
+						"flag": "patrocinio"
+					},
+					"out": "O logotipo fica bem no meio. Impossível não ver."
+				},
+				{
+					"t": "Recusar e dizer por quê",
+					"fx": {
+						"rel_torcida": 9,
+						"fame": 1,
+						"moral": 4
+					},
+					"out": "Uma escola imprime a entrevista e põe no mural."
+				}
+			]
+		},
+		{
+			"id": "patrocinio_bom",
+			"title": "Marca de material esportivo",
+			"text": "Querem a marca deles nos seus pés, nas suas mãos e na foto. O contrato tem onze páginas.",
+			"cool": 150,
+			"when": {
+				"phase": "pro",
+				"min_fame": 15,
+				"no_flag": "patrocinio"
+			},
+			"opts": [
+				{
+					"t": "Pagar um advogado para ler",
+					"fx": {
+						"money": 5200,
+						"flag": "patrocinio",
+						"moral": 3
+					},
+					"out": "Ele risca a página nove inteira. Valeu cada centavo."
+				},
+				{
+					"t": "Assinar logo",
+					"fx": {
+						"money": 6500,
+						"flag": "patrocinio",
+						"hand": 5
+					},
+					"out": "Luva bonita, espuma fraca. Estava na página nove."
+				}
+			]
+		},
+		{
+			"id": "exibicao",
+			"title": "Luta com influenciador",
+			"text": "Quatro rounds com um sujeito de internet, luva grande, capacete. Pagam mais que as suas últimas três lutas.",
+			"cool": 260,
+			"when": {
+				"phase": "pro",
+				"min_fame": 36,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Aceitar",
+					"fx": {
+						"money": 32000,
+						"fame": 4,
+						"rel_torcida": -7,
+						"cond": -10,
+						"rel_treinador": -5
+					},
+					"out": "Você não bate. Ele acha que foi bem."
+				},
+				{
+					"t": "Recusar",
+					"fx": {
+						"rel_treinador": 5,
+						"rel_torcida": 4,
+						"moral": 2
+					},
+					"out": "\"Obrigado\", diz {treinador}. É a primeira vez que ele agradece."
+				}
+			]
+		},
+		{
+			"id": "convite_mma",
+			"title": "Oito lados",
+			"text": "Uma organização de MMA oferece uma luta só. Dinheiro de verdade, regras que não são as suas.",
+			"cool": 300,
+			"when": {
+				"phase": "pro",
+				"min_fame": 32
+			},
+			"opts": [
+				{
+					"t": "Ouvir e agradecer",
+					"fx": {
+						"moral": 2,
+						"fame": 1
+					},
+					"out": "Você sai com um boné e a certeza de que não sabe cair."
+				},
+				{
+					"t": "Usar para negociar",
+					"fx": {
+						"rel_promotora": -3,
+						"money": 2500,
+						"fame": 2
+					},
+					"out": "A foto da reunião vaza. A promotora liga em uma hora, com um bônus."
+				}
+			]
+		},
+		{
+			"id": "primo",
+			"title": "Primo de quem?",
+			"text": "Tem gente nova no vestiário. Um carrega a toalha, um filma, um come. Todos dizem que são da equipe.",
+			"cool": 170,
+			"when": {
+				"phase": "pro",
+				"min_fame": 24,
+				"min_money": 30000
+			},
+			"opts": [
+				{
+					"t": "Pagar a turma",
+					"fx": {
+						"share": -0.05,
+						"moral": 4,
+						"rel_amigo": -4
+					},
+					"out": "A mesa do restaurante agora é para doze."
+				},
+				{
+					"t": "Cortar a lista",
+					"fx": {
+						"rel_amigo": 7,
+						"moral": -2,
+						"rel_treinador": 4
+					},
+					"out": "Ficaram quatro. Os quatro que estavam lá antes."
+				},
+				{
+					"t": "Deixar {amigo} resolver",
+					"fx": {
+						"rel_amigo": 3,
+						"share": -0.015
+					},
+					"out": "Ele faz crachás. Funciona melhor do que devia."
+				}
+			]
+		},
+		{
+			"id": "carro",
+			"title": "O carro da vitrine",
+			"text": "O vendedor viu a sua luta. Já adesivou o seu nome no banco. \"Gente famosa não anda de carona.\"",
+			"cool": 260,
+			"when": {
+				"phase": "pro",
+				"min_money": 25000
+			},
+			"opts": [
+				{
+					"t": "Comprar",
+					"fx": {
+						"share": -0.22,
+						"moral": 9,
+						"fame": 1
+					},
+					"out": "O motor acorda a rua inteira. {Familia} manda estacionar longe."
+				},
+				{
+					"t": "Alugar por um fim de semana",
+					"fx": {
+						"money": -400,
+						"moral": 5
+					},
+					"out": "Fotos, buzinas, devolução na segunda às oito."
+				},
+				{
+					"t": "Sair a pé",
+					"fx": {
+						"rel_familia": 3
+					},
+					"out": "O adesivo fica com você."
+				}
+			]
+		},
+		{
+			"id": "imposto",
+			"title": "Carta da receita",
+			"text": "Três anos de bolsas, um carnê que ninguém pagou e juros sobre juros. O contador antigo mudou de cidade.",
+			"w": 1.2,
+			"cool": 220,
+			"when": {
+				"phase": "pro",
+				"min_money": 60000,
+				"no_flag": "contador"
+			},
+			"opts": [
+				{
+					"t": "Pagar de uma vez",
+					"fx": {
+						"share": -0.16,
+						"moral": -2
+					},
+					"out": "Dói uma vez só."
+				},
+				{
+					"t": "Parcelar",
+					"fx": {
+						"share": -0.06,
+						"moral": -5
+					},
+					"out": "Quarenta e oito meses. Você já vai ter parado de lutar quando acabar."
+				},
+				{
+					"t": "Contratar um contador sério",
+					"fx": {
+						"share": -0.1,
+						"money": -800,
+						"flag": "contador",
+						"moral": 2
+					},
+					"out": "Ele separa as notas por cor. Nunca mais chega carta."
+				}
+			]
+		},
+		{
+			"id": "pizzaria",
+			"title": "A pizzaria do {amigo}",
+			"text": "{amigo} tem o ponto, a receita da avó e um caderno de contas. Falta o dinheiro.",
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_money": 22000
+			},
+			"opts": [
+				{
+					"t": "Entrar na sociedade",
+					"fx": {
+						"money": -9000
+					},
+					"chance": 0.42,
+					"ok": {
+						"fx": {
+							"money": 26000,
+							"rel_amigo": 10,
+							"moral": 5
+						},
+						"out": "Fila na porta às sextas. Tem uma pizza com o seu nome, e é boa."
+					},
+					"bad": {
+						"fx": {
+							"rel_amigo": -6,
+							"moral": -5
+						},
+						"out": "Fechou em oito meses. Sobraram duas mesas, que foram para a sua cozinha."
+					}
+				},
+				{
+					"t": "Emprestar sem entrar",
+					"fx": {
+						"money": -3000,
+						"rel_amigo": 6
+					},
+					"out": "Ele paga em pizza. Por anos."
+				},
+				{
+					"t": "Ficar fora",
+					"fx": {
+						"rel_amigo": -3
+					},
+					"out": "Ele entende. Demora, mas entende."
+				}
+			]
+		},
+		{
+			"id": "mural",
+			"title": "O muro da esquina",
+			"text": "Pintaram você no muro da esquina, com dois andares de altura, no centro de {cidade}. O nariz ficou diferente, mas é você.",
+			"w": 1.4,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_rel_torcida": 62,
+				"min_fame": 22
+			},
+			"opts": [
+				{
+					"t": "Passar lá de surpresa",
+					"fx": {
+						"rel_torcida": 10,
+						"moral": 7
+					},
+					"out": "Você assina a parede. No dia seguinte tem uma fila para tirar foto."
+				},
+				{
+					"t": "Mandar material para o pintor",
+					"fx": {
+						"money": -500,
+						"rel_torcida": 7,
+						"moral": 4
+					},
+					"out": "Ele promete consertar o nariz."
+				}
+			]
+		},
+		{
+			"id": "crianca",
+			"title": "Mini boxeador",
+			"text": "Um menino de oito anos copia tudo o que você faz no treino, um passo atrás, com luvas de cozinha.",
+			"w": 0.8,
+			"cool": 200,
+			"when": {
+				"min_fights": 3
+			},
+			"opts": [
+				{
+					"t": "Parar e ensinar o jab",
+					"fx": {
+						"moral": 6,
+						"rel_torcida": 3,
+						"ritmo": -2
+					},
+					"out": "Ele volta todo dia. Chega antes de você."
+				},
+				{
+					"t": "Dar o seu primeiro par de luvas",
+					"fx": {
+						"moral": 8,
+						"rel_familia": 2
+					},
+					"out": "Ele dorme com elas. A mãe manda foto."
+				}
+			]
+		},
+		{
+			"id": "projeto",
+			"title": "O projeto sem telhado",
+			"text": "O projeto social de {cidade} perdeu o telhado na chuva. Duzentas crianças sem aula.",
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_fights": 8
+			},
+			"opts": [
+				{
+					"t": "Pagar o telhado",
+					"fx": {
+						"money": -7000,
+						"rel_torcida": 14,
+						"moral": 9,
+						"fame": 1
+					},
+					"out": "Ninguém filmou. Alguém contou mesmo assim.",
+					"need": 7000
+				},
+				{
+					"t": "Doar o calção da última luta",
+					"fx": {
+						"rel_torcida": 6,
+						"moral": 3
+					},
+					"out": "O leilão pagou metade. Um vizinho pagou o resto."
+				},
+				{
+					"t": "Divulgar",
+					"fx": {
+						"rel_torcida": 3
+					},
+					"out": "Em dois dias aparecem telhas."
+				}
+			]
+		},
+		{
+			"id": "entrevista_isca",
+			"title": "A pergunta atravessada",
+			"text": "O entrevistador espera a câmera ligar. \"Dizem que o seu cartel foi escolhido a dedo. Você já lutou com alguém de verdade?\"",
+			"cool": 140,
+			"when": {
+				"phase": "pro",
+				"min_fights": 8,
+				"min_fame": 14
+			},
+			"opts": [
+				{
+					"t": "\"Me dá o nome de um\"",
+					"fx": {
+						"fame": 2,
+						"moral": 4,
+						"rel_promotora": 2
+					},
+					"out": "Ele dá. Agora tem contrato circulando."
+				},
+				{
+					"t": "Rir e mudar de assunto",
+					"fx": {
+						"moral": 1
+					},
+					"out": "O trecho dura quatro segundos e ninguém comenta."
+				},
+				{
+					"t": "Levantar e sair",
+					"fx": {
+						"fame": 3,
+						"rel_torcida": -4,
+						"moral": -2
+					},
+					"out": "A cadeira girando sozinha virou figurinha."
+				}
+			]
+		},
+		{
+			"id": "rival_provoca",
+			"title": "{rival} ao vivo",
+			"text": "{rival} passou uma hora ao vivo falando de você. Mostrou a foto do amador e perguntou se alguém sabe onde você anda.",
+			"w": 1.4,
+			"cool": 90,
+			"when": {
+				"phase": "pro",
+				"rival": true,
+				"min_fights": 6
+			},
+			"opts": [
+				{
+					"t": "Entrar na transmissão",
+					"fx": {
+						"fame": 3,
+						"moral": 3,
+						"rel_promotora": 4
+					},
+					"out": "Cem mil pessoas assistem aos dois sem dizer nada por dez segundos. Depois dizem tudo."
+				},
+				{
+					"t": "Responder com um vídeo de treino",
+					"fx": {
+						"fame": 1,
+						"ritmo": 4
+					},
+					"out": "Trinta segundos de saco. Sem legenda."
+				},
+				{
+					"t": "Silêncio",
+					"fx": {
+						"rel_treinador": 4
+					},
+					"out": "\"Guarda\", diz {treinador}. \"Guarda tudo para o dia.\""
+				}
+			]
+		},
+		{
+			"id": "rival_queda",
+			"title": "{rival} na lona",
+			"text": "{rival} perdeu feio ontem. Saiu de maca, com a toalha no rosto. O seu telefone não para de tocar.",
+			"w": 5,
+			"cool": 150,
+			"when": {
+				"phase": "pro",
+				"rival": true,
+				"rival_down": true
+			},
+			"opts": [
+				{
+					"t": "Mandar mensagem",
+					"fx": {
+						"moral": 4,
+						"rel_torcida": 3
+					},
+					"out": "Duas horas depois chega a resposta: \"Me espera\"."
+				},
+				{
+					"t": "Comentar a luta na televisão",
+					"fx": {
+						"fame": 2,
+						"money": 600,
+						"moral": -2
+					},
+					"out": "Você fala bem. Sai do estúdio com gosto ruim na boca."
+				}
+			]
+		},
+		{
+			"id": "par_conhece",
+			"title": "Fila do cinema",
+			"text": "Uma pessoa na fila não faz ideia de quem você é. Pergunta o que aconteceu com o seu olho. Chama-se {novo}.",
+			"w": 1.3,
+			"cool": 80,
+			"when": {
+				"partner": false,
+				"min_age": 19
+			},
+			"opts": [
+				{
+					"t": "\"Bati no armário\"",
+					"fx": {
+						"par": 1,
+						"moral": 8
+					},
+					"out": "Riso solto, telefone anotado no ingresso. O filme nem importou."
+				},
+				{
+					"t": "\"Trabalho com isso\"",
+					"fx": {
+						"par": 1,
+						"moral": 6,
+						"fame": 0.3
+					},
+					"out": "Três horas de conversa na calçada do cinema."
+				},
+				{
+					"t": "Foco na luta",
+					"fx": {
+						"moral": -3,
+						"rel_treinador": 2
+					},
+					"out": "O ingresso fica na carteira por um ano."
+				}
+			]
+		},
+		{
+			"id": "par_reclama",
+			"title": "Cama vazia",
+			"text": "{par} cansou de jantar com a cadeira. Oito semanas de camp, cinco lutas no ano, nenhum aniversário.",
+			"w": 1.6,
+			"when": {
+				"partner": true,
+				"camp": true,
+				"max_rel_par": 72
+			},
+			"opts": [
+				{
+					"t": "Levar junto para o camp",
+					"fx": {
+						"rel_par": 12,
+						"ritmo": -4,
+						"money": -400
+					},
+					"out": "{treinador} torce o nariz. Depois pede a receita do bolo."
+				},
+				{
+					"t": "Prometer que passa",
+					"fx": {
+						"rel_par": -5
+					},
+					"out": "Passou mesmo. O camp, não a mágoa."
+				},
+				{
+					"t": "Um fim de semana fora",
+					"fx": {
+						"rel_par": 10,
+						"load": -6,
+						"ritmo": -3,
+						"money": -300
+					},
+					"out": "Dois dias sem telefone. Parece um mês."
+				}
+			]
+		},
+		{
+			"id": "casamento",
+			"title": "O pedido",
+			"text": "Vocês já escolheram geladeira, cachorro e nome de filho. Falta a pergunta.",
+			"w": 2,
+			"cool": 70,
+			"when": {
+				"partner": true,
+				"min_rel_par": 74,
+				"no_flag": "casamento"
+			},
+			"opts": [
+				{
+					"t": "Pedir no ringue, depois da luta",
+					"fx": {
+						"rel_par": 14,
+						"fame": 1.5,
+						"rel_torcida": 5,
+						"flag": "casamento",
+						"moral": 8
+					},
+					"out": "O locutor chora antes de todo mundo."
+				},
+				{
+					"t": "Pedir em casa, sem ninguém",
+					"fx": {
+						"rel_par": 18,
+						"flag": "casamento",
+						"moral": 9
+					},
+					"out": "O cachorro foi a única testemunha."
+				},
+				{
+					"t": "Ainda não",
+					"fx": {
+						"rel_par": -9
+					},
+					"out": "{par} não pergunta. Você percebe que percebeu."
+				}
+			]
+		},
+		{
+			"id": "filho",
+			"title": "Dois riscos",
+			"text": "{par} deixa o teste em cima da sua luva. Você olha, olha de novo e senta no chão do vestiário.",
+			"w": 1.2,
+			"cool": 130,
+			"when": {
+				"partner": true,
+				"flag": "casamento",
+				"female": false,
+				"max_kids": 2,
+				"min_rel_par": 60
+			},
+			"opts": [
+				{
+					"t": "Ligar para todo mundo",
+					"fx": {
+						"kid": 1,
+						"rel_par": 10,
+						"rel_familia": 12,
+						"moral": 12
+					},
+					"out": "{Familia} já tinha comprado um macacão com luvinhas bordadas."
+				},
+				{
+					"t": "Ficar em silêncio um minuto",
+					"fx": {
+						"kid": 1,
+						"rel_par": 8,
+						"at_coracao": 1.2,
+						"moral": 10
+					},
+					"out": "Depois você abraça {par} e perde a hora do treino."
+				}
+			]
+		},
+		{
+			"id": "filho_dela",
+			"title": "Dois riscos",
+			"text": "O teste está na sua mão e faltam oito minutos para o treino. Você lê a bula de novo, do começo.",
+			"w": 0.7,
+			"cool": 260,
+			"when": {
+				"partner": true,
+				"flag": "casamento",
+				"female": true,
+				"camp": false,
+				"max_kids": 1,
+				"min_rel_par": 60
+			},
+			"opts": [
+				{
+					"t": "Contar para {par} e parar um ano",
+					"fx": {
+						"kid": 1,
+						"rel_par": 12,
+						"rel_familia": 14,
+						"moral": 12,
+						"rest": 58,
+						"load": -40
+					},
+					"out": "{treinador} guarda as suas luvas no armário dele. A volta já tem data marcada no calendário da academia."
+				},
+				{
+					"t": "Contar primeiro para {treinador}",
+					"fx": {
+						"kid": 1,
+						"rel_treinador": 10,
+						"rel_par": 6,
+						"rel_familia": 10,
+						"moral": 10,
+						"rest": 54,
+						"load": -30
+					},
+					"out": "Ele fica sem fala e manda você sentar. Depois começa a planejar a volta."
+				}
+			]
+		},
+		{
+			"id": "separacao",
+			"title": "Duas malas",
+			"text": "As malas de {par} estão na porta. Ninguém gritou. Vocês dois estão cansados.",
+			"w": 8,
+			"cool": 20,
+			"when": {
+				"partner": true,
+				"max_rel_par": 24
+			},
+			"opts": [
+				{
+					"t": "Pedir mais uma chance",
+					"chance": 0.35,
+					"ok": {
+						"fx": {
+							"rel_par": 30,
+							"moral": 4
+						},
+						"out": "Uma mala volta para o quarto. Depois a outra."
+					},
+					"bad": {
+						"fx": {
+							"par": 0,
+							"unflag": "casamento",
+							"moral": -14
+						},
+						"out": "{par} deixa a chave em cima da geladeira."
+					}
+				},
+				{
+					"t": "Ajudar a carregar",
+					"fx": {
+						"par": 0,
+						"unflag": "casamento",
+						"moral": -10,
+						"rel_familia": 4
+					},
+					"out": "Vocês se abraçam na calçada. O táxi espera."
+				}
+			]
+		},
+		{
+			"id": "familia_medo",
+			"title": "A cadeira virada",
+			"text": "{Familia} assiste às suas lutas de costas para a televisão. Hoje pediu, sem olhar: \"Promete que para antes\".",
+			"cool": 200,
+			"when": {
+				"phase": "pro",
+				"min_losses": 1
+			},
+			"opts": [
+				{
+					"t": "Prometer",
+					"fx": {
+						"rel_familia": 12,
+						"flag": "promessa_parar",
+						"moral": 2
+					},
+					"out": "A palavra fica na mesa, entre os pratos."
+				},
+				{
+					"t": "Explicar que é a sua vida",
+					"fx": {
+						"rel_familia": -4,
+						"moral": 3
+					},
+					"out": "{Familia} balança a cabeça e volta para a cozinha."
+				},
+				{
+					"t": "Convidar para o canto",
+					"chance": 0.4,
+					"ok": {
+						"fx": {
+							"rel_familia": 14,
+							"moral": 6
+						},
+						"out": "Primeira luta de frente. Gritou mais que todo mundo."
+					},
+					"bad": {
+						"fx": {
+							"rel_familia": -2
+						},
+						"out": "\"Nunca mais me chama para isso.\""
+					}
+				}
+			]
+		},
+		{
+			"id": "familia_doente",
+			"title": "Ligação do hospital",
+			"text": "{Familia} passou mal. Estão fazendo exames. Faltam poucas semanas para a luta e seis horas de estrada.",
+			"w": 0.7,
+			"cool": 260,
+			"when": {
+				"camp": true,
+				"min_left": 2
+			},
+			"opts": [
+				{
+					"t": "Ir agora",
+					"fx": {
+						"rel_familia": 16,
+						"ritmo": -9,
+						"gas": -5,
+						"moral": 3
+					},
+					"out": "Era susto. Você dorme duas noites numa cadeira e acorda com a mão no seu cabelo."
+				},
+				{
+					"t": "Mandar dinheiro e ligar",
+					"fx": {
+						"money": -900,
+						"rel_familia": -3,
+						"moral": -4
+					},
+					"out": "Era susto. No telefone dizem que está tudo bem, rápido demais."
+				},
+				{
+					"t": "Adiar a luta",
+					"fx": {
+						"delay": 4,
+						"rel_familia": 18,
+						"rel_promotora": -6
+					},
+					"out": "{chefe} suspira do outro lado. \"Família é família. Vai.\""
+				}
+			]
+		},
+		{
+			"id": "casa_cheia",
+			"title": "Domingo em casa",
+			"text": "Vinte pessoas no quintal, a luta passando de novo na televisão, alguém imitando o seu gancho com uma coxa de frango.",
+			"cool": 110,
+			"when": {
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Ficar até o fim",
+					"fx": {
+						"rel_familia": 7,
+						"moral": 8,
+						"kg": 0.5,
+						"load": -8
+					},
+					"out": "Você lava a louça. Ninguém acredita."
+				},
+				{
+					"t": "Comer pouco e ir dormir",
+					"fx": {
+						"rel_familia": -2,
+						"rel_treinador": 3,
+						"load": -4
+					},
+					"out": "{Familia} faz uma marmita. Com bilhete."
+				}
+			]
+		},
+		{
+			"id": "suplemento",
+			"title": "O frasco sem rótulo",
+			"text": "Um sujeito simpático da academia oferece um frasco. \"Todo mundo usa. Não aparece em nada.\" Nada disso está escrito em lugar nenhum.",
+			"w": 0.8,
+			"cool": 400,
+			"when": {
+				"phase": "pro",
+				"min_fights": 7
+			},
+			"opts": [
+				{
+					"t": "Recusar",
+					"fx": {
+						"moral": 2,
+						"rel_treinador": 3
+					},
+					"out": "Dois meses depois ele some da academia, e mais três com ele."
+				},
+				{
+					"t": "Denunciar à comissão",
+					"fx": {
+						"rel_torcida": 3,
+						"moral": 4,
+						"rel_amigo": -2
+					},
+					"out": "Colocam uma câmera no vestiário. Alguns param de te cumprimentar."
+				},
+				{
+					"t": "Tomar",
+					"fx": {
+						"gas": 12,
+						"at_forca": 1.0
+					},
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"head": 4,
+							"moral": -6
+						},
+						"out": "O exame não pegou. Você passa a ter medo de toda ligação da comissão."
+					},
+					"bad": {
+						"fx": {
+							"rest": 30,
+							"fame": -6,
+							"rel_torcida": -25,
+							"rel_promotora": -15,
+							"rel_familia": -10,
+							"moral": -15,
+							"cancel": 30
+						},
+						"out": "Exame surpresa, resultado positivo, oito meses fora e o seu nome numa lista."
+					}
+				}
+			]
+		},
+		{
+			"id": "oferta_suja",
+			"title": "O homem do estacionamento",
+			"text": "Carro escuro, vidro baixo. Ele sabe a data da sua luta, o valor da sua dívida e em que round quer que você caia.",
+			"w": 0.6,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"camp": true,
+				"min_fights": 9,
+				"no_flag": "denunciou"
+			},
+			"opts": [
+				{
+					"t": "Denunciar",
+					"fx": {
+						"moral": 6,
+						"rel_torcida": 5,
+						"flag": "denunciou",
+						"rel_familia": -3
+					},
+					"out": "Duas viaturas rondam a academia por um mês. Ele não volta."
+				},
+				{
+					"t": "Virar as costas",
+					"fx": {
+						"moral": 3,
+						"at_coracao": 0.6
+					},
+					"out": "Você anda até a porta sem correr. Foi difícil não correr."
+				}
+			]
+		},
+		{
+			"id": "velho_campeao",
+			"title": "O campeão que treme",
+			"text": "Um antigo campeão visita a academia. Segura o copo com as duas mãos. \"Para um dia antes do que você acha que deve.\"",
+			"w": 1.4,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_age": 27
+			},
+			"opts": [
+				{
+					"t": "Perguntar como foi",
+					"fx": {
+						"at_qi": 1.0,
+						"moral": 2,
+						"head": -2
+					},
+					"out": "Ele conta por duas horas. Esquece o final e começa de novo."
+				},
+				{
+					"t": "Tirar uma foto",
+					"fx": {
+						"rel_torcida": 2
+					},
+					"out": "Ele levanta os punhos. Por um segundo está tudo ali."
+				}
+			]
+		},
+		{
+			"id": "chaves",
+			"title": "As chaves na geladeira",
+			"text": "Terceira vez nesta semana. As chaves, o nome do vizinho, o caminho de casa por um segundo.",
+			"w": 4,
+			"cool": 80,
+			"when": {
+				"min_head": 42
+			},
+			"opts": [
+				{
+					"t": "Fazer os exames",
+					"fx": {
+						"money": -1500,
+						"head": -10,
+						"rest": 10,
+						"moral": -3
+					},
+					"out": "O médico pede descanso e fala com você como quem fala com alguém inteligente."
+				},
+				{
+					"t": "Contar para {treinador}",
+					"fx": {
+						"rel_treinador": 5,
+						"head": -5,
+						"ritmo": -5
+					},
+					"out": "Acabou o sparring pesado. Sem discussão."
+				},
+				{
+					"t": "Rir disso",
+					"fx": {
+						"moral": 1,
+						"head": 2
+					},
+					"out": "{amigo} ri junto. Só um pouco."
+				}
+			]
+		},
+		{
+			"id": "novato_bate",
+			"title": "O garoto do fundo",
+			"text": "Um garoto de dezenove anos acertou você três vezes no sparring. Há cinco anos ele não acharia nenhuma.",
+			"w": 1.3,
+			"cool": 150,
+			"when": {
+				"phase": "pro",
+				"min_age": 32
+			},
+			"opts": [
+				{
+					"t": "Ensinar o que ele não sabe",
+					"fx": {
+						"moral": 4,
+						"at_qi": 1.0,
+						"rel_treinador": 4
+					},
+					"out": "Ele aprende rápido. Você também, olhando."
+				},
+				{
+					"t": "Mostrar quem manda",
+					"fx": {
+						"moral": 3,
+						"load": 12,
+						"head": 2
+					},
+					"out": "Mostrou. E passou dois dias com gelo no joelho."
+				}
+			]
+		},
+		{
+			"id": "livro",
+			"title": "Alguém quer a sua história",
+			"text": "Uma editora oferece um adiantamento pelo livro da sua vida. Pedem \"tudo, inclusive o que dói\".",
+			"w": 1.5,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"min_fame": 48
+			},
+			"opts": [
+				{
+					"t": "Contar tudo",
+					"fx": {
+						"money": 18000,
+						"fame": 4,
+						"rel_familia": -8,
+						"moral": 4
+					},
+					"out": "{Familia} lê em uma noite. De manhã, só comenta uma vírgula."
+				},
+				{
+					"t": "Contar quase tudo",
+					"fx": {
+						"money": 9000,
+						"fame": 2
+					},
+					"out": "O capítulo sete tem três páginas. Podia ter trinta."
+				},
+				{
+					"t": "Ainda não acabou",
+					"fx": {
+						"moral": 5
+					},
+					"out": "O editor sorri. \"Então ligo de novo depois do final.\""
+				}
+			]
+		},
+		{
+			"id": "campeao_noite",
+			"title": "Onze dias sem correr",
+			"text": "Quem tem cinturão não paga conta. Nem na segunda-feira, nem na terça. {treinador} já ligou seis vezes.",
+			"w": 2.4,
+			"cool": 90,
+			"when": {
+				"phase": "pro",
+				"champ": true,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Acordar às cinco amanhã",
+					"fx": {
+						"gas": 6,
+						"rel_treinador": 6,
+						"moral": 1
+					},
+					"out": "No terceiro quilômetro você para e vomita. {treinador} buzina do carro."
+				},
+				{
+					"t": "Aproveitar mais uma semana",
+					"fx": {
+						"gas": -10,
+						"load": 8,
+						"moral": 6,
+						"kg": 1.2,
+						"rel_par": -6
+					},
+					"out": "Você está na coluna social e na lista de preocupações de {treinador}."
+				}
+			]
+		},
+		{
+			"id": "desafio_publico",
+			"title": "Dedo na cara",
+			"text": "No meio de um evento, <e:um boxeador mais leve, mais novo e mais barulhento|uma boxeadora mais leve, mais nova e mais barulhenta> sobe no palco e encosta a testa na sua.",
+			"cool": 150,
+			"when": {
+				"phase": "pro",
+				"min_fame": 28
+			},
+			"opts": [
+				{
+					"t": "Ficar parado, sorrindo",
+					"fx": {
+						"fame": 2,
+						"moral": 4
+					},
+					"out": "A foto que sai no jornal é a sua."
+				},
+				{
+					"t": "Empurrar",
+					"fx": {
+						"fame": 3,
+						"money": -2000,
+						"rel_promotora": 3
+					},
+					"out": "Multa da comissão, ingressos esgotados."
+				},
+				{
+					"t": "Convidar para o sparring",
+					"fx": {
+						"fame": 1,
+						"rel_torcida": 3,
+						"ritmo": 3
+					},
+					"out": "<e:Ele foi, durou dois rounds e saiu amigo|Ela foi, durou dois rounds e saiu amiga>."
+				}
+			]
+		},
+		{
+			"id": "sonho_dinheiro",
+			"title": "Proposta do deserto",
+			"text": "Um evento na outra ponta do mundo, arena de luxo, rival conhecido. Dinheiro de trocar de vida. Sua torcida não vai poder ir.",
+			"w": 1.5,
+			"once": true,
+			"when": {
+				"phase": "pro",
+				"max_rank": 12,
+				"min_fame": 30
+			},
+			"opts": [
+				{
+					"t": "Dizer que escuta propostas",
+					"fx": {
+						"fame": 2,
+						"rel_torcida": -4,
+						"rel_promotora": 3,
+						"money": 6000
+					},
+					"out": "O sinal cai na conta. O contrato fica para depois."
+				},
+				{
+					"t": "\"Minha torcida é aqui\"",
+					"fx": {
+						"rel_torcida": 12,
+						"moral": 5
+					},
+					"out": "{cidade} imprime a frase em camisetas."
+				}
+			]
+		}
+	]
+}

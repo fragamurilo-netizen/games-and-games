@@ -1,0 +1,1914 @@
+{
+	"eventos": [
+		{
+			"id": "lesao_camp",
+			"title": "Ligação da academia",
+			"text": "{boxeador} se machucou no sparring. {treinador} manda a foto do corte e pergunta o que você quer fazer. A comissão ainda não sabe.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Pedir mais quatro semanas",
+					"fx": {
+						"delay": 4,
+						"ties": -0.6,
+						"trust": 4
+					},
+					"out": "A promotora reclama dez minutos e depois abre a agenda."
+				},
+				{
+					"t": "Manter a data",
+					"fx": {
+						"hurt": 1,
+						"trust": -5
+					},
+					"out": "{treinador} desliga sem se despedir. O curativo segura até a luta."
+				},
+				{
+					"t": "Cancelar",
+					"fx": {
+						"cancel": 8,
+						"ties": -1.5,
+						"trust": 7,
+						"moral": -3
+					},
+					"out": "{boxeador} fica com raiva no dia e agradece na semana seguinte."
+				}
+			]
+		},
+		{
+			"id": "conta_no_vermelho",
+			"title": "Saldo negativo",
+			"text": "O gerente do banco ligou duas vezes. Aluguel, ajudas de custo e salários saíram. As comissões ainda não entraram.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Cortar as ajudas pela metade",
+					"fx": {
+						"all_trust": -7,
+						"money": 900
+					},
+					"out": "Os boxeadores aceitam. Dois deles perguntam até quando."
+				},
+				{
+					"t": "Vender o carro",
+					"fx": {
+						"money": 8500,
+						"rep": -0.5
+					},
+					"out": "Você passa a chegar de metrô nas reuniões."
+				},
+				{
+					"t": "Tomar dinheiro com juros",
+					"fx": {
+						"money": 14000,
+						"flag": "agiota"
+					},
+					"out": "O dinheiro chega numa sacola de mercado, contado.",
+					"then": [
+						"agiota",
+						24
+					]
+				}
+			]
+		},
+		{
+			"id": "agiota",
+			"title": "Chegou o dia",
+			"text": "O homem da sacola está sentado na sua cadeira quando você abre a porta. Ele quer vinte e um mil.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Pagar",
+					"fx": {
+						"money": -21000,
+						"unflag": "agiota"
+					},
+					"out": "Ele conta nota por nota, agradece e elogia o seu sofá."
+				},
+				{
+					"t": "Negociar",
+					"chance": 0.45,
+					"ok": {
+						"fx": {
+							"money": -16000,
+							"unflag": "agiota",
+							"nego": 0.15
+						},
+						"out": "Ele aceita dezesseis para não voltar mais aqui."
+					},
+					"bad": {
+						"fx": {
+							"money": -26000,
+							"unflag": "agiota",
+							"rep": -2
+						},
+						"out": "A conversa subiu o preço. A notícia correu as academias."
+					}
+				}
+			]
+		},
+		{
+			"id": "falencia",
+			"title": "Fim da linha",
+			"text": "Seis meses no vermelho. O oficial de justiça faz a lista: mesa, computador, a bolsa de couro. Os contratos ele não pode levar, mas quase ninguém quer ficar.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Recomeçar na mesa da cozinha",
+					"fx": {
+						"broke": 1
+					},
+					"out": "Um telefone, um caderno e quem ainda acredita em você."
+				}
+			]
+		},
+		{
+			"id": "promessa_quebrada",
+			"title": "Você prometeu",
+			"text": "{boxeador} chega com o contrato dobrado no bolso e o dedo em cima de uma linha. O combinado não foi cumprido e <b:ele|ela> quer ouvir o motivo.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Assumir o erro e dar um bônus",
+					"fx": {
+						"money": -2500,
+						"trust": 11
+					},
+					"out": "<b:Ele|Ela> guarda o papel. Vocês marcam uma data para conversar de novo.",
+					"need": 2500
+				},
+				{
+					"t": "Baixar a sua comissão",
+					"fx": {
+						"cut": -0.04,
+						"trust": 13
+					},
+					"out": "Vocês riscam o número antigo e assinam do lado."
+				},
+				{
+					"t": "Culpar o mercado",
+					"chance": 0.35,
+					"ok": {
+						"fx": {
+							"trust": 2
+						},
+						"out": "Hoje colou. <b:Ele|Ela> sai fazendo contas nos dedos."
+					},
+					"bad": {
+						"fx": {
+							"trust": -12,
+							"moral": -5
+						},
+						"out": "<b:Ele|Ela> escuta até o fim e diz que já ouviu isso antes."
+					}
+				}
+			]
+		},
+		{
+			"id": "quer_sair",
+			"title": "Conversa marcada",
+			"text": "{boxeador} pede para conversar e traz um advogado. O telefone <b:dele|dela> não para de vibrar em cima da mesa.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Ouvir e mudar o que der",
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"trust": 26,
+							"cuidado": 0.1
+						},
+						"out": "Duas horas depois, o advogado já pediu café. <b:Ele|Ela> fica."
+					},
+					"bad": {
+						"fx": {
+							"leave": "quer_sair",
+							"rep": -1
+						},
+						"out": "<b:Ele|Ela> agradece por tudo e sai com a pasta debaixo do braço."
+					}
+				},
+				{
+					"t": "Cobrir a proposta de fora",
+					"fx": {
+						"money": -6000,
+						"trust": 20,
+						"cut": -0.03
+					},
+					"out": "Novo contrato, nova porcentagem, mesma mesa.",
+					"need": 6000
+				},
+				{
+					"t": "Liberar sem briga",
+					"fx": {
+						"leave": "dispensa",
+						"rep": 1.2,
+						"money": 1500
+					},
+					"out": "Vocês se despedem bem. Duas academias ficam sabendo de como você tratou o assunto."
+				}
+			]
+		},
+		{
+			"id": "hora_de_parar",
+			"title": "O que ninguém quer dizer",
+			"text": "{boxeador} perdeu de novo. {treinador} pede que você fale, porque <b:ele|ela> não escuta mais ninguém. As promotoras ainda compram o nome.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Pedir que pare",
+					"fx": {
+						"quit": 1,
+						"rep": 3,
+						"cuidado": 0.3
+					},
+					"out": "<b:Ele|Ela> fica um tempo calad<b:o|a>, pergunta quem vai contar para os filhos e depois te abraça."
+				},
+				{
+					"t": "Marcar uma despedida em casa",
+					"fx": {
+						"trust": 8,
+						"moral": 8,
+						"rest": 6
+					},
+					"out": "Cartaz com fotos antigas, rival escolhido com carinho."
+				},
+				{
+					"t": "Aceitar o que aparecer",
+					"fx": {
+						"trust": -4,
+						"head": 3,
+						"rep": -1.5,
+						"money": 1200
+					},
+					"out": "Entrou um adiantamento. {treinador} não fala mais com você."
+				}
+			]
+		},
+		{
+			"id": "campeao_do_mundo",
+			"title": "Campe<b:ão|ã> do mundo",
+			"text": "{boxeador} dorme com o cinturão no travesseiro. No corredor do hotel, três promotoras querem falar com você antes do café.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Café com todas ao mesmo tempo",
+					"fx": {
+						"ties": 2,
+						"nego": 0.2,
+						"rep": 1
+					},
+					"out": "Uma mesa, três crachás e ninguém quer ser a primeira a dizer um número."
+				},
+				{
+					"t": "Levar o cinturão à academia onde começou",
+					"fx": {
+						"trust": 9,
+						"contatos": 0.2,
+						"rep": 1
+					},
+					"out": "Quarenta garotos na fila para encostar no couro. Dois deles sabem bater."
+				},
+				{
+					"t": "Cobrar os patrocinadores",
+					"fx": {
+						"money": 14000,
+						"fame": 2
+					},
+					"out": "Em duas horas você fecha o que levou dois anos tentando."
+				}
+			]
+		},
+		{
+			"id": "depois_do_nocaute",
+			"title": "Duas semanas depois",
+			"text": "{boxeador} diz que está ótim<b:o|a>. {treinador} conta que <b:ele|ela> esqueceu o caminho da academia na terça-feira.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Pagar exames e três meses de pausa",
+					"fx": {
+						"money": -1800,
+						"rest": 13,
+						"head": -9,
+						"trust": 8,
+						"cuidado": 0.15
+					},
+					"out": "O médico mostra as imagens e pede descanso. <b:Ele|Ela> reclama e cumpre.",
+					"need": 1800
+				},
+				{
+					"t": "Esperar a liberação da comissão",
+					"fx": {
+						"rest": 5,
+						"head": -2
+					},
+					"out": "O carimbo sai no prazo mínimo."
+				},
+				{
+					"t": "Marcar logo uma luta fácil",
+					"fx": {
+						"head": 5,
+						"trust": -3,
+						"moral": 6
+					},
+					"out": "{boxeador} gostou da ideia. {treinador} não."
+				}
+			]
+		},
+		{
+			"id": "fim_da_invencibilidade",
+			"title": "A primeira derrota",
+			"text": "Dois jornais perguntam se {boxeador} era invenção sua. <b:Ele|Ela> não sai do quarto desde domingo.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Ir até a casa <b:dele|dela>",
+					"fx": {
+						"trust": 9,
+						"moral": 11,
+						"time": -1
+					},
+					"out": "Vocês veem a luta juntos, com o som desligado. No sexto round <b:ele|ela> começa a falar."
+				},
+				{
+					"t": "Responder aos jornais",
+					"fx": {
+						"fame": 2,
+						"moral": 4,
+						"rep": 0.5
+					},
+					"out": "A manchete vira uma lista de campeões que perderam cedo."
+				},
+				{
+					"t": "Cobrar mais treino",
+					"fx": {
+						"effort": 0.15,
+						"moral": -4,
+						"trust": -4
+					},
+					"out": "Segunda-feira, seis da manhã. <b:Ele|Ela> estava lá."
+				}
+			]
+		},
+		{
+			"id": "primeira_vitoria",
+			"title": "Estreia com vitória",
+			"text": "{boxeador} desce do ringue procurando você na plateia. A bolsa mal paga o jantar.",
+			"tag": "gancho",
+			"opts": [
+				{
+					"t": "Pagar o jantar e abrir mão da comissão",
+					"fx": {
+						"money": -180,
+						"trust": 9,
+						"moral": 6
+					},
+					"out": "Oito pessoas na pizzaria. <b:Ele|Ela> conta o nocaute de três jeitos diferentes."
+				},
+				{
+					"t": "Mostrar o plano dos próximos dois anos",
+					"fx": {
+						"trust": 5,
+						"effort": 0.1
+					},
+					"out": "Você desenha num guardanapo. <b:Ele|Ela> leva o guardanapo."
+				}
+			]
+		},
+		{
+			"id": "aluguel",
+			"title": "Três aluguéis atrasados",
+			"text": "{boxeador} aparece no escritório sem avisar. A família vai ser despejada na sexta.",
+			"w": 1.5,
+			"cool": 40,
+			"when": {
+				"max_fights": 14,
+				"max_fame": 30
+			},
+			"opts": [
+				{
+					"t": "Dar o dinheiro",
+					"fx": {
+						"money": -1100,
+						"trust": 13
+					},
+					"out": "<b:Ele|Ela> anota o valor num papel e diz que vai devolver. Você sabe que vai mesmo.",
+					"need": 1100
+				},
+				{
+					"t": "Aumentar a ajuda mensal",
+					"fx": {
+						"allow": 150,
+						"trust": 8
+					},
+					"out": "Cabe no orçamento, apertando um pouco."
+				},
+				{
+					"t": "Dizer que não dá",
+					"fx": {
+						"trust": -9
+					},
+					"out": "<b:Ele|Ela> entende. Na semana seguinte começa a entregar comida de bicicleta."
+				}
+			]
+		},
+		{
+			"id": "delegacia",
+			"title": "Três e dez da manhã",
+			"text": "{boxeador} liga de uma delegacia. Briga na porta de um bar. O outro está inteiro, a vitrine não.",
+			"w": 1.6,
+			"cool": 70,
+			"when": {
+				"max_disciplina": 42
+			},
+			"opts": [
+				{
+					"t": "Ir buscar",
+					"fx": {
+						"money": -700,
+						"trust": 10,
+						"time": -1
+					},
+					"out": "Vocês voltam com o rádio baixo. <b:Ele|Ela> pede desculpa na segunda esquina."
+				},
+				{
+					"t": "Mandar o advogado",
+					"fx": {
+						"money": -250,
+						"trust": 4
+					},
+					"out": "Resolvido antes do almoço, sem uma linha no jornal.",
+					"when": {
+						"lawyer": true
+					}
+				},
+				{
+					"t": "Deixar até de manhã",
+					"fx": {
+						"trust": -8,
+						"effort": 0.08,
+						"moral": -6
+					},
+					"out": "Às nove <b:ele|ela> está na calçada, com a jaqueta do avesso."
+				}
+			]
+		},
+		{
+			"id": "acima_do_peso",
+			"title": "Seis quilos acima",
+			"text": "{treinador} manda uma foto da balança e uma foto da mesa do almoço de domingo. Faltam poucas semanas.",
+			"w": 1.8,
+			"cool": 50,
+			"when": {
+				"camp": true,
+				"max_disciplina": 55,
+				"max_left": 6
+			},
+			"opts": [
+				{
+					"t": "Pagar um nutricionista",
+					"fx": {
+						"money": -450,
+						"kg": -3.2,
+						"gas": 2
+					},
+					"out": "A geladeira <b:dele|dela> passa a ter etiquetas."
+				},
+				{
+					"t": "Ir buscar para correr todo dia",
+					"fx": {
+						"kg": -2.6,
+						"trust": -2,
+						"time": -1,
+						"effort": 0.08
+					},
+					"out": "Você de bicicleta atrás, com um cronômetro e um casaco."
+				},
+				{
+					"t": "Confiar na sauna",
+					"fx": {
+						"kg": -1.5,
+						"gas": -7,
+						"cond": -6
+					},
+					"out": "{treinador} compra plástico para a corrida e não diz nada."
+				}
+			]
+		},
+		{
+			"id": "treinador_quer_mais",
+			"title": "O treinador quer mais",
+			"text": "{treinador} diz que descobriu {boxeador} com onze anos e que dez por cento já não cobrem o que faz.",
+			"cool": 130,
+			"when": {
+				"min_fights": 6
+			},
+			"opts": [
+				{
+					"t": "Tirar da sua parte",
+					"fx": {
+						"cut": -0.02,
+						"trust": 8,
+						"moral": 3
+					},
+					"out": "Ele volta para a academia assobiando."
+				},
+				{
+					"t": "Pagar um bônus por vitória",
+					"fx": {
+						"money": -900,
+						"trust": 3
+					},
+					"out": "Combinado de boca, com três testemunhas."
+				},
+				{
+					"t": "Negar",
+					"fx": {
+						"trust": -5,
+						"effort": -0.06
+					},
+					"out": "Ele continua. Chega na hora e sai na hora."
+				}
+			]
+		},
+		{
+			"id": "cunhado",
+			"title": "O cunhado entende de boxe",
+			"text": "Um parente de {boxeador} passou a responder as suas mensagens. Acha que as lutas são poucas e que a sua comissão é muita.",
+			"w": 1.2,
+			"cool": 100,
+			"when": {
+				"min_fights": 5,
+				"max_lealdade": 70
+			},
+			"opts": [
+				{
+					"t": "Chamar o parente para almoçar",
+					"fx": {
+						"money": -120,
+						"trust": 7
+					},
+					"out": "No fim da sobremesa ele pede emprego. Você dá um crachá e um horário."
+				},
+				{
+					"t": "Falar só com {boxeador}",
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"trust": 6
+						},
+						"out": "<b:Ele|Ela> agradece. O cunhado também falava pel<b:o|a> irm<b:ão|ã> no mercado."
+					},
+					"bad": {
+						"fx": {
+							"trust": -7
+						},
+						"out": "Família é família. Agora são dois de cara fechada."
+					}
+				},
+				{
+					"t": "Mostrar todas as contas",
+					"fx": {
+						"trust": 9,
+						"time": -1
+					},
+					"out": "Quarenta páginas. Na décima o cunhado pede licença para ir fumar."
+				}
+			]
+		},
+		{
+			"id": "postagem",
+			"title": "Apagou, mas alguém salvou",
+			"text": "{boxeador} escreveu de madrugada o que pensa da promotora, do rival e da sua gravata. Tem quarenta mil compartilhamentos.",
+			"w": 1.3,
+			"cool": 90,
+			"when": {
+				"min_vaidade": 55,
+				"min_fame": 10
+			},
+			"opts": [
+				{
+					"t": "Nota de desculpas",
+					"fx": {
+						"ties": 1,
+						"fame": -0.5,
+						"trust": -3
+					},
+					"out": "Quatro linhas que ninguém acredita que <b:ele|ela> escreveu."
+				},
+				{
+					"t": "Usar para vender a luta",
+					"fx": {
+						"fame": 4,
+						"ties": -1,
+						"moral": 4
+					},
+					"out": "Em dois dias existe camiseta com a frase."
+				},
+				{
+					"t": "Deixar com o assessor",
+					"fx": {
+						"fame": 2,
+						"ties": 0.5
+					},
+					"out": "Ele transforma a briga em entrevista e a entrevista em ingresso.",
+					"when": {
+						"press_agent": true
+					}
+				}
+			]
+		},
+		{
+			"id": "quer_luta",
+			"title": "Parad<b:o|a> há meses",
+			"text": "{boxeador} manda mensagem todo dia às sete: \"E aí?\". Hoje mandou às seis.",
+			"w": 2.4,
+			"cool": 40,
+			"when": {
+				"min_idle": 18,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Ligar para três promotoras agora",
+					"fx": {
+						"contatos": 0.12,
+						"trust": 5,
+						"time": -1
+					},
+					"out": "Uma não atende, uma promete e uma pede o vídeo da última luta."
+				},
+				{
+					"t": "Pagar pelo tempo parado",
+					"fx": {
+						"money": -800,
+						"trust": 7
+					},
+					"out": "Paga o mês. Na terça já tem mensagem às seis de novo."
+				},
+				{
+					"t": "Pedir paciência",
+					"fx": {
+						"trust": -6
+					},
+					"out": "Amanhã às cinco tem outra mensagem."
+				}
+			]
+		},
+		{
+			"id": "medo",
+			"title": "O que <b:ele|ela> contou no carro",
+			"text": "{boxeador} desliga o rádio. Diz que não dorme, que sonha com a contagem e que não quer que {treinador} saiba.",
+			"w": 1.6,
+			"cool": 90,
+			"when": {
+				"max_coragem": 48,
+				"camp": true
+			},
+			"opts": [
+				{
+					"t": "Pagar uma psicóloga",
+					"fx": {
+						"money": -500,
+						"moral": 14,
+						"trust": 8,
+						"cuidado": 0.15
+					},
+					"out": "Primeira sessão na quinta. Na sexta <b:ele|ela> dorme oito horas."
+				},
+				{
+					"t": "Contar a sua própria história",
+					"fx": {
+						"moral": 8,
+						"trust": 9
+					},
+					"out": "Você nunca tinha contado aquilo para ninguém do meio."
+				},
+				{
+					"t": "Dizer que passa",
+					"fx": {
+						"moral": -5,
+						"trust": -4
+					},
+					"out": "<b:Ele|Ela> liga o rádio de novo."
+				}
+			]
+		},
+		{
+			"id": "saudade",
+			"title": "Cinco mil quilômetros",
+			"text": "{boxeador} passa as noites em chamada de vídeo com a família. A comida daqui não desce e o quarto é frio.",
+			"w": 1.8,
+			"cool": 90,
+			"when": {
+				"foreign": true
+			},
+			"opts": [
+				{
+					"t": "Trazer a família por um mês",
+					"fx": {
+						"money": -2600,
+						"trust": 14,
+						"moral": 14
+					},
+					"out": "A academia inteira janta na casa nova. Alguém ensina {treinador} a dançar.",
+					"need": 2600
+				},
+				{
+					"t": "Mandar para casa por duas semanas",
+					"fx": {
+						"money": -900,
+						"moral": 9,
+						"trust": 6,
+						"gas": -4
+					},
+					"out": "<b:Ele|Ela> volta com três quilos a mais e outra cara."
+				},
+				{
+					"t": "Arranjar um quarto melhor",
+					"fx": {
+						"money": -350,
+						"moral": 3,
+						"trust": 2
+					},
+					"out": "Tem aquecedor. Já é alguma coisa."
+				}
+			]
+		},
+		{
+			"id": "noitada",
+			"title": "Foto no camarote",
+			"text": "Mandaram para você uma foto de {boxeador} num camarote, às quatro da manhã, no meio do camp.",
+			"w": 1.7,
+			"when": {
+				"camp": true,
+				"max_disciplina": 48
+			},
+			"opts": [
+				{
+					"t": "Multar",
+					"fx": {
+						"money": 300,
+						"trust": -7,
+						"effort": 0.1
+					},
+					"out": "Está no contrato, página seis."
+				},
+				{
+					"t": "Chamar para conversar",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"trust": 4,
+							"effort": 0.1
+						},
+						"out": "Era aniversário da irmã. Não se repete."
+					},
+					"bad": {
+						"fx": {
+							"effort": -0.1,
+							"cond": -6
+						},
+						"out": "<b:Ele|Ela> concorda com tudo e sai por outro lado."
+					}
+				},
+				{
+					"t": "Mudar o camp para o interior",
+					"fx": {
+						"money": -1300,
+						"effort": 0.18,
+						"gas": 5
+					},
+					"out": "Sem sinal de celular e sem camarote."
+				}
+			]
+		},
+		{
+			"id": "bebe",
+			"title": "Nasceu",
+			"text": "{boxeador} liga chorando. Três quilos e duzentos, saúde perfeita. Quer umas semanas em casa.",
+			"w": 0.9,
+			"cool": 160,
+			"when": {
+				"min_age": 22,
+				"max_age": 36,
+				"camp": false,
+				"female": false
+			},
+			"opts": [
+				{
+					"t": "Dar as semanas e mandar o berço",
+					"fx": {
+						"money": -400,
+						"trust": 14,
+						"moral": 14,
+						"rest": 5
+					},
+					"out": "O berço chega montado. <b:Ele|Ela> desmonta para ver como é."
+				},
+				{
+					"t": "Parabéns, mas a agenda está apertada",
+					"fx": {
+						"trust": -5,
+						"moral": 4
+					},
+					"out": "<b:Ele|Ela> chega no treino com leite na camiseta."
+				}
+			]
+		},
+		{
+			"id": "medico_liga",
+			"title": "O médico ligou primeiro para você",
+			"text": "O exame de {boxeador} mostra um problema na retina. Ele deixa claro que é obrigado a informar a comissão até amanhã.",
+			"w": 0.6,
+			"cool": 200,
+			"when": {
+				"min_fights": 12
+			},
+			"opts": [
+				{
+					"t": "Pagar a cirurgia",
+					"fx": {
+						"money": -7000,
+						"rest": 30,
+						"trust": 13,
+						"cuidado": 0.2
+					},
+					"out": "Seis meses parad<b:o|a>. <b:Ele|Ela> manda foto com o tapa-olho e um polegar para cima.",
+					"need": 7000
+				},
+				{
+					"t": "Contar e deixar <b:ele|ela> decidir",
+					"fx": {
+						"trust": 9,
+						"rest": 24,
+						"moral": -6
+					},
+					"out": "<b:Ele|Ela> opera pelo serviço público. A fila anda devagar."
+				},
+				{
+					"t": "Pedir que o médico espere a luta passar",
+					"fx": {
+						"rep": -7,
+						"trust": -9,
+						"rest": 24
+					},
+					"out": "Ele desliga e informa a comissão no mesmo minuto."
+				}
+			]
+		},
+		{
+			"id": "gastanca",
+			"title": "O dinheiro da última bolsa",
+			"text": "Relógio, moto, uma televisão do tamanho da parede. {boxeador} pergunta se você adianta a próxima.",
+			"w": 1.3,
+			"cool": 110,
+			"when": {
+				"min_earned": 30000,
+				"min_vaidade": 45
+			},
+			"opts": [
+				{
+					"t": "Montar uma poupança obrigatória",
+					"fx": {
+						"trust": -2,
+						"cuidado": 0.12,
+						"flag": "poupanca",
+						"rep": 1
+					},
+					"out": "Um terço de cada bolsa fica onde <b:ele|ela> não alcança. <b:Ele|Ela> assina resmungando."
+				},
+				{
+					"t": "Adiantar",
+					"fx": {
+						"money": -3500,
+						"trust": 8
+					},
+					"out": "<b:Ele|Ela> sai feliz. O contador não.",
+					"need": 3500
+				},
+				{
+					"t": "Negar",
+					"fx": {
+						"trust": -5
+					},
+					"out": "A televisão volta para a loja em três semanas."
+				}
+			]
+		},
+		{
+			"id": "irmao",
+			"title": "Tem outro em casa",
+			"text": "{boxeador} trouxe alguém da família para você ver. Mais magro, mais quieto e com as mãos mais rápidas.",
+			"w": 0.8,
+			"cool": 200,
+			"when": {
+				"min_trust": 55
+			},
+			"opts": [
+				{
+					"t": "Ver treinar",
+					"fx": {
+						"gift": 1,
+						"time": -1,
+						"trust": 4
+					},
+					"out": "Três rounds no saco. Você pede o telefone antes do quarto."
+				},
+				{
+					"t": "Agradecer e deixar para depois",
+					"fx": {
+						"trust": -3
+					},
+					"out": "Um mês depois ele treina com outro empresário."
+				}
+			]
+		},
+		{
+			"id": "sparring_fora",
+			"title": "Três semanas com o campeão",
+			"text": "Um campeão mundial quer {boxeador} como sparring. Pagam bem, batem forte.",
+			"w": 1.2,
+			"cool": 110,
+			"when": {
+				"min_fights": 6,
+				"camp": false,
+				"min_rank": 16
+			},
+			"opts": [
+				{
+					"t": "Mandar",
+					"fx": {
+						"money": 700,
+						"trust": 5,
+						"gas": 8,
+						"head": 3,
+						"load": 14,
+						"moral": 5
+					},
+					"out": "<b:Ele|Ela> volta com um olho roxo e dois golpes novos."
+				},
+				{
+					"t": "Recusar",
+					"fx": {
+						"trust": -3
+					},
+					"out": "{treinador} concorda com você. {boxeador}, não."
+				}
+			]
+		},
+		{
+			"id": "nome_duro",
+			"title": "Quer alguém de verdade",
+			"text": "{boxeador} diz que está cansad<b:o|a> de bater em poste. Quer um nome do ranking e quer agora.",
+			"w": 1.7,
+			"cool": 90,
+			"when": {
+				"min_coragem": 62,
+				"min_streak": 5,
+				"min_rank": 16,
+				"camp": false
+			},
+			"opts": [
+				{
+					"t": "Prometer o próximo passo",
+					"fx": {
+						"trust": 8,
+						"moral": 6
+					},
+					"out": "Você escreve três nomes no quadro. <b:Ele|Ela> fica olhando para o do meio."
+				},
+				{
+					"t": "Explicar o plano",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"trust": 5,
+							"effort": 0.05
+						},
+						"out": "<b:Ele|Ela> não gosta, mas entende."
+					},
+					"bad": {
+						"fx": {
+							"trust": -7,
+							"moral": -4
+						},
+						"out": "<b:Ele|Ela> diz que plano é coisa de quem tem medo."
+					}
+				}
+			]
+		},
+		{
+			"id": "descobridor",
+			"title": "O homem do primeiro treino",
+			"text": "Um senhor de boina diz que ensinou {boxeador} a fechar a mão e que nunca recebeu nada por isso. Trouxe fotos.",
+			"cool": 200,
+			"when": {
+				"min_fights": 8,
+				"min_fame": 14
+			},
+			"opts": [
+				{
+					"t": "Pagar e agradecer",
+					"fx": {
+						"money": -900,
+						"trust": 9,
+						"rep": 1,
+						"contatos": 0.1
+					},
+					"out": "Ele fica com os olhos molhados e indica outro garoto da rua."
+				},
+				{
+					"t": "Dar ingresso de primeira fila",
+					"fx": {
+						"trust": 5,
+						"rep": 0.5
+					},
+					"out": "Ele grita as mesmas instruções de doze anos atrás."
+				},
+				{
+					"t": "Mostrar a porta",
+					"fx": {
+						"trust": -9,
+						"rep": -1
+					},
+					"out": "{boxeador} fica sabendo por ele."
+				}
+			]
+		},
+		{
+			"id": "repetida",
+			"title": "A mesma história",
+			"text": "{boxeador} contou a história do cachorro. Dez minutos depois, contou de novo, do começo.",
+			"w": 4,
+			"cool": 90,
+			"when": {
+				"min_head": 45
+			},
+			"opts": [
+				{
+					"t": "Marcar o neurologista",
+					"fx": {
+						"money": -900,
+						"head": -8,
+						"rest": 10,
+						"trust": 6,
+						"cuidado": 0.2
+					},
+					"out": "<b:Ele|Ela> brinca no caminho. Na volta, ninguém brinca."
+				},
+				{
+					"t": "Falar com {treinador}",
+					"fx": {
+						"head": -4,
+						"load": -10,
+						"effort": -0.05
+					},
+					"out": "Acabaram os sparrings de sexta-feira."
+				},
+				{
+					"t": "Rir de novo",
+					"fx": {
+						"trust": -2,
+						"head": 2
+					},
+					"out": "Era uma boa história."
+				}
+			]
+		},
+		{
+			"id": "apelido",
+			"title": "O apelido",
+			"text": "{boxeador} quer entrar no ringue com outro apelido, capa até o chão e duas pessoas jogando papel prateado.",
+			"cool": 150,
+			"when": {
+				"min_vaidade": 62,
+				"min_fights": 5
+			},
+			"opts": [
+				{
+					"t": "Bancar a fantasia",
+					"fx": {
+						"money": -1100,
+						"fame": 4,
+						"moral": 7,
+						"trust": 4
+					},
+					"out": "O papel prateado gruda no suor. A foto sai em todos os lugares."
+				},
+				{
+					"t": "Só a capa",
+					"fx": {
+						"money": -300,
+						"fame": 1.5,
+						"trust": 1
+					},
+					"out": "A costureira do bairro fez em dois dias."
+				},
+				{
+					"t": "\"Você já tem nome\"",
+					"fx": {
+						"trust": -3,
+						"effort": 0.05
+					},
+					"out": "Calção preto, toalha branca e caminhada curta."
+				}
+			]
+		},
+		{
+			"id": "imposto_boxeador",
+			"title": "A carta que <b:ele|ela> não abriu",
+			"text": "Embaixo das luvas de {boxeador} tem onze envelopes da receita. Todos fechados.",
+			"cool": 220,
+			"when": {
+				"min_earned": 60000
+			},
+			"opts": [
+				{
+					"t": "Resolver com o seu contador",
+					"fx": {
+						"money": -1500,
+						"trust": 10,
+						"rep": 1
+					},
+					"out": "Ele parcela, explica e faz {boxeador} assinar com a própria mão."
+				},
+				{
+					"t": "Avisar e deixar com <b:ele|ela>",
+					"fx": {
+						"trust": 1
+					},
+					"out": "<b:Ele|Ela> abre dois e guarda os outros nove."
+				}
+			]
+		},
+		{
+			"id": "patrocinio",
+			"title": "Um patrocínio para {boxeador}",
+			"text": "Uma marca de relógios quer o pulso <b:dele|dela> em doze fotos. Pedem exclusividade por um ano.",
+			"w": 1.5,
+			"cool": 90,
+			"when": {
+				"min_fame": 22
+			},
+			"opts": [
+				{
+					"t": "Fechar",
+					"fx": {
+						"money": 2800,
+						"fame": 2,
+						"trust": 6
+					},
+					"out": "<b:Ele|Ela> usa o relógio até para dormir."
+				},
+				{
+					"t": "Pedir o dobro",
+					"chance": 0.45,
+					"ok": {
+						"fx": {
+							"money": 5600,
+							"fame": 2,
+							"trust": 9,
+							"nego": 0.1
+						},
+						"out": "A marca reclama e paga."
+					},
+					"bad": {
+						"fx": {
+							"trust": -3
+						},
+						"out": "Contrataram um jogador de tênis."
+					}
+				}
+			]
+		},
+		{
+			"id": "outro_empresario",
+			"title": "Cartão de visita no armário",
+			"text": "{boxeador} deixou cair um cartão de {rival}. Ficou vermelh<b:o|a> e disse que não era nada.",
+			"w": 1.6,
+			"cool": 80,
+			"when": {
+				"max_trust": 60,
+				"min_fame": 8
+			},
+			"opts": [
+				{
+					"t": "Perguntar direto",
+					"chance": 0.6,
+					"ok": {
+						"fx": {
+							"trust": 8
+						},
+						"out": "<b:Ele|Ela> conta o que ofereceram. Não chegava perto."
+					},
+					"bad": {
+						"fx": {
+							"trust": -6
+						},
+						"out": "<b:Ele|Ela> muda de assunto três vezes."
+					}
+				},
+				{
+					"t": "Levar para jantar",
+					"fx": {
+						"money": -250,
+						"trust": 7
+					},
+					"out": "Ninguém fala no cartão. Os dois sabem por que estão ali."
+				},
+				{
+					"t": "Ligar para {rival}",
+					"fx": {
+						"rep": 0.5,
+						"nego": 0.1,
+						"trust": 1
+					},
+					"out": "Conversa curta e educada, com muita pausa."
+				}
+			]
+		},
+		{
+			"id": "oferta_suja",
+			"title": "Um envelope para <b:ele|ela> cair",
+			"text": "Um homem bem-vestido quer que {boxeador} perca no quinto round. Fala baixo e sabe o nome dos seus filhos.",
+			"w": 0.6,
+			"once": true,
+			"when": {
+				"camp": true,
+				"min_fights": 8,
+				"no_flag": "denunciou"
+			},
+			"opts": [
+				{
+					"t": "Procurar a polícia",
+					"fx": {
+						"rep": 3,
+						"trust": 6,
+						"time": -2,
+						"flag": "denunciou"
+					},
+					"out": "Depoimento de três horas. Por um mês tem viatura na porta da academia."
+				},
+				{
+					"t": "Mandar embora",
+					"fx": {
+						"trust": 3
+					},
+					"out": "Ele deixa um cartão em branco na mesa."
+				}
+			]
+		},
+		{
+			"id": "filme",
+			"title": "Convite para um filme",
+			"text": "Um diretor quer {boxeador} num papel pequeno: dois dias de filmagem e uma cena de briga que não parece briga.",
+			"w": 0.9,
+			"cool": 220,
+			"when": {
+				"min_fame": 30
+			},
+			"opts": [
+				{
+					"t": "Aceitar",
+					"fx": {
+						"money": 1800,
+						"fame": 4,
+						"effort": -0.06,
+						"moral": 5
+					},
+					"out": "Cortaram a fala. Ficou o soco."
+				},
+				{
+					"t": "Só depois da próxima luta",
+					"fx": {
+						"trust": -1,
+						"effort": 0.04
+					},
+					"out": "O diretor promete esperar."
+				}
+			]
+		},
+		{
+			"id": "escola",
+			"title": "Visita à escola",
+			"text": "A diretora pede que {boxeador} fale com duzentas crianças. Sem cachê, com lanche.",
+			"w": 0.8,
+			"cool": 140,
+			"when": {
+				"min_fights": 4
+			},
+			"opts": [
+				{
+					"t": "Levar",
+					"fx": {
+						"fame": 1.5,
+						"moral": 8,
+						"trust": 4,
+						"rep": 0.5
+					},
+					"out": "<b:Ele|Ela> treme mais do que no ringue. Depois não quer ir embora."
+				},
+				{
+					"t": "Não há tempo",
+					"fx": {
+						"moral": -1
+					},
+					"out": "A diretora chama um bombeiro."
+				}
+			]
+		},
+		{
+			"id": "presente_promotora",
+			"title": "Um presente de {chefe}",
+			"text": "{chefe} oferece uma comissão por fora se os seus boxeadores lutarem só na {promotora}. \"Todo mundo faz.\"",
+			"tag": "mesa",
+			"cool": 150,
+			"opts": [
+				{
+					"t": "Recusar",
+					"fx": {
+						"rep": 2.5,
+						"ties": -0.5,
+						"all_trust": 3
+					},
+					"out": "<c:Ele|Ela> dá de ombros e continua ligando."
+				},
+				{
+					"t": "Aceitar",
+					"fx": {
+						"money": 9000,
+						"ties": 1
+					},
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"rep": -0.5
+						},
+						"out": "Ninguém ficou sabendo."
+					},
+					"bad": {
+						"fx": {
+							"rep": -9,
+							"all_trust": -16
+						},
+						"out": "Um secretário falou demais. Você lê no jornal o valor exato."
+					}
+				}
+			]
+		},
+		{
+			"id": "jantar",
+			"title": "A mesa do fundo",
+			"text": "Jantar anual das promotoras. Uma mesa vale mais que dez telefonemas, e custa quase isso.",
+			"tag": "mesa",
+			"w": 1.3,
+			"cool": 52,
+			"opts": [
+				{
+					"t": "Pagar a mesa",
+					"fx": {
+						"money": -1400,
+						"ties": 4,
+						"contatos": 0.25
+					},
+					"out": "Você volta com nove cartões e uma luta quase marcada."
+				},
+				{
+					"t": "Ir de penetra",
+					"chance": 0.5,
+					"ok": {
+						"fx": {
+							"ties": 2.5,
+							"contatos": 0.15,
+							"rep": 0.5
+						},
+						"out": "O garçom achou que você era da comissão."
+					},
+					"bad": {
+						"fx": {
+							"rep": -1.5
+						},
+						"out": "O segurança era seu ex-boxeador. Ficou chato para os dois."
+					}
+				},
+				{
+					"t": "Ficar em casa",
+					"fx": {
+						"time": 1
+					}
+				}
+			]
+		},
+		{
+			"id": "licenca",
+			"title": "Renovação da licença",
+			"text": "A comissão pede taxa, certidões e uma declaração de que você não tem parte em nenhuma promotora.",
+			"tag": "mesa",
+			"w": 0.9,
+			"cool": 52,
+			"opts": [
+				{
+					"t": "Pagar e assinar",
+					"fx": {
+						"money": -350
+					},
+					"out": "Carimbo, foto nova, mais um ano."
+				}
+			]
+		},
+		{
+			"id": "boato",
+			"title": "O que {rival} anda dizendo",
+			"text": "{rival} espalhou que você fica com metade das bolsas. Três boxeadores já ouviram.",
+			"tag": "mesa",
+			"w": 1.2,
+			"cool": 100,
+			"when": {
+				"min_stable": 2
+			},
+			"opts": [
+				{
+					"t": "Abrir as contas para todos",
+					"fx": {
+						"all_trust": 5,
+						"rep": 1.5,
+						"time": -1
+					},
+					"out": "Você projeta a planilha na parede da academia."
+				},
+				{
+					"t": "Responder na imprensa",
+					"fx": {
+						"rep": 0.5,
+						"all_trust": 1
+					},
+					"out": "A briga rende duas semanas de assunto."
+				},
+				{
+					"t": "Ignorar",
+					"fx": {
+						"all_trust": -4
+					},
+					"out": "Um dos três pergunta, como quem não quer nada, quanto você ganhou no ano."
+				}
+			]
+		},
+		{
+			"id": "dica",
+			"title": "Mensagem de um porteiro",
+			"text": "O porteiro de um ginásio a duas horas daqui diz que tem um garoto lá que ninguém consegue acertar.",
+			"tag": "mesa",
+			"w": 1.4,
+			"opts": [
+				{
+					"t": "Pegar a estrada",
+					"fx": {
+						"money": -120,
+						"time": -1,
+						"gift": 1
+					},
+					"out": "O garoto existe. Chegou de chinelo e calçou luvas emprestadas."
+				},
+				{
+					"t": "Pedir um vídeo",
+					"chance": 0.35,
+					"ok": {
+						"fx": {
+							"gift": 1
+						},
+						"out": "Dez segundos tremidos. Foi o bastante."
+					},
+					"bad": {
+						"fx": {
+							"moral": 0
+						},
+						"out": "O vídeo nunca chegou."
+					}
+				}
+			]
+		},
+		{
+			"id": "academia_bairro",
+			"title": "A academia vai fechar",
+			"text": "A academia onde metade da cidade aprendeu a bater perdeu o aluguel. Faltam seis meses de dívida.",
+			"tag": "mesa",
+			"cool": 200,
+			"opts": [
+				{
+					"t": "Pagar metade",
+					"fx": {
+						"money": -3000,
+						"rep": 3,
+						"contatos": 0.3,
+						"gift": 1,
+						"all_trust": 2
+					},
+					"out": "Eles pintam o seu nome perto da porta. Um dos garotos já tem altura de peso-pesado.",
+					"need": 3000
+				},
+				{
+					"t": "Fazer uma vaquinha",
+					"fx": {
+						"time": -1,
+						"rep": 1.5,
+						"contatos": 0.15
+					},
+					"out": "Um rifão, duas churrascadas e três meses pagos."
+				},
+				{
+					"t": "Não é com você",
+					"fx": {
+						"rep": -1
+					},
+					"out": "Em março vira farmácia."
+				}
+			]
+		},
+		{
+			"id": "imposto",
+			"title": "Malha fina",
+			"text": "A receita quer saber por que o escritório declara prejuízo e compra passagem para a Ásia.",
+			"tag": "mesa",
+			"cool": 150,
+			"when": {
+				"min_money": 40000
+			},
+			"opts": [
+				{
+					"t": "Contratar um contador de verdade",
+					"fx": {
+						"money": -2200,
+						"rep": 0.5
+					},
+					"out": "Ele pede todas as notas desde o primeiro ano."
+				},
+				{
+					"t": "Explicar por conta própria",
+					"chance": 0.45,
+					"ok": {
+						"fx": {
+							"nego": 0.15
+						},
+						"out": "Quatro horas de conversa e um carimbo."
+					},
+					"bad": {
+						"fx": {
+							"money": -5200
+						},
+						"out": "Multa, juros e um curso obrigatório."
+					}
+				}
+			]
+		},
+		{
+			"id": "jantar_em_casa",
+			"title": "Cadeira vazia",
+			"text": "A família jantou sem você de novo. Deixaram um prato no micro-ondas e um desenho na porta da geladeira.",
+			"tag": "mesa",
+			"cool": 80,
+			"opts": [
+				{
+					"t": "Desligar o telefone por uma semana",
+					"fx": {
+						"time": -2,
+						"cuidado": 0.2,
+						"rep": -0.2
+					},
+					"out": "Três ligações perdidas de um promotor. Um campeonato de dominó vencido."
+				},
+				{
+					"t": "Levar todos à próxima luta",
+					"fx": {
+						"money": -300,
+						"cuidado": 0.1
+					},
+					"out": "Seu filho dorme antes da principal, com protetor de ouvido."
+				},
+				{
+					"t": "Comer e voltar ao trabalho",
+					"fx": {
+						"time": 1
+					},
+					"out": "O desenho era de você, com um telefone na mão."
+				}
+			]
+		},
+		{
+			"id": "perfil",
+			"title": "Perfil no jornal de domingo",
+			"text": "Uma repórter quer acompanhar o seu dia. Pergunta se pode gravar também as ligações.",
+			"tag": "mesa",
+			"cool": 130,
+			"when": {
+				"min_rep": 22
+			},
+			"opts": [
+				{
+					"t": "Deixar gravar tudo",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"rep": 4,
+							"contatos": 0.15
+						},
+						"out": "Página inteira. O título usa a palavra honesto."
+					},
+					"bad": {
+						"fx": {
+							"rep": -2.5,
+							"ties": -1
+						},
+						"out": "Ela publicou a ligação em que você imita um promotor."
+					}
+				},
+				{
+					"t": "Só a parte boa",
+					"fx": {
+						"rep": 1
+					},
+					"out": "Foto sorrindo, duas colunas."
+				}
+			]
+		},
+		{
+			"id": "comentarista",
+			"title": "Cadeira na televisão",
+			"text": "A emissora precisa de alguém para explicar contratos ao vivo. Pagam por noite.",
+			"tag": "mesa",
+			"cool": 110,
+			"when": {
+				"min_rep": 30
+			},
+			"opts": [
+				{
+					"t": "Aceitar",
+					"fx": {
+						"money": 1600,
+						"rep": 2,
+						"time": -1
+					},
+					"out": "Você fala difícil nos primeiros cinco minutos. Depois esquece a câmera."
+				},
+				{
+					"t": "Recusar",
+					"fx": {
+						"time": 1
+					},
+					"out": "Chamam {rival}. <r:Ele|Ela> é bo<r:m|a> nisso."
+				}
+			]
+		},
+		{
+			"id": "caderno",
+			"title": "O caderno do velho",
+			"text": "Um empresário antigo está se aposentando. Oferece o caderno de telefones: quarenta anos de nomes, com observações a lápis.",
+			"tag": "mesa",
+			"w": 1.3,
+			"once": true,
+			"opts": [
+				{
+					"t": "Comprar",
+					"fx": {
+						"money": -2500,
+						"contatos": 0.9,
+						"ties": 1.5
+					},
+					"out": "Do lado de um promotor famoso está escrito: \"só atende depois das onze\".",
+					"need": 2500
+				},
+				{
+					"t": "Convidar para trabalhar com você",
+					"fx": {
+						"olho": 0.5,
+						"contatos": 0.4,
+						"rep": 0.5
+					},
+					"out": "Ele aparece às terças, toma café e acerta quase tudo o que diz."
+				}
+			]
+		},
+		{
+			"id": "ex_boxeador",
+			"title": "Quem bate à porta",
+			"text": "Um ex-boxeador de quarenta e dois anos pede trabalho. Sabe varrer, dirigir e reconhecer medo de longe.",
+			"tag": "mesa",
+			"cool": 180,
+			"opts": [
+				{
+					"t": "Contratar para olhar treinos",
+					"fx": {
+						"money": -900,
+						"olho": 0.6
+					},
+					"out": "Na primeira semana ele manda você esquecer dois nomes e anotar um."
+				},
+				{
+					"t": "Indicar para uma academia",
+					"fx": {
+						"rep": 0.5
+					},
+					"out": "Ele vira treinador de crianças e manda foto todo mês."
+				}
+			]
+		},
+		{
+			"id": "patrocinador_noite",
+			"title": "Patrocinador da noite",
+			"text": "Uma loja de colchões quer o nome no centro da lona. O dono pede para tocar o gongo.",
+			"tag": "mesa",
+			"w": 5,
+			"cool": 30,
+			"when": {
+				"show": true
+			},
+			"opts": [
+				{
+					"t": "Aceitar tudo",
+					"fx": {
+						"money": 3800,
+						"rep": -0.5
+					},
+					"out": "Ele toca o gongo nove segundos antes da hora. O público adora."
+				},
+				{
+					"t": "Só a lona",
+					"fx": {
+						"money": 2400
+					},
+					"out": "O nome fica bem onde alguém vai cair."
+				}
+			]
+		},
+		{
+			"id": "goteira",
+			"title": "Goteira em cima do ringue",
+			"text": "Faltam poucos dias para a sua noite e chove dentro do salão, bem no meio da lona.",
+			"tag": "mesa",
+			"w": 5,
+			"cool": 30,
+			"when": {
+				"show": true
+			},
+			"opts": [
+				{
+					"t": "Pagar o telhado às pressas",
+					"fx": {
+						"money": -1900,
+						"rep": 1
+					},
+					"out": "O pedreiro termina às quatro da manhã e pede dois ingressos."
+				},
+				{
+					"t": "Lona, baldes e fé",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"rep": 0.3
+						},
+						"out": "Não choveu. Você olhou para o céu a noite inteira."
+					},
+					"bad": {
+						"fx": {
+							"rep": -3,
+							"money": -800
+						},
+						"out": "Choveu. Pausa de vinte minutos no terceiro combate, com toalhas."
+					}
+				}
+			]
+		},
+		{
+			"id": "cambista",
+			"title": "Trezentos ingressos sumiram",
+			"text": "Os melhores lugares da sua noite estão à venda na esquina pelo triplo do preço.",
+			"tag": "mesa",
+			"w": 3,
+			"cool": 40,
+			"when": {
+				"show": true
+			},
+			"opts": [
+				{
+					"t": "Mudar a cor do ingresso",
+					"fx": {
+						"money": -500,
+						"rep": 1
+					},
+					"out": "Trezentas pessoas trocam na porta. Os cambistas trocam de calçada."
+				},
+				{
+					"t": "Fechar acordo com eles",
+					"fx": {
+						"money": 1700,
+						"rep": -3
+					},
+					"out": "Salão cheio. Muita gente pagou caro e sabe o seu nome."
+				}
+			]
+		},
+		{
+			"id": "estagiario",
+			"title": "Quem trabalha de graça",
+			"text": "Uma estudante de direito quer aprender o negócio. Já leu todos os seus contratos públicos e marcou quatro erros.",
+			"tag": "mesa",
+			"w": 0.9,
+			"cool": 220,
+			"opts": [
+				{
+					"t": "Trazer para o escritório",
+					"fx": {
+						"money": -400,
+						"nego": 0.45
+					},
+					"out": "Na segunda semana ela encontra o quinto."
+				},
+				{
+					"t": "Agradecer a correção",
+					"fx": {
+						"nego": 0.15
+					},
+					"out": "Você conserta os quatro."
+				}
+			]
+		},
+		{
+			"id": "associacao",
+			"title": "Reunião da categoria",
+			"text": "Os empresários querem um fundo de saúde para boxeadores aposentados. Precisa de alguém que ponha o primeiro dinheiro.",
+			"tag": "mesa",
+			"cool": 300,
+			"when": {
+				"min_rep": 18
+			},
+			"opts": [
+				{
+					"t": "Pôr o primeiro dinheiro",
+					"fx": {
+						"money": -4000,
+						"rep": 4,
+						"all_trust": 4
+					},
+					"out": "Seis nomes assinam depois do seu. {rival} assina por último.",
+					"need": 4000
+				},
+				{
+					"t": "Apoiar sem pagar",
+					"fx": {
+						"rep": 0.5
+					},
+					"out": "Palmas educadas."
+				},
+				{
+					"t": "Ser contra",
+					"fx": {
+						"rep": -3,
+						"ties": 0.5
+					},
+					"out": "Alguém anotou quem levantou a mão."
+				}
+			]
+		},
+		{
+			"id": "aposta_rival",
+			"title": "Aposta com {rival}",
+			"text": "{rival} aposta um jantar e cinco mil que o próximo boxeador do seu escritório a lutar não passa do quarto round.",
+			"tag": "mesa",
+			"w": 0.8,
+			"cool": 140,
+			"when": {
+				"min_money": 9000,
+				"min_stable": 1
+			},
+			"opts": [
+				{
+					"t": "Apertar a mão",
+					"chance": 0.55,
+					"ok": {
+						"fx": {
+							"money": 5000,
+							"rep": 1
+						},
+						"out": "<r:Ele|Ela> paga o jantar sem tirar os olhos do celular."
+					},
+					"bad": {
+						"fx": {
+							"money": -5000,
+							"rep": -0.5
+						},
+						"out": "Você paga. <r:Ele|Ela> pede lagosta."
+					}
+				},
+				{
+					"t": "\"Não aposto em gente\"",
+					"fx": {
+						"all_trust": 2,
+						"rep": 0.5
+					},
+					"out": "Um dos seus estava na mesa ao lado e ouviu."
+				}
+			]
+		}
+	]
+}
