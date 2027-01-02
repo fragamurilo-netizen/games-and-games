@@ -1245,6 +1245,7 @@ const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Reel := preload("res://scripts/ui/fight2d/reel_3d.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+const Shove := preload("res://scripts/ui/fight2d/shove_3d.gd")
 const Slip := preload("res://scripts/ui/fight2d/slip_3d.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
@@ -2544,6 +2545,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		_blow.drop(i)
 		_fist.drop(i)
 		_reel.drop(i)
+	elif _shove.busy() and not r.ko and paired_now():
+		out = _shove.over(i, r, out, goal, [line[2], line[3], line[4]], _shown(1 - i), u)
 	_free[i] = out
 	f.ups = out.spine if out.has("spine") else [line[2], line[3]]
 	f.real = float(out.get("w", 0.0))
@@ -2586,6 +2589,15 @@ func _slipped(i: int, r: Rig2D, goal: PackedVector3Array, line: Array, u: float)
 	var way: Vector3 = (foe[0][LooseBody.HIP] - goal[LooseBody.HIP]) * Vector3(1, 0, 1) if foe.size() == 3 else Vector3.ZERO
 	way = way.normalized() if way.length() > 0.2 * u else Vector3(r.dir, 0, 0)
 	return Slip.over(brain._ducks[i], float(brain._tipped[i]), r, goal, [line[2], line[3], line[4]], u, way)
+
+
+## O empurrão que abre espaço na saída da pegada.
+var _shove := Shove.new()
+
+
+func _shown(i: int) -> PackedVector3Array:
+	var spots: Array = _figs[i].get("spots", [])
+	return spots[0] if spots.size() == 3 else PackedVector3Array()
 
 
 ## Os dois atletas em cena, na luta.
@@ -3464,6 +3476,7 @@ func _stage_cast() -> void:
 		_blow.tick(brain._time, _dt)
 		_fist.tick(brain._time, _dt)
 		_reel.tick(brain._time, _dt)
+		_shove.tick(brain, _dt)
 		for i in 2:
 			_capture.sway[i] = _reel.base(i)
 			_capture.urge[i] = _reel.hurry(i)
