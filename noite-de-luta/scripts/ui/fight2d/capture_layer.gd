@@ -1198,6 +1198,9 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		if kind == "golpe" and not mine:
 			# O golpe já saiu do outro lado: a guarda sobe antes de ele chegar, mesmo de longe.
 			room *= 1.0 - 0.85 * smoothstep(0.10, 0.70, p / at) * (1.0 - smoothstep(lerpf(at, 1.0, 0.35), 1.0, p))
+		elif kind == "golpe":
+			# A mão que bateu volta ao queixo e só depois descansa: direto do soco para o peito ela freava num tranco.
+			room *= 1.0 - smoothstep(0.0, at * 0.8, p)
 		# As mãos sobem depressa quando a distância fecha e descem sem pressa.
 		_slack[i] = room if _cold[i] else lerpf(float(_slack[i]), room, 1.0 - exp(-dt * (8.0 if room < float(_slack[i]) else 2.6)))
 	_cold[i] = false
