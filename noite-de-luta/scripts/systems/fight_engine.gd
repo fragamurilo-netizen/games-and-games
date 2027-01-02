@@ -585,7 +585,7 @@ var _hit_sim := 1.0
 ## foram 36% de nocautes, 27% de finalizações e 36% de decisões (data/world/lutas_ligas.json). O motor fazia o contrário, porque
 ## dano e precisão crescem com o nível: no nível 45, 19% de nocautes e 70% de decisões. Só na luta simulada, e só para quem não
 ## tem números do UFC: [nível médio da dupla, golpe por peso, procura da finalização, chance de fechar o golpe].
-const ROUGH := [[42.0, 1.24, 2.7, 2.1], [50.0, 1.13, 2.4, 1.85], [60.0, 1.04, 1.8, 1.45], [70.0, 1.02, 1.2, 1.15], [80.0, 0.94, 0.9, 1.0], [88.0, 0.91, 0.85, 1.0]]
+const ROUGH := [[42.0, 1.25, 2.4, 1.9], [50.0, 1.14, 2.1, 1.6], [60.0, 1.05, 1.5, 1.25], [70.0, 1.03, 1.0, 1.05], [80.0, 0.95, 0.85, 0.95], [88.0, 0.92, 0.8, 0.95]]
 var _lock_sim := 1.0
 var _mass_recovery := 0.0
 ## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
