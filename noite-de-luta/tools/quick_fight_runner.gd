@@ -89,6 +89,8 @@ func _run() -> void:
 		# Com a imagem inteira a revanche já está à mão, e a página do resultado abre pelo botão.
 		var near: Array = screen._theater.extra.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text.to_lower())
 		_check(screen._theater.extra.visible and I18n.t("Revanche").to_lower() in near, "Revanche à mão na imagem inteira: %s %s" % [near, screen._state])
+		# Durante a cerimônia a bandeja some depois de uns segundos: quem joga toca na imagem e ela volta.
+		screen._theater.wake()
 		await _tap("Ver resultado")
 	# A exibição usa 2D mesmo com a carreira em outra câmera.
 	AppSettings.fight_view = "octagon3d"
