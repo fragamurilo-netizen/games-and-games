@@ -2306,7 +2306,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		body.hair_move(hf,hu,r,_film_dt)
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
-		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
+		# O que a luva pegou do rosto do outro fica nela: seca, mas não some no round seguinte.
+		var kept := maxf(maxf(r.harm.stain[1].x, r.harm.stain[1].y), 0.6 * maxf(r.harm.stain[0].x, r.harm.stain[0].y)) if r.harm != null else 0.0
+		var mark := clampf(maxf(r.glove_blood, 0.9 * kept),0.0,0.82) if AppSettings.injuries == 0 else 0.0
 		if body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
 			if not r.boxing:

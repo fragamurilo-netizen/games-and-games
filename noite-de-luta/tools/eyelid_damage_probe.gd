@@ -17,6 +17,11 @@ func _lids(b: Human3D, blink := 0.0, strain := 0.0) -> Vector2:
 		b.head_mesh.get_blend_shape_value(Human3D.EXPR.size()))
 
 
+## O homem atento abre o olho um pouco além do molde, e essa folga some conforme a pálpebra fecha (`Human3D.ALERT`).
+func _open(v: Vector2, rest: Vector2, blink: float) -> Vector2:
+	return v + Vector2(minf(0., rest.x), minf(0., rest.y)) * (1. - blink) * (Vector2.ONE - v)
+
+
 func _sculpt(b: Human3D, key: String) -> void:
 	var d := HumanData.get_one()
 	var shapes := b._shapes(d, key, d.pos)
@@ -85,7 +90,7 @@ func _athlete(div: String) -> void:
 	var peak := _lids(b)
 	_check(peak.x > .84 and first.x > rest.x and first.x < peak.x and first.y == rest.y and peak.y == rest.y, "progressão unilateral")
 	_check(_lids(b, 1., 1.).is_equal_approx(Vector2.ONE), "piscar durante o golpe")
-	_check(_lids(b, .5).is_equal_approx(Vector2(lerpf(peak.x, 1., .5), .5)), "piscar parcial")
+	_check(_lids(b, .5).is_equal_approx(_open(Vector2(lerpf(1. - (1. - peak.x) / (1. - rest.x), 1., .5), .5), rest, .5)), "piscar parcial")
 	# O olho inchado é do atleta, não do lado em que ele aparece: trocar de lado no octógono não passa a lesão para o outro.
 	r.dir = -1.
 	_check(_lids(b) == peak, "o inchaço pulou de olho com o giro")
@@ -95,21 +100,22 @@ func _athlete(div: String) -> void:
 	r.wear.age_face(28., r.face_marks)
 	var rec := r.wear.snapshot()
 	b.damage([], 0)
-	var old: Vector4 = b.surface.get_shader_parameter("mature")
-	_check(old.x > 0. and old.x < r.face_marks.x, "hematoma em maturação")
+	var old: PackedVector4Array = b.surface.get_shader_parameter("ripes")
+	var marked: PackedVector4Array = b.surface.get_shader_parameter("bruises")
+	_check(old[1].x > 0. and old[1].x < 1. and marked[1].x > 0. and marked[0].x == 0., "hematoma em maturação")
 	AppSettings.injuries = 1
 	var reduced := _lids(b)
-	_check(reduced.x == rest.x and reduced.y >= rest.y and reduced.y > 0. and reduced.y < peak.x * .3, "reduzido")
+	_check(reduced.x == rest.x and reduced.y > rest.y and reduced.y - rest.y < (peak.x - rest.x) * .3, "reduzido")
 	AppSettings.injuries = 2
 	b.damage([], 0)
-	_check(_lids(b, .4).is_equal_approx(Vector2(.4, .4)), "desligado")
-	_check(b.surface.get_shader_parameter("mature") == Vector4.ZERO, "hematoma desligado")
+	_check(_lids(b, .4).is_equal_approx(_open(Vector2(.4, .4), rest, .4)), "desligado")
+	_check(b.surface.get_shader_parameter("harmed") == 0., "hematoma desligado")
 	r.wear.clear()
 	_check(r.wear.sides[0] == 0., "lado da lesão depois de limpar")
 	AppSettings.injuries = 0
 	r.wear.restore(rec)
 	b.damage([], 0)
-	_check(b.surface.get_shader_parameter("mature") == old and r.wear.sides[0] == -1., "reprise")
+	_check(b.surface.get_shader_parameter("ripes") == old and r.wear.sides[0] == -1., "reprise")
 	_check(world.rng.state == rng_before, "sorteio indevido")
 	print("Oclusão ", div, " · repouso ", rest, ", inicial ", first, ", pico ", peak, ", reduzida no outro olho ", reduced, " · falhas ", failures)
 	holder.free()
