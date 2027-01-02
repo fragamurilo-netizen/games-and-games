@@ -77,6 +77,9 @@ func _initialize() -> void:
 	var w: GameWorld
 	if pres:
 		w = Org.new_career("Liga Teste", "LT", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[funds], seed_v)
+		# Conta vazia: tudo o que depende da popularidade por país vale neutro.
+		if "--sem-popularidade" in OS.get_cmdline_user_args():
+			w.site["pub"] = {}
 	else:
 		w = Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), Career.START_FUNDS[funds], seed_v)
 		Career.House.begin(w, funds)
@@ -135,6 +138,11 @@ func _initialize() -> void:
 			if not draws.is_empty():
 				print("   apelo das noites: menor %.0f, quarto %.0f, meio %.0f, maior %.0f · abaixo da meta da TV %d de %d" % [draws[0], draws[draws.size() / 4], draws[draws.size() / 2], draws[-1],
 					draws.filter(func(x: float) -> bool: return x < TVDeal.FLOOR).size(), draws.size()])
+			if not (w.site.pub as Dictionary).is_empty():
+				var known: Dictionary = w.site.pub.p
+				var lands := known.keys()
+				lands.sort_custom(func(a: String, b: String) -> bool: return known[a] > known[b])
+				print("   popularidade (força %.3f): %s" % [Publico.forca(w), ", ".join(lands.slice(0, 16).map(func(n: String) -> String: return "%s %d" % [n, roundi(known[n])]))])
 			print("   noites %s, lutas de cinturão %s, público %s, pay-per-view %s · elite: fama 75+ %d, 90+ %d · prestígio %.1f" % [str(c.get("events", c.get("nights", "?"))), str(c.get("title_bouts", "?")),
 				str(c.get("crowd", "?")), str(c.get("ppv", "?")), Season.stars(w, 75.0), Season.stars(w, 90.0), t.reputation])
 		else:

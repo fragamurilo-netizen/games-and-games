@@ -8,7 +8,13 @@ const FILE := "res://data/world/atlas.json"
 const TOPO := 78.0
 const FUNDO := -58.0
 
+## De que país é cada pedaço de terra: o valor do pixel é a posição na lista (tools/mundi/bake_paises.py).
+const PAISES := "res://assets/ui/mundo/paises.png"
+const LISTA := "res://data/world/paises_mapa.json"
+
 static var _doc := {}
+static var _index: Image
+static var _lands: Array = []
 
 
 static func doc() -> Dictionary:
@@ -51,6 +57,12 @@ static func projeta(g: Vector2) -> Vector2:
 	return Vector2((g.x + 180.0) / 360.0, _miller(TOPO) - _miller(clampf(g.y, FUNDO, TOPO)))
 
 
+## O caminho de volta: de um ponto do mapa para longitude e latitude.
+static func desprojeta(p: Vector2) -> Vector2:
+	var y := (_miller(TOPO) - p.y) * TAU
+	return Vector2(fposmod(p.x, 1.0) * 360.0 - 180.0, rad_to_deg(2.5 * atan(exp(0.8 * y)) - 0.625 * PI))
+
+
 static func lugar(city: String, nation: String) -> Vector2:
 	return projeta(graus(city, nation))
 
@@ -83,3 +95,22 @@ static func _vetor(g: Vector2) -> Vector3:
 	var lon := deg_to_rad(g.x)
 	var lat := deg_to_rad(g.y)
 	return Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+
+
+static func paises() -> Array:
+	if _lands.is_empty():
+		_lands = JSON.parse_string(FileAccess.get_file_as_string(LISTA))
+	return _lands
+
+
+## O país num ponto do mapa (já projetado). "" no mar.
+static func pais_em(at: Vector2) -> String:
+	if _index == null:
+		_index = (load(PAISES) as Texture2D).get_image()
+	var g := desprojeta(at)
+	var x := posmod(floori((g.x + 180.0) / 360.0 * _index.get_width()), _index.get_width())
+	var y := floori((TOPO - g.y) / (TOPO - FUNDO) * _index.get_height())
+	if y < 0 or y >= _index.get_height():
+		return ""
+	var k := roundi(_index.get_pixel(x, y).r * 255.0)
+	return String(paises()[k]) if k < paises().size() else ""
