@@ -232,6 +232,7 @@ func _ready() -> void:
 	for key: String in ["lutas","evolucao","caca","ganhos"]:
 		UIManager.current().call("_open",key)
 		await shot("13-"+key)
+	_posters(GameManager.world)
 	GameManager.flush()
 	GameManager.close_career()
 	check(GameManager.load_save() and Mode.selected(GameManager.world).fights() == f.fights(),"Cartel preservado ao reabrir")
@@ -240,6 +241,22 @@ func _ready() -> void:
 
 ## Percorre o fluxo normal de geração em thread, incluindo um atleta que
 ## entra na carreira com uma luta assinada pela simulação.
+## A virada da semana roda em outra thread: a limpeza das fotos tem de mexer só no espaço da carreira aberta.
+func _posters(w: GameWorld) -> void:
+	var promo := load("res://scripts/systems/athlete_promo.gd") as GDScript
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(promo.FOLDER))
+	var other := 1 if GameManager.slot != 1 else 2
+	var kept := "%s/%d_abc_vizinha.webp" % [promo.FOLDER, other]
+	var old := "%s/%d_abc_antiga.webp" % [promo.FOLDER, GameManager.slot]
+	for path: String in [kept, old]:
+		FileAccess.open(path, FileAccess.WRITE).store_string("foto")
+	promo.state(w).erase("tidy")
+	var id := WorkerThreadPool.add_task(func() -> void: promo.tidy(w))
+	WorkerThreadPool.wait_for_task_completion(id)
+	check(FileAccess.file_exists(kept) and not FileAccess.file_exists(old), "Foto de outra carreira fica, a da carreira antiga deste espaço sai")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))
+
+
 func _entry() -> void:
 	await UIManager.current().call("_start")
 	if not check(UIManager.current().screen_name == "athlete_select","Geração pela tela de nova carreira"):
