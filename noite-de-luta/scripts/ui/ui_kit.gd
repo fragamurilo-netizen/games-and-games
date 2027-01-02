@@ -161,6 +161,7 @@ static func icon_button(icon_name: String, cb: Callable, tip: String = "") -> Bu
 	b.expand_icon = false
 	b.custom_minimum_size = Vector2(64, 64)
 	b.tooltip_text = tip
+	b.accessibility_name = tip
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	press_fx(b, null, 0.9)

@@ -18,6 +18,8 @@ func refresh() -> void:
 		return
 	_selected = clampi(_selected, 0, _entries.size() - 1)
 	_entries[_selected].name = "PCDefault"
+	# O caminho entre as linhas vai pelo nome delas: refeito depois de trocar o da escolhida.
+	_wire(_grid)
 	for i in _entries.size():
 		_entries[i].focus_entered.connect(_pick.bind(i))
 		_entries[i].mouse_entered.connect(_hover.bind(i))
