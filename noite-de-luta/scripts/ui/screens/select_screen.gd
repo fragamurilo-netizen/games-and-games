@@ -1,7 +1,8 @@
 extends BaseScreen
-## Seleção de lutador. Os dois corpos ficam nas pontas, os elencos rodam em duas colunas de rostos
-## no meio e a nota geral aparece sobre a placa de cada um. A Luta rápida abre esta tela direto; o
-## Modo Competição, o Modo Noite e o Arcade usam a mesma tela por `params`:
+## Seleção de lutador. O cartaz da luta se monta ao vivo: a tinta da competição, os dois corpos impressos em guarda e os
+## nomes em tipo de madeira. Com largura, cada elenco é uma lista ao lado do seu atleta; em pé, no celular, o elenco do
+## lado da vez é uma parede de rostos embaixo do cartaz. A Luta rápida abre esta tela direto; o Modo Competição, o Modo
+## Noite e o Fliperama usam a mesma tela por `params`:
 ##   "night" + "bout"      edita uma luta da noite
 ##   "solo" + "done"       escolhe um atleta só; `done` recebe o atleta
 ##   "pair" + "done"       escolhe uma dupla; `done` recebe a dupla, os rounds e o cinturão
@@ -13,20 +14,14 @@ const Night := preload("res://scripts/systems/fight_night.gd")
 const Model := preload("res://scripts/systems/athlete_preset.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 const Presets := preload("res://scripts/ui/components/athlete_preset_sheet.gd")
-const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
-const Wheel := preload("res://scripts/ui/components/face_wheel.gd")
-const Tile := preload("res://scripts/ui/components/option_tile.gd")
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
+const Sparring := preload("res://scripts/ui/screens/sparring_screen.gd")
 const PREFS := "user://luta_rapida.cfg"
-const GOLD := Color("#FFCF4A")
-const RED := Color("#EF1934")
-const TINTS := [Color("#EF1934"), Color("#2F7BE8")]
-const BACK := preload("res://assets/ui/menu/arena.png")
 ## Quanto da apresentação passa antes do sino: a noite inteira, só a parte dentro do octógono ou nada.
 const SHOWS := ["Direto ao sino", "Só no octógono", "Completa"]
-const CONTROLS := [["0", "Vermelho"], ["1", "Azul"], ["-1", "Assistir"], ["corner", "Córner"]]
+const CONTROLS := [["0", "Vermelho"], ["1", "Azul"], ["-1", "Só assistir"], ["corner", "No córner"]]
+const ROUNDS := [1, 3, 5]
 
 var _pool := GameWorld.new()
 var _division := "M70"
@@ -45,35 +40,29 @@ var _elbows := ""
 var _solo := false
 var _night := false
 var _loaded := false
+## O lado que está sendo escolhido. Em pé só o elenco dele aparece.
+var _turn := 0
 
 var _root: Control
-var _floor: Control
-var _wheels: Array[Wheel] = []
-var _figures: Array[Figure] = []
-var _plates: Array[Button] = []
-var _names: Array[Label] = []
-var _lines: Array[Label] = []
-var _flags: Array[FlagView] = []
-var _notes: Array[Label] = []
+var _poster: MatchPoster
+var _wheels: Array[RosterPick] = []
 var _orgs: Array[Button] = []
 var _badges: Array[Control] = []
 var _arrows := {}
 var _weight: Button
 var _weight_arrows: Array[Button] = []
-var _vs: Label
 var _start_button: Button
 var _action := ""
-var _tiles := {}
-var _hint: HBoxContainer
-var _stats: Control
-var _title: Label
-var _back: Button
-var _more: Button
+## As linhas embaixo do cartaz: a noite, quem o jogador comanda, rounds e cinturão (o que couber em cada modo).
+var _rows := {}
+var _tools: HFlowContainer
+## A folha "A noite" aberta, para as linhas dela acompanharem o que muda.
+var _sheet_rows := {}
+var _tall := true
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	show_top = false
 	show_nav = false
 	fit_content = false
 	intro_enabled = false
@@ -89,6 +78,7 @@ func setup(p: Dictionary) -> void:
 
 func on_show() -> void:
 	_ready_side = [false, false]
+	_turn = 0
 	UIManager.nav_frame = Engine.get_process_frames()
 	if not _loaded:
 		_load.call_deferred()
@@ -119,7 +109,8 @@ func _load() -> void:
 		_fill(i, _wanted[i])
 	if params.get("duelo77", false):
 		_boxing_wrestling()
-	_wheels[0].grab_focus.call_deferred()
+	if not _tall:
+		_wheels[0].grab_focus.call_deferred()
 
 
 func _sides() -> Array:
@@ -232,6 +223,34 @@ func _take(i: int, at: int) -> void:
 	var list := _wheels[i]._list
 	_pick[i] = list[at] if at < list.size() else null
 	_paint(i)
+	_tell_rows()
+
+
+## Passa a vez para um lado: o elenco dele aparece (em pé) ou ganha a fita vermelha (deitado).
+func _turn_to(i: int) -> void:
+	if _solo or i == _turn:
+		return
+	_turn = i
+	_show_turn()
+
+
+func _show_turn() -> void:
+	for i in _sides():
+		var mine: bool = _solo or i == _turn
+		_wheels[i].active = mine
+		_wheels[i].visible = mine or not _tall
+		_orgs[i].visible = mine or not _tall
+	_poster.turn = _turn if _tall and not _solo else -1
+
+
+## Toque num corpo do cartaz. Quem já é o da vez abre as opções dele.
+func _touch(i: int) -> void:
+	if not _loaded:
+		return
+	if _solo or i == _turn:
+		_sheet(i)
+	else:
+		_turn_to(i)
 
 
 ## Um atleta de fora entra no topo da coluna, já escolhido.
@@ -345,6 +364,7 @@ func _confirm(i: int) -> void:
 	if not _ready_side[i]:
 		return
 	if not _solo and not _ready_side[1 - i]:
+		_turn_to(1 - i)
 		_wheels[1 - i].grab_focus()
 	else:
 		_start_button.grab_focus()
@@ -356,6 +376,7 @@ func editor_back() -> bool:
 		if _ready_side[i]:
 			_ready_side[i] = false
 			Sfx.play("back", -6.0)
+			_turn_to(i)
 			_wheels[i].grab_focus()
 			refresh()
 			return true
@@ -364,70 +385,84 @@ func editor_back() -> bool:
 
 # --- Menus --------------------------------------------------------------------------------------
 
+## O que se faz com o atleta de um lado além de trocar por outro do elenco.
 func _sheet(i: int) -> void:
 	if not _loaded or _pick[i] == null:
 		return
-	var v := UIKit.vbox(UITokens.S2)
-	v.add_child(UIKit.section_header(I18n.t("Lutador") if _solo else I18n.t("Canto vermelho" if i == 0 else "Canto azul")))
-	v.add_child(UIKit.button(I18n.t("Buscar em todos os elencos"), "PrimaryButton", func():
-		UIManager.close_modal()
-		_search(i), "search"))
-	v.add_child(UIKit.button(I18n.t("Editar atleta"), "GhostButton", func():
-		UIManager.close_modal()
-		_edit(i)))
-	v.add_child(UIKit.button(I18n.t("Sortear atleta"), "GhostButton", func():
-		UIManager.close_modal()
-		_random(i)))
-	Presets.add_collections(v, func(p: Dictionary): _use_model(i, p), _pick[i].sex)
-	var files := Model.files()
-	if not files.is_empty():
-		v.add_child(UIKit.section_header(I18n.t("Meus modelos")))
-		var any := false
-		for file: String in files:
-			var p := Model.load_file(Model.DIRECTORY.path_join(file))
-			if p.is_empty() or p.sexo != _pick[i].sex:
-				continue
-			any = true
-			var select := UIKit.button(p.nome, "GhostButton", _use_model.bind(i, p))
-			select.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			select.clip_text = true
-			select.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			v.add_child(select)
-		if not any:
-			v.add_child(UIKit.label(I18n.t("Nenhum modelo compatível com esta divisão."), "Meta", true))
-	v.add_child(UIKit.section_header(I18n.t("Gerar atleta por estilo")))
+	var f := _pick[i]
+	var v := UIKit.vbox(0)
+	v.custom_minimum_size.x = 560
+	v.add_child(UIKit.label(f.display_name(), "Title", true))
+	var leave := func(go: Callable) -> Callable:
+		return func():
+			UIManager.close_modal()
+			go.call()
+	v.add_child(ProgrammeLine.make(I18n.t("Editar"), I18n.t("só para esta luta"), leave.call(_edit.bind(i))))
+	if not _solo and _pick[1 - i] != null:
+		v.add_child(ProgrammeLine.make(I18n.t("Comparar"), _pick[1 - i].short_name(), leave.call(_compare)))
+	v.add_child(ProgrammeLine.make(I18n.t("Criar pelo estilo"), I18n.t(Styles.describe(f)), leave.call(_open_styles.bind(i))))
+	var mine := _own_models(f.sex)
+	if not mine.is_empty():
+		v.add_child(ProgrammeLine.make(I18n.t("Meus modelos"), str(mine.size()), leave.call(_open_models.bind(i, mine))))
+	Presets.add_collections(v, func(p: Dictionary): _use_model(i, p), f.sex)
+	UIManager.show_modal(v, true)
+
+
+func _open_styles(i: int) -> void:
 	var items := []
 	for key: String in Styles.bases():
 		items.append([key, Styles.name(key)])
-	v.add_child(PickSheet.grid(items, "", func(key: String):
-		UIManager.close_modal()
-		_generate(i, key), 3 if UILayout.is_landscape() else 2))
+	PickSheet.open("Criar pelo estilo", items, "", _generate.bind(i))
+
+
+func _own_models(sex: String) -> Array:
+	var out := []
+	for file: String in Model.files():
+		var p := Model.load_file(Model.DIRECTORY.path_join(file))
+		if not p.is_empty() and p.sexo == sex:
+			out.append(p)
+	return out
+
+
+func _open_models(i: int, mine: Array) -> void:
+	var v := UIKit.vbox(0)
+	v.custom_minimum_size.x = 560
+	v.add_child(UIKit.label(I18n.t("Meus modelos"), "Title", true))
+	for p: Dictionary in mine:
+		v.add_child(ProgrammeLine.say(p.nome, I18n.t(Styles.short(String(p.ficha.base))), _use_model.bind(i, p)))
 	UIManager.show_modal(v, true)
 
 
 func _search(i: int) -> void:
+	if not _loaded:
+		return
 	var v := UIKit.vbox(UITokens.S2)
-	v.add_child(UIKit.section_header(I18n.t("Buscar em todos os elencos")))
+	v.custom_minimum_size.x = 560
+	v.add_child(UIKit.label(I18n.t("Procurar atleta"), "Title"))
 	var field := LineEdit.new()
 	field.placeholder_text = I18n.t("Nome ou apelido")
+	field.accessibility_name = field.placeholder_text
 	field.custom_minimum_size.y = UITokens.H_BUTTON_SM
 	field.clear_button_enabled = true
 	v.add_child(field)
-	var rows := UIKit.vbox(UITokens.S1)
+	var rows := UIKit.vbox(0)
 	v.add_child(rows)
 	var show := func(text: String):
 		UIKit.clear(rows)
 		var found := Roster.search(text, 24)
-		if found.is_empty():
-			var hint := "Digite pelo menos duas letras." if text.strip_edges().length() < 2 else "Ninguém com esse nome."
-			rows.add_child(UIKit.label(I18n.t(hint), "Small", true))
+		if found.is_empty() and text.strip_edges().length() >= 2:
+			rows.add_child(UIKit.label(I18n.t("Ninguém com esse nome."), "Small", true))
 		for f: Fighter in found:
-			var line := "%s   ·   %s   ·   %d" % [Matchmaker.division_short(f.division), Roster.org_name(Roster.org_of(f)), Show.rating(f)]
-			rows.add_child(UIKit.menu_row("", f.display_name(), line, func():
+			rows.add_child(ProgrammeLine.say(f.display_name(), "%s, %s" % [Matchmaker.division_short(f.division), Roster.org_name(Roster.org_of(f))], func():
 				UIManager.close_modal()
 				_go_to(i, f)))
 	field.text_changed.connect(show)
-	show.call("")
+	# Enter leva o primeiro da lista.
+	field.text_submitted.connect(func(text: String):
+		var found := Roster.search(text, 1)
+		if not found.is_empty():
+			UIManager.close_modal()
+			_go_to(i, found[0]))
 	UIManager.show_modal(v, true)
 	field.grab_focus.call_deferred()
 
@@ -438,6 +473,7 @@ func _go_to(i: int, f: Fighter) -> void:
 	_guest[i] = null
 	_org[i] = Roster.org_of(f)
 	_ready_side[i] = false
+	_turn_to(i)
 	_fill(i, f.display_name())
 	_follow()
 	refresh()
@@ -528,40 +564,61 @@ func _boxing_wrestling() -> void:
 	refresh()
 
 
-func _open_more() -> void:
+## A noite inteira numa folha: competição, arena, regras, quem o jogador comanda e como a luta é mostrada.
+func _open_night() -> void:
 	if not _loaded:
 		return
 	var v := UIKit.vbox(UITokens.S2)
-	v.add_child(UIKit.section_header(I18n.t("Mais")))
-	var act := func(text: String, icon: String, cb: Callable):
-		v.add_child(UIKit.button(I18n.t(text), "GhostButton", func():
-			UIManager.close_modal()
-			cb.call(), icon))
-	if _solo:
-		act.call("Lutador", "user", _sheet.bind(0))
-		act.call("Sortear atleta", "swap", _random.bind(0))
-	else:
-		act.call("Comparar atletas", "tactics", _compare)
-		act.call("Sortear os dois", "swap", _shuffle)
-		act.call("Canto vermelho", "user", _sheet.bind(0))
-		act.call("Canto azul", "user", _sheet.bind(1))
-	if _is_quick():
-		if not _solo:
-			var match_name := "%s × %s · 77 kg" % [I18n.t("Boxe"), I18n.t("Wrestling")]
-			act.call(match_name, "glove", _boxing_wrestling)
-		var profile: Dictionary = Promotions.ELBOW_PROFILES.get(_elbows, {})
-		v.add_child(UIKit.setting(I18n.t("Cotoveladas"), PickSheet.button(String(profile.get("name", "Regra da competição")), _open_elbows, _elbows != "", "Cotoveladas")))
-		act.call("Duelo de estilos", "glove", UIManager.push.bind("free_fight"))
-	UIManager.show_modal(v, true)
-
-
-func _open_elbows() -> void:
-	var items := [["", "Regra da competição"]]
+	v.custom_minimum_size.x = 620
+	v.add_child(UIKit.label(I18n.t("A noite"), "Title"))
+	var list := OptionList.new()
+	_sheet_rows = {
+		"comp": list.add(OptionRow.go(I18n.t("Competição"), _open_comps, "", Show.comp_name(_show.comp))),
+		"arena": list.add(OptionRow.go(I18n.t("Arena"), _open_arenas, "", Show.arena_name(int(_show.arena)))),
+		"rounds": list.add(OptionRow.pick(I18n.t("Rounds"), ROUNDS.map(func(n: int) -> Array: return [n, str(n)]), int(_show.rounds), func(n: int):
+			_show.rounds = n
+			refresh())),
+		"belt": list.add(OptionRow.pick(I18n.t("Cinturão"), [[false, I18n.t("Não")], [true, I18n.t("Em jogo")]], bool(_show.belt), func(_on: bool): _cycle("belt", 1))),
+	}
+	var elbows := [["", I18n.t("Regra da competição")]]
 	for key: String in Promotions.ELBOW_PROFILES:
-		var profile: Dictionary = Promotions.ELBOW_PROFILES[key]
-		items.append([key, profile.name, I18n.t("Sim" if profile.elbows else "Não")])
-	UIManager.close_modal()
-	PickSheet.open("Cotoveladas por edição", items, _elbows, func(key: String): _elbows = key)
+		elbows.append([key, I18n.t(String(Promotions.ELBOW_PROFILES[key].name))])
+	list.add(OptionRow.pick(I18n.t("Cotoveladas"), elbows, _elbows, func(key: String): _elbows = key))
+	_sheet_rows["control"] = list.add(OptionRow.pick(I18n.t("Você"), _sides_named(), _control, _take_control))
+	if AppSettings.only_3d():
+		var shots := []
+		for k in AppSettings.PLAYER_CAMERAS.size():
+			shots.append([k, I18n.t(AppSettings.PLAYER_CAMERAS[k])])
+		list.add(OptionRow.pick(I18n.t("Câmera"), shots, AppSettings.player_camera, AppSettings.set_player_camera))
+	else:
+		list.add(OptionRow.pick(I18n.t("Câmera"), [["octagon3d", "3D"], ["2d", "2D"]], _view, func(key: String): _view = key))
+	_sheet_rows["portal"] = list.add(OptionRow.pick(I18n.t("Entrada"), [[2, I18n.t(SHOWS[2])], [1, I18n.t(SHOWS[1])], [0, I18n.t(SHOWS[0])]], _portal, func(k: int): _portal = k))
+	list.add(GameOptions.rival_level())
+	if _is_quick() and not _solo and _pick[0] != null and _pick[1] != null:
+		list.add(OptionRow.go(I18n.t("Sparring"), func():
+			UIManager.close_modal()
+			var me := 1 if _control == "1" else 0
+			Sparring.choose(_pick[me], _pick[1 - me])))
+	list.add(OptionRow.go(I18n.t("Duelo de estilos"), func():
+		UIManager.close_modal()
+		UIManager.push("free_fight")))
+	v.add_child(list)
+	UIManager.show_modal(v, true)
+	list.first().grab_focus.call_deferred()
+
+
+## Quem o jogador comanda, pelo nome do atleta.
+func _sides_named() -> Array:
+	var out := CONTROLS.map(func(c: Array) -> Array: return [c[0], I18n.t(c[1])])
+	for i in 2:
+		if _pick[i] != null:
+			out[i][1] = _pick[i].short_name()
+	return out
+
+
+func _take_control(key: String) -> void:
+	_control = key
+	_tell_rows()
 
 
 func _compare() -> void:
@@ -595,8 +652,7 @@ func _open_arenas() -> void:
 func _cycle(key: String, d: int) -> void:
 	match key:
 		"rounds":
-			var all := [1, 3, 5]
-			_show.rounds = all[posmod(all.find(int(_show.rounds)) + d, 3)]
+			_show.rounds = ROUNDS[posmod(ROUNDS.find(int(_show.rounds)) + d, 3)]
 		"belt":
 			_show.belt = not _show.belt
 			if _show.belt and int(_show.rounds) == 3:
@@ -683,185 +739,112 @@ func _build() -> void:
 	_root.clip_contents = true
 	_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.draw.connect(_draw_scene)
 	var body := scroll().get_parent()
 	body.add_child(_root)
 	body.move_child(_root, 0)
-	# O corpo é mais alto que a cena: o que passa das placas para baixo fica cortado.
-	_floor = Control.new()
-	_floor.clip_contents = true
-	_floor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_floor)
-	for i in _sides():
-		var figure := Figure.new(i)
-		figure.faceoff = UIManager.main.desktop != null and not _solo
-		_figures.append(figure)
-		_floor.add_child(figure)
-	var veil := Control.new()
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.draw.connect(_draw_veil.bind(veil))
-	_root.add_child(veil)
-	_vs = Kit.line("VS", 60)
-	_vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vs.add_theme_font_override(&"font", Kit.headline() if UIManager.main.desktop != null else Fonts.display())
-	_vs.add_theme_color_override(&"font_color", Color("#D6DAE2"))
-	_vs.add_theme_color_override(&"font_outline_color", Color("#3C414C"))
-	_vs.add_theme_constant_override(&"outline_size", 10)
-	_vs.visible = not _solo
-	_root.add_child(_vs)
-	for i in _sides():
-		_build_side(i)
-	if _solo:
-		_stats = Control.new()
-		_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_stats.draw.connect(_draw_stats)
-		_root.add_child(_stats)
-	_title = Kit.line(screen_title.to_upper(), 34)
-	_title.add_theme_font_override(&"font", Fonts.display())
-	_root.add_child(_title)
-	_back = _icon("back", UIManager.handle_back, I18n.t("Voltar"))
-	_more = _icon("menu", _open_more, I18n.t("Mais"))
-	_weight = _bare(_open_weights)
+	_poster = MatchPoster.table(_solo)
+	_poster.touched.connect(_touch)
+	_root.add_child(_poster)
+	_weight = TapedButton.new()
+	_weight.pressed.connect(func():
+		Sfx.click()
+		_open_weights())
 	_weight.draw.connect(_draw_weight)
+	_weight.mouse_entered.connect(_weight.queue_redraw)
+	_weight.mouse_exited.connect(_weight.queue_redraw)
 	_root.add_child(_weight)
 	for d: int in [-1, 1]:
-		_weight_arrows.append(_icon("back" if d < 0 else "forward", _turn_weight.bind(d), I18n.t("Peso anterior" if d < 0 else "Próximo peso")))
-	if not _solo:
-		if _is_quick():
-			_tile("comp", "Competição", _open_comps)
-			_tile("arena", "Arena", _open_arenas)
-		_tile("rounds", "Rounds")
-		_tile("belt", "Cinturão")
-		if _is_quick():
-			_tile("control", "Controle")
-			_tile("view", "Câmera")
-			_tile("portal", "Apresentação")
+		_weight_arrows.append(_arrow(d, _turn_weight.bind(d), I18n.t("Peso anterior" if d < 0 else "Próximo peso")))
+	for i in _sides():
+		_build_side(i)
+	_build_rows()
+	_tools = HFlowContainer.new()
+	_tools.add_theme_constant_override(&"h_separation", 6)
+	_tools.alignment = FlowContainer.ALIGNMENT_CENTER
+	_root.add_child(_tools)
+	_fill_tools()
 	_action = String(params.get("action", I18n.t("Aplicar ao card") if _night else (I18n.t("Continuar") if params.has("done") else I18n.t("Lutar"))))
-	_start_button = Kit.button(_action, _start, "", true, 34)
+	_start_button = UIKit.button(_action, "PrimaryButton", _start)
 	_start_button.name = "PCDefault"
 	_root.add_child(_start_button)
-	_hint = UIKit.hbox(22)
-	_hint.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_hint)
-	_fill_hint()
-	Input.joy_connection_changed.connect(_fill_hint)
 	_root.resized.connect(_layout)
 
 
 func _build_side(i: int) -> void:
-	var wheel := Wheel.new(TINTS[i])
+	var wheel := RosterPick.new()
 	wheel.name = "Elenco%d" % i
-	wheel.picked.connect(func(at: int): _take(i, at))
+	wheel.picked.connect(func(at: int):
+		_turn_to(i)
+		_take(i, at))
 	wheel.confirmed.connect(_confirm.bind(i))
 	wheel.stepped.connect(_turn_org.bind(i))
+	wheel.focus_entered.connect(_turn_to.bind(i))
 	_wheels.append(wheel)
 	_root.add_child(wheel)
-	for d: int in [-1, 1]:
-		_arrows[Vector2i(i, d)] = _icon("back" if d < 0 else "forward", _turn_org.bind(d, i), I18n.t("Organização anterior" if d < 0 else "Próxima organização"))
-	var org := _bare(_open_orgs.bind(i))
-	org.draw.connect(func():
-		org.draw_rect(Rect2(Vector2.ZERO, org.size), Color("#2B2F38") if org.is_hovered() or org.has_focus() else Color("#14171DE8"))
-		org.draw_rect(Rect2(0, org.size.y - 3, org.size.x, 3), TINTS[i]))
+	var org := TapedButton.new()
+	org.pressed.connect(func():
+		Sfx.click()
+		_turn_to(i)
+		_open_orgs(i))
+	org.draw.connect(_draw_league.bind(org))
+	org.mouse_entered.connect(org.queue_redraw)
+	org.mouse_exited.connect(org.queue_redraw)
 	_orgs.append(org)
 	_badges.append(null)
 	_root.add_child(org)
-	var plate := _bare(_sheet.bind(i))
-	plate.draw.connect(_draw_plate.bind(plate, i))
-	_plates.append(plate)
-	_root.add_child(plate)
-	var name_tag := Kit.line("", 34)
-	name_tag.add_theme_font_override(&"font", Kit.headline() if UIManager.main.desktop != null else Fonts.condensed(760))
-	var line := Kit.line("", 19, Color("#F1F2F6"), false)
-	var flag := UIKit.flag("BRA", 36)
-	for c: Control in [name_tag, line, flag]:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		plate.add_child(c)
-	for l: Label in [name_tag, line]:
-		l.clip_text = true
-		if i == 1:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_names.append(name_tag)
-	_lines.append(line)
-	_flags.append(flag)
-	var note := Kit.line("", 32, GOLD)
-	note.add_theme_font_override(&"font", Fonts.condensed(760))
-	note.add_theme_color_override(&"font_outline_color", Color("#000000C8"))
-	note.add_theme_constant_override(&"outline_size", 8)
-	note.add_theme_constant_override(&"line_spacing", -8)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-	_notes.append(note)
-	_root.add_child(note)
+	for d: int in [-1, 1]:
+		_arrows[Vector2i(i, d)] = _arrow(d, func(): _turn_org(d, i), I18n.t("Organização anterior" if d < 0 else "Próxima organização"))
 
 
-## Os comandos no rodapé: o desenho do controle ligado ou, sem controle, as teclas.
-func _fill_hint(_id := 0, _on := false) -> void:
-	UIKit.clear(_hint)
-	var pad := not Input.get_connected_joypads().is_empty()
-	var items := [["Peso", ["page_left", "page_right"], ["PgUp", "PgDn"]], ["Organização", ["dpad"], ["←", "→"]]]
-	if not _solo:
-		items.append(["Comparar", ["oeste"], ["C"]])
-	items.append(["Sortear", ["norte"], ["R"]])
-	if pad:
-		items.append([_action, ["options"], []])
-	for item: Array in items:
-		var row := UIKit.hbox(6)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for key: String in (item[1] if pad else item[2]):
-			if pad:
-				row.add_child(PadIcons.make(key, 28))
-				continue
-			var cap := PanelContainer.new()
-			var box := Kit.surface(Color("#191C23"), 0)
-			box.border_color = Color("#8B93A2")
-			box.set_border_width_all(1)
-			box.content_margin_left = 7
-			box.content_margin_right = 7
-			cap.add_theme_stylebox_override(&"panel", box)
-			cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cap.add_child(Kit.line(key, 17))
-			row.add_child(cap)
-		row.add_child(Kit.line(I18n.t(item[0]), 19, Color("#C9CDD6"), false))
-		_hint.add_child(row)
-	if _root.size.x > 50:
-		_layout.call_deferred()
+## O que dá para mudar sem sair daqui. A Luta rápida guarda o resto na folha da noite.
+func _build_rows() -> void:
+	if _solo:
+		return
+	if _is_quick():
+		_rows["control"] = OptionRow.pick(I18n.t("Você"), _sides_named(), _control, _take_control)
+		_rows["night"] = ProgrammeLine.make(I18n.t("A noite"), "", _open_night)
+	else:
+		_rows["rounds"] = OptionRow.pick(I18n.t("Rounds"), ROUNDS.map(func(n: int) -> Array: return [n, str(n)]), int(_show.rounds), func(n: int):
+			_show.rounds = n
+			refresh())
+		_rows["belt"] = OptionRow.pick(I18n.t("Cinturão"), [[false, I18n.t("Não")], [true, I18n.t("Em jogo")]], bool(_show.belt), func(_on: bool): _cycle("belt", 1))
+	for row: Control in _rows.values():
+		_root.add_child(row)
 
 
-func _bare(cb: Callable) -> Button:
+func _fill_tools() -> void:
+	UIKit.clear(_tools)
+	if AppSettings.only_3d():
+		_tools.add_child(KeyHint.make(I18n.t("Peso"), Callable(), ["PgUp", "PgDn"], ["l1", "r1"]))
+		_tools.add_child(KeyHint.make(I18n.t("Liga"), Callable(), ["←", "→"], ["dpad"]))
+	_tools.add_child(KeyHint.make(I18n.t("Procurar"), func(): _search(_turn), ["F"]))
+	_tools.add_child(KeyHint.make(I18n.t("Sortear"), _random_focus, ["R"], ["norte"]))
+	if AppSettings.only_3d() and not _solo:
+		_tools.add_child(KeyHint.make(I18n.t("Comparar"), _compare, ["C"], ["oeste"]))
+	_tools.add_child(KeyHint.make(I18n.t("Mais"), func(): _sheet(_turn), ["E"]))
+
+
+func _arrow(d: int, cb: Callable, tip: String) -> Button:
 	var b := Button.new()
-	b.focus_mode = Control.FOCUS_ALL
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.accessibility_name = tip
 	for mode: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		b.add_theme_stylebox_override(mode, StyleBoxEmpty.new())
-	for change: Signal in [b.mouse_entered, b.mouse_exited, b.focus_entered, b.focus_exited]:
+	for change: Signal in [b.mouse_entered, b.mouse_exited, b.button_down, b.button_up]:
 		change.connect(b.queue_redraw)
+	# A mesma seta cheia das linhas de ajuste.
+	b.draw.connect(func():
+		var c := b.size * 0.5
+		var h := 9.0
+		var tint := Color(UIColors.TEXT, 0.22 if b.disabled else (1.0 if b.is_hovered() or b.is_pressed() else 0.72))
+		b.draw_colored_polygon(PackedVector2Array([c + Vector2(-h * 0.5 * d, -h), c + Vector2(-h * 0.5 * d, h), c + Vector2(h * 0.62 * d, 0)]), tint))
 	b.pressed.connect(func():
 		Sfx.click()
 		cb.call())
-	return b
-
-
-func _icon(icon: String, cb: Callable, tip: String) -> Button:
-	var b := Kit.text_button("", cb, icon)
-	b.accessibility_name = tip
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.add_theme_constant_override(&"icon_max_width", 26)
-	b.custom_minimum_size = Vector2.ZERO
-	b.add_theme_stylebox_override(&"normal", Kit.surface(Color.TRANSPARENT, 2))
-	b.add_theme_stylebox_override(&"hover", Kit.surface(Color("#FFFFFF24"), 2))
-	b.add_theme_stylebox_override(&"pressed", Kit.surface(Color("#FFFFFF3C"), 2))
-	b.add_theme_stylebox_override(&"disabled", Kit.surface(Color.TRANSPARENT, 2))
-	b.add_theme_color_override(&"icon_disabled_color", Color(1, 1, 1, 0.25))
 	_root.add_child(b)
 	return b
-
-
-func _tile(key: String, caption: String, action := Callable()) -> void:
-	var t := Tile.new(I18n.t(caption), "", action)
-	t.turned.connect(func(d: int): _cycle(key, d))
-	_tiles[key] = t
-	_root.add_child(t)
 
 
 # --- Conteúdo -----------------------------------------------------------------------------------
@@ -869,23 +852,11 @@ func _tile(key: String, caption: String, action := Callable()) -> void:
 func refresh() -> void:
 	if _root == null:
 		return
-	# As regras vêm antes: a largura de cada uma depende do que está escrito nela.
-	if _tiles.has("comp"):
-		_tiles.comp.value = Show.comp_name(_show.comp) if _loaded else "UFC"
-		_tiles.arena.value = Show.arena_name(int(_show.arena))
-	if _tiles.has("rounds"):
-		_tiles.rounds.value = str(int(_show.rounds))
-		_tiles.belt.value = I18n.t("Em jogo" if _show.belt else "Não")
-		_tiles.belt.hot = _show.belt
-	if _tiles.has("control"):
-		for c: Array in CONTROLS:
-			if c[0] == _control:
-				_tiles.control.value = I18n.t(c[1])
-		_tiles.view.value = I18n.t(AppSettings.PLAYER_CAMERAS[AppSettings.player_camera]) if AppSettings.only_3d() else ("3D" if _view == "octagon3d" else "2D")
-		_tiles.portal.value = I18n.t(SHOWS[_portal])
 	_layout()
+	_print_night()
 	for i in _sides():
 		_paint(i)
+	_tell_rows()
 	_weight.accessibility_name = Matchmaker.division_name(_division)
 	_weight.queue_redraw()
 	for b: Button in _weight_arrows:
@@ -894,21 +865,15 @@ func refresh() -> void:
 
 func _paint(i: int) -> void:
 	var f := _pick[i]
-	var w := _world_of(f)
 	_wheels[i].locked = _ready_side[i]
 	for d: int in [-1, 1]:
 		(_arrows[Vector2i(i, d)] as Button).disabled = _ready_side[i]
 	_set_badge(i)
 	if f == null:
-		_names[i].text = ""
-		_lines[i].text = ""
-		_notes[i].text = ""
 		return
-	if not _solo:
-		var tallest := maxi(_pick[0].height_cm if _pick[0] != null else 0, _pick[1].height_cm if _pick[1] != null else 0)
-		for figure: Figure in _figures:
-			figure.rival_cm = tallest
-	_figures[i].show_athlete(w, f, _ready_side[i])
+	if _solo:
+		_poster.marks = Compare.STATS.map(func(row: Array) -> Array: return [row[0], f.avg(row[1])])
+	_poster.seat(i, _world_of(f), f, _ready_side[i])
 	if AppSettings.only_3d() and not _ready_side[i]:
 		var list := _wheels[i]._list
 		var near := []
@@ -916,33 +881,57 @@ func _paint(i: int) -> void:
 			if list.size() > absi(d) * 2:
 				var other: Fighter = list[posmod(_wheels[i].index + d, list.size())]
 				near.append([_world_of(other), other])
-		_figures[i].warm(near)
-	_names[i].text = f.display_name().to_upper()
-	_fit_name(i)
-	var tag := Roster.tag(f) if f != _guest[i] else ""
-	var title := I18n.t("Campeão" if f.sex == "m" else "Campeã") if tag == "C" else tag
-	_lines[i].text = "   ".join(PackedStringArray([title, f.record_text(), I18n.t(Styles.short(f.base))]).slice(0 if title != "" else 1))
-	_flags[i].code = f.nation
-	_flags[i].queue_redraw()
-	var note := I18n.t("Nota %d") % Show.rating(f)
-	_notes[i].text = (note + "\n" + I18n.t("Pronto!") if _ready_side[i] else note).to_upper()
-	_plates[i].accessibility_name = f.display_name()
-	_plates[i].queue_redraw()
-	if _stats != null:
-		_stats.queue_redraw()
+		_poster.warm(i, near)
 
 
-func _fit_name(i: int) -> void:
-	var l := _names[i]
-	# A altura vem da placa: a do próprio nome cresce com a letra anterior.
-	var room := _plates[i].size.y * 0.52
-	var px := clampi(int(room * 0.80), 24, 42)
-	var font := l.get_theme_font(&"font")
-	while px > 18 and font.get_string_size(l.text, 0, -1, px).x > l.size.x - 2:
-		px -= 1
-	l.add_theme_font_size_override(&"font_size", px)
-	l.size.y = room
-	l.position.y = roundf(4.0 + (room - l.size.y) * 0.5)
+var _night_key := ""
+
+
+## A tinta, a marca e o pé do cartaz. Só muda quando muda a competição, a arena, o peso ou a regra.
+func _print_night() -> void:
+	if not _loaded:
+		return
+	var key := "%s|%s|%s|%s" % [_show, _division, _org[0], _night]
+	if key == _night_key:
+		return
+	_night_key = key
+	var weight := Matchmaker.division_short(_division)
+	if _solo:
+		var ident := {} if _org[0] == Roster.FREE else Promotions.ident_of_name(Roster.world(), Roster.org_name(_org[0]) + " 1")
+		_poster.set_night(OrgLook.of(ident) if not ident.is_empty() else {}, Roster.org_name(_org[0]), "", "", weight)
+		return
+	var w: GameWorld = params.night if _night else Show.create(_show, 1, 1)
+	var ev: FightEvent = w.events.values()[0]
+	var low := weight if int(_show.rounds) == 3 else "%s · %s" % [weight, I18n.t("%d rounds") % int(_show.rounds) if int(_show.rounds) > 1 else I18n.t("1 round")]
+	if _show.belt:
+		low = "%s · %s" % [I18n.t("Cinturão"), weight]
+	_poster.set_night(OrgLook.of_event(w, ev), RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), String(w.event_counters.get("_arena", "")), I18n.t(ev.city), low)
+
+
+## As linhas de baixo e as da folha aberta dizem sempre o que vale agora.
+func _tell_rows() -> void:
+	if _rows.has("night"):
+		var line: ProgrammeLine = _rows.night
+		line.value = ", ".join(PackedStringArray([Show.comp_name(_show.comp) if _loaded else "UFC", Show.arena_name(int(_show.arena))] if _wide_bar() else [Show.comp_name(_show.comp) if _loaded else "UFC"]))
+		line.accessibility_name = line.title + ": " + line.value
+		line.queue_redraw()
+	for all: Dictionary in [_rows, _sheet_rows]:
+		if all.has("control") and is_instance_valid(all.control):
+			all.control.values = _sides_named()
+			all.control.set_value(_control)
+		if all.has("rounds") and is_instance_valid(all.rounds):
+			all.rounds.set_value(int(_show.rounds))
+		if all.has("belt") and is_instance_valid(all.belt):
+			all.belt.set_value(bool(_show.belt))
+	for pair: Array in [["comp", Show.comp_name(_show.comp) if _loaded else ""], ["arena", Show.arena_name(int(_show.arena))]]:
+		if _sheet_rows.has(pair[0]) and is_instance_valid(_sheet_rows[pair[0]]):
+			_sheet_rows[pair[0]].values = [[0, pair[1]]]
+			_sheet_rows[pair[0]]._tell()
+	_poster.mine = int(_control) if _is_quick() and _control in ["0", "1"] else -1
+
+
+func _wide_bar() -> bool:
+	return not _tall and _root.size.x > 1500.0
 
 
 func _set_badge(i: int) -> void:
@@ -953,30 +942,26 @@ func _set_badge(i: int) -> void:
 	org.accessibility_name = Roster.org_name(_org[i])
 	if is_instance_valid(_badges[i]):
 		_badges[i].queue_free()
-	var badge: Control
-	if _org[i] == Roster.FREE:
-		badge = Kit.fitted(I18n.t("Livres").to_upper(), 22)
-		(badge as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	else:
-		badge = OrgBadge.make(Promotions.ident_of_name(Roster.world(), Roster.org_name(_org[i]) + " 1"), 40)
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.custom_minimum_size = Vector2.ZERO
-	_badges[i] = badge
-	org.add_child(badge)
-	_place_badge(i)
+	_badges[i] = null
+	if _org[i] != Roster.FREE:
+		var badge := OrgBadge.make(Promotions.ident_of_name(Roster.world(), Roster.org_name(_org[i]) + " 1"), 40)
+		badge.custom_minimum_size = Vector2.ZERO
+		_badges[i] = badge
+		org.add_child(badge)
+		_place_badge(i)
+	org.queue_redraw()
 
 
 func _place_badge(i: int) -> void:
-	if is_instance_valid(_badges[i]):
-		_badges[i].size = _orgs[i].size - Vector2(12, 13)
-		_badges[i].position = Vector2(6, 5)
+	if not is_instance_valid(_badges[i]):
+		return
+	var room := _orgs[i].size
+	var w := minf(room.x - (34.0 if _tall else 20.0), 150.0)
+	_badges[i].size = Vector2(w, room.y - 14.0)
+	_badges[i].position = Vector2(8.0 if _tall else (room.x - w) * 0.5, 7.0)
 
 
 # --- Disposição ---------------------------------------------------------------------------------
-
-var _stage := Rect2()
-var _head := 66.0
-
 
 func _put(c: Control, r: Rect2) -> void:
 	c.position = r.position.round()
@@ -987,223 +972,145 @@ func _layout() -> void:
 	var s := _root.size
 	if s.x < 50 or s.y < 50:
 		return
-	var tall := s.x < s.y * 1.05
-	var gap := 8.0
-	var pad := 12.0 if tall else 18.0
-	_head = 66.0 if tall else (58.0 if s.y < 700 else 70.0)
-	_put(_back, Rect2(pad - 6, 0, 58, _head))
-	_put(_more, Rect2(s.x - pad - 52, 0, 58, _head))
-	_title.add_theme_font_size_override(&"font_size", 30 if tall else 34)
-	_title.reset_size()
-	_put(_title, Rect2(pad + 58, 0, _title.size.x, _head))
-	# O peso fica no centro: embaixo do título em pé, na mesma faixa deitado.
-	var ww := minf(s.x - 2 * pad - 132, 380.0)
-	var wy := _head + 4 if tall else 0.0
-	var wh := 60.0 if tall else _head
-	var middle := s.x * 0.5
-	_put(_weight, Rect2(middle - ww * 0.5, wy, ww, wh))
-	_put(_weight_arrows[0], Rect2(middle - ww * 0.5 - 62, wy, 62, wh))
-	_put(_weight_arrows[1], Rect2(middle + ww * 0.5, wy, 62, wh))
-	var top := wy + wh + 6 if tall else _head + 6
-	# Regras e botão principal.
-	var bottom := s.y - 10.0
-	var hint := not tall and s.y >= 690.0 and (not OS.has_feature("mobile") or not Input.get_connected_joypads().is_empty())
-	_hint.visible = hint
-	if hint:
-		_put(_hint, Rect2(0, s.y - 34, s.x, 28))
-		bottom = s.y - 44.0
-	var tiles := _tiles.values()
-	if tall:
-		_put(_start_button, Rect2(pad, bottom - 76, s.x - 2 * pad, 76))
-		bottom -= 76 + gap
-		var cols := 2 if tiles.size() > 2 else maxi(1, tiles.size())
-		var cw := (s.x - 2 * pad - gap * (cols - 1)) / cols
-		var rows := ceili(tiles.size() / float(cols))
-		var y := bottom - rows * 66.0 - maxi(0, rows - 1) * 6.0
-		for k in tiles.size():
-			# A última, sozinha na linha, ocupa a largura toda.
-			var wide := s.x - 2 * pad if k == tiles.size() - 1 and k % cols == 0 else cw
-			_put(tiles[k], Rect2(pad + (k % cols) * (cw + gap), y + int(k / float(cols)) * 72.0, wide, 66))
-		if rows > 0:
-			bottom = y - gap
+	_tall = s.x < s.y * 1.05
+	for wheel in _wheels:
+		wheel.cols = clampi(int(s.x / 112.0), 5, 9) if _tall else 1
+	if _tall:
+		_lay_tall(s)
 	else:
-		var h := 68.0 if s.y < 700 else 76.0
-		var bw := clampf(s.x * 0.18, 186.0, 300.0)
-		_put(_start_button, Rect2(s.x - pad - bw, bottom - h, bw, h))
-		var cw := (s.x - 2 * pad - bw - gap * tiles.size()) / maxi(1, tiles.size())
-		if tiles.size() < 4:
-			cw = minf(cw, 260.0)
-		# Cada regra pede a largura do próprio texto: "Apresentação" e "T-Mobile Arena" não cabem
-		# no mesmo espaço que "Rounds".
-		var asked := 0.0
-		for t: Tile in tiles:
-			asked += t.need()
-		var x := pad
-		for t: Tile in tiles:
-			var tw := t.need() * cw * tiles.size() / maxf(asked, 1.0)
-			_put(t, Rect2(x, bottom - h, tw, h))
-			x += tw + gap
-		bottom -= h + gap
-	_stage = Rect2(0, top, s.x, bottom - top)
-	_layout_stage(tall, pad)
-	_root.queue_redraw()
-
-
-func _layout_stage(tall: bool, pad: float) -> void:
-	var st := _stage
-	var mid := st.size.x * 0.5
-	var tile := clampf(st.size.y * 0.17, 96.0, 108.0) if tall else clampf(st.size.y * 0.235, 100.0, 158.0)
-	var arrow := 0.0 if tall else 50.0
-	var hole := 62.0 if tall else tile * 0.62 + arrow * 2
-	var org_h := 60.0
-	var plate_h := 92.0 if tall else clampf(st.size.y * 0.16, 78.0, 104.0)
-	var columns := []
-	if _solo:
-		var x := st.size.x * (0.50 if tall else 0.40)
-		columns = [x]
-	else:
-		columns = [mid - hole * 0.5 - tile, mid + hole * 0.5]
-	var wheel_top := st.position.y + org_h + 6
-	var wheel_h := st.size.y - org_h - 6 - (plate_h + 8 if tall else 0.0)
-	var center := wheel_top + wheel_h * 0.5
+		_lay_wide(s)
 	for i in _sides():
-		var x: float = columns[i]
-		_put(_orgs[i], Rect2(x, st.position.y, tile, org_h))
 		_place_badge(i)
-		_put(_wheels[i], Rect2(x, wheel_top, tile, wheel_h))
+	_show_turn()
+
+
+func _lay_weight(x: float, y: float, w: float, h: float) -> void:
+	var dial := minf(w - 132.0, 340.0)
+	var left := x + (w - dial) * 0.5
+	_put(_weight, Rect2(left, y, dial, h))
+	_put(_weight_arrows[0], Rect2(left - 64, y, 64, h))
+	_put(_weight_arrows[1], Rect2(left + dial, y, 64, h))
+
+
+## A largura da fileira de ações, numa linha só.
+func _acts() -> float:
+	var w := 0.0
+	for c: Control in _tools.get_children():
+		w += c.get_combined_minimum_size().x + 6.0
+	return w
+
+
+func _lay_tall(s: Vector2) -> void:
+	var pad := float(UITokens.GUTTER)
+	var wide := s.x - pad * 2.0
+	_lay_weight(0, 0, s.x, 58)
+	# De baixo para cima: a tecla, as linhas, duas fileiras e meia de rostos; o cartaz fica com o resto.
+	var y := s.y - 12.0 - 84.0
+	_put(_start_button, Rect2(pad - 8, y, wide + 16, 84))
+	y -= 6.0
+	var rows := _rows.values()
+	# Em pé cabe uma linha só: quem o jogador comanda já está escrito no cartaz e muda na folha.
+	if _rows.has("night"):
+		(_rows.control as Control).hide()
+		rows = [_rows.night]
+	for k in range(rows.size() - 1, -1, -1):
+		y -= 60.0
+		_put(rows[k], Rect2(pad, y, wide, 60))
+	y -= 6.0
+	var cols := _wheels[0].cols
+	var cell := wide / cols * 0.94 + RosterPick.FACE_TEXT
+	var top := 60.0
+	var poster := clampf(y - top - 60.0 - cell * 2.46, 340.0, (s.x - 24.0) * (1.0 if _solo else 1.10))
+	_put(_poster, Rect2(12, top, s.x - 24, poster))
+	top += poster + 2.0
+	var acts := _acts()
+	_put(_tools, Rect2(s.x - pad + 8 - acts, top + 2, acts + 2, 56))
+	for i in _sides():
+		_put(_orgs[i], Rect2(pad - 8, top + 2, minf(s.x - pad * 2 - acts + 8, 200), 56))
+		_put(_wheels[i], Rect2(pad, top + 60, wide, y - top - 60))
+		for d: int in [-1, 1]:
+			(_arrows[Vector2i(i, d)] as Button).hide()
+
+
+func _lay_wide(s: Vector2) -> void:
+	var pc := AppSettings.only_3d()
+	var pad := 40.0 if s.x > 1500.0 else 22.0
+	var gap := 26.0 if s.x > 1500.0 else 16.0
+	var bar := 84.0 if s.y > 620.0 else 68.0
+	var bottom := s.y - (8.0 if pc else 10.0)
+	var acts := _acts()
+	# No computador, as ações e as teclas delas são a última linha da tela. No celular deitado entram na barra.
+	if pc:
+		_put(_tools, Rect2((s.x - acts) * 0.5, bottom - 38, acts + 4, 38))
+		bottom -= 42.0
+	var key := maxf(clampf(s.x * 0.185, 208.0, 350.0), _start_button.get_combined_minimum_size().x)
+	_put(_start_button, Rect2(s.x - pad - key, bottom - bar, key, bar))
+	var x := pad
+	var end := s.x - pad - key - gap
+	if not pc:
+		_put(_tools, Rect2(end - acts, bottom - bar + (bar - 54.0) * 0.5, acts + 4, 54))
+		end -= acts + gap
+	var rows := _rows.values()
+	for k in rows.size():
+		rows[k].show()
+		var w := (end - x - gap * (rows.size() - 1)) / rows.size()
+		if rows.size() == 2 and _rows.has("night"):
+			w = minf(430.0, (end - x - gap) * 0.46) if k == 0 else end - x
+		_put(rows[k], Rect2(x, bottom - bar + (bar - 60.0) * 0.5, w, 60))
+		x += w + gap
+	bottom -= bar + 12.0
+	var list := clampf(s.x * 0.20, 236.0, 384.0)
+	var head := 56.0 if s.y > 620.0 else 52.0
+	for i in _sides():
+		var at := pad if i == 0 else s.x - pad - list
+		_put(_orgs[i], Rect2(at + 50, 0, list - 100, head))
 		for d: int in [-1, 1]:
 			var b: Button = _arrows[Vector2i(i, d)]
-			b.visible = not tall
-			_put(b, Rect2(x - arrow - 1 if d < 0 else x + tile + 1, center - 38, arrow, 76))
-	_vs.add_theme_font_size_override(&"font_size", 44 if tall else int(tile * 0.46))
-	_put(_vs, Rect2(mid - hole * 0.5, center - 40, hole, 80))
-	_put(_floor, st)
-	# Corpos: da margem até a coluna, com a perna saindo por trás da placa.
-	for i in _sides():
-		var left := 0.0 if i == 0 else float(columns[1]) + tile + arrow
-		var right := float(columns[0]) - arrow if i == 0 else st.size.x
-		var plate: Rect2
-		if tall:
-			var half := (st.size.x - 2 * pad - 8) * (1.0 if _solo else 0.5)
-			plate = Rect2(pad + i * (half + 8), st.end.y - plate_h, half, plate_h)
-		else:
-			plate = Rect2(left + pad if i == 0 else left + 4, st.end.y - plate_h, right - left - pad - 4, plate_h)
-		_put(_plates[i], plate)
-		var fw := maxf(right - left, 60.0)
-		var fh := (st.size.y - plate_h * 0.35) * (1.0 if tall else 1.12)
-		var fy := 2.0
-		if not tall and _figures[i].faceoff:
-			fh = clampf(fw * 2.05, fh, st.size.y * 1.54)
-			fy -= fh * .05
-		_put(_figures[i], Rect2(left, fy, fw, fh))
-		var flag_w := 40.0
-		var lean := plate_h * 0.17
-		var inner := plate.size.x - 2.0 * lean - 26.0
-		var name_h := plate_h * 0.52
-		_put(_flags[i], Rect2(lean + 8 if i == 0 else plate.size.x - lean - 18 - flag_w, plate_h * 0.66 - 6, flag_w, 27))
-		_put(_names[i], Rect2(lean + 13 if i == 0 else lean + 8, 4, inner, name_h))
-		_put(_lines[i], Rect2(lean + 9 + (flag_w + 8 if i == 0 else 0.0), plate_h * 0.55, inner - flag_w - 8, plate_h * 0.40))
-		_fit_name(i)
-		_notes[i].add_theme_font_size_override(&"font_size", 30 if tall else 36)
-		_notes[i].vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_put(_notes[i], Rect2(plate.position.x + 10, plate.position.y - 106, plate.size.x - 20, 98))
-	if _solo:
-		var x := float(columns[0]) + tile + (14.0 if tall else arrow + 26.0)
-		_put(_stats, Rect2(x, st.position.y, st.size.x - x - pad, st.size.y - (plate_h + 10 if tall else 0.0)))
+			b.show()
+			_put(b, Rect2(at if d < 0 else at + list - 50, 0, 50, head))
+		_put(_wheels[i], Rect2(at, head + 6, list, bottom - head - 6))
+	var left := pad + list + gap
+	var right := s.x - pad if _solo else s.x - left
+	_lay_weight(left, 0, right - left, head)
+	_put(_poster, Rect2(left, head + 2, right - left, bottom - head - 2))
 
 
 # --- Desenho ------------------------------------------------------------------------------------
 
-func _draw_scene() -> void:
-	var s := _root.size
-	var tex: Texture2D = BACK
-	var k := maxf(s.x / tex.get_width(), s.y / tex.get_height())
-	var crop := s / k
-	_root.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, s), Rect2((tex.get_size() - crop) * Vector2(0.5, 0.4), crop), Color(0.34, 0.35, 0.40))
-	# Luz do canto de cada um, some na direção do centro.
-	for i in _sides():
-		var edge := 0.0 if i == 0 else s.x
-		var glow: Color = TINTS[i]
-		var far := s.x * (0.42 if i == 0 else 0.58)
-		_root.draw_polygon(PackedVector2Array([Vector2(edge, 0), Vector2(far, 0), Vector2(far, s.y), Vector2(edge, s.y)]),
-			PackedColorArray([Color(glow, 0.34), Color(glow, 0.0), Color(glow, 0.0), Color(glow, 0.20)]))
-	_root.draw_rect(Rect2(0, _stage.end.y, s.x, s.y - _stage.end.y), Color("#0A0B0FEE"))
-
-
-func _draw_veil(veil: Control) -> void:
-	var s := veil.size
-	# Faixa do título, inclinada como a abertura da transmissão.
-	var end := minf(_title.position.x + _title.size.x + 46.0, s.x)
-	veil.draw_rect(Rect2(0, 0, s.x, _head), Color("#0A0B0FF0"))
-	veil.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(end, 0), Vector2(end - _head * 0.42, _head), Vector2(0, _head)]), Color("#B90D22"))
-	veil.draw_colored_polygon(PackedVector2Array([Vector2(end + 8, 0), Vector2(end + 18, 0), Vector2(end + 18 - _head * 0.42, _head), Vector2(end + 8 - _head * 0.42, _head)]), RED)
-	# O pé da cena escurece para a placa e a nota lerem por cima do corpo.
-	var y := _stage.end.y - _stage.size.y * 0.34
-	var dark := Color("#06070AD8")
-	var clear := Color("#06070A00")
-	veil.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(s.x, y), Vector2(s.x, _stage.end.y), Vector2(0, _stage.end.y)]),
-		PackedColorArray([clear, clear, dark, dark]))
-
-
 func _draw_weight() -> void:
 	var s := _weight.size
+	var on: bool = _weight._stuck() > 0.0
+	if on or _weight.is_hovered():
+		TapeBox.paint(_weight.get_canvas_item(), Rect2(Vector2(0, 5), s - Vector2(0, 10)), UIColors.L_RED if on else TapedButton.HOVER, 7.0)
 	var id := Matchmaker.division_short(_division).to_upper()
 	var kg := Fmt.kg(float(DataDB.division(_division).limit_kg))
-	if _weight.has_focus() or _weight.is_hovered():
-		_weight.draw_rect(Rect2(Vector2(0, 5), s - Vector2(0, 10)), Color("#FFFFFF1C"))
-	var big := Fonts.condensed(760)
-	var small := Fonts.ui(620, 90)
-	var px := 33
-	var gap := 12.0
-	var kw := small.get_string_size(kg, 0, -1, 21).x
-	while px > 20 and big.get_string_size(id, 0, -1, px).x + kw + gap > s.x - 8:
-		px -= 1
-	var wide := big.get_string_size(id, 0, -1, px).x
-	var x := (s.x - wide - gap - kw) * 0.5
-	var y := s.y * 0.5 + px * 0.36
-	_weight.draw_string(big, Vector2(x, y), id, 0, -1, px, Color.WHITE)
-	_weight.draw_string(small, Vector2(x + wide + gap, y), kg, 0, -1, 21, Color("#C9CDD6"))
+	var small := Fonts.cut(620.0, 88.0)
+	var px := 20
+	var kw := small.get_string_size(kg, 0, -1, px).x
+	var big := 34 if s.y > 52.0 else 29
+	var wide := PosterLabel.span(id, big, s.x - kw - 30.0, 108.0)
+	var x := (s.x - wide - 12.0 - kw) * 0.5
+	PosterLabel.print_line(_weight, Rect2(x, 0, wide + 2.0, s.y), id, big, Color.WHITE, 108.0)
+	_weight.draw_string(small, Vector2(x + wide + 12.0, s.y * 0.5 + big * PosterLabel.CAP * 0.5), kg, 0, -1, px, Color.WHITE if on else UIColors.MUTED)
 
 
-func _draw_plate(plate: Button, i: int) -> void:
-	var s := plate.size
-	var k := s.y * 0.17
-	var base := Color("#A90C1E") if i == 0 else Color("#1B4EA3")
-	if plate.is_hovered() or plate.has_focus():
-		base = base.lightened(0.10)
-	var shape := PackedVector2Array([Vector2(k, 0), Vector2(s.x, 0), Vector2(s.x - k, s.y), Vector2(0, s.y)])
-	plate.draw_polygon(shape, PackedColorArray([base, base, base.darkened(0.45), base.darkened(0.45)]))
-	var edge := GOLD if _ready_side[i] else Color(1, 1, 1, 0.55)
-	plate.draw_line(Vector2(k, 1), Vector2(s.x, 1), edge, 3.0)
-	if plate.has_focus():
-		shape.append(shape[0])
-		plate.draw_polyline(shape, Color.WHITE, 2.0, true)
-
-
-func _draw_stats() -> void:
-	var f := _pick[0]
-	if f == null:
-		return
-	var s := _stats.size
-	var big := Fonts.condensed(760)
-	var small := Fonts.ui(620, 90)
-	var rows: Array = Compare.STATS
-	var step := minf((s.y - 60.0) / rows.size(), 84.0)
-	var px := 21 if s.x < 260 else 25
-	var y := (s.y - step * rows.size() - 40.0) * 0.5
-	var facts := "%s   %s" % [Fmt.height(f.height_cm), I18n.t(Styles.short(f.base))]
-	_stats.draw_string(small, Vector2(0, y + 20), facts, 0, s.x, 21, Color("#C9CDD6"))
-	y += 40.0
-	for row: Array in rows:
-		var value := f.avg(row[1])
-		_stats.draw_string(small, Vector2(0, y + 22), I18n.t(row[0]), 0, s.x - 50, px - 2, Color.WHITE)
-		_stats.draw_string(big, Vector2(0, y + 23), str(roundi(value)), HORIZONTAL_ALIGNMENT_RIGHT, s.x, px + 4, GOLD)
-		_stats.draw_rect(Rect2(0, y + 32, s.x, 9), Color(1, 1, 1, 0.16))
-		_stats.draw_rect(Rect2(0, y + 32, s.x * clampf(value * 0.01, 0.0, 1.0), 9), RED)
-		y += step
+func _draw_league(org: TapedButton) -> void:
+	var s := org.size
+	var on: bool = org._stuck() > 0.0
+	if on or org.is_hovered():
+		TapeBox.paint(org.get_canvas_item(), Rect2(Vector2(0, 4), s - Vector2(0, 8)), UIColors.L_RED if on else TapedButton.HOVER, 7.0)
+	var i := _orgs.find(org)
+	if i >= 0 and _org[i] == Roster.FREE:
+		PosterLabel.print_line(org, Rect2(8, 0, s.x - (34.0 if _tall else 16.0), s.y), I18n.t("Livres").to_upper(), 30, Color.WHITE, 100.0, HORIZONTAL_ALIGNMENT_LEFT if _tall else HORIZONTAL_ALIGNMENT_CENTER)
+	if _tall:
+		var at := Vector2(minf(s.x - 14.0, (_badges[i].size.x + 24.0) if i >= 0 and is_instance_valid(_badges[i]) else 124.0), s.y * 0.5)
+		org.draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -4), at + Vector2(8, -4), at + Vector2(0, 6)]), Color(1, 1, 1, 0.72))
 
 
 # --- Controle e teclado -------------------------------------------------------------------------
+
+var _trigger := 0
+
 
 func _input(event: InputEvent) -> void:
 	if UIManager.current() != self or UIManager.has_modal() or GameManager.turning or not _loaded:
@@ -1215,23 +1122,37 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_X: _compare()
 			JOY_BUTTON_Y: _random_focus()
 			JOY_BUTTON_START: _start()
+			JOY_BUTTON_BACK: _other_side()
 			_: return
-	elif event is InputEventKey and event.pressed and not event.echo:
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		# Os gatilhos trocam a liga do lado da vez, também na parede de rostos, em que o direcional já anda para os lados.
+		var d := -1 if event.axis == JOY_AXIS_TRIGGER_LEFT else 1
+		if event.axis_value > 0.6 and _trigger != d:
+			_trigger = d
+			_turn_org(d, _turn)
+		elif event.axis_value < 0.3 and _trigger == d:
+			_trigger = 0
+	elif event is InputEventKey and event.pressed and not event.echo and not event.ctrl_pressed and not event.alt_pressed:
 		match event.keycode:
 			KEY_PAGEUP: _turn_weight(-1)
 			KEY_PAGEDOWN: _turn_weight(1)
 			KEY_C: _compare()
 			KEY_R: _random_focus()
+			KEY_F: _search(_turn)
+			KEY_E: _sheet(_turn)
 			_: return
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 
-## Sorteia o lado que está sendo escolhido. Fora das colunas, os dois.
+func _other_side() -> void:
+	if _solo:
+		return
+	_turn_to(1 - _turn)
+	_wheels[_turn].grab_focus()
+
+
+## Sorteia o lado da vez.
 func _random_focus() -> void:
-	for i in _sides():
-		if _wheels[i].has_focus():
-			_random(i)
-			return
-	_shuffle()
+	_random(_turn)

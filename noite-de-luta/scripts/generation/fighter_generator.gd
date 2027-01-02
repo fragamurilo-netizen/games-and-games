@@ -76,15 +76,21 @@ const CIRCUIT_SCHOOLS := {
 }
 
 
-static func _circuit_school(f: Fighter, original: String) -> String:
+static func _circuit_school(f: Fighter, original: String, name_seed: int) -> String:
 	var confed := String(DataDB.nation(f.nation).get("confed", ""))
 	if not CIRCUIT_SCHOOLS.has(confed):
 		return original
 	var local := RandomNumberGenerator.new()
-	local.seed = hash(["circuito", f.first, f.last, f.id])
+	local.seed = hash(["circuito", f.first, f.last, f.id] if NameGenerator.pinned else ["circuito", name_seed, f.id])
 	if local.randf() >= 0.19:
 		return original
 	return String(RngUtil.weighted_key(local, CIRCUIT_SCHOOLS[confed]))
+
+
+static func _named(f: Fighter, nm: Dictionary) -> void:
+	f.first = String(nm["first"])
+	f.last = String(nm["last"])
+	f.family_first = bool(nm.get("family_first", false))
 
 
 ## Um lutador da categoria `div` com nível alvo `level` e idade `age_` (0 = sorteia).
@@ -102,16 +108,19 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.eth = int(origin["eth"])
 	var placeholder := RealWorld.is_real(w) and w.week == 0 and not (amateur and Promotions.expanded(w)) and not w.has_meta(&"casas")
 	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not placeholder
-	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation if generated else "")
-	f.first = String(nm["first"])
-	f.last = String(nm["last"])
-	f.family_first = bool(nm.get("family_first", false))
+	# O nome sai lá embaixo, quando a cidade e a idade já se conhecem. A semente é daqui, e é ela que
+	# alimenta os sorteios à parte: mudar uma lista de nomes não muda a pessoa.
+	var name_seed := 0
+	if NameGenerator.pinned:
+		_named(f, NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation if generated else ""))
+	else:
+		name_seed = rng.randi()
 	var cities: Array = DataDB.cities(f.nation)
 	if not cities.is_empty():
 		f.city = String((cities[rng.randi_range(0, mini(cities.size() - 1, 14))] as Array)[0])
 	# Sorteio à parte para a terra, a arte rara e o dom (não mexe no resto do mundo gerado).
 	var vr := RandomNumberGenerator.new()
-	vr.seed = hash([f.id, f.first, f.last, "vida"])
+	vr.seed = hash([f.id, f.first, f.last, "vida"] if NameGenerator.pinned else [f.id, name_seed, "vida"])
 	var hm := Bio.home(vr, f.nation, String(origin["c"]))
 	if hm != "":
 		f.city = hm
@@ -119,7 +128,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	# O Mundo real prepara vagas antes de aplicar fichas e históricos na
 	# semana inicial. Mantém os sorteios dessas vagas e da importação.
 	if generated:
-		f.base = _circuit_school(f, f.base)
+		f.base = _circuit_school(f, f.base, name_seed)
 	var rare := Bio.rare_base(vr, fem)
 	if rare != "":
 		f.base = rare
@@ -137,6 +146,9 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 			age = GenReal.age_for(rng, level, div, fem)
 	f.birth_month = rng.randi_range(1, 12)
 	f.birth_year = w.year() - age - (1 if f.birth_month > w.month() else 0)
+	if not NameGenerator.pinned:
+		_named(f, NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation,
+			{"seed": name_seed, "born": f.birth_year, "eth": f.eth, "city": f.city}))
 	f.peak_age = clampi(int(round(rng.randfn(29.5 + float(d.get("wt", 0.5)) * 1.5, 1.6))), 26, 34)
 	if generated:
 		Profile.body(f, rng, d)
@@ -210,7 +222,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if generated:
 		Profile.physique(f, rng, d, age)
 		Profile.training_build(f, w.week)
-		InkStudio.design(f,age)
+		InkWear.design(f, age)
 	else:
 		physique(f, rng, String(origin["c"]))
 	Persona.make(f, rng, String(origin["c"]))
@@ -524,9 +536,49 @@ static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, a
 		# A derrota ficou lá atrás, entre a segunda e a quinta luta: a série de hoje começa depois
 		# dela (antes sobrava "15-1 com 16 vitórias seguidas").
 		streak = mini(streak, int(rec["w"]) - 1 - absi(hash([f.id, "tropeco"])) % 4)
+	if generated and _promessa(f, rec, level, age):
+		streak = int(rec.w)
 	f.record = rec
 	f.streak = streak
 	f.amateur = _amateur_record(f, rng)
+
+
+## O promotor regional protege quem vende ingresso: boa parte dos bons de até 28 anos chega invicta ao fim das primeiras lutas. Só troca
+## a derrota do começo por vitória, pelo mesmo caminho; não gasta o sorteio de quem gera o mundo.
+static func _promessa(f: Fighter, rec: Dictionary, level: float, age: int) -> bool:
+	var n := int(rec.w) + int(rec.l)
+	if age > 28 or level < 53.0 or int(rec.l) < 1 or int(rec.l) > 2 or n < 4 or n > 10 or int(rec.get("d", 0)) + int(rec.get("nc", 0)) > 0:
+		return false
+	if float(absi(hash([f.face_seed, "promessa"])) % 1000) / 1000.0 >= (0.62 if int(rec.l) == 1 else 0.34):
+		return false
+	for k: String in ["ko", "sub", "dec"]:
+		rec[k + "_w"] = int(rec.get(k + "_w", 0)) + int(rec.get(k + "_l", 0))
+		rec[k + "_l"] = 0
+	rec.w = n
+	rec.l = 0
+	return true
+
+
+## Quem os olheiros acham num ginásio pequeno já chega com cartel: quatro a oito lutas e, em sete de cada dez casos, nenhuma derrota.
+## O mundo do jogo mostra dois mil atletas, e o de verdade tem dezenas de milhares: é desse resto que sai metade do Contender Series.
+static func do_interior(f: Fighter, age: int, clean := false) -> void:
+	var h := absi(hash([f.face_seed, "interior"]))
+	var n := 4 + h % 5 + int(clean and h % 3 == 0) * 2
+	var lost := int((h / 7) % 10 >= 7 and not clean)
+	var stop := clampf(float(DataDB.division(f.division).get("ko", 1.0)) * 0.50, 0.24, 0.66)
+	var before := int(f.record.w) - int(f.record.l)
+	for k: String in f.record:
+		f.record[k] = 0
+	for i in n:
+		var luck := float(absi(hash([f.face_seed, i, "interior"])) % 1000) / 1000.0
+		var how := "ko" if luck < stop else ("sub" if luck < stop + 0.25 else "dec")
+		var side := "l" if lost == 1 and i == h % 3 else "w"
+		f.record[side] = int(f.record[side]) + 1
+		f.record[how + "_" + side] = int(f.record.get(how + "_" + side, 0)) + 1
+	f.streak = n if lost == 0 else n - 1 - h % 3
+	f.vida["estreia_mma"] = maxi(18, mini(int(f.vida.get("estreia_mma", age)), age - ceili(n / 2.6)))
+	f.rating += 2.0 * (int(f.record.w) - int(f.record.l) - before)
+	f.popularity = clampf(f.popularity + 0.6 * n, 1.0, 90.0)
 
 
 ## Cartel amador: quem veio da luta olímpica, do judô ou do muay thai de estádio quase não fez

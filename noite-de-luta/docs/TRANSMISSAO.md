@@ -1,6 +1,6 @@
 # A transmissão da luta (4.46)
 
-Leia antes de mexer em narração, comentário, tela de confronto ou placas. O que cada placa antiga faz está em [TRANSMISSAO_4_13_0.md](TRANSMISSAO_4_13_0.md) e a noite de boxe em [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
+Leia antes de mexer em narração, comentário, tela de confronto ou placas. As cenas com câmera própria e o locutor da arena estão em [CENAS_DE_TV.md](CENAS_DE_TV.md). O que cada placa antiga faz está em [TRANSMISSAO_4_13_0.md](TRANSMISSAO_4_13_0.md) e a noite de boxe em [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
 
 Pedidos do dono (31/12/2026): "melhore muito a transmissao" e, com oito imagens do UFC Undisputed 3, "Introduçoes oficiais tbm + isso aqui com fotos de vdd e tal, 3d ou retratos".
 
@@ -42,6 +42,10 @@ Opções em Opções > Som (narração e volume) e na folha da transmissão dura
 A tela de confronto usa a foto quando os dois atletas têm foto no aparelho, o modelo 3D na vista 3D e o retrato na vista 2D. O jogador pode fixar em Opções > Luta. O modelo 3D sai do mesmo boneco que está na luta (`AthleteStudio3D.build(..., seen)`), é fotografado uma vez durante a entrada e sai da memória.
 
 Ela substituiu a ficha técnica antiga (`UfcTv.tale` e `CompetitionTV.tape`), cujos retratos não apareciam na vista 3D: ficavam atrás da imagem. O palco guarda a camada certa em `_air`.
+
+## Pacotes de TV da Oficina (4.63)
+
+O jogador monta a própria transmissão em Oficina > Transmissão ([OFICINA.md](OFICINA.md)). Com um pacote no ar (`TvSkin.now().own`), cada gráfico de `essential_tv.gd` passa a vez a `TvBoards` numa linha, e `VersusCard` desenha com as cores e as letras dele. Gráfico novo precisa dessa mesma linha e de tirar as cores de `TvSkin.now()`. Um pacote no ar desliga os gráficos completos: pergunte a `TvSkin.complete()`, não a `AppSettings.tv_full`.
 
 ## Provas e filme
 

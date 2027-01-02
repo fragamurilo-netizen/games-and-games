@@ -1,25 +1,28 @@
 extends BaseScreen
-## Tela inicial: a marca sob a luz da arena, continuar a carreira salva, começar outra, opções e
-## créditos. Na primeira vez que aparece depois de o app abrir, a abertura passa por cima.
+## Tela inicial: um cartaz de luta. A foto é do 3D do próprio jogo; embaixo, as linhas do programa, da luta
+## principal (continuar ou lutar) às preliminares (os outros modos) e à letra miúda. Uma fita só: a da vez.
+## Na primeira vez que aparece depois de o app abrir, a abertura passa por cima.
 
 ## A abertura só toca uma vez por vez que o app abre.
 static var opened := false
+## Sem carreira salva, cada volta ao menu mostra outra foto.
+static var _turn := -1
 
-const Photos := preload("res://scripts/ui/components/cover_photo.gd")
-const COVERS := Photos.COVERS
-var _cover := Photos.ART.size()+1 if Photos.custom("alex-pereira") else 0
-static var _poster_index := 0
-var _poster_pair := -1
-
-
-## Capa editorial comum ao PC e ao toque. O cartaz, os modos e o rodapé
-## compartilham a altura livre da área segura.
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
-const TV := preload("res://scripts/ui/components/menu_tv.gd")
-const Front := preload("res://scripts/ui/components/front_page.gd")
+const ModesPath := "res://scripts/ui/modes/mode_cards.gd"
+
+## Tamanho de cada linha do cartaz: a principal, as preliminares e a letra miúda.
+enum Rank { MAIN, CARD, PRINT }
+
+## Rodapé da versão deitada: a letra miúda e, no computador, a frase da linha e os botões.
+const FOOT := 76
+
 var _selected := 0
 var _entries: Array[Button] = []
+## As linhas do menu como estão na tela, para o teclado e o controle.
+var _grid: Array = []
 var _desktop := false
+var _photo: InkPhoto
 
 
 func setup(p: Dictionary) -> void:
@@ -54,124 +57,222 @@ func _slot() -> Dictionary:
 	return GameManager.save_summary() if GameManager.has_save() else {}
 
 
+## O programa da noite. Cada linha: chave, nome, foto, tamanho, ação e uma frase (só no computador).
+func lines(save: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var add := func(key: String, title: String, art: String, rank: Rank, go: Callable, note := ""):
+		out.append({"key": key, "title": I18n.t(title), "art": art, "rank": rank, "go": go, "note": note})
+	if not save.is_empty():
+		var role := String(save.get("role", ""))
+		add.call("continuar", "Continuar", {"atleta": "carreira", "presidente": "noite"}.get(role, "torneio"), Rank.MAIN, _open_slot.bind(GameManager.slot), _save_line(save))
+	add.call("luta", "Luta rápida", "luta", Rank.MAIN, UIManager.push.bind("quick_fight"), I18n.t("Escolha os atletas, as regras e o seu córner."))
+	add.call("carreira", "Carreira", "carreira", Rank.MAIN if save.is_empty() else Rank.CARD, _new if save.is_empty() else _slots_sheet,
+		I18n.t("Atleta") + ", " + I18n.t("Empresário").to_lower() + ", " + I18n.t("Presidente").to_lower())
+	add.call("campanha", "Campanha", "campanha", Rank.CARD, UIManager.push.bind("campaign"), I18n.t("Do circuito regional à defesa do cinturão."))
+	add.call("torneio", "Torneio", "torneio", Rank.CARD, UIManager.push.bind("cup"), I18n.t("Uma chave, um cinturão."))
+	add.call("arcade", "Arcade", "arcade", Rank.CARD, UIManager.push.bind("arcade"), I18n.t("Suba a torre, um rival por andar, até o campeão."))
+	add.call("noite", "Noite de lutas", "noite", Rank.CARD, UIManager.push.bind("fight_night"), I18n.t("Monte o card e lute a noite inteira."))
+	add.call("boxe", "Boxe", "boxe", Rank.CARD, UIManager.push.bind("boxing"), I18n.t("Entre no ringue e dispute o cinturão."))
+	# Modos que outras partes do jogo oferecem (lutas históricas, defesas de cinturão).
+	if ResourceLoader.exists(ModesPath):
+		for m: Dictionary in load(ModesPath).call("cards"):
+			var going := String(m.get("resume", ""))
+			add.call(String(m.key), String(m.title), String(m.key), Rank.CARD, m.open, going if going != "" else String(m.get("sub", "")))
+	var print_ := func(key: String, title: String, go: Callable):
+		out.append({"key": key, "title": I18n.t(title), "art": "", "rank": Rank.PRINT, "go": go, "note": ""})
+	print_.call("opcoes", "Opções", UIManager.push.bind("settings"))
+	print_.call("assistir", "Assistir", UIManager.push.bind("assistir"))
+	if not save.is_empty() or Promotions.licensed():
+		print_.call("atletas", "Atletas", _search_athletes)
+	if "workshop" in UIManager.SCREENS:
+		print_.call("oficina", "Oficina", UIManager.push.bind("workshop"))
+	else:
+		if Promotions.licensed():
+			print_.call("editor", "Editor", UIManager.push.bind("world_editor"))
+		print_.call("mods", "Mods", UIManager.push.bind("mods"))
+	print_.call("creditos", "Créditos", UIManager.push.bind("credits"))
+	return out
+
+
 func refresh() -> void:
-	if params.get("tv",false):
-		_program()
-		return
 	var root := reset()
 	root.add_theme_constant_override(&"separation", 0)
 	_entries.clear()
-	var save := _slot()
-	var vertical := UILayout.viewport.x < 1000 or UILayout.viewport.x < UILayout.viewport.y
-	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.047)
-	var small := UILayout.viewport.y < 790 and not vertical
-	var short := small and UILayout.viewport.y < 687
-	root.add_child(_masthead(gutter, vertical or UILayout.viewport.x < 1410, save))
-	var hero := Control.new()
-	hero.clip_contents = true
-	hero.custom_minimum_size.y = 322 if vertical else 248
-	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(hero)
-	var art := Control.new()
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero.add_child(art)
-	var info := UIKit.vbox(0)
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var meta := UIKit.hbox(13)
-	var flash := Kit.strip(Kit.RED, 38, 5)
-	flash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	meta.add_child(flash)
-	meta.add_child(Kit.line(I18n.t("Exibição" if save.is_empty() else "Carreira").to_upper(), 20, Color.WHITE, false, 3))
-	info.add_child(meta)
-	var title := I18n.t("Luta rápida") if save.is_empty() else String(save.get("team", I18n.t("Carreira MMA")))
-	var desc := I18n.t("Escolha os atletas, as regras e o seu córner.") if save.is_empty() else _save_role(save) + "    /    " + GameWorld.week_short(int(save.get("week", 0)))
-	var big := Front.headline(title, 77 if vertical else (78 if short else (95 if small else 118)))
-	info.add_child(big)
-	if not short:
-		info.add_child(Kit.fitted(desc, 24 if vertical else 25, Color("#D2D4DB"), false))
-	info.add_child(UIKit.gap(12 if short else (20 if small or vertical else 30)))
-	var launch := Front.launch(I18n.t("Jogar agora" if save.is_empty() else "Continuar"),
-		UIManager.push.bind("quick_fight") if save.is_empty() else _open_slot.bind(GameManager.slot))
-	launch.accessibility_name = I18n.t("Luta rápida" if save.is_empty() else "Continuar")
-	launch.name = "PCDefault"
-	launch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	info.add_child(launch)
-	_track(launch)
-	hero.add_child(info)
-	var move := func():
-		var width := minf(720, hero.size.x * 0.43) if not vertical else hero.size.x - 2 * gutter
-		info.size = Vector2(width, info.get_combined_minimum_size().y)
-		info.position = Vector2(gutter, maxf(6, hero.size.y - info.size.y - 22 if vertical else (hero.size.y - info.size.y) * 0.5))
-	hero.resized.connect(move)
-	info.minimum_size_changed.connect(move)
-	move.call_deferred()
-	var nav := UIKit.hbox(8)
-	var meter := Control.new()
-	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meter.custom_minimum_size = Vector2(112, 40)
-	var count := COVERS.size()+1 if AppSettings.world_real else 2
-	_cover = posmod(_cover, count)
-	meter.draw.connect(func():
-		var k := 112.0 / count
-		for i in count:
-			meter.draw_rect(Rect2(i*k, meter.size.y*0.5, k-3, 4), Kit.RED if i==_cover else Color("#FFFFFF78")))
-	for d: int in [-1,1]:
-		var btn := Front.arrow(d,func():
-			_cover = posmod(_cover + d, count)
-			_poster(art, vertical)
-			meter.queue_redraw())
-		nav.add_child(btn)
-		if d < 0:
-			nav.add_child(meter)
-	hero.add_child(nav)
-	var align_nav := func():
-		nav.reset_size()
-		nav.position = Vector2(hero.size.x - gutter - nav.size.x, hero.size.y - nav.size.y - (28 if vertical else 30))
-	hero.resized.connect(align_nav)
-	align_nav.call_deferred()
-	_poster(art, vertical)
-	var modes: BoxContainer = UIKit.vbox(9) if vertical else UIKit.hbox(12)
-	var items := [[5,"Modo Competição",UIManager.push.bind("cup")], [1,"Modo Noite",UIManager.push.bind("fight_night")], [6,"Arcade",UIManager.push.bind("arcade")],
-		[0,"Carreira MMA" if save.is_empty() else "Nova carreira",_new], [2,"Boxe",UIManager.push.bind("boxing")]]
-	if save.is_empty():
-		items.push_front(items.pop_at(3))
+	var all := lines(_slot())
+	var view := UILayout.viewport
+	if view.x >= 1000 and view.x > view.y * 1.2 or UILayout.is_short() and view.x > view.y:
+		_landscape(root, all)
 	else:
-		items.push_front([3,"Luta rápida",UIManager.push.bind("quick_fight")])
-	items.insert(1, [7,"Campanha",UIManager.push.bind("campaign")])
-	var height := 116 if short else clampi(roundi(UILayout.viewport.y * 0.224), 118, 272)
-	if vertical:
-		height = clampi(roundi(UILayout.viewport.y * 0.34 / ceili(items.size() * 0.5)), 82, 154)
-	var line: BoxContainer = null
-	for i in items.size():
-		var card := Front.mode(items[i][0],I18n.t(items[i][1]),items[i][2],height,vertical)
-		_track(card)
-		if not vertical:
-			modes.add_child(card)
-			continue
-		# Em pé, dois modos por linha. Com número ímpar, o primeiro ocupa a linha inteira.
-		if line == null or (i + items.size() % 2) % 2 == 0:
-			line = UIKit.hbox(9)
-			modes.add_child(line)
-		line.add_child(card)
-	var section := UIKit.vbox(7 if short else 12)
-	var strip := UIKit.hbox(18)
-	strip.add_child(Kit.line(I18n.t("Modos de jogo").to_upper(),22,Kit.WHITE,false,2))
-	var rule := Kit.strip(Color("#34373D"))
-	rule.size_flags_horizontal = Kit.WIDE
-	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	strip.add_child(rule)
-	section.add_child(strip)
-	section.add_child(modes)
-	root.add_child(Kit.panel(UIKit.margin(section, gutter, 9 if short else 14, gutter, 13 if short else 18), Color("#101115")))
-	root.add_child(_footline(gutter, vertical))
-	if _desktop:
-		_selected = clampi(_selected, 0, _entries.size()-1)
-		_entries[0].focus_neighbor_bottom = _entries[0].get_path_to(_entries[1])
-		for i in range(1, _entries.size()):
-			_entries[i].focus_neighbor_top = _entries[i].get_path_to(_entries[0])
-		_focus_item.call_deferred()
+		_portrait(root, all)
 	_fit_height.call_deferred()
+
+
+## Celular em pé e tablet em pé: a foto em cima, rasgada, e o programa embaixo, com a fita por cima do rasgo.
+func _portrait(root: Control, all: Array[Dictionary]) -> void:
+	var view := UILayout.viewport
+	var gutter := 24 if view.x < 760 else roundi(view.x * 0.06)
+	var tight := view.y < 1150
+	var main_px := clampi(roundi(view.x * (0.145 if tight else 0.158)), 78, 138)
+	var poster := Control.new()
+	poster.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	poster.custom_minimum_size.y = 250
+	root.add_child(poster)
+	_photo = InkPhoto.new()
+	_photo.torn = Vector4(0, 0, 0, 34)
+	_photo.roof = 190.0
+	poster.add_child(_photo)
+	_photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A foto passa por baixo da primeira linha.
+	_photo.offset_bottom = roundf(main_px * 0.42)
+	_first_art(all[0])
+	_masthead(poster, gutter)
+	var board := UIKit.vbox(0)
+	_rows(board, all, main_px, roundi(main_px * 0.54))
+	var small := UIKit.flow(0)
+	small.add_theme_constant_override(&"h_separation", 30)
+	for it in all:
+		if it.rank == Rank.PRINT and it.key != "opcoes":
+			small.add_child(_fine(it))
+	board.add_child(UIKit.gap(10))
+	board.add_child(small)
+	root.add_child(UIKit.margin(board, gutter, 0, gutter, 10 if tight else 20))
+
+
+## Celular deitado, tablet deitado e a janela do computador: o programa na coluna da esquerda e a foto, rasgada
+## do lado, ocupando o resto.
+func _landscape(root: Control, all: Array[Dictionary]) -> void:
+	var view := UILayout.viewport
+	var short := view.y < 620
+	var gutter := roundi(view.x * 0.042)
+	var column := roundi(clampf(view.x * 0.37, 380, 720))
+	var page := Control.new()
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.custom_minimum_size.y = 360
+	root.add_child(page)
+	_photo = InkPhoto.new()
+	_photo.torn = Vector4(46, 0, 0, 30)
+	_photo.drift = _desktop
+	page.add_child(_photo)
+	_photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo.offset_left = gutter + column + 6
+	_photo.offset_bottom = -54 if short else -FOOT
+	_first_art(all[0])
+	var side := UIKit.vbox(0)
+	page.add_child(side)
+	side.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	side.offset_left = gutter
+	side.offset_right = gutter + column
+	side.offset_top = 14 if short else 30
+	side.offset_bottom = -12 if short else -16
+	side.add_child(Kit.wordmark(30 if short else 40))
+	side.add_child(UIKit.spacer())
+	var cards := 0
+	for it in all:
+		cards += 1 if it.rank == Rank.CARD else 0
+	# A altura livre manda no tamanho: duas linhas grandes, as preliminares de duas em duas e a letra miúda.
+	var free := view.y - (118 if short else 196)
+	var main_px := clampi(roundi(free / (2.0 * 1.06 + ceili(cards * 0.5) * 0.66 + 0.5)), 44, 132)
+	_rows(side, all, main_px, roundi(main_px * 0.56))
+	side.add_child(UIKit.spacer())
+	# A letra miúda corre por baixo da foto: não pode alargar a coluna.
+	var small := UIKit.hbox(24 if short else 30)
+	page.add_child(small)
+	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	small.offset_left = gutter
+	small.offset_top = -52 if short else -FOOT + 2
+	small.offset_bottom = -6
+	for it in all:
+		if it.rank == Rank.PRINT:
+			small.add_child(_fine(it))
+	if _desktop:
+		small.add_child(_fine({"key": "sair", "title": I18n.t("Sair"), "go": _exit_game}))
+	side.add_child(UIKit.gap(46 if short else FOOT - 20))
+
+
+## As linhas grandes uma por linha; as preliminares de duas em duas, cada uma com a largura que o nome pede.
+## Em número ímpar, o nome mais comprido fica com uma linha só para ele.
+func _rows(into: Container, all: Array[Dictionary], main_px: int, card_px: int) -> void:
+	var grid: Array = []
+	var cards: Array[PosterButton] = []
+	for it in all:
+		if it.rank == Rank.PRINT:
+			continue
+		var b := PosterButton.make(it.title, main_px if it.rank == Rank.MAIN else card_px, it.go, _entries.is_empty())
+		b.name = String(it.key).capitalize().replace(" ", "")
+		b.set_meta(&"art", it.art)
+		b.set_meta(&"note", it.note)
+		_track(b)
+		if it.rank == Rank.CARD:
+			cards.append(b)
+			continue
+		into.add_child(b)
+		grid.append([b])
+		if it.key == "continuar" and not _desktop:
+			var who := UIKit.colored(it.note, UIColors.MUTED, "Meta")
+			who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			into.add_child(who)
+	if not cards.is_empty():
+		into.add_child(UIKit.gap(roundi(card_px * 0.18)))
+	var alone: PosterButton = null
+	if cards.size() % 2 == 1:
+		alone = cards[0]
+		for b in cards:
+			if b.natural_width() > alone.natural_width():
+				alone = b
+		cards.erase(alone)
+		cards.append(alone)
+	var line: HBoxContainer = null
+	for b in cards:
+		if line == null or b == alone or line.get_child_count() >= 2 or line.get_child(0) == alone:
+			line = UIKit.hbox(roundi(card_px * 0.62))
+			into.add_child(line)
+			grid.append([])
+		b.size_flags_stretch_ratio = b.natural_width() + card_px * 0.4
+		line.add_child(b)
+		grid[-1].append(b)
+	_wire(grid)
+
+
+## Teclado e controle: cima e baixo andam de linha em linha; os lados, dentro da linha.
+func _wire(grid: Array) -> void:
+	_grid = grid
+	for r in grid.size():
+		var row: Array = grid[r]
+		for c in row.size():
+			var b: Button = row[c]
+			if r > 0:
+				b.focus_neighbor_top = b.get_path_to(grid[r - 1][mini(c, grid[r - 1].size() - 1)])
+			if r + 1 < grid.size():
+				b.focus_neighbor_bottom = b.get_path_to(grid[r + 1][mini(c, grid[r + 1].size() - 1)])
+			if c > 0:
+				b.focus_neighbor_left = b.get_path_to(row[c - 1])
+			if c + 1 < row.size():
+				b.focus_neighbor_right = b.get_path_to(row[c + 1])
+
+
+func _fine(it: Dictionary) -> Button:
+	var b := UIKit.button(it.title, "TextButton", it.go)
+	b.name = String(it.key).capitalize()
+	b.custom_minimum_size.y = 60 if UILayout.viewport.y >= 620 else 46
+	return b
+
+
+## No toque não há linha escolhida: a foto muda a cada visita. Com teclado, controle ou ponteiro, é a da linha.
+func _first_art(it: Dictionary) -> void:
+	if MenuShots.own():
+		_show_art(MenuShots.OWN)
+		return
+	if _desktop:
+		_show_art(String(it.art))
+		return
+	if _turn < 0:
+		_turn = MenuShots.KEYS.find(String(it.art))
+	_show_art(MenuShots.KEYS[posmod(_turn, MenuShots.KEYS.size())])
+
+
+func _show_art(key: String) -> void:
+	if _photo != null and key != "":
+		_photo.paste(MenuShots.photo(key), MenuShots.focus(key), true, MenuShots.zoom(key))
 
 
 func _track(b: Button) -> void:
@@ -185,82 +286,20 @@ func _focus_item() -> void:
 		_entries[_selected].grab_focus()
 
 
-func _masthead(gutter: int, mobile: bool, save: Dictionary) -> Control:
-	var row := UIKit.hbox(12 if mobile else 20)
-	row.custom_minimum_size.y = 84
-	row.add_child(Kit.emblem(48))
-	row.add_child(Kit.wordmark(37 if mobile else 39))
-	var pages := UIKit.hbox(10)
-	var tv := bool(params.get("tv",false))
-	for key: String in ["Jogar","CagePulse TV","Carreiras"]:
-		var active := (key == "CagePulse TV" and tv) or (key == "Jogar" and not tv)
-		var go := UIManager.back if tv else UIManager.push.bind("menu",{"tv":true})
-		if key == "Carreiras":
-			go = _new if save.is_empty() else _slots_sheet
-		var item := Kit.text_button(I18n.t(key),go,"",24 if mobile else 22)
-		item.name = "VerTV" if key == "CagePulse TV" else key
-		item.size_flags_horizontal = Kit.WIDE
-		if active:
-			item.disabled = true
-			item.focus_mode = Control.FOCUS_NONE
-			item.add_theme_stylebox_override("disabled",Kit.surface(Color.TRANSPARENT,8))
-			item.draw.connect(func(): item.draw_rect(Rect2(8,item.size.y-4,item.size.x-16,4),Kit.RED))
-		if mobile:
-			item.clip_text = true
-			item.custom_minimum_size.y = 60
-		pages.add_child(item)
-	if not mobile:
-		row.add_child(UIKit.gap(10))
-		row.add_child(pages)
-	row.add_child(UIKit.spacer())
-	if not save.is_empty() and mobile:
-		row.add_child(Front.link(I18n.t("Carreiras salvas"), _slots_sheet, "clock", true))
-	if Promotions.licensed():
-		row.add_child(Front.link(I18n.t("Editor"), UIManager.push.bind("world_editor"), "users", mobile))
-	if not save.is_empty() or Promotions.licensed():
-		row.add_child(Front.link(I18n.t("Pesquisar lutadores"), _search_athletes, "search", mobile))
-	row.add_child(Front.link(I18n.t("Mods"), UIManager.push.bind("mods"), "down", mobile))
-	row.add_child(Front.link(I18n.t("Opções"), UIManager.push.bind("settings"), "gear", mobile))
-	var header := UIKit.vbox(0)
-	header.add_child(row)
-	if mobile:
-		header.add_child(Kit.strip(Kit.RULE))
-		header.add_child(pages)
-	return Kit.panel(UIKit.margin(header, gutter,0,gutter,0), Color("#0C0D10"))
-
-
-func _program() -> void:
-	var root := reset()
-	_entries.clear()
-	root.add_theme_constant_override("separation",0)
-	var save := _slot()
-	var vertical := UILayout.viewport.x < 1000 or UILayout.viewport.x < UILayout.viewport.y
-	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.047)
-	root.add_child(_masthead(gutter,vertical or UILayout.viewport.x < 1400,save))
-	var station := TV.new().setup(vertical,int(params.get("program",0)),func(i: int): params["program"] = i)
-	var margin := UIKit.margin(station,gutter,12,gutter,18)
-	margin.size_flags_vertical = Kit.WIDE
-	var broadcast := Kit.panel(margin,Kit.INK)
-	broadcast.size_flags_vertical = Kit.WIDE
-	root.add_child(broadcast)
-	root.add_child(_footline(gutter,vertical))
-	if _desktop:
-		var play := station.find_child("PCDefault",true,false) as Button
-		play.grab_focus.call_deferred()
-	_fit_height.call_deferred()
-
-
-func _footline(gutter: int, mobile: bool) -> Control:
+## A marca e as Opções, por cima da foto.
+func _masthead(over: Control, gutter: int) -> void:
 	var row := UIKit.hbox(12)
-	if _desktop and not mobile:
-		row.add_child(Kit.shortcut("F1", I18n.t("Controles"), UIManager.main.desktop.help))
-		row.add_child(Kit.shortcut("F11", I18n.t("Tela cheia"), UIManager.main.desktop.toggle_fullscreen))
-	row.add_child(Front.link(I18n.t("Créditos"), UIManager.push.bind("credits"), ""))
-	if _desktop:
-		row.add_child(Front.link(I18n.t("Sair"), _exit_game, ""))
+	over.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	row.offset_left = gutter
+	row.offset_right = -gutter + 12
+	row.offset_top = 8
+	row.offset_bottom = 74
+	row.add_child(Kit.wordmark(38))
 	row.add_child(UIKit.spacer())
-	row.add_child(Kit.line("CAGEPULSE    /    " + GameManager.app_version(), 17, Kit.MUTED, false, 1))
-	return Kit.panel(UIKit.margin(row,gutter,3,gutter,3), Color("#090A0C"))
+	var gear := UIKit.icon_button("gear", UIManager.push.bind("settings"), I18n.t("Opções"))
+	gear.name = "Opcoes"
+	row.add_child(gear)
 
 
 func _exit_game() -> void:
@@ -268,60 +307,25 @@ func _exit_game() -> void:
 	get_tree().quit()
 
 
-func _poster(art: Control, vertical: bool) -> void:
-	UIKit.clear(art)
-	var layer := Control.new()
-	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.add_child(layer)
-	if _cover == 0:
-		Front.cover(layer,vertical)
-	elif not AppSettings.world_real:
-		var duo := _faceoff(142)
-		layer.add_child(duo)
-		duo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		duo.anchor_left = 0.0 if vertical else 0.40
-		duo.anchor_bottom = 0.59 if vertical else 1.0
-	else:
-		var athlete: Array = COVERS[_cover-1]
-		Photos.apply_filter(layer)
-		layer.draw.connect(func(): Photos.draw(layer, athlete[0], vertical))
-		var label := Kit.fitted(athlete[1], 26, Color.WHITE)
-		layer.add_child(label)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		label.offset_right = -32
-		label.offset_top = 16
-		label.offset_bottom = 56
-		label.add_theme_constant_override(&"outline_size", 5)
-	if vertical:
-		Kit.gradient(art, Color("#08090D00"), Color("#08090DFD"), false)
-	else:
-		ArenaArt.shade(layer,0.33,0.0)
-
-
 func on_show() -> void:
 	# As lutas fora da carreira trocam os nomes das ligas pelos do mundo escolhido em Opções.
 	if GameManager.world != null:
 		RealWorld.sync(GameManager.world)
+	UIManager.read_rosters()
 	if _desktop:
 		refresh()
 		return
+	_turn += 1 if opened and _turn >= 0 else 0
 	super.on_show()
 	if opened:
 		return
 	opened = true
 	if not AppSettings.intro or not Anim.on() or UIManager.main == null:
 		return
-	var intro := IntroOverlay.new()
-	UIManager.main.modal_host.add_child(intro)
-	# Os cartões do menu entram de novo quando a abertura começa a sair.
-	intro.leaving.connect(func():
-		intro_pending = true
-		play_intro())
+	UIManager.main.modal_host.add_child(IntroOverlay.new())
 
 
-## O conteúdo ocupa pelo menos a altura da tela, para os botões assentarem embaixo.
+## O conteúdo ocupa pelo menos a altura da tela, para o cartaz encher a página.
 func _fit_height() -> void:
 	var sc := scroll()
 	var c := content()
@@ -329,71 +333,6 @@ func _fit_height() -> void:
 		return
 	var pad := _margin_node.get_theme_constant(&"margin_top") + _margin_node.get_theme_constant(&"margin_bottom")
 	c.custom_minimum_size.y = maxf(0.0, sc.size.y - pad)
-
-
-## Dois lutadores frente a frente sob o refletor, na guarda de cada um, vivos: a cara do jogo
-## antes de qualquer menu. Ocupa o espaço que sobra entre a marca e os botões.
-func _faceoff(px: int) -> Control:
-	var w := GameWorld.new()
-	# A dupla só muda ao voltar ao menu. Redimensionar ou girar não
-	# troca a arte nem mexe nos sorteios da carreira.
-	if _poster_pair < 0:
-		_poster_pair = _poster_index
-		_poster_index = (_poster_index + 1) % 4
-	var div: String = ["M77", "F57", "M93", "F61"][_poster_pair]
-	w.rng.seed = 90210 + 157 * _poster_pair
-	var fa := FighterGenerator.make(w, div, 78.0, 27, false, "BRA")
-	var fb := FighterGenerator.make(w, div, 78.0, 29, false, "USA")
-	var sides := [fa.last.to_upper(), fb.last.to_upper()]
-	fa.base = "muay_thai"
-	fb.base = "boxe"
-	var st := FighterStage.of(w, [fa, fb])
-	var kits := [[Color("#B3262E"), Color("#F1F0EC")], [Color("#1F3A6E"), Color("#F1F0EC")]]
-	# Com os bonecos desligados, a mesma dupla usa os recortes de retrato.
-	for i in st.rigs.size():
-		var r: Rig2D = st.rigs[i]
-		r.shorts = kits[i][0]
-		r.trim = kits[i][1]
-		r.corner = kits[i][0]
-		r.sheen = 0.5
-	st.gap = 4.10
-	st.floor_ratio = 0.965
-	st.need_w = 8.12
-	st.cone = false
-	var art := Control.new()
-	art.clip_contents = true
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ArenaArt.mount(art, ArenaArt.Scene.DUEL)
-	art.custom_minimum_size.y = px
-	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	art.add_child(st)
-	st.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# O placar é independente do palco. As duas fichas cabem mesmo com carreira salva.
-	var holder := UIKit.vbox(0)
-	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var strip := UIKit.hbox(UITokens.S2)
-	for i in 2:
-		var title := UIKit.vbox(0)
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var heading := UIKit.fit_font(UIKit.label(sides[i], "Screen"), UITokens.F_BODY_SMALL)
-		heading.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		var style := UIKit.kicker(I18n.t("Muay Thai" if i == 0 else "Boxe"), UIColors.ON_INK_MUTED)
-		var fg := UIKit.flag("BRA" if i == 0 else "USA", 38)
-		fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		title.add_child(heading)
-		title.add_child(style)
-		if i == 0:
-			strip.add_child(fg)
-			strip.add_child(title)
-		else:
-			strip.add_child(UIKit.colored("VS", UIColors.INK_ACCENT, "Section"))
-			heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			style.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			strip.add_child(title)
-			strip.add_child(fg)
-	holder.add_child(art)
-	holder.add_child(UIKit.margin(strip, UITokens.S2, UITokens.S1, UITokens.S2, 0))
-	return holder
 
 
 func _search_athletes() -> void:
@@ -429,34 +368,39 @@ static func _save_role(meta: Dictionary) -> String:
 	return I18n.t("Empresário")
 
 
+static func _save_line(meta: Dictionary) -> String:
+	return "%s, %s" % [String(meta.get("team", "")), GameWorld.week_short(int(meta.get("week", 0)))]
+
+
 ## Os três espaços de carreira: tocar num ocupado abre a carreira; num vazio, começa uma nova ali.
 ## Com `replace` (os três ocupados e o jogador quer outra), tocar num ocupado começa a nova no lugar
 ## dele, depois de confirmar.
 func _slots_sheet(replace: bool = false) -> void:
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
-	v.add_child(UIKit.label("Onde fica a nova carreira?" if replace else "Carreiras", "Section"))
-	if replace:
-		v.add_child(UIKit.label("Os três espaços estão ocupados. A nova entra no lugar da que você escolher.", "Small", true))
+	v.add_child(UIKit.label("No lugar de qual?" if replace else "Carreira", "Screen"))
 	var rows: Array = []
 	for n in range(1, GameManager.SLOTS + 1):
 		var meta := GameManager.slot_summary(n)
 		var k := n
 		if meta.is_empty():
-			rows.append(UIKit.menu_row("plus", "Espaço %d livre" % n, "Começar uma carreira aqui", func():
+			rows.append(UIKit.menu_row("", "Nova carreira", "", func():
 				UIManager.close_modal()
 				UIManager.push("new_career", {"slot": k})))
 			continue
-		var role := _save_role(meta)
-		var sub := "%s · %s" % [role, GameWorld.week_short(int(meta.get("week", 0)))]
+		var sub := "%s, %s" % [_save_role(meta), GameWorld.week_short(int(meta.get("week", 0)))]
 		var team := String(meta.get("team", ""))
 		if replace:
-			rows.append(UIKit.menu_row("close", team, sub, func():
+			rows.append(UIKit.menu_row("", team, sub, func():
 				UIManager.close_modal()
 				UIManager.confirm("Começar no lugar de %s?" % team, "%s será apagada quando a nova carreira começar. Não dá para desfazer." % team, "Começar nova", func(): UIManager.push("new_career", {"slot": k}))))
 		else:
-			rows.append(UIKit.menu_row("play", team, sub, func():
+			rows.append(UIKit.menu_row("", team, sub, func():
 				UIManager.close_modal()
 				_open_slot(k)))
 	v.add_child(UIKit.menu_group(rows))
+	if not replace and GameManager.free_slot() < 0:
+		v.add_child(UIKit.button("Nova carreira", "InkButton", func():
+			UIManager.close_modal()
+			_slots_sheet(true)))
 	UIManager.show_modal(v, true)

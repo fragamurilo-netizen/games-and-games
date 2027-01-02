@@ -313,6 +313,16 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "soco_curto", "z": "body", "hit": true, "dmg": 0.4, "space": 0.96}), {"wait": 0.9},
 		],
 		# Queda na grade e o trabalho dali: sentado na tela, golpes, meia-guarda e a volta em pé.
+		# Quem derrubou com o soco vai para cima; e o lance que a fila deixou de fora, com os dois já no chão no lance seguinte.
+		"kd_chao": [
+			_b("golpe", 0, S, {"k": "cruzado", "z": "head", "hit": true, "dmg": 1.6, "dist": 2}), _b("kd", 0, S, {"k": "cruzado", "z": "head", "next_guard": "guarda"}),
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head"}), {"wait": 0.4},
+			_b("gnp", 0, "chao:guarda:0", {"gk": "martelo", "hit": true, "dmg": 0.6, "z": "head"}), {"wait": 2.0},
+		],
+		"salto_chao": [
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4, "dist": 2}), {"wait": 0.5},
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head"}), {"wait": 2.0},
+		],
 		"chao_grade": [
 			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8, "space": 0.96}), {"wait": 2.6},
 			_b("queda", 0, "chao:guarda:0:cage", {"td": "duas_pernas", "ok": true, "space": 0.96}), {"wait": 4.0},

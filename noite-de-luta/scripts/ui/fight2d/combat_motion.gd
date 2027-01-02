@@ -54,6 +54,9 @@ var guide := 0.0
 var recover := 0.0
 var evade_cover := 0.0
 var weave_guard := 0.0
+## Até onde a luva se corrige, no último trecho, para encostar na pele. No ringue a cabeça anda com os pés plantados, e o soco
+## que a alcança vai buscá-la onde ela está.
+var chase := 0.64
 var evade_front := Vector3.ZERO
 var evade_rear := Vector3.ZERO
 var shrug := 0.0
@@ -305,7 +308,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		var lean := (lane if not is_zero_approx(lane) else turn) * protect.y * upright
 		slip = u * 0.37 * lean
 		pelvis_turn = -0.15 * turn * lean
-		if cue.has("weave") and kind != "golpe":
+		if cue.has("weave"):
 			# O pêndulo dura 340 ms. A bacia carrega o apoio de trás,
 			# os joelhos cedem, o peito cruza por baixo da luva e a
 			# cabeça reaparece por fora, já sobre o pé da frente.
@@ -333,7 +336,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			grip = 0.62*weave_guard
 			release_air = 0.28*leave
 		var low := clampf(float(cue.get("low_guard", 0.0)), 0.0, 1.0) * upright
-		if low > 0.0 and kind != "golpe":
+		if low > 0.0:
 			# O antebraço da frente desce primeiro. A outra mão continua
 			# perto do queixo enquanto o cotovelo fecha a lateral do tronco.
 			ribs_arm = r.lead()
@@ -347,6 +350,30 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		sprawl = upright * float(cue.get("sprawl", 0.0))
 		slip -= turn * u * 0.09 * sprawl
 		pelvis_turn -= 0.13 * sprawl
+	var held := []
+	if cue.has("room") and i == int(cue.get("player", -1)):
+		# O golpe do rival desenha a própria reação logo abaixo. A defesa que a pessoa já
+		# segurava espera aqui e volta somada, cedendo o corpo à medida que a luva chega.
+		held = [hip, chest, chin, shift, slip, transfer_side, hip_turn, shoulder_turn, pelvis_turn, turn_head, shrug,
+			cover, evade_cover, grip, evade_front, evade_rear]
+		hip = Vector2.ZERO
+		chest = Vector2.ZERO
+		chin = Vector2.ZERO
+		shift = 0.0
+		slip = 0.0
+		transfer_side = 0.0
+		hip_turn = 0.0
+		shoulder_turn = 0.0
+		pelvis_turn = 0.0
+		turn_head = 0.0
+		shrug = 0.0
+		cover = 0.0
+		block = 0.0
+		ribs = 0.0
+		evade_cover = 0.0
+		grip = 0.0
+		catch_front = Vector4.ZERO
+		catch_rear = Vector4.ZERO
 	if i == int(cue.get("check_side",-1)):
 		check_lift = float(cue.check_lift) * upright
 	# No giratório a rotação do corpo controla as duas pernas sem
@@ -832,7 +859,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					shoulder_turn -= 0.206*give
 					slip += turn*u*(0.181*redirect-0.097*give)
 					cover = maxf(cover,shell)
-			elif defense in ["slip", "roll", "duck", "back", "pull", "lean", "legback", "esquiva"]:
+			elif defense in ["slip", "roll", "duck", "back", "pull", "lean", "legback", "esquiva"] and not cue.has("heads"):
 				var lateral := float(r.pose.get("orbit", 0.0))
 				var low := defense in ["duck", "roll", "esquiva"]
 				# A curva de saída não pode trocar de lado instantaneamente
@@ -975,6 +1002,48 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				hip += Vector2(-0.24,0.134)*stuff
 				chest += Vector2(0.079,0.202)*stuff
 				pelvis_turn -= turn*0.184*stuff
+	if not held.is_empty():
+		var stay := float(cue.room)
+		hip += held[0] * stay
+		chest += held[1] * stay
+		chin += held[2] * stay
+		shift += held[3] * stay
+		slip += held[4] * stay
+		transfer_side += held[5] * stay
+		hip_turn += held[6] * stay
+		shoulder_turn += held[7] * stay
+		pelvis_turn += held[8] * stay
+		turn_head += held[9] * stay
+		shrug = maxf(shrug, held[10] * stay)
+		cover = maxf(cover, held[11] * stay)
+		if held[12] * stay > evade_cover:
+			evade_cover = held[12] * stay
+			evade_front = held[14]
+			evade_rear = held[15]
+		grip = maxf(grip, held[13] * stay)
+	# Na vista 3D quem leva o corpo atrás da cabeça é `slip_3d.gd`, depois da captura.
+	if cue.has("heads") and upright > 0.0 and not cue.get("slip3d", false):
+		# Na luta de boxe jogada o lugar de cada cabeça vem do motor, em metros de um corpo de 1,78 m: x para a frente, y para
+		# a própria esquerda e z para baixo. Os joelhos cedem, o tronco tomba a partir da bacia e os pés ficam.
+		var place: Vector3 = cue.heads[i] / 0.215 * upright
+		var gone := smoothstep(0.04, 0.16, (cue.heads[i] as Vector3).length()) * upright
+		var fall := float(cue.over[i]) * upright
+		var wing := clampf(place.y / 1.12, -1.0, 1.0)
+		hip += Vector2(-0.16*place.x + 0.15*fall, 0.50*place.z + 0.10*fall)
+		chest += Vector2(0.84*place.x + 0.48*fall, 0.88*place.z + 0.24*fall)
+		chin += Vector2(0.16*place.x + 0.13*fall, 0.12*place.z + 0.10*fall)
+		shift -= 0.22*r.dir*place.y*u
+		slip -= 0.78*r.dir*place.y*u
+		transfer_side -= 0.64*r.dir*wing
+		twist -= 0.20*r.dir*wing
+		shoulder_turn -= 0.18*turn*r.dir*wing
+		chase = 1.30
+		if not (active and kind == "golpe") and not blocked:
+			# As luvas descem junto com a cabeça, rentes ao queixo.
+			evade_cover = maxf(evade_cover, 0.74*gone)
+			evade_front = Vector3(0.58,0.21,0.44)
+			evade_rear = Vector3(0.38,0.14,0.49)
+			cover = maxf(cover, 0.60*gone)
 	if check_lift > 0.0:
 		hip += Vector2(-0.29,-0.19)*check_lift
 		chest += Vector2(-0.398,-0.035)*check_lift
@@ -1052,10 +1121,30 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 	return setup_arc*effort*(0.267 if rising else (0.163 if hook else 0.098))
 
 
+## Inclinação do tronco para o adversário de que quem está em guarda não passa para trás, em graus, e em quantos graus ela chega.
+const LEAN := 5.0
+const LEAN_SOFT := 5.0
+
+
+## Quanto o pescoço precisa avançar para o tronco `line` (da bacia ao pescoço) não ficar a prumo nem cair para trás.
+static func forward(line: Vector3, dir: float) -> float:
+	var pitch := rad_to_deg(atan2(line.x * dir, line.y))
+	var over := pitch - LEAN
+	var want := LEAN + 0.5 * (over + sqrt(over * over + LEAN_SOFT * LEAN_SOFT))
+	return line.y * (tan(deg_to_rad(want)) - tan(deg_to_rad(pitch))) if line.y > 0.0 and pitch > -40.0 else 0.0
+
+
+## 1 em guarda, com as mãos no lugar ou fechadas, sem bater, esquivar nem levar golpe. O pêndulo entra com o tronco: nele continua.
+func calm() -> float:
+	var busy := maxf(maxf(windup, travel), maxf(recoil, maxf(reaction, evade_cover * (1.0 - weave_guard))))
+	return upright * (1.0 - smoothstep(0.0, 0.5, busy))
+
+
 ## A guarda espacial usa os mesmos perfis e o compasso da passagem
 ## lateral. A mão da frente mede a distância, a outra protege o queixo.
 ## No contato a trajetória do golpe e do bloqueio assume o controle.
-func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) -> void:
+## `settled`: quanto a base já vem da gravação (`StanceActions.settled`).
+func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}, settled := 0.0) -> void:
 	if r.boxing or upright <= 0.001 or not r.grounded() or not cue.has("rhythm"):
 		return
 	survey = GuardRead.range_hand(r,other,cue,i)
@@ -1082,6 +1171,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	if j.is_empty():
 		return
 	var action := Gesture.new()
+	action.settled = settled
 	action.sample(r,other,cue,i,beat,read,idle)
 	if String(cue.type) != "golpe" or int(cue.side) == i or String(cue.code) == "":
 		face = action.expression
@@ -1219,7 +1309,7 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 				var surface := target + normal * (radius + padding)
 				# Corrigir o último trecho, sem trazer um golpe curto
 				# de outra posição da lona nem converter erro em acerto.
-				wrist += (surface - wrist).limit_length(0.64 * u) * contact
+				wrist += (surface - wrist).limit_length(chase * u) * contact
 		guard = recoil * 0.42 + 0.14 * upright * (1.0 - cover)
 		amount = maxf(amount, drive)
 	elif shoot > 0.0:

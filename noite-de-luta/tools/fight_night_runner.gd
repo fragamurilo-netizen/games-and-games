@@ -20,7 +20,7 @@ func _run() -> void:
 	UIManager.goto("menu")
 	await _frames(6)
 	await _shot("1-menu")
-	if not await _tap("Modo Noite"):
+	if not await _tap("Noite de lutas"):
 		get_tree().quit(1)
 		return
 	# Sem noite guardada, o modo abre na mesa do card.
@@ -33,7 +33,8 @@ func _run() -> void:
 	await _shot("2-evento")
 	await _tap("Comparar")
 	await _shot("2-comparar")
-	await _tap("Voltar")
+	UIManager.close_all_modals()
+	await _frames(2)
 	await _tap("Editar confronto")
 	var edit: Variant = UIManager.current()
 	while not edit._loaded:
@@ -43,9 +44,10 @@ func _run() -> void:
 	edit._start()
 	await _frames(4)
 	_check(first.rounds == 1 and first.division == "F57" and w.fighter(first.b).division == "F57", "Mudança de categoria e duração")
-	await _tap("Azul")
-	await _tap("2D")
-	await _tap("Entrar na luta")
+	await _tap("Você")
+	_check(night._side == "1", "O jogador fica com o azul")
+	night._view = "2d"
+	await _tap("Lutar")
 	var fight := UIManager.current() as FightScreen
 	_check(fight.world() == w and fight._e.ring and fight._e.control_side == 1, "Controle azul, ringue e card compartilhado")
 	await _shot("3-luta")
@@ -65,7 +67,7 @@ func _run() -> void:
 	UIManager.back()
 	await _frames(5)
 	_check(night._pick != first, "Avança para a próxima luta")
-	await _tap("Simular luta")
+	await _tap("Simular")
 	var replay := Night.restore()
 	if replay == null:
 		_check(false, "Abre o arquivo da noite")
@@ -76,20 +78,21 @@ func _run() -> void:
 	_check(night._pick.main_event, "Próxima luta é a principal")
 	var expected := Night.engine(replay, replay.bout(night._pick.id)).run_all()
 	var main := night._pick
-	await _tap("Simular luta")
+	await _tap("Simular")
 	_check(main.result.stats == expected.stats and main.result.method == expected.method, "Reproduz os mesmos números depois de recarregar")
 	_check(night._event.done and Night.totals(w).done == 3 and Night.totals(w).sig_land > 0, "Fim da noite e estatísticas")
 	await _shot("4-placar")
 	UIManager.back()
 	await _frames(4)
-	await _tap("Modo Noite")
+	await _tap("Noite de lutas")
 	night = UIManager.current() as Screen
 	_check(night._event.done and night._world != w and night._pick.result.winner_id == main.result.winner_id, "Resultados mantidos ao voltar pelo menu")
 	await _tap("Ver resultado")
 	if await _tap("CagePulse TV"):
 		_check(UIManager.current().world() == night._world, "Reprise do arquivo restaurado")
 		await _frames(8)
-		await _tap("Voltar ao resultado")
+		UIManager.back()
+		await _frames(8)
 	UIManager.back()
 	await _frames(5)
 	await _tap("Nova noite")
@@ -101,7 +104,7 @@ func _run() -> void:
 	await _tap("Voltar à noite atual")
 	_check(night._event.slots == 7 and not night._event.done, "Preserva o card em andamento")
 	_check(GameManager.world == career and GameManager.save_summary() == slots, "Carreira intacta")
-	print("Modo Noite · %d falhas" % fails)
+	print("Noite de lutas · %d falhas" % fails)
 	get_tree().quit(int(fails > 0))
 
 
@@ -117,7 +120,8 @@ func _build(count: int) -> Control:
 	desk._show.arena = Desk.Show.HOME.rizin
 	desk.refresh()
 	await _frames(2)
-	await _tap(str(count))
+	desk._set_count(count)
+	await _frames(2)
 	_check(desk._bouts.size() == count, "Card completo com lutas da casa")
 	await _tap("Abrir os portões")
 	await _frames(4)

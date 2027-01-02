@@ -28,7 +28,13 @@ uniform vec3 hair_mean : source_color, color_conversion_disabled = vec3(.1);
 uniform vec3 photo_gain : source_color, color_conversion_disabled = vec3(1.);
 uniform vec3 photo_lift : source_color, color_conversion_disabled = vec3(0.);
 uniform vec4 photo_at : source_color, color_conversion_disabled = vec4(0.); // centro do crânio em volta do osso e a escala do molde
+// Mechas de `hair_fall.gd`: cada fita lê uma das oito mechas da folha. R claridade do fio, G cobertura, B número do fio.
+uniform bool sheeted = false;
+uniform sampler2D mechas : filter_linear_mipmap, repeat_disable;
+uniform vec3 root_col : source_color, color_conversion_disabled = vec3(.1);
+uniform vec3 tip_col : source_color, color_conversion_disabled = vec3(.1);
 varying vec3 rooted;
+varying float slip;
 varying float kind;
 varying float seed;
 varying vec3 strand;
@@ -111,8 +117,31 @@ void fragment() {
 	float px = fwidth(UV.x);
 	float near_k = 1. - smoothstep(.03, .14, px);
 	float shade = COLOR.r;
+	slip = 0.;
 	vec3 c;
-	if (kind > 1.5) { // elástico
+	if (sheeted && kind < .5) {
+		float column = floor(seed * 8.);
+		float who = fract(seed * 8.);
+		vec2 at = vec2((column + clamp(UV.x, .015, .985)) * .125, UV.y);
+		vec3 k = texture(mechas, at).rgb;
+		// De longe a cobertura do fio vira média na folha reduzida: sem o ganho a mecha rareava com a distância.
+		float texel = length(fwidth(at * vec2(1024.)));
+		float cover = k.g * (1. + .42 * clamp(log2(max(texel, 1.)), 0., 3.)) * smoothstep(.0, .06, COLOR.a - .03 * k.b);
+		float grit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(.06711056, .00583715))));
+		if (cover < mix(.48, .26 + .46 * grit, .75)) discard;
+		float s = COLOR.a;
+		vec3 pig = mix(root_col, tint, smoothstep(.02, .30, s));
+		pig = mix(pig, tip_col, smoothstep(.42, .95, s + .22 * (who - .5)));
+		pig *= 1. + (k.b - .5) * vec3(.26, .24, .20) + (who - .5) * vec3(.20, .19, .17);
+		float depth = mix(.52, 1.06, smoothstep(.42, 1., shade));
+		c = pig * mix(.34, 1.42, k.r) * depth;
+		c = mix(c, streak.rgb * mix(.5, 1.2, k.r) * depth, streak.a * .5 * step(.72, who));
+		// Na risca a fita nasce chapada contra o crânio: sem isto o topo inteiro dela acendia como uma placa clara.
+		luster = (.18 + 1.15 * k.r * k.r) * depth * smoothstep(.0, .16, s);
+		c *= mix(.55, 1., smoothstep(.0, .10, s));
+		slip = (k.b - .5) * .30;
+		ROUGHNESS = mix(.62, .34, damp_k);
+	} else if (kind > 1.5) { // elástico
 		c = COLOR.rgb;
 		ROUGHNESS = .8;
 	} else if (kind > .5) { // trança, dread e coque: fios torcidos em volta da mecha
@@ -171,8 +200,17 @@ void light() {
 	float sv = sqrt(max(0., 1. - tv * tv));
 	float nl = clamp(dot(NORMAL, LIGHT) * .64 + .36, .12, 1.);
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
-	float s1 = pow(max(0., sl * sv - tl * tv), mix(17., 48., damp_k));
-	// Reflexo principal e reflexo mais largo, tingido pela própria mecha.
-	float silk = (.56 + .44 * s1 * s1) * s1 * luster * (1. + .74 * damp_k);
-	SPECULAR_LIGHT += (vec3(.009,.008,.007) + ALBEDO * .23) * silk * nl * ATTENUATION * LIGHT_COLOR;
+	if (sheeted && kind < .5) {
+		// Dois reflexos do fio: o da casca, claro e fino, um pouco para a raiz; o de dentro, largo e da cor do cabelo, para a ponta.
+		float there = tl + tv;
+		float front = exp(-pow((there + .10 + slip) / mix(.20, .12, damp_k), 2.));
+		float inner = exp(-pow((there - .16 + slip) / .42, 2.));
+		float lit = smoothstep(-.25, .55, dot(NORMAL, LIGHT));
+		SPECULAR_LIGHT += (vec3(.034, .031, .027) * front * (1. + 1.2 * damp_k) + ALBEDO * .46 * inner) * luster * lit * ATTENUATION * LIGHT_COLOR;
+	} else {
+		float s1 = pow(max(0., sl * sv - tl * tv), mix(17., 48., damp_k));
+		// Reflexo principal e reflexo mais largo, tingido pela própria mecha.
+		float silk = (.56 + .44 * s1 * s1) * s1 * luster * (1. + .74 * damp_k);
+		SPECULAR_LIGHT += (vec3(.009,.008,.007) + ALBEDO * .23) * silk * nl * ATTENUATION * LIGHT_COLOR;
+	}
 }

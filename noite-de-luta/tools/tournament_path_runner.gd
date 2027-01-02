@@ -23,12 +23,19 @@ func _frames(n := 9) -> void:
 func _tap(label: String) -> bool:
 	var inside: Node = get_tree().root if UIManager._modals.is_empty() else UIManager._modals.back()
 	for b: Button in inside.find_children("*","Button",true,false):
-		if b.is_visible_in_tree() and not b.disabled and (b.accessibility_name == label or b.text.to_lower() == label.to_lower()):
+		if b.is_visible_in_tree() and not b.disabled and (b.accessibility_name == label or b.text.to_lower() == label.to_lower() or _line_of(b) == label):
 			_check(b.size.y >= 44, "Toque estreito: " + label)
 			b.pressed.emit()
 			await _frames()
 			return true
 	return _check(false,"Botão ausente: " + label)
+
+
+## Com os gritos do córner no rodapé, quem só assiste pula o round pelo menu de pausa.
+func _skip_round(fight: FightScreen) -> bool:
+	fight._pause_menu()
+	await _frames()
+	return await _tap("Pular apresentação" if fight._held else "Pular o round")
 
 
 func _fit(why: String) -> void:
@@ -37,10 +44,26 @@ func _fit(why: String) -> void:
 	_check(c.get_combined_minimum_size().x <= sc.size.x + 3,"Tela sem cortar: " + why)
 
 
+## O nome da linha do programa ("Última luta"), sem o valor da ponta.
+func _line_of(b: Button) -> String:
+	return (b as ProgrammeLine).title if b is ProgrammeLine else ""
+
+
+## O jogador lê isto na tela: num texto, numa linha do programa ou na folha aberta.
 func _said(needle: String) -> bool:
-	for label: Label in UIManager.current().find_children("*", "Label", true, false):
-		if label.text.contains(needle) and label.is_visible_in_tree():
-			return true
+	var places: Array[Node] = [UIManager.current()]
+	if not UIManager._modals.is_empty():
+		places.append(UIManager._modals.back())
+	for place in places:
+		for label: Label in place.find_children("*", "Label", true, false):
+			if label.text.contains(needle) and label.is_visible_in_tree():
+				return true
+		for name_: Control in place.find_children("*", "Control", true, false):
+			if name_ is PosterLabel and name_.is_visible_in_tree() and (name_ as PosterLabel).text.contains(needle):
+				return true
+		for line: Button in place.find_children("*", "Button", true, false):
+			if line is ProgrammeLine and line.is_visible_in_tree() and ((line as ProgrammeLine).title + "|" + (line as ProgrammeLine).value + "|" + (line as ProgrammeLine).note).contains(needle):
+				return true
 	return false
 
 
@@ -72,7 +95,7 @@ func _save(w: GameWorld, slot: int) -> GameWorld:
 
 func _visible(label: String) -> bool:
 	for b: Button in get_tree().root.find_children("*", "Button", true, false):
-		if b.is_visible_in_tree() and not b.disabled and (b.accessibility_name == label or b.text == label):
+		if b.is_visible_in_tree() and not b.disabled and (b.accessibility_name == label or b.text == label or _line_of(b) == label):
 			return true
 	return false
 
@@ -124,7 +147,7 @@ func _advance_to(w: GameWorld, target: int) -> void:
 
 
 func _run_live(b: Bout) -> bool:
-	if not await _tap("Preparar a luta") or not await _tap("Entrar no octógono"):
+	if not await _tap("Preparar a luta") or not await _tap("Assistir"):
 		return false
 	var fight := UIManager.current()
 	if not _check(fight.screen_name == "fight" and fight.params.bout == b.id, "A preparação abriu a luta certa"):
@@ -133,7 +156,7 @@ func _run_live(b: Bout) -> bool:
 	for i in 20:
 		if fight._state == "round":
 			fight._process(2.0)
-			if not await _tap("Pular"):
+			if not await _skip_round(fight):
 				return false
 			for tick in 16:
 				if fight._state != "round":
@@ -166,7 +189,7 @@ func _calendar_card(event: FightEvent, bout: Bout, past: bool) -> bool:
 	await _frames()
 	UIManager.push("circuito",{"tab":"agenda","scope":"draw","past":past})
 	await _frames()
-	if not await _tap(event.name):
+	if not await _tap(RealOrgs.title_of(GameManager.world, event)):
 		return false
 	_check(UIManager.current().screen_name == "event" and UIManager.current().params.id == event.id
 		and UIManager.current().params.bout == bout.id and UIManager.current().params.event_tab == "bracket","Da Agenda ao confronto e à aba certos")

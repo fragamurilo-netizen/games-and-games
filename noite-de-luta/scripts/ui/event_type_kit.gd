@@ -118,7 +118,7 @@ static func details(w: GameWorld, ev: FightEvent, ident: Dictionary) -> Control:
 	if not venue.is_empty():
 		location = venue if ev.city.is_empty() else "%s · %s" % [venue, ev.city]
 	var header := UIKit.hbox(15)
-	header.add_child(Metrics.date(ev.week))
+	header.add_child(Metrics.date(ev.week, ev.weekday()))
 	var info := UIKit.vbox(5)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -143,7 +143,7 @@ static func details(w: GameWorld, ev: FightEvent, ident: Dictionary) -> Control:
 	header.add_child(info)
 	if not ev.done:
 		var hours := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
-		var agenda := "\n".join([GameWorld.fight_date_text(ev.week), hours, Broadcast.week_line(w, ev)])
+		var agenda := "\n".join([GameWorld.fight_date_text(ev.week, true, ev.weekday()), hours, Broadcast.week_line(w, ev)])
 		header.add_child(UIKit.button(I18n.t("Horários"), "TextButton", func():
 			var sheet := UIKit.vbox(12)
 			sheet.custom_minimum_size.x = 480

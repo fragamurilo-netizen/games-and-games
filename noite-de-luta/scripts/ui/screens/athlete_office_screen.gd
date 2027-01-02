@@ -1,345 +1,388 @@
 extends BaseScreen
-## A agenda avança com a carreira. Cada pedido e cada aula usam a ficha viva
-## do titular, inclusive ao voltar de uma luta ou reabrir o arquivo.
+## O escritório: o dinheiro dele, as seis semanas que vêm aí e o que fazer fora do treino em cada uma. Numa segunda página,
+## as aulas particulares e a análise do adversário em vídeo. Patrocínio e redes têm página própria.
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
+const Money := preload("res://scripts/systems/athlete_money.gd")
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
-const Profile := preload("res://scripts/ui/components/athlete_panel.gd")
-const Desk := preload("res://scripts/ui/components/editor_ui.gd")
-const DISCIPLINES := {"striking":"Trocação","wrestling":"Wrestling","jiujitsu":"Jiu-jítsu","fisico":"Preparo físico"}
+const Plate := preload("res://scripts/ui/career/move_parts.gd").Plate
+const Quiet := preload("res://scripts/ui/career/move_parts.gd").Quiet
+const Parts := preload("res://scripts/ui/career/brand_parts.gd")
+const Agenda := preload("res://scripts/ui/career/agenda_parts.gd")
+const Go := preload("res://scripts/ui/create/sheet_parts.gd").Go
+const Unit := preload("res://scripts/ui/create/sheet_size.gd")
+const Names := preload("res://scripts/ui/phone/phone_list.gd")
+const DISCIPLINES := {"striking": "Trocação", "wrestling": "Wrestling", "jiujitsu": "Jiu-jítsu", "fisico": "Preparo físico"}
+
 var _w: GameWorld
 var _f: Fighter
+## "agenda" ou "staff" (aulas).
 var _tab := "agenda"
-var _advance := false
+var _week := 0
+var _school := 0
 var _intense := false
+var _plate := Plate.new()
+var _left := VBoxContainer.new()
+var _scroll := ScrollContainer.new()
+var _list := VBoxContainer.new()
+var _foot := VBoxContainer.new()
+var _rows: Array = []
+var _side := false
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = "Agenda e contratos"
-	_tab = String(p.get("tab","agenda"))
-	max_content_width = 1500
 	intro_enabled = false
+	fit_content = false
+	(get_node("Body") as Control).visible = false
+	_tab = String(p.get("tab", "agenda"))
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_list.size_flags_horizontal = SIZE_EXPAND_FILL
+	var gap := MarginContainer.new()
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	gap.add_theme_constant_override(&"margin_left", 14)
+	gap.add_theme_constant_override(&"margin_right", 14)
+	gap.add_child(_list)
+	_scroll.add_child(gap)
+	for box: VBoxContainer in [_list, _left]:
+		box.add_theme_constant_override(&"separation", 2)
+	_foot.add_theme_constant_override(&"separation", 8)
+	for n: Control in [_plate, _left, _scroll, _foot]:
+		add_child(n)
+	resized.connect(_arrange)
+	if _tab in ["brands", "social"]:
+		# Endereços antigos: as marcas têm página própria e as redes moram no celular.
+		var to := _tab
+		_tab = "agenda"
+		(func() -> void:
+			if UIManager.current() == self:
+				UIManager.push("athlete_brands" if to == "brands" else "athlete_phone", {} if to == "brands" else {"who": Names.SOCIAL})).call_deferred()
+
+
+func editor_back() -> bool:
+	if _tab == "agenda" or String(params.get("tab", "agenda")) == _tab:
+		return false
+	_change("agenda")
+	return true
 
 
 func _change(key: String) -> void:
 	_tab = key
 	refresh()
-	scroll_to_top()
 
 
 func _save() -> void:
+	GameManager.rev += 1
 	GameManager.save_now()
 	refresh()
 
 
+func key() -> Dictionary:
+	return Turn.key(world(), Mode.selected(world())) if world() != null else {}
+
+
 func refresh() -> void:
-	var c := reset()
 	_w = world()
-	_f = Program.athlete(_w)
+	_f = Program.athlete(_w) if _w != null else null
 	if _f == null or _f.retired:
-		c.add_child(UIKit.state_block("empty","Atleta indisponível"))
 		return
-	screen_subtitle = _f.display_name() if not Desk.wide() else "%s   /   Fundo %s" % [_f.short_name(),Fmt.money(_w.user_team().balance)]
+	_side = UILayout.side_by_side()
+	screen_title = "Aulas" if _tab == "staff" else "Escritório"
 	UIManager.refresh_chrome()
-	c.add_child(UIKit.segment([["agenda","Agenda"],["brands","Patrocínio"],["staff","Academia"],["social","Imprensa"]],_tab,_change))
-	var cols := Desk.split(c,1.0)
-	match _tab:
-		"brands":
-			_brands(cols[0],cols[1])
-		"staff":
-			_staff(cols[0],cols[1])
-		"social":
-			_social(cols[0],cols[1])
-		_:
-			_agenda(cols[0],cols[1])
-
-
-func _sponsor(host: VBoxContainer, d: Dictionary) -> void:
-	var box := Profile.card(host,d.brand)
-	box.add_child(UIKit.label(Program.status(_w,d),"H3",true))
-	if d.key != "vitoria":
-		box.add_child(UIKit.bar(float(d.count),float(d.target),UIColors.GREEN,9))
-	box.add_child(UIKit.kv("Bônus em jogo",Fmt.money(float(d.rest)),UIColors.GREEN))
-	box.add_child(UIKit.kv("Prazo",GameWorld.week_short(int(d.until))))
-	if _tab == "brands":
-		box.add_child(UIKit.label(Program.terms(d),"Body",true))
-		box.add_child(UIKit.button("Ver agenda","GhostButton",_change.bind("agenda")))
+	for box: VBoxContainer in [_left, _list, _foot]:
+		for c: Node in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	_rows = []
+	_scroll.scroll_vertical = 0
+	if _tab == "staff":
+		_fill_school()
 	else:
-		box.add_child(UIKit.button("Ver contrato","GhostButton",_change.bind("brands")))
+		_fill_agenda()
+	_arrange()
 
 
-func _agenda(left: VBoxContainer,right: VBoxContainer) -> void:
-	var d: Dictionary = _w.athlete.get("sponsor",{})
-	if not d.is_empty():
-		_sponsor(right if Desk.wide() else left,d)
-	var schedule := Profile.card(left,"Próximas seis semanas")
-	var fight := Camp.bout_of(_w,_f)
-	var options := []
-	for key: String in Program.ACTIVITIES:
-		options.append([key,Mode.ACTIVITIES[key][0]])
+func _action(words: String, go: Callable, main := true) -> Control:
+	if not main:
+		return Quiet.make(words, go, 46 if _side else 52)
+	Unit.k = 1.0
+	var b: TapedButton = Go.new()
+	b.set(&"words", words)
+	b.custom_minimum_size.y = 58 if _side else 66
+	b.accessibility_name = words
+	b.pressed.connect(func() -> void:
+		Sfx.click()
+		go.call())
+	return b
+
+
+func _pair(list: Array) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override(&"separation", 8)
+	for c: Control in list:
+		c.size_flags_horizontal = SIZE_EXPAND_FILL
+		h.add_child(c)
+	return h
+
+
+func _big() -> int:
+	return (78 if size.y > 640.0 else 54) if _side else 54
+
+
+# --- Dinheiro e agenda --------------------------------------------------------------------------
+
+func _fill_agenda() -> void:
+	_plate.bare_text(I18n.t("Fundo de treino"), Fmt.money(_w.user_team().balance), _purse(), _big())
+	var b := Camp.bout_of(_w, _f)
+	var high := clampi(roundi((size.y - 300.0) / 6.4), 54, 82) if _side else 54
 	for i in Program.WEEKS:
 		var wk := _w.week + i
-		var label := GameWorld.week_short(wk)
-		if i == 0:
-			label += "   /   Agora"
-		if fight != null and wk == fight.week:
-			label += "   /   Luta"
-		if int(d.get("until",-1)) == wk:
-			label += "   /   Prazo"
-		var key := Program.plan(_w,wk)
-		schedule.add_child(UIKit.colored(label,UIColors.ink(UIColors.GOLD) if i == 0 else UIColors.TEXT,"Small",true))
-		schedule.add_child(UIKit.segment(options,key,func(k: String): _schedule(wk,k)))
-		if i == 0:
-			var reason := Mode.unavailable(_w,_f,key)
-			if not reason.is_empty():
-				schedule.add_child(UIKit.label(reason,"Small",true))
-	if d.is_empty():
-		right.add_child(UIKit.button("Conferir patrocínios","PrimaryButton",_change.bind("brands"),"money"))
-	var info := Profile.card(right,"Fora do treino")
-	Profile.meter(info,"Condição",_f.condition,UIColors.GREEN)
+		var d := GameWorld.date_of(wk)
+		var mark := I18n.t("Esta semana") if i == 0 else ""
+		var hot := false
+		if b != null and b.week == wk:
+			mark = I18n.t("Luta contra %s") % _w.fighter(b.other(_f.id)).short_name()
+			hot = true
+		else:
+			for deal: Dictionary in Brands.deals(_w):
+				if String(deal.ask) == "presenca" and int(deal.next) == wk:
+					mark = I18n.t("Prazo de %s") % String(deal.n)
+					hot = not _planned(int(deal.next))
+		var row: TapedButton = Agenda.Week.make(str(int(d.day)), Fmt.month(int(d.month)), I18n.t(String(Mode.ACTIVITIES[Program.plan(_w, wk)][0])), mark, hot, high)
+		row.focus_entered.connect(_pick_week.bind(i))
+		row.pressed.connect(_pick_week.bind(i))
+		_left.add_child(row)
+		_rows.append(row)
+	if AppSettings.only_3d():
+		(_rows[0] as Control).name = "PCDefault"
+	_fill_choices()
+	_foot.add_child(_pair([_action(I18n.t("Patrocínios"), UIManager.push.bind("athlete_brands"), false), _action(I18n.t("Aulas e vídeo"), _change.bind("staff"), false)]))
+
+
+## O que entra, o que sai e o que ele deve, em frases.
+func _purse() -> Array:
+	var out: Array = []
+	var come := Brands.weekly(_w)
+	var go := Money.dues(_w, _f)
+	if come > 0.0 or go > 0.0:
+		out.append(I18n.t("Por semana entram %s e saem %s.") % [Fmt.money(come), Fmt.money(go)])
+	var debt := Money.debt(_w)
+	if not debt.is_empty():
+		var n := maxi(0, int(debt.due) - _w.week)
+		out.append(I18n.t("Devendo %s de %s à academia. A próxima em %s.") % [Fmt.plural(int(debt.n), "parcela", "parcelas"), Fmt.money(Money.part(_w)), Fmt.plural(n, "semana", "semanas")])
+	var deal: Dictionary = _f.promo if Promotions.on_roster(_w, _f) else (_f.league if Leagues.signed(_f) else {})
+	if int(deal.get("n", 0)) > 0:
+		out.append(I18n.t("Contrato com %s: %s.") % [Promotions.top_short() if Promotions.on_roster(_w, _f) else Leagues.name_of(Leagues.org_of(_f)), Fmt.plural(int(deal.n), "luta", "lutas")])
+	return out.slice(0, 3)
+
+
+## Há imprensa marcada até o prazo?
+func _planned(until: int) -> bool:
+	for wk in range(_w.week, until + 1):
+		if Program.plan(_w, wk) == "midia":
+			return true
+	return false
+
+
+func _fill_choices() -> void:
+	for c: Node in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	var wk := _w.week + _week
+	var now := Program.plan(_w, wk)
+	var waits := Brands.deals(_w).filter(func(d: Dictionary) -> bool: return String(d.ask) == "presenca").map(func(d: Dictionary) -> String: return String(d.n))
+	var high := clampi(roundi((size.y - 230.0) / 5.4), 62, 84) if _side else 62
 	for k: String in Program.ACTIVITIES:
-		var detail: String = Mode.ACTIVITIES[k][1]
-		if k == "aula":
-			detail = "Receba %s e gaste 6 de condição." % Fmt.money(Mode.seminar(_f))
-		info.add_child(UIKit.label(Mode.ACTIVITIES[k][0] + "   /   " + detail,"Small",true))
-	info.add_child(UIKit.label("Sem verba ou liberação, o compromisso vira folga e a meta da marca fica pendente.","Small",true))
-	var mentor := Coach.mentor(_w.user_team(),_f.id)
-	if not mentor.is_empty():
-		info.add_child(UIKit.kv(Fighter.ATTR_NAMES[mentor.lesson.skill],"%d/4 sessões" % int(mentor.lesson.n)))
-	_path(right)
+		var why := Mode.unavailable(_w, _f, k) if _week == 0 else ""
+		var under: String = I18n.t({"livre": "Recupera até 3 de condição", "familia": "A cabeça e a casa agradecem", "midia": "Mais gente conhece você. Gasta 4 de condição",
+			"aula": "Uma semana ensinando. Gasta 6 de condição", "fisio": "Recupera até 9 de condição"}[k])
+		if k == "midia" and not waits.is_empty():
+			under = I18n.t("%s espera por isso") % Pauta.list(waits)
+		if why != "":
+			under = I18n.t(why)
+		var price := {"aula": "+ " + Fmt.money(Mode.seminar(_f)), "fisio": "− " + Fmt.money(180.0)}.get(k, "") as String
+		var row: TapedButton = Parts.Mark.make(null, I18n.t(String(Mode.ACTIVITIES[k][0])), under, price, high)
+		row.chosen = k == now
+		row.set(&"dim", why != "")
+		row.pressed.connect(_schedule.bind(wk, k))
+		_list.add_child(row)
+	_mark()
 
 
-func _schedule(week: int,key: String) -> void:
-	if week == _w.week:
-		var reason := Mode.unavailable(_w,_f,key)
-		if not reason.is_empty():
-			refresh()
-			UIManager.toast(reason,UIColors.RED)
-			return
-	if Program.schedule(_w,week,key):
+func _mark() -> void:
+	for i in _rows.size():
+		var row: TapedButton = _rows[i]
+		row.chosen = i == (_week if _tab == "agenda" else _school)
+		var held: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		if row.chosen and AppSettings.only_3d() and held in _rows and held != row:
+			row.grab_focus()
+
+
+func _pick_week(i: int) -> void:
+	if _week == i:
+		return
+	_week = i
+	_fill_choices()
+
+
+func _schedule(week: int, k: String) -> void:
+	var why := Mode.unavailable(_w, _f, k) if week == _w.week else ""
+	if why != "":
+		UIManager.toast(why, UIColors.RED)
+		return
+	if Program.schedule(_w, week, k):
+		Sfx.click()
 		_save()
 
 
-func _path(host: VBoxContainer) -> void:
-	var card := Profile.card(host,Profile.organization(_w,_f))
-	if Promotions.on_roster(_w,_f) or Leagues.signed(_f):
-		var deal := _f.promo if Promotions.on_roster(_w,_f) else _f.league
-		card.add_child(UIKit.kv("Lutas no contrato",str(int(deal.get("n",0)))))
-		if deal.has("k"):
-			card.add_child(UIKit.kv("Multiplicador da bolsa",Fmt.dec(float(deal.k),2) + "×"))
-		if deal.has("pay"):
-			card.add_child(UIKit.kv("Bolsa",Fmt.money(float(deal.pay))))
-	else:
-		var p := UfcPath.status(_w,_f)
-		card.add_child(UIKit.label(String(p.label).replace("UFC",Promotions.top_short()),"Body",true))
-		for step: String in p.missing.slice(0,3):
-			card.add_child(UIKit.label("•  " + step.replace("UFC",Promotions.top_short()),"Small",true))
-		for route: String in p.route.slice(0,2):
-			card.add_child(UIKit.label(route.replace("UFC",Promotions.top_short()),"Small",true))
-	card.add_child(UIKit.button("Minhas propostas","GhostButton",UIManager.switch_area.bind("athlete_offers")))
+# --- Aulas e vídeo ------------------------------------------------------------------------------
 
-
-func _brands(left: VBoxContainer,right: VBoxContainer) -> void:
-	var sponsor: Dictionary = _w.athlete.get("sponsor",{})
-	var until := int(_w.athlete.get("blocked",-1))
-	if not sponsor.is_empty():
-		_sponsor(left,sponsor)
-	elif until > _w.week:
-		left.add_child(UIKit.state_block("empty","Novas propostas em " + GameWorld.week_short(until),"A última campanha terminou sem atingir a meta."))
-	else:
-		var options := Profile.card(left,"Forma de pagamento")
-		options.add_child(UIKit.segment([["normal","20% na assinatura"],["advance","50% na assinatura"]],"advance" if _advance else "normal",func(key: String):
-			_advance = key=="advance"
-			refresh()))
-		options.add_child(UIKit.label("A entrada maior reduz em 15% o valor total da campanha. O pagamento vai para o fundo de treino.","Small",true))
-		for key: String in Program.TYPES:
-			var d := Program.quote(_w,key,_advance)
-			if d.is_empty():
-				continue
-			var box := Profile.card(left if key == "midia" else right,d.brand)
-			box.add_child(UIKit.label(Program.terms(d),"Body",true))
-			box.add_child(UIKit.kv("Entrada",Fmt.money(float(d.down))))
-			box.add_child(UIKit.kv("Bônus pela meta",Fmt.money(float(d.rest)),UIColors.GREEN))
-			box.add_child(UIKit.button("Assinar por " + Fmt.money(float(d.down)+float(d.rest)),"GhostButton",_sign.bind(d)))
-	var details := Profile.card(right,"Valor de mercado")
-	details.add_child(UIKit.kv("Seguidores",Social.followers_text(_f)))
-	details.add_child(UIKit.kv("Imagem",Repute.image_label(_f)))
-	details.add_child(UIKit.label("Sua imagem, popularidade e torcida influenciam os valores. Só uma marca por vez. Com uma luta assinada, você pode apostar no bônus por vitória.","Small",true))
-	details.add_child(UIKit.label("Se faltar a compromissos e perder a meta, sua imagem cai e as marcas se afastam por duas semanas.","Small",true))
-	details.add_child(UIKit.button("Falar com a torcida","GhostButton",_change.bind("social")))
-
-
-func _sign(d: Dictionary) -> void:
-	var text := "%s\nEntrada de %s e mais %s se cumprir a meta até %s." % [Program.terms(d),Fmt.money(float(d.down)),Fmt.money(float(d.rest)),GameWorld.week_short(int(d.until))]
-	if d.key != "vitoria":
-		text += "\nPerder a meta afeta sua imagem e suspende novas propostas por duas semanas."
-	UIManager.confirm("Assinar com " + d.brand + "?",text,"Assinar",func():
-		if Program.sign(_w,d):
-			GameManager.save_now()
-			_change("agenda")
-		else:
-			UIManager.toast("Proposta expirada.",UIColors.RED))
-
-
-func _staff(left: VBoxContainer,right: VBoxContainer) -> void:
+func _fill_school() -> void:
 	var team := _w.user_team()
-	var mentor := Coach.mentor(team,_f.id)
-	var active: Dictionary = _w.athlete.get("video",{})
+	var active: Dictionary = _w.athlete.get("video", {})
+	var mentor := Coach.mentor(team, _f.id)
 	if not active.is_empty():
-		var box := Profile.card(left,_w.team(int(active.gym)).name)
-		box.add_child(UIKit.label("Análise de " + String(active.opp),"H3",true))
-		box.add_child(UIKit.kv("Foco",Fighter.ATTR_NAMES[active.need]))
-		box.add_child(UIKit.kv("A cada treino","+%d%% de preparação" % int(active.pct)))
-		box.add_child(UIKit.kv("Sessões realizadas",str(int(active.n))))
-		box.add_child(UIKit.kv("Preparação extra",Fmt.dec(float(active.extra),1)))
-		box.add_child(UIKit.button("Encerrar análise","GhostButton",func():
-			UIManager.confirm("Encerrar a análise?", "Receba de volta %s pelas aulas restantes." % Fmt.money(float(active.cost)*int(active.left)),"Encerrar",func():
+		_plate.bare_text(_w.team(int(active.gym)).name, I18n.t("Estudando %s") % String(active.opp), [I18n.t("Foco em %s. Cada treino rende mais %d%%.") % [I18n.t(String(Fighter.ATTR_NAMES[active.need])).to_lower(), int(active.pct)], I18n.t("%s feitas, faltam %d.") % [Fmt.plural(int(active.n), "sessão", "sessões"), int(active.left)]], _big())
+		_foot.add_child(_action(I18n.t("Encerrar análise"), func() -> void:
+			UIManager.confirm("Encerrar a análise?", I18n.t("Receba de volta %s pelas aulas restantes.") % Fmt.money(float(active.cost) * int(active.left)), "Encerrar", func() -> void:
 				Program.finish_video(_w)
-				_save())))
-		_path(right)
+				_save()), false))
 		return
-	var at_limit := _f.level() >= _f.potential
-	var intro := Profile.card(left,"Análise de adversário" if at_limit else "Quatro sessões individuais")
-	intro.add_child(UIKit.kv("Fundo disponível",Fmt.money(team.balance)))
-	if Camp.in_window(_w,_f):
-		var bout := Camp.bout_of(_w,_f)
-		var opp := _w.fighter(bout.other(_f.id))
-		intro.add_child(UIKit.kv("Adversário",opp.display_name()))
-		intro.add_child(UIKit.kv("Prioridade",Fighter.ATTR_NAMES[Camp.counter_attr(opp)]))
-		intro.add_child(UIKit.label("A análise de vídeo acelera o preparo por até quatro sessões. A especialidade certa dobra o bônus. Escolha entre vídeo e aulas particulares.","Small",true))
-	elif at_limit:
-		intro.add_child(UIKit.label("Você atingiu seu potencial técnico. Quando o camp começar, escolha uma escola para estudar o adversário em vídeo.","Body",true))
-		intro.add_child(UIKit.button("Minhas propostas","GhostButton",UIManager.switch_area.bind("athlete_offers")))
-		return
-	if not at_limit or not mentor.is_empty():
-		if mentor.is_empty():
-			intro.add_child(UIKit.segment([["normal","Normal"],["hard","Intensivo"]],"hard" if _intense else "normal",func(k: String):
-				_intense = k == "hard"
-				refresh()))
-		intro.add_child(UIKit.label("A intensidade extra custa 4 de condição por sessão e aumenta o ganho em 35 pontos percentuais. Com cansaço ou perto da luta, a carga volta ao normal.","Small",true))
-		intro.add_child(UIKit.label("Lesão, folga do treino, camp fora e semana de luta pausam as aulas.","Small",true))
-		var pause := Coach.paused(_w,_f)
-		if not pause.is_empty():
-			intro.add_child(UIKit.colored("Em pausa   /   " + pause,UIColors.ink(UIColors.ORANGE),"Body",true))
 	if not mentor.is_empty():
 		var d: Dictionary = mentor.lesson
-		var box := Profile.card(right,_w.team(int(mentor.gym)).name)
-		box.add_child(UIKit.label(mentor.name + "   /   " + Fighter.ATTR_NAMES[d.skill],"H3",true))
-		box.add_child(UIKit.bar(float(d.n),4,UIColors.GREEN,9))
-		box.add_child(UIKit.kv("Sessões",str(int(d.n)) + " / 4"))
-		box.add_child(UIKit.kv("Progresso extra",Fmt.dec(float(d.extra),2)))
-		box.add_child(UIKit.kv("Carga","Intensiva" if d.hard else "Normal"))
-		var label := "Voltar ao normal   /   +" if d.hard else "Intensificar   /   −"
-		box.add_child(UIKit.button(label + Fmt.money(absf(Coach.adjustment(mentor))),"GhostButton",func():
-			var why := Coach.switch_load(_w,mentor)
+		var facts: Array = [I18n.t("%s, %d de 4 aulas.") % [String(mentor.name), int(d.n)]]
+		var pause := Coach.paused(_w, _f)
+		if pause != "":
+			facts.append(I18n.t("Em pausa: %s") % I18n.t(pause))
+		_plate.bare_text(_w.team(int(mentor.gym)).name, I18n.t(String(Fighter.ATTR_NAMES[d.skill])), facts, _big())
+		for i in 4:
+			var line: TapedButton = Parts.Spot.make(I18n.t("Aula %d") % (i + 1), "", I18n.t("Feita") if i < int(d.n) else (I18n.t("Próxima") if i == int(d.n) else ""), i < int(d.n), 58)
+			line.focus_mode = FOCUS_NONE
+			line.mouse_filter = MOUSE_FILTER_IGNORE
+			_left.add_child(line)
+		var extra := Coach.adjustment(mentor)
+		_foot.add_child(_action(I18n.t("Voltar à carga normal, recebe %s") % Fmt.money(absf(extra)) if d.hard else I18n.t("Apertar o treino por %s") % Fmt.money(absf(extra)), func() -> void:
+			var why := Coach.switch_load(_w, mentor)
 			if why != "":
-				UIManager.toast(why,UIColors.RED)
+				UIManager.toast(why, UIColors.RED)
 			else:
 				_save()))
-		box.add_child(UIKit.button("Encerrar ciclo","GhostButton",func():
-			UIManager.confirm("Encerrar o ciclo?", "Receba de volta %s pelas aulas restantes." % Fmt.money(Coach.refund(mentor)),"Encerrar",func():
-				Program.cancel_course(_w,mentor)
-				_save())))
+		_foot.add_child(_action(I18n.t("Encerrar ciclo"), func() -> void:
+			UIManager.confirm("Encerrar o ciclo?", I18n.t("Receba de volta %s pelas aulas restantes.") % Fmt.money(Coach.refund(mentor)), "Encerrar", func() -> void:
+				Program.cancel_course(_w, mentor)
+				_save()), false))
 		return
 	var schools := Program.schools(_w)
+	if schools.is_empty():
+		_plate.bare_text(I18n.t("Aulas"), I18n.t("Nenhuma turma aberta"), [], _big())
+		return
+	_school = clampi(_school, 0, schools.size() - 1)
+	var high := clampi(roundi((size.y - 300.0) / 4.4), 62, 84) if _side else 62
 	for i in schools.size():
 		var school: Dictionary = schools[i]
 		var gym := _w.team(int(school.gym))
-		var card := Profile.card(left if i % 2 else right,gym.name)
-		if at_limit:
-			card.add_child(UIKit.label(DISCIPLINES[school.role],"H3",true))
-		else:
-			card.add_child(UIKit.kv(DISCIPLINES[school.role],"+%d%% de progresso" % Coach.bonus(team,school,_intense),UIColors.GREEN))
-		card.add_child(UIKit.label("%s   ·   Treina aqui   /   %s" % [gym.city,_w.fighter(int(school.example)).short_name()],"Small",true))
-		var cost := Coach.price(school,_intense)
-		var can_train := false
-		for skill: String in Coach.SKILLS[school.role]:
-			if Coach.can_gain(_f,skill):
-				can_train = true
-				break
-		if can_train:
-			var choose := UIKit.button("Escolher treino   /   " + Fmt.money(cost),"GhostButton",_course.bind(school))
-			choose.disabled = team.balance < cost
-			if choose.disabled:
-				choose.text = "Faltam " + Fmt.money(cost-team.balance)
-			card.add_child(choose)
-		elif not at_limit:
-			card.add_child(UIKit.label("Limite técnico atingido nesta modalidade.","Small",true))
-		var video := Program.workshop(_w,school)
-		if not video.is_empty():
-			var video_price := float(video.cost) * int(video.left)
-			var hire := UIKit.button("Vídeo   +%d%%   /   %s" % [int(video.pct),Fmt.money(video_price)],"GhostButton",_video.bind(school,video))
-			hire.disabled = team.balance < video_price
-			card.add_child(hire)
-	if schools.is_empty():
-		right.add_child(UIKit.state_block("empty","Nenhuma turma disponível"))
+		var row: TapedButton = Parts.Mark.make(null, gym.name, "%s. %s" % [I18n.t(String(DISCIPLINES[school.role])), I18n.t("%s treina lá") % _w.fighter(int(school.example)).short_name()], Fmt.money(Coach.price(school, _intense)), high)
+		row.focus_entered.connect(_pick_school.bind(i))
+		row.pressed.connect(_pick_school.bind(i))
+		_left.add_child(row)
+		_rows.append(row)
+	if AppSettings.only_3d():
+		(_rows[_school] as Control).name = "PCDefault"
+	_mark()
+	_fill_lessons()
+
+
+func _pick_school(i: int) -> void:
+	if _school == i:
+		return
+	_school = i
+	_mark()
+	_fill_lessons()
+	_arrange()
+
+
+## O que se aprende nesta academia: quatro aulas de uma coisa só, ou o vídeo do próximo adversário.
+func _fill_lessons() -> void:
+	for box: VBoxContainer in [_list, _foot]:
+		for c: Node in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	var school: Dictionary = Program.schools(_w)[_school]
+	var gym := _w.team(int(school.gym))
+	var bonus := Coach.bonus(_w.user_team(), school, _intense)
+	_plate.bare_text("%s, %s" % [I18n.t(String(DISCIPLINES[school.role])), gym.city], gym.name, [I18n.t("Quatro aulas rendem mais %d%% de progresso. Custam %s.") % [bonus, Fmt.money(Coach.price(school, _intense))]], _big())
+	var open := 0
+	for k: String in Coach.SKILLS[school.role]:
+		var can := Coach.can_gain(_f, k)
+		open += int(can)
+		var row: TapedButton = Parts.Spot.make(I18n.t(String(Fighter.ATTR_NAMES[k])), "" if can else I18n.t("No limite"), str(roundi(_f.a(k))), false, 54 if _side else 50)
+		row.disabled = not can
+		row.pressed.connect(_join.bind(school, k))
+		_list.add_child(row)
+	var video := Program.workshop(_w, school)
+	if not video.is_empty():
+		_list.add_child(UIKit.gap(10))
+		var v: TapedButton = Parts.Mark.make(null, I18n.t("Estudar %s em vídeo") % String(video.opp), I18n.t("Cada treino rende mais %d%% nesta luta") % int(video.pct), Fmt.money(float(video.cost) * int(video.left)), 66)
+		v.pressed.connect(_video.bind(school, video))
+		_list.add_child(v)
+	if open > 0:
+		_foot.add_child(_action(I18n.t("Carga normal") if _intense else I18n.t("Treino mais pesado"), func() -> void:
+			_intense = not _intense
+			refresh(), false))
 
 
 func _video(school: Dictionary, d: Dictionary) -> void:
-	var text := "Prioridade   /   %s\n%d sessões de %s. Cada treino rende mais %d%% de preparação para esta luta. O valor de sessões não usadas volta ao fundo." % [Fighter.ATTR_NAMES[d.need],int(d.left),Fmt.money(float(d.cost)),int(d.pct)]
-	UIManager.confirm("Estudar " + String(d.opp) + "?",text,"Contratar",func():
-		if Program.hire_video(_w,school):
+	UIManager.confirm(I18n.t("Estudar %s?") % String(d.opp), I18n.t("%s por %s. O que não usar volta para o fundo.") % [Fmt.plural(int(d.left), "sessão", "sessões"), Fmt.money(float(d.cost) * int(d.left))], "Contratar", func() -> void:
+		if Program.hire_video(_w, school):
 			_save()
 		else:
-			UIManager.toast("Análise indisponível.",UIColors.RED))
+			UIManager.toast("Falta dinheiro para isso.", UIColors.RED))
 
 
-func _course(school: Dictionary) -> void:
-	var box := UIKit.vbox(12)
-	box.add_child(UIKit.label(_w.team(int(school.gym)).name,"H3",true))
-	box.add_child(UIKit.label("Escolha uma habilidade para as quatro sessões. Aulas ao alcance do seu potencial ficam liberadas.","Small",true))
-	for key: String in Coach.SKILLS[school.role]:
-		var button := UIKit.button("%s   /   %d" % [Fighter.ATTR_NAMES[key],roundi(_f.a(key))],"GhostButton",_join.bind(school,key))
-		button.disabled = not Coach.can_gain(_f,key)
-		box.add_child(button)
-	box.add_child(UIKit.button("Voltar","GhostButton",UIManager.close_modal))
-	UIManager.show_modal(box)
-
-
-func _join(school: Dictionary,key: String) -> void:
-	UIManager.close_modal()
-	UIManager.confirm("Treinar " + String(Fighter.ATTR_NAMES[key]).to_lower() + "?","As quatro sessões custam %s. Se encerrar o ciclo antes, o valor das aulas restantes volta para o fundo." % Fmt.money(Coach.price(school,_intense)),"Contratar",func():
-		var reason := Program.enroll(_w,school,key,_intense)
-		if reason != "":
-			UIManager.toast(reason,UIColors.RED)
+func _join(school: Dictionary, k: String) -> void:
+	UIManager.confirm(I18n.t("Treinar %s?") % I18n.t(String(Fighter.ATTR_NAMES[k])).to_lower(), I18n.t("Quatro aulas por %s. O que não usar volta para o fundo.") % Fmt.money(Coach.price(school, _intense)), "Contratar", func() -> void:
+		var why := Program.enroll(_w, school, k, _intense)
+		if why != "":
+			UIManager.toast(why, UIColors.RED)
 		else:
 			_save())
 
 
-func _social(left: VBoxContainer,right: VBoxContainer) -> void:
-	var card := Profile.card(left,Social.handle(_f))
-	card.add_child(UIKit.kv("Seguidores",Social.followers_text(_f)))
-	card.add_child(UIKit.kv("Imagem",Repute.image_label(_f)))
-	card.add_child(UIKit.kv("Respeito",Repute.respect_label(_f)))
-	card.add_child(UIKit.label("Escolha uma publicação a cada quatro semanas. As ações nas redes são independentes da agenda de imprensa.","Small",true))
-	var pitches := Social.pitches(_w,_f)
-	if pitches.is_empty():
-		var next := int(_f.social.get("campaign",-999)) + Social.CAMPAIGN_GAP
-		card.add_child(UIKit.label("Próxima publicação em " + GameWorld.week_short(next) if next > _w.week else "Publicações indisponíveis nesta semana.","Body",true))
-	for pitch: Dictionary in pitches:
-		var text := Profile.card(right,pitch.title)
-		text.add_child(UIKit.label("“%s”" % pitch.quote,"Body",true))
-		text.add_child(UIKit.label(pitch.tag,"Small",true))
-		text.add_child(UIKit.button("Publicar","GhostButton",_publish.bind(pitch)))
-	var rivals := Rivalry.of(_w,_f,1.0)
-	if not rivals.is_empty():
-		var list := Profile.card(left,"Minhas rivalidades")
-		for pair: Array in rivals.slice(0,6):
-			var rival: Fighter = pair[0]
-			list.add_child(UIKit.menu_row("bolt",rival.display_name(),Rivalry.label(float(pair[1].heat)),UIManager.push.bind("rivalidade",{"a":_f.id,"b":rival.id})))
-	left.add_child(UIKit.button("Ver categoria","GhostButton",UIManager.switch_area.bind("rankings")))
+# --- Onde fica cada coisa -----------------------------------------------------------------------
 
-
-func _publish(pitch: Dictionary) -> void:
-	UIManager.confirm(pitch.title,pitch.quote + "\n" + pitch.tag,"Publicar",func():
-		var entry := Social.publish(_w,_f,pitch.k,int(pitch.get("target",-1)))
-		if entry.is_empty():
-			UIManager.toast("Publicação indisponível.",UIColors.RED)
-			return
-		var detail := "%s\n%+d seguidores" % [pitch.quote,int(entry.gain)]
-		if not String(entry.get("reply","")).is_empty():
-			detail += "\nResposta   /   " + String(entry.reply)
-		Program.note(_w,pitch.title,detail)
-		_save()
-		UIManager.info("Publicação",detail))
+func _arrange() -> void:
+	if _f == null or size.x < 200.0 or size.y < 200.0:
+		return
+	var foot_h := _foot.get_combined_minimum_size().y
+	var left_h := _left.get_combined_minimum_size().y
+	if _side:
+		var edge := 28.0 if size.y > 640.0 else 18.0
+		var half := roundf(size.x * 0.50)
+		var room := half - edge - 26.0
+		var low := _plate.fit(room)
+		_plate.position = Vector2(edge + 6.0, edge)
+		_plate.size = Vector2(room, low)
+		_left.position = Vector2(edge + 6.0, maxf(edge + low + 14.0, size.y - edge - left_h))
+		_left.size = Vector2(room, left_h)
+		var x := half + edge
+		var w := size.x - x - edge - 8.0
+		_foot.position = Vector2(x, size.y - foot_h - edge)
+		_foot.size = Vector2(w, foot_h)
+		_scroll.position = Vector2(x - 14.0, edge - 4.0)
+		_scroll.size = Vector2(w + 28.0, size.y - foot_h - edge * 2.0 - 4.0)
+	else:
+		var side := float(UITokens.GUTTER)
+		var w := size.x - side * 2.0
+		var low := _plate.fit(w)
+		_plate.position = Vector2(side, 14.0)
+		_plate.size = Vector2(w, low)
+		_left.position = Vector2(side, low + 26.0)
+		_left.size = Vector2(w, left_h)
+		_foot.position = Vector2(side, size.y - foot_h - 18.0)
+		_foot.size = Vector2(w, foot_h)
+		var y := low + left_h + 42.0
+		_scroll.position = Vector2(side - 14.0, y)
+		_scroll.size = Vector2(w + 28.0, maxf(60.0, size.y - foot_h - 30.0 - y))

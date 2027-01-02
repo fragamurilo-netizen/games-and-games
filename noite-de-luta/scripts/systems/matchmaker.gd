@@ -58,6 +58,9 @@ const BOOK_AHEAD := 9
 static func bookable(w: GameWorld, f: Fighter) -> bool:
 	if f == null or f.retired or f.bout_id >= 0 or Reality.busy(f):
 		return false
+	if w.role == "atleta" and f.id == int(w.athlete.get("id", -1)) and int((w.athlete.get("am", {"pro": 0}) as Dictionary).get("pro", -1)) < 0:
+		# Ainda está no circuito amador: proposta de profissional só depois de assinar.
+		return false
 	if not f.injury.is_empty() and int(f.injury.get("weeks", 0)) > 2:
 		return false
 	return free_from(w, f) <= w.week + BOOK_AHEAD
@@ -97,7 +100,8 @@ static func purse(w: GameWorld, f: Fighter, tier: int, title: bool) -> Dictionar
 	if title:
 		mult *= 1.6
 	if not f.is_pro():
-		mult *= 0.6
+		# Estreia paga pouco, a não ser para quem os olheiros já viram ganhar medalha.
+		mult *= 0.6 + 1.1 * float(f.vida.get("vitrine", 0.0))
 	# Contrato renovado com aumento (ver Promotions).
 	if tier == 2:
 		mult *= float(f.promo.get("k", 1.0))
@@ -252,9 +256,9 @@ static func book_cpu(w: GameWorld) -> void:
 		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):
 			continue
 		# Ainda no meio do camp até para a última noite da janela: nem entra na fila (1.56.0).
-		if not ready_to_book(w, f, 3) or w.week + 8 - f.last_fight_week < camp_gap(w, f):
-			continue
 		var tier := Rankings.tier_of(w, f)
+		if not ready_to_book(w, f, 3 if tier < 2 else 6) or w.week + 8 - f.last_fight_week < camp_gap(w, f):
+			continue
 		var key := "%d|%s" % [tier, f.division]
 		if not pools.has(key):
 			pools[key] = []
@@ -270,6 +274,7 @@ static func book_cpu(w: GameWorld) -> void:
 	# inclusive os que estão um nível acima ou abaixo no circuito aberto.
 	if RealWorld.is_real(w) and not houses:
 		_book_hosts(w, pools)
+	var homes := Ritmo.casas(w)
 	for tier in [2, 1, 0]:
 		# Presidente: as noites da liga são do jogador (o matchmaker dele completa à parte, Org).
 		if tier == 2 and w.is_president():
@@ -293,7 +298,7 @@ static func book_cpu(w: GameWorld) -> void:
 			var loc := {}
 			while ev.bouts.size() < cap and guard < 40:
 				guard += 1
-				if not _fill_one(w, ev, tier, view, pools, loc):
+				if not (_fill_top(w, ev, view, pools, homes, loc) if tier == 2 else _fill_one(w, ev, tier, view, pools, loc)):
 					break
 	Rival.book(w)
 
@@ -424,6 +429,46 @@ static func _loc(w: GameWorld, ev: FightEvent, f: Fighter, cache: Dictionary) ->
 	return v
 
 
+## Promessa invicta do circuito: até os 29 anos e a oitava vitória, o promotor escolhe quem ela deve vencer.
+static func protegida(w: GameWorld, f: Fighter) -> bool:
+	return int(f.record.l) == 0 and int(f.record.w) < DEGRAU.size() and w.age_of(f) <= 29
+
+
+## Quantos pontos de nível abaixo da promessa fica o adversário que o promotor procura, por número de vitórias: começa longe e vai
+## subindo até quase parelho. Metade dos chamados para o Contender Series chega lá sem derrota por causa disso.
+const DEGRAU := [13.0, 13.0, 12.0, 12.0, 11.0, 9.0, 7.0, 5.0]
+
+
+## Quem assinou no Contender Series estreia contra quem dá para vencer: 56 de 81 venceram a primeira luta no UFC (temporadas 8 e 9).
+static func _calouro(w: GameWorld, a: Fighter, b: Fighter) -> float:
+	var na := String(a.promo.get("how", "")) == "dwcs" and Ritmo.experiencia(w, a) == 0
+	var nb := String(b.promo.get("how", "")) == "dwcs" and Ritmo.experiencia(w, b) == 0
+	if na == nb:
+		return 0.0
+	return clampf(0.35 * ((b.level() - a.level()) if na else (a.level() - b.level())) + 1.0, -1.5, 4.0)
+
+
+## A promessa luta mais que os outros: entra na fila como se esperasse há quatro meses a mais (duas a três lutas por ano).
+const VEZ := 16.0
+## Ninguém do circuito está muito abaixo disto: o novato ainda verde pega outro novato.
+const CHAO := 49.0
+
+
+## A distância entre os dois na fila do circuito (`d`) vira a distância até o degrau que o promotor quer. Dois invictos só se cruzam
+## quando a luta já vale alguma coisa.
+static func promessa_cost(w: GameWorld, a: Fighter, b: Fighter, d: float) -> float:
+	var pa := protegida(w, a)
+	var pb := protegida(w, b)
+	if not pa and not pb:
+		return d
+	if pa and pb:
+		return d + (14.0 if int(a.record.w) > 0 and int(b.record.w) > 0 else 0.0)
+	var f := a if pa else b
+	var o := b if pa else a
+	var off := o.level() - maxf(CHAO, f.level() - float(DEGRAU[int(f.record.w)]))
+	return minf(9.0, off * 1.3) if off > 0.0 else off * -0.8
+
+
 ## `pools` é a fila desta noite (só quem chega pronto); `master`, a da semana, de onde sai quem já
 ## foi casado ou ficou sem par; `loc`, o quanto cada um é da casa nesta noite.
 static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary, master: Dictionary = {}, loc: Dictionary = {}) -> bool:
@@ -446,7 +491,7 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 	# passa na frente, como se esperasse dois meses a mais.
 	var wait := {}
 	for f: Fighter in pool:
-		wait[f.id] = float(f.last_fight_week) - (_loc(w, ev, f, loc) * 14.0 if tier < 2 else 0.0)
+		wait[f.id] = float(f.last_fight_week) - (_loc(w, ev, f, loc) * 14.0 + (VEZ if protegida(w, f) else 0.0) if tier < 2 else 0.0)
 	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return float(wait[x.id]) < float(wait[y.id]))
 	# 1.68: rivalidade quente vira luta. Se os dois estão na fila desta categoria e prontos para
 	# esta noite, a organização casa os dois (é a luta que vende).
@@ -476,7 +521,10 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		var rb := w.rank_of(fb)
 		if tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(ra, rb):
 			continue
-		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
+		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999))
+		if tier < 2:
+			d = promessa_cost(w, fa, fb, d)
+		d += w.rng.randf_range(0.0, 3.0)
 		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo. 1.68: puxa de verdade (a
 		# 0,06 por grau, uma rivalidade com nome virava luta duas vezes por ano no mundo todo).
@@ -502,6 +550,148 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		arr.erase(fa)
 		arr.erase(best)
 	return true
+
+
+## Parte das lutas de quem está no ranking que é contra gente de fora dele: o nome que sobe contra quem guarda a porta.
+## UFC de 2018 a 2026, pela posição seis semanas antes da luta.
+const FORA_DO_RANKING := [0.13, 0.22, 0.60]
+
+
+static func _abre_porta(rank: int) -> float:
+	return 0.0 if rank < 1 or rank > 15 else float(FORA_DO_RANKING[0 if rank <= 5 else (1 if rank <= 10 else 2)])
+
+
+## Abaixo do 15º a fila é só uma conta: dez posições ali valem três no ranking.
+static func _degrau(r: int) -> float:
+	return float(r) if r >= 0 and r <= 15 else 15.0 + (float(r if r >= 0 else 70) - 15.0) * 0.3
+
+
+## Uma luta da noite da liga principal (4.63.0). Chama quem quer lutar agora (Ritmo.volta) e, fora dos Estados Unidos, quem é
+## da casa; escolhe o adversário pela distância no ranking, pelo momento e pela experiência; e pergunta aos dois. Quem recusa
+## fica anotado, e a liga passa ao nome seguinte. Réguas em tools/ritmo_real.json ("casamento").
+static func _fill_top(w: GameWorld, ev: FightEvent, pools: Dictionary, master: Dictionary, homes: Dictionary, fila: Dictionary) -> bool:
+	var abroad := ev.nation != "USA"
+	var late := ev.week - w.week <= 4
+	var keys: Array = []
+	var weights: Array = []
+	for key: String in pools:
+		if not key.begins_with("2|"):
+			continue
+		var n := 0.0
+		for f: Fighter in pools[key]:
+			# A vontade de cada um nesta noite não muda enquanto o card se completa.
+			if not fila.has(f.id):
+				fila[f.id] = float(Ritmo.falta(w, f, ev.week)) - Ritmo.chamado(f, ev, homes)
+			var k: float = fila[f.id]
+			n += 1.0 if k <= 2.0 else (0.25 if k <= 8.0 else 0.0)
+			if abroad and f.nation == ev.nation:
+				n += 4.0
+		if (pools[key] as Array).size() >= 2 and (n > 0.0 or late):
+			keys.append(key)
+			weights.append(n + 0.05)
+	if keys.is_empty():
+		return false
+	var key: String = keys[RngUtil.weighted_index(w.rng, weights)]
+	var pool: Array = pools[key]
+	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return float(fila[x.id]) < float(fila[y.id]) if fila[x.id] != fila[y.id] else x.id < y.id)
+	var full: Array = master.get(key, pool)
+	var hot := _hot_pair(w, ev, pool)
+	if not hot.is_empty():
+		make_bout(w, ev, hot[0], hot[1], false, false)
+		for arr: Array in [pool, full]:
+			arr.erase(hot[0])
+			arr.erase(hot[1])
+		return true
+	var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
+	if float(fila[fa.id]) > 8.0 and not late:
+		fa = pool[0]
+		if float(fila[fa.id]) > 8.0:
+			# Ninguém desta categoria quer lutar agora: a noite se completa com as outras.
+			pools.erase(key)
+			return true
+	var ra := w.rank_of(fa)
+	var xa := Ritmo.experiencia(w, fa)
+	var opens := w.rng.randf() < _abre_porta(ra)
+	var cands: Array = []
+	for fb: Fighter in pool:
+		if not can_face(w, fa, fb):
+			continue
+		var rb := w.rank_of(fb)
+		var d := w.rng.randf_range(0.0, 3.4)
+		var a_in := ra >= 1 and ra <= 15
+		var b_in := rb >= 1 and rb <= 15
+		var gap := absf(_degrau(ra) - _degrau(rb))
+		if a_in and b_in:
+			if gap > (8.0 if mini(ra, rb) <= 5 else 10.0):
+				continue
+			d += gap * 0.6 + (4.0 if opens else 0.0)
+		elif a_in or b_in:
+			# Um no ranking e o outro não: só quando a porta abre, e quem entra por ela vem ganhando.
+			var inside := fa if a_in else fb
+			var coming := fb if a_in else fa
+			if not (opens if a_in else float(absi(hash([w.seed, inside.id, inside.last_fight_week, "porta"])) % 100) < _abre_porta(rb) * 100.0):
+				continue
+			if coming.streak < 0 and inside.streak > 0:
+				continue
+			# Para o top 10, só quem está batendo na porta; do 11º ao 15º, qualquer nome que sobe.
+			d += (gap * 0.4 if mini(ra if a_in else rb, 15) <= 10 else minf(gap * 0.45, 4.0)) - 0.5 * clampf(float(coming.streak), 0.0, 4.0)
+		else:
+			d += gap * 0.5
+		d += clampf(float(fila[fb.id]), -8.0, 14.0) * 0.24
+		d += minf(1.6, absf(fa.rating - fb.rating) / 165.0)
+		d += _momento(fa, fb) + _calouro(w, fa, fb)
+		var xb := Ritmo.experiencia(w, fb)
+		if xa == 0 and xb == 0:
+			d += 0.5
+		elif mini(xa, xb) == 0:
+			d += -0.9 if maxi(xa, xb) <= 3 else (1.2 if maxi(xa, xb) >= 9 else 0.0)
+		var met := Rivalry.meetings(fa, fb.id)
+		if met > 0:
+			if not _de_novo(w, fa, fb):
+				continue
+			if Rivalry.heat(w, fa, fb) < Rivalry.REMATCH_HEAT:
+				d += 4.5 * met
+		if abroad and fa.nation == ev.nation and fb.nation == ev.nation:
+			d += 2.0
+		d -= Rivalry.pull(w, fa, fb) + style_pull(fa, fb) + Fase.pull(w, fa, fb, ra, rb)
+		cands.append([d, fb])
+	cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]) if x[0] != y[0] else (x[1] as Fighter).id < (y[1] as Fighter).id)
+	for i in mini(5, cands.size()):
+		if float(cands[i][0]) > 13.0:
+			break
+		var fb: Fighter = cands[i][1]
+		var no := Ritmo.recusa(w, fa, fb)
+		if no != "":
+			Ritmo.anota_recusa(w, fa, fb, no)
+			continue
+		no = Ritmo.recusa(w, fb, fa)
+		if no != "":
+			Ritmo.anota_recusa(w, fb, fa, no)
+			continue
+		make_bout(w, ev, fa, fb, false, false)
+		for arr: Array in [pool, full]:
+			arr.erase(fa)
+			arr.erase(fb)
+		return true
+	# Sem par para esta noite: fica na fila para a próxima.
+	pool.erase(fa)
+	return true
+
+
+## Podem se enfrentar de novo agora? Quem acabou de lutar um contra o outro só repete uma vez em cada dez.
+static func _de_novo(w: GameWorld, a: Fighter, b: Fighter) -> bool:
+	if a.history.is_empty() or b.history.is_empty() or int(a.history.back().get("opp", -1)) != b.id or int(b.history.back().get("opp", -1)) != a.id:
+		return true
+	return absi(hash([w.seed, mini(a.id, b.id), maxi(a.id, b.id), a.last_fight_week, "de novo"])) % 100 < 10
+
+
+## Quem vem de vitória pega quem vem de vitória em 36% das lutas do UFC, derrota com derrota em 27% e um de cada em 34%.
+static func _momento(a: Fighter, b: Fighter) -> float:
+	var sa := clampi(a.streak, -3, 3)
+	var sb := clampi(b.streak, -3, 3)
+	if sa == 0 or sb == 0:
+		return 0.0
+	return 0.2 * absi(sa - sb) - (0.35 if signi(sa) == signi(sb) else 0.0)
 
 
 ## Momento e experiência parecidos (em posições de ranking), como o matchmaker do UFC faz: quem
@@ -555,6 +745,7 @@ static func ufc_pair(ra: int, rb: int) -> bool:
 
 ## A rivalidade mais quente com os dois lados nesta fila e prontos para a noite ([a, b] ou []).
 static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
+	# A revanche já na luta seguinte, sem cinturão, é rara no UFC: a rivalidade espera os dois lutarem com outros.
 	if w.rivalries.is_empty() or pool.size() < 2:
 		return []
 	var ids := {}
@@ -570,6 +761,8 @@ static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
 		if fa == null or fb == null or not can_face(w, fa, fb):
 			continue
 		if ev.tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(w.rank_of(fa), w.rank_of(fb)):
+			continue
+		if ev.tier == 2 and not _de_novo(w, fa, fb):
 			continue
 		if not can_fight_on(w, fa, ev.week) or not can_fight_on(w, fb, ev.week):
 			continue
@@ -629,12 +822,16 @@ static func _title_fights(w: GameWorld) -> void:
 		# Com interino na categoria, a próxima luta do campeão é a unificação (ver Titles.week).
 		if champ != null and Titles.interim_of(w, div) != null:
 			continue
-		if champ != null and (w.is_user_fighter(champ) or not ready_to_book(w, champ, 4) or w.week - champ.last_fight_week < 12):
+		if champ != null and (w.is_user_fighter(champ) or not ready_to_book(w, champ, 4) or w.week - champ.last_fight_week < 12 or Ritmo.volta(w, champ) > w.week + 9):
 			continue
 		var contenders: Array = []
 		for c: Fighter in Rankings.title_queue(w, div):
-			if ready_to_book(w, c, 4) and not w.is_user_fighter(c):
+			if ready_to_book(w, c, 4) and not w.is_user_fighter(c) and Ritmo.volta(w, c) <= w.week + 26:
 				contenders.append(c)
+		if champ != null:
+			var star := _atalho(w, div, champ)
+			if star != null:
+				contenders.push_front(star)
 		# Ex-campeão com direito a revanche passa na frente da fila.
 		if champ != null:
 			var ex := w.fighter(_last_opp(champ))
@@ -645,7 +842,9 @@ static func _title_fights(w: GameWorld) -> void:
 		# continuam sujeitos a descanso, impedimentos e disponibilidade na data.
 		var first := 3 if w.week == 0 and Calendar.ufc_calendar(w) else w.week + 4
 		var evs := Calendar.open_events(w, 2, first, w.week + 9)
-		evs = evs.filter(func(e: FightEvent) -> bool: return _title_slot(w, e))
+		# O campeão também tem a data dele: a defesa não sai muito antes do que ele quer.
+		var due := Ritmo.volta(w, champ) - 2 if champ != null else 0
+		evs = evs.filter(func(e: FightEvent) -> bool: return _title_slot(w, e) and e.week >= due)
 		if evs.is_empty():
 			continue
 		if champ == null:
@@ -668,6 +867,26 @@ static func _title_fights(w: GameWorld) -> void:
 				line += " " + c.short_name() + " " + Rankings.claim_line(resume).to_lower() + "."
 			w.add_news("cinturao", line, [champ.id, c.id])
 			break
+
+
+## Nem todo desafiante sai da fila: no UFC, um em cada sete vem de fora do top 5. É a estrela que trocou de categoria, o
+## ex-campeão que voltou a vencer ou o nome que vende a noite. Uma decisão por luta do campeão.
+static func _atalho(w: GameWorld, div: String, champ: Fighter) -> Fighter:
+	if not Calendar.ufc_calendar(w) or absi(hash([w.seed, champ.id, champ.last_fight_week, "atalho"])) % 100 >= 16:
+		return null
+	var best: Fighter = null
+	var top := 82.0
+	for f: Fighter in Promotions.roster(w, div):
+		var rk := w.rank_of(f)
+		if (rk >= 0 and rk <= 5) or f.streak < 1 or w.is_user_fighter(f) or not ready_to_book(w, f, 4) or Ritmo.volta(w, f) > w.week + 12 or not can_face(w, champ, f, true):
+			continue
+		var cats: Array = f.vida.get("cats", [])
+		var moved := not cats.is_empty() and w.week - int((cats.back() as Array)[0]) <= 60
+		var s := f.popularity + 4.0 * mini(f.streak, 4) + (18.0 if f.titles_won > 0 else 0.0) + (10.0 if moved else 0.0) - 1.2 * float(rk if rk > 0 else 16)
+		if s > top:
+			top = s
+			best = f
+	return best
 
 
 static func _vacant_pair(w: GameWorld, div: String, candidates: Array, events: Array) -> void:
@@ -730,7 +949,7 @@ static func waiting_shot(w: GameWorld, f: Fighter) -> bool:
 	var queue := Rankings.title_queue(w, f.division)
 	if queue.is_empty() or queue[0] != f:
 		return false
-	return free_from(w, holder) <= w.week + 16 and can_face(w, f, holder, true)
+	return maxi(free_from(w, holder), Ritmo.volta(w, holder)) <= w.week + 20 and can_face(w, f, holder, true)
 
 
 static func _title_booked(w: GameWorld, div: String) -> bool:
@@ -810,6 +1029,14 @@ static func user_offers(w: GameWorld) -> void:
 				continue
 		# Uma proposta comum (ou um lote) por vez: as próximas chegam quando esta sair da mesa.
 		if mine.any(func(o: Dictionary) -> bool: return not bool(o.get("title", false)) and not bool(o.get("interim", false)) and not bool(o.get("dwcs", false)) and String(o.get("belt", "")) == ""):
+			continue
+		# Modo atleta: quem assinou no Contender Series tem noite de estreia combinada, e só ela vem à mesa.
+		var debut := debut_week(w, f)
+		if debut >= 0:
+			if debut <= w.week + 9:
+				var d := debut_offer(w, f, debut)
+				if not d.is_empty():
+					w.offers.append(d)
 			continue
 		var first := first_for_team(f)
 		if w.rng.randf() > 0.38 + team.reputation / 350.0 and not first:
@@ -935,6 +1162,24 @@ static func _offer_dict(w: GameWorld, f: Fighter, opp: Fighter, ev: FightEvent, 
 	return o
 
 
+## A semana da estreia combinada com o atleta do jogador (ContenderSeries.sign), enquanto ainda dá para marcar. -1: nada combinado.
+static func debut_week(w: GameWorld, f: Fighter) -> int:
+	if w.role != "atleta" or f.bout_id >= 0 or f.last_fight_week > int(f.promo.get("s", -1)):
+		return -1
+	var at := int(f.promo.get("deb", -1))
+	return at if at >= maxi(w.week + 3, free_from(w, f)) else -1
+
+
+static func debut_offer(w: GameWorld, f: Fighter, at: int) -> Dictionary:
+	for e: FightEvent in Calendar.events_in_week(w, at):
+		if e.tier != 2 or e.kind != "" or e.closed or not can_fight_on(w, f, e.week):
+			continue
+		var opp := _opp_for(w, f, e, 2)
+		if opp != null and slot_reason(w, e, f, opp) == "":
+			return _offer_dict(w, f, opp, e)
+	return {}
+
+
 ## Lote de propostas comuns: até três caminhos com adversários diferentes, cada um numa noite
 ## (ver OfferRead): o degrau acima (o mais forte que ainda dá para vencer, na noite mais distante,
 ## às vezes numa camada acima), a luta segura (a maior chance) e a luta grande (a de mais hype,
@@ -957,7 +1202,7 @@ static func _offer_set(w: GameWorld, f: Fighter) -> Array:
 			for c: Array in _cands(w, f, e, int(pair[1]), 6.0):
 				var o: Fighter = c[1]
 				if not pool.has(o.id):
-					pool[o.id] = {"f": o, "evs": [], "odds": OfferRead.chance(f, o), "hype": float(Hype.pair(w, f, o, false, false, e.nation)["value"]) - c[0] * 0.3}
+					pool[o.id] = {"f": o, "evs": [], "odds": OfferRead.chance(f, o, w), "hype": float(Hype.pair(w, f, o, false, false, e.nation)["value"]) - c[0] * 0.3}
 				(pool[o.id]["evs"] as Array).append(e)
 	if pool.is_empty():
 		return []
@@ -1035,8 +1280,12 @@ static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: f
 			# Estreia: contra outro amador ou um profissional de poucas lutas.
 			gap = o.fights() * 2.5 + absf(o.level() - f.level()) * 0.6
 		if gap <= WINDOW[tier] + extra:
+			# Quem parou por uma temporada não entra na conversa, e quem ainda descansa vem depois dos outros (Ritmo).
+			var early := Ritmo.volta(w, o) - ev.week if ev.tier == 2 else 0
+			if early > 12:
+				continue
 			# Rival tem preferência: a organização quer vender a história.
-			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.pull(w, f, o) + form_cost(f, o), o])
+			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.pull(w, f, o) - Memoria.quer(w, o) + form_cost(f, o) + 0.25 * clampf(early, 0.0, 12.0), o])
 	return cands
 
 
@@ -1140,7 +1389,7 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	Card.refresh(w, ev)
 	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else (" valendo o cinturão%s do %s" % [" interino" if b.belt_interim else "", Houses.belt_house(w, belt)] if belt != "" else ""))
-	w.add_news("equipe", "%s enfrenta %s %s (%s)%s." % [f.display_name(), o.display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week), what], [f.id, o.id], title or interim)
+	w.add_news("equipe", "%s enfrenta %s %s (%s)%s." % [f.display_name(), o.display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week, true, ev.weekday()), what], [f.id, o.id], title or interim)
 	return ""
 
 
@@ -1250,6 +1499,9 @@ static func challenge_chance(w: GameWorld, mine: Fighter, target: Fighter, ask: 
 	p += (mine.popularity - target.popularity) / 250.0
 	# Rival aceita mais fácil: os dois querem resolver.
 	p += Rivalry.heat(w, mine, target) / 100.0 * 0.25
+	# Quem ainda quer descansar costuma dizer não (Ritmo); cinturão faz voltar antes.
+	if target.is_pro():
+		p -= clampf((Ritmo.volta(w, target) - w.week - 10) * 0.02, 0.0, 0.36) * (0.4 if rt == 0 or rm == 0 else 1.0)
 	p -= float((CHALLENGE_ASKS[clampi(ask, 0, CHALLENGE_ASKS.size() - 1)] as Array)[2])
 	return clampf(p, 0.05, 0.95)
 
@@ -1272,6 +1524,8 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 	var p := challenge_chance(w, mine, target, ask)
 	if w.rng.randf() >= p:
 		w.challenge_block["%d:%d" % [mine.id, target.id]] = w.week + 6
+		if Ritmo.volta(w, target) > w.week + 13:
+			return {"ok": false, "text": I18n.t("A equipe de %s não marca nada agora. %s") % [target.short_name(), Ritmo.frase(w, target)]}
 		var excuses := ["A equipe de %s diz que ele não ganha nada lutando com %s.", "%s tem outros planos para este ano, responde a equipe.", "A equipe de %s pede uma bolsa que nenhum evento paga. Recusado."]
 		var t: String = excuses[w.rng.randi_range(0, excuses.size() - 1)]
 		if ask > 0 and w.rng.randf() < 0.6:
@@ -1288,4 +1542,4 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 		pm["win"] = snappedf(float(pm["win"]) * k, 100.0)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else "")
 	w.add_news("equipe", "Desafio aceito: %s enfrenta %s %s%s." % [mine.display_name(), target.display_name(), Pauta.at(ev.name), what], [mine.id, target.id], title or interim)
-	return {"ok": true, "text": "Desafio aceito! %s vs %s %s, %s%s." % [mine.short_name(), target.short_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week), what], "bout": b.id}
+	return {"ok": true, "text": "Desafio aceito! %s vs %s %s, %s%s." % [mine.short_name(), target.short_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week, true, ev.weekday()), what], "bout": b.id}

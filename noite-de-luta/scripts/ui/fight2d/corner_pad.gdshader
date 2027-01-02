@@ -8,6 +8,8 @@ uniform float bands = 3.;
 uniform float length_ratio = 3.;
 uniform bool rail = false;
 uniform vec4 piping_ink : source_color, color_conversion_disabled = vec4(0.);
+// Espuma da jaula: capa de uma cor só, com a marca por cima. Sem cinta nem vivo, e gasta nas quinas.
+uniform float plain = 0.;
 
 float speckle(vec2 p) {
 	vec3 a = fract(vec3(p.xyx) * .1031);
@@ -30,12 +32,12 @@ void fragment() {
 	float seam = abs(fract(UV.y * bands + (bands == 2. ? 0. : .5)) - .5);
 	float line = abs(fract(UV.x * 4. + .02) - .5);
 	float bevel = 1. - smoothstep(.0, .015 + pixel, line);
-	float band = 1. - smoothstep(.018, .024 + pixel*.35, seam);
+	float band = (1. - plain) * (1. - smoothstep(.018, .024 + pixel*.35, seam));
 	float stitch = 1. - smoothstep(.001, .006 + pixel, abs(line - .036));
 	float stitch_phase = abs(fract(v.y*58.)-.5);
-	float marks = stitch * (1.-smoothstep(.19,.315,stitch_phase)) * (1.-smoothstep(.008, .024, pixel));
+	float marks = (1. - plain) * stitch * (1.-smoothstep(.19,.315,stitch_phase)) * (1.-smoothstep(.008, .024, pixel));
 	// Pressão de cada ponto no vinil e pequenos vincos em diagonal na emenda.
-	float pinch = (1.-smoothstep(.0,.074,abs(line-.036))) * (1.-smoothstep(.015,.044,pixel));
+	float pinch = (1. - plain) * (1.-smoothstep(.0,.074,abs(line-.036))) * (1.-smoothstep(.015,.044,pixel));
 	float wrinkles = sin(v.x*174.+v.y*45.+6.*sin(v.y*19.)) * pinch;
 	float crease = sin(v.y * 48. + sin(v.x * 21.)) * sin(v.y*6.7 + sin(v.x*14.));
 	vec3 base = max(dye.rgb,vec3(.012,.015,.021));
@@ -51,6 +53,14 @@ void fragment() {
 		ALBEDO = mix(ALBEDO*(1.-.28*fold*ribs),vec3(.009,.012,.018),tip*.71);
 		ALBEDO += piping * (.09+.36*base);
 		ALBEDO += .035 * smoothstep(.86,.99,ribs)*fold;
+	}
+	if (plain > .5) {
+		// As quinas da face reta ficam a um oitavo de volta da frente. É nelas que corpo e tela raspam a tinta.
+		float corner = abs(abs(fract(UV.x + .5) - .5) - .375);
+		float worn = leather(vec2(UV.x * 90., v.y * 17.)) * .55 + leather(vec2(UV.x * 210. + 7., v.y * 61.)) * .45;
+		float chip = smoothstep(.62,.76,worn) * (1. - smoothstep(.002,.022,corner)) * (1. - smoothstep(.006,.022,pixel));
+		ALBEDO = dye.rgb * (1. + .03*crease + .14*grain);
+		ALBEDO = mix(ALBEDO, vec3(.03), .6*chip);
 	}
 	// Duplo vivo junto às extremidades das capas, sobre faixa de
 	// gorgurão. Poupar o centro liso para a impressão do patrocínio.
@@ -70,5 +80,18 @@ void fragment() {
 	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047 + .062*wrinkles + .18*marks, .26, .81);
 	SPECULAR = rail ? .47 : .36;
 	NORMAL_MAP = vec3(.5 + grain*.055 + .042*wrinkles, .5 + .02*crease - band*.054 + marks*.063, 1.);
+	if (plain > .5) {
+		// Vinil fosco: nos quadros o amarelo e o azul aparecem chapados, sem reflexo.
+		ROUGHNESS = .80;
+		SPECULAR = .22;
+		NORMAL_MAP = vec3(.5 + grain*.03, .5 + .006*crease, 1.);
+		EMISSION *= .6;
+	}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// No PC as caixas de luz compridas já se refletem no vinil: o véu a mais deixava o preto cinza e o azul lavado.
+	ALBEDO *= .72;
+	SPECULAR *= .50;
+	EMISSION *= .45;
+#endif
 	COR_SAIDA_LUZ
 }

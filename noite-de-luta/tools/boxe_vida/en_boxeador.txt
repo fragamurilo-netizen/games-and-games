@@ -1,0 +1,722 @@
+# rival_nasce
+A name to remember
+{rival} climbs down from the ring, stops in front of you and holds out a hand. "We'll meet again. Without headgear." The whole gym heard it.
+Shake hands
+You shake firmly. {amigo} writes the name on the gym wall.
+Answer: "Bring an ambulance"
+The line runs through the hallways. Now there are two of you waiting for that day.
+# lesao_camp
+Blood in sparring
+Training stopped. {treinador} looks at the injury, looks at the calendar and says nothing for a while. "You can fight like this. We can postpone. It's your call."
+Fight anyway
+It stays between you two. Bandage, silence and back to work.
+Ask for four more weeks
+The promoter complains, then finds another date.
+Cancel the fight
+The poster was already up. You watch someone paste another name over yours.
+# rival_fora
+No opponent
+{proximo} got hurt in training and is out. {empresario} is already on the phone. "There are people who want the spot. Or we wait."
+Take a replacement
+New opponent, film study thrown away, same date.
+Ask for a tougher name
+<x:He/She> costs more, and so do you.
+Wait for another date
+Weeks of training with no fight at the end. At least the knee went down.
+# rival_fora_hora
+Six days to go
+{proximo} failed the medical. The hall is sold out, the promoter is desperate and someone is on a bus from another city.
+Fight whoever shows up
+{chefe} hugs you in the hallway and will remember this.
+Fight, but for the right purse
+The purse goes up while the bus is still on the road.
+Don't fight
+The ticket line boos your name until the street empties.
+# conta_no_vermelho
+In the red
+Your card was declined at the pharmacy. You read the statement twice. Rent is due in eleven days.
+Go back to work
+Training in the morning, the street in the afternoon, sore legs at night.
+Ask the promoter for an advance
+The money lands the same day, with a receipt for you to sign.
+Cut everything you can
+Moving day is a Saturday, with {amigo} and a borrowed van.
+# fugindo
+They say you're running
+Three offers turned down and a video with your face on a chicken. More than two hundred thousand people have seen it.
+Take the next one, whatever it is
+You call the promoter. "Send the contract."
+Explain: the purse was bad
+Half of them understand. The other half send more chickens.
+Say nothing
+The video is gone in a week. In some gyms you are still the chicken.
+# estreia_venceu
+The first win
+Small locker room, one shower for six people. They still spelled your name wrong on the poster, but the result came out right.
+Keep the poster
+It goes up on the living room wall, typo and all.
+Call home
+{Familia} picks up on the first ring and already knows.
+# estreia_perdeu
+A rough start
+You lost your debut. Nobody talks in the car. {treinador} turns the radio off. "Half the champions I've seen started worse."
+"Show me what I did wrong"
+You two watch the fight three times that night.
+Disappear for a week
+The gym texts you on the fourth day. You answer on the seventh.
+# primeira_derrota
+The zero is gone
+You are no longer undefeated. The phone rings less the next day. {treinador} is in the usual spot, holding the same mitts.
+Back to basics
+A month of jabs and footwork, with {treinador} counting out loud.
+Ask for the rematch now
+{ultimo} smiles in the interview. "<e:He/She> can get in line."
+Look for someone to blame
+The next day nobody at the gym sits near you.
+# nocaute_sofrido
+What you don't remember
+You saw the knockdown on someone else's phone. Of the fight itself, all you kept was the noise and the ceiling of the arena.
+Take three months off
+Walks, dim lights and no sparring. {Familia} sleeps better.
+Come back when the commission allows
+You count the days of the suspension on a piece of paper.
+Change your guard
+Your right hand now lives against your chin.
+# campeao_nacional
+National champion
+The belt is heavier than it looked on TV. An old man in the airport line asks to hold it and cries.
+Take it to the gym where you started
+Twenty kids take a picture with it around their waist. It drags on the floor.
+Think about the next one
+You put the belt in the closet and ask who is ranked number one.
+# campeao_mundial
+Champion of the world
+It's four in the morning and nobody can sleep. The belt is on the hotel table, next to a pizza box.
+Parade through {cidade}
+Open car, horns, people at the windows. You wave until your arm gives out.
+A week with just the family
+Nobody talks boxing for seven days. Almost nobody.
+Train on Monday
+{treinador} gets there at six. You were already warming up.
+# venceu_rival
+Score settled
+{rival} walks into your locker room with a swollen face. "Tonight was yours." This time <r:he/she> is the one holding out a hand.
+Hug it out
+Someone takes a picture through the door. It becomes the photo of the year.
+"There's time for one more"
+<r:He/She> laughs, and it hurts. The public will want to see it.
+# perdeu_cinturao
+The empty closet
+The belt left a mark on the wood. {empresario} says the phone still rings. Only now it rings with a different price.
+Go for the rematch
+You turn on the screen and watch the whole fight, ending included.
+Take a real break
+Two months without a scale. Your body starts to feel like yours again.
+Change trainers
+The talk takes five minutes. You had rehearsed it for five days.
+# olho
+A shadow in the corner
+There has been a smudge in your eye since the fight. The doctor says retina, surgery and months. He also says never again, but quietly.
+Have the surgery
+Two weeks face down. Then the world comes back into focus.
+Hide it from the commission
+Only you and {treinador} know. The smudge is still in the same place.
+# mao_cronica
+The hand that warns you
+You can't close your right hand in the morning. The doctor holds up the X-ray and shakes his head.
+Have the surgery
+Pins, a cast and five months of jabs with the other hand.
+Get the injection and go on
+That same afternoon you are hitting the bag hard again.
+Hit softer in training
+Heavy bag only twice a week, with big gloves.
+# roubo
+The arena booed
+Two judges saw a different fight. {ultimo} didn't even raise an arm. {empresario} is already yelling at someone from the commission.
+File a protest
+One judge admits the mistake. The loss stands, and so does the case for a rematch.
+A two-line answer: result upheld.
+Complain in the interview
+The clip goes around the world. The promoter would have preferred silence.
+Swallow it and train
+"Next time, don't leave it to them," says {treinador}.
+# aviso_obrigatoria
+A letter from the sanctioning body
+Letterhead, three paragraphs and a date. Either you face the mandatory challenger, or the belt changes hands without a fight.
+"Book it"
+The team starts looking for a venue.
+Leave the letter on the table
+The date stays the same.
+# cinturao_tirado
+They took the belt
+No bell and no judges. Just a statement at five on a Friday afternoon: deadline expired, title vacant.
+Go and win it back
+You print the statement and pin it above the heavy bag.
+Call it a disgrace
+The fans agree. The sanctioning body doesn't answer.
+# contrato_promotora
+End of contract
+Your deal with the promoter ended at midnight. By nine in the morning {chefe} had sent breakfast to your house.
+Renew
+New signature, new gloves, same chair.
+Stay a free agent
+Your name comes out on the list of fighters without a contract. The phone rings twice before lunch.
+# contrato_empresario
+Three years later
+Your contract with {empresario} is ending. You have known each other too long to beat around the bush.
+Renew for two years
+A handshake first, then the paper.
+Go another way
+{empresario} puts the pen away slowly. "Good luck. I mean it."
+# hora_de_parar
+A talk at the gate
+{treinador} is waiting on the sidewalk with the gym keys in his hand. "I've seen this movie. I don't want to watch it with you in it."
+"Just one more"
+He unlocks the door without answering.
+Stop today
+You hand over the gloves. He can't get a word out.
+Find someone who believes
+The third trainer you call says yes.
+# exame_atencao
+One more line in the report
+The license came through with a note in small print: repeat the brain scan in six months.
+Cut down on sparring
+Three rounds instead of eight. {treinador} approves.
+Put the paper in the drawer
+The drawer already has other papers like it.
+# exame_suspensa
+License suspended
+Six months without fighting, doctor's orders. The commissioner speaks slowly, like someone who has given this news before.
+Comply and recover
+Months of going to bed early. The headaches go away one by one.
+Train in secret
+The back door of the gym is left unlocked for you.
+# exame_negada
+License denied
+This time there is no date to try again. The doctor turns the screen so you can see the image and shows you where to look.
+Accept it
+You say thank you. He looks surprised. Almost nobody says thank you.
+Try an easier commission
+A stamp in another city. Nobody asked any questions.
+None of them will sign. It ends here.
+# turno_dobrado
+Double shift
+The boss needs someone during training hours all week. He pays double.
+Work
+The gloves stay on the hook until Friday.
+Train
+He finds someone else and makes no promises about next month.
+Do both
+You fall asleep on the bus and miss your stop twice.
+# luva_rasgada
+The glove split
+The seam gave out in the middle of mitt work. Good gloves cost almost a month of groceries.
+Buy a new pair
+They smell of new leather. You sleep with them in the room.
+Patch them with tape
+They hold. Your wrist feels every punch.
+Borrow a pair
+{amigo} lends you his, two sizes too big.
+# peneira
+National team call-up
+Ten days at the national training center with the best in the country. No pay, three meals a day.
+Go
+You get beaten up on the first day, hold your own on the fifth and pick your partner on the tenth.
+Stay with {treinador}
+He pretends he didn't care. He did.
+# provocacao_rua
+Outside the supermarket
+A guy recognizes you and wants to know if a boxer can be beaten by a regular person. His friends are already filming.
+Walk away
+He gets a ten-second video of your back.
+Invite him to the gym
+He shows up on Wednesday. By Friday he is paying the monthly fee.
+He never showed up. The invitation still stands.
+Teach him a lesson
+Half a second of fighting and three hours at the police station.
+# padrinho
+Two Brothers Butcher Shop
+The neighborhood butcher wants his shop's name on your trunks. He pays little, but he also pays in meat.
+Make the deal
+Nobody at the gym eats better than you this month.
+Thank him and decline
+He insists on two pounds of steak. You take the steak.
+# amigo_larga
+{amigo} wants to quit
+{amigo} shows up without his bag. He found a real job with a steady paycheck and wanted to tell you first.
+"You did the right thing"
+He starts coming to your fights and sits in the front row.
+"Train with me one more year"
+He stays. He will be your sparring partner in every camp.
+He smiles awkwardly. The next week he doesn't come.
+# video_sparring
+Fifteen seconds
+Someone filmed your sparring and added music. A million views, and you didn't even know there was a camera.
+Repost it
+Three hundred messages come in. One is from a creatine brand.
+Ask them to delete it
+{treinador} thanks you. Everything you two had rehearsed was in there.
+# prova_final
+Exam in the same week
+The last exam of your course falls in the hardest week of training. {Familia} asks every day if you have studied.
+Study
+You passed. The diploma goes on the wall next to the medals.
+Train
+You promise to do it next year.
+# ingressos
+Eighty tickets
+The promoter hands you an envelope with eighty tickets. "Your purse is whatever you sell." That's how it starts for almost everyone.
+Sell them door to door
+You sold them all. Half the neighborhood will be shouting your name.
+Fifty left over. {Familia} took six.
+Leave them with {amigo}
+He sells what he can and writes everything down in a notebook.
+Give the envelope back
+The contract is for fighting. They make a note of that.
+# primeiro_cheque
+A small check
+Trainer, cutman, medical, license, travel. What is left of the purse fits on a grocery receipt.
+Give half at home
+{Familia} didn't want to take it, and then did.
+Buy running shoes
+The old pair had a hole only you knew about.
+Save it all
+A tin can under the bed. It holds more than it seemed.
+# onibus
+Fourteen hours on a bus
+The fight is in a small town in another state. The promoter pays for the bus. A flight comes out of your pocket.
+Take the bus
+You know every gas station along the way.
+Pay for the flight
+You get there a day early, sleep and wake up fresh.
+# sparring_campeao
+Three weeks in someone else's camp
+A world champion needs someone with your style for three weeks of camp. Good daily rate, bad hotel, real punches.
+Go
+On the last day <e:he/she> asks for your number. "You'll go far. Protect your left side."
+Decline
+{treinador} didn't want to see you taking punches for somebody else's belt.
+# largar_emprego
+Two jobs
+It's the fourth time you've been late for training. {treinador} closes the door. "It's boxing or it's overtime."
+Quit the job
+The letter goes in on Monday. The fear kicks in on Tuesday.
+Negotiate half shifts
+The boss agrees. He found out there's a boxer on the team and now tells everyone.
+Keep both
+Coffee, road, coffee, gloves.
+# rival_no_hospital
+News from the hospital
+{ultimo} has been in the hospital since the fight. The doctors say it will be fine. You haven't slept well since Saturday.
+Visit
+The family opens the door in silence. Then comes a hug.
+Send money quietly
+Nobody finds out. That was the idea.
+Talk to someone
+An hour a week in a room with plants. It helps more than you expected.
+# bolsa_sem_fundo
+Bounced check
+The bank returned the payment for your last fight. The promoter's secretary says {chefe} is traveling.
+Wait at the office door
+At six in the evening <c:he/she> comes back from the trip. From the room next door.
+The office is empty. They even took the water cooler.
+Hire a lawyer
+Three letters later, they pay. In four installments.
+# academia_grande
+The big gym calls
+A gym with an ice bath, a pool and six champions on the wall. They want you there starting Monday. {treinador} doesn't know yet.
+Stay with {treinador}
+You tell him anyway. He looks away and sends you to warm up.
+Accept the invitation
+He shakes your hand with both of his. "It was about time."
+# ciume_treinador
+Too many people in the corner
+The conditioning coach says run, {treinador} says jump rope. They stopped speaking to each other and both of them speak to you.
+Side with {treinador}
+The conditioning coach becomes a weekend visitor.
+Side with the conditioning coach
+Your wind gets better. {treinador} stops saying good morning.
+Sit down with both
+Two hours, a whiteboard and a single plan.
+It ended with a chair on the floor.
+# treinador_doente
+{treinador} in the hospital
+He collapsed in the locker room with the mitts still on. His heart. He will be away from the ring for a few weeks.
+Pay for the treatment
+He complains about the food and sends notes about your guard.
+Visit every day
+You bring your phone with videos of the next opponent. The nurse pretends not to see.
+Train with the assistant
+The assistant is good. It's not the same voice.
+# golpe_novo
+The missing hook
+{treinador} stopped training halfway through. "Your left hook doesn't hurt anybody. Let's take it apart and build it again."
+Take it apart
+Two awful weeks. On the third, the bag rips.
+Leave it as it is
+Winning teams lose too, he says on his way out.
+# sparring_pesado
+Two divisions up
+Today's partner is two weight classes above you. {treinador} wants to see how you react when it hurts.
+Do all eight rounds
+You finish on your feet. He puts your mouthguard away without a word, and that is a compliment.
+Do four, technical
+You learned not to be where the punch lands.
+Say no
+He changes the partner and doesn't talk for the rest of the session.
+# cabeca_de_luta
+Cold hands
+It's close and you aren't sleeping. It isn't fear of getting hit. It's fear of looking bad.
+Tell {treinador}
+"I threw up before every one of them," he says. "Every one."
+See a sports psychologist
+She teaches you to breathe. It sounds silly until it works.
+Pretend you're fine
+Three in the morning, ceiling, clock, ceiling.
+# peso_travado
+The scale is stuck
+Three weeks of dieting and the needle won't move. {treinador} takes the battery out of the scale, blows on it, puts it back. Nothing.
+Sauna and a plastic suit
+It came down. You need help getting off the bench.
+Change the menu
+Fish, rice and a spreadsheet on the fridge.
+Trust the last day
+There's still time. There always was.
+# noite_fora
+{amigo}'s birthday
+A party, on a Friday, two blocks from your house. The fight is weeks away. "Just stop by and say hi."
+Stop by and say hi
+One glass of water, one hug, in bed by eleven.
+You wake up with the sun in your face and four missed calls from {treinador}.
+Send a gift
+He sends a picture of the cake.
+# hotel
+Three a.m. at the hotel
+Music in the hallway, the phone ringing with nobody on the line, someone knocking on the wrong door. Fighting away from home is like that.
+Change hotels now
+{treinador} drives in his pajamas. You two still laugh about it.
+Earplugs
+You sleep in pieces.
+Go out and deal with it
+They were <x:his/her> fans. Now they are four scared fans.
+# juizes
+Three hometown judges
+The list is out. All three judges live in your opponent's city. {empresario} wants to know how far you want to take it.
+Demand a neutral one
+They replace one of the three. It was the best you could get.
+Denied. And now they know it bothers you.
+"Then it won't go to the judges"
+The line becomes a headline. Now you have to back it up.
+# empresario_sumido
+Voicemail
+{empresario} hasn't picked up in nine days. The last message was a thumbs up.
+Go to the office
+There was a sponsorship being closed for you. Nobody thought of telling you.
+The office is a room rented by the hour.
+Call the promoter directly
+{chefe} likes talking without a middleman.
+Wait
+On the eleventh day, another thumbs up.
+# desconto_estranho
+The numbers don't add up
+An accountant friend looked at your contracts. The purse the promoter paid is not the purse you got.
+Demand it, papers in hand
+{empresario} returns everything within a week and blames the bookkeeping.
+Demand it and fire them
+You get the money back and lose <m:his/her> number.
+Pretend you didn't see it
+Now two people know.
+# emprestimo
+Easy money
+{empresario} slides an envelope across the table. "An advance. We'll settle it from the purse." Nobody mentioned interest.
+Take it
+Six months of rent are paid. {empresario} keeps your receipt in the safe.
+Decline
+<m:He/She> puts the envelope away. "The offer stands."
+# cobranca
+Settling up
+Time to pay back the advance. With a spreadsheet only {empresario} understands, thirty-five hundred became six thousand.
+Pay and be done with it
+You tear up the spreadsheet on the way out.
+Fight for the right amount
+<m:He/She> backs down at the word commission.
+Your signature was on every page.
+# geladeira
+On the shelf
+Four months without a fight. The promoter has you under contract, but the dates go to others.
+Complain in public
+{chefe} answers with a three-line statement.
+Have lunch with {chefe}
+Between the coffee and the check, <c:he/she> writes a date on a napkin.
+You paid for lunch. The date never came.
+Break the contract
+Lawyer, penalty and your schedule back in your own hands.
+# documentario
+A camera in the bathroom
+A production company wants to film you for two months. Everything: training, weigh-in, arguments at home.
+Agree
+The director asks you to cry again for the camera. You don't.
+Only at the gym
+It came out short and good.
+No
+The director invites another boxer that same week.
+# patrocinio_bebida
+Beer on your trunks
+A brewery wants your trunks for a year. The money is big. There are kids in the front row wearing your shirt.
+Sign
+The logo sits right in the middle. You can't miss it.
+Decline and say why
+A school prints the interview and pins it on the board.
+# patrocinio_bom
+Sportswear brand
+They want their brand on your feet, on your hands and in the picture. The contract is eleven pages long.
+Pay a lawyer to read it
+He crosses out all of page nine. Worth every penny.
+Sign right away
+Pretty gloves, weak padding. It was on page nine.
+# exibicao
+Fight an influencer
+Four rounds with some guy from the internet, big gloves, headgear. They pay more than your last three fights.
+Accept
+You hold back. He thinks he did well.
+Decline
+"Thank you," says {treinador}. It's the first time he has thanked you.
+# convite_mma
+Eight sides
+An MMA promotion offers a one-fight deal. Real money, rules that aren't yours.
+Listen and say thanks
+You leave with a cap and the certainty that you don't know how to fall.
+Use it to negotiate
+A photo of the meeting leaks. The promoter calls within the hour, with a bonus.
+# primo
+Whose cousin?
+There are new people in the locker room. One carries the towel, one films, one eats. They all say they're with the team.
+Pay the crew
+The restaurant table is now set for twelve.
+Cut the list
+Four remained. The same four who were there before.
+Let {amigo} handle it
+He makes badges. It works better than it should.
+# carro
+The car in the window
+The salesman saw your fight. He already had your name stitched on the seat. "Famous people don't ask for rides."
+Buy it
+The engine wakes up the whole street. {Familia} tells you to park far away.
+Rent it for a weekend
+Photos, horns, returned on Monday at eight.
+Walk out
+You keep the stitched name tag.
+# imposto
+A letter from the tax office
+Three years of purses, a bill nobody paid and interest on interest. The old accountant moved to another city.
+Pay it all at once
+It only hurts once.
+Pay in installments
+Forty-eight months. You will have stopped fighting by the time it ends.
+Hire a serious accountant
+He sorts the receipts by color. No more letters arrive.
+# pizzaria
+{amigo}'s pizzeria
+{amigo} has the spot, his grandmother's recipe and a notebook full of numbers. He needs the money.
+Become a partner
+There's a line at the door on Fridays. One pizza has your name, and it's good.
+It closed in eight months. Two tables were left, and they went to your kitchen.
+Lend without becoming a partner
+He pays you back in pizza. For years.
+Stay out of it
+He understands. It takes a while, but he does.
+# mural
+The wall on the corner
+They painted you on the corner wall, two stories high, in downtown {cidade}. The nose came out different, but it's you.
+Show up by surprise
+You sign the wall. The next day there's a line for pictures.
+Send supplies to the painter
+He promises to fix the nose.
+# crianca
+Little boxer
+An eight-year-old boy copies everything you do in training, one step behind, wearing oven mitts.
+Stop and teach him the jab
+He comes back every day. He gets there before you.
+Give him your first pair of gloves
+He sleeps with them. His mother sends a picture.
+# projeto
+No roof
+The youth program in {cidade} lost its roof in the rain. Two hundred kids without classes.
+Pay for the roof
+Nobody filmed it. Somebody told people anyway.
+Donate the trunks from your last fight
+The auction paid for half. A neighbor paid the rest.
+Spread the word
+Within two days, roof tiles show up.
+# entrevista_isca
+The loaded question
+The host waits for the camera to roll. "They say your opponents were handpicked. Have you ever fought anyone real?"
+"Give me a name"
+He gives one. Now there's a contract going around.
+Laugh and change the subject
+The clip lasts four seconds and nobody mentions it.
+Get up and leave
+The empty chair spinning became a sticker.
+# rival_provoca
+{rival} goes live
+{rival} spent an hour live talking about you, showed the amateur photo and asked if anyone knew where you were.
+Join the stream
+A hundred thousand people watch you both say nothing for ten seconds. Then you say everything.
+Answer with a training video
+Thirty seconds of bag work. No caption.
+Silence
+"Save it," says {treinador}. "Save it all for the night."
+# rival_queda
+{rival} on the canvas
+{rival} lost badly last night and left on a stretcher, face under a towel. Your phone won't stop ringing.
+Send a message
+Two hours later comes the reply: "Wait for me."
+Talk about the fight on TV
+You speak well. You leave the studio with a bad taste in your mouth.
+# par_conhece
+In line at the movies
+Someone in line has no idea who you are and asks what happened to your eye. The name is {novo}.
+"I walked into a cupboard"
+Easy laughter, a phone number on the ticket. Nobody remembers the movie.
+"It's my job"
+Three hours of conversation on the sidewalk outside the theater.
+Focus on the fight
+The ticket stays in your wallet for a year.
+# par_reclama
+Empty bed
+{par} is tired of having dinner with a chair. Eight weeks of camp, five fights in a year, not one birthday together.
+Bring {par} to camp
+{treinador} makes a face. Then he asks for the cake recipe.
+Promise it will pass
+It did pass. The camp, not the resentment.
+A weekend away
+Two days without a phone. It feels like a month.
+# casamento
+The question
+You have already picked the fridge, the dog and the baby names. All that's missing is the question.
+Ask in the ring, after the fight
+The ring announcer cries before anyone else.
+Ask at home, with nobody around
+The dog was the only witness.
+Not yet
+{par} doesn't ask. You notice that it was noticed.
+# filho
+Two lines
+{par} leaves the test on top of your gloves. You look, look again and sit down on the locker room floor.
+Call everyone
+{Familia} had already bought a onesie with little gloves stitched on it.
+Stay quiet for a minute
+Then you hug {par} and miss the start of training.
+# filho_dela
+Two lines
+The test is in your hand and training starts in eight minutes. You read the leaflet again from the top.
+Tell {par} and take a year off
+{treinador} keeps your gloves in his own locker. Your return already has a date on the gym calendar.
+Tell {treinador} first
+He is speechless and tells you to sit down. Then he starts planning the comeback.
+# separacao
+Two suitcases
+{par}'s suitcases are by the door. Nobody yelled. You are both tired.
+Ask for one more chance
+One suitcase goes back to the bedroom. Then the other.
+{par} leaves the key on top of the fridge.
+Help carry them
+You hug on the sidewalk. The taxi waits.
+# familia_medo
+The chair turned around
+{Familia} watches your fights with the chair turned away from the TV. Today came the request, eyes down: "Promise you'll stop in time."
+Promise
+The word stays on the table, between the plates.
+Explain that this is your life
+{Familia} nods and goes back to the kitchen.
+Invite them to the corner
+The first fight watched head-on, and the loudest voice in the arena.
+"Never invite me to that again."
+# familia_doente
+A call from the hospital
+{Familia} fell ill. Tests are being done. The fight is a few weeks away and the hospital is six hours by road.
+Go now
+It was a scare. You sleep two nights in a chair and wake up with a hand on your hair.
+Send money and call
+It was a scare. On the phone they say everything is fine, a little too fast.
+Postpone the fight
+{chefe} sighs on the other end. "Family is family. Go."
+# casa_cheia
+Sunday at home
+Twenty people in the backyard, the fight on TV again, someone imitating your hook with a chicken leg.
+Stay until the end
+You wash the dishes. Nobody believes it.
+Eat little and go to bed
+{Familia} packs you a lunch box. With a note.
+# suplemento
+The unlabeled bottle
+A friendly guy at the gym offers you a bottle. "Everybody uses it. It doesn't show up in anything." None of that is written anywhere.
+Decline
+Two months later he disappears from the gym, along with three others.
+Report it to the commission
+They put a camera in the locker room. Some people stop greeting you.
+Take it
+The test missed it. Now every call from the commission scares you.
+Surprise test, positive result, eight months out and your name on a list.
+# oferta_suja
+The man in the parking lot
+Dark car, window down. He knows the date of your fight, how much you owe and which round he wants you to go down in.
+Report him
+Two patrol cars circle the gym for a month. He doesn't come back.
+Turn your back
+You walk to the door without running. It was hard not to run.
+# velho_campeao
+The champion who shakes
+A former champion visits the gym. He holds his cup with both hands. "Stop one day before you think you should."
+Ask what it was like
+He talks for two hours. He forgets the ending and starts over.
+Take a picture
+He raises his fists. For a second it's all still there.
+# chaves
+The keys in the fridge
+Third time this week. The keys, the neighbor's name, the way home for a second.
+Get the tests done
+The doctor orders rest and talks to you as an equal.
+Tell {treinador}
+No more hard sparring. No discussion.
+Laugh it off
+{amigo} laughs along. Just a little.
+# novato_bate
+The kid at the back
+A nineteen-year-old hit you three times in sparring. Five years ago he wouldn't have landed one.
+Teach him what he doesn't know
+He learns fast. So do you, watching.
+Show who's boss
+You did. Then you spent two days with ice on your knee.
+# livro
+Someone wants your story
+A publisher offers an advance for the book of your life. They ask for "everything, including what hurts."
+Tell everything
+{Familia} reads it in one night. In the morning there's a single comment, about a comma.
+Tell almost everything
+Chapter seven is three pages long. It could have been thirty.
+It isn't over yet
+The editor smiles. "Then I'll call again after the ending."
+# campeao_noite
+Eleven days without running
+People with belts don't pick up the check. Not on Monday, not on Tuesday. {treinador} has called six times.
+Get up at five tomorrow
+On the third kilometer you stop and throw up. {treinador} honks from the car.
+Enjoy one more week
+You're in the gossip pages and on {treinador}'s list of worries.
+# desafio_publico
+Nose to nose
+In the middle of an event, a lighter, younger and louder boxer climbs on stage and presses a forehead against yours.
+Stand still, smiling
+The picture in the paper is yours.
+Shove back
+A fine from the commission, tickets sold out.
+Offer a sparring session
+<e:He came, lasted two rounds and left as a friend/She came, lasted two rounds and left as a friend>.
+# sonho_dinheiro
+An offer from the desert
+An event on the other side of the world, a luxury arena, a well-known opponent. Life-changing money. Your fans won't be able to go.
+Say you're open to offers
+The deposit lands in your account. The contract is left for later.
+"My fans are here"
+{cidade} prints the line on T-shirts.

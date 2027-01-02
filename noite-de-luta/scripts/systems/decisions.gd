@@ -138,6 +138,8 @@ static func _apply(w: GameWorld, d: Dictionary, i: int, f: Fighter) -> String:
 ## Semana a semana (antes de a caixa de entrada olhar o mundo): o que passou do prazo sai pela
 ## padrão, e decisão de quem não está mais na equipe some.
 static func week(w: GameWorld) -> void:
+	if w.role == "atleta":
+		preload("res://scripts/systems/athlete_career.gd").new_week(w)
 	for d: Dictionary in w.decisions.duplicate():
 		var fid := int(d["f"])
 		if fid >= 0:

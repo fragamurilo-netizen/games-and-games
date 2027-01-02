@@ -181,7 +181,7 @@ func refresh() -> void:
 		if f == null:
 			return
 		if _visual.is_empty():
-			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
+			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true), "oficina": Workshop.card_of(f)}
 			_visual = _initial.duplicate(true)
 		var sample := _sample(w, f)
 		_preview.band = I18n.t("Criar lutador" if params.has("studio") else "Editar atleta")
@@ -265,8 +265,11 @@ func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		["Rosto", I18n.t("Traços"), _open_visual.bind("rosto")],
 		["Cabelo e barba", hair, _open_visual.bind("cabelo")],
 		["Tatuagens e cicatrizes", (I18n.t("%d tatuagens") % inks) if inks > 0 else I18n.t("Pele limpa"), _open_visual_area.bind("corpo", "tinta")],
-		["Calção e roupa", I18n.t("Cores da equipe"), _open_visual.bind("calcao")],
+		["Calção e roupa", I18n.t("Da Oficina") if not ShortsDesign.of(f.look).is_empty() else I18n.t("Cores da equipe"), _open_visual.bind("calcao")],
 		["Estilo de luta", Styles.describe(f), go.call("estilo")],
+		["Golpes e combinações", _from_workshop("golpes"), _open_workshop.bind("golpes")],
+		["Guarda e passada", _from_workshop("movimento"), _open_workshop.bind("movimento")],
+		["Entrada e comemoração", _from_workshop("noite"), _open_workshop.bind("noite")],
 		["Atributos", I18n.t("Nível %d") % f.level(), go.call("atributos")],
 	]
 	if not RealPhotos.needs_silhouette(f, w):
@@ -283,6 +286,21 @@ func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	c.add_child(band)
 	if _focus_after == "tab":
 		(list.get_child(0) as Control).grab_focus.call_deferred()
+
+
+## "Da Oficina" quando o jogador já escreveu este pedaço do atleta; nada quando ele é o do jogo.
+func _from_workshop(kind: String) -> String:
+	return I18n.t("Da Oficina") if (_visual.oficina as Dictionary).has(kind) else ""
+
+
+## A Oficina aberta neste atleta: o que ele já faz entra no editor e Aplicar devolve para o rascunho.
+func _open_workshop(kind: String) -> void:
+	var w := _desk()
+	var sample := _sample(w, w.fighter(int(_edit.id)))
+	_built_stamp = ""
+	UIManager.push("workshop", {"kind": kind, "fighter": sample, "world": w, "accept": func(data: Dictionary):
+		Workshop.put_on(kind, sample, data)
+		_accept_visual(sample)})
 
 
 func _presets() -> void:
@@ -307,7 +325,9 @@ func _use_preset(p: Dictionary, groups: Array) -> bool:
 		return false
 	_edit.draft = next.draft
 	if next.has("visual"):
-		_visual = next.visual
+		_visual.merge(next.visual, true)
+	if next.has("oficina"):
+		_visual.oficina = next.oficina
 	_redraw()
 	return true
 
@@ -389,7 +409,8 @@ func _shuffle() -> void:
 		keys.append_array(delta.keys())
 		look0.portrait_keys = keys
 	look.merge(delta, true)
-	_visual = {"look": look, "look0": look0}
+	_visual.look = look
+	_visual.look0 = look0
 	Sfx.play("tab", -6.0)
 	_redraw()
 
@@ -695,6 +716,7 @@ func _sample(w: GameWorld, f: Fighter) -> Fighter:
 	var sample := Fighter.from_dict(f.to_dict().duplicate(true))
 	sample.look = _visual.look.duplicate(true)
 	sample.look0 = _visual.look0.duplicate(true)
+	Workshop.set_card(sample, _visual.oficina)
 	var values := {}
 	for k: String in Edit.SPORT + Fighter.ATTRS + ["first", "last", "nickname", "city"]:
 		if _edit.draft.has(k):
@@ -727,7 +749,7 @@ func _open_visual_area(tab: String, area: String) -> void:
 
 
 func _accept_visual(sample: Fighter) -> void:
-	_visual = {"look": sample.look.duplicate(true), "look0": sample.look0.duplicate(true)}
+	_visual = {"look": sample.look.duplicate(true), "look0": sample.look0.duplicate(true), "oficina": Workshop.card_of(sample)}
 	for k: String in ["height_cm", "reach_cm", "natural_kg"]:
 		_edit.draft[k] = sample.get(k)
 
@@ -738,11 +760,15 @@ func _visual_changed() -> bool:
 	return _visual != _initial
 
 
+func _look_changed() -> bool:
+	return not _visual.is_empty() and (_visual.look != _initial.look or _visual.look0 != _initial.look0)
+
+
 func _visual_stale() -> bool:
 	if not _visual_changed():
 		return false
 	var f := _desk().fighter(int(_edit.id))
-	if f == null or _initial.look != f.look or _initial.look0 != f.look0:
+	if f == null or _initial.look != f.look or _initial.look0 != f.look0 or _initial.oficina != Workshop.card_of(f):
 		UIManager.toast(I18n.t("A carreira mudou. Abra a ficha novamente."))
 		return true
 	return false
@@ -1047,7 +1073,7 @@ func _sync_team() -> void:
 	if not is_instance_valid(_preview_badge) or _tab == "marca":
 		return
 	var d: Dictionary = _edit.draft
-	for k: String in ["name", "short", "city", "nation", "logo_style", "logo_icon"]:
+	for k: String in ["name", "short", "city", "nation", "logo_style", "logo_icon", "logo_art"]:
 		if d.has(k):
 			_team_preview.set(k, d[k])
 	if d.has("color1"):
@@ -1067,7 +1093,7 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 			if not d.has("name"):
 				return
 			var sample := Team.from_dict(t.to_dict().duplicate(true))
-			for k: String in ["name", "short", "city", "nation", "logo_icon", "logo_style"]:
+			for k: String in ["name", "short", "city", "nation", "logo_icon", "logo_style", "logo_art"]:
 				sample.set(k, d[k])
 			sample.color1 = Color("#" + String(d.color1))
 			sample.color2 = Color("#" + String(d.color2))
@@ -1075,6 +1101,7 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 			studio.configure(sample, func(team: Team):
 				d.logo_style = team.logo_style
 				d.logo_icon = team.logo_icon
+				d.logo_art = team.logo_art
 				d.color1 = team.color1.to_html(false)
 				d.color2 = team.color2.to_html(false)
 				_update())
@@ -1107,7 +1134,10 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 func _count_changes() -> int:
 	if _edit.is_empty():
 		return 0
-	var count := int(_visual_changed())
+	var count := int(_look_changed())
+	for kind: String in Workshop.CARD:
+		if not _visual.is_empty() and _visual.oficina.get(kind) != _initial.oficina.get(kind):
+			count += 1
 	for k: String in _edit.draft:
 		if typeof(_edit.original[k]) != typeof(_edit.draft[k]) or _edit.original[k] != _edit.draft[k]:
 			count += 1
@@ -1182,7 +1212,7 @@ func _review() -> void:
 		var draft := _sample(_desk(), _desk().fighter(int(_edit.id)))
 		v.add_child(UIKit.label("%s   ·   %s   ·   %s" % [draft.display_name(), draft.division, draft.record_text()], "Body", true))
 		v.add_child(UIKit.label("Entra no mercado sem contrato. Nenhum atleta será substituído.", "Muted", true))
-	if _visual_changed():
+	if _look_changed():
 		var row := UIKit.hbox(10)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		var f := _desk().fighter(int(_edit.id))
@@ -1199,6 +1229,12 @@ func _review() -> void:
 		row.add_child(FightKit.portrait(_desk(), after, 130))
 		v.add_child(UIKit.label(I18n.t("Aparência"), "Muted"))
 		v.add_child(row)
+	for kind: String in Workshop.CARD:
+		if not _visual.is_empty() and _visual.oficina.get(kind) != _initial.oficina.get(kind):
+			var line := UIKit.vbox(2)
+			line.add_child(UIKit.label(Workshop.many(kind), "Muted"))
+			line.add_child(UIKit.label(I18n.t("Da Oficina") if _visual.oficina.has(kind) else I18n.t("Como era no jogo"), "", true))
+			v.add_child(line)
 	for key: String in result.changes:
 		var old := Edit.display(key, _edit.original[key], team)
 		var val := Edit.display(key, result.changes[key], team)
@@ -1236,8 +1272,10 @@ func _save() -> void:
 			UIManager.toast(I18n.t("Abra a ficha novamente antes de salvar."), UIColors.RED)
 			return
 		var look := {}
-		if _visual_changed():
+		if _look_changed():
 			look = {"look": _visual.look.duplicate(true), "look0": _visual.look0.duplicate(true)}
+		if _visual.oficina != _initial.oficina:
+			look["oficina"] = (_visual.oficina as Dictionary).duplicate(true)
 		var err := WorldIndex.write_edits(row_id, result.changes, look)
 		if err != OK:
 			UIManager.toast(I18n.t("Não foi possível salvar as alterações."), UIColors.RED)
@@ -1253,6 +1291,7 @@ func _save() -> void:
 		if _visual_changed():
 			bf.look = _visual.look.duplicate(true)
 			bf.look0 = _visual.look0.duplicate(true)
+			Workshop.set_card(bf, _visual.oficina)
 		if _measures_changed() or _visual_changed():
 			VisualIdentity.sync(bf)
 		if _desk().has_meta(&"visual_index"):
@@ -1282,6 +1321,7 @@ func _save() -> void:
 		if _visual_changed():
 			f.look = _visual.look.duplicate(true)
 			f.look0 = _visual.look0.duplicate(true)
+			Workshop.set_card(f, _visual.oficina)
 		if _measures_changed():
 			VisualIdentity.sync(f)
 		if _desk().has_meta(&"visual_index"):

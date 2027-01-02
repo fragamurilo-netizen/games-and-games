@@ -1,14 +1,23 @@
 class_name ArenaArt
 extends RefCounted
-## Pranchas de fotografia editorial. Cada faixa ocupa um terço da textura.
-## O jogo conserva os nomes, as cores da casa e os retratos em camadas separadas.
-enum Scene { ARENA, GYM, TV, RED, BELT, BLUE, DUEL, TITLE, TUNNEL }
-const FILES := [
-	"res://assets/ui/menu/bastidores.png",
-	"res://assets/ui/profile/octogono.png",
-	"res://assets/ui/eventos/noites.png",
-]
-const FOCUS := [0.68, 0.69, 0.52, 0.56, 0.56, 0.58, 0.50, 0.50, 0.32]
+## A arena e a academia em 3D do próprio jogo, fotografadas vazias (`tools/capas_menu.gd`) e impressas em uma
+## tinta só atrás de fichas e cartões. Os nomes, as cores da casa e os retratos ficam em camadas separadas.
+enum Scene { ARENA, GYM, CAGE, RED, BELT, BLUE, DUEL, TITLE, TUNNEL }
+const PHONE := "res://assets/ui/cenarios/%s.webp"
+const COMPUTER := "menus/cenarios/%s.webp"
+const FILES := ["arena", "academia", "octogono", "octogono", "arena", "passarela", "grade", "grade", "passarela"]
+const PAPER := Color(0.70, 0.69, 0.67)
+const INKS := [PAPER, PAPER, PAPER, Color("#A31A1C"), Color("#A8802F"), Color("#3E62A8"), PAPER, Color("#A8802F"), PAPER]
+## Os dois córneres, cada metade na tinta do seu lado.
+const SIDES := [Color("#A31A1C"), Color("#3E62A8")]
+## Largura do quadro, em alturas, a partir da qual cabe o cinturão do campeão.
+const WIDE := 2.6
+const FOCUS := [Vector2(0.50, 0.50), Vector2(0.64, 0.62), Vector2(0.52, 0.60), Vector2(0.55, 0.56), Vector2(0.55, 0.56),
+	Vector2(0.50, 0.52), Vector2(0.50, 0.56), Vector2(0.50, 0.56), Vector2(0.50, 0.52)]
+
+
+static func photo(scene: Scene) -> Texture2D:
+	return PcAssets.take(COMPUTER % FILES[scene], PHONE % FILES[scene]) as Texture2D
 
 
 static func profile(w: GameWorld, f: Fighter) -> Scene:
@@ -28,26 +37,55 @@ static func fight(b: Bout) -> Scene:
 
 ## O desenho ocorre no próprio painel, atrás dos controles. A fotografia não
 ## participa da medição, da navegação por foco ou dos toques.
-static func mount(host: Control, scene: Scene, exposure := 1.0, focus := -1.0) -> void:
-	var atlas := load(FILES[int(scene / 3.0)]) as Texture2D
-	if atlas == null:
-		return
-	host.set_meta(&"arena_scene", scene)
-	var band := atlas.get_height() / 3.0
-	var source := Rect2(0, (scene % 3) * band + 5, atlas.get_width(), band - 10)
-	var x := float(FOCUS[scene]) if focus < 0 else focus
-	var tint := Color(exposure, exposure, exposure)
+## `owner`: o campeão da ficha. O fundo dele mostra o cinturão da casa dele, com a placa em `focus`, se o quadro for largo.
+static func mount(host: Control, scene: Scene, exposure := 1.0, focus := -1.0, owner: Fighter = null) -> void:
+	var held := BeltDesigns.held(Autoloads.world(), owner) if scene == Scene.BELT and BeltStudio.available() else {}
 	host.draw.connect(func():
-		var s := host.size
-		if s.x < 1 or s.y < 1:
+		if host.size.x < 1 or host.size.y < 1:
 			return
-		var crop := s / maxf(s.x / source.size.x, s.y / source.size.y)
-		# No confronto a área escura fica no centro. Conservar a luz dos dois
-		# cantos quando a tela é estreita, mesmo no cartaz vertical.
-		if scene == Scene.DUEL or scene == Scene.TITLE:
-			crop.x = source.size.x
-		var offset := (Vector2(x, 0.5) * source.size - crop * 0.5).clamp(Vector2.ZERO, source.size - crop)
-		host.draw_texture_rect_region(atlas, Rect2(Vector2.ZERO, s), Rect2(source.position + offset, crop), tint))
+		paint(host, Rect2(Vector2.ZERO, host.size), scene, exposure, focus if held.is_empty() else -1.0)
+		if not held.is_empty():
+			_belt(host, held, Color(exposure, exposure, exposure), 0.44 if focus < 0 else focus))
+
+
+## A foto cobre a caixa inteira sem distorcer. `ink` troca a tinta da cena.
+static func paint(ci: CanvasItem, box: Rect2, scene: Scene, exposure := 1.0, focus := -1.0, ink := Color.TRANSPARENT) -> void:
+	var tex := photo(scene)
+	if tex == null or box.size.x < 1 or box.size.y < 1:
+		return
+	# O desenho guarda só o número da textura: quem mostra a foto fica dono dela.
+	ci.set_meta(&"arena_foto", tex)
+	var full := tex.get_size()
+	var crop := box.size / maxf(box.size.x / full.x, box.size.y / full.y)
+	var at: Vector2 = FOCUS[scene]
+	if focus >= 0:
+		at.x = focus
+	var from := (at * full - crop * 0.5).clamp(Vector2.ZERO, full - crop)
+	if scene == Scene.DUEL and ink.a <= 0:
+		for k in 2:
+			ci.draw_texture_rect_region(tex, Rect2(box.position + Vector2(box.size.x * 0.5 * k, 0), box.size * Vector2(0.5, 1)),
+				Rect2(from + Vector2(crop.x * 0.5 * k, 0), crop * Vector2(0.5, 1)), _lit(SIDES[k], exposure))
+		return
+	ci.draw_texture_rect_region(tex, box, Rect2(from, crop), _lit(INKS[scene] if ink.a <= 0 else ink, exposure))
+
+
+static func _lit(ink: Color, exposure: float) -> Color:
+	return Color(ink.r * exposure, ink.g * exposure, ink.b * exposure)
+
+
+## No quadro largo, o cinturão do campeão fica entre o texto e o retrato.
+static func _belt(host: Control, held: Dictionary, tint: Color, at: float) -> void:
+	var s := host.size
+	if s.x < s.y * WIDE:
+		return
+	var span := s.y * 1.12 / float(BeltStudio.ASPECT.capa)
+	var photo_ := BeltStudio.photo(held.look, {"shot": "capa", "px": roundi(span * BeltArt.dense(host)), "kind": held.kind, "info": held.info})
+	if photo_ == null:
+		BeltStudio.wait(host)
+		return
+	# Quem mostra a foto é dono dela (ver BeltStudio._lent).
+	host.set_meta(&"foto_cinturao", photo_)
+	host.draw_texture_rect(photo_, Rect2(maxf(0.0, s.x * at - span * .42), -s.y * .06, span, s.y * 1.12), false, tint)
 
 
 static func shade(host: Control, left: float, right: float, vertical := false) -> void:

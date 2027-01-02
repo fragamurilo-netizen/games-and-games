@@ -1,5 +1,6 @@
 extends SceneTree
 ## godot --headless --path . --script res://tools/athlete_generation_probe.gd
+const People := preload("res://scripts/generation/name_people.gd")
 const Catalog := preload("res://scripts/generation/scout_catalog.gd")
 var failures := 0
 var checked := 0
@@ -22,6 +23,15 @@ func _names() -> void:
 	for nation: String in tables:
 		var row: Dictionary = tables[nation]
 		var local := [0, 0]
+		# Mundo novo usa a lista do próprio país (gente.json), nunca a geral da língua.
+		var key := People.key_of(nation, row.culture)
+		_check(key.begins_with(nation) or nation == "IND", "sem lista própria em " + nation)
+		var own := {false: {}, true: {}}
+		for g: Dictionary in People.data()[key]:
+			for field: String in g:
+				if g[field] is String and field.trim_prefix("c")[0] in ["m", "f"]:
+					for cell: String in String(g[field]).split(","):
+						own[field.trim_prefix("c")[0] == "f"][cell.left(cell.rfind(":"))] = true
 		for i in 120:
 			var fem := i % 2 == 1
 			var item := NameGenerator.generate(rng, row.culture, used, fem, null, nation)
@@ -31,9 +41,9 @@ func _names() -> void:
 			displayed[normalized] = true
 			_check(not NameGenerator._is_famous(item.first, item.main, item.last), full)
 			_check(bool(item.family_first) == (nation == "TPE"), full)
-			if item.first in (row.female if fem else row.male):
+			if own[fem].has(item.first):
 				local[i % 2] += 1
-		_check(local.min() > 15, "listas locais em " + nation)
+		_check(local.min() > 50, "listas locais em " + nation)
 	print("%d nomes em %d listas regionais" % [displayed.size(), tables.size()])
 
 
@@ -76,6 +86,7 @@ func _drafts() -> void:
 
 
 func _initialize() -> void:
+	NameGenerator.pinned = false
 	_names()
 	_drafts()
 	print("%d verificações, %d falhas" % [checked, failures])

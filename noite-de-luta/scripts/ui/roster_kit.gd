@@ -64,76 +64,6 @@ static func rank_chip(tag: String) -> Control:
 	return t
 
 
-## Card de um lutador. `tag` sobrepõe a etiqueta de ranking; `note` é uma linha extra embaixo.
-static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "", note: String = "", note_color: Color = Color(0, 0, 0, 0)) -> PanelContainer:
-	var v := UIKit.vbox(2)
-	var top := Control.new()
-	top.custom_minimum_size = Vector2(0, 158)
-	top.clip_contents = true
-	# Fundo chapado atrás do busto, como o cinza das fotos de atleta do site (sem halo de luz).
-	var bg := ColorRect.new()
-	bg.color = UIColors.SURFACE_2
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	top.add_child(bg)
-	var bust := FightKit.cutout(w, f, 156, false, 1.2)
-	bust.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	bust.position = Vector2(-78, 4)
-	bust.size = Vector2(156, 156)
-	bust.offset_left = -78
-	bust.offset_right = 78
-	bust.offset_top = 4
-	bust.offset_bottom = 160
-	top.add_child(bust)
-	var flag := Flag.make(f.nation, 30)
-	top.add_child(flag)
-	flag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	flag.offset_left = -39
-	flag.offset_right = -9
-	flag.offset_top = 11
-	flag.offset_bottom = 31
-	var tg := tag if tag != "" else rank_tag(w, f)
-	if tg != "":
-		var chip := rank_chip(tg)
-		if chip is Label and tg.begins_with("#"):
-			(chip as Label).theme_type_variation = "Section"
-			(chip as Label).add_theme_color_override(&"font_color", UIColors.TEXT)
-		chip.position = Vector2(8, 8)
-		top.add_child(chip)
-	v.add_child(top)
-	var body := UIKit.vbox(0)
-	if f.nickname != "":
-		var nk := UIKit.label("“%s”" % f.nickname.to_upper(), "Caps")
-		nk.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		nk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nk.add_theme_color_override(&"font_color", UIColors.DIM)
-		nk.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		body.add_child(nk)
-	else:
-		body.add_child(UIKit.gap(18))
-	var nm := _name_label(w, f.display_name(), 22)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(nm)
-	var dv := UIKit.label(Matchmaker.division_short(f.division), "Small")
-	dv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(dv)
-	var rec := UIKit.label("%s (V-D-E)" % f.record_text() if f.is_pro() else I18n.t("Estreante"), "H3")
-	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rec.add_theme_font_size_override(&"font_size", 20)
-	body.add_child(rec)
-	if note != "":
-		var nl := UIKit.label(note, "Meta")
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		if note_color.a > 0.0:
-			nl.add_theme_color_override(&"font_color", note_color)
-		body.add_child(nl)
-	v.add_child(UIKit.margin(body, 6, 6, 6, 10))
-	var row := UIKit.tap_row(v, cb, "RowPanel")
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return row
-
-
 ## Grade de cards: duas colunas no celular, três ou quatro no tablet.
 static func grid(cards: Array) -> GridContainer:
 	var g := GridContainer.new()
@@ -144,14 +74,6 @@ static func grid(cards: Array) -> GridContainer:
 	for c: Control in cards:
 		g.add_child(c)
 	return g
-
-
-## Chave "Lista | Cards" das listas de lutadores (guardada nas opções).
-static func view_switch(cb: Callable) -> PanelContainer:
-	return UIKit.segment([["lista", I18n.t("Lista")], ["cards", I18n.t("Cards")]], AppSettings.roster_view, func(k: String):
-		AppSettings.roster_view = k
-		AppSettings.save_settings()
-		cb.call())
 
 
 static func cards_on() -> bool:
@@ -195,7 +117,7 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 	if hype >= 0.0:
 		cap_row.add_child(EventKit.hype_tag(hype))
 	v.add_child(UIKit.margin(cap_row, 8, 8, 8, 0))
-	var wid := int(b.result.get("winner_id", -1)) if b.status == "feita" else -2
+	var wid := b.winner() if b.status == "feita" else -2
 	var row := UIKit.hbox(0)
 	for i in 2:
 		var f := fa if i == 0 else fb
@@ -291,12 +213,14 @@ static func _middle_text(w: GameWorld, b: Bout, fa: Fighter, fb: Fighter) -> Str
 	if b.status == "feita":
 		var m := String(b.result.get("method", ""))
 		var r := int(b.result.get("round", 0))
+		if bool(b.result.get("overturned", false)):
+			return I18n.t("Anulado")
 		if m in ["DEC", "EMP"]:
 			return I18n.t("Decisão") if m == "DEC" else I18n.t("Empate")
-		if m == "SR":
+		if m in ["SR", "NC"]:
 			return I18n.t("Sem resultado")
 		return "%s · R%d" % [m, r]
-	var p := Combate.odds(fa, fb)
+	var p := Combate.odds(fa, fb, w)
 	return "%s   %s   %s" % [american_odds(p), I18n.t("COTAÇÃO"), american_odds(1.0 - p)]
 
 
@@ -318,84 +242,3 @@ static func _win_tag() -> PanelContainer:
 
 
 # --- Última luta ---------------------------------------------------------------------------
-
-## Card "Última luta" da ficha, numa faixa preta como no alto da página de atleta do site: os dois
-## bustos lado a lado e cortados pela beira, VITÓRIA embaixo de quem venceu, "SOBRENOME VS
-## SOBRENOME", o evento e a data. null quando a última luta não é do jogo (sem o adversário no
-## mundo).
-static func last_fight_card(w: GameWorld, f: Fighter, hst: Dictionary) -> Control:
-	var o := w.fighter(int(hst.get("opp", -1)))
-	if o == null:
-		return null
-	var oid := o.id
-	return UIKit.ink_link(func(v: VBoxContainer): _last_fight_body(w, f, o, hst, v), func(): UIManager.push("fighter", {"id": oid}), UITokens.S1)
-
-
-static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictionary, v: VBoxContainer) -> void:
-	var gold := bool(hst.get("title", false)) or bool(hst.get("interim", false))
-	ArenaArt.mount(v.get_parent(), ArenaArt.Scene.TITLE if gold else ArenaArt.Scene.DUEL, 0.92)
-	ArenaArt.shade(v.get_parent(), 0.19, 0.92, true)
-	var res := String(hst.get("res", ""))
-	var top := UIKit.hbox(8)
-	var tl := UIKit.label(I18n.t("ÚLTIMA LUTA"), "Caps")
-	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(tl)
-	var evn := RealOrgs.history_title(w, hst)
-	if MirrorWorld.is_mirror(w):
-		evn = MirrorBrands.mask(evn)
-	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
-		var tr := TextureRect.new()
-		tr.texture = OrgMarks.ufc(true)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(18.0 * OrgMarks.aspect(tr.texture), 18.0)
-		top.add_child(tr)
-	v.add_child(top)
-	# Frente a frente e grandes, cortados pela beira de baixo, como a dupla do card de evento.
-	var px := 188
-	var row := UIKit.hbox(UITokens.S1)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	for i in 2:
-		var who := f if i == 0 else o
-		var box := Control.new()
-		box.custom_minimum_size = Vector2(px, px - 16)
-		box.clip_contents = true
-		var bust := FightKit.cutout(w, who, px, i == 1, 1.25)
-		if not gold:
-			BrandBackdrop.corner_light(bust, i == 1)
-		bust.position = Vector2(0, 4)
-		bust.size = Vector2(px, px)
-		box.add_child(bust)
-		var won := (res == "V" and i == 0) or (res == "D" and i == 1)
-		if won:
-			# VITÓRIA no pé do busto de quem venceu, no meio.
-			var tag := _win_tag()
-			tag.anchor_left = 0.5
-			tag.anchor_right = 0.5
-			tag.anchor_top = 1.0
-			tag.anchor_bottom = 1.0
-			tag.grow_horizontal = Control.GROW_DIRECTION_BOTH
-			tag.grow_vertical = Control.GROW_DIRECTION_BEGIN
-			tag.offset_bottom = -6
-			box.add_child(tag)
-		elif res in ["V", "D"]:
-			bust.modulate = Color(0.7, 0.7, 0.7)
-		row.add_child(box)
-	v.add_child(row)
-	var ln := f.last if f.last != "" else f.short_name()
-	var lo := o.last if o.last != "" else o.short_name()
-	var names := _name_label(w, "%s  VS  %s" % [ln, lo], 24)
-	names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(UIKit.fit_font(names, 18))
-	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
-		evn = evn.trim_prefix(Promotions.top_short() + " ")
-	var sub := UIKit.label("%s · %s" % [evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override(&"font_color", UIColors.MUTED)
-	v.add_child(sub)
-	# 3.26: como na página de atleta do site do UFC, Round, Tempo e Método lado a lado.
-	if hst.has("method"):
-		var trio := FightKit.result_trio_of(hst, 3)
-		trio.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_child(trio)

@@ -67,10 +67,8 @@ static func append_to(box: Control, w: GameWorld, offer: Dictionary, compact := 
 	var cost := opportunity(w, f, offer)
 	var study := evidence(w, f, opp)
 	if compact:
-		var lead := "%s · %s" % [opp.display_name(), GameWorld.fight_date_text(int(offer.week))]
+		var lead := "%s · %s" % [opp.display_name(), GameWorld.fight_date_text(int(offer.week), true, 1 if bool(offer.get("dwcs", false)) else 5)]
 		box.add_child(UIKit.label("\n".join([lead,prep,study,cost]), "Small", true))
 		return
-	box.add_child(UIKit.label(prep, "Small", true))
-	box.add_child(UIKit.label(cost, "Small", true))
-	box.add_child(UIKit.eyebrow(I18n.t("Estudo de %s") % opp.short_name(), UIColors.ACCENT))
-	box.add_child(UIKit.label(study, "Small", true))
+	for words: String in [prep, cost, study]:
+		box.add_child(UIKit.label(words, "Small", true))

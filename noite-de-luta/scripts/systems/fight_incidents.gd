@@ -19,6 +19,8 @@ const FOULS := {
 }
 ## Chance por oportunidade, já no volume médio de golpes de uma luta.
 const EYE_P := 0.0015
+## Na simulação o volume e a pontaria são os do UFC: erra menos golpe na cabeça, e cada erro leva mais dedo.
+const EYE_SIM := 0.0022
 const LOW_P := 0.0036
 const FENCE_P := 0.055
 const NAPE_P := 0.011
@@ -123,7 +125,7 @@ func on_strike(e: Variant, att: int, zone: String, hands: bool, landed: bool) ->
 		# A mão aberta que mede a distância fica perto do rosto quando o golpe não entra.
 		if not landed and zone == "head":
 			var reach := clampf(float(e._span_edge) * (1.0 if att == 0 else -1.0), -1.0, 1.0)
-			if rng.randf() < EYE_P * _dirt(e, att) * (1.0 + 0.35 * reach):
+			if rng.randf() < float(e._cal(EYE_SIM, EYE_P)) * _dirt(e, att) * (1.0 + 0.35 * reach):
 				_due = [att, "olho"]
 	elif zone != "head" and rng.randf() < LOW_P * _dirt(e, att) * (1.35 if zone == "legs" else 0.7):
 		_due = [att, "baixa"]
@@ -307,7 +309,7 @@ func tick(e: Variant, dt: float) -> void:
 		if not (lift[i] as Dictionary).is_empty() and e.t >= float(lift_until[i]):
 			lift[i] = under[i]
 			under[i] = {}
-			lift_until[i] = FightEngine.ROUND_S
+			lift_until[i] = e.round_s
 			changed = true
 		if changed:
 			rebuild(i)
@@ -329,7 +331,7 @@ func rest() -> void:
 ## Soma da ordem do córner por `secs` segundos deste round (o fim do round apaga). O que foi dito no
 ## intervalo continua valendo junto; outra ordem curta toma o lugar da anterior.
 func push(e: Variant, i: int, add: Dictionary, secs: float) -> void:
-	if (under[i] as Dictionary).is_empty() and float(lift_until[i]) >= FightEngine.ROUND_S:
+	if (under[i] as Dictionary).is_empty() and float(lift_until[i]) >= e.round_s:
 		under[i] = lift[i]
 	var out: Dictionary = (under[i] as Dictionary).duplicate()
 	for k: String in add:

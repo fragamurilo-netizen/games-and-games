@@ -616,6 +616,135 @@ static func _answers(tema: String) -> Dictionary:
 	return (_pages().get("respostas", {}) as Dictionary).get(tema, {})
 
 
+## Assuntos que se parecem: a resposta de um quase serve no outro, então nunca entra como isca.
+const KIN := [["ameaca", "desprezo", "guerra", "rival", "indiferenca", "treino"], ["elogio", "aprender", "motivo", "trabalho"],
+	["camp", "treino", "fome", "ultimahora"], ["sequencia", "volta", "fase", "perdeu", "ganhou", "empate"],
+	["campeao", "desafiante", "principal", "bonus", "fome"], ["veterano", "jovem", "aprender"]]
+## Assuntos que só servem a uma conversa: dá para ver que a resposta está fora de lugar.
+const BAIT := ["casa", "veterano", "jovem", "campeao", "desafiante", "ultimahora", "empate", "sequencia", "bonus", "motivo", "elogio", "silencio", "camp", "volta", "aprender", "principal"]
+
+
+## A coletiva jogada pelo atleta: `n` falas do adversário que cabem nesta luta (uma delas vem do repórter), cada uma com quatro
+## respostas. Duas são do assunto, em tons diferentes; as outras duas respondem a outra conversa.
+## [{"press", "name", "said", "t", "tema", "opts": [{"t", "tone", "ok", "id"}]}]
+static func duel(w: GameWorld, b: Bout, n: int) -> Array:
+	var me := mine(w, b)
+	if me == null:
+		return []
+	var opp := w.fighter(b.other(me.id))
+	var r := _rng(w, b, "duelo")
+	var lines: Array = [_opp_raw(w, b, me)]
+	var more := _opp_pool(w, b, me)
+	for i in more.size():
+		var k := r.randi_range(i, more.size() - 1)
+		var keep: Variant = more[i]
+		more[i] = more[k]
+		more[k] = keep
+	lines.append_array(more)
+	var spare := OPP_PLAIN.duplicate()
+	for i in spare.size():
+		lines.append(spare[(i + absi(b.id)) % spare.size()])
+	var fin := promise_kind(me)
+	var used := {}
+	var out: Array = []
+	for raw: String in lines:
+		if out.size() >= n:
+			break
+		var page: Dictionary = (_pages().get("frases", {}) as Dictionary).get(raw, {})
+		var tema := String(page.get("tema", ""))
+		if tema == "" or used.has(tema):
+			continue
+		used[tema] = true
+		var ask := out.size() == 1
+		out.append({"press": ask, "name": Vozes.name_of(String(_answers(tema).get("quem", ""))) if ask else opp.short_name(),
+			"said": _say(I18n.t(raw), opp, me.short_name(), me), "t": _say(I18n.t(String(page["pergunta"])), opp, opp.short_name(), opp) if ask else _say(I18n.t(raw), opp, me.short_name(), me), "tema": tema})
+	# A conversa esquenta: as falas mais duras ficam para o fim.
+	var hot := func(x: Dictionary) -> int: return 0 if bool(x.press) else (2 if x.tema in KIN[0] else 1)
+	if out.size() > 2:
+		out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(hot.call(x)) < int(hot.call(y)))
+		# O repórter entra depois da primeira troca.
+		if bool(out[0].press):
+			out.insert(1, out.pop_front())
+	for row: Dictionary in out:
+		row["opts"] = _duel_opts(r, String(row.tema), used, fin, me, opp)
+	return out
+
+
+## A coletiva vista de fora (empresário, presidente, fã): `n` trocas entre os dois, cada um no próprio jeito. Alterna quem abre; quem
+## ouve responde ao assunto. [{"fid", "t", "hot"}]
+static func film(w: GameWorld, b: Bout, n: int) -> Array:
+	var r := _rng(w, b, "filme")
+	var out: Array = []
+	var used := {}
+	var said := {}
+	for i in n:
+		var a := w.fighter(b.a if i % 2 == 0 else b.b)
+		var z := w.fighter(b.other(a.id))
+		var pool := [_opp_raw(w, b, z)] if i < 2 else []
+		var more := _opp_pool(w, b, z)
+		for j in more.size():
+			pool.append(more.pop_at(r.randi() % more.size()))
+		for raw: String in pool:
+			var tema := String(((_pages().get("frases", {}) as Dictionary).get(raw, {}) as Dictionary).get("tema", ""))
+			if tema == "" or used.has(tema) or said.has(raw):
+				continue
+			used[tema] = true
+			said[raw] = true
+			var way := SemanaLuta.jeito(w, b, z, "coletiva")
+			var tone := promise_kind(z) if way == "prometer" else way
+			var back := _duel_row(r, tema, tone, true, z, a)
+			out.append({"fid": a.id, "t": _say(I18n.t(raw), a, z.short_name(), z), "hot": tema in KIN[0]})
+			out.append({"fid": z.id, "t": String(back.t), "hot": tone == "provocar"})
+			break
+	return out
+
+
+static func _duel_opts(r: RandomNumberGenerator, tema: String, used: Dictionary, fin: String, me: Fighter, opp: Fighter) -> Array:
+	var tones := ["respeito", "provocar", fin]
+	tones.remove_at(r.randi() % 3)
+	var out: Array = []
+	for tone: String in tones:
+		out.append(_duel_row(r, tema, tone, true, me, opp))
+	var kin := {}
+	for group: Array in KIN:
+		if tema in group:
+			for k: String in group:
+				kin[k] = true
+	var baits := BAIT.filter(func(k: String) -> bool: return k != tema and not kin.has(k) and not used.has(k))
+	for i in 2:
+		if baits.is_empty():
+			break
+		var k: String = baits.pop_at(r.randi() % baits.size())
+		out.append(_duel_row(r, k, ["respeito", "provocar", fin][r.randi() % 3], false, me, opp))
+	for i in out.size():
+		var j := r.randi_range(i, out.size() - 1)
+		var keep: Variant = out[i]
+		out[i] = out[j]
+		out[j] = keep
+	return out
+
+
+static func _duel_row(r: RandomNumberGenerator, tema: String, tone: String, ok: bool, me: Fighter, opp: Fighter) -> Dictionary:
+	var rows: Array = _answers(tema)[tone]
+	var i := r.randi() % rows.size()
+	return {"t": _say(I18n.t(String(rows[i])), me, opp.short_name(), opp), "tone": tone if tone in ["respeito", "provocar"] else "prometer", "ok": ok, "id": "%s:%s:%d" % [tema, tone, i]}
+
+
+## Tudo o que o adversário poderia dizer desta luta sem inventar nada.
+static func _opp_pool(w: GameWorld, b: Bout, me: Fighter) -> Array:
+	var opp := w.fighter(b.other(me.id))
+	var ev := w.event(b.event_id)
+	var lost_last := not opp.history.is_empty() and String((opp.history.back() as Dictionary).get("res", "")) == "D"
+	var rm := _rematch(me, opp)
+	var base: Array = OPP_HOT if Persona.hothead(opp) else (OPP_HUMBLE if Persona.has(opp, "humilde") else (OPP_COLD if Persona.has(opp, "frio") else OPP_PLAIN))
+	return base + _ctx([
+		[Rivalry.heat(w, me, opp) >= Rivalry.NAMED, OPP_RIVAL], [b.title and w.rank_of(opp) == 0, OPP_CHAMP], [b.title and w.rank_of(me) == 0, OPP_CHALLENGER],
+		[b.short_notice == me.id, OPP_SHORT], [rm == 1, OPP_REMATCH_LOST], [rm == -1, OPP_REMATCH_WON], [rm == 2, OPP_REMATCH_DRAW], [me.streak <= -2, OPP_SLUMP],
+		[opp.streak >= 3, OPP_STREAK], [lost_last, OPP_AFTER_LOSS], [ev != null and ev.nation == opp.nation and ev.nation != me.nation, OPP_HOME],
+		[w.age_of(opp) >= 34 and w.age_of(me) <= w.age_of(opp) - 5, OPP_VET], [w.age_of(opp) <= 24 and w.age_of(me) >= w.age_of(opp) + 4, OPP_YOUNG], [b.main_event, OPP_MAIN],
+	])
+
+
 ## Quem do Combate faz a pergunta desta coletiva.
 static func asker(w: GameWorld, b: Bout) -> String:
 	var me := mine(w, b)

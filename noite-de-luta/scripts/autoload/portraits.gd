@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 121
+const VERSION := 123
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -128,6 +128,7 @@ func _exit_tree() -> void:
 	PortraitView.drain_async()
 	HumanPortrait.drain()
 	HumanPhoto.drain()
+	preload("res://scripts/core/back_tasks.gd").drain()
 	if _trim_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_trim_task)
 		_trim_task = -1
@@ -136,6 +137,10 @@ func _exit_tree() -> void:
 		_sem.post()
 		_page_slot.post()
 	for t: Thread in _threads:
+		# Abrir uma textura fora da linha principal espera resposta do vídeo: atende a fila até a thread acabar.
+		while t.is_alive():
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
 		t.wait_to_finish()
 	_threads.clear()
 
@@ -156,6 +161,11 @@ static func bucket_for(px: int) -> int:
 
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
+## Há o que mostrar dele? Quem só existe por foto, e ainda sem a foto no aparelho, é uma silhueta.
+static func has_face(w: GameWorld, f: Fighter) -> bool:
+	return not spec_of(w, f).get("photo_only", false) or RealPhotos.show_photo(f, w)
+
+
 static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)
@@ -192,6 +202,8 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
+		# As réguas do corpo não chegam ao retrato: mexer nelas não refaz a imagem.
+		spec.look.erase(Sculpt.BODY)
 		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
 		if spec.look.has("wt"):
 			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
@@ -417,6 +429,7 @@ func _worker() -> void:
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
 					job.studio["ink_mask"] = Studio.ink_for(job.studio)
+					job.studio["ink_face"] = Studio.face_ink_for(job.studio)
 					job.studio["mesh"] = Studio.mesh_of(job.studio)
 					_page_slot.wait()
 					if _exit:
@@ -442,7 +455,23 @@ func _release_pages(job: Job) -> void:
 
 ## Monta o retrato num PortraitView solto (fora da árvore, nesta thread) e assa os comandos em
 ## listas de triângulos: o desenho na thread principal passa de ~1500 chamadas para ~25.
+## Os primeiros desenhos da sessão saem um de cada vez, pelo mesmo motivo de Career._warm_fights.
+var _build_turn := Mutex.new()
+var _built := 0
+const WARM_BUILDS := 16
+
+
 func _build(job: Job) -> Array:
+	if _built >= WARM_BUILDS:
+		return _draw_layers(job)
+	_build_turn.lock()
+	var out := _draw_layers(job)
+	_built += 1
+	_build_turn.unlock()
+	return out
+
+
+func _draw_layers(job: Job) -> Array:
 	var pv := _view(job.spec, int(SIZES[job.bucket][0]))
 	var layers := pv.build_layers()
 	pv.free()

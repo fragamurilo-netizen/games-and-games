@@ -2,6 +2,7 @@ extends SceneTree
 ## O mesmo atleta em vários graus de castigo, sob a luz da luta: corte, filete, sangue seco, roxo, inchaço,
 ## esfolado e o que desce para o tronco. Uma coluna por grau, uma linha por câmera. O estado é escrito à mão
 ## nos mesmos campos que a luta preenche; nada aqui passa pelo motor.
+## Os graus de `FIGHTS` são golpes de verdade no rosto ponto por ponto (`fight_wounds.gd`): o corte abre onde bateram.
 ## xvfb-run -a -s "-screen 0 2000x2000x24" godot --audio-driver Dummy --path . --resolution 480x480 --script res://tools/sangue_sheet.gd -- --out=/tmp/sangue.png [--semente=101] [--qual=0] [--div=M77] [--qualidade=3] [--graus=leve,medio,pesado,lona,seco] [--cams=frente,lado,corpo] [--zoom=1] [--pisca=0] [--abaixo=0.12]
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const LANDS := ["BRA", "USA", "IRL", "NGA", "JPN", "RUS", "MEX", "SWE", "FRA", "KOR"]
@@ -18,6 +19,20 @@ const STATES := {
 	"seco": [Vector4(.62, .30, .30, 0), Vector4(.66, .50, .32, .12), Vector4(.72, .36, .48, 0), Vector4.ZERO, 0.0, Vector2(.34, .18), 0.42, Vector4(.70, .30, .10, .28), 0.10],
 }
 
+## golpes [tipo, força, lado do atleta, lugar, profundidade do corte], segundos em pé, segundos deitado, e o minuto no banco
+const FIGHTS := {
+	"cotovelada": [[["cotovelada", .9, Vector2(.36, .35), .58]], 40., 0., false],
+	"fresco": [[["cotovelada", .9, Vector2(-.30, .38), .40]], 5., 0., false],
+	"testa": [[["cotovelada_descendente", .9, Vector2(.16, .68), .62], ["cruzado", .9, Vector2(-.52, -.18), 0.]], 90., 0., false],
+	"quebrado": [[["direto", 1.5, Vector2(.01, .05), -1.], ["direto", .9, Vector2(.02, -.62), 0.]], 75., 0., false],
+	"fechado": [[["gancho", 1.1, Vector2(-.36, -.08), 0.], ["gancho", 1.2, Vector2(-.40, -.10), 0.], ["cruzado", 1.1, Vector2(-.50, -.18), 0.], ["gancho", 1.1, Vector2(-.36, .30), 0.],
+		["gancho", 1., Vector2(-.38, -.08), 0.], ["gancho", 1., Vector2(-.36, .2), 0.], ["jab", .8, Vector2(.36, -.1), 0.], ["jab", .8, Vector2(.5, -.19), 0.]], 260., 0., false],
+	"guerra": [[["cotovelada", 1., Vector2(.38, .34), .70], ["gancho", 1., Vector2(-.50, -.17), .42], ["cotovelada_descendente", .9, Vector2(-.12, .70), .46], ["direto", 1.5, Vector2(-.01, .05), -1.],
+		["gancho", 1.1, Vector2(-.36, -.08), 0.], ["cruzado", 1.1, Vector2(-.60, -.6), 0.], ["direto", 1., Vector2(.05, -.62), 0.], ["gancho", 1.1, Vector2(-.36, -.08), 0.]], 150., 0., false],
+	"canto": [[["cotovelada", 1., Vector2(.38, .34), .70], ["gancho", 1., Vector2(-.50, -.17), .42], ["direto", 1.5, Vector2(-.01, .05), -1.], ["gancho", 1.1, Vector2(-.36, -.08), 0.]], 120., 0., true],
+	"costas": [[["cotovelada", .9, Vector2(.36, .35), .62], ["martelo", 1.3, Vector2(.0, .05), -1.]], 4., 60., false],
+}
+
 
 func _arg(k: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -26,7 +41,57 @@ func _arg(k: String, d: String) -> String:
 	return d
 
 
+func _fought(rig: Rig2D, kind: String) -> void:
+	var w := Rig2D.Wounds.new("mma", 7)
+	rig.harm = w
+	var on := 0.0
+	for hit: Array in FIGHTS[kind][0]:
+		var at: Vector2 = hit[2]
+		var deep := float(hit[3])
+		w.strike(hit[0], float(hit[1]), 1.0, -signf(at.x), false, 0.0, maxf(0.0, deep), -1, at)
+		if deep < 0.0 and w.nose.y <= 0.0:
+			w._break_nose(float(hit[1]), signf(at.x))
+		if at.y == -.62:
+			w.mouth = Vector2(.7, .8)
+		for k in 2:
+			w.step(1.0, .7)
+	while on < float(FIGHTS[kind][1]):
+		w.step(1.0, .7)
+		on += 1.0
+	on = 0.0
+	while on < float(FIGHTS[kind][2]):
+		w.step(1.0, .7, true)
+		on += 1.0
+	if FIGHTS[kind][3]:
+		w.rest(50.0)
+		w.treat(.8)
+	var st := {"sites": [0., 0., 0., 0.], "flows": [0., 0., 0., 0.], "marks": [0., 0., 0., 0.], "peak": 0., "swell": 0., "edema": 0.}
+	w.fill(st)
+	rig.sites = st.sites
+	rig.flows = st.flows
+	rig.cut = st.cut
+	rig.bleed = st.bleed
+	rig.wound = FightDamage.SITES[int(st.get("source", 0))]
+	rig.face_marks = Vector4(st.marks[0], st.marks[1], st.marks[2], st.marks[3])
+	rig.bruise = rig.face_marks.x
+	rig.swelling = st.swell
+	rig.sheen = .55
+	rig.wear.sides = w.old_sides()
+	var lay := float(FIGHTS[kind][2]) > 0.0
+	for i in 4:
+		var run := 1.0 - exp(-4.0 * float(st.flows[i])) if float(st.sites[i]) > 0.0 else 0.0
+		if lay:
+			rig.wear.film_back[i] = run
+		else:
+			rig.wear.film_up[i] = run
+	rig.wear.mature = rig.face_marks * .4
+	rig.wear.blood = Vector4(.5, .2, 0., .2) * float(st.bleed)
+
+
 func _hurt(rig: Rig2D, kind: String) -> void:
+	if FIGHTS.has(kind):
+		_fought(rig, kind)
+		return
 	var s: Array = STATES[kind]
 	var sites: Vector4 = s[0]
 	var up: Vector4 = s[2]

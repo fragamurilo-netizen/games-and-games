@@ -8,17 +8,12 @@ var _active := false
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
-	max_content_width = 820
+	max_content_width = 1480
 	screen_title = "Livro de recordes"
 
 
 func refresh() -> void:
 	var c := reset()
-	var w := world() if RecordBook.applies(world()) else null
-	screen_subtitle = Promotions.top_short()
-	UIManager.refresh_chrome()
-	var cards := RecordBookKit.build(c, w, _active, func(k: String):
-		_active = k == "ativa"
+	RecordBookKit.book(self, c, world() if RecordBook.applies(world()) else null, _active, func(k: bool):
+		_active = k
 		refresh())
-	RecordBookKit.columns(self, c, cards)
-	RecordBookKit.footnote(c)

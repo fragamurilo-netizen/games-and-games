@@ -1,15 +1,16 @@
 extends BaseScreen
-const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const Routes := preload("res://scripts/ui/components/archive_routes.gd")
+## O elenco do UFC numa lista só: o que mostrar, a categoria e a busca; a pessoa em linha de papel.
 ## A publicação pode ser consultada até no menu inicial. Nenhuma ficha publicada
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
 const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
 const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
-const GOLD := Color("#E7BF70")
-const SORT := {"rank":"Ranking", "name":"A a Z", "wins":"Vitórias"}
+const People := preload("res://scripts/ui/components/league_people.gd")
+const Watch := preload("res://scripts/systems/competition_watch.gd")
+const Fields := preload("res://scripts/ui/components/editor_ui.gd")
+const SORT := [["rank", "Ranking"], ["name", "A a Z"], ["wins", "Vitórias"]]
 var book := Directory.new()
 var view := "all"
 var event_date := ""
@@ -19,7 +20,6 @@ var sex := "M"
 var table := "media"
 var query := ""
 var order := "rank"
-var cards := false
 var career := false
 var field: LineEdit
 var results: VBoxContainer
@@ -28,14 +28,13 @@ var hits: Array = []
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	show_nav = false
+	max_content_width = 1700.0
 	career = world() != null and (p.get("career", false) or (RealWorld.is_real(world()) and not p.has("key") and not p.has("date")))
 	show_nav = career and not p.has("key")
-	cards = RosterKit.cards_on()
-	div = String(p.get("div",""))
+	div = String(p.get("div", ""))
 	if div == "p4p":
 		div = ""
-	event_date = p.get("date","")
+	event_date = p.get("date", "")
 	if event_date != "":
 		view = "next"
 	if p.has("book"):
@@ -44,11 +43,11 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
-	c.add_theme_constant_override(&"separation", 10)
+	c.add_theme_constant_override(&"separation", UITokens.S3)
 	screen_title = I18n.t("Elenco UFC")
 	if not Promotions.licensed():
 		UIManager.refresh_chrome()
-		c.add_child(UIKit.label(I18n.t("Ative o UFC em Opções para consultar o elenco."), "Body", true))
+		c.add_child(HubKit.idle(I18n.t("O UFC está desligado nas Opções"), "academia"))
 		return
 	if career:
 		if book == catalog:
@@ -60,90 +59,76 @@ func refresh() -> void:
 			book.published()
 	if div not in book.divisions:
 		div = ""
-	screen_subtitle = (Promotions.top_short() + "  /  " + GameWorld.week_short(world().week)) if career else "Fichas de " + book.dates.profiles
+	screen_subtitle = GameWorld.week_short(world().week) if career else String(book.dates.profiles)
 	if params.has("key") and book.rows.has(params.key):
 		if Routes.redirect(self, Routes.published_fighter(world(), book.rows[params.key])):
 			return
-		screen_title = I18n.t("Perfil UFC")
+		var r: Dictionary = book.rows[params.key]
+		screen_title = r.title
 		UIManager.refresh_chrome()
-		_profile(c, book.rows[params.key])
+		_profile(r)
 		return
 	UIManager.refresh_chrome()
-	var spectator := world() != null and world().role == "atleta"
-	var actions := UIKit.hbox(8)
-	if not spectator and not MirrorWorld.is_mirror(world()):
-		actions.add_child(UIKit.button("Editar elenco", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
-	if spectator:
-		actions.add_child(UIKit.button("Minha categoria", "GhostButton", UIManager.switch_area.bind("rankings"), "chart"))
-	elif career:
-		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")
-		actions.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
-	else:
-		actions.add_child(UIKit.button(I18n.t("Atletas") + "    ·    UFC   /   PFL   /   ONE", "GhostButton", UIManager.push.bind("perfis_mma"), "users"))
-	for button: Button in actions.get_children():
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIKit.shrink_button(button)
-	c.add_child(actions)
-	var pool_label := I18n.t("Contratos") if book.contracts else I18n.t("Elegíveis")
-	var sections := [["all",pool_label if career else I18n.t("Ativos")], ["top",I18n.t("Top 15")], ["champs",I18n.t("Campeões")], ["p4p",I18n.t("Peso por peso")]]
+	if view == "top" and div == "" and not book.divisions.is_empty():
+		div = "M70" if "M70" in book.divisions else str(book.divisions.front())
+	_select()
+	var page := beside(_ahead(hits[0]) if UILayout.side_by_side() and not hits.is_empty() else null, 0.78)
+	var doors := _doors()
+	if not doors.is_empty():
+		page.add_child(HubKit.tapes(doors))
+	page.add_child(_filters())
+	field = Fields.search("Nome, apelido ou país", query, _search, func(): field.release_focus())
+	# A busca responde a cada letra: são poucas centenas de nomes já lidos.
+	field.text_changed.connect(_search)
+	page.add_child(field)
+	results = UIKit.vbox(UITokens.S2)
+	page.add_child(results)
+	_redraw()
+
+
+## Para onde se vai daqui: o mercado, o editor e, fora da carreira, as outras ligas.
+func _doors() -> Array:
+	var w := world()
+	var out: Array = []
+	if w != null and w.role == "atleta":
+		return [[I18n.t("Minha categoria"), "GhostButton", UIManager.switch_area.bind("rankings")]]
 	if career:
-		sections.append_array([["free",I18n.t("Para marcar")], ["next",I18n.t("Agendados")], ["medical",I18n.t("Departamento médico")], ["followed",I18n.t("Seguindo")]])
+		out.append([I18n.t("Mercado do UFC") if Promotions.expanded(w) else I18n.t("Buscar talentos"), "GhostButton", UIManager.push.bind("talentos", {"div": div, "ufc": true})])
+		if book.president and div != "":
+			out.append([I18n.t("Gerir divisão"), "GhostButton", UIManager.push.bind("org", {"div": div})])
 	else:
-		sections.append_array([["next",I18n.t("Agenda")], ["archive",I18n.t("Inativos")]])
-	c.add_child(UIKit.scroll_tabs(sections, view, _section))
-	results = UIKit.vbox(8)
-	var filters := UIKit.vbox(10)
-	if UILayout.is_landscape() and content_width() >= 925:
-		var columns := UIKit.hbox(24)
-		filters.custom_minimum_size.x = 418
-		results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		columns.add_child(filters)
-		columns.add_child(results)
-		c.add_child(columns)
+		out.append([I18n.t("UFC, PFL e ONE"), "GhostButton", UIManager.push.bind("perfis_mma")])
+	if out.size() < 2 and not MirrorWorld.is_mirror(w):
+		out.append([I18n.t("Editar elenco"), "GhostButton", UIManager.push.bind("world_editor", {"org": "ufc"})])
+	return out
+
+
+func _filters() -> Control:
+	var v := OptionList.new()
+	var views := [["all", I18n.t("Todos")], ["top", I18n.t("Top 15")], ["champs", I18n.t("Campeões")], ["p4p", I18n.t("Peso por peso")]]
+	if career:
+		views.append_array([["free", I18n.t("Para marcar")], ["next", I18n.t("Com luta marcada")], ["medical", I18n.t("Lesão ou suspensão")], ["followed", I18n.t("Quem eu sigo")]])
 	else:
-		c.add_child(filters)
-		c.add_child(results)
+		views.append_array([["next", I18n.t("Agenda")], ["archive", I18n.t("Inativos")]])
+	v.add(OptionRow.pick(I18n.t("Mostrar"), views, view, _section))
 	if view == "p4p":
-		filters.add_child(UIKit.segment([["M",I18n.t("Masculino")], ["F",I18n.t("Feminino")]], sex, func(k: String):
+		v.add(OptionRow.pick(I18n.t("Divisão"), [["M", I18n.t("Masculino")], ["F", I18n.t("Feminino")]], sex, func(k: String):
 			sex = k
 			_change()))
 	elif view != "champs":
-		var options := [] if view == "top" else [["",I18n.t("Todas")]]
+		var items: Array = [] if view == "top" else [["", I18n.t("Todas")]]
 		for weight: String in book.divisions:
-			options.append([weight, Matchmaker.division_short(weight)])
-		filters.add_child(UIKit.scroll_tabs(options, div, _weight))
-	if view == "next" and not career and event_date != "":
-		filters.add_child(UIKit.button(I18n.t("Ver todas as datas"), "TextButton", func():
-			event_date = ""
-			_change()))
+			items.append([weight, Matchmaker.division_short(weight)])
+		v.add(OptionRow.pick(I18n.t("Categoria"), items, div, _weight))
 	if view == "top" and not career:
-		filters.add_child(UIKit.segment([["media",I18n.t("Mídia")], ["meta",I18n.t("Meta")]], table, func(k: String):
+		v.add(OptionRow.pick(I18n.t("Ranking"), [["media", I18n.t("Mídia")], ["meta", I18n.t("Meta")]], table, func(k: String):
 			table = k
 			_change()))
-	var bar := UIKit.hbox(8)
-	field = LineEdit.new()
-	field.placeholder_text = I18n.t("Nome, apelido ou país")
-	field.accessibility_name = I18n.t("Pesquisar no elenco")
-	field.clear_button_enabled = true
-	field.custom_minimum_size.y = 64
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.text = query
-	field.add_theme_font_size_override(&"font_size", 23)
-	field.text_changed.connect(_search)
-	field.text_submitted.connect(func(_q: String): field.release_focus())
-	bar.add_child(field)
-	if view == "all" or view in ["medical","free","followed","archive"]:
-		var sort := UIKit.button(I18n.t(SORT[order]), "GhostButton", _sort_menu, "card" if cards else "list")
-		sort.add_theme_font_size_override(&"font_size", 19)
-		sort.custom_minimum_size = Vector2(108,64)
-		sort.accessibility_name = I18n.t("Ordenar e escolher entre lista ou cards")
-		sort.tooltip_text = sort.accessibility_name
-		bar.add_child(sort)
-	elif view == "champs":
-		bar.add_child(UIKit.icon_button("list" if cards else "card", _toggle_cards, I18n.t("Alternar lista e cards")))
-	bar.add_child(UIKit.icon_button("info", _about, I18n.t("Entender o elenco")))
-	filters.add_child(bar)
-	_redraw()
+	elif view in ["all", "medical", "free", "followed", "archive"]:
+		v.add(OptionRow.pick(I18n.t("Ordem"), SORT.map(func(s: Array) -> Array: return [s[0], I18n.t(s[1])]), order, func(k: String):
+			order = k
+			_change()))
+	return v
 
 
 func _source(k: String) -> void:
@@ -155,7 +140,6 @@ func _source(k: String) -> void:
 
 func _change() -> void:
 	set_meta(&"scroll_y", 0)
-	scroll_to_top()
 	refresh()
 
 
@@ -163,8 +147,6 @@ func _section(k: String) -> void:
 	view = k
 	if k != "next":
 		event_date = ""
-	if k == "top" and div.is_empty() and not book.divisions.is_empty():
-		div = "M70" if "M70" in book.divisions else str(book.divisions.front())
 	if k == "p4p" and div != "":
 		sex = div.left(1)
 	if k == "champs" or k == "p4p":
@@ -178,7 +160,10 @@ func _weight(k: String) -> void:
 
 
 func _search(q: String) -> void:
+	if q == query:
+		return
 	query = q
+	_select()
 	_redraw()
 
 
@@ -189,336 +174,173 @@ func _reset_filters() -> void:
 	_section("all")
 
 
-func _toggle_cards() -> void:
-	cards = not cards
-	_change()
-
-
-func _sort_menu() -> void:
-	var v := UIKit.vbox(10)
-	v.add_child(UIKit.segment([["rows",I18n.t("Lista")],["cards",I18n.t("Cards")]], "cards" if cards else "rows", func(k: String):
-		UIManager.close_modal()
-		cards = k == "cards"
-		_change()))
-	v.add_child(UIKit.section_header(I18n.t("Ordenar por")))
-	for k: String in SORT:
-		v.add_child(UIKit.button(SORT[k], "PrimaryButton" if order == k else "GhostButton", func():
-			UIManager.close_modal()
-			order = k
-			_change()))
-	UIManager.show_modal(v, true)
-
-
-func _about() -> void:
-	if career:
-		var rule := I18n.t("A lista acompanha os contratos com o UFC na sua carreira.") if book.contracts else I18n.t("O presidente pode escalar campeões e atletas elegíveis da divisão.")
-		UIManager.info(I18n.t("Elenco da carreira"), rule + " " + I18n.t("As posições seguem o ranking da simulação. A aba Para marcar inclui quem estará livre nas próximas nove semanas. Lesões e suspensões aparecem no departamento médico."))
-		return
-	UIManager.info(I18n.t("Elenco"), I18n.t("Use a categoria para filtrar os atletas ou busque por nome, apelido ou país. A sequência de resultados começa pela luta mais antiga."))
-
-
 func _event_date(day: String) -> void:
 	if view == "next":
 		event_date = "" if day == event_date else day
 		_change()
 	else:
-		UIManager.push("ufc_roster", {"date":day})
+		UIManager.push("ufc_roster", {"date": day})
+
+
+func _select() -> void:
+	hits = book.select(view, sex if view == "p4p" else div, table, query, order, event_date)
 
 
 func _redraw() -> void:
 	UIKit.clear(results)
-	hits = book.select(view, sex if view == "p4p" else div, table, query, order, event_date)
 	if hits.is_empty():
-		results.add_child(UIKit.state_block("empty", I18n.t("Nenhum atleta"), I18n.t("Altere a busca ou a categoria."), I18n.t("Limpar filtros"), _reset_filters))
+		results.add_child(HubKit.idle(I18n.t("Ninguém por aqui"), "academia"))
+		results.add_child(HubKit.tapes([[I18n.t("Limpar filtros"), "InkButton", _reset_filters]]))
 		return
 	if view == "next" and not career:
 		_agenda()
 		return
-	var summary := UIKit.hbox(8)
-	var tag := {"all":"Atletas", "top":Matchmaker.division_short(div), "champs":"Cinturões", "p4p":I18n.t("Peso por peso"),
-		"archive":"Inativos e aposentados", "next":"Com luta marcada", "free":I18n.t("Para marcar"), "followed":"Equipe e seguidos", "medical":"Lesão ou suspensão"}
-	var title := "%d  /  %s" % [hits.size(), I18n.t(tag[view])]
-	if view == "top":
-		title = "%s   /   %s" % [tag[view], Fmt.kg(float(DataDB.division(div).get("limit_kg",0)))]
-	summary.add_child(_text(title, 21, UIColors.D_TEXT, true))
-	if not career and view in ["top", "champs", "p4p"]:
-		summary.add_child(_text(book.dates[table if view == "top" else "media"], 19, UIColors.D_MUTED, false))
-	elif career and book.president and div != "":
-		summary.add_child(UIKit.button(I18n.t("Gerir divisão"), "TextButton", UIManager.push.bind("org", {"div":div})))
-	elif query != "" or div != "":
-		summary.add_child(UIKit.button(I18n.t("Limpar"), "TextButton", _reset_filters))
-	else:
-		summary.add_child(_text("V   –   D   –   E", 18, UIColors.D_MUTED, false))
-	results.add_child(summary)
-	var lead: Dictionary = hits[0]
-	var feature: bool = view in ["top", "p4p", "champs"] or (view == "all" and order == "rank" and lead.position == 0)
-	if feature:
-		var hero := UIKit.ink_link(func(v: VBoxContainer): _hero(v, lead), _open.bind(lead), 0)
-		var tap := hero.find_children("*", "Button", true, false)
-		if not tap.is_empty():
-			tap[0].accessibility_name = " ".join([_badge(lead), lead.title, lead.record])
-		results.add_child(hero)
-	var offset := 1 if feature else 0
-	if offset < hits.size():
-		var page := Progressive.new()
-		results.add_child(page)
-		var grid := cards and view in ["all","free","followed","archive","medical","champs"]
-		var list: Container = RosterKit.grid([]) if grid else UIKit.vbox(5)
-		if grid and UILayout.is_landscape():
-			(list as GridContainer).columns = 2
-		page.start(scroll(), list, hits.size() - offset, func(container: Container, i: int):
-			var hit: Dictionary = hits[i + offset]
-			container.add_child(_tile(hit) if grid else _row(hit)))
+	var list := Progressive.new()
+	results.add_child(PaperSheet.of(list))
+	list.start(scroll(), UIKit.vbox(0), hits.size(), func(into: Container, i: int): into.add_child(_row(hits[i])), int(get_meta(&"scroll_y", 0)))
 
 
 func _open(r: Dictionary) -> void:
-	var owner := world().fighter(int(r.key)) if career else Routes.published_fighter(world(),r)
+	var owner := world().fighter(int(r.key)) if career else Routes.published_fighter(world(), r)
 	if owner != null:
-		UIManager.push("fighter", {"id":owner.id})
+		UIManager.push("fighter", {"id": owner.id})
 	else:
-		UIManager.push("ufc_roster", {"key":r.key, "book":book})
+		UIManager.push("ufc_roster", {"key": r.key, "book": book})
 
 
-func _text(txt: String, px: int, tint: Color, expand: bool, heavy: bool = false) -> Label:
-	var l := UIKit.label(txt)
-	if heavy:
-		l.add_theme_font_override(&"font", Fonts.display() if px >= 40 else Fonts.condensed(600))
-		l.uppercase = true
-	l.add_theme_font_size_override(&"font_size", px)
-	l.add_theme_color_override(&"font_color", tint)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if expand:
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIKit.fit_font(l, 17)
-	return l
-
-
-func _portrait(r: Dictionary, px: int, zoom: float) -> Control:
-	if career:
-		return FightKit.cutout(world(), world().fighter(int(r.key)), px, false, zoom)
-	return PublicPortrait.make(r, px, zoom, int(book.dates.year))
+func _face(r: Dictionary) -> Portrait:
+	return PublicPortrait.make(r, 128, 1.0, int(book.dates.year))
 
 
 func _badge(r: Dictionary) -> String:
 	if r.position == 0:
 		return I18n.t("Campeã") if String(r.weight).begins_with("F") else I18n.t("Campeão")
-	if r.get("interim",false):
+	if r.get("interim", false):
 		return I18n.t("Interina") if String(r.weight).begins_with("F") else I18n.t("Interino")
 	return "#%d" % r.position if r.position < 999 else ""
-
-
-## Palco do campeão (3.43): a placa entra sem bordas. Ocupa a direita do cartão inteira,
-## cortada no centro sem esticar, e some em degradê contínuo para o preto à esquerda,
-## em cima, embaixo e na borda direita. Um halo suave fica atrás da cabeça.
-func _hero(v: VBoxContainer, r: Dictionary) -> void:
-	var accent := GOLD if r.rank == 0 else UIColors.D_ACCENT
-	var stage := MarginContainer.new()
-	stage.custom_minimum_size.y = 209
-	var art := Control.new()
-	art.clip_contents = true
-	var scene := ArenaArt.Scene.BELT if r.rank == 0 else (ArenaArt.Scene.RED if r.rank in range(1, 16) else ArenaArt.Scene.BLUE)
-	ArenaArt.mount(art, scene)
-	ArenaArt.shade(art, 0.94, 0.12)
-	var face := _portrait(r, 238, 1.1)
-	face.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	face.offset_left = -224
-	face.offset_right = 14
-	face.offset_top = -219
-	face.offset_bottom = 19
-	art.add_child(face)
-	stage.add_child(art)
-	var lines := UIKit.vbox(0)
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	var brand := UIKit.hbox(12)
-	var logo := TextureRect.new()
-	logo.texture = OrgMarks.ufc(true)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(76,32)
-	brand.add_child(logo)
-	var label := _badge(r)
-	if view == "p4p":
-		label += "  P4P"
-	if label == "":
-		label = _status(r)
-	brand.add_child(_text(label, 23, accent, true, true))
-	lines.add_child(brand)
-	var title := String(r.title)
-	var gap := title.rfind(" ")
-	if gap > 0:
-		lines.add_child(_text(title.left(gap), 29, UIColors.D_TEXT, true, true))
-	lines.add_child(_text(title.substr(gap + 1), 53, Color.WHITE, true, true))
-	lines.add_child(_text(Matchmaker.division_title(r.weight), 21, accent, true))
-	var bottom := UIKit.hbox(12)
-	if r.nation != "":
-		bottom.add_child(Flag.make(r.nation,32))
-	bottom.add_child(_text(r.record if r.record != "" else I18n.t("Cartel em revisão"), 24, Color.WHITE, true, true))
-	lines.add_child(bottom)
-	stage.add_child(UIKit.margin(lines,0,2,202,4))
-	v.add_child(stage)
 
 
 func _status(r: Dictionary) -> String:
 	if career:
 		if r.schedule != "":
-			return GameWorld.fight_date_text(int(r.schedule),false)
+			var b := world().bout(world().fighter(int(r.key)).bout_id)
+			return I18n.t("Luta com %s, %s") % [world().fighter(b.other(int(r.key))).short_name(), GameWorld.fight_date_text(int(r.schedule), false)]
 		if r.medical:
-			return I18n.t("Depto. médico")
-		return I18n.t("Livre para marcar") if r.free else I18n.t("Indisponível")
-	var labels := ["Ativo","Inativo","Aposentado"] if not String(r.div).begins_with("F") else ["Ativa","Inativa","Aposentada"]
-	var index := ["ativo","inativo","aposentado"].find(r.bio.get("status",""))
-	return I18n.t(labels[index]) if index >= 0 else I18n.t("Sem confirmação")
+			return I18n.t("Departamento médico")
+		return "" if r.free else I18n.t("Indisponível")
+	var labels := ["Ativo", "Inativo", "Aposentado"] if not String(r.div).begins_with("F") else ["Ativa", "Inativa", "Aposentada"]
+	var index := ["ativo", "inativo", "aposentado"].find(r.bio.get("status", ""))
+	return I18n.t(labels[index]) if index >= 0 else ""
 
 
+## Quem é, onde está na fila, o cartel e o que o prende agora.
 func _row(r: Dictionary) -> Control:
-	var h := UIKit.hbox(12)
-	var champ: bool = r.position == 0
-	var badge := _badge(r)
-	var left := UIKit.vbox(0)
-	left.custom_minimum_size.x = 54
-	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	var numeral := _text("C" if champ else (badge if badge != "" else "–"), 29, GOLD if champ else UIColors.D_MUTED, true, true)
-	numeral.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(numeral)
-	if r.movement != "":
-		var trend := _text(r.movement, 17, UIColors.D_RED if String(r.movement).begins_with("-") else UIColors.D_GREEN, false, true)
-		trend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		left.add_child(trend)
-	h.add_child(left)
-	h.add_child(BrandBackdrop.portrait_panel(_portrait(r,82,1.14)))
-	var lines := UIKit.vbox(1)
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	lines.add_child(_text(r.title, 29, Color.WHITE, true, true))
-	var detail := UIKit.hbox(8)
-	if r.nation != "":
-		detail.add_child(Flag.make(r.nation,26))
-	var support := Matchmaker.division_short(r.weight)
-	if view == "archive" or career:
-		support += "  ·  " + _status(r)
-	elif view == "top":
-		support = r.country if r.country != "" else support
-	detail.add_child(_text(support, 19, UIColors.D_MUTED, true))
-	lines.add_child(detail)
-	h.add_child(lines)
-	var record := UIKit.vbox(4)
-	record.alignment = BoxContainer.ALIGNMENT_CENTER
-	record.add_child(_text(r.record if r.record != "" else "—", 24, GOLD if champ else UIColors.D_TEXT, false, true))
-	if not career and not r.bio.get("ultimas",[]).is_empty():
-		var form := UIKit.hbox(4)
-		form.alignment = BoxContainer.ALIGNMENT_END
-		var last: Array = r.bio.ultimas.duplicate()
-		last.reverse()
-		for fight: Dictionary in last:
-			form.add_child(AthleteKit.result_square(String(fight.res), 22))
-		record.add_child(form)
-	h.add_child(record)
-	var row := UIKit.tap_row(h, _open.bind(r))
-	row.find_child("Tap", true, false).accessibility_name = " ".join([badge, r.title, support, r.record])
+	var f: Fighter = world().fighter(int(r.key)) if career else null
+	var row := PaperRow.of(world(), f, _open.bind(r)) if f != null else PaperRow.known(r.title, _face(r), _open.bind(r))
+	row.lead = "C" if r.position == 0 else ("I" if r.get("interim", false) else (str(r.position) if r.position < 999 else ""))
+	row.side = r.record
+	var weight := Matchmaker.division_short(r.weight)
+	var busy := _status(r) if career or view == "archive" else ""
+	var climb := String(r.movement)
+	row.low = climb if view == "top" and climb != "" else (weight if busy != "" and div == "" else I18n.t(String(r.country)))
+	row.under = busy if busy != "" else (weight if div == "" else I18n.t(String(r.country)))
+	if row.low == row.under:
+		row.low = ""
+	row.loud = career and r.medical and r.schedule == ""
+	row.accessibility_name = " ".join([_badge(r), r.title, row.under, r.record])
+	if f != null:
+		row.mine = world().is_user_fighter(f)
+		row.star(Watch.marked(world(), f), func() -> bool:
+			var on := Watch.follow(world(), f)
+			GameManager.save_now()
+			return on)
+	if look != null:
+		look.follow(row, str(r.key), _ahead.bind(r))
 	return row
 
 
-func _result_color(result: String) -> Color:
-	return {"V":UIColors.D_GREEN, "D":UIColors.D_RED, "E":GOLD}.get(result, UIColors.D_DIM)
+## Com a tela larga, o cartaz de quem está em foco.
+func _ahead(r: Dictionary) -> Control:
+	if career:
+		var w := world()
+		var f := w.fighter(int(r.key))
+		return People.look(w, f, w.fighter(int(w.champions.get(f.division, -1))))
+	return _cover(r)
 
 
-func _profile(c: VBoxContainer, r: Dictionary) -> void:
-	var line := book._line(r,r.div,r.media.get(r.div,{}))
-	c.add_child(UIKit.ink_card(func(v: VBoxContainer): _hero(v,line), 0))
-	c.add_child(UIKit.button(I18n.t("Retrato e estatísticas"), "GhostButton", UIManager.push.bind("perfis_mma", {"key":r.key}), "user"))
-	var shot := RealPhotos.path_for(String(r.entry.get("nome", "")), String(r.entry.get("sobrenome", ""))) if not r.entry.is_empty() else ""
-	if shot != "" and FileAccess.file_exists(shot):
-		c.add_child(UIKit.button(I18n.t("Ajustar recorte"), "GhostButton", _crop_photo.bind(r, shot), "user"))
-	if r.nickname != "":
-		c.add_child(_text("“%s”" % r.nickname, 26, GOLD, true))
-	if r.entry.is_empty():
-		c.add_child(UIKit.label(I18n.t("Atleta do UFC"), "Small", true))
-	if r.bio.has("cartel_divergente"):
-		c.add_child(UIKit.label(I18n.t("O cartel e os resultados publicados divergem."), "Small", true))
-	if r.country != "":
-		c.add_child(UIKit.kv(I18n.t("País"),r.country))
-	if r.record != "":
-		c.add_child(UIKit.kv(I18n.t("Cartel"),r.record))
-	for kind: String in ["media","meta","p4p"]:
+# --- Uma ficha publicada, sem carreira ---------------------------------------------------
+
+## O nome inteiro na tira e o rosto em cima dela.
+func _cover(r: Dictionary) -> Control:
+	var f := PublicPortrait.model(r) if not r.entry.is_empty() else null
+	var v := UIKit.vbox(0)
+	var face := PublicPortrait.make(r, 320, 1.0, int(book.dates.year))
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(face)
+	var title := String(r.title)
+	var gap := title.find(" ")
+	var tag := "“%s”" % r.nickname if r.nickname != "" else (I18n.t(String(r.country)))
+	v.add_child(PaperStrip.make(title.substr(gap + 1) if gap > 0 else title, [title.left(gap) if gap > 0 else "", tag],
+		[String(r.record), _badge(book._line(r, r.div, r.media.get(r.div, {}))), Matchmaker.division_short(r.div)], OrgLook.of(Promotions.ident_of_name(null, "UFC 1"))))
+	if f != null:
+		v.accessibility_name = f.display_name()
+	return v
+
+
+func _profile(r: Dictionary) -> void:
+	var page := beside(_cover(r), 0.9)
+	var rows: Array = []
+	for kind: String in ["media", "meta", "p4p"]:
 		for weight: String in r[kind]:
 			var pos := int(r[kind][weight].rank)
 			var category := Matchmaker.division_short(weight) if kind != "p4p" else (I18n.t("Masculino") if weight == "M" else I18n.t("Feminino"))
-			var tag := String({"media":I18n.t("Mídia"),"meta":I18n.t("Meta"),"p4p":"P4P"}[kind])
-			var placing := (I18n.t("Campeã") if weight.begins_with("F") else I18n.t("Campeão")) if pos == 0 else "#%d" % pos
-			c.add_child(UIKit.kv("%s  ·  %s" % [tag,category],placing, GOLD if pos == 0 else UIColors.D_TEXT))
+			var tag := String({"media": I18n.t("Mídia"), "meta": I18n.t("Meta"), "p4p": I18n.t("Peso por peso")}[kind])
+			rows.append(["%s, %s" % [tag, category], (I18n.t("Campeã") if weight.begins_with("F") else I18n.t("Campeão")) if pos == 0 else "#%d" % pos])
+	if not rows.is_empty():
+		page.add_child(PaperSheet.of(PaperTable.make(I18n.t("Rankings"), [""], rows).facts()))
 	if r.schedule != "":
-		c.add_child(UIKit.section_header(_fight_type(r.bio.proxima)))
-		var pair: Array = book.upcoming[r.fight]
-		var event_link := _event_date.bind(r.schedule)
-		c.add_child(UIKit.menu_row("glove", r.bio.proxima.luta, Directory.stamp(r.schedule), event_link))
-		for key: String in pair:
+		page.add_child(UIKit.section_header(_fight_type(r.bio.proxima)))
+		for key: String in book.upcoming[r.fight]:
 			if key != r.key:
 				var opponent: Dictionary = book.rows[key]
-				c.add_child(UIKit.button("Ver " + String(opponent.title), "GhostButton", _peer.bind(opponent)))
-	var history: Array = r.bio.get("ultimas",[])
+				var rival := PaperRow.known(opponent.title, _face(opponent), _open.bind(opponent))
+				rival.side = opponent.record
+				rival.under = Directory.stamp(r.schedule)
+				page.add_child(PaperSheet.of(rival))
+		page.add_child(ProgrammeLine.make(I18n.t("Ver a noite inteira"), "", _event_date.bind(r.schedule)))
+	var history: Array = r.bio.get("ultimas", [])
 	if not history.is_empty():
-		c.add_child(UIKit.section_header(I18n.t("Últimos resultados")))
+		page.add_child(UIKit.section_header("Últimos resultados"))
+		var list := UIKit.vbox(0)
 		for fight: Dictionary in history:
-			var h := UIKit.hbox(14)
-			h.add_child(UIKit.pill(String(fight.res),_result_color(fight.res),22))
-			var details := UIKit.vbox(0)
-			details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			details.add_child(_text(fight.rival, 26, Color.WHITE, true, true))
-			var method := String(fight.get("metodo",""))
-			if fight.has("round"):
-				method += "  ·  R%d" % int(fight.round)
-			if method != "":
-				details.add_child(UIKit.label(method, "Small", true))
-			h.add_child(details)
-			h.add_child(_text(Directory.stamp(fight.data),19,UIColors.D_MUTED,false))
-			c.add_child(UIKit.margin(h,6,5,6,5))
+			var line := PaperRow.plain(String(fight.rival))
+			line.lead = String(fight.res)
+			line.under = String(fight.get("metodo", "")) + (", R%d" % int(fight.round) if fight.has("round") else "")
+			line.side = Directory.stamp(fight.data)
+			list.add_child(line)
+		page.add_child(PaperSheet.of(list))
 	var e: Dictionary = r.entry if not r.entry.is_empty() else r.bio
-	if e.has("altura") or e.has("envergadura") or e.has("estilo") or e.has("idade"):
-		c.add_child(UIKit.section_header(I18n.t("Características") if not r.entry.is_empty() else I18n.t("Ficha do UFC")))
-	if e.has("idade") and int(e.idade) > 0:
-		c.add_child(UIKit.kv("Idade","%d anos" % int(e.idade)))
-	for item: Array in [["altura","Altura"],["envergadura","Envergadura"]]:
-		if float(e.get(item[0],0)) > 0:
-			c.add_child(UIKit.kv(item[1], "%d cm" % roundi(float(e[item[0]]))))
+	var body: Array = []
+	if int(e.get("idade", 0)) > 0:
+		body.append([I18n.t("Idade"), Fmt.plural(int(e.idade), "ano", "anos")])
+	for item: Array in [["altura", "Altura"], ["envergadura", "Envergadura"]]:
+		if float(e.get(item[0], 0)) > 0:
+			body.append([I18n.t(item[1]), "%d cm" % roundi(float(e[item[0]]))])
 	if e.has("estilo"):
-		c.add_child(UIKit.kv(I18n.t("Estilo"),Styles.name(e.estilo)))
+		body.append([I18n.t("Estilo"), Styles.name(e.estilo)])
 	if e.has("canhoto"):
-		c.add_child(UIKit.kv(I18n.t("Base"),"Canhota" if e.canhoto else "Destra"))
-	if e.get("academia","") != "":
-		c.add_child(UIKit.kv(I18n.t("Equipe"), e.academia))
-
-
-func _peer(r: Dictionary) -> void:
-	_open(r)
-
-
-func _tile(r: Dictionary) -> Control:
-	var lines := UIKit.vbox(3)
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var header := UIKit.hbox(6)
-	if r.nation != "":
-		header.add_child(Flag.make(r.nation,29))
-	header.add_child(_text(_badge(r),22,GOLD if r.rank == 0 else UIColors.D_MUTED,true,true))
-	header.add_child(_text(r.record,23,Color.WHITE,false,true))
-	lines.add_child(header)
-	var face := _portrait(r,154,1.08)
-	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lines.add_child(BrandBackdrop.portrait_panel(face))
-	var name_line := _text(r.title,29,Color.WHITE,true,true)
-	name_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lines.add_child(name_line)
-	var note := Matchmaker.division_short(r.div)
-	if view == "next":
-		note = r.country
-	if career or view == "archive":
-		note += "  ·  " + _status(r)
-	var sub := _text(note,19,UIColors.D_MUTED,true)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lines.add_child(sub)
-	var card := UIKit.tap_row(lines,_open.bind(r),"Card")
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.find_child("Tap",true,false).accessibility_name = " ".join([r.title,note,r.record])
-	return card
+		body.append([I18n.t("Base"), I18n.t("Canhota") if e.canhoto else I18n.t("Destra")])
+	if e.get("academia", "") != "":
+		body.append([I18n.t("Equipe"), String(e.academia)])
+	if r.country != "":
+		body.append([I18n.t("País"), I18n.t(String(r.country))])
+	if not body.is_empty():
+		page.add_child(PaperSheet.of(PaperTable.make(I18n.t("Ficha"), [""], body).facts()))
+	var lines: Array = [ProgrammeLine.make(I18n.t("Retrato e números"), "", UIManager.push.bind("perfis_mma", {"key": r.key}))]
+	var shot := RealPhotos.path_for(String(r.entry.get("nome", "")), String(r.entry.get("sobrenome", ""))) if not r.entry.is_empty() else ""
+	if shot != "" and FileAccess.file_exists(shot):
+		lines.append(ProgrammeLine.make(I18n.t("Ajustar recorte da foto"), "", _crop_photo.bind(r, shot)))
+	page.add_child(HubKit.index(lines))
 
 
 func _crop_photo(r: Dictionary, path: String) -> void:
@@ -550,31 +372,50 @@ func _fight_type(fight: Dictionary) -> String:
 	return I18n.t("Luta principal") if int(fight.ordem) == 0 else I18n.t("Próxima luta")
 
 
+## As lutas anunciadas pelo UFC, por data.
 func _agenda() -> void:
 	var fights := book.bouts(hits)
-	var count := Fmt.plural(fights.size(),"luta anunciada","lutas anunciadas")
-	results.add_child(UIKit.section_header(count))
-	var page := Progressive.new()
-	results.add_child(page)
-	page.start(scroll(),UIKit.vbox(12),fights.size(),func(list: Container, i: int):
-		var pair: Array = fights[i]
-		var a: Dictionary = pair[0]
-		if i == 0 or fights[i-1][0].schedule != a.schedule:
-			var event := String(a.bio.proxima.evento)
-			var label := event.replace("-", " ").to_upper() if event.trim_prefix("ufc-").is_valid_int() else "Fight Night"
-			list.add_child(UIKit.button("%s   /   %s" % [label,Directory.stamp(a.schedule)], "InkButton",_event_date.bind(a.schedule)))
-		var group := UIKit.vbox(2)
-		var fight: Dictionary = a.bio.proxima
-		var note := Matchmaker.division_title(a.div)
-		if fight.titulo != "" or int(fight.ordem) == 0:
-			note = _fight_type(fight) + "  ·  " + note
-		var top := _text(note,21,GOLD if fight.titulo != "" else UIColors.D_MUTED,true,true)
-		top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		group.add_child(top)
-		var sides := UIKit.hbox(8)
-		for j in pair.size():
-			if j > 0:
-				sides.add_child(_text("VS",25,UIColors.D_ACCENT,false,true))
-			sides.add_child(_tile(pair[j]))
-		group.add_child(sides)
-		list.add_child(group))
+	if event_date != "":
+		results.add_child(HubKit.tapes([[I18n.t("Ver todas as datas"), "GhostButton", _event_date.bind(event_date)]]))
+	var nights: Array = []
+	for pair: Array in fights:
+		if nights.is_empty() or nights.back()[0][0].schedule != pair[0].schedule:
+			nights.append([])
+		nights.back().append(pair)
+	var list := Progressive.new()
+	results.add_child(list)
+	list.start(scroll(), UIKit.vbox(UITokens.S3), nights.size(), func(into: Container, i: int): into.add_child(_night(nights[i])))
+
+
+func _night(pairs: Array) -> Control:
+	var first: Dictionary = pairs[0][0]
+	var event := String(first.bio.proxima.evento)
+	var label := event.replace("-", " ").to_upper() if event.trim_prefix("ufc-").is_valid_int() else "UFC Fight Night"
+	var v := UIKit.vbox(UITokens.S1)
+	v.add_child(ProgrammeLine.make(label, Directory.stamp(first.schedule), _event_date.bind(first.schedule)))
+	var rows := UIKit.vbox(0)
+	for pair: Array in pairs:
+		rows.add_child(Announced.new().of(self, pair))
+	v.add_child(PaperSheet.of(rows))
+	return v
+
+
+## Uma luta anunciada: os dois nomes e o que ela vale.
+class Announced extends HBoxContainer:
+	func of(page: BaseScreen, pair: Array) -> Announced:
+		add_theme_constant_override(&"separation", 10)
+		for r: Dictionary in pair:
+			var side: PaperRow = PaperRow.known(surname(String(r.title)), page._face(r), page._open.bind(r))
+			var fight: Dictionary = r.bio.proxima
+			side.under = page._fight_type(fight) if fight.titulo != "" or int(fight.ordem) == 0 else Matchmaker.division_short(r.div)
+			side.loud = fight.titulo != ""
+			side.accessibility_name = "%s, %s" % [r.title, side.under]
+			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			add_child(side)
+		return self
+
+	## "Khalil Rountree Jr." assina "Rountree Jr.".
+	static func surname(title: String) -> String:
+		var parts := title.split(" ", false)
+		var n := 2 if parts.size() > 2 and parts[-1] in ["Jr.", "Jr", "Sr.", "II", "III", "IV"] else 1
+		return " ".join(parts.slice(parts.size() - n))

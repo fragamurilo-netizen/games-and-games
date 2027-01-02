@@ -1,0 +1,7 @@
+Archivo by Hector Gatti and Omnibus-Type
+Source: https://raw.githubusercontent.com/google/fonts/main/ofl/archivo/Archivo%5Bwdth%2Cwght%5D.ttf (downloaded 2027-01-01)
+Original SHA256: 0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053
+Archivo-Jogo.ttf: subset made with fontTools (Latin, Latin Extended, Vietnamese, punctuation, currency and arrows), both axes kept (weight 100-900, width 62-125).
+Subset SHA256: 0a017b7cc195814964ebaef6143b23aea1ed90b40d26cde18c4a9cb6ce78f229
+SIL Open Font License 1.1, see OFL-Archivo.txt.
+Used as the whole interface type since 4.63.0. Barlow stays on the fight broadcast graphics and Saira on the brand.

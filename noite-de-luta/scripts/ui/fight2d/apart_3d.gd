@@ -18,6 +18,8 @@ const EASE := 22.0
 ## Aceleração máxima do tronco que se afasta do outro, em U/s².
 const HEAVE := 120.0
 const HEAVE_DEEP := 1400.0
+## A mesma, com os dois na lona: ali a separação só arruma o encaixe e não pode aparecer como tranco.
+const SETTLE := 70.0
 const ANKLE := 0.95
 ## Quanto a canela pode passar para a frente da linha da coxa (seno do ângulo): o joelho quase não estica além de reto.
 const KNEE_OVER := 0.06
@@ -30,6 +32,7 @@ const Strike := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const Flow := preload("res://scripts/ui/fight2d/limb_flow_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
+const Hide := preload("res://scripts/ui/fight2d/hide_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
 const WHERE := [3, 5, 7, 4, 6, 8, 9, 11, 13, 15, 10, 12, 14, 16]
 const ROOTS := [0, 3, 6, 10]
@@ -49,6 +52,8 @@ class Volumes:
 	## Do punho ao meio da mão, e do tornozelo à sola.
 	var palm := 0.3
 	var span := 4.0
+	## A pele de cada parte, para o golpe parar nela.
+	var hide: Hide
 
 	func _init(body: Human3D) -> void:
 		var d := HumanData.get_one()
@@ -89,6 +94,15 @@ class Volumes:
 					if not limb.has(part):
 						limb[part] = PackedVector3Array()
 					limb[part].append(at)
+		var skin := trunk.duplicate()
+		skin[Body3D.side_bone(0, Body3D.P_UARM)] = limb.get(0, PackedVector3Array())
+		skin[Body3D.side_bone(0, Body3D.P_FARM)] = limb.get(1, PackedVector3Array())
+		skin[Body3D.side_bone(0, Body3D.P_THIGH)] = limb.get(10, PackedVector3Array())
+		skin[Body3D.side_bone(0, Body3D.P_SHIN)] = limb.get(11, PackedVector3Array())
+		# As costelas de baixo dobram com as costas e com o peito: valem nos dois.
+		if trunk.has(Body3D.B_CHEST) and trunk.has(Human3D.B_SPINE):
+			skin[Body3D.B_CHEST] = (trunk[Body3D.B_CHEST] as PackedVector3Array) + (trunk[Human3D.B_SPINE] as PackedVector3Array)
+		hide = Hide.new(body, skin)
 		for bone: int in trunk:
 			if bone != Body3D.B_CHEST:
 				_fit(bone, trunk[bone])
@@ -189,14 +203,21 @@ class Fighter3:
 	var shift := Vector3.ZERO
 	var core := Vector3.ZERO
 	var moved := false
+	## Deitado na lona, com o outro por cima.
+	var lies := false
 	## Distância do centro até a tela, zero sem grade: junto dela o joelho não estica a perna.
 	var wall := 0.0
+	## A perna do chute gravado vem com o corpo atrás: diante de um braço, é ele que sai da frente ou fica prensado.
+	var ram := Vector2(-1, 0)
+	## Os braços que essa perna empurrou neste quadro, em bits: quem é atropelado não escolhe a própria aceleração.
+	var shoved := 0
 
 	func _init(fig: Dictionary, volumes: Volumes) -> void:
 		f = fig
 		body = f.body
 		vol = volumes
 		u = float(f.joints.U)
+		ram = f.get("ram", Vector2(-1, 0))
 		to_world = (f.root as Node3D).transform
 		for s in 2:
 			var up: Array = body._limb[Body3D.side_bone(s, Body3D.P_UARM)]
@@ -229,7 +250,7 @@ class Fighter3:
 		var motion: RefCounted = f.get("motion")
 		if motion != null and motion.part == "a":
 			var fist := 0 if (motion.strike_side == "n") == (body.rig.dir > 0.0) else 3
-			var firm := smoothstep(0.0, 0.25, maxf(motion.travel, motion.contact))
+			var firm := maxf(smoothstep(0.0, 0.25, maxf(motion.travel, motion.contact)), float(f.get("firm", 0.0)))
 			give[fist + 1] = 1.0 - firm
 			give[fist + 2] = 1.0 - firm
 		lengths.resize(at.size())
@@ -242,9 +263,13 @@ class Fighter3:
 			backs.append(frames[-1].affine_inverse())
 			core += frames[-1].origin
 		core /= vol.blobs.size()
+		lies = bool(f.get("lands", false)) and core.y < 1.0 * u
 
 	func carry(by: Vector3) -> void:
-		var left := (shift + by).limit_length(TRUNK_ROOM * u) - shift
+		var to := (shift + by).limit_length(TRUNK_ROOM * u)
+		if lies:
+			to.y = maxf(to.y, 0.0)
+		var left := to - shift
 		if left.length_squared() < 0.00000001:
 			return
 		shift += left
@@ -349,6 +374,9 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 		# Na queda quem manda é o encosto dos dois corpos: o membro freado ficava dentro do peito do outro.
 		if works and (not trunk or bool(pair[i].f.get("locked", false))):
 			_flow(pair[i], trunk, dt, tick)
+	if fence.y > 0.0 and trunk:
+		_hold_inside(pair, fence)
+	for i in 2:
 		if pair[i].moved:
 			_apply(pair[i])
 			pair[i].f.parted_tick = tick
@@ -392,7 +420,7 @@ static func _grip(me: Fighter3, foe: Fighter3) -> void:
 static func _flow(me: Fighter3, legs: bool, dt: float, tick: int) -> void:
 	if not me.f.has("flow"):
 		me.f.flow = {}
-	var bits := Flow.step(me.f.flow, me.at, me.lengths, me.u, dt, tick, me.f.get("motion"), me.body.rig.dir, legs)
+	var bits := Flow.step(me.f.flow, me.at, me.lengths, me.u, dt, tick, me.f.get("motion"), me.body.rig.dir, legs, me.shoved)
 	for part in 4:
 		if bits & (1 << part):
 			_record(me, part * 3 if part < 2 else 6 + (part - 2) * 4, 2 if part < 2 else 3)
@@ -510,6 +538,39 @@ static func _keep_inside(pair: Array[Fighter3], fence: Vector2) -> void:
 				s.at[j] -= n * over
 
 
+## Agarrados na grade, nada dos dois passa da tela no quadro que vai ao ar: a dupla volta junta, sem soltar a pegada. Fica fora
+## da conta que amacia a separação, porque o corpo já chega à tela na velocidade dele.
+static func _hold_inside(pair: Array[Fighter3], fence: Vector2) -> void:
+	var reach := fence.x - 4.0 * maxf(pair[0].u, pair[1].u)
+	if maxf(pair[0].core.length(), pair[1].core.length()) < reach:
+		return
+	for k in int(fence.y):
+		var angle := TAU * k / fence.y
+		var n := Vector3(sin(angle), 0.0, cos(angle))
+		if maxf(pair[0].core.dot(n), pair[1].core.dot(n)) < reach:
+			continue
+		var over := 0.0
+		for s in pair:
+			var spots: Array = s.f.get("spots", [])
+			if spots.is_empty():
+				return
+			for j in 3:
+				over = maxf(over, (s.to_world * (spots[0][j] as Vector3) + s.shift).dot(n) + LooseBody.RADIUS[j] * s.u - fence.x)
+			for j in s.at.size():
+				over = maxf(over, s.at[j].dot(n) + LooseBody.RADIUS[WHERE[j]] * s.u - fence.x)
+		if over <= 0.0:
+			continue
+		for s in pair:
+			s.shift -= n * over
+			s.core -= n * over
+			s.moved = true
+			var kept := PackedVector3Array([s.shift])
+			for j in s.at.size():
+				s.at[j] -= n * over
+				kept.append(s.at[j] - s.was[j])
+			s.f.parted = kept
+
+
 ## A correção que foi ao ar neste quadro, para a fita da reprise: o tronco e depois cada junta. Vazia sem correção.
 static func tape(f: Dictionary) -> PackedVector3Array:
 	return f.get("parted", PackedVector3Array())
@@ -562,6 +623,11 @@ static func _pull(s: Fighter3) -> void:
 ## A correção pronta para mostrar: com o peso do momento e sem pular de um quadro para o outro.
 static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int) -> void:
 	var last: Dictionary = s.f.get("parting", {})
+	if last.is_empty() and bool(s.f.get("lands", false)):
+		# Os dois acabam de ir para a lona depois de um knockdown: o espaço entre eles abre a partir daqui, e não num quadro.
+		var none := PackedVector3Array()
+		none.resize(s.at.size())
+		last = {"tick": tick - 1, "by": none, "shift": Vector3.ZERO}
 	if not s.moved and last.is_empty():
 		if trunk:
 			var none := PackedVector3Array()
@@ -578,14 +644,19 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 		var most := EASE * s.u * dt
 		var had: PackedVector3Array = last.by
 		s.shift = (last.shift as Vector3) + (s.shift - (last.shift as Vector3)).limit_length(most)
-		if trunk and dt > 0.0 and bool(s.f.get("tie_feet", false)):
+		if trunk and dt > 0.0 and (bool(s.f.get("tie_feet", false)) or bool(s.f.get("lands", false))):
 			# Agarrados em pé. O tronco tem massa: a separação ganha e perde velocidade aos poucos, e a mão e o joelho vão junto com ele.
 			var before: Vector3 = last.get("pace", Vector3.ZERO)
 			var asked: Vector3 = s.shift
 			pace = (asked - (last.shift as Vector3)) / dt
 			# Encosto de leve entra macio. Corpo que já afundou no outro sai depressa.
 			var lag := asked.distance_to((last.shift as Vector3) + before * dt) / s.u
-			pace = before + (pace - before).limit_length(lerpf(HEAVE, HEAVE_DEEP, smoothstep(0.07, 0.22, lag)) * s.u * dt)
+			var heave := SETTLE if bool(s.f.get("lands", false)) else lerpf(HEAVE, HEAVE_DEEP, smoothstep(0.07, 0.22, lag))
+			if bool(s.f.get("lands", false)):
+				# Freia a tempo de parar no lugar: sem isso o corpo passava dele e voltava balançando.
+				var way := asked - (last.shift as Vector3)
+				pace = way.limit_length(minf(way.length(), 0.8 * sqrt(2.0 * heave * s.u * way.length()) * dt)) / dt
+			pace = before + (pace - before).limit_length(heave * s.u * dt)
 			s.shift = ((last.shift as Vector3) + pace * dt).limit_length(TRUNK_ROOM * s.u)
 			for n in by.size():
 				if n < 8 or n in [10, 11]:
@@ -782,10 +853,12 @@ static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], tru
 		# Eixos quase cruzados não dizem o lado: cada um volta para o próprio corpo.
 		var dir := (line + apart * 0.22 * room).normalized()
 		var deep := room - gap
-		var wa0 := (1.0 - s) * one.give[a]
-		var wa1 := s * one.give[a + 1]
-		var wb0 := (1.0 - t) * two.give[b]
-		var wb1 := t * two.give[b + 1]
+		var ka := _yield_of(one, p, q, n, t)
+		var kb := _yield_of(two, q, p, m, s)
+		var wa0 := (1.0 - s) * one.give[a] * ka
+		var wa1 := s * one.give[a + 1] * ka
+		var wb0 := (1.0 - t) * two.give[b] * kb
+		var wb1 := t * two.give[b + 1] * kb
 		var total := (1.0 - s) * wa0 + s * wa1 + (1.0 - t) * wb0 + t * wb1
 		if total < 0.05:
 			continue
@@ -801,7 +874,19 @@ static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], tru
 		two.at[b + 1] -= push * wb1
 		one.moved = true
 		two.moved = true
+		if kb < 0.9:
+			one.shoved |= 1 << p
+		if ka < 0.9:
+			two.shoved |= 1 << q
 	return hits
+
+
+## Quanto o membro `limb` cede para o osso `bone` do membro `other` do adversário, tocado na altura `k` dele. Perto do ombro o
+## braço não tem para onde ir: ali é a perna que para.
+static func _yield_of(s: Fighter3, limb: int, other: int, bone: int, k: float) -> float:
+	if other >= 2 or s.ram.x < 0.0 or limb != 2 + int(s.ram.x):
+		return 1.0
+	return lerpf(1.0, 0.16, s.ram.y * (smoothstep(0.30, 0.75, k) if bone == 0 else 1.0))
 
 
 ## Raio da carne numa altura do osso.
@@ -830,8 +915,16 @@ static func _trunks(one: Fighter3, two: Fighter3) -> bool:
 			if deep <= 0.001:
 				continue
 			any = true
-			one.carry(dir * deep * 0.5)
-			two.carry(-dir * deep * 0.5)
+			var up := dir * deep * 0.5
+			var down := -up
+			if one.lies or two.lies:
+				# Quem já está deitado não afunda na lona: o que ele desceria sobe no corpo de quem está por cima.
+				var rest := maxf(0.0, -down.y) if two.lies else 0.0
+				var sunk := maxf(0.0, -up.y) if one.lies else 0.0
+				up.y += rest + sunk
+				down.y += rest + sunk
+			one.carry(up)
+			two.carry(down)
 	return any
 
 

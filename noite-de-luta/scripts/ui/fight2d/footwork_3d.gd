@@ -67,8 +67,8 @@ var _idle := 9.0
 ## Passo puxado na guarda. Quanto o pé pode ficar fora da base antes de sair (parado, depressa), em pernas;
 ## quanto dura o voo (devagar, depressa), em segundos: gente leva de 0,25 a 0,4 s num passo de luta;
 ## a pausa depois do pouso; o desvio que fura a pausa; e até onde o pé pousa à frente do corpo que anda.
-const STEP_OPEN := [0.30, 0.33]
-const STEP_TIME := [0.36, 0.20]
+const STEP_OPEN := [0.32, 0.35]
+const STEP_TIME := [0.35, 0.21]
 const STEP_REST := 0.33
 ## Andando de verdade a pausa encolhe até este tanto: o passo seguinte sai antes de o corpo passar da base.
 const STEP_REST_FAST := 0.05
@@ -84,11 +84,34 @@ const STEP_AHEAD := 0.50
 const WIDEST := 1.28
 ## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
 var lift := [0.0, 0.0]
+## Desequilíbrio de quem levou uma pancada: com ele o passo sai com menos folga e mais depressa.
+var urge := 0.0
 ## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
 ## o mínimo e o máximo. Com 2 cm o pé parecia escorregar na lona; quem luta tira o pé uns 4 a 7 cm.
-const STEP_RISE := [0.030, 0.150, 0.038, 0.095]
+const STEP_RISE := [0.024, 0.115, 0.032, 0.080]
 ## O pé que só recolhe a base sobe menos que o que abre o passo.
 const STEP_GATHER := 0.72
+## Para onde cada pé aponta, no mundo. O pé na lona não muda de rumo: na gravação ele gira uns 5 graus por apoio, e o rumo novo vem no
+## passo. Quando a linha da luta vira demais, ele gira na bola do pé de uma vez.
+var aim := [Vector3.ZERO, Vector3.ZERO]
+var _aim_from := [Vector3.ZERO, Vector3.ZERO]
+var _pivot := [false, false]
+var _stray := [0.0, 0.0]
+var _wry := [0.0, 0.0]
+## Quanto a bacia vira com os pés neste quadro, em radianos para a direita gravada (`capture_layer.gd`).
+var twist := 0.0
+## Rumo de cada pé na base, em graus a partir da linha do rival: o de trás aberto, o da frente um pouco para dentro.
+const TOE_OUT := [40.0, 22.0]
+## Quanto cada passo foge dele, e a sobra em que o pé apoiado gira: onde começa, onde para e a pressa (graus por segundo). Antes
+## disso o rumo errado já pede passo (`TOE_CALL`: a partir de quantos graus, e quantos graus valem uma perna fora do lugar).
+const TOE_CALL := Vector2(16.0, 85.0)
+const TOE_STRAY := 9.0
+const PIVOT := Vector3(34.0, 9.0, 190.0)
+## Da gravação: a bacia segue 0,41 do giro do pé de trás e 0,65 do da frente, e vira 6,6 graus para o lado do pé que passa. Aqui vai
+## quatro quintos disso: o resto do giro já vem do trecho gravado que toca por baixo.
+const FOLLOW := Vector3(0.33, 0.52, 5.3)
+## O ponto da lona que o corpo acompanha é o da luta mais isto: a espera e a ida de cada passo (`capture_layer.gd`).
+var ride := Vector3.ZERO
 ## Sobra do quadril, do tronco, dos calcanhares e das coxas quando a base troca de trecho.
 var _rest := PackedVector3Array()
 var _shown := PackedVector3Array()
@@ -169,6 +192,9 @@ func reset() -> void:
 	_held = [false, false]
 	_own = [-1.0, -1.0]
 	lift = [0.0, 0.0]
+	aim = [Vector3.ZERO, Vector3.ZERO]
+	twist = 0.0
+	ride = Vector3.ZERO
 
 
 ## Base que o passo recompõe, em pernas: o pé de trás leva um pouco menos que o da frente, que vai adiante do quadril.
@@ -219,6 +245,8 @@ func follow_mat(from: Vector2, to: Vector2) -> void:
 	for i in 2:
 		toes[i] = FightStage2D.on_mat(toes[i], from, to)
 		_left[i] = FightStage2D.on_mat(_left[i], from, to)
+		aim[i] = (aim[i] as Vector3).rotated(Vector3.UP, from.x - to.x)
+		_aim_from[i] = (_aim_from[i] as Vector3).rotated(Vector3.UP, from.x - to.x)
 		if (_want[i] as Vector3).is_finite():
 			_want[i] = FightStage2D.on_mat(_want[i], from, to)
 
@@ -285,7 +313,10 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 			body[n] += _rest[n]
 		if size < 0.00004:
 			_rest = PackedVector3Array()
-	_shown = body
+	_shown = body.duplicate()
+	for i in 2:
+		body[6 + i] = _heading(i, body[6 + i], spin, dt, not punch.is_empty())
+	_turn_hips(spin, dt)
 	# Para onde cada joelho aponta: a dobra gravada em relação à própria perna, somada à direção do pé e da bacia.
 	# Assim ela vale mesmo com o pé fora do lugar da gravação e não vira quando a perna estica.
 	var knees := []
@@ -328,6 +359,52 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 		"toes": [toes[0], toes[1]], "heels": [spin * body[6] * legs, spin * body[7] * legs], "knees": knees}
 
 
+## O calcanhar do pé `i`, no eixo gravado: a altura é a da gravação e o rumo é o deste pé. No soco o pé gira com o golpe.
+func _heading(i: int, heel: Vector3, spin: Basis, dt: float, punching: bool) -> Vector3:
+	var flat := Vector3(heel.x, 0.0, heel.z)
+	var recorded := (spin * -flat).normalized()
+	if aim[i] == Vector3.ZERO:
+		aim[i] = recorded
+		_aim_from[i] = recorded
+	if punching or float(_own[i]) >= 0.0:
+		aim[i] = _bend(aim[i], recorded, 1.0 - exp(-dt * 16.0))
+		_pivot[i] = true
+	else:
+		var out := deg_to_rad(float(TOE_OUT[i]) + float(_stray[i]))
+		var goal := (spin * Vector3(cos(out), 0.0, sin(out))).normalized()
+		_wry[i] = rad_to_deg((aim[i] as Vector3).angle_to(goal))
+		if _swing == i:
+			if _phase <= 0.0 or _pivot[i]:
+				_aim_from[i] = aim[i]
+			_pivot[i] = false
+			aim[i] = _bend(_aim_from[i], goal, smoothstep(0.05, 0.9, _phase))
+		else:
+			var off := float(_wry[i])
+			if off > PIVOT.x:
+				_pivot[i] = true
+			if _pivot[i]:
+				aim[i] = _bend(aim[i], goal, minf(1.0, PIVOT.z * smoothstep(0.0, 22.0, off) * dt / maxf(off, 0.01)))
+				_pivot[i] = off > PIVOT.y
+	return spin.transposed() * -(aim[i] as Vector3) * flat.length() + Vector3.UP * heel.y
+
+
+static func _bend(a: Vector3, b: Vector3, w: float) -> Vector3:
+	var turn := a.signed_angle_to(b, Vector3.UP)
+	return a.rotated(Vector3.UP, turn * w).normalized()
+
+
+## A bacia nasce dos pés: vira com o rumo deles e, no passo, para o lado do pé que passa.
+func _turn_hips(spin: Basis, dt: float) -> void:
+	var inv := spin.transposed()
+	var want := 0.0
+	for i in 2:
+		var d := inv * (aim[i] as Vector3)
+		want += float(FOLLOW[i]) * wrapf(atan2(d.z, d.x) - deg_to_rad(float(TOE_OUT[i])), -PI, PI)
+	if _swing >= 0:
+		want += deg_to_rad(FOLLOW.z) * sin(PI * _phase) * (1.0 if _swing == 1 else -1.0)
+	twist = lerpf(twist, clampf(want, -0.42, 0.42), 1.0 - exp(-dt * 7.0))
+
+
 ## Abre com o pé do lado do deslocamento, depois recompõe a largura.
 ## A base gira com a linha de luta, mas o ponto de apoio fica no mundo.
 func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, velocity: Vector3) -> Vector3:
@@ -347,6 +424,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_idle += dt
 		if _idle < lerpf(STEP_REST, STEP_REST_FAST, smoothstep(0.50, 0.95, speed)):
 			best = maxf(best, STEP_URGENT)
+		best = lerpf(best, 0.115, urge)
 		for i in 2:
 			var toe: Vector3 = toes[i]
 			toe.y = move_toward(toe.y, 0.0, legs * dt * 1.65)
@@ -362,9 +440,18 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 				# Da base parada sai primeiro o pé do lado para onde o corpo vai, mesmo que o outro esteja
 				# um pouco fora do lugar.
 				score *= 0.45
+			score += maxf(0.0, absf(float(_wry[i])) - TOE_CALL.x) / TOE_CALL.y
 			if score > best:
 				_swing = i
 				best = score
+		if _swing >= 0 and _gather < 0 and speed <= 0.10:
+			# O corpo já parou, mas os dois pés ficaram para trás do mesmo lado: a base abre com o pé daquele lado e o outro
+			# recolhe. Sem isto o de trás cruzava na frente de quem tinha acabado de andar de lado.
+			var off := [_stance[0] - inv * ((toes[0] as Vector3) - root) / legs, _stance[1] - inv * ((toes[1] as Vector3) - root) / legs]
+			var drift: Vector3 = (off[0] + off[1]) * 0.5
+			var near := 1 if (drift.z < 0.0 if absf(drift.z) > absf(drift.x) else drift.x > 0.0) else 0
+			if (off[0] as Vector3).dot(off[1]) > 0.0 and (off[near] as Vector3).length() > 0.5 * (off[_swing] as Vector3).length():
+				_swing = near
 		if _swing < 0 or (toes[1 - _swing] as Vector3).y > 0.001:
 			_swing = -1
 			return Vector3.ZERO
@@ -372,7 +459,8 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_duration = lerpf(float(STEP_TIME[0]), float(STEP_TIME[1]), smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.92, 1.08)
 		# Ninguém pisa em compasso: na gravação o passo curto e o longo se alternam sem ordem.
 		_beat += 1
-		_duration *= 1.0 + 0.20 * sin(float(_beat) * 2.399)
+		_stray[_swing] = TOE_STRAY * sin(float(_beat) * 1.7 + 0.6)
+		_duration *= (1.0 + 0.20 * sin(float(_beat) * 2.399)) * (1.0 - 0.30 * urge)
 		_phase = 0.0
 		_held[_swing] = false
 		_left[_swing] = toes[_swing]
@@ -485,6 +573,10 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 		now.y = lerpf(now.y, 0.0, 1.0 - exp(-24.0 * dt))
 		toes[i] = now
 		return
+	if _held[i] and not _held[1 - i] and now.y < 0.01 * legs and (now - ideal).length() > 0.06 * legs:
+		# O outro ainda está no ar. Este espera na lona: com os dois fora dela o corpo flutuava um quarto de segundo.
+		if Vector2(ideal.x - now.x, ideal.z - now.z).length() < 0.42 * legs or float(_own[1 - i]) >= 0.0:
+			return
 	if _held[i] or jumped or phase < float(_since[i]):
 		_held[i] = false
 		_off[i] = now - ideal
@@ -528,7 +620,8 @@ func _reach(hip: Vector3, legs: float, height: float) -> void:
 		var gap := Vector2(p.x - hip.x, p.z - hip.z)
 		var far := gap.length()
 		if far > span:
-			if roaming and _swing == 1 - i and far < span * STRETCH:
+			# O pé de apoio aguenta um pouco mais enquanto o outro não pousa: dois pés no ar é pulo.
+			if _held[i] and not _held[1 - i] and far < span * STRETCH:
 				continue
 			if _held[i]:
 				_held[i] = false

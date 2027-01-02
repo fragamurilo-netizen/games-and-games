@@ -10,6 +10,8 @@ uniform sampler2D age_map : hint_default_white, filter_linear_mipmap, repeat_dis
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform float age_lod = 5.0;
 uniform bool has_ink = false;
+uniform sampler2D face_ink : hint_default_white, filter_linear_mipmap, repeat_disable; // rosto e cabeça, na cabeça média
+uniform bool has_face_ink = false;
 uniform vec4 ink_view = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 photo_tone = vec3(0.7, 0.5, 0.4);
 uniform vec3 pigment = vec3(0.7, 0.5, 0.4);
@@ -112,8 +114,13 @@ void fragment() {
 	if (has_ink) {
 		vec2 k = ink_view.xy + place * ink_view.zw;
 		if (all(greaterThan(k, vec2(0.0))) && all(lessThan(k, vec2(1.0)))) {
-			c *= mix(vec3(1.0), texture(ink_map, k).rgb, skin);
+			// O pescoço começa embaixo da mandíbula: a tinta dele não sobe no rosto.
+			float under = smoothstep(-0.012, 0.004, atlas.y - 0.775 + dx * dx * (1.6 + 30.0 * dx * dx));
+			c *= mix(vec3(1.0), texture(ink_map, k).rgb, skin * under);
 		}
+	}
+	if (has_face_ink) {
+		c *= mix(vec3(1.0), texture(face_ink, atlas).rgb, open_skin * (1.0 - 0.8 * detail.g));
 	}
 	// ---- cicatriz ----
 	if (scar_track.w > 0.5) {

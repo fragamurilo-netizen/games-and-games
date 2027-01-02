@@ -8,7 +8,8 @@ extends RefCounted
 ## Fica salvo no lutador (`vida.rep`), então o motor lê sem abrir arquivo durante a semana
 ## (as lutas correm em paralelo). Chaves: t marcas, g golpes de escola, s finalizações, j estilo
 ## de jogo, mv [cadência, quique, pressão, pêndulo], sig golpe da casa, gol golpes marcantes,
-## z cabeça/corpo/perna, p distância/clinch/chão, r golpes tentados por minuto, n lutas.
+## z cabeça/corpo/perna, p distância/clinch/chão, r golpes tentados por minuto, n lutas, k os hábitos round a round
+## (tools/conduta_real.py, lidos por Conduta).
 
 const PATH := "res://data/world/repertorio_real.json"
 
@@ -25,6 +26,26 @@ static func _doc() -> Dictionary:
 static func of(f: Fighter) -> Dictionary:
 	var r: Variant = f.vida.get("rep")
 	return r if r is Dictionary else {}
+
+
+## Os números dele vêm de lutas de verdade (o "treino" é o repertório fictício do circuito).
+static func measured(f: Fighter) -> bool:
+	var rep := of(f)
+	return not rep.is_empty() and not rep.has("treino")
+
+
+## Golpes tentados por minuto de cada tipo no UFC (tools/comportamento_real.json).
+const TYPE_PACE := {"pressao": 12.0, "contragolpe": 6.4, "nocauteador": 7.6, "distancia": 8.8, "sprawl": 8.6, "wrestleboxe": 9.3,
+	"grade": 7.1, "pressao_chao": 6.7, "controle": 7.1, "finalizador": 6.8, "brigador": 9.8, "completo": 7.9}
+
+
+## Quanto ele bate acima ou abaixo da média do tipo dele. Três lutas de peso para a média: uma noite só engana.
+static func own_pace(f: Fighter, rep: Dictionary) -> float:
+	if rep.has("treino"):
+		return float(rep["r"]) / 7.6
+	var mean := float(TYPE_PACE.get(Archetype.of(f), 7.9))
+	var n := float(rep.get("n", 1))
+	return clampf(1.06 * (float(rep["r"]) * n + mean * 3.0) / (n + 3.0) / mean, 0.55, 1.8)
 
 
 ## Na criação do Mundo real: números do UFC (quando há) mais os golpes escritos no elenco.
@@ -75,6 +96,11 @@ static func _grit(f: Fighter, rep: Dictionary) -> void:
 ## Saves de antes da 3.12: quem tem ficha do UFCStats recebe o repertório (sem mexer em atributos).
 static func migrate(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
+		if f.vida.has("ufcstats") and measured(f) and not of(f).has("k"):
+			# Os hábitos round a round (Conduta) chegaram depois do repertório.
+			var fresh: Dictionary = _doc().get(String(f.vida["ufcstats"]), {})
+			if fresh.has("k"):
+				of(f)["k"] = (fresh["k"] as Dictionary).duplicate()
 		if f.vida.has("ufcstats") and not f.vida.has("rep"):
 			var sig_before := f.sig
 			apply(f, {}, false)
@@ -113,6 +139,7 @@ static func blend(f: Fighter, p: Dictionary) -> void:
 			"legs": clampf(pow(float(z[2]) / 0.10, 1.1), 0.45, 2.4)}
 	if rep.has("r"):
 		p["pace"] = clampf(pow(float(rep["r"]) / 7.6, 0.85), 0.7, 1.45)
+		p["own"] = own_pace(f, rep)
 	var subs: Dictionary = p["subs"]
 	var s: Dictionary = rep.get("s", {})
 	for k: String in s:

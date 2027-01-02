@@ -285,6 +285,16 @@ func _jab_pivot() -> void:
 	var knees := 0
 	var palms := 0
 	var commands := {9:"jab", 26:"direto", 43:"gancho", 74:"chute_baixo"}
+	# A tela da luta segura o comando até os dois saírem do canto (4.62). A troca desta prova é de perto: sem a espera o
+	# jab, o direto e o gancho saíam com os dois ainda atravessando a lona.
+	for beat: Dictionary in sim.beats:
+		stage.add_beat(beat)
+		index += 1
+	var wait := 0
+	while wait == 0 or stage.holding() and wait < 240:
+		stage._process(STEP)
+		view._process(STEP)
+		wait += 1
 	for frame in 77:
 		var travel := Vector2(1.0 if frame < 44 else 0.0, -0.8 if frame in range(57, 75) else 0.0)
 		sim.direct_step(STEP, travel, commands.get(frame, ""))

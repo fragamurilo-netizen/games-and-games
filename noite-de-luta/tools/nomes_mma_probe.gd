@@ -71,7 +71,7 @@ func _nation(code: String, rng: RandomNumberGenerator) -> void:
 		check(not NameGenerator._is_famous(f.first,entry.main,f.last), "nome conhecido " + full)
 		# A sentinela identifica a fonte do sorteio mesmo se uma escola
 		# estiver no circuito e no país de origem ao mesmo tempo.
-		var style := FighterGenerator._circuit_school(f, "")
+		var style := FighterGenerator._circuit_school(f, "", rng.randi())
 		if not style.is_empty():
 			imported += 1
 			check(Styles.bases().has(style), "escola ausente " + style)
@@ -82,6 +82,7 @@ func _nation(code: String, rng: RandomNumberGenerator) -> void:
 
 
 func _initialize() -> void:
+	NameGenerator.pinned = false
 	_forms()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2712027

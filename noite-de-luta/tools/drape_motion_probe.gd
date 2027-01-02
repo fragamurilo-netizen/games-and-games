@@ -14,6 +14,7 @@ var arena: FightView3D
 var stage: FightStage2D
 var peak := Vector4.ZERO
 var jump := 0.0
+var sweep := 0.0
 var slip := 0.0
 var last_v: Array = []
 var records := []
@@ -72,6 +73,21 @@ func _hand(i: int, side: String) -> Vector3:
 	return arena._figs[i].body.skel.get_bone_pose_position(Human3D.B_HAND + (0 if near else 1))
 
 
+## Balanço do cabelo, em comprimentos de fio: a média dos pontos da cabeça (`HairMotion`), na mesma conta que a camada
+## pintada usa. Nenhum ponto pode esticar além do que a física permite.
+func _hair(fighter: Dictionary) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for motion: HairMotion in [fighter.body._hair_motion, fighter.body._chin_motion]:
+		if motion == null:
+			continue
+		var sum := Vector3.ZERO
+		for tip: Vector3 in motion.tip:
+			_check(tip.is_finite() and tip.length() * fighter.body.unit <= 0.9401,"Fio esticado")
+			sum += tip
+		out.append((sum / (motion.tip.size() * 0.55)).limit_length(0.8))
+	return out
+
+
 func _signals() -> Array:
 	var left: Dictionary = arena._figs[0]
 	var right: Dictionary = arena._figs[1]
@@ -80,10 +96,8 @@ func _signals() -> Array:
 		var skel: Skeleton3D = fighter.body.skel
 		var head := skel.get_bone_pose(Body3D.B_HEAD)
 		data.append_array([head.origin,head.basis.x,head.basis.y,head.basis.z])
-		for mat: ShaderMaterial in fighter.body.hair_mats:
-			var sway: Vector3 = mat.get_shader_parameter("sway")
+		for sway in _hair(fighter):
 			_check(sway.is_finite() and sway.length()<1.5,"Balanço do cabelo")
-			data.append(Vector4(sway.x,sway.y,sway.z,0.0))
 	for fighter in [left,right]:
 		for key in ["cloth_a","cloth_b","axis_a","axis_b","panel_shape","top_pull"]:
 			var v: Vector4 = fighter.body.cloth_mat.get_shader_parameter(key)
@@ -187,9 +201,12 @@ func _run() -> void:
 				var other: Dictionary = stage.rigs[1].pose
 				peak = peak.max(Vector4(p.lock_follow,p.tail_end,other.knot_roll,p.seam_nl).abs())
 				var current := _signals()
-				if last_v:
-					jump = maxf(jump,(last_v[4] as Vector4).distance_to(current[4]))
-				last_v = current
+				var wave := _hair(arena._figs[0])
+				if last_v.size()==wave.size():
+					for n in wave.size():
+						jump = maxf(jump,(last_v[n] as Vector3).distance_to(wave[n]))
+						sweep = maxf(sweep,wave[n].length())
+				last_v = Array(wave)
 				if mark<3 and cue.p>=cue.at+[-0.165,0.0,0.179][mark]:
 					records.append([stage._frame(DT),current])
 					mark += 1
@@ -216,8 +233,9 @@ func _run() -> void:
 			clips += 1
 	_check(records.size()==12 and slip<0.0005,"Reprise ou contatos")
 	_check(jump<0.71,"Descontinuidade no balanço do cabelo")
+	_check(sweep>0.05,"Cabelo parado no golpe")
 	_check(peak.x>0.008 and peak.y>0.043 and peak.z>0.003 and peak.w>0.005,"Resposta insuficiente")
-	print("Reprise %d amostras, erro %.8f. Picos [torção, ponta, nó, barra] %s. Passo máx %.3f" % [clips,slip,peak.snappedf(0.0001),jump])
+	print("Reprise %d amostras, erro %.8f. Picos [torção, ponta, nó, barra] %s. Passo máx %.3f, maior balanço %.3f" % [clips,slip,peak.snappedf(0.0001),jump,sweep])
 	print("fotos=%d quadros=%d erros=%d" % [saved_shots,saved,errors])
 	stage.free()
 	arena.free()

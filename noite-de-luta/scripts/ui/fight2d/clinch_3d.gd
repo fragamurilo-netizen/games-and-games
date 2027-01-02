@@ -61,29 +61,7 @@ func _mirror() -> float:
 func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
 	if b.kneel[s] > 0.0:
 		return super(i, s, b, p)
-	var m := _build[i]
-	var tip := b.foot[s]
-	tip.y = maxf(tip.y, ANKLE * m.u)
-	var hip := p[HP + s]
-	var span := (m.leg[0] + m.leg[1]) * 0.985
-	var way := b.toe[s].normalized()
-	if hip.distance_to(tip) > span and tip.y < 0.5 * m.u:
-		# O pé que empurra de longe apoia na bola: o calcanhar sobe até a perna alcançar.
-		var toe := tip + Vector3(way.x, 0.0, way.z).normalized() * 0.55 * m.u
-		var flat := Vector3(way.x, 0.0, way.z).normalized()
-		for n in 8:
-			var angle := deg_to_rad(8.0) * float(n + 1)
-			tip = toe - (flat * cos(angle) - Vector3.UP * sin(angle)) * 0.55 * m.u
-			if hip.distance_to(tip) <= span:
-				break
-		way = tip.direction_to(toe)
-	var got := _bend(hip, tip, _knee_way(b, s, tip - hip), m.leg[0], m.leg[1], 0.0)
-	p[KN + s] = got[0]
-	p[AN + s] = got[1]
-	p[TO + s] = got[1] + way * 0.55 * m.u
-	if p[TO + s].y < 0.0:
-		p[TO + s] = _on_mat(got[1], p[TO + s], 0.55 * m.u, 0.0)
-	return p
+	return _stand_leg(i, s, b, p, ANKLE)
 
 
 ## De pé a pose da transmissão já está no lugar e na direção certos: só mistura.
@@ -96,18 +74,21 @@ func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
 	return out
 
 
-## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos.
+## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos. Ele já sobe
+## com o joelho a um palmo da lona: a separação dos corpos, que vem depois, pode pousar o joelho neste mesmo quadro.
 func _kneel_down(i: int, p: PackedVector3Array) -> void:
 	var m := _build[i]
 	for s in 2:
-		if p[KN + s].y >= 0.44 * m.u:
+		var down := 1.0 - smoothstep(0.44, 0.75, p[KN + s].y / m.u)
+		if down <= 0.0:
 			continue
 		p[KN + s].y = maxf(p[KN + s].y, 0.30 * m.u)
 		var way := p[AN + s].direction_to(p[TO + s])
 		if way.slide(Vector3.UP).normalized().dot((p[KN + s] - p[AN + s]).slide(Vector3.UP).normalized()) < 0.2 or p[AN + s].y >= 0.38 * m.u:
 			continue
-		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], 0.38 * m.u)
-		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, 0.04 * m.u)
+		var tip := lerpf(p[TO + s].y, 0.04 * m.u, down)
+		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], lerpf(p[AN + s].y, 0.38 * m.u, down))
+		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, tip)
 
 
 ## A ficha da pegada ou da defesa de queda em curso.
@@ -245,6 +226,9 @@ func _hold_on(brain: FightStage2D, owner: int, grip: String, wall: bool, type: S
 		list = ["nuca"]
 	elif grip == "esgrima":
 		list = ["grade_dupla" if wall else "dividida"]
+	elif type == "golpe" and wall:
+		# Com as mãos trancadas atrás das coxas não se bate: ele sobe para a prensa antes.
+		list.erase("grade_perna")
 	if pin != "":
 		list = [pin]
 	if _name == "":
@@ -345,6 +329,12 @@ func _work(brain: FightStage2D, t: float, dt: float) -> Array:
 			# O puxão na nuca quebra a postura de quem está preso.
 			sway.z -= 0.17 * wave.y
 			hip.y -= 0.10 * u * wave.y
+		if grip == "grade":
+			# A prensa vem em ondas: de tempos em tempos ele firma o pé de trás e entra com tudo, e as costas do
+			# outro batem na tela um instante depois.
+			var surge := _shove(t - (0.0 if above else 0.07), 4.7, 0.2) * fresh
+			hip += Vector3(0.15 if above else 0.05, -0.10 if above else 0.03, 0.0) * u * surge
+			sway.z += (0.10 if above else -0.09) * surge
 		var head := Vector3(_wave(t * 1.1, s + 1.0) * 0.09, 0.0, _wave(t * 1.2, s + 4.0) * 0.07 + 0.78 * (heave.y - heave.x))
 		# A mão solta e pega de novo de vez em quando, nunca as duas juntas.
 		var regrip := Vector2(_shove(t, 3.1, s), _shove(t, 4.3, s + 0.41)) * fresh * (0.55 if above else 0.85)
@@ -429,6 +419,7 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 	for i in 2:
 		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
 		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
+	_solid.hauled = not _shot.is_empty()
 	_solid.knee = Vector2i(int(blow.get("side", -1)), int(blow.get("limb", 0)))
 	_solid.knee_in = float(blow.get("bend_w", 0.0)) if bool(blow.get("leg", false)) and bool(blow.get("hit", false)) else 0.0
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [Vector2.ZERO, Vector2.ZERO], dt, Vector2i(_quick.x, _quick.y % 2))
@@ -452,6 +443,18 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 		_room[i] = (_room[i] + _solid._shift[i].slide(Vector3.UP) * minf(1.0, FIT * dt)).limit_length(0.35 * _build[i].u)
 	if not brain.ring:
 		_fit_panels(brain.bounds + 0.50, 24 if brain._circle else brain.cage_sides)
+	# Quem segura alguém não trava o cotovelo: no fim do alcance a mão cede meio dedo.
+	for i in 2:
+		var p_now: PackedVector3Array = shown[i]
+		for s in 2:
+			var upper := p_now[SH + s].distance_to(p_now[EL + s])
+			var fore := p_now[EL + s].distance_to(p_now[WR + s])
+			var far := p_now[WR + s] - p_now[SH + s]
+			var ratio := far.length() / maxf(0.001, upper + fore)
+			if ratio > 0.95 and not (i == int(blow.get("side", -1)) and s == int(blow.get("limb", -1)) % 2 and not bool(blow.get("leg", false))):
+				var got := _bend(p_now[SH + s], p_now[SH + s] + far * (0.95 + 0.025 * (1.0 - exp((0.95 - ratio) / 0.025))) / ratio, p_now[EL + s] - p_now[SH + s], upper, fore, minf(LooseBody.RADIUS[EL] * _build[i].u, p_now[EL + s].y))
+				p_now[EL + s] = got[0]
+				p_now[WR + s] = got[1]
 
 
 ## O outro braço conserva o contato. Retira o cotovelo, passa a palma

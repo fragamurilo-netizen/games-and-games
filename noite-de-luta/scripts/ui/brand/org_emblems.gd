@@ -161,6 +161,8 @@ static func belt_logo(w: GameWorld) -> Texture2D:
 		var t := w.user_team()
 		if t == null or w.plays_ufc():
 			return null
+		if not t.logo_art.is_empty():
+			return LogoArt.of_team(t, 320, 2, true, false)
 		return mark_texture(t.short.to_upper(), GymLogo.style_of(t), t.color1, t.color2, 160, true)
 	if Promotions.licensed():
 		return null

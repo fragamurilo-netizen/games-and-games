@@ -196,6 +196,19 @@ func display_name() -> String:
 	return (last + " " + first) if family_first else (first + " " + last)
 
 
+## [prenome, sobrenome] com que o jogo conhece o atleta. Trocar o nome na ficha, no editor ou por um pacote não
+## muda quem ele é: o corpo, o rosto, o calção e o jeito de lutar dele seguem este.
+func root_name() -> Array[String]:
+	if vida.has("nome0"):
+		var was := String(vida.nome0)
+		return [was.get_slice("|", 0), was.get_slice("|", 1)]
+	if vida.has("base"):
+		var full := String(vida.base)
+		var given := full.get_slice(" ", 0)
+		return [given, full.substr(given.length() + 1)]
+	return [first, last]
+
+
 ## Como o locutor chama: o sobrenome.
 func short_name() -> String:
 	return last if last != "" else first

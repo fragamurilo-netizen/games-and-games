@@ -66,7 +66,7 @@ func _finish_ui(fight: FightScreen, b: Bout) -> bool:
 		match fight._state:
 			"round":
 				fight._process(2.0)
-				if not await _tap("Pular"):
+				if not await _skip_round(fight):
 					return false
 				for k in 22:
 					if fight._state != "round":
@@ -122,7 +122,7 @@ func _play(role: String, view: String, slot: int, seed: int) -> void:
 	if pres:
 		if not await _tap("Ir para a luta acompanhada") or not await _tap("Assistir ao confronto"):
 			return
-	elif not await _tap("Preparar a luta") or not await _tap("Entrar no octógono"):
+	elif not await _tap("Preparar a luta") or not await _tap("Assistir"):
 		return
 	var fight := UIManager.current() as FightScreen
 	if not _check(fight != null and fight._b.id == b.id, "A mesma luta entrou pelo menu: "+role):

@@ -153,7 +153,11 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 			var hip: Vector3 = at * p[0]
 			# O ponto da lona embaixo do atleta, que a luta conduz: o que sobra é o balanço do quadril.
 			var feet: Vector3 = view._capture._walk[i]._root
-			if not feet.is_finite():
+			if feet.is_finite():
+				# Mais a espera e a ida de cada passo: o corpo anda com os pés, e o que sobra disso é que é rebolado. Nas gravações
+				# de gente lutando o quadril foge de 0,9 a 1,9 U/s de um ponto que desliza liso.
+				feet += view._capture._walk[i].ride
+			else:
 				feet = at * ((p[13] + p[14]) * 0.5)
 			var legs := (rig.thigh_length + rig.shin_length) * float(fig.joints.U)
 			var now := {

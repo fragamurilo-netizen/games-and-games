@@ -300,6 +300,8 @@
 	"eddie-alvarez": {"fs":9,"es":8,"ns":14,"mt":3,"bw":1,"cn":5,"ex":1,"hs":11,"hc":1,"bd":1,"sk":3,"gr":0.05},
 	"conor-mcgregor": {"fs":12,"es":5,"ns":3,"mt":1,"bw":8,"cn":3,"ex":5,"hs":16,"hc":6,"bd":3,"sk":1,"ey":2,"an_growth":0.72,"an_cheek":0.51,"an_orbit":0.43,"an_nose":0.24,"ink":{"chest":{"m":"wings","tone":1},"sternum":{"m":"crown","tone":1},"delt_l":{"m":"rose","tone":1}},"gr":0.03},
 	"khabib-nurmagomedov": {"fs":15,"es":13,"ns":14,"mt":1,"bw":6,"cn":5,"ex":1,"hs":84,"hc":1,"bd":163,"sk":2,"er":6,"cauliflower":0.75,"an_width":0.28,"an_nose":0.45,"an_brow":0.55,"an_growth":0.46,"gr":0.01,"an_cheek":0.32,"an_eyes":0.18,"an_neck_width":0.38},
+	"dustin-poirier": {"fs":13,"es":16,"ns":0,"mt":8,"bw":1,"cn":8,"ex":3,"er":3,"sk":2},
+	"fedor-emelianenko": {"fs":9,"es":49,"ns":21,"mt":8,"bw":7,"cn":5,"ex":0,"sk":1},
 	"jose-aldo": {"fs":12,"es":13,"ns":6,"mt":0,"bw":1,"cn":3,"ex":3,"hs":0,"hc":0,"bd":1,"sk":4,"gr":0.02,"an_neck_width":0.31,"an_cheek":0.46,"an_width":0.16},
 	"dominick-cruz": {"fs":5,"es":0,"ns":18,"mt":3,"bw":6,"cn":3,"ex":1,"hs":1,"hc":0,"bd":0,"sk":3,"gr":0.06},
 	"renan-barao": {"fs":5,"es":13,"ns":14,"mt":0,"bw":1,"cn":5,"ex":3,"hs":0,"hc":0,"bd":1,"sk":4,"gr":0.03},

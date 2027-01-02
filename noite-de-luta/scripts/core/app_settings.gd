@@ -21,7 +21,7 @@ static var music_volume: int = 60
 ## Trecho oficial da música de cada atleta na entrada, pela internet.
 static var real_music: bool = true
 ## Narração da luta: 0 desligada, 1 só voz, 2 voz e legenda.
-static var booth: int = 2
+static var booth: int = 1
 static var booth_volume: int = 100
 ## Rosto na tela de confronto: 0 automático, 1 modelo 3D, 2 foto ou retrato.
 static var versus_face: int = 0
@@ -36,13 +36,22 @@ static var player_camera := 0
 ## Luta em tela cheia (a escolha fica para as próximas) e o placar pequeno por cima dela.
 static var fight_theater: bool = false
 static var theater_score: bool = true
+## A luta abre com a imagem inteira. Ligado, abre na mesa com painéis, lances e números em volta.
+static var fight_panels: bool = false
+## Gráficos da transmissão: enxutos (placar e um aviso por vez) ou o pacote completo, com placas e abas de números.
+static var tv_full: bool = false
 ## Luta jogada: "jogo" (cada botão é um membro, como nos consoles) ou "painel" (botões com nome).
 static var fight_controls: String = "jogo"
 const FIGHT_CONTROLS := ["jogo", "painel"]
 ## Transições no analógico direito: "amador" empurra, "pro" faz o quarto de volta.
 static var pad_level: String = "amador"
 const PAD_LEVELS := ["amador", "pro"]
+## Em pé, o analógico direito agarra (clinch e queda) ou soca, com o ângulo escolhendo o golpe.
+static var pad_right: String = "agarrar"
+const PAD_RIGHTS := ["agarrar", "socar"]
 static var pad_hints: bool = true
+## Nível do rival na luta jogada (`fight_level.gd`). Muda leitura, aviso e série, nunca atributo, dano ou fôlego.
+static var fight_level := 2
 static var pad_size := 1
 static var pad_position := 1
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
@@ -61,6 +70,8 @@ static var real_ufc: bool = true
 static var world_real := not Edition.store
 ## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
 static var perf_panel: bool = false
+## Só os quadros por segundo, num canto da tela, para quem está acertando os gráficos.
+static var fps_counter: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
@@ -77,7 +88,6 @@ enum GraphicsProfile { AUTO, DETAIL, SPEED, MAXIMUM }
 static var pc_profile := GraphicsProfile.AUTO
 static var mobile_profile := GraphicsProfile.AUTO
 static var fight_quality: int = -1 # automático, desempenho, equilibrado, alto, ultra
-static var cover_filter := 1 # original, arena, preto e branco
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
 ## Sem os bonecos 2D: menus mostram retrato ou foto, e a luta corre só em texto.
@@ -88,6 +98,8 @@ static var photo_cutout: bool = true
 static var portrait_style := "realista"
 ## Arte dos cartazes: "leve" (foto ou retrato do atleta), "3d" (boneco posado, mais pesado) ou "sem".
 static var poster_art := "leve"
+## Mundo fictício: o que se troca num atleta vale em todas as carreiras (vai para "Meu pacote") ou só na aberta.
+static var edit_everywhere := true
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
@@ -102,6 +114,18 @@ static func graphics_profile(handheld: bool = OS.has_feature("mobile")) -> Graph
 	return mobile_profile if handheld else pc_profile
 
 
+## Gráficos da TV: 0 enxutos, 1 pacote completo, 2 nenhum.
+static func tv_graphics() -> int:
+	return 2 if not theater_score else int(tv_full)
+
+
+static func set_tv_graphics(k: int) -> void:
+	theater_score = k != 2
+	if k < 2:
+		tv_full = k == 1
+	save_settings()
+
+
 ## A edição de computador é só em 3D: sem o desenho 2D, sem luta em texto e sem retrato desenhado.
 static func only_3d() -> bool:
 	return desktop_build
@@ -113,6 +137,8 @@ static func set_player_camera(i: int) -> void:
 
 
 static func frame_limit(handheld: bool, automatic_pc: int = 0) -> int:
+	if GraphicsOptions.picked("quadros", handheld):
+		return GraphicsOptions.value("quadros", handheld)
 	match graphics_profile(handheld):
 		GraphicsProfile.MAXIMUM:
 			return 60
@@ -160,13 +186,22 @@ static func _read(path: String = PATH) -> void:
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
 	fight_theater = bool(cfg.get_value("jogo", "luta_tela_cheia", fight_theater))
 	theater_score = bool(cfg.get_value("jogo", "placar_tela_cheia", theater_score))
+	fight_panels = bool(cfg.get_value("jogo", "luta_paineis", fight_panels))
+	tv_full = bool(cfg.get_value("jogo", "graficos_tv_completos", tv_full))
+	if not bool(cfg.get_value("jogo", "tela_limpa_463", false)) and booth == 2:
+		# A legenda era o padrão. Com a tela limpa ela passa a ser escolha: a voz já conta a luta.
+		booth = 1
 	fight_controls = String(cfg.get_value("jogo", "controles_luta", fight_controls))
 	if fight_controls not in FIGHT_CONTROLS:
 		fight_controls = "jogo"
 	pad_level = String(cfg.get_value("jogo", "controles_nivel", pad_level))
 	if pad_level not in PAD_LEVELS:
 		pad_level = "amador"
+	pad_right = String(cfg.get_value("jogo", "controles_direito", pad_right))
+	if pad_right not in PAD_RIGHTS:
+		pad_right = "agarrar"
 	pad_hints = bool(cfg.get_value("jogo", "controles_dicas", pad_hints))
+	fight_level = clampi(int(cfg.get_value("jogo", "nivel_rival", 2)), 0, 4)
 	pad_size = clampi(int(cfg.get_value("jogo", "toque_tamanho", 1)), 0, 2)
 	pad_position = clampi(int(cfg.get_value("jogo", "toque_posicao", 1)), 0, 2)
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
@@ -177,6 +212,7 @@ static func _read(path: String = PATH) -> void:
 	world_real = bool(cfg.get_value("jogo", "mundo_real", world_real)) and not Edition.store
 	real_ufc = true
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
+	fps_counter = bool(cfg.get_value("jogo", "fps_counter", fps_counter))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
 	poster_art = String(cfg.get_value("jogo", "arte_cartazes", poster_art))
@@ -192,10 +228,11 @@ static func _read(path: String = PATH) -> void:
 	pc_profile = _read_profile(cfg, "perfil_pc")
 	mobile_profile = _read_profile(cfg, "perfil_celular")
 	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
-	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
+	GraphicsOptions.read(cfg)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	mat_shadows = bool(cfg.get_value("jogo", "sombras_lona", mat_shadows))
 	fight_image = clampi(int(cfg.get_value("jogo", "imagem_luta", 0)), 0, 2) as FightImage
+	edit_everywhere = bool(cfg.get_value("jogo", "edicao_em_todas", edit_everywhere))
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
 	if appearance not in APPEARANCES:
@@ -235,9 +272,14 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "luta_tela_cheia", fight_theater)
 	cfg.set_value("jogo", "placar_tela_cheia", theater_score)
+	cfg.set_value("jogo", "luta_paineis", fight_panels)
+	cfg.set_value("jogo", "graficos_tv_completos", tv_full)
+	cfg.set_value("jogo", "tela_limpa_463", true)
 	cfg.set_value("jogo", "controles_luta", fight_controls)
 	cfg.set_value("jogo", "controles_nivel", pad_level)
+	cfg.set_value("jogo", "controles_direito", pad_right)
 	cfg.set_value("jogo", "controles_dicas", pad_hints)
+	cfg.set_value("jogo", "nivel_rival", fight_level)
 	cfg.set_value("jogo", "toque_tamanho", pad_size)
 	cfg.set_value("jogo", "toque_posicao", pad_position)
 	cfg.set_value("jogo", "fight_view", fight_view)
@@ -245,6 +287,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "mundo_real", world_real)
 	cfg.set_value("jogo", "perf_panel", perf_panel)
+	cfg.set_value("jogo", "fps_counter", fps_counter)
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "no_rigs", no_rigs)
 	cfg.set_value("jogo", "photo_cutout", photo_cutout)
@@ -256,7 +299,8 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "perfil_pc", pc_profile)
 	cfg.set_value("jogo", "perfil_celular", mobile_profile)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
-	cfg.set_value("jogo", "filtro_capa", cover_filter)
+	GraphicsOptions.write(cfg)
+	cfg.set_value("jogo", "edicao_em_todas", edit_everywhere)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.set_value("jogo", "visual_336", true)

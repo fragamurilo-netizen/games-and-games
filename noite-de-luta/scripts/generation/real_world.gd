@@ -713,6 +713,9 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 			if bool(e.get("promessa", false)):
 				# Prospecto da casa que a imprensa aponta para o UFC: entra no radar da contratação.
 				f.vida["promessa"] = 1
+			if e.get("contender") is Array:
+				# Passou pelo Contender Series e saiu sem contrato: os casamenteiros ainda lembram.
+				ContenderSeries.ja_passou(f, int(e.contender[0]), String(e.contender[1]))
 			if one:
 				Leagues.join(w, f, "zen", Leagues.offer_pay(w, f, "zen"), 4, "", false)
 				if bool(e.get("campeao", false)):
@@ -1433,8 +1436,7 @@ static func entry_of(f: Fighter) -> Dictionary:
 					_by_name[String(it.get("nome", "")) + "|" + String(it.get("sobrenome", ""))] = it
 					_by_name[(String(it.get("nome", "")) + " " + String(it.get("sobrenome", ""))).strip_edges()] = it
 	if f.vida.has("espelho"):
-		var source := MirrorWorld.original(f.display_name())
-		return _by_name.get(source, {})
+		return _by_name.get(MirrorWorld.source(f), {})
 	return _by_name.get(FightHistoryWeb.key_of(f), {})
 
 

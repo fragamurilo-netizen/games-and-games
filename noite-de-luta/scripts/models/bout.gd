@@ -47,6 +47,8 @@ var home_reel := false
 ## Coletiva e entrevista do lutador do jogador (ver Press): {k, fid, ol, q, r, brawl, kind, fine,
 ## paid, t, tq, tr}.
 var press: Dictionary = {}
+## A promoção da luta, do anúncio à encarada (ver SemanaLuta).
+var promo: Dictionary = {}
 
 
 func other(fid: int) -> int:
@@ -59,6 +61,13 @@ func purse_of(fid: int) -> Dictionary:
 
 func has(fid: int) -> bool:
 	return fid == a or fid == b
+
+
+## Quem ficou com a vitória. -1 no empate, sem resultado e na luta que a comissão anulou.
+func winner() -> int:
+	if bool(result.get("overturned", false)) or String(result.get("method", "")) in ["SR", "NC"]:
+		return -1
+	return int(result.get("winner_id", -1))
 
 
 ## Voto por juiz, pela luta inteira. O JSON pode devolver os índices como floats.
@@ -140,6 +149,8 @@ func to_dict() -> Dictionary:
 		d["bill"] = billing
 	if not press.is_empty():
 		d["press"] = press
+	if not promo.is_empty():
+		d["promo"] = promo
 	if belt != "":
 		d["belt"] = belt
 	if belt_interim:
@@ -177,6 +188,7 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.bmf = bool(d.get("bmf", false))
 	x.billing = int(d.get("bill", 0))
 	x.press = d.get("press", {})
+	x.promo = d.get("promo", {})
 	x.belt = String(d.get("belt", ""))
 	x.belt_interim = bool(d.get("bint", false))
 	x.lg = String(d.get("lg", ""))

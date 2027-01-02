@@ -21,7 +21,7 @@ func _initialize() -> void:
 			var r := Studio._studio_rig(w,f)
 			var root3d := Node3D.new()
 			var b := Human3D.make(r,root3d)
-			var lengths := [r.upper_arm,r.forearm,r.thigh_length,r.shin_length]
+			var lengths := [r.upper_arm,r.forearm,r.thigh_length,b.shank(0)]
 			for guard: bool in [false,true]:
 				var top := Portrait3D._pose(b,r,null,guard,int(southpaw))
 				poses += 1

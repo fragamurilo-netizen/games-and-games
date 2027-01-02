@@ -36,7 +36,7 @@ static var _cache := {}
 static func of(w: GameWorld, f: Fighter) -> Dictionary:
 	if w == null or f == null:
 		return {"rows": [], "whole": true, "real": false}
-	var key := "%d:%d:%d:%d:%d:%s:%s" % [w.get_instance_id(), w.week, f.fights(), f.history.size(), LeaguePast.rev, f.display_name(), str(f.record)]
+	var key := "%d:%d:%d:%d:%d:%s:%s" % [w.get_instance_id(), w.week, f.fights(), f.history.size(), LeaguePast.rev, f.display_name() + I18n.lang, str(f.record)]
 	var hit: Dictionary = _cache.get(f.id, {})
 	if String(hit.get("key", "")) == key:
 		return hit["log"]
@@ -60,6 +60,7 @@ static func _source(w: GameWorld, f: Fighter, real: bool) -> Array:
 
 
 static func _build(w: GameWorld, f: Fighter) -> Dictionary:
+	BioProse.fem = f.is_female()
 	var real := is_real(w, f)
 	var src := _source(w, f, real)
 	var whole := src.size() >= f.fights()
@@ -303,7 +304,7 @@ static func _awards(w: GameWorld, f: Fighter, rows: Array) -> void:
 			var k := "%d:%d" % [int(it.get("week", -1)), int(it.b) if int(it.a) == f.id else int(it.a)]
 			if by.has(k):
 				var prize: Array = by[k].get("prizes", [])
-				prize.append("%s de %d" % [String(it.title), int(season.year)])
+				prize.append(BioProse.tx("%s de %d", [BioProse.ext(String(it.title)), int(season.year)]))
 				by[k]["prizes"] = prize
 	for it: Dictionary in History.classics(w):
 		if not f.id in [int(it.a), int(it.b)]:
@@ -352,78 +353,78 @@ static func _weigh(w: GameWorld, f: Fighter, r: Dictionary, log: Dictionary) -> 
 		var names := PackedStringArray()
 		for p: String in r.prizes:
 			names.append(p.substr(0, 1).to_lower() + p.substr(1))
-		_fact(r, 9.0, "premio", "A noite entrou na lista de prêmios da liga: %s." % ", ".join(names))
+		_fact(r, 9.0, "premio", BioProse.tx("A noite entrou na lista de prêmios da liga: %s.", ", ".join(names)))
 	if String(r.get("classic", "")) != "":
 		s += 4.0
 		if not String(r.classic).begins_with("Luta do ano"):
-			_fact(r, 7.5, "classico", String(r.classic).trim_suffix(".") + ".")
+			_fact(r, 7.5, "classico", BioProse.ext(String(r.classic)).trim_suffix(".") + ".")
 	if r.has("note"):
 		s += 6.0
-		_fact(r, 10.0, "nota", String(r.note).trim_suffix(".") + ".")
+		_fact(r, 10.0, "nota", BioProse.ext(String(r.note)).trim_suffix(".") + ".")
 	# Quem estava do outro lado.
 	if String(r.star) == "ex":
 		s += 4.0 if won else 1.5
 		if not String(r.belt) in ["conquista", "reconquista"]:
-			_fact(r, 6.0 if won else 3.5, "estrela", "%s já tinha sido campe%s." % [x, "ã" if she else "ão"] if not _reigning(r) else "%s tinha o cinturão." % x)
+			_fact(r, 6.0 if won else 3.5, "estrela", BioProse.tx("%s já tinha sido campe%s.", [x, "ã" if she else "ão"]) if not _reigning(r) else BioProse.tx("%s tinha o cinturão.", x))
 	elif String(r.star) == "futuro" and int(r.star_week) <= w.week and int(r.star_week) > int(r.week):
 		s += 3.5 if won else 0.5
-		_fact(r, 6.5 if won else 4.0, "futuro", "%s ganharia o cinturão em %d." % [x, int(GameWorld.date_of(int(r.star_week)).year)] if won else "%s seria campe%s em %d." % [x, "ã" if she else "ão", int(GameWorld.date_of(int(r.star_week)).year)])
+		_fact(r, 6.5 if won else 4.0, "futuro", BioProse.tx("%s ganharia o cinturão em %d.", [x, int(GameWorld.date_of(int(r.star_week)).year)]) if won else BioProse.tx("%s seria campe%s em %d.", [x, "ã" if she else "ão", int(GameWorld.date_of(int(r.star_week)).year)]))
 	if int(r.rank) == 0 and String(r.belt) == "":
 		s += 4.0
-		_fact(r, 6.0, "campeao", "%s chegou como %s da categoria." % [x, "campeã" if she else "campeão"])
+		_fact(r, 6.0, "campeao", BioProse.tx("%s chegou como %s da categoria.", [x, BioProse.tx("campeã") if she else BioProse.tx("campeão")]))
 	elif int(r.rank) >= 1 and int(r.rank) <= 15:
 		s += 3.0 if int(r.rank) <= 5 else 1.5
-		_fact(r, 4.5 if int(r.rank) <= 5 else 2.5, "ranking", "%s era %s %dº do ranking." % [x, "a" if she else "o", int(r.rank)])
+		_fact(r, 4.5 if int(r.rank) <= 5 else 2.5, "ranking", BioProse.tx("%s era %s %dº do ranking.", [x, "a" if she else "o", int(r.rank)]))
 	# O que a luta interrompeu ou continuou.
 	if lost and bool(r.clean0) and int(r.i) >= 4 and bool(log.whole):
 		s += 3.0 + minf(int(r.w0), 15) * 0.35
-		_fact(r, 8.0, "invicta", "Foi a primeira derrota da carreira, depois de %s." % count(int(r.w0), "vitória", "vitórias"))
+		_fact(r, 8.0, "invicta", BioProse.tx("Foi a primeira derrota da carreira, depois de %s.", count(int(r.w0), BioProse.tx("vitória"), BioProse.tx("vitórias"))))
 	elif lost and int(r.run0) >= 5:
 		s += 2.0 + minf(int(r.run0), 12) * 0.25
-		_fact(r, 6.5, "serie", "Acabou ali uma série de %s." % count(int(r.run0), "vitória", "vitórias"))
+		_fact(r, 6.5, "serie", BioProse.tx("Acabou ali uma série de %s.", count(int(r.run0), BioProse.tx("vitória"), BioProse.tx("vitórias"))))
 	if won and int(r.run0) <= -2:
 		s += 0.5 if int(r.run0) == -2 else 1.5 + minf(-int(r.run0), 6) * 0.6
-		_fact(r, 3.0 if int(r.run0) == -2 else 6.5, "derrotas", "Vinha de %s seguidas." % count(-int(r.run0), "derrota", "derrotas"))
+		_fact(r, 3.0 if int(r.run0) == -2 else 6.5, "derrotas", BioProse.tx("Vinha de %s seguidas.", count(-int(r.run0), BioProse.tx("derrota"), BioProse.tx("derrotas"))))
 	if won and int(r.run1) in [10, 15, 20, 25]:
 		s += 2.0
-		_fact(r, 4.0, "seguidas", "Era a %s vitória seguida." % ordinal(int(r.run1), true))
+		_fact(r, 4.0, "seguidas", BioProse.tx("Era a %s vitória seguida.", ordinal(int(r.run1), true)))
 	# Revanches.
 	if int(r.meet) >= 2:
 		s += 1.5
 		if won and String(r.prev) == "D":
 			s += 3.0
-			_fact(r, 7.0, "revanche", "Era a revanche: na luta anterior, %s tinha vencido." % x)
+			_fact(r, 7.0, "revanche", BioProse.tx("Era a revanche: na luta anterior, %s tinha vencido.", x))
 		elif lost and String(r.prev) == "V":
-			_fact(r, 4.0, "devolveu", "%s devolveu a derrota da luta anterior." % x)
+			_fact(r, 4.0, "devolveu", BioProse.tx("%s devolveu a derrota da luta anterior.", x))
 		elif int(r.meet) >= 3:
-			_fact(r, 5.0, "trilogia", "Foi o %s encontro entre %s." % [ordinal(int(r.meet), false), "as duas" if she else "os dois"])
+			_fact(r, 5.0, "trilogia", BioProse.tx("Foi o %s encontro entre %s.", [ordinal(int(r.meet), false), BioProse.tx("as duas") if she else BioProse.tx("os dois")]))
 		else:
-			_fact(r, 2.5, "conhecido", "%s já se conheciam de uma luta anterior." % ("As duas" if she else "Os dois"))
+			_fact(r, 2.5, "conhecido", BioProse.tx("%s já se conheciam de uma luta anterior.", (BioProse.tx("As duas") if she else BioProse.tx("Os dois"))))
 	# Como acabou.
 	var stopped := String(r.kind) in ["ko", "sub"]
 	if stopped and won:
 		s += 1.5
 	if stopped and int(r.secs) <= 60 and int(r.secs) >= 3:
 		s += 3.0 if won else 2.5
-		_fact(r, 7.0 if won else 6.0, "relampago", "Durou %s." % seconds_text(int(r.secs)))
+		_fact(r, 7.0 if won else 6.0, "relampago", BioProse.tx("Durou %s.", seconds_text(int(r.secs))))
 	elif stopped and int(r.round) >= 3 and int(r.time) >= 270 and int(r.time) < 300:
 		s += 3.0 if won else 2.0
-		_fact(r, 6.5, "fim", "Faltavam %s para o fim do round." % seconds_text(300 - int(r.time)))
+		_fact(r, 6.5, "fim", BioProse.tx("Faltavam %s para o fim do round.", seconds_text(300 - int(r.time))))
 	elif stopped and int(r.round) >= 4:
 		s += 1.5
 	if String(r.way) in RARE and won:
 		s += 2.0
-		_fact(r, 4.5, "raro", "É um desfecho raro no MMA.")
+		_fact(r, 4.5, "raro", BioProse.tx("É um desfecho raro no MMA."))
 	if String(r.h.get("detail", "")).contains("dividida") or String(r.h.get("detail", "")).contains("dividido"):
 		s += 0.8
-		_fact(r, 2.0, "dividida", "Os juízes se dividiram.")
+		_fact(r, 2.0, "dividida", BioProse.tx("Os juízes se dividiram."))
 	if int(r.gap) >= LAYOFF:
 		s += 2.5
-		_fact(r, 6.0 if won else 5.0, "parada", "Fazia %s que não lutava." % span(int(r.gap)))
+		_fact(r, 6.0 if won else 5.0, "parada", BioProse.tx("Fazia %s que não lutava.", span(int(r.gap))))
 	var pf := int(r.h.get("pf", 0))
 	if pf >= 88 and won:
 		s += 2.0
-		_fact(r, 3.5, "atuacao", "Foi uma das melhores atuações da carreira: nota %d." % pf)
+		_fact(r, 3.5, "atuacao", BioProse.tx("Foi uma das melhores atuações da carreira: nota %d.", pf))
 	# Começos.
 	if int(r.i) == 0 and bool(log.whole):
 		s += 3.0
@@ -439,13 +440,13 @@ static func _weigh(w: GameWorld, f: Fighter, r: Dictionary, log: Dictionary) -> 
 		r["ol"] = ol
 		if won and ol == 0 and ow >= 9:
 			s += 2.5
-			_fact(r, 5.5, "invicto", "%s estava invict%s: %d-0." % [x, "a" if she else "o", ow])
+			_fact(r, 5.5, "invicto", BioProse.tx("%s estava invict%s: %d-0.", [x, "a" if she else "o", ow]))
 		elif won and ow >= 20 and ow >= ol * 2:
 			s += 1.0
-			_fact(r, 2.0, "cartel", "O cartel de %s era %d-%d." % [x, ow, ol])
+			_fact(r, 2.0, "cartel", BioProse.tx("O cartel de %s era %d-%d.", [x, ow, ol]))
 	if String(r.h.get("was", "")) != "":
 		s += 3.0
-		_fact(r, 9.0, "anulada", "O resultado foi anulado depois pelo antidoping.")
+		_fact(r, 9.0, "anulada", BioProse.tx("O resultado foi anulado depois pelo antidoping."))
 	r.facts.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	r["score"] = s
 
@@ -462,38 +463,45 @@ static func count(n: int, one: String, many: String, fem := true) -> String:
 
 
 static func number(n: int, fem := true) -> String:
-	return (NUM_F if fem else NUM_M)[n] if n >= 0 and n <= 12 else str(n)
+	return BioProse.tx((NUM_F if fem else NUM_M)[n]) if n >= 0 and n <= 12 else str(n)
 
 
 static func ordinal(n: int, fem: bool) -> String:
-	return (ORD_F if fem else ORD_M)[n] if n >= 1 and n <= 10 else "%d%s" % [n, "ª" if fem else "º"]
+	if n >= 1 and n <= 10:
+		return BioProse.tx((ORD_F if fem else ORD_M)[n])
+	if I18n.lang == "en":
+		return "%d%s" % [n, "th" if floori(n / 10.0) % 10 == 1 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
+	return ("%d.%s" if I18n.lang == "es" else "%d%s") % [n, "ª" if fem else "º"]
 
 
 static func seconds_text(n: int) -> String:
 	if n <= 60:
-		return "%d %s" % [n, "segundo" if n == 1 else "segundos"]
+		return "%d %s" % [n, BioProse.tx("segundo") if n == 1 else BioProse.tx("segundos")]
 	return "%d:%02d" % [floori(n / 60.0), n % 60]
 
 
 ## "três semanas", "cinco meses", "um ano e dois meses".
 static func span(weeks: int) -> String:
 	if weeks < 9:
-		return count(maxi(1, weeks), "semana", "semanas")
+		return count(maxi(1, weeks), BioProse.tx("semana"), BioProse.tx("semanas"))
 	var months := roundi(weeks / 4.345)
 	var years := floori(months / 12.0)
 	months -= years * 12
 	var parts := PackedStringArray()
 	if years > 0:
-		parts.append(count(years, "ano", "anos", false))
+		parts.append(count(years, BioProse.tx("ano"), BioProse.tx("anos"), false))
 	if months > 0 and years < 4:
-		parts.append(count(months, "mês", "meses", false))
-	return " e ".join(parts)
+		parts.append(count(months, BioProse.tx("mês"), BioProse.tx("meses"), false))
+	return BioProse.tx(" e ").join(parts)
 
 
 static func list(items: Array) -> String:
 	if items.size() <= 1:
 		return "".join(PackedStringArray(items))
-	return ", ".join(PackedStringArray(items.slice(0, items.size() - 1))) + " e " + String(items[-1])
+	var last := String(items[-1])
+	# "y" vira "e" antes do som de i ("Ruiz e Ibáñez").
+	var and_ := " e " if I18n.lang == "es" and (last.begins_with("I") or last.begins_with("Í") or last.begins_with("Hi")) else BioProse.tx(" e ")
+	return ", ".join(PackedStringArray(items.slice(0, items.size() - 1))) + and_ + last
 
 
 ## "7-1" ou "7-1-1".

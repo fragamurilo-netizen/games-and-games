@@ -24,19 +24,19 @@ static func items(w: GameWorld, f: Fighter) -> Array:
 	if f.vida.has("circuito") and not bool(log.real) and not RealWorld.is_real_fighter(f) and not History.is_pre_game(w, f):
 		var am := Profile.amateur_stage(f, PastFights.of(w, f) + f.history)
 		if not am.is_empty():
-			_add(out, int(am.week), GameWorld.date_of(int(am.week)), "amador", String(am.title), String(am.text), "", true)
+			_add(out, int(am.week), GameWorld.date_of(int(am.week)), "amador", BioProse.ext(String(am.title)), BioProse.ext(String(am.text)), "", true)
 	var abroad := _abroad(w, f, log)
 	var tops := _tops(rows)
 	for r: Dictionary in rows:
-		var title := {"V": "Vitória", "D": "Derrota", "E": "Empate"}.get(String(r.res), "Sem resultado") as String
+		var title := {"V": BioProse.tx("Vitória"), "D": BioProse.tx("Derrota"), "E": BioProse.tx("Empate")}.get(String(r.res), BioProse.tx("Sem resultado")) as String
 		var big := float(r.score) >= BIG_FIGHT or bool(r.get("debut", false)) or int(r.i) == 0
 		if r.i == abroad and not big:
-			title = "Vitória no circuito internacional"
+			title = BioProse.tx("Vitória no circuito internacional")
 			big = true
 		elif big:
 			title = Biography.tag_of(r, league)
-			if int(r.i) == 0 and title == "A estreia":
-				title = "Estreia no profissional"
+			if int(r.i) == 0 and title == BioProse.tx("A estreia"):
+				title = BioProse.tx("Estreia no profissional")
 		elif tops.has(int(r.i)):
 			big = true
 		var text := p.fight(r)
@@ -44,10 +44,10 @@ static func items(w: GameWorld, f: Fighter) -> Array:
 		_add(out, int(r.week), r.date, "luta", title, text + (" " + more if more != "" else ""), Biography._tone(r), big, r)
 	if int(log.best_run) >= 5:
 		var end: Dictionary = rows[int(log.best_end)]
-		_add(out, int(end.week), end.date, "marca", "%s seguidas" % BioProse._cap(CareerLog.count(int(log.best_run), "vitória", "vitórias")), "A maior sequência da carreira.", "good", true)
+		_add(out, int(end.week), end.date, "marca", BioProse.tx("%s seguidas", BioProse._cap(CareerLog.count(int(log.best_run), BioProse.tx("vitória"), BioProse.tx("vitórias")))), BioProse.tx("A maior sequência da carreira."), "good", true)
 	for m: Array in f.marks:
 		if int(m[1]) >= 0 and String(m[0]) in MARKS:
-			_add(out, int(m[1]), GameWorld.date_of(int(m[1])), "marca", CareerStats.mark_name(String(m[0])), "", "good", String(m[0]) in ["top5", "v20", "v30"])
+			_add(out, int(m[1]), GameWorld.date_of(int(m[1])), "marca", BioProse.ext(CareerStats.mark_name(String(m[0]))), "", "good", String(m[0]) in ["top5", "v20", "v30"])
 	for e: Dictionary in CareerLife.of(w, f):
 		_add(out, int(e.week), GameWorld.date_of(int(e.week)), String(e.kind), String(e.title), String(e.text), String(e.tone), float(e.weight) >= BIG_LIFE or e.kind == "fase")
 	for i in out.size():
