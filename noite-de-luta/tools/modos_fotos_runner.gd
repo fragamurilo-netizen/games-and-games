@@ -52,7 +52,7 @@ func _run() -> void:
 				await _photo("c1-montar")
 				c._mine = Roster.fighters("ufc", c._division)[5]
 				c.refresh()
-				await _tap("Começar competição")
+				await _tap("Começar torneio")
 				await _photo("c2-chave")
 				c._simulate_others()
 				for guard in 12:

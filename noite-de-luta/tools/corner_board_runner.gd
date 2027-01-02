@@ -74,7 +74,8 @@ func _run() -> void:
 	_check(live._b.status=="feita" and live._b.result.has("tape"),"TV completa")
 	UIManager.goto("free_fight")
 	await _frames()
-	await _press("Comandar")
+	UIManager.current()._side = "corner"
+	await _press("PCDefault")
 	await _press("Confirmar")
 	live = UIManager.current()
 	_check(live.params.has("series") and live._side==0,"Série com técnico")
@@ -84,7 +85,8 @@ func _run() -> void:
 	var night: Variant = UIManager.current()
 	await _frames()
 	var bout: int = night._pick.id
-	await _press("Comandar")
+	night._side = "corner"
+	await _press("PCDefault")
 	await _press("Confirmar")
 	live = UIManager.current()
 	await _to_result(live)

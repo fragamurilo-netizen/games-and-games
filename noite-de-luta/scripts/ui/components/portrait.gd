@@ -252,6 +252,8 @@ void fragment() {
 	float l = dot(c, vec3(0.45, 0.42, 0.13));
 	// Curva de fotocópia: a luz do rosto chega ao papel e a sombra fecha no preto.
 	l = clamp((pow(l, 0.62) - 0.46) * 1.62 + 0.46, 0.0, 1.0);
+	// Quem não tem foto sai em meio-tom: vê-se no papel e na tinta escura.
+	l = max(l, 1.0 - tint.r);
 	float bottom = 1.0 - smoothstep(0.955, 1.0, UV.y);
 	COLOR = vec4(mix(vec3(0.055, 0.053, 0.052), paper, l) * t.a, t.a) * (bottom * tint.a);
 }
@@ -575,7 +577,7 @@ func _draw() -> void:
 				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, minf(ts.y * 0.012, ts.y - cw.y)), cw)
 				draw_texture_rect_region(_tex, r, src)
 			else:
-				draw_texture_rect(_tex, r, false)
+				draw_texture_rect(_tex, r, false, Color(0.58, 0.58, 0.58) if inked and _tex == Portraits.SILHOUETTE else Color.WHITE)
 		return
 	var base := tone if tone.a > 0.0 else UIColors.PORTRAIT
 	draw_texture_rect(_tex if _tex != null else _blank, r, false, Color(base.r, base.g, base.b, 1.0))

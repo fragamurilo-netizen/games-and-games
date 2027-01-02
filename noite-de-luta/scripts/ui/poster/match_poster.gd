@@ -29,6 +29,8 @@ var mine := -1:
 			_type.queue_redraw()
 ## [[nome, 0 a 100], ...] do atleta sozinho.
 var marks: Array = []
+## O que vai em letra de cartaz no lugar do nome de cada um (a escola dele); o nome desce para o pé, no lugar do cartel.
+var titles: Array = []
 var _bodies: Array[Figure] = []
 ## Os corpos são mais altos que o cartaz: o que passa da folha dos nomes fica cortado aqui.
 var _stage: Control
@@ -196,7 +198,7 @@ func _draw_type() -> void:
 		var right := i == 1
 		var box := Rect2(size.x - pad - each if right else pad, y, each, h) if wide else Rect2(pad, y + h * i, room, h)
 		var ink := INK
-		var name_: String = (who[i] as Fighter).short_name()
+		var name_: String = titles[i] if titles.size() == 2 else (who[i] as Fighter).short_name()
 		if turn == i:
 			var span := PosterLabel.span(name_.to_upper(), _name_px, box.size.x, 112.0)
 			var tape := Rect2(box.end.x - span if right else box.position.x, box.position.y, span, box.size.y).grow_individual(11, -3.0 * u, 11, -3.0 * u)
@@ -217,7 +219,7 @@ func _draw_type() -> void:
 		var c := Vector2(line.end.x - dot if right else line.position.x, line.get_center().y - dot * 0.5)
 		_type.draw_rect(Rect2(c, Vector2(dot, dot)), CORNERS[i])
 		_line(Rect2(line.end.x - end - dot - 7.0 * u if right else line.position.x + dot + 7.0 * u, line.position.y, end, line.size.y),
-			(who[i] as Fighter).record_text(), 25.0, INK, 78.0, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT)
+			(who[i] as Fighter).short_name() if titles.size() == 2 else (who[i] as Fighter).record_text(), 25.0, INK, 78.0, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT)
 	_line(Rect2(line.position.x + end, line.position.y, room - end * 2.0, line.size.y), foot, 25.0, second, 78.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if mine in [0, 1]:
 		_you(mine)

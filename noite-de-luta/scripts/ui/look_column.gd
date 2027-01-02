@@ -75,3 +75,6 @@ func settle() -> void:
 		return
 	var top := global_position.y - _page.global_position.y
 	_head.position.y = clampf(_scroll.scroll_vertical + UITokens.S2 - top, 0.0, maxf(0.0, size.y - _head.size.y))
+	# Mexer na posição antes de a coluna ter largura gravaria a largura mínima da peça como sobra à direita.
+	_head.offset_left = 0.0
+	_head.offset_right = 0.0

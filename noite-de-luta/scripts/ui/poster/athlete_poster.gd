@@ -213,7 +213,8 @@ func _worn(amount: float) -> ColorRect:
 func _place() -> void:
 	if _type == null or size.x < 8.0 or size.y < 8.0:
 		return
-	_unit = clampf(size.x / (400.0 if brief else 556.0), 0.5, 1.35)
+	# No cartaz baixo (celular deitado) a folha encolhe, para o rosto continuar sendo o assunto.
+	_unit = clampf(minf(size.x / (400.0 if brief else 556.0), size.y / (240.0 if brief else 460.0)), 0.5, 1.35)
 	var u := _unit
 	var low := (166.0 if over[0] != "" or over[1] != "" else 138.0) * u
 	_fold = roundf(size.y - low)

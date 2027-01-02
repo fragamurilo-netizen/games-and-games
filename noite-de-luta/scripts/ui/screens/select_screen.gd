@@ -1036,7 +1036,7 @@ func _lay_wide(s: Vector2) -> void:
 	if pc:
 		_put(_tools, Rect2((s.x - acts) * 0.5, bottom - 38, acts + 4, 38))
 		bottom -= 42.0
-	var key := clampf(s.x * 0.185, 208.0, 350.0)
+	var key := maxf(clampf(s.x * 0.185, 208.0, 350.0), _start_button.get_combined_minimum_size().x)
 	_put(_start_button, Rect2(s.x - pad - key, bottom - bar, key, bar))
 	var x := pad
 	var end := s.x - pad - key - gap

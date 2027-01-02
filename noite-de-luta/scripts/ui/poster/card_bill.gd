@@ -1,23 +1,18 @@
 class_name CardBill
-extends PanelContainer
+extends PaperSheet
 ## O resto do card impresso no pé do cartaz, como nos cartazes de noite de luta: o card principal com os dois rostos,
 ## as preliminares só em letra. Cada linha é um botão. Depois da noite, quem perdeu perde tinta e o meio diz como
 ## acabou.
 
-var _paper: Control
-var _rows: VBoxContainer
 var _second := FightPoster.INK
-## O rasgo do papel: esquerda, alto, direita, pé. Colada embaixo do cartaz, a folha não tem rasgo no alto.
-var torn := Vector4(0, 0, 0, 9)
 
 
 ## `skip` é a luta que já está no cartaz. `cb` recebe a luta tocada.
 static func of_event(w: GameWorld, ev: FightEvent, skip: Bout, cb: Callable, alone := false) -> CardBill:
 	var bill := CardBill.new()
-	if alone:
-		bill.torn.y = 7
+	bill.torn = Vector4(0, 7 if alone else 0, 0, 9)
 	bill._second = FightPoster.inks(OrgLook.of_event(w, ev))["second"]
-	bill._make()
+	bill._lay()
 	var groups := {}
 	var order: Array = []
 	var list := Card.bouts(w, ev)
@@ -41,28 +36,16 @@ static func of_event(w: GameWorld, ev: FightEvent, skip: Bout, cb: Callable, alo
 	return bill
 
 
+## A luta da vez fica com a fita, como a escolha de um menu.
+func mark(b: Bout) -> void:
+	for n in _rows.get_children():
+		if n is Row:
+			(n as Row).chosen = (n as Row).bout == b
+
+
 static func _block_name(w: GameWorld, ev: FightEvent, block: String) -> String:
 	var words := I18n.t(String({"main": "Card principal", "prelim": "Preliminares", "early": "Preliminares iniciais"}[block]))
 	return words if ev.done else "%s · %dh" % [words, Broadcast.block_hour(ev, block, w)]
-
-
-func _make() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
-	_paper = Control.new()
-	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = FightPoster.SHEET
-	m.set_shader_parameter(&"paper", FightPoster.PAPER)
-	m.set_shader_parameter(&"torn", torn)
-	_paper.material = m
-	_paper.draw.connect(func():
-		m.set_shader_parameter(&"extent", _paper.size)
-		_paper.draw_rect(Rect2(Vector2.ZERO, _paper.size), Color.WHITE))
-	_paper.resized.connect(_paper.queue_redraw)
-	add_child(_paper)
-	_rows = UIKit.vbox(0)
-	add_child(UIKit.margin(_rows, 0, 14 if torn.y > 0.0 else 2, 0, 20))
 
 
 ## "PRELIMINARES · 19h" entre dois fios.
@@ -93,6 +76,7 @@ class Rule extends Control:
 ## Uma luta: nome de um lado, nome do outro.
 class Row extends TapedButton:
 	const FACE := 82.0
+	var bout: Bout
 	var _names := ["", ""]
 	var _small := ["", ""]
 	var _mid := "VS"
@@ -104,6 +88,7 @@ class Row extends TapedButton:
 
 	func setup(w: GameWorld, b: Bout, go: Callable, big: bool, second: Color) -> Row:
 		_tint = second
+		bout = b
 		var two := [w.fighter(b.a), w.fighter(b.b)]
 		for i in 2:
 			var f: Fighter = two[i]
@@ -118,13 +103,31 @@ class Row extends TapedButton:
 		if b.status == "feita":
 			_won = [b.a, b.b].find(int(b.result.get("winner_id", -1)))
 			_mid = RosterKit._middle_text(w, b, two[0], two[1]).replace(" · R", " ") + ("R" if String(b.result.get("method", "")) not in ["DEC", "EMP", "SR"] else "")
-		custom_minimum_size.y = 92 if big else 54
-		accessibility_name = "%s vs %s" % [two[0].display_name(), two[1].display_name()]
-		accessibility_description = _under
 		if go.is_valid():
 			pressed.connect(func():
 				Sfx.click()
 				go.call(b))
+		accessibility_description = _under
+		return _dress(w, two, big)
+
+
+	## Um confronto fora de um card (a rodada de um torneio). `middle` é como acabou; vazio, ainda vai acontecer.
+	func meet(w: GameWorld, red: Fighter, blue: Fighter, middle: String, winner: int, own: int, second: Color, big := true) -> Row:
+		_tint = second
+		var two := [red, blue]
+		for i in 2:
+			_names[i] = two[i].short_name().to_upper()
+			_small[i] = two[i].record_text()
+		_mine = own
+		_won = winner
+		if middle != "":
+			_mid = middle
+		return _dress(w, two, big)
+
+
+	func _dress(w: GameWorld, two: Array, big: bool) -> Row:
+		custom_minimum_size.y = 92 if big else 54
+		accessibility_name = "%s vs %s" % [two[0].display_name(), two[1].display_name()]
 		if big:
 			for i in 2:
 				var face := Portrait.new()
@@ -152,7 +155,9 @@ class Row extends TapedButton:
 			return
 		var on := _stuck() > 0.0
 		if on or is_hovered():
-			TapeBox.paint(get_canvas_item(), Rect2(Vector2(6, 2), size - Vector2(12, 4)), UIColors.L_RED if on else Color("#CBC2AE"), 5.0, 0.0, 0.0, on, Vector2.ZERO, _grow if on else 1.0)
+			# A luta que está no cartaz fica marcada em preto; o vermelho é de quem está sendo apertado ou tem o foco.
+			var tape := Color("#CBC2AE") if not on else (UIColors.L_RED if has_focus(true) or is_pressed() else FightPoster.INK)
+			TapeBox.paint(get_canvas_item(), Rect2(Vector2(6, 2), size - Vector2(12, 4)), tape, 5.0, 0.0, 0.0, on, Vector2.ZERO, _grow if on else 1.0)
 		var big := not _faces.is_empty()
 		var pad := 18.0 + (FACE - 2.0 if big else 0.0)
 		var gap := 78.0 if big else 62.0
