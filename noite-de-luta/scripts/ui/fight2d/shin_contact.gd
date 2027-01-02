@@ -3,6 +3,7 @@ extends RefCounted
 ## lateral entrega pontos no plano XY e a câmera espacial entrega XYZ.
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const FRACTION := 0.84
+const WHIP := 0.52
 
 
 static func _uses_shin(key: String) -> bool:
@@ -44,7 +45,7 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 		radius = 0.173
 	elif defense in ["block","cover","shell","guard"]:
 		center = Geometry3D.get_closest_point_to_segment(point,surface.elbow,surface.wrist)
-		radius = 0.218
+		radius = 0.10
 	elif zone in ["leg","legs"]:
 		center = Geometry3D.get_closest_point_to_segment(point,surface.knee,surface.hip)
 		shield_axis = Vector3(surface.knee).direction_to(surface.hip)
@@ -170,6 +171,30 @@ static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg:
 	if not _uses_shin(motion.technique):
 		return
 	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight,motion.travel,1.0 if side == "n" else -1.0)
+
+
+## O chicote bate com o peito do pé e recolhe: na volta o pé contorna as costelas em vez de varrer por dentro delas.
+static func whip(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg: Array) -> void:
+	var m: Motion = pair.motion
+	var surface: Dictionary = pair.aim
+	if m.technique != "chute_chicote" or side != m.strike_side or not m.landed or not surface.has("body"):
+		return
+	var u := m.u
+	var ankle: Vector3 = leg[1]
+	var foot: Vector3 = leg[2] - ankle
+	var goal := ankle
+	for part: String in ["body", "chest"]:
+		var center: Vector3 = surface[part]
+		var near := Geometry3D.get_closest_point_to_segment(center, goal, goal + foot)
+		var overlap := WHIP * float(pair.foe_u) + 0.09 * u - center.distance_to(near)
+		if overlap > 0.0 and overlap < 0.5 * u:
+			goal += center.direction_to(near) * overlap * smoothstep(0.0, 0.25, m.travel)
+	if goal.is_equal_approx(ankle):
+		return
+	var bent := Motion.solve(hip, leg[0], goal, (leg[0] as Vector3) - (hip + ankle) * 0.5, r.thigh_length * u, r.shin_length * u, 0.05, 1.0)
+	leg[0] = bent[0]
+	leg[1] = bent[1]
+	leg[2] = (bent[1] as Vector3) + foot
 
 
 static func _flat(p: Vector2) -> Vector3:

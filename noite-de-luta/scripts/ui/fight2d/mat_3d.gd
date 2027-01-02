@@ -1127,7 +1127,8 @@ func _shoulders(dt: float) -> void:
 			# Uma volta boa no destino pode torcer o ombro durante a troca.
 			# Avaliar também o próximo passo do cotovelo, mantendo a pegada
 			# e a velocidade de retorno quando é melhor soltar a correção.
-			var step := ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt
+			# Junta muito torcida se solta mais depressa.
+			var step := ELBOW_V * maxf(2.0 if not _lift.is_empty() else 1.0, 1.0 + smoothstep(0.9, 1.6, over)) * dt
 			var angle_now := move_toward(float(_elbows[i][s]), goal, step)
 			if goal != 0.0 and not is_equal_approx(angle_now, goal):
 				var trial := p[EL + s] - way + way.rotated(line, angle_now)
