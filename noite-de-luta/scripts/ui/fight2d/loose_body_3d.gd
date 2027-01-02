@@ -12,6 +12,7 @@ extends RefCounted
 
 enum {HIP, NECK, HEAD, SH, EL = 5, WR = 7, HP = 9, KN = 11, AN = 13, TO = 15, COUNT = 17}
 
+const Limbs := preload("res://scripts/ui/fight2d/limbs_3d.gd")
 const HZ := 120.0
 const STEP := 1.0 / HZ
 const GRAVITY := 45.6 ## U/s², com 1 U = 21,5 cm
@@ -937,16 +938,36 @@ func _head_roll(settle: float) -> void:
 	roll += _roll_v * STEP
 
 
-## Mesmo corpo, com a pose da transmissão voltando a mandar (quem se levanta do knockdown).
+## Mesmo corpo, com a pose da transmissão voltando a mandar (quem se levanta do knockdown). A mistura é junta a junta
+## (`limbs_3d.gd`): o tronco gira, o braço dá a volta por fora do ombro e a dobra continua do lado em que gente dobra.
 static func blend(goal: PackedVector3Array, body: PackedVector3Array, w: float) -> PackedVector3Array:
 	var out := body.duplicate()
 	if w >= 0.999:
 		return out
-	for k in COUNT:
-		out[k] = goal[k].lerp(body[k], w)
-	for n: Array in BONES:
-		var l := goal[n[0]].distance_to(goal[n[1]])
-		out[n[1]] = out[n[0]] + (out[n[1]] - out[n[0]]).normalized() * l
+	var was := [chest_of(goal), pelvis_of(goal)]
+	var now := [chest_of(body), pelvis_of(body)]
+	var chest := Basis((was[0] as Basis).get_rotation_quaternion().slerp((now[0] as Basis).get_rotation_quaternion(), w))
+	var pelvis := Basis((was[1] as Basis).get_rotation_quaternion().slerp((now[1] as Basis).get_rotation_quaternion(), w))
+	out[HIP] = goal[HIP].lerp(body[HIP], w)
+	out[NECK] = out[HIP] + chest.y * lerpf(goal[HIP].distance_to(goal[NECK]), body[HIP].distance_to(body[NECK]), w)
+	var nod := ((was[0] as Basis).transposed() * (goal[HEAD] - goal[NECK])).lerp((now[0] as Basis).transposed() * (body[HEAD] - body[NECK]), w)
+	out[HEAD] = out[NECK] + (chest * nod).normalized() * goal[NECK].distance_to(goal[HEAD])
+	for s in 2:
+		var side := 1.0 if s == 0 else -1.0
+		out[SH + s] = out[NECK] + chest * ((was[0] as Basis).transposed() * (goal[SH + s] - goal[NECK])).lerp((now[0] as Basis).transposed() * (body[SH + s] - body[NECK]), w)
+		out[HP + s] = out[HIP] + pelvis * ((was[1] as Basis).transposed() * (goal[HP + s] - goal[HIP])).lerp((now[1] as Basis).transposed() * (body[HP + s] - body[HIP]), w)
+		var arm := Limbs.mix(Limbs.arm_of(was[0], goal[SH + s], goal[EL + s], goal[WR + s], side),
+			Limbs.arm_of(now[0], body[SH + s], body[EL + s], body[WR + s], side), w)
+		var put := Limbs.arm_at(chest, out[SH + s], arm, goal[SH + s].distance_to(goal[EL + s]), goal[EL + s].distance_to(goal[WR + s]), side)
+		out[EL + s] = put[0]
+		out[WR + s] = put[1]
+		put = Limbs.leg(was[1], PackedVector3Array([goal[HP + s], goal[KN + s], goal[AN + s]]), now[1], PackedVector3Array([body[HP + s], body[KN + s], body[AN + s]]),
+			pelvis, out[HP + s], w, goal[HP + s].distance_to(goal[KN + s]), goal[KN + s].distance_to(goal[AN + s]))
+		out[KN + s] = put[0]
+		out[AN + s] = put[1]
+		var a := goal[AN + s].direction_to(goal[TO + s])
+		var b := body[AN + s].direction_to(body[TO + s])
+		out[TO + s] = put[1] + (a.slerp(b, w) if a.dot(b) > -0.99 else a.lerp(b, w)).normalized() * goal[AN + s].distance_to(goal[TO + s])
 	return out
 
 

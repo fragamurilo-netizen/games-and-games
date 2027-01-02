@@ -13,6 +13,7 @@ const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Takes := preload("res://scripts/ui/fight2d/takes_3d.gd")
+const Limbs := preload("res://scripts/ui/fight2d/limbs_3d.gd")
 const BASE := Takes.BASE
 const PEL_F := Takes.PEL_F
 const PEL_U := Takes.PEL_U
@@ -283,6 +284,8 @@ class Blow extends RefCounted:
 	var gap := 0.0
 	## Quanto do contrapeso do braço é o do muay thai; o resto é o do karatê gravado.
 	var school := 1.0
+	## Ver `_idle_arm`.
+	var idle := NAN
 	var zero := PackedVector3Array()
 	var hold_now: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	## Os pés que o golpe tirou da lona neste quadro: o do passo de apoio e o da perna que sobe.
@@ -1118,13 +1121,23 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	var body := stack(_posture(b, tau), m, b.stand, ball, spin)
 	var at := body.at
 	var other := b.swing
+	# Para onde o joelho de apoio aponta na gravação. Medido depois de o quadril andar, ele ficava para trás da perna e ela dobrava
+	# ao contrário na volta do chute.
+	var knee_way := at[KN + b.stand] - (at[HP + b.stand] + at[AN + b.stand]) * 0.5
 	# O quadril vai além do apoio o que falta para alcançar. Na volta ele já procura o lugar onde a luta tem este atleta.
 	var carry := b.push * smoothstep(-0.26, -0.03, tau) * (1.0 - smoothstep(0.06, 0.34, tau))
 	var land := b.lands()
-	var keep := homes[i] if solo[i] and homes[i].size() == LooseBody.COUNT else goal
+	var mine := solo[i] and homes[i].size() == LooseBody.COUNT
+	var keep := homes[i] if mine else goal
 	var away := _flat(keep[HIP] - at[HIP]).limit_length(0.62 * m.leg)
 	var near := _flat(ball - at[HIP])
-	away = near + (away - near).limit_length(0.52 * m.leg)
+	if mine:
+		# O corpo volta para cima dos próprios pés: entre o de apoio e o lugar em que o outro vai pisar. Quem se acerta com isso é a
+		# luta (`on_feet_3d.gd`), e não a bacia, que chegava meia perna à frente dos dois.
+		away = near + (_landing(b, m, ball) - ball) * 0.44
+		away += (_flat(keep[HIP] - at[HIP]) - away).limit_length(0.10 * m.leg)
+	else:
+		away = near + (away - near).limit_length(0.52 * m.leg)
 	b.away = b.away.lerp(away, 1.0 - exp(-b.dt * 14.0)) if b.away.is_finite() else away
 	carry += b.away * smoothstep(0.10, maxf(0.24, land), tau)
 	for n in LooseBody.COUNT:
@@ -1144,10 +1157,10 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	var down := maxf(smoothstep(land - 0.20, land - 0.03, tau), smoothstep(b.rest - 0.17, b.rest * 0.97, b.t) if is_finite(b.rest) else 0.0)
 	if down < 0.6:
 		# De volta à base de onde saiu: atrás do apoio no chute da perna de trás, à frente dele no da perna da frente.
-		var place := _flat(at[TO + other]).lerp(ball + _flat(b.hold[other] - b.from).limit_length(0.62 * m.leg), 0.8 if b.kind != "giratorio" else 0.0)
+		var place := _flat(at[TO + other]).lerp(_landing(b, m, ball), (0.92 if mine else 0.8) if b.kind != "giratorio" else 0.0)
 		# Nunca mais longe do quadril do que a perna alcança.
 		var under := _flat(at[HP + other])
-		b.home = under + (place - under).limit_length(0.44 * m.leg)
+		b.home = under + (place - under).limit_length((0.60 if mine else 0.44) * m.leg)
 	var out := LooseBody.blend(goal, at, b.w)
 	b.gap = maxf(goal[HEAD].distance_to(at[HEAD]), maxf(goal[WR].distance_to(at[WR]), goal[WR + 1].distance_to(at[WR + 1]))) / m.u
 	var hip_up := (line[0] as Vector3).normalized().slerp(body.pel, b.w)
@@ -1167,7 +1180,7 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	_sink(out, toes, soles, m, other, down * b.w)
 	_sink(out, toes, soles, m, b.stand)
 	for n in 2:
-		_stand_on(out, n, toes[n], soles[n], m)
+		_stand_on(out, n, toes[n], soles[n], m, (knee_way * b.w + _knee_way(goal, n) * (1.0 - b.w)) if n == b.stand else Vector3.ZERO)
 	_arms(b, m, keep, out, spin, tau)
 	var rib := LooseBody._basis(out[NECK] - out[HIP], out[SH] - out[SH + 1]).transposed()
 	for n in 2:
@@ -1185,6 +1198,15 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	if spots.size() == 3 and b.kind != "giratorio":
 		sight = out[HEAD].direction_to(spots[0][HEAD])
 	return {"points": out, "roll": 0.0, "gaze": sight * b.w, "spine": [hip_up, chest_up], "palms": Vector3(0.06, 0.06, b.w), "w": b.w, "air": float(line[2])}
+
+
+## Onde o pé que chutou pisa na volta: na base de onde ele saiu, medida do pé de apoio.
+static func _landing(b: Blow, m: Build, ball: Vector3) -> Vector3:
+	return _flat(ball) + _flat(b.hold[b.swing] - b.from).limit_length(0.62 * m.leg)
+
+
+static func _knee_way(p: PackedVector3Array, s: int) -> Vector3:
+	return p[KN + s] - (p[HP + s] + p[AN + s]) * 0.5
 
 
 ## O pé de apoio gira na bola do pé. No contato do chute rodado o calcanhar já está virado para o alvo, que é o que solta o
@@ -1254,25 +1276,37 @@ func _arms(b: Blow, m: Build, goal: PackedVector3Array, p: PackedVector3Array, s
 	if b.kind != "circular":
 		return
 	var s := b.swing
-	var k := smoothstep(-0.24, -0.02, tau) * (1.0 - smoothstep(0.08, 0.46, tau)) * b.w * b.school
 	# Fora do balanço a mão volta para a guarda da luta, e não para a do treino.
 	_guard_hand(b, m, goal, p, s, 0.85 * b.w * smoothstep(0.08, 0.46, tau))
+	# O braço do lado que chuta desce e vai para trás rente às costelas. Quase todos os gravados já fazem isso, no peito que cai para o
+	# outro lado: só ganha o balanço quem chutou com a mão parada na guarda.
+	var k := smoothstep(-0.20, -0.02, tau) * (1.0 - smoothstep(0.08, 0.46, tau)) * b.w * b.school * _idle_arm(b)
 	if k <= 0.001:
 		return
-	# Para trás do peito, e não da linha do chute: o peito já virou com a perna, e o braço preso à linha ficava nas costas.
-	var rib := LooseBody._basis(p[NECK] - p[HIP], p[SH] - p[SH + 1])
-	var out := rib.z * (1.0 if s == 0 else -1.0)
-	# No fim do giro o ombro que chuta aponta para o outro: o braço fica do lado de cá dele, rente às costelas.
-	var ahead := spin.x
-	var aside := out - ahead * maxf(0.0, out.dot(ahead)) * 2.6
-	var hang := (Vector3.DOWN * 0.80 - rib.x * 0.46 + aside * 0.34 - ahead * 0.20).normalized()
-	var upper := p[SH + s].distance_to(p[EL + s])
-	var fore := p[EL + s].distance_to(p[WR + s])
-	var hand := p[SH + s] + (p[WR + s] - p[SH + s]).lerp(hang * 0.93 * (upper + fore), k)
-	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(-rib.x * 0.4 * m.u + out * 0.3 * m.u, k)
-	var arm := Motion.solve(p[SH + s], (p[SH + s] + hand) * 0.5 + bend, hand, bend, upper, fore, 0.1, 1.0)
-	p[EL + s] = arm[0]
-	p[WR + s] = arm[1]
+	_mix_arm(p, s, SWUNG, k)
+
+
+## O braço que equilibra o chute, no quadro do peito: rumo da mão, dobra e volta do cotovelo. Média dos gravados no contato.
+const SWUNG := [Vector3(-0.43, -0.74, 0.52), 0.78, 0.0]
+
+
+## Quanto a mão do lado que chuta ficou na guarda na gravação: 0 balançou, 1 não saiu do lugar.
+static func _idle_arm(b: Blow) -> float:
+	if is_nan(b.idle):
+		var p := _posture(b, 0.0)
+		var a := ARM_R if b.swing == 0 else ARM_L
+		b.idle = smoothstep(1.05, 1.60, p[a + 1].angle_to(p[a + 2]))
+	return b.idle
+
+
+## Leva o braço `s` da pose `p` até `arm` (como em `Limbs.arm_of`), junta a junta.
+static func _mix_arm(p: PackedVector3Array, s: int, arm: Array, k: float) -> void:
+	var side := 1.0 if s == 0 else -1.0
+	var rib := LooseBody.chest_of(p)
+	var now := Limbs.arm_of(rib, p[SH + s], p[EL + s], p[WR + s], side)
+	var put := Limbs.arm_at(rib, p[SH + s], Limbs.mix(now, arm, k), p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), side)
+	p[EL + s] = put[0]
+	p[WR + s] = put[1]
 
 
 ## Leva a mão `s` para onde ela guarda o rosto na guarda deste atleta, com peso `keep`.
@@ -1281,16 +1315,14 @@ static func _guard_hand(_b: Blow, m: Build, goal: PackedVector3Array, p: PackedV
 		return
 	var rest := goal[WR + s] - goal[HEAD]
 	rest.y = clampf(rest.y, -0.44 * m.u, 0.10 * m.u)
-	var hand := p[WR + s].lerp(p[HEAD] + rest, keep)
 	# Ela não fica esquecida lá na frente: perto do rosto, a um antebraço dele no máximo.
-	var far := (hand - p[HEAD]).length() / m.u
+	var far := rest.length() / m.u
 	if far > 0.90:
-		hand = p[HEAD] + (hand - p[HEAD]) * lerpf(1.0, (1.04 - 0.14 * exp((0.90 - far) / 0.14)) / far, minf(1.0, keep * 1.6))
-	var mid := (p[SH + s] + hand) * 0.5
-	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(goal[EL + s] - (goal[SH + s] + goal[WR + s]) * 0.5 + Vector3.DOWN * 0.25 * m.u, keep)
-	var arm := Motion.solve(p[SH + s], mid + bend, hand, bend, p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), 0.1, 1.0)
-	p[EL + s] = arm[0]
-	p[WR + s] = arm[1]
+		rest *= (1.04 - 0.14 * exp((0.90 - far) / 0.14)) / far
+	var hand := p[HEAD] + rest
+	var bend := goal[EL + s] - (goal[SH + s] + goal[WR + s]) * 0.5 + Vector3.DOWN * 0.25 * m.u
+	var arm := Motion.solve(p[SH + s], (p[SH + s] + hand) * 0.5 + bend, hand, bend, p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), 0.1, 1.0)
+	_mix_arm(p, s, Limbs.arm_of(LooseBody.chest_of(p), p[SH + s], arm[0], arm[1], 1.0 if s == 0 else -1.0), minf(1.0, keep))
 
 
 ## No treino o escudo anda para trás com a canela. Num corpo ela para na pele: a perna abre no quadril, ou dobra no joelho no
@@ -1386,11 +1418,12 @@ static func _sink(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Vect
 		p[n] += step
 
 
-## Resolve a perna `s` para a ponta do pé ficar em `toe`, com o pé apontando por `sole` (da ponta ao tornozelo).
-static func _stand_on(p: PackedVector3Array, s: int, toe: Vector3, sole: Vector3, m: Build) -> void:
+## Resolve a perna `s` para a ponta do pé ficar em `toe`, com o pé apontando por `sole` (da ponta ao tornozelo). `way` é para onde
+## o joelho aponta; zero: para onde ele já está.
+static func _stand_on(p: PackedVector3Array, s: int, toe: Vector3, sole: Vector3, m: Build, way := Vector3.ZERO) -> void:
 	var ankle := toe + sole.normalized() * m.foot
 	var bend := p[KN + s]
-	var limb := Motion.solve(p[HP + s], bend, ankle, bend - (p[HP + s] + p[AN + s]) * 0.5, m.thigh, m.shin, 0.1, 1.0)
+	var limb := Motion.solve(p[HP + s], bend, ankle, way if way != Vector3.ZERO else _knee_way(p, s), m.thigh, m.shin, 0.1, 1.0)
 	p[KN + s] = limb[0]
 	p[AN + s] = limb[1]
 	p[TO + s] = (limb[1] as Vector3) - sole.normalized() * m.foot

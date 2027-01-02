@@ -15,6 +15,7 @@ extends RefCounted
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
+const Joints := preload("res://scripts/ui/fight2d/joints_3d.gd")
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
 const HEAD := LooseBody.HEAD
@@ -1035,8 +1036,8 @@ static func _foot_way(way: Vector3, hint: Vector3, raw: PackedVector3Array, out:
 
 ## A frente da canela na malha, sem a parte ao longo dela, depois de o joelho sair do lugar (como em `_apply`).
 static func _front(hint: Vector3, raw: PackedVector3Array, out: PackedVector3Array, s: int, shin: Vector3) -> Vector3:
-	var moved := (out[HP + s] + out[AN + s]) * 0.5 - out[KN + s] - (raw[HP + s] + raw[AN + s]) * 0.5 + raw[KN + s]
-	return (hint - moved * 2.5).slide(shin)
+	var had := PackedVector3Array([raw[HP + s], raw[KN + s], raw[AN + s]])
+	return Joints.carried([hint, hint], had, PackedVector3Array([out[HP + s], out[KN + s], out[AN + s]]))[1].slide(shin)
 
 
 ## O pé da perna deitada, girado em volta da canela só até a ponta sair da lona (`least` é a descida que ainda cabe).
@@ -1424,14 +1425,12 @@ static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedV
 			var a := (SH if arm else HP) + s
 			var m := (EL if arm else KN) + s
 			var e := (WR if arm else AN) + s
-			# A dobradiça acompanha o joelho ou o cotovelo que saiu do lugar.
-			var had := (from[a] + from[e]) * 0.5 - from[m]
-			var has := (p[a] + p[e]) * 0.5 - p[m]
-			var turn := (has - had) * (4.0 if arm else -2.5)
 			var upper: Array = body._limb[first]
 			var lower: Array = body._limb[first + 1]
-			var one := (upper[2] as Vector3) + turn
-			var two := (lower[2] as Vector3) + turn
+			# A dobradiça acompanha o joelho ou o cotovelo que saiu do lugar.
+			var fronts := Joints.carried([upper[2], lower[2]], PackedVector3Array([from[a], from[m], from[e]]), PackedVector3Array([p[a], p[m], p[e]]))
+			var one := fronts[0]
+			var two := fronts[1]
 			if not arm:
 				var ways := _fronts(one, two, p[a], p[m], p[e], p[TO + s])
 				one = ways[0]

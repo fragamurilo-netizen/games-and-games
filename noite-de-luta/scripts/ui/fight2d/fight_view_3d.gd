@@ -2467,6 +2467,11 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 					out.turn = take[LooseBody.COUNT + 7]
 					out.stem = take[LooseBody.COUNT + 8]
 		f.erase("spots")
+		if not out.is_empty():
+			# A fita já traz a pose certa: aqui só se sabe para onde cada joelho e cada cotovelo aponta.
+			var same := (out.points as PackedVector3Array).duplicate()
+			out.knees = _joints.legs(i, same, out.spine[0] if out.has("spine") else line[2], u, _dt, _tick)
+			out.elbows = _joints.arms(i, same, _rib_cage(same, out, line), _dt)
 		_free[i] = out
 		f.real = float(out.get("w", 0.0))
 		f.ram = Vector2(-1, 0)
@@ -2598,6 +2603,9 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		out = _pounced(i, r, f, out, goal, u)
 	if standing and not AppSettings.reduce_motion and not r.boxing:
 		out = _base.join(self, i, r, f, out, goal, line, u, by)
+	if by in UPRIGHT and paired_now() and not AppSettings.reduce_motion:
+		out = _bend_right(i, f, out, goal, line, u)
+	f.owner = by
 	_free[i] = out
 	f.ups = out.spine if out.has("spine") else [line[2], line[3]]
 	f.real = float(out.get("w", 0.0))
@@ -2606,6 +2614,43 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## Quem está de pé, mande quem mandar no corpo: o joelho dobra para a frente e o pé acompanha o joelho.
+const UPRIGHT := ["desenho", "base", "canto", "clinch"]
+
+
+func _bend_right(i: int, f: Dictionary, out: Dictionary, goal: PackedVector3Array, line: Array, u: float) -> Dictionary:
+	var was: PackedVector3Array = out.points if out.has("points") else goal
+	var at := was.duplicate()
+	var seen: Array = f.get("spots", [])
+	var cut := seen.size() != 3 or int(seen[2]) != _tick - 1
+	var ways := _joints.legs(i, at, out.spine[0] if out.has("spine") else line[2], u, _dt, _tick, cut)
+	var ribs := _rib_cage(at, out, line)
+	var wings := _joints.arms(i, at, ribs, _dt)
+	if out.has("points") and String(brain.st.get("pos", "solto")) == "solto":
+		# A mão não segura nada: o braço que passou para trás das costas volta inteiro.
+		for s in 2:
+			var had := at[LooseBody.SH + s].direction_to(at[LooseBody.WR + s])
+			Biomech.socket(ribs.transposed(), at, s, 1.0)
+			wings[s] = LooseBody.Limbs.swing(had, at[LooseBody.SH + s].direction_to(at[LooseBody.WR + s]), wings[s])
+	if not out.has("points"):
+		var same := true
+		for n: int in [LooseBody.EL, LooseBody.EL + 1, LooseBody.KN, LooseBody.KN + 1, LooseBody.AN, LooseBody.AN + 1, LooseBody.TO, LooseBody.TO + 1]:
+			same = same and at[n].distance_squared_to(was[n]) < 0.00002 * u * u
+		if same:
+			return out
+		out = {"roll": 0.0, "gaze": Vector3.ZERO, "spine": [line[2], line[3]], "palms": Vector3(0.15, 0.15, 0.0), "air": float(line[4]), "w": 0.0}
+	else:
+		out = out.duplicate()
+	out.points = at
+	out.knees = ways
+	out.elbows = wings
+	return out
+
+
+static func _rib_cage(p: PackedVector3Array, out: Dictionary, line: Array) -> Basis:
+	return LooseBody._basis(out.spine[1] if out.has("spine") else line[3], p[LooseBody.SH] - p[LooseBody.SH + 1])
 
 
 ## O jeito de cair de quem apagou: o da transmissão, com a linha do golpe no mundo e os dados desta queda.
@@ -2828,8 +2873,14 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var wr := p[LooseBody.WR + s]
 		var bend := (s0 + wr) * 0.5 - el
 		var hint := bend * 4.0 + chest.x * 0.2 + chest.y * 0.1
+		var fore := hint
+		if loose.has("elbows") and loose.elbows[s] != Vector3.ZERO:
+			# A dobra do braço olha para dentro dele, do lado contrário ao do cotovelo.
+			var folds := Joints.hinge(s0, el, wr, loose.elbows[s])
+			hint = -folds[0] * u
+			fore = -folds[1] * u
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_UARM), s0, el, hint)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), el, wr, hint)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), el, wr, fore)
 		var gd := (wr - el).normalized()
 		# Mão sem força: dedos meio abertos e o dorso para fora do corpo.
 		var back := side * 0.7 + chest.x * 0.35 + Vector3.UP * 0.25
@@ -2867,8 +2918,13 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		if loose.has("w"):
 			# Entrando num golpe ou saindo dele, a coxa gira da pose em pé para esta sem estalar.
 			lhint = ((kn - (h0 + an) * 0.5) * 4.0 + chest.x * 0.2).lerp(lhint, float(loose.w))
+		var calf := lhint
+		if loose.has("knees"):
+			var folds := Joints.hinge(h0, kn, an, loose.knees[s])
+			lhint = folds[0] * u
+			calf = folds[1] * u
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, calf)
 		body.pose_foot(s, an, toe)
 		axes[s] = Rig2D.DrapeMotion.leg_axis(r.pose, ld, h0, kn)
 		f[ld + "_foot"] = toe.lerp(an, 0.38)
@@ -3541,6 +3597,7 @@ func _stage_cast() -> void:
 		_felt.clear()
 		_reel.clear()
 		_base.clear()
+		_joints.clear()
 		_capture.clear()
 	elif not live and brain.capture_tape.size() == 2:
 		_inertia.play(brain.capture_tape)
@@ -3553,6 +3610,7 @@ func _stage_cast() -> void:
 		_leaps = brain.leaps
 		_capture.clear()
 		_base.clear()
+		_joints.clear()
 		_inertia.clear()
 		_floor.clear()
 		_tie.clear()
@@ -3614,6 +3672,8 @@ func _stage_cast() -> void:
 	var mounted := live and _figs.size() == 2 and brain.on_top_of_out()
 	if (paired or mounted) and apart and not staged:
 		_part_bodies(mounted)
+	if paired:
+		_calm_rolls()
 	VictoryCast.play(self)
 	_tv.stage()
 	_frame_supports()
@@ -3818,6 +3878,34 @@ var _landed := 0.0
 
 
 ## O que ainda se cruzou depois das duas poses prontas se separa aqui. No chão a conta é de `mat_3d.gd`.
+## Braço e perna não dão meia-volta em volta do próprio osso de um quadro para o outro, venha a pose de onde vier.
+func _calm_rolls() -> void:
+	for i in 2:
+		var f: Dictionary = _figs[i]
+		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible or not f.has("settled"):
+			continue
+		var body: Human3D = f.body
+		var turn := (f.root as Node3D).transform.basis.orthonormalized()
+		var limbs := []
+		for s in 2:
+			for part: int in [Body3D.P_UARM, Body3D.P_FARM, Body3D.P_THIGH, Body3D.P_SHIN]:
+				var limb: Array = body._limb[Body3D.side_bone(s, part)]
+				limbs.append([turn * (limb[0] as Vector3), turn * (limb[1] as Vector3), turn * (limb[2] as Vector3), limb[3]])
+		var fronts := _joints.rolls(i, limbs, _dt, _tick, bool(_steady_now.get("cut", false)))
+		if fronts.is_empty():
+			continue
+		var back := turn.transposed()
+		for s in 2:
+			for n in 4:
+				var bone := Body3D.side_bone(s, [Body3D.P_UARM, Body3D.P_FARM, Body3D.P_THIGH, Body3D.P_SHIN][n])
+				var limb: Array = body._limb[bone]
+				body.pose_limb(bone, limb[0], limb[1], back * fronts[s * 4 + n] * (limb[2] as Vector3).length(), limb[3])
+			var foot: Array = body._limb[Body3D.side_bone(s, Body3D.P_FOOT)]
+			body.pose_foot(s, foot[0], foot[1])
+		body.settle(f.settled[0], f.settled[1])
+		body.bound()
+
+
 func _part_bodies(mounted := false) -> void:
 	var act := String(brain._act.get("type", "")) if not brain.in_replay() else String(brain.motion_cue().get("type", ""))
 	var close := String(brain.st.get("pos", "solto")) != "solto" or act in ["queda", "clinch"] or mounted
@@ -4049,6 +4137,9 @@ var _reel := Reel.new()
 ## O corpo de quem está solto, em pé (`on_feet_3d.gd`). `standing` desliga a camada nas folhas de comparação.
 const OnFeet := preload("res://scripts/ui/fight2d/on_feet_3d.gd")
 var _base := OnFeet.new()
+## O que cada junta alcança e a pressa com que um osso rola (`joints_3d.gd`).
+const Joints := preload("res://scripts/ui/fight2d/joints_3d.gd")
+var _joints := Joints.new()
 var standing := true
 ## O quadro em que a reação acaba porque ele já bate ainda foi mirado com a sobra dela: é a sobra que vai para a fita.
 const STILL := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
@@ -5233,6 +5324,7 @@ func _turn_venue() -> void:
 	_fist.follow_mat(was, now)
 	_reel.follow_mat(was, now)
 	_base.follow_mat(was, now)
+	_joints.follow_mat(was, now)
 	for f: Dictionary in _figs:
 		for n in 2:
 			# As duas últimas poses da tela também: é delas que o próximo golpe e a próxima emenda partem.

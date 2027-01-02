@@ -31,6 +31,7 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Strike := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const Flow := preload("res://scripts/ui/fight2d/limb_flow_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
+const Joints := preload("res://scripts/ui/fight2d/joints_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const Hide := preload("res://scripts/ui/fight2d/hide_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
@@ -1035,11 +1036,9 @@ static func _apply(s: Fighter3) -> void:
 		var base := part * 3 if arm else 6 + (part - 2) * 4
 		var first := Body3D.side_bone(side, Body3D.P_UARM if arm else Body3D.P_THIGH)
 		# A dobradiça acompanha o joelho ou o cotovelo que saiu do lugar.
-		var had := (from[base] + from[base + 2]) * 0.5 - from[base + 1]
-		var has := (p[base] + p[base + 2]) * 0.5 - p[base + 1]
-		var turn := (has - had) * (4.0 if arm else -2.5)
-		var ways: Array[Vector3] = [(body._limb[first][2] as Vector3) + turn, (body._limb[first + 1][2] as Vector3) + turn]
-		if not arm and turn.length_squared() > 0.0000001:
+		var ways := Joints.carried([body._limb[first][2], body._limb[first + 1][2]], from.slice(base, base + 3), p.slice(base, base + 3))
+		var moved := (p[base + 1] * 2.0 - p[base] - p[base + 2]).distance_squared_to(from[base + 1] * 2.0 - from[base] - from[base + 2])
+		if not arm and moved > 0.0000001:
 			# A perna que saiu do lugar vira a canela; o pé vai junto até onde o tornozelo deixa.
 			var shin := p[base + 1].direction_to(p[base + 2])
 			var foot := p[base + 3] - p[base + 2]

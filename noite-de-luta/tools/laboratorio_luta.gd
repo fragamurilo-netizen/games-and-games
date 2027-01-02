@@ -18,6 +18,7 @@ extends SceneTree
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const DT := 1.0 / 60.0
+const OWNERS := ["desenho", "base", "canto", "clinch", "chao", "levanta", "solto", "fim"]
 const KINDS := ["", "pausa", "move", "estudo", "golpe", "gnp", "queda", "clinch", "levanta", "kd", "fim", "passa", "repoe", "fin", "aperta", "escapa", "troca", "empurra", "solta", "raspa"]
 
 var _dir := "/tmp/lab"
@@ -210,7 +211,8 @@ func _run(c: Dictionary) -> void:
 
 ## Um quadro: 10 números da cena (os dois últimos são o giro da lona) e, por atleta, 17 pontos finais, 17 pontos antes do
 ## assentar, três eixos (frente da bacia, do peito e da cabeça), a lateral da bacia e do peito, para onde cada osso de braço e
-## perna está rolado (10 eixos) e 8 números (abertura da boca, px, orbita, lado, nocauteado...).
+## perna está rolado (10 eixos) e 8 números: abertura da boca, px, orbita, lado, nocauteado, quem manda no corpo (`OWNERS`), duração do
+## lance e fôlego.
 func _record(out: StreamPeerBuffer, view: FightView3D, st: FightStage2D) -> void:
 	var kind := KINDS.find(String(st._act.get("type", "")))
 	for v: float in [float(kind), float(st._act.get("side", -1)), float(st._act.get("p", 0.0)), float(st._act_n),
@@ -246,7 +248,7 @@ func _record(out: StreamPeerBuffer, view: FightView3D, st: FightStage2D) -> void
 				out.put_float(roll.x)
 				out.put_float(roll.y)
 				out.put_float(roll.z)
-		for v: float in [mouth, r.px, float(r.pose.get("orbit", 0.0)), r.dir, 1.0 if r.ko else 0.0, float(r.pose.get("zz", 0.0)), float(st._act.get("dur", 0.0)), r.winded]:
+		for v: float in [mouth, r.px, float(r.pose.get("orbit", 0.0)), r.dir, 1.0 if r.ko else 0.0, float(OWNERS.find(String(fig.get("owner", "")))), float(st._act.get("dur", 0.0)), r.winded]:
 			out.put_float(v)
 
 

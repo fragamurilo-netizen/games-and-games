@@ -4,6 +4,8 @@
   laboratorio.py medir PASTA/caso.bin [...]            tabela por atleta
   laboratorio.py folha PASTA/caso.bin SAIDA.png [de ate cada quem]   esqueleto de lado e de cima, quadro a quadro
   laboratorio.py piores PASTA/caso.bin [n]             os instantes em que cada medida ficou pior
+  laboratorio.py torto PASTA/caso.bin [...]            braço e perna que rolam de um quadro para o outro, pé virado para trás e
+                                                       junta além do que um corpo alcança, com o lance em que aconteceu
 
 Um quadro tem 10 números da cena e 155 por atleta: 17 pontos finais, 17 antes do assentar, 5 eixos, o rolamento de 10 ossos
 e 8 números soltos. Os pés são medidos na lona de verdade, que gira embaixo da dupla.
@@ -17,6 +19,9 @@ HIP, NECK, HEAD, SH, EL, WR, HP, KN, AN, TO = 0, 1, 2, 3, 5, 7, 9, 11, 13, 15
 CM = 25.974  # centímetros por unidade do corpo (AthleteAnatomy.CM)
 FPS = 60.0
 KINDS = ["", "pausa", "move", "estudo", "golpe", "gnp", "queda", "clinch", "levanta", "kd", "fim", "passa", "repoe", "fin", "aperta", "escapa", "troca", "empurra", "solta", "raspa"]
+
+
+OWNERS = ["desenho", "base", "canto", "clinch", "chao", "levanta", "solto", "fim", "?"]
 
 
 class Take:
@@ -198,6 +203,107 @@ def measure(t, i):
     return out
 
 
+OSSOS = ["braço", "antebraço", "coxa", "canela", "pé"]
+
+
+def swing(a, b, v):
+    """Leva `v` pela menor rotação que leva `a` até `b` (vetores unitários)."""
+    axis = np.cross(a, b)
+    c = (a * b).sum(-1, keepdims=True)
+    return v + np.cross(axis, v) + np.cross(axis, np.cross(axis, v)) / np.maximum(1.0 + c, 1e-3)
+
+
+def about(axis, a, b):
+    """Ângulo com sinal de `a` até `b` em volta de `axis`, em graus."""
+    a = a - axis * (a * axis).sum(-1, keepdims=True)
+    b = b - axis * (b * axis).sum(-1, keepdims=True)
+    return np.degrees(np.arctan2((np.cross(a, b) * axis).sum(-1), (a * b).sum(-1)))
+
+
+def crooked(t, i):
+    """O que um corpo não faz: `rola` é quanto cada osso girou em volta dele mesmo num quadro; `pe` o pé em relação ao joelho;
+    `quadril` e `ombro` a rotação da coxa e do braço na junta; `atras` o cotovelo atrás das costas."""
+    p = t.pts[:, i]
+    n = t.n
+    out = {"rola": np.zeros((n, 10)), "pe": np.zeros((n, 2)), "quadril": np.zeros((n, 2)), "ombro": np.zeros((n, 2)), "atras": np.zeros((n, 2))}
+    ends = [(SH, EL), (EL, WR), (HP, KN), (KN, AN), (AN, TO)]
+    pelvis, chest = norm(t.axes[:, i, 0]), norm(t.axes[:, i, 1])
+    up_p = norm(p[:, NECK] - p[:, HIP])
+    down = {}
+    for name, front in (("p", pelvis), ("c", chest)):
+        side = norm(np.cross(up_p, front))
+        down[name] = -norm(np.cross(front, side))
+    for s in (0, 1):
+        lines = []
+        for k, (a, b) in enumerate(ends):
+            d = norm(p[:, b + s] - p[:, a + s])
+            lines.append(d)
+            r = t.roll[:, i, s * 5 + k]
+            moved = swing(d[:-1], d[1:], r[:-1])
+            out["rola"][1:, s * 5 + k] = np.abs(about(d[1:], moved, r[1:]))
+        thigh, shin, foot = lines[2], lines[3], lines[4]
+        flex = np.degrees(np.arccos(np.clip((thigh * shin).sum(1), -1, 1)))
+        knee = np.where((flex > 15)[:, None], norm(thigh - shin), t.roll[:, i, s * 5 + 3])
+        across = np.linalg.norm(foot - shin * (foot * shin).sum(1, keepdims=True), axis=1)
+        out["pe"][:, s] = np.abs(about(-shin, knee, foot)) * (across > 0.45)
+        rest = swing(down["p"], thigh, pelvis)
+        out["quadril"][:, s] = np.abs(about(thigh, rest, t.roll[:, i, s * 5 + 2]))
+        arm = lines[0]
+        rest = swing(down["c"], arm, chest)
+        out["ombro"][:, s] = np.abs(about(arm, rest, t.roll[:, i, s * 5]))
+        out["atras"][:, s] = np.degrees(np.arcsin(np.clip(-(arm * chest).sum(1), -1, 1)))
+    return out
+
+
+def leaps(path, most=24.0):
+    """Saltos: uma junta do tronco que anda mais que `most` centímetros num quadro, na lona de verdade, em qualquer posição."""
+    t = Take(path)
+    acts = [(a, b) for a, b in t.info["lances"] if "act" in b]
+    beats = [(a, b) for a, b in t.info["lances"] if "act" not in b]
+    print("==", t.info["nome"], "saltos")
+    for i in (0, 1):
+        v = np.linalg.norm(np.diff(t.floor[:, i, [HIP, NECK]], axis=0), axis=2).max(1) * CM
+        v[t.replay[1:] | t.holding[1:] | t.replay[:-1]] = 0
+        last = -99
+        for k in np.nonzero(v > most)[0]:
+            if k - last > 12:
+                now = [x for a, x in acts if a <= (k + 1) / FPS + 0.01][-1:]
+                bt = [x for a, x in beats if a <= (k + 1) / FPS + 0.01][-2:]
+                print("  %d %.2fs %.0f cm, lance %s, posição %d para %d, últimos %s" % (i, (k + 1) / FPS, v[k:k + 3].max(),
+                      (now[0]["act"] + " " + now[0]["k"]) if now else "-", t.pos[k], t.pos[k + 1], [(x["type"], x.get("td", x.get("k", "")), x["pos"]) for x in bt]))
+            last = k
+
+
+LIMITS = {"rola": 22.0, "pe": 62.0, "quadril": 85.0, "ombro": 130.0, "atras": 62.0}
+
+
+def bent(path, count=7):
+    t = Take(path)
+    acts = [(a, b) for a, b in t.info["lances"] if "act" in b]
+    print("==", t.info["nome"], "%.0f s" % (t.n / FPS))
+    for i in (0, 1):
+        m = crooked(t, i)
+        ok = ~t.replay & ~t.holding
+        for key, most in LIMITS.items():
+            v = np.where(ok[:, None], m[key], 0.0)
+            over = v > most
+            picks = []
+            for k, b in zip(*np.unravel_index(np.argsort(-v, axis=None)[:4000], v.shape)):
+                if v[k, b] <= most:
+                    break
+                if all(abs(k - o) > 20 or b != c for o, c in picks):
+                    picks.append((int(k), int(b)))
+                if len(picks) >= count:
+                    break
+            words = []
+            for k, b in picks:
+                now = [x for a, x in acts if a <= k / FPS + 0.01][-1:]
+                what = "%s%s %s" % (now[0]["act"], "" if now[0]["side"] == i else "*", now[0]["k"]) if now else ""
+                part = OSSOS[b % 5] + " " + "de"[b // 5] if key == "rola" else "de"[b]
+                words.append("%.2fs %s %.0f (%s, %s)" % (k / FPS, part, v[k, b], what.strip(), OWNERS[int(t.extra[k, i, 5])]))
+            print(" %d %-8s %5.2f%% acima de %.0f  %s" % (i, key, 100.0 * over.any(1).sum() / max(ok.sum(), 1), most, " | ".join(words)))
+
+
 def q(v, *ps):
     v = np.asarray(v, float)
     v = v[np.isfinite(v)]
@@ -312,6 +418,7 @@ def draw(path, out, start=0.0, end=None, step=6, who=-1, pre=False, cell=(230, 2
             gx, gy = tp(cm)
             dr.ellipse([gx - 3, gy - 3, gx + 3, gy + 3], fill=(80, 220, 120))
         kind = KINDS[t.kind[f]] if 0 <= t.kind[f] < len(KINDS) else "?"
+        dr.text((ox + 4, oy + 14), " ".join(OWNERS[int(t.extra[f, i, 5])] for i in ((0, 1) if who < 0 else (who,))), fill=(150, 160, 175))
         dr.text((ox + 4, oy + 2), "%.2fs %s%s %.2f %s" % (f / FPS, kind, t.side[f] if t.side[f] >= 0 else "", t.p[f], ("", "clinch", "chao", "?")[t.pos[f]]), fill=(220, 220, 220))
     im.save(out)
     print(out, im.size)
@@ -324,6 +431,10 @@ if __name__ == "__main__":
             table(f)
     elif cmd == "piores":
         worst(args[0], int(args[1]) if len(args) > 1 else 6)
+    elif cmd == "torto":
+        for f in args:
+            bent(f)
+            leaps(f)
     elif cmd == "folha":
         draw(args[0], args[1], float(args[2]) if len(args) > 2 else 0.0, float(args[3]) if len(args) > 3 else None,
              int(args[4]) if len(args) > 4 else 6, int(args[5]) if len(args) > 5 else -1)
