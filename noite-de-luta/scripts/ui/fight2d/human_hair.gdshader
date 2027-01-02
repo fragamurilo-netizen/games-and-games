@@ -188,7 +188,7 @@ void fragment() {
 	// relevo debaixo do queixo. Preservar o veio de cada mecha.
 	if (beard) {
 		float dark = 1. - smoothstep(.056,.14,luminance);
-		c += dark * vec3(.055,.037,.031) * (.46 + .71 * s.r + .23 * layer);
+		c += dark * vec3(.036,.025,.022) * (.46 + .71 * s.r + .23 * layer);
 	}
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	ALBEDO = c * (1. - .35 * damp_k) * (1. - .29 * occluded);

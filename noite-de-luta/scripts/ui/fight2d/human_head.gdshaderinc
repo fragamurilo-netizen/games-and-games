@@ -223,10 +223,12 @@ float hair_cover(vec3 p, float ear) {
 	if (hair_b.x > .5) {
 		// Degradê baixo, médio e alto: raspado junto da orelha, cheio perto do alto.
 		float from = hair_b.x > 2.5 ? 7.52 : (hair_b.x > 1.5 ? 7.34 : 7.10);
-		float fade = smoothstep(from - .42, from + .56, p.y + .16 * (1.-smoothstep(-.5,.2,p.x)));
-		k *= mix(hair_b.x > 1.5 ? .082 : .15, 1., fade);
+		// A máquina sobe trocando de pente: a passagem ocupa uns cinco centímetros, sem degrau na têmpora.
+		float fade = smoothstep(from - .58, from + .60, p.y + .16 * (1.-smoothstep(-.5,.2,p.x)));
+		k *= mix(hair_b.x > 1.5 ? .12 : .22, 1., fade);
 	}
-	k *= 1. - .6 * hair_d.z * smoothstep(8.05, 8.4, p.y) * smoothstep(1.1, .5, p.x);
+	// A coroa rala abre aos poucos até a frente, com borda irregular: sem degrau de tonsura.
+	k *= 1. - .6 * hair_d.z * smoothstep(7.92, 8.42, p.y + .22 * (hn(p * 5. + scalp_growth.w) - .5)) * smoothstep(1.52, .55, p.x);
 	if (hair_b.y > .5) k *= mix(.0, 1., 1. - smoothstep(.2, .3, abs(p.z)));
 	if (hair_b.w > 1.5) k *= smoothstep(.012, .03, abs(p.z - .36 - .087 * scalp_growth.x));
 	if (hair_c.y > .5) {
@@ -255,7 +257,7 @@ float hair_length(vec3 p) {
 		float low = mix(smoothstep(7.35, 7.70, p.y), smoothstep(6.75, 7.25, p.y), smoothstep(.10, .50, p.x));
 		len = mix(len, mine, rimmed * low);
 	}
-	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.25, 8.0, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));
+	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.12, 8.16, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));
 	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, crown));
 	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36 - .087 * scalp_growth.x));
 	if (hair_c.y > .5) {
@@ -309,7 +311,12 @@ float beard_cover(vec3 p, float ear) {
 		float mine = max(seen, whole_fur) * smoothstep(6.05, 6.2, p.y) * furred;
 		float dense = textureLod(fur_map, vec2(clamp(uv.x, .30, .70), uv.y), 3.5).r;
 		float card = mix(1., smoothstep(.02, .30, k), partial_beard);
+		// Barba cheia fecha embaixo do osso da mandíbula. A foto de frente só vê esse trecho de quina e
+		// media pele ali, o que separava a costeleta do queixo.
+		float shut = k * smoothstep(.06, .10, beard_b.w) * smoothstep(.3, .6, min(beard_a.y, beard_a.z)) * (1. - partial_beard)
+			* smoothstep(.30, .46, z) * smoothstep(6.98, 6.66, p.y) * (1. - whole_fur);
 		k = mix(k, card * mix(min(k, smoothstep(.15, .5, dense)), texture(fur_map, uv).r, seen) * step(1.02 - .5 * step(.2, z), p.x), mine);
+		k = max(k, shut);
 		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), whole_fur);
 	}
 	k *= 1. - beard_c.y * (1. - furred) * smoothstep(.42, .7, hn(p * 4.3 + 7.));

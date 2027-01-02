@@ -49,6 +49,9 @@ func skip() -> void:
 func skip_intro() -> void:
 	if not holding():
 		return
+	if coming_out():
+		_away = 0.0
+		return
 	if _intro_p() < 0.0:
 		_apply_state(_queue.pop_front(), false)
 	else:

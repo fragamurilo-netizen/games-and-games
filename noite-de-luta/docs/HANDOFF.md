@@ -6,6 +6,36 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 292 de 01/01/2027 — CagePulse MMA 4.62.0 (versionCode 326) — Lutas realistas
+
+Base na 4.61.1 (PR #384, contido aqui). [Prompt para quem seguir](PROXIMO_PASSO_463.md), com o pedido do dono e o que falta.
+
+- Movimento em pé: no passo de luta o pé pousa à frente do corpo, a bacia fica entre os pés e ninguém afunda ao andar. `andar_probe` mede passada, joelho, pé e bacia.
+- Golpes: o dano se acumula antes de derrubar, a sequência repetida perde força e cansa, e o estalo toca só no golpe cheio (`abuso_jogo_probe`, `dano_ritmo_probe`). `toque_probe` mede na luta se o golpe que conta encosta. O corpo deixa de valer como abaixado assim que a esquiva termina.
+- Corpo: suor que encharca, boca aberta sem fôlego, íris inteira sob a sobrancelha, rosto fora da sombra. Cabelo sem falhas, linha da testa medida, barba fechada na mandíbula e pele escura sem manchas nos atletas reais. `Portraits.VERSION` subiu a 121.
+- Início e fim: os dois saem do canto, o resultado sai no meio do octógono com o árbitro no chão, e a comemoração é sempre a do lutador.
+- Chão: entre os golpes, quem apanha se fecha em casulo (`_shell` e `_cower` em `mat_3d.gd`) e quem bate olha para onde bate.
+- Luta rápida: o campo Apresentação escolhe Completa, Só no octógono ou Direto ao sino. O placar ficou maior e com placa escura.
+- Windows: só 3D (`AppSettings.only_3d()`), com as câmeras Transmissão, Perto e Alta (tecla V). A imagem 3D de cada atleta da seleção fica guardada em `user://elenco3d` e abre em cerca de 30 ms na segunda vez. Os vizinhos da roda são preparados antes. `tools/assar_elenco.gd` prepara `data/elenco3d` para ir no pacote, antes de `tools/export_windows.py`. O pacote ainda não foi gerado com ela.
+- Passada calibrada em dados limpos nas quatro direções (`andar_probe`) e na guarda (`pernas_tremor_probe`, 2,58 passos por segundo). Quem vai chutar solta a base em dois tempos, para o pé de apoio não escorregar. Corpos que ainda se atravessam na queda separam mais depressa (`HASTE` em `solid_bodies_3d.gd`), menos com a pegada nas costas.
+- O corte de caminho usa a velocidade do comando (`ACROSS`), e a dupla anda na tela a 80% dela (`DRAWN`), menos durante a esquiva. O chicote contorna as costelas na volta (`ShinContact.whip`), a canela bloqueada encosta no antebraço, e o cotovelo muito torcido no chão se solta mais depressa. `WORN` ficou em 1,50 para o portão de dez anos.
+- Provas: rode cada uma com `XDG_DATA_HOME` vazio. As preferências salvas por uma captura mudam o resultado de várias. `biomecanica` usa `FightEngine.flat_chin` para medir as mesmas lutas de antes do dano novo, e 59 s em vez de 55 s por causa da saída do canto. `reel_probe` distingue dois lances de clinch no mesmo instante pela força. Nenhum limite mudou.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
+## Rodada 291 de 01/01/2027 — CagePulse MMA 4.61.1 (versionCode 325) — Mão no fim do soco
+
+- Quando um soco acabava e o próximo golpe começava, a mão que voltava passava da guarda e retornava (até 0,53 U em um quadro). `limb_flow_3d.gd` não herda mais a velocidade do golpe e entrega o membro aos poucos quando um golpe começa. `impact_sequence_probe` mostrou o defeito e voltou a 0,09 U, o valor da 4.60.0.
+
+## Rodada 290 de 01/01/2027 — CagePulse MMA 4.61.0 (versionCode 324) — Imagem, movimento e encostos
+
+Base em `849a395`, a 4.60.0. Pedido do dono: a imagem, as animações e a movimentação tinham ficado um pouco piores depois da 4.48.0. A comparação foi feita com a mesma luta, semente e câmera nas duas versões.
+
+- Imagem: saíram a névoa azul, o contorno branco nos corpos e o desfoque do fundo que apagava a arena. A luz principal voltou a modelar o rosto e o tronco (`FILL`, `KEY`, `RIM`, `AMBIENT` e `HOUSE` em `fight_view_3d.gd`), a pele seca brilha menos e a suada mais. `Portraits.VERSION` subiu a 120.
+- Movimento: `limb_flow_3d.gd` é o último passo do braço que não está batendo, em pé, e também da perna no clinch e no chão. Nenhuma mão ou cotovelo acelera além de um teto. A guarda balança como na 4.48.0 com cerca de um terço a menos de tremor. O tronco no clinch ganha e perde velocidade aos poucos (`HEAVE` em `apart_3d.gd`). Durante a queda esses dois limites ficam desligados, porque o membro freado entrava no corpo do outro.
+- Golpe e nocaute: a cabeça responde mais ao golpe limpo e forte. Quem apaga solta o pescoço, a cabeça cai até a lona e ninguém fica equilibrado de lado sobre um ombro.
+- Encostos: os corpos no chão separam mais depressa (`solid_bodies_3d.gd`), o gancho de cima no mata-leão volta a encostar na coxa (`_hold_hooks`) e a fita não corrige de novo o cotovelo que já foi ao ar (`_straight` com `taped`). `corpos_probe` (kimura e quedas) e `back_control_3d_probe`, que falhavam na 4.60.0, passam sem mudança de limite.
+- A simulação não mudou: a impressão de 26 semanas é a mesma.
+
 ## Rodada 289 de 01/01/2027 — CagePulse MMA 4.60.0 (versionCode 323) — Chutes
 
 - [Comandos e resultados](CHUTES_460.md). O modo Jogo mede alcance, apoio, ângulo e tempo para recuperar a base nos 52 chutes. A simulação de 26 semanas manteve a impressão de referência.

@@ -63,7 +63,7 @@ func refresh() -> void:
 	right.add_child(Kit.fitted(I18n.t("Tóquio  ·  Julgamento da luta inteira" if _ring else "São Paulo  ·  Pontos por round"),20,Kit.MUTED,false))
 	var profile:Dictionary = Promotions.ELBOW_PROFILES.get(_elbow_profile,{})
 	right.add_child(_option("Cotoveladas",PickSheet.button(String(profile.get("name","Regra da arena")),_choose_elbows,not profile.is_empty(),"Cotoveladas")))
-	right.add_child(_option("Câmera",UIKit.segment([["2d","2D"],["octagon3d","3D"]],_view,func(k:String): _view = k)))
+	right.add_child(_option("Câmera",preload("res://scripts/ui/components/view_choice.gd").segment(_view,func(k:String): _view = k)))
 	right.add_child(Kit.strip(Kit.RULE))
 	right.add_child(Kit.line(I18n.t("Controle").to_upper(),24))
 	right.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]],str(_side),func(k:String): _side = int(k)))

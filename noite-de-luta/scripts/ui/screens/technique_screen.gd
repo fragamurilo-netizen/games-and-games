@@ -157,6 +157,7 @@ func refresh() -> void:
 	var views := UIKit.hbox(8)
 	_view = Kit.button("",_switch_view)
 	_view.disabled = AppSettings.no_rigs
+	_view.visible = not AppSettings.only_3d()
 	_camera = Kit.button("",_switch_angle)
 	_camera.size_flags_horizontal = Kit.WIDE
 	views.add_child(_view)

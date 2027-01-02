@@ -7,6 +7,13 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 ## Quanto a escolha precisa parar antes de montar o corpo.
 const REST := 0.16
 const KEEP := 14
+## No computador a imagem de cada atleta fica guardada no disco, pronta: na segunda vez ela abre na hora, sem
+## montar o corpo. Os vizinhos da escolha são preparados antes de o jogador chegar neles.
+const SHELF := "user://elenco3d"
+const SHELF_MAX := 900
+## As que já vêm no pacote do Windows, feitas por `tools/assar_elenco.gd` antes de exportar.
+const PACKED := "res://data/elenco3d"
+const KEEP_PC := 90
 ## Largura sobre altura da imagem.
 const ASPECT := 0.62
 const SIZES := [Vector2i(310, 500), Vector2i(446, 720), Vector2i(595, 960), Vector2i(868, 1400)]
@@ -26,6 +33,7 @@ var _tex: Texture2D
 var _wait := 0.0
 var _fade: Tween
 var _flat: Control
+var _soon: Array = []
 ## Altura do rival: os dois corpos dividem a mesma régua.
 var rival_cm := 0:
 	set(v):
@@ -63,12 +71,13 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 		_drop_flat()
 		queue_redraw()
 		return
-	var key := "%d|%d|%s|%d|%d|%d" % [w.get_instance_id(), f.id, f.last, hash(f.look), side, int(guard)]
-	if faceoff:
-		key += "|pc%d" % Quality.current()
+	var key := _name_of(w, f, guard)
 	if key == _key:
 		return
 	_key = key
+	_soon.clear()
+	if not _cache.has(key):
+		_take_from_shelf(key, w, f, guard)
 	if _cache.has(key):
 		_use(_cache[key])
 		return
@@ -78,15 +87,95 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 	set_process(true)
 
 
+## Os próximos da roda, [mundo, atleta], na ordem em que podem ser escolhidos. Só no computador.
+func warm(people: Array) -> void:
+	_soon.clear()
+	if not AppSettings.only_3d() or not solid():
+		return
+	for item: Array in people:
+		if item[1] != null and item[1] != _f:
+			_soon.append(item)
+	if not _soon.is_empty():
+		_wait = maxf(_wait, 0.35)
+		set_process(true)
+
+
+func _name_of(w: GameWorld, f: Fighter, guard: bool) -> String:
+	var key := "%d|%d|%s|%d|%d|%d" % [w.get_instance_id(), f.id, f.last, hash(f.look), side, int(guard)]
+	return key + "|pc%d" % Quality.current() if faceoff else key
+
+
 func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0 or _busy or _f == null or not is_visible_in_tree():
 		return
 	set_process(false)
-	if solid():
-		_render(_key)
-	else:
+	if not solid():
 		_paint_flat()
+		return
+	if not _cache.has(_key):
+		_render(_key, _w, _f, _guard)
+		return
+	while not _soon.is_empty():
+		var next: Array = _soon.pop_front()
+		var key := _name_of(next[0], next[1], false)
+		if not _cache.has(key) and not _take_from_shelf(key, next[0], next[1], false):
+			_render(key, next[0], next[1], false)
+			return
+
+
+## Tudo o que o corpo usa entra no nome do arquivo: mudou o cabelo, o peso ou o calção, a imagem é outra.
+func _shelf_name(w: GameWorld, f: Fighter, guard: bool) -> String:
+	var rig := Rig2D.from_fighter(w, f, 1.0)
+	var parts := []
+	for p: Dictionary in rig.get_property_list():
+		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in ["dir", "pose"]:
+			parts.append(var_to_str(rig.get(p.name)))
+	return "%d-%s-%d%d%d" % [Portraits.VERSION, var_to_str(parts).md5_text(), side, int(guard), int(faceoff)]
+
+
+static func _shelf_path(file: String) -> String:
+	return "%s/%s-%d.webp" % [SHELF, file, Quality.current()]
+
+
+func _take_from_shelf(key: String, w: GameWorld, f: Fighter, guard: bool) -> bool:
+	if not AppSettings.only_3d() or not solid():
+		return false
+	HumanPortrait.ensure(f, w)
+	var file := _shelf_name(w, f, guard)
+	var bytes := PackedByteArray()
+	for path: String in [_shelf_path(file), "%s/%s.bin" % [PACKED, file]]:
+		if FileAccess.file_exists(path):
+			bytes = FileAccess.get_file_as_bytes(path)
+			break
+	var picture := Image.new()
+	if bytes.is_empty() or picture.load_webp_from_buffer(bytes) != OK or picture.is_empty():
+		return false
+	picture.generate_mipmaps()
+	_store(key, ImageTexture.create_from_image(picture))
+	return true
+
+
+static func _store(key: String, tex: Texture2D) -> void:
+	_cache.erase(key)
+	_cache[key] = tex
+	while _cache.size() > (KEEP_PC if AppSettings.only_3d() else KEEP):
+		_cache.erase(_cache.keys()[0])
+
+
+func _put_on_shelf(picture: Image, path: String) -> void:
+	DirAccess.make_dir_recursive_absolute(SHELF)
+	var mine := "%d-" % Portraits.VERSION
+	var files := Array(DirAccess.get_files_at(SHELF))
+	# Imagem de versão antiga não serve mais, e a prateleira não cresce sem fim.
+	for old: String in files:
+		if not old.begins_with(mine):
+			DirAccess.remove_absolute(SHELF.path_join(old))
+	if files.size() > SHELF_MAX:
+		files.sort_custom(func(a: String, b: String) -> bool: return FileAccess.get_modified_time(SHELF.path_join(a)) < FileAccess.get_modified_time(SHELF.path_join(b)))
+		for old: String in files.slice(0, files.size() - SHELF_MAX):
+			DirAccess.remove_absolute(SHELF.path_join(old))
+	picture.save_webp(path, true, 0.94)
 
 
 func _to(alpha: float, seconds: float) -> void:
@@ -156,13 +245,11 @@ static func _face_ready(ref: WeakRef, key: String) -> void:
 		figure.set_process(true)
 
 
-func _render(key: String) -> void:
+func _render(key: String, w: GameWorld, f: Fighter, guard: bool) -> void:
 	_busy = true
-	var w := _w
-	var f := _f
-	var guard := _guard
 	# O rosto lido da foto chega depois, em segundo plano. Quando chega, o corpo é refeito.
-	HumanPortrait.ensure(f, w, _face_ready.bind(weakref(self), key))
+	var settled := HumanPortrait.ensure(f, w, _face_ready.bind(weakref(self), key)) or not HumanPortrait.usable(f, w)
+	var shelf := _shelf_path(_shelf_name(w, f, guard)) if AppSettings.only_3d() and settled else ""
 	var level := Quality.current()
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
@@ -205,14 +292,15 @@ func _render(key: String) -> void:
 	vp.queue_free()
 	if picture == null or picture.is_empty():
 		return
+	if shelf != "":
+		_put_on_shelf(picture, shelf)
 	picture.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(picture)
-	_cache.erase(key)
-	_cache[key] = tex
-	while _cache.size() > KEEP:
-		_cache.erase(_cache.keys()[0])
+	_store(key, tex)
 	if _key == key:
 		_use(tex)
+	if not _soon.is_empty() or not _cache.has(_key):
+		set_process(true)
 
 
 func _exit_tree() -> void:

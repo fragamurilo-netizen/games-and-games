@@ -162,7 +162,7 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		# Lâmpadas de descarga da treliça: quase brancas, uma em cada três puxada para a cor da casa.
 		# O painel frontal é quente. A luz cruzada recupera o detalhe do
 		# lado oposto com temperatura mais alta, como a galeria ao fundo.
-		sp.light_color = Color("#FFF6EB") if k == 0 else Color("#CEE4FF").lerp(tint, 0.07)
+		sp.light_color = Color("#FFF6EB") if k == 0 else Color("#EFF5FF").lerp(tint, 0.06)
 		# Os refletores quase não fazem brilho: com a câmera baixa, os do lado oposto viravam um véu
 		# branco sobre as marcas pintadas na lona. O brilho da pele vem das luzes só de gente.
 		sp.light_specular = 0.2

@@ -224,8 +224,8 @@ void fragment() {
 	float crosslight = .62*smoothstep(.28,.88,key) + .38*smoothstep(.27,.95,fill);
 	float pool = mix(smoothstep(3.5,ap*.91,length(p)),crosslight,.63);
 	float mat_edge = smoothstep(.34,.87,length(p)/ap);
-	col *= mix(vec3(.944,.985,1.025),vec3(.69,.82,1.04),mat_edge);
-	ALBEDO = col * mix(vec3(1.02), vec3(.41,.46,.53),pool);
+	col *= mix(vec3(.985,.990,1.),vec3(.86,.875,.905),mat_edge);
+	ALBEDO = col * mix(vec3(1.02), vec3(.455,.465,.485),pool);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// No PC os refletores somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
 	ALBEDO *= .945;

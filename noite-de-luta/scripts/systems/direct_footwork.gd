@@ -100,13 +100,14 @@ func accuracy(e: FightEngine, kind: String, zone: String) -> float:
 	if path == WEAVE:
 		var depth := _timing(e) * _plant
 		if rising(kind) and zone != "legs":
-			return 0.03 + 0.23 * depth
+			# Só enquanto a cabeça está baixa. De volta à postura, o uppercut vale o mesmo que em qualquer hora.
+			return 0.26 * depth
 		if zone == "head":
 			# Só o arco alto passa por cima. A mão reta pode
 			# acompanhar a mudança de nível e a guarda se abre.
 			var evade := 0.50 if arc(kind) else 0.17
 			return -evade * depth + 0.11 * familiarity(e, path)
-		return 0.10 if zone == "legs" else 0.075
+		return (0.20 if zone == "legs" else 0.15) * depth
 	if zone!="head":
 		return 0.105 if zone=="legs" else 0.07
 	var i := e.control_side

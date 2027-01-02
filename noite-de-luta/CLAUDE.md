@@ -80,6 +80,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.61.0 (código 324)
+
+Rodada 290 do HANDOFF. Luz e pele refeitas sobre a 4.60.0, guarda sem tremor e nocaute mais solto. `limb_flow_3d.gd` freia
+mão, cotovelo e pé no fim do quadro: em pé, no clinch e no chão, nunca no membro que bate nem durante a queda. Antes de mexer em luz,
+filme a mesma luta nas duas versões com `tools/fight_strip.gd`; a névoa e o contorno claro já saíram uma vez.
+
 ## O que entrou na 4.48.0 (código 311)
 
 Rodada 277 do HANDOFF. A dupla circula pelo octógono (`mat_turn` gira a arena embaixo dela), o passo é mais largo e mais

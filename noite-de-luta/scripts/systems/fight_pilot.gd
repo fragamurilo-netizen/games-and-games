@@ -807,6 +807,15 @@ func _circle(e: FightEngine, i: int, dt: float) -> float:
 	return arc
 
 
+## Passo de luta: frente e trás e, para o lado, o pé que cruza mais devagar do que avança.
+const WALK := 0.80
+const ACROSS := 0.45
+## E o quanto disso a dupla anda na tela: o pé que cruza leva mais tempo que a decisão de cortar o caminho.
+const DRAWN := 0.80
+var _circled := Vector2.ZERO ## Para que lado a dupla circula e há quanto tempo: o primeiro passo sai inteiro.
+const GROUND := 0.16
+
+
 func _move(e: FightEngine, dt: float) -> void:
 	var ai := 1 - side
 	if e.t >= _read_at:
@@ -821,7 +830,8 @@ func _move(e: FightEngine, dt: float) -> void:
 	speed *= e._support(side) * (0.6 if not guard.is_empty() or anchored else 1.0)
 	if _cool[side] > 0.2:
 		speed *= 0.36
-	speed *= _step.reserve(e, side)
+	# Quem luta anda em passos de meio metro, não corre: a arrancada é o toque duplo.
+	speed *= _step.reserve(e, side) * WALK
 	var old := _velocity
 	_velocity = _velocity.move_toward(_axis * speed, dt * (4.6 + speed) * _step.brakes(e, side))
 	if old.dot(_axis) < -0.35:
@@ -852,7 +862,7 @@ func _move(e: FightEngine, dt: float) -> void:
 	e.dist = roundi(distance)
 	e.mover = side if step.x >= chase else ai
 	e.movement = "circular" if maxf(absf(step.x), absf(chase)) < 0.16 else ("recuar" if minf(step.x, chase) < -0.4 else "cortar")
-	e.space = clampf(e.space + e._edge(side, step.x - chase) * dt * 0.22, -1.0, 1.0)
+	e.space = clampf(e.space + e._edge(side, step.x - chase) * dt * GROUND, -1.0, 1.0)
 	if e.ring:
 		# As cordas devolvem a dupla para dentro sem o salto ao centro
 		# que a simulação rápida faz entre duas trocas.
@@ -860,12 +870,17 @@ func _move(e: FightEngine, dt: float) -> void:
 	var arc := _circle(e, ai, dt)
 	var across := Vector2.ZERO
 	var pressure := Vector2.ZERO
-	across[side] = e._edge(side, step.y) * 0.80
+	across[side] = e._edge(side, step.y) * ACROSS
 	across[ai] = arc / dt
 	pressure[side] = step.x
 	pressure[ai] = chase
 	_step.intercept(across, pressure)
-	var route := across[side] * dt
+	var way := signf(across[side])
+	_circled = Vector2(way, _circled.y + dt) if way == _circled.x else Vector2(way, 0.0)
+	if _slip <= 0.0:
+		across[side] *= lerpf(1.0, DRAWN, smoothstep(0.10, 0.55, _circled.y))
+	# O desenho anda no passo de gente; a vantagem de ângulo e a saída da grade seguem o comando do jogador.
+	var route := e._edge(side, step.y) * 0.80 / WALK * dt
 	e.lane = clampf(e.lane + route + arc, -1.0, 1.0)
 	var crossed := absf(route) * (1.0 - 0.85 * _step.cut[ai])
 	var turned := absf(arc) * (1.0 - 0.85 * _step.cut[side])
@@ -1579,6 +1594,14 @@ func _mat(e: FightEngine, i: int, a: String) -> void:
 		_note(I18n.t("Raspagem defendida"))
 	elif e.gpos == before and i == side and e.pos == "chao" and a != "raspar":
 		_note(I18n.t("Transição defendida"))
+
+
+## O golpe no corpo encerra o mergulho: o tronco volta e com ele acaba o que o adversário ganhava por pegar a cabeça baixa.
+func straighten() -> void:
+	if guard == "esquiva" and _step.path == Footwork.WEAVE:
+		guard = ""
+		_slip = 0.0
+		_step.path = Vector2.ZERO
 
 
 func feint_read(e: FightEngine) -> float:

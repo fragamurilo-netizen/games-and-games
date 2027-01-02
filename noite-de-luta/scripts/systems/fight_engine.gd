@@ -3124,6 +3124,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		exertion *= 1.0 + 0.52 * (1.0 - _support(att))
 	elif kind == "joelhada_puxada":
 		exertion *= 1.0 + 0.28 * float(_grip_load[att])
+	if play_rules and _pilot != null:
+		exertion *= 1.0 + 0.85 * smoothstep(0.25, 0.85, float(s[att].effort))
 	_spend(att, exertion)
 	var skill: String = sp["skill"]
 	var technique := _at(att, skill)
@@ -3301,7 +3303,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	dmg *= _transfer(att, kind, counter)
 	if _pilot != null and pos == "solto":
 		dmg *= _pilot._striking.transfer(self, att, kind, zone)
-	dmg *= 1.0 - 0.14 * float(s[att]["effort"])
+	# No modo Jogo quem emenda golpe sem respirar bate cada vez mais leve: a sequência infinita não compensa.
+	dmg *= 1.0 - (0.44 if play_rules and _pilot != null else 0.14) * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")
 	if float(s[d]["rock"]) > 0.0:
@@ -3324,6 +3327,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			return stood
 		"body":
 			var bd := dmg * (1.0 - 0.2 * _tr(d, "tough"))
+			if _pilot != null and d == control_side:
+				_pilot.straighten()
 			_absorb_body(d, kind, bd, quality, false)
 			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
@@ -3351,6 +3356,15 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			if pos == "solto" and _leg_gives(d, dmg * lk, quality):
 				_give_way(att, kind, "legs")
 	return true
+
+
+## Queixo inteiro aguenta: os primeiros golpes limpos marcam o rosto e cansam, e o castigo somado é que abre a porta do
+## abalo. Só o golpe muito forte ainda derruba quem acabou de chegar.
+func _wear(d: int, shock: float) -> float:
+	if flat_chin:
+		return 1.0
+	var worn := smoothstep(0.12, 0.80, float(s[d].head) + 0.15 * float(s[d].shock) + 0.35 * (1.0 - float(s[d].st)))
+	return lerpf(lerpf(FRESH.x, FRESH.y, smoothstep(1.1, 1.9, shock)), WORN, worn)
 
 
 ## O golpe no fígado: um só, limpo, dobra quem está inteiro; o corpo já castigado e a falta de ar
@@ -3525,7 +3539,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		_bleeding(d, dmg, kind)
 	if narrate or reel != null:
 		_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
-	var rock_p := clampf((shock - 0.64) * 0.5 * _round_danger(), 0.0, 0.6)
+	var rock_p := clampf((shock - 0.64) * 0.5 * _round_danger() * _wear(d, shock), 0.0, 0.6)
 	if rng.randf() < rock_p:
 		# Perda de consciência depende do choque, do queixo e do dano acumulado.
 		# Coragem não protege o cérebro; continua influindo na recuperação e resistência.
@@ -3636,6 +3650,13 @@ func _come_round(i: int, dt: float) -> void:
 		_log(i, "forte", "%s sobrevive! Recupera os sentidos e está de volta na luta." % f[i].short_name())
 	if _pilot != null:
 		_pilot.came_round(i)
+
+
+## Quanto do abalo passa num queixo inteiro (golpe comum, golpe de nocaute) e num queixo já castigado.
+const FRESH := Vector2(0.10, 0.50)
+const WORN := 1.50
+## Só para prova de corpo: luta sem o queixo que se gasta, para a amostra de quedas e de chão ser a mesma entre versões.
+static var flat_chin := false
 
 
 ## O primeiro round é o mais perigoso: os dois chegam inteiros, com a potência toda e sem ainda

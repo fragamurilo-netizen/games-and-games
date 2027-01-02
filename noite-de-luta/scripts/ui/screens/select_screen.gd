@@ -24,6 +24,8 @@ const GOLD := Color("#FFCF4A")
 const RED := Color("#EF1934")
 const TINTS := [Color("#EF1934"), Color("#2F7BE8")]
 const BACK := preload("res://assets/ui/menu/arena.png")
+## Quanto da apresentação passa antes do sino: a noite inteira, só a parte dentro do octógono ou nada.
+const SHOWS := ["Direto ao sino", "Só no octógono", "Completa"]
 const CONTROLS := [["0", "Vermelho"], ["1", "Azul"], ["-1", "Assistir"], ["corner", "Córner"]]
 
 var _pool := GameWorld.new()
@@ -38,6 +40,7 @@ var _show := Show.plan()
 var _comp_chosen := false
 var _control := "0"
 var _view := "2d"
+var _portal := 2
 var _elbows := ""
 var _solo := false
 var _night := false
@@ -135,6 +138,7 @@ func _recall() -> void:
 		_org = [String(cfg.get_value("mesa", "org0", "ufc")), String(cfg.get_value("mesa", "org1", "ufc"))]
 		_wanted = [String(cfg.get_value("mesa", "nome0", "")), String(cfg.get_value("mesa", "nome1", ""))]
 		_control = String(cfg.get_value("mesa", "controle", "0"))
+		_portal = clampi(int(cfg.get_value("mesa", "apresentacao", 2)), 0, 2)
 		_comp_chosen = bool(cfg.get_value("mesa", "comp_fixa", false))
 		var saved: Variant = cfg.get_value("mesa", "noite", null)
 		if Show.valid(saved):
@@ -156,6 +160,7 @@ func _remember() -> void:
 		cfg.set_value("mesa", "org%d" % i, _org[i])
 		cfg.set_value("mesa", "nome%d" % i, _pick[i].display_name() if _pick[i] != null else "")
 	cfg.set_value("mesa", "controle", _control)
+	cfg.set_value("mesa", "apresentacao", _portal)
 	cfg.set_value("mesa", "noite", _show)
 	cfg.set_value("mesa", "comp_fixa", _comp_chosen)
 	cfg.save(PREFS)
@@ -603,7 +608,12 @@ func _cycle(key: String, d: int) -> void:
 					at = i
 			_control = CONTROLS[posmod(at + d, CONTROLS.size())][0]
 		"view":
-			_view = "octagon3d" if _view == "2d" else "2d"
+			if AppSettings.only_3d():
+				AppSettings.set_player_camera(AppSettings.player_camera + d)
+			else:
+				_view = "octagon3d" if _view == "2d" else "2d"
+		"portal":
+			_portal = posmod(_portal + d, SHOWS.size())
 	refresh()
 
 
@@ -635,11 +645,11 @@ func _start() -> void:
 	if _control == "corner":
 		Board.new().open(_pair(), int(_show.rounds), func(side: int, draft: Dictionary):
 			var w := _match()
-			UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": -1, "view": _view,
+			UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": -1, "view": _view, "portal": _portal,
 				"coach": side, "book": draft, "series": Vector2i.ZERO, "city": 0, "again": _match}))
 		return
 	var w := _match()
-	UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": int(_control), "view": _view, "spectator": true,
+	UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": int(_control), "view": _view, "portal": _portal, "spectator": true,
 		"series": Vector2i.ZERO, "city": 0, "again": _match})
 
 
@@ -726,6 +736,7 @@ func _build() -> void:
 		if _is_quick():
 			_tile("control", "Controle")
 			_tile("view", "Câmera")
+			_tile("portal", "Apresentação")
 	_action = String(params.get("action", I18n.t("Aplicar ao card") if _night else (I18n.t("Continuar") if params.has("done") else I18n.t("Lutar"))))
 	_start_button = Kit.button(_action, _start, "", true, 34)
 	_start_button.name = "PCDefault"
@@ -858,13 +869,7 @@ func _tile(key: String, caption: String, action := Callable()) -> void:
 func refresh() -> void:
 	if _root == null:
 		return
-	_layout()
-	for i in _sides():
-		_paint(i)
-	_weight.accessibility_name = Matchmaker.division_name(_division)
-	_weight.queue_redraw()
-	for b: Button in _weight_arrows:
-		b.disabled = _any_ready()
+	# As regras vêm antes: a largura de cada uma depende do que está escrito nela.
 	if _tiles.has("comp"):
 		_tiles.comp.value = Show.comp_name(_show.comp) if _loaded else "UFC"
 		_tiles.arena.value = Show.arena_name(int(_show.arena))
@@ -876,7 +881,15 @@ func refresh() -> void:
 		for c: Array in CONTROLS:
 			if c[0] == _control:
 				_tiles.control.value = I18n.t(c[1])
-		_tiles.view.value = "3D" if _view == "octagon3d" else "2D"
+		_tiles.view.value = I18n.t(AppSettings.PLAYER_CAMERAS[AppSettings.player_camera]) if AppSettings.only_3d() else ("3D" if _view == "octagon3d" else "2D")
+		_tiles.portal.value = I18n.t(SHOWS[_portal])
+	_layout()
+	for i in _sides():
+		_paint(i)
+	_weight.accessibility_name = Matchmaker.division_name(_division)
+	_weight.queue_redraw()
+	for b: Button in _weight_arrows:
+		b.disabled = _any_ready()
 
 
 func _paint(i: int) -> void:
@@ -896,6 +909,14 @@ func _paint(i: int) -> void:
 		for figure: Figure in _figures:
 			figure.rival_cm = tallest
 	_figures[i].show_athlete(w, f, _ready_side[i])
+	if AppSettings.only_3d() and not _ready_side[i]:
+		var list := _wheels[i]._list
+		var near := []
+		for d: int in [1, -1, 2, -2, 3]:
+			if list.size() > absi(d) * 2:
+				var other: Fighter = list[posmod(_wheels[i].index + d, list.size())]
+				near.append([_world_of(other), other])
+		_figures[i].warm(near)
 	_names[i].text = f.display_name().to_upper()
 	_fit_name(i)
 	var tag := Roster.tag(f) if f != _guest[i] else ""
@@ -1000,7 +1021,9 @@ func _layout() -> void:
 		var rows := ceili(tiles.size() / float(cols))
 		var y := bottom - rows * 66.0 - maxi(0, rows - 1) * 6.0
 		for k in tiles.size():
-			_put(tiles[k], Rect2(pad + (k % cols) * (cw + gap), y + int(k / float(cols)) * 72.0, cw, 66))
+			# A última, sozinha na linha, ocupa a largura toda.
+			var wide := s.x - 2 * pad if k == tiles.size() - 1 and k % cols == 0 else cw
+			_put(tiles[k], Rect2(pad + (k % cols) * (cw + gap), y + int(k / float(cols)) * 72.0, wide, 66))
 		if rows > 0:
 			bottom = y - gap
 	else:
@@ -1010,8 +1033,16 @@ func _layout() -> void:
 		var cw := (s.x - 2 * pad - bw - gap * tiles.size()) / maxi(1, tiles.size())
 		if tiles.size() < 4:
 			cw = minf(cw, 260.0)
-		for k in tiles.size():
-			_put(tiles[k], Rect2(pad + k * (cw + gap), bottom - h, cw, h))
+		# Cada regra pede a largura do próprio texto: "Apresentação" e "T-Mobile Arena" não cabem
+		# no mesmo espaço que "Rounds".
+		var asked := 0.0
+		for t: Tile in tiles:
+			asked += t.need()
+		var x := pad
+		for t: Tile in tiles:
+			var tw := t.need() * cw * tiles.size() / maxf(asked, 1.0)
+			_put(t, Rect2(x, bottom - h, tw, h))
+			x += tw + gap
 		bottom -= h + gap
 	_stage = Rect2(0, top, s.x, bottom - top)
 	_layout_stage(tall, pad)

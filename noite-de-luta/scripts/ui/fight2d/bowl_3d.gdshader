@@ -48,8 +48,8 @@ void vertex() {
 	float flank = .5 + .5*sin(a * 6. + at.y * .053);
 	float gap_light = smoothstep(.31,.95,cos(a * 11. - at.y * .10));
 	float cheer = (.14 + .23 * (1.-still)) * reaction.y;
-	bounce = mix(vec3(.13,.43,1.),vec3(1.,.42,.16),smoothstep(.86,.99,flank));
-	bounce *= wash * (.15 + .50*gap_light + .32*pool + cheer) * (1. - .48*far);
+	bounce = mix(vec3(.62,.74,1.),vec3(1.,.80,.58),smoothstep(.86,.99,flank));
+	bounce *= .52 * wash * (.15 + .50*gap_light + .32*pool + cheer) * (1. - .48*far);
 }
 
 // Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.

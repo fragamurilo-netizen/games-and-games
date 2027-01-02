@@ -55,17 +55,17 @@ var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
 ## refletor principal desenha o músculo pela sombra. A luz fria recorta os ombros e as laterais
 ## preenchem as sombras no rosto sem apagar o relevo do corpo.
-const FILL := 0.182
-const KEY := 1.47
-const RIM := 1.14
-const AMBIENT := 0.170
+const FILL := 0.27
+const KEY := 1.54
+const RIM := 0.74
+const AMBIENT := 0.235
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.43
+const HOUSE := 0.37
 ## Com a luta rolando a arquibancada fica no escuro e só a jaula aparece acesa, como na transmissão.
-const HOUSE_SPILL := 0.58
+const HOUSE_SPILL := 0.55
 var _dimmed := -1
 ## Imagem avançada do PC (Forward+): ganhos de luz e refletores com sombra. No GL os ganhos valem 1.
 var _adv := ArenaRender.advanced()
@@ -492,8 +492,8 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 			var lens_color := Color("#BEDBFF") if k % 4 else Color("#FFE4BD")
 			panels.append([position_lamp, Color("#101420"), face])
 			for j: float in [-1., 1.]:
-				bulbs.append([position_lamp + side*j*.33 - axis*.72, lens_color * .87, face])
-			lenses.append([position_lamp - axis*.89, lens_color * .72, face])
+				bulbs.append([position_lamp + side*j*.33 - axis*.72, lens_color * .46, face])
+			lenses.append([position_lamp - axis*.89, lens_color * .36, face])
 	_cluster(_venue,shell,glow,panels)
 	_cluster(_venue,lamp,glow,bulbs)
 	if not AppSettings.cinema or _quality.level < FightQuality.HIGH:
@@ -601,8 +601,8 @@ func _build_world() -> void:
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	env.ambient_light_energy = AMBIENT * _g_amb
-	env.adjustment_contrast = 1.05
-	env.adjustment_saturation = 1.053
+	env.adjustment_contrast = 1.07
+	env.adjustment_saturation = 1.06
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -613,7 +613,7 @@ func _build_world() -> void:
 		env.fog_depth_curve = 1.64
 		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
-		env.fog_light_color = Color("#142A47").lerp(_house.seats.darkened(0.7), 0.22)
+		env.fog_light_color = Color("#0B0E14").lerp(_house.seats.darkened(0.7), 0.22)
 	ArenaRender.environment(env, _quality.level, AppSettings.cinema)
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -626,7 +626,7 @@ func _build_world() -> void:
 	rim.rotation_degrees = Vector3(-28, -157, 0)
 	rim.light_specular = 1.28 if _adv else 1.18
 	rim.light_energy = RIM * _g_rim
-	rim.light_color = Color("#C6DEFF")
+	rim.light_color = Color("#EDF2FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -638,7 +638,7 @@ func _build_world() -> void:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-23, yaw, 0)
 		fill.light_energy = FILL * _g_fill
-		fill.light_color = Color("#FFF4EB") if yaw < 0.0 else Color("#DAE9FF")
+		fill.light_color = Color("#FFF7F0") if yaw < 0.0 else Color("#EFF4FF")
 		fill.light_specular = 0.30 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
@@ -2041,6 +2041,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			if pair.has("aim"):
 				ShinContact.spatial(r,pair,ld.left(1),h0,stride)
 			ShinContact.flight(r,motion,ld.left(1),h0,stride)
+			if pair.has("aim"):
+				ShinContact.whip(r,pair,ld.left(1),h0,stride)
 			if float(pair.get("closure",0.0)) > 0.001:
 				Contact.guard(r,pair,near,h0,stride)
 			if pair.get("penetration", false):
@@ -2236,7 +2238,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# Queixo guardado e olhos no adversário por baixo da sobrancelha.
 		var sight: Vector3 = ((pair.head as Vector3) - head) * Vector3(1, 0, 1)
 		if sight.length_squared() > 0.01:
-			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.56 + 0.118
+			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.34 + 0.055
 			var gaze := sight.normalized()
 			gaze = (Basis(Vector3.UP, snap.x) * gaze - Vector3.UP * tuck).normalized()
 			var level := Capture.frame(gaze, hu.lerp(Vector3.UP, 0.35))
@@ -2276,7 +2278,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var recoil := clampf(maxf(r.wince,acting.w),0.,1.)
 	var blink := 1.0 if r.ko else clampf(maxf(r.blink,recoil*.974)+strain*.136+r.winded*.071,0.,1.)
 	blink = maxf(blink,acting.w*0.96)
-	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.26+r.effort*0.23,0.0,1.0)
+	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.44+r.effort*0.23,0.0,1.0)
 	opening = clampf(maxf(opening,0.56*exhale+0.39*acting.z)*(1.0-0.37*acting.y),0.0,1.0)
 	if r.ko:
 		opening = maxf(opening, 0.35)
@@ -3058,6 +3060,10 @@ func _stage_cast() -> void:
 			_ref_cross = brain.ref_cross() if live else Vector2.ZERO
 			var running := rush and brain._cross_t < FightStage2D.CROSS_END - 0.14
 			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0 or yields or running)
+			if LineUp.facing(brain, brain.ref) > 0.0:
+				# Na fila do anúncio o palco já o pôs no meio. Os pés soltos da corrida da parada puxavam as pernas dele de longe.
+				stepping = false
+				_ref_foot = 0.0
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()
@@ -3718,6 +3724,10 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var act := String(brain._act.get("type", ""))
 	var low: bool = act in ["queda", "mat_return", "kd", "puxa_guarda"] or act == "golpe" and _foot_strike(String(brain._act.get("b", {}).get("k", "")))
 	var crop := 0.0 if low or safe or still or brain.direct_side() >= 0 else float(lens.crop)
+	# "Perto" corta na canela e enche a tela com os dois. Quando o pé sobe ou alguém cai, abre de novo.
+	var close_play := brain.direct_side() >= 0 and AppSettings.player_camera == 1 and not low and not safe and not still and not holding
+	if close_play:
+		crop = 0.62
 	_crop = crop if cut else move_toward(_crop, crop, delta * (4.5 if crop < _crop else 0.7))
 	if _shot == "grua" and not still:
 		var trading: bool = String(brain._act.get("type", "")) in ["golpe", "queda", "kd"]
@@ -3740,6 +3750,9 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		var tie := smoothstep(0.0, 1.0, _tight)
 		pitch = lerpf(pitch, deg_to_rad(16.5), tie)
 		yaw = lerpf(yaw, clampf(_pair_yaw, -0.34, 0.34), tie)
+		if AppSettings.player_camera == 2:
+			# "Alta" mostra a distância e o octógono em volta, para quem joga no passo.
+			pitch += deg_to_rad(8.5) * (1.0 - 0.5 * tie)
 	else:
 		yaw += signf(_live_side) * 0.09 * travel + 0.05 * sin(_t * 0.21)
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)

@@ -45,6 +45,11 @@ func pad_move(side: int) -> bool:
 	return true
 
 
+## Largura que o nome e a escolha pedem sem encolher demais, para a fileira repartir o espaço.
+func need() -> float:
+	return 44.0 + maxf(Fonts.ui(620, 88).get_string_size(caption, 0, -1, 17).x, Fonts.condensed(700).get_string_size(value.to_upper(), 0, -1, 20).x)
+
+
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
@@ -61,10 +66,10 @@ func _draw() -> void:
 	var x := lean + 9.0
 	var room := w - x - lean - 6.0
 	var top := 18
-	while top > 14 and small.get_string_size(caption, 0, -1, top).x > room:
+	while top > 12 and small.get_string_size(caption, 0, -1, top).x > room:
 		top -= 1
 	var px := 25
-	while px > 17 and big.get_string_size(value.to_upper(), 0, -1, px).x > room:
+	while px > 15 and big.get_string_size(value.to_upper(), 0, -1, px).x > room:
 		px -= 1
 	var y := h * 0.5
 	draw_string(small, Vector2(x, y - 6), caption, HORIZONTAL_ALIGNMENT_LEFT, room, top, Color("#B8BDC8"))

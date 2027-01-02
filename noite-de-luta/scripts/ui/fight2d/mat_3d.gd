@@ -170,6 +170,11 @@ var _flip := false
 var _salt := 0
 var _last: Array = [null, null]
 var _ease: Array = [null, null]
+## Quem está por baixo e vem apanhando não volta a oferecer o rosto entre um soco e outro: os braços
+## ficam fechados e o queixo foge, e isso só passa com uns segundos sem levar. Um soco limpo fecha
+## pouco, a sequência fecha tudo.
+var _shell := Vector2.ZERO
+var _shell_act := -1
 var _lift: Array[Stance] = []
 var _lift_n := -1
 var _ease_age := 1.0
@@ -915,6 +920,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if _u >= 1.0:
 		_leaving = false
 	_untangle(bodies, _leaving or _key != "" and (_key != "mata_leao" or _u < 1.0), dt)
+	_cower(brain, blow, action, bodies, dt)
 	if not blow.is_empty():
 		bodies = _strike(blow, bodies)
 	elif not cue.is_empty():
@@ -1075,7 +1081,8 @@ func _shoulders(dt: float) -> void:
 			# Uma volta boa no destino pode torcer o ombro durante a troca.
 			# Avaliar também o próximo passo do cotovelo, mantendo a pegada
 			# e a velocidade de retorno quando é melhor soltar a correção.
-			var step := ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt
+			# Junta muito torcida se solta mais depressa.
+			var step := ELBOW_V * maxf(2.0 if not _lift.is_empty() else 1.0, 1.0 + smoothstep(0.9, 1.6, over)) * dt
 			var angle_now := move_toward(float(_elbows[i][s]), goal, step)
 			if goal != 0.0 and not is_equal_approx(angle_now, goal):
 				var trial := p[EL + s] - way + way.rotated(line, angle_now)
@@ -1459,7 +1466,7 @@ func _hold_hooks(weight: float) -> void:
 			var ankle := top[AN + s]
 			var near := Geometry3D.get_closest_points_between_segments(knee, ankle, bot[target], bot[target + 2])
 			var gap := near[0].distance_to(near[1])
-			var load := minf(0.0, gap - 0.48 * u) if s == high else maxf(0.0, gap - 0.50 * u)
+			var load := minf(0.0, gap - 0.48 * u) + maxf(0.0, gap - 0.70 * u) if s == high else maxf(0.0, gap - 0.50 * u)
 			if absf(load) < 0.001 * u or gap > 1.05 * u:
 				break
 			var push := near[0].direction_to(near[1]) * load * weight
@@ -2424,10 +2431,53 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		if blow.body:
 			guard_goal = theirs[NECK].lerp(theirs[HIP],0.29)+Vector3.UP*0.63*md.u
 		_reach(d,foe,theirs,s,guard_goal,brace_down.z,0.21)
+	if a == _top:
+		# Quem bate de cima olha para onde está batendo: o queixo baixa junto com o soco, sem
+		# passar do que o pescoço alcança.
+		var gaze_now := Basis(me.head).x
+		var eye := mine[HEAD].direction_to(theirs[HEAD] if not blow.body else spot)
+		var turn := gaze_now.angle_to(eye)
+		var axis := gaze_now.cross(eye)
+		if turn > 0.02 and axis.length() > 0.02:
+			var busy := smoothstep(0.0, 0.18, p) * (1.0 - smoothstep(0.84, 1.0, p))
+			me.head = (Basis(axis.normalized(), minf(turn, 0.62) * busy) * Basis(me.head)).get_rotation_quaternion()
 	var out: Array = [null, null]
 	out[a] = me
 	out[d] = foe
 	return out
+
+
+## O casulo de quem apanha por baixo, entre os golpes e por baixo deles. Abre no instante em que o
+## soco limpo entra, para a luva de cima chegar ao rosto e não à mão.
+func _cower(brain: FightStage2D, blow: Dictionary, action: String, bodies: Array, dt: float) -> void:
+	_shell = _shell.move_toward(Vector2.ZERO, dt * 0.24)
+	var i := 1 - _top
+	_shell[_top] = move_toward(_shell[_top], 0.0, dt * 1.5)
+	var open_up := 0.0
+	if not blow.is_empty() and int(blow.side) == _top:
+		var p := float(blow.p)
+		var at := float(blow.at)
+		if p >= at and _shell_act != brain._act_n:
+			_shell_act = brain._act_n
+			if not blow.body:
+				_shell[i] = minf(1.0, _shell[i] + (0.30 + 0.45 * float(blow.dmg) if blow.hit else 0.16))
+		if blow.hit:
+			open_up = smoothstep(0.10, at, p) * (1.0 - smoothstep(at + 0.06, 0.80, p))
+	if _shell[i] < 0.01 or _key != "" or _g == "costas" or action != "":
+		return
+	# Cada um se fecha de um jeito e a guarda respira: o aperto nunca fica parado.
+	var k := smoothstep(0.0, 0.75, _shell[i]) * (1.0 - 0.72 * open_up)
+	var foe := (bodies[i] as Stance).mixed(bodies[i], 1.0)
+	var over := _trunk(_top, bodies[_top])[NECK]
+	var che := Basis(foe.che)
+	var side := signf((over - _trunk(i, foe)[HEAD]).dot(che.z))
+	var skull := Basis(foe.head)
+	# O queixo encolhe contra o peito e o rosto vira para longe de quem bate.
+	skull = Basis(che.y, 0.34 * side * k) * Basis(che.z, 0.16 * k) * skull
+	foe.head = skull.get_rotation_quaternion()
+	foe.che = (Basis(che.y, -0.10 * side * k) * che).get_rotation_quaternion()
+	_cover(foe, _trunk(i, foe), _build[i].u, 0.86 * k)
+	bodies[i] = foe
 
 
 ## A mesma defesa cobre o rosto no impacto e ao segurar a guarda por baixo.

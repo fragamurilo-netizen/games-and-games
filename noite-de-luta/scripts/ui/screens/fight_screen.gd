@@ -74,8 +74,13 @@ const MOMENT_WAIT_S := 2.6
 var _exhibition: GameWorld
 var _preview_mode := "2d"
 var _view_mode: String:
-	get: return _preview_mode if _exhibition != null else AppSettings.fight_view
+	get:
+		if AppSettings.only_3d():
+			return "octagon3d"
+		return _preview_mode if _exhibition != null else AppSettings.fight_view
 	set(value):
+		if AppSettings.only_3d():
+			return
 		if _exhibition != null:
 			_preview_mode = value
 		else:
@@ -525,7 +530,7 @@ func _theater_buttons() -> void:
 		"round":
 			items = [["pause", "", I18n.t("Continuar") if _desk_paused else I18n.t("Pausar")],
 				["speed", "", "%d×" % int(AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, 2)])],
-				["view", "", "2D" if _view3d != null else "3D"],
+				["view", "", I18n.t("Câmera") if AppSettings.only_3d() else ("2D" if _view3d != null else "3D")],
 				["play", "", I18n.t("Lutar")],
 				["score", "", "Placar"],
 				["skip", "", "Pular"]]
@@ -601,6 +606,9 @@ func _theater_action(command: String) -> void:
 			_set_speed((_speed + 1) % AppSettings.FIGHT_SPEEDS.size())
 			_theater_buttons()
 		"view":
+			if AppSettings.only_3d():
+				AppSettings.set_player_camera(AppSettings.player_camera + 1)
+				return
 			_view_mode = "2d" if _view3d != null else "octagon3d"
 			AppSettings.save_settings()
 			_mount_view()
@@ -661,7 +669,7 @@ func _options_menu() -> void:
 	rows.append(["damage", "heart", I18n.t("Mapa de danos")])
 	rows.append(["skip", "skip", I18n.t("Pular o round")])
 	var sheet := Options.new()
-	sheet.setup({"view": _view_mode if _stage_holder != null else "", "speed": str(_speed),
+	sheet.setup({"view": _view_mode if _stage_holder != null and not AppSettings.only_3d() else "", "speed": str(_speed),
 		"tab": "" if _land else _tab, "tabs": TABS, "rows": rows})
 	var after := {"do": ""}
 	sheet.action.connect(_options_action.bind(after))
@@ -997,6 +1005,17 @@ func _prepare_stage(w: GameWorld) -> void:
 		or Card.slot(w, ev0, _b) != "prelim")
 	if not params.get("campaign_walk", true):
 		_stage.intro = false
+	# Luta rápida: a apresentação é escolhida na mesa, sem a caminhada ou direto ao sino.
+	match int(params.get("portal", 2)):
+		0:
+			_stage.intro = false
+			_stage.walkout = false
+		1:
+			_stage.walkout = false
+		2:
+			if params.has("portal"):
+				_stage.walkout = true
+				_stage.production = 2
 	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
@@ -1274,7 +1293,7 @@ func _start_round() -> void:
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
 	# Na campanha, o controle começa no sino. Enquanto o portal está
 	# aberto continuam disponíveis o botão de pular e a transmissão.
-	if _play_side >= 0 and _e.round_no == 1 and params.get("campaign_walk", false) and _stage != null and not AppSettings.reduce_motion:
+	if _play_side >= 0 and _e.round_no == 1 and (params.get("campaign_walk", false) or int(params.get("portal", 0)) > 0) and _stage != null and not AppSettings.reduce_motion:
 		_after_walk = _play_side
 	elif _play_side >= 0:
 		_set_control(_play_side)
@@ -1491,6 +1510,9 @@ func _pad_command(key: String) -> void:
 	if key == "cut":
 		_stage.cut_replay()
 		return
+	if key == "view" and AppSettings.only_3d():
+		AppSettings.set_player_camera(AppSettings.player_camera + 1)
+		return
 	if key == "view":
 		_view_mode = "2d" if _view3d != null else "octagon3d"
 		if _exhibition == null:
@@ -1639,6 +1661,8 @@ func _input(event: InputEvent) -> void:
 			KEY_C: _control_menu()
 			KEY_SPACE: _desk_action("pause")
 			KEY_T: _desk_action("tv")
+			KEY_V when AppSettings.only_3d():
+				AppSettings.set_player_camera(AppSettings.player_camera + 1)
 			KEY_V:
 				var i := AppSettings.FIGHT_VIEWS.find(_view_mode)
 				_desk_action(AppSettings.FIGHT_VIEWS[(i + 1) % AppSettings.FIGHT_VIEWS.size()])
@@ -1879,8 +1903,9 @@ func _process(delta: float) -> void:
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
 	if not held and _after_walk >= 0:
 		_set_control(_after_walk)
-	if held != _held:
-		_held = held
+	var opening := held and not _stage.coming_out()
+	if opening != _held:
+		_held = opening
 		if _pad == null:
 			_controls()
 	var previous := _clock
@@ -2594,10 +2619,10 @@ func _rematch(score: Vector2i) -> void:
 		if not _book.is_empty():
 			Board.new().open(pair,_b.rounds,func(side: int,draft: Dictionary):
 				UIManager.replace("fight", {"exhibition":next,"bout":bout.id,"control":-1,"coach":side,
-					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode}),_side,false,_book)
+					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode,"portal":params.get("portal", 2)}),_side,false,_book)
 			return
 		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,
-			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode})
+			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode, "portal": params.get("portal", 0)})
 
 
 func _show_result(fresh: bool = false) -> void:

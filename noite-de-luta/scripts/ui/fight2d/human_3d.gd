@@ -1238,6 +1238,10 @@ func _settle_foot(s: int) -> void:
 	_bone(ball,pos,limb_basis(toe,toe_up))
 
 
+## Abertura extra da pálpebra de quem está atento ao adversário.
+const ALERT := 0.24
+
+
 ## Pesos: olho fechado, boca aberta, dentes cerrados, testa franzida, olhos apertados, sorriso.
 func mood(blink: float, open: float, grit: float, frown: float, slit: float, smile: float) -> void:
 	# O olho ferido fecha gradualmente. Piscar usa apenas a abertura
@@ -1277,7 +1281,8 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	var v := [injured if right else blink, open, grit, frown, slit, smile, blink if right else injured]
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
-	var follow := _sight * 1.43
+	# Quem está lutando arregala um pouco: a pálpebra sobe e a íris aparece inteira sob a sobrancelha.
+	var follow := _sight * 1.43 + (0.0 if rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
 	var lids := Vector2.ZERO
 	for side in 2:
 		var index := 0 if side == 0 else 6

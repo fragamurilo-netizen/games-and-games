@@ -105,6 +105,9 @@ func _initialize() -> void:
 								continue
 							if absf(float(target.get("posture", -5)) - float(act.posture)) > 0.001 or absf(float(target.get("frame", -5)) - float(act.frame)) > 0.001:
 								continue
+						# No clinch a pegada pode trocar de dono no mesmo instante: são dois lances, e a força diz qual é.
+						if act.type == "clinch" and absf(float(target.get("impulse", -5)) - float(act.get("impulse", -5))) > 0.001:
+							continue
 						if act.has("control"):
 							_check(act.grip == target.get("grip") and act.control == target.get("control"), "A gravação perdeu a pegada")
 							_check(target.get("grip_load", []).size() == 2, "A gravação perdeu a carga dos braços")

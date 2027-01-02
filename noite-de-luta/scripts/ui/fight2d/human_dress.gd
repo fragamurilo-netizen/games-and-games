@@ -407,9 +407,10 @@ func head_fields(m: ShaderMaterial) -> void:
 	if scan.has("pelo") and (not r.fem or bool(hs.get("buzz", false))):
 		m.set_shader_parameter("fur_map", scan.pelo)
 		m.set_shader_parameter("furred", 1.0)
-		if portrait.has("franja") and not r.bald:
+		var measured: Dictionary = portrait if portrait.has("franja") else scan
+		if measured.has("franja") and not r.bald:
 			# O corte da ficha encosta na linha da testa lida na foto: a quina da têmpora sai contínua.
-			var line := HumanPortrait.brow_line(portrait)
+			var line := HumanPortrait.brow_line(measured)
 			var a: Vector4 = m.get_shader_parameter("hair_a")
 			var d: Vector4 = m.get_shader_parameter("hair_d")
 			m.set_shader_parameter("hair_d", Vector4(line.x + a.z * 0.10, (line.y - line.x - 0.06) / 0.26, d.z, d.w))
@@ -1006,7 +1007,6 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name if r.walk_name != "" else r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
 		m.set_shader_parameter("lettered", true)
 	if r.outfit == "walk" and r.tee_print != null:
-		m.set_shader_parameter("chest_side", 1.0)
 		m.set_shader_parameter("chest_map", r.tee_print)
 		m.set_shader_parameter("chest_on", 1.0)
 		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))

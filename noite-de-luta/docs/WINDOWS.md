@@ -14,8 +14,11 @@ Com o Godot 4.7.2 e os modelos de exportação correspondentes instalados, execu
 
 ```powershell
 godot --headless --import
+godot --audio-driver Dummy --path . --script res://tools/assar_elenco.gd -- --pc
 python tools/export_windows.py
 ```
+
+A segunda linha é opcional. Ela abre uma janela e deixa prontas em `data/elenco3d` as imagens 3D dos atletas do topo de cada categoria, para a luta rápida abrir sem montar os corpos. A edição de PC mostra a luta só em 3D.
 
 Se o editor ficar fora do PATH, indique seu caminho no argumento `--godot`. Pelo editor, o preset **Windows Desktop** também gera os arquivos `.exe` e `.pck`. O recurso `cage_pc` ativa os controles do PC só nessa exportação. Para testar pelo código, use `godot -- --pc`.
 

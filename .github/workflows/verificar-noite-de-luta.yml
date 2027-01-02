@@ -46,6 +46,12 @@ jobs:
           bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
           bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
           bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
+          bash tools/ci_run.sh dano-ritmo res://tools/dano_ritmo_probe.gd -- --n=300 --semente=8 --teto
+          bash tools/ci_run.sh abuso-jogo res://tools/abuso_jogo_probe.gd -- --n=16 --teto
+          bash tools/ci_run.sh andar-frente res://tools/andar_probe.gd -- --modo=frente --s=10 --teto
+          bash tools/ci_run.sh andar-tras res://tools/andar_probe.gd -- --modo=tras --s=10 --teto
+          bash tools/ci_run.sh andar-cima res://tools/andar_probe.gd -- --modo=cima --s=10 --teto
+          bash tools/ci_run.sh andar-auto res://tools/andar_probe.gd -- --modo=auto --s=10 --teto
           bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd
           bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
           bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
@@ -536,7 +542,7 @@ jobs:
       - name: Biomecânica nas 14 situações
         env:
           CI_TIMEOUT: "1500"
-        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=55 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
+        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=59 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
       - name: Posturas do chão, nocaute e andada no octógono
         run: |
           bash tools/ci_run.sh posturas res://tools/posturas_probe.gd

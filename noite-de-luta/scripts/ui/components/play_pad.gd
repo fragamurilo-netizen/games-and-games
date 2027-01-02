@@ -820,7 +820,7 @@ func _draw() -> void:
 			for x: float in [-0.22, 0.22]:
 				draw_line(spot.at + Vector2(x, -0.36) * spot.r, spot.at + Vector2(x, 0.36) * spot.r, Color.WHITE, spot.r * 0.17)
 		else:
-			_text(Fonts.ui(860, 74), "2D" if _view3d else "3D", spot.at, roundi(spot.r * 0.86), Color.WHITE)
+			_text(Fonts.ui(860, 74), "CAM" if AppSettings.only_3d() else ("2D" if _view3d else "3D"), spot.at, roundi(spot.r * (0.62 if AppSettings.only_3d() else 0.86)), Color.WHITE)
 	if _touching():
 		_draw_touch(u)
 	elif not _guide.is_empty():
@@ -896,31 +896,35 @@ func _draw_seal(u: float, wide: bool) -> void:
 		var v := Vector2.from_angle(TAU * (k + 0.5) / 8.0)
 		shell.append(at + v * r)
 		inner.append(at + v * r * 0.88)
+	var x := at.x + r + 12 * u
+	var long := 208.0 * u
+	var font := Fonts.ui(860, 74)
+	# Uma placa só, escura, por trás dos nomes e das barras: lê-se igual sobre a lona clara e a torcida.
+	var plate := PackedVector2Array([Vector2(at.x + r * 0.70, at.y - 44 * u), Vector2(x + long + 22 * u, at.y - 44 * u),
+		Vector2(x + long + 10 * u, at.y + 44 * u), Vector2(at.x + r * 0.70, at.y + 44 * u)])
+	draw_colored_polygon(plate, Color(INK, 0.66))
 	draw_colored_polygon(shell.slice(0, 8), Color(INK, 0.86))
 	draw_polyline(shell, RED if _player == 0 else BLUE, 3.0 * u, true)
 	draw_polyline(inner, Color(STEEL, 0.5), 1.2 * u, true)
 	_text(Fonts.condensed(700), _clock, at + Vector2(0, -r * 0.14), roundi(r * 0.62), Color.WHITE)
 	_text(Fonts.ui(860, 74), I18n.t("ROUND %d") % _round, at + Vector2(0, r * 0.42), maxi(11, roundi(r * 0.29)), GOLD)
-	var x := at.x + r + 12 * u
-	var long := 168.0 * u
-	var font := Fonts.ui(860, 74)
 	for i in 2:
-		var y := at.y - 25 * u + i * 34 * u
+		var y := at.y - 23 * u + i * 41 * u
 		var color := RED if i == 0 else BLUE
-		var n := roundi(18 * u)
+		var n := roundi(20 * u)
 		var name: String = _names[i]
 		while font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > long and n > 10:
 			n -= 1
 		draw_string_outline(font, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, n, roundi(5 * u), Color(INK, 0.8))
 		draw_string(font, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color.WHITE)
-		var bar := Rect2(x, y + 5 * u, long, 7 * u)
+		var bar := Rect2(x, y + 5 * u, long, 9 * u)
 		draw_rect(bar.grow(1.5 * u), Color(INK, 0.80))
 		bar.size.x *= clampf(_gas[i], 0.0, 1.0)
 		draw_rect(bar, GOLD if _gas[i] < 0.3 else color)
 		# Filete de explosão para distinguir o descanso curto da reserva do round.
 		if _e != null:
 			var burst := 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0)
-			var strip := Rect2(x, y + 14 * u, long, maxf(1.0, 2.5 * u))
+			var strip := Rect2(x, y + 16 * u, long, maxf(2.0, 4.0 * u))
 			draw_rect(strip, Color(INK, 0.76))
 			strip.size.x *= burst
 			draw_rect(strip, GOLD if burst < 0.32 else Color(OPEN, 0.90))

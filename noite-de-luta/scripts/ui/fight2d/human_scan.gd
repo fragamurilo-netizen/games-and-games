@@ -373,6 +373,41 @@ static func _even(light: PackedFloat32Array, fur: PackedFloat32Array, wide: int,
 
 ## A pele medida do atleta: {tom, mapa (cor e alcance), pelo (barba e cabelo), barba, cabelo}. Vazio
 ## quando ele não foi medido. O mapa sai de umas 130 medidas; nenhuma foto vai no jogo.
+## O cabelo cortado na máquina deixa o couro passar entre os fios, e a medida da foto lia esses pontos como
+## pele: a frente da cabeça saía com buracos. Da linha da testa para cima o cabelo é contínuo, então o que
+## já começou numa coluna não some mais adiante.
+## Devolve a altura da linha em cada coluna do rosto, no mesmo formato do retrato, ou vazio se não há cabelo.
+static func _close_crown(fur: PackedByteArray, w: int, h: int) -> PackedFloat32Array:
+	var line := PackedInt32Array()
+	line.resize(w)
+	line.fill(-1)
+	for x in w:
+		var run := 0
+		for y in range(int(h * 0.30), -1, -1):
+			run = run + 1 if fur[(y * w + x) * 2 + 1] > 120 else 0
+			if run >= 2:
+				line[x] = y + 1
+				break
+	for x in w:
+		# Uma coluna sem fio entre duas que têm é falha da medida, não entrada na testa.
+		var left := maxi(line[maxi(0, x - 1)], line[maxi(0, x - 2)])
+		var right := maxi(line[mini(w - 1, x + 1)], line[mini(w - 1, x + 2)])
+		var from := line[x] if line[x] >= 0 else (mini(left, right) if left >= 0 and right >= 0 else -1)
+		var held := 0
+		for y in range(from, -1, -1):
+			var at := (y * w + x) * 2 + 1
+			held = mini(maxi(held, fur[at]) + 28, 255)
+			fur[at] = held
+	var fringe := PackedFloat32Array()
+	var found := 0
+	for k in HumanPortrait.LW:
+		var at := line[clampi(int((k + 0.5) * w / HumanPortrait.LW), 0, w - 1)]
+		fringe.append(8.45 - 2.5 * (at + 1.0) / h if at >= 0 else 8.2)
+		if at >= 0 and absi(k - HumanPortrait.LW / 2) < 5:
+			found += 1
+	return fringe if found >= 6 else PackedFloat32Array()
+
+
 static func skin(slug: String) -> Dictionary:
 	if slug == "":
 		return {}
@@ -426,8 +461,11 @@ static func skin(slug: String) -> Dictionary:
 			var at := (y * half + clampi(x - hx, 0, half - 1)) * 2
 			down[(y * hw + x) * 2] = clampi(int(fur[at] * 255.0), 0, 255)
 			down[(y * hw + x) * 2 + 1] = clampi(int(fur[at + 1] * 255.0), 0, 255)
+	var fringe := _close_crown(down, hw, hh)
 	var out := {"tom": tone, "mapa": ImageTexture.create_from_image(img),
 		"pelo": ImageTexture.create_from_image(Image.create_from_data(hw, hh, false, Image.FORMAT_RG8, down))}
+	if not fringe.is_empty():
+		out["franja"] = fringe
 	if (s.tem as PackedByteArray)[row * 2] > 0:
 		out["barba"] = Color8(tones[row * 9 + 3], tones[row * 9 + 4], tones[row * 9 + 5])
 	if (s.tem as PackedByteArray)[row * 2 + 1] > 0:

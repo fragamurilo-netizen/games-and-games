@@ -114,6 +114,8 @@ func _initialize() -> void:
 				absf((st.rigs[1] as Rig2D).px - (st.rigs[0] as Rig2D).px)])
 		if tick < ceili(from * 60.0) or tick % every != 0:
 			continue
+		# Exige --fixed-fps: entre uma foto e outra a tela não desenha, e o filme sai várias vezes mais rápido.
+		RenderingServer.render_loop_enabled = true
 		if cam != "tv":
 			var a: Vector3 = view._figs[0].frame_hip
 			var b: Vector3 = view._figs[1].frame_hip
@@ -127,6 +129,18 @@ func _initialize() -> void:
 				var toward := (b - a).normalized()
 				view._cam.fov = 15.0
 				view._cam.look_at_from_position(a + toward * 7.0 + Vector3(0, 3.3, 9.0), a + Vector3(0, 2.7, 0))
+			elif cam.begins_with("um"):
+				# Um atleta só, de corpo inteiro e de perto: um0 ou um1 de lado, um0f de frente, um0t de três quartos.
+				var who := int(cam.substr(2, 1))
+				var spot: Vector3 = view._figs[who].frame_hip
+				var fwd := ((view._figs[1 - who].frame_hip as Vector3) - spot).normalized()
+				var off := Vector3(0, 0, 1)
+				if cam.ends_with("f"):
+					off = (fwd + Vector3(0, 0, 0.25)).normalized()
+				elif cam.ends_with("t"):
+					off = (fwd + Vector3(0, 0, 1.0)).normalized()
+				view._cam.fov = 27.0
+				view._cam.look_at_from_position(Vector3(spot.x, 4.3, spot.z) + off * 20.0, Vector3(spot.x, 4.1, spot.z))
 			elif cam == "inteiro":
 				# Os dois de corpo inteiro, de perto: proporção, músculo, calção, mãos e pés.
 				view._cam.fov = 30.0
@@ -146,8 +160,9 @@ func _initialize() -> void:
 		if not warm:
 			# A primeira leitura da tela depois de andar a luta sem desenhar sai preta: o filme começa na seguinte.
 			warm = true
-			continue
+			await RenderingServer.frame_post_draw
 		root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d.png" % [dir, shot])
 		shot += 1
+		RenderingServer.render_loop_enabled = every <= 2
 	print("quadros=%d em %s" % [shot, dir])
 	quit()

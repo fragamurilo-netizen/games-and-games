@@ -282,7 +282,7 @@ func refresh() -> void:
 			var coach := UIKit.button(I18n.t("Comandar o córner"),"GhostButton",_coach,"tactics")
 			coach.name = "Comandar"
 			duel.add_child(coach)
-	duel.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
+	duel.add_child(UIKit.setting(I18n.t("Câmera"), preload("res://scripts/ui/components/view_choice.gd").segment(_view, func(key: String): _view = key)))
 	duel.add_child(UIKit.button(I18n.t("Demonstração") + "  ·  Lessa × Brook", "GhostButton", _demo, "play"))
 	card.add_child(Page.heading(I18n.t("Card") + "     %d / %d" % [tally.done, _event.slots], I18n.t("Comparar"), _details))
 	for i in _event.slots:

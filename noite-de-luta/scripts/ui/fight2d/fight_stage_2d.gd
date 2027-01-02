@@ -1678,6 +1678,9 @@ var wipe_text := "REPLAY"
 ## Semana quente (provocação na coletiva): ver STARE_X_HOT.
 var heated := false
 var _ann := -1.0
+## Quanto cada um ainda está além da distância de luta na saída do canto, e a velocidade da chegada.
+var _away := 0.0
+var _away_v := 0.0
 ## Entrevista no octógono depois do anúncio (1.73, CageInterview): quem conduz, o corte de câmera
 ## na troca de quem fala, se a câmera está nela e a fala que o jogador já escolheu (lado → texto).
 var _iv: CageInterview = null
@@ -2376,6 +2379,7 @@ func skip() -> void:
 		_wk.finish()
 		_wk = null
 	_act = {}
+	_away = 0.0
 	replay = {}
 	_replayed = true
 	_focus = -1
@@ -2394,6 +2398,9 @@ func idle() -> bool:
 ## estão na fila continuam nela: quem pula a cerimônia não perde o começo do round.
 func skip_ceremony() -> void:
 	if not holding():
+		return
+	if coming_out():
+		_away = 0.0
 		return
 	if _intro_p() < 0.0:
 		_apply_state(_queue.pop_front(), false)
@@ -2437,8 +2444,42 @@ func count_clock() -> float:
 	return float(_act.b.t) + (elapsed if _act.type == "kd" else 0.0)
 
 
+## Os dois saindo do canto para o meio, depois do sinal do árbitro. O relógio do round espera o primeiro passo ao alcance.
+func coming_out() -> bool:
+	return _away > 0.9 and _intro_p() < 0.0 and _live_cam()
+
+
+## Ninguém começa o round já ao alcance do outro: cada um sai do seu lado e anda até o meio.
+func _set_out(room: float) -> void:
+	_away = room
+	_away_v = 0.0
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		r.px = (-1.0 if i == 0 else 1.0) * (GAP[1] * 0.5 + room)
+		r.pose = r.stance()
+		r.reset_feet()
+		_pv[i] = {}
+
+
+func _advance_out(dt: float) -> void:
+	if _away <= 0.0 or _intro_p() >= 0.0:
+		return
+	if st.pos != "solto" or _ended or _between:
+		_away = 0.0
+		return
+	# O pé só começa a andar quando o sinal termina: com o lance aberto a passada não corre e a perna esticava.
+	if _act.get("type", "") == "round":
+		return
+	# Um lance na fila apressa a chegada, sem salto.
+	var pace := minf(WALK_IN * (1.0 if _queue.is_empty() else 1.7), 0.35 + sqrt(2.0 * 5.0 * _away))
+	_away_v = move_toward(_away_v, pace, 9.0 * dt)
+	_away = maxf(0.0, _away - _away_v * dt)
+
+
 ## Apresentação em andamento: a tela segura o relógio do round até ela acabar.
 func holding() -> bool:
+	if coming_out():
+		return true
 	# No primeiro quadro o relógio pode rodar antes do palco. O sino
 	# ainda não tocou se a abertura continua no início da fila.
 	if _intro_p() >= 0.0:
@@ -2840,7 +2881,10 @@ func _start(b: Dictionary) -> void:
 				d = 0.48
 			"escapa":
 				d = 0.36
-			"round", "estudo", "move", "pausa":
+			"round":
+				# O relógio só anda depois da saída do canto: há tempo para o sinal do árbitro.
+				d = 0.75 if spatial_view and not boxing and not AppSettings.reduce_motion else 0.08
+			"estudo", "move", "pausa":
 				d = 0.08
 	var count := 0
 	if boxing and (type == "kd" or (type == "fim" and _method == "KO")):
@@ -2943,6 +2987,8 @@ func _start(b: Dictionary) -> void:
 				if _audible() and _wk == null:
 					Sfx.music("entrada", 0.8)
 			else:
+				if spatial_view and not boxing and not AppSettings.reduce_motion and is_visible_in_tree() and time_scale <= 1.41:
+					_set_out(OUT)
 				_say("ROUND %d" % n, 1.3)
 				_sound("sino_round", -6.0, "sino", 0.5)
 		"fim_round":
@@ -3271,6 +3317,8 @@ func _process(delta: float) -> void:
 					var down: Rig2D = rigs[1 - int(_act.side)]
 					_cx = clampf(down.px + down.dir * 0.8, -bounds + 4.0, bounds - 4.0)
 			if bool(_act.get("intro", false)):
+				_away = OUT_INTRO if spatial_view and not boxing else 0.0
+				_away_v = 0.0
 				_say("ROUND 1", 1.2)
 				_sound("sino_round", -6.0, "sino", 0.5)
 				if _audible():
@@ -5058,10 +5106,12 @@ func _animate_ref(dt: float) -> void:
 				"na_s": 62.0 - 23.0 * care, "na_e": 24.0, "fa_s": 50.0 - 38.0 * care, "fa_e": 36.0}, true)
 			_signal_stop(p, ref_cross())
 		else:
-			# Mão do vencedor para o alto.
-			tx = wr.px - signf(wr.px - lr.px + 0.001) * 1.3
+			# À espera do resultado: no meio dos dois, sem encostar. O braço só sobe no anúncio.
+			tx = lerpf(wr.px, lr.px, 0.5)
 			p = _relaxed(ref)
-			p.merge({"na_s": 160.0, "na_e": 10.0, "torso": -4.0}, true)
+			if boxing:
+				tx = wr.px - signf(wr.px - lr.px + 0.001) * 1.3
+				p.merge({"na_s": 160.0, "na_e": 10.0, "torso": -4.0}, true)
 	elif _ended:
 		tx = mid
 		p.merge({"na_s": 150.0, "na_e": 20.0, "fa_s": 150.0, "fa_e": 20.0}, true)
@@ -5245,6 +5295,10 @@ func _animate_ref(dt: float) -> void:
 		SubScenes.apply_grab(who, ["T", "fa", "B", "fa_wr", 0.0, -0.2, 1.0], 1.0, weight, 0.21)
 
 
+## Quanto do fôlego some com o tanque no fim.
+const SPENT := 0.72
+
+
 ## Integra a cadência em vez de multiplicar o tempo total pela frequência nova.
 ## Assim um golpe no fim do round não teletransporta o corpo no ciclo da passada.
 func _advance_rhythm(dt: float) -> void:
@@ -5260,6 +5314,9 @@ func _advance_rhythm(dt: float) -> void:
 		# O fôlego e o apoio voltam aos poucos mesmo entre dois lances
 		# distantes, sem reiniciar a fase da respiração nem da passada.
 		r.winded *= exp(-dt / 9.0)
+		# Tanque vazio também é falta de ar: a boca abre, a guarda desce e o peito arfa no terceiro round mesmo sem golpe no corpo.
+		if not boxing:
+			r.winded = maxf(r.winded, SPENT * smoothstep(0.42, 0.90, tired))
 		r.sting *= exp(-dt / 15.0)
 		var cycle := float(_rhythm_phase[i]) * 0.66 + float(r.manner.phase)
 		var drift := lerpf(_hash01(floori(cycle), i), _hash01(floori(cycle) + 1, i), smoothstep(0.0, 1.0, fposmod(cycle, 1.0)))
@@ -5294,6 +5351,14 @@ func _reset_stride() -> void:
 ## O motor escolhe o lado livre. A câmera acompanha a rotação do par com
 ## atraso e os atletas descrevem dois arcos opostos no chão. Em golpes e
 ## quedas as duas profundidades convergem antes do instante de contato.
+## O mais depressa que a dupla anda junta no controle, em U/s (65 cm/s).
+const WALK_TOP := 3.05
+## Saída do canto: folga de cada lado no sinal do árbitro (após a apresentação eles já estão mais perto) e o passo até o meio.
+const OUT := 5.2
+const OUT_INTRO := 3.4
+const WALK_IN := 4.3
+
+
 func _track_space(dt: float) -> float:
 	var live := _live_cam() and not _walk_on() and not _loc_on()
 	var upright: bool = live and st.pos == "solto"
@@ -5475,6 +5540,7 @@ func _animate(dt: float) -> void:
 		_response.reset()
 	else:
 		_response.tick(dt, st, rigs, _duel, _vel, _strain, _cage_side, measuring)
+	_advance_out(dt)
 	_advance_rhythm(dt)
 	_live_on(dt, measuring)
 	_duel.tick(dt, standing)
@@ -5532,6 +5598,9 @@ func _animate(dt: float) -> void:
 			(rigs[i] as Rig2D).pose = _raw[i]
 			_raw[i] = {}
 	_free_legs(dirs, poses)
+	if _away > 0.0 and _intro_p() < 0.0:
+		pxs[0] = float(pxs[0]) - _away
+		pxs[1] = float(pxs[1]) + _away
 	# No chão ninguém fica de pé plantado: o joelho e o quadril vão à lona como a pose manda.
 	var s_now: Dictionary = st
 	var sole_load := 1.0
@@ -5568,7 +5637,7 @@ func _animate(dt: float) -> void:
 		var current := 0.5 * (float(rigs[0].px) + float(rigs[1].px))
 		var pressure := 0.5 * (float(pxs[0]) + float(pxs[1])) - current
 		var clearance := float(pxs[1]) - float(pxs[0]) - footwork_line().x
-		var budget := maxf(0.0, 4.2 - 5.5 * absf(clearance)) / 11.0
+		var budget := maxf(0.0, WALK_TOP - 5.5 * absf(clearance)) / 11.0
 		var shift := clampf(pressure, -budget, budget) - pressure
 		pxs[0] += shift
 		pxs[1] += shift
@@ -7460,7 +7529,7 @@ func _after_shot() -> int:
 		return -1
 	if not aid.on:
 		return _winner
-	return _winner if t < 3.9 else (1 - _winner if t < 6.0 else _winner)
+	return _winner if t < 5.5 else (1 - _winner if t < 7.5 else _winner)
 
 
 ## Enquadra quem está em cena: o centro segue a dupla, o zoom fecha até onde o plano deixa e os
@@ -7932,14 +8001,18 @@ func _inside_arm(i: int) -> Vector3:
 	if _plum >= 0 or kind not in ["", "pausa", "move", "estudo", "clinch"]:
 		return Vector3.ZERO
 	var phase := fposmod(_time * 0.55 + float(i) * 0.5 + 0.14, 1.0)
-	var scale := 0.68 + 0.24 * _hash01(floori(_time * 0.55 + i * 0.5 + 0.14), 67 + i)
+	var turn := floori(_time * 0.55 + i * 0.5 + 0.14)
+	var scale := 0.68 + 0.24 * _hash01(turn, 67 + i)
 	var fatigue := clampf(float(_forearms[i]) + 0.54 * (1.0 - float(stamina[i])), 0.0, 1.0)
-	var u := phase / (0.41 + 0.062 * fatigue)
+	var u := phase / (0.60 + 0.08 * fatigue)
 	if kind == "clinch":
 		if _act.b.get("grip", "") != "esgrima" or int(_act.side) != i:
 			return Vector3.ZERO
 		u = float(_act.p)
 		scale = 1.0 if _act.b.get("ok", true) else 0.72
+	elif _hash01(turn, 131 + i) > 0.46:
+		# Entre uma disputa e outra a mão fica na pegada: trabalhar os dois braços sem parar virava natação.
+		return Vector3.ZERO
 	var dip := smoothstep(0.0, 0.19, u) * (1.0 - smoothstep(0.22, 0.5, u))
 	var thread := smoothstep(0.18, 0.47, u) * (1.0 - smoothstep(0.51, 0.74, u))
 	var draw := smoothstep(0.41, 0.69, u) * (1.0 - smoothstep(0.74, 1.0, u))
@@ -8995,7 +9068,7 @@ func _intro_base(p: float) -> Array:
 	# Sai devagar, anda no mesmo passo e freia: a passada gravada precisa de velocidade constante no meio.
 	var walk := RingEntry._ease(clampf((p - MEET_FROM) / (MEET_TO - MEET_FROM), 0.0, 1.0), 0.18)
 	var stare := smoothstep(0.56, 0.62, p) * (1.0 - smoothstep(0.78, 0.83, p))
-	var back := smoothstep(0.79, 0.87, p)
+	var back := smoothstep(0.79, 0.95 if spatial_view and not boxing else 0.87, p)
 	var guard := smoothstep(0.84, 0.92, p)
 	var poses := [{}, {}]
 	var pxs := [0.0, 0.0]
@@ -9036,7 +9109,7 @@ func _intro_base(p: float) -> Array:
 		poses[i] = pose
 		var entry_x := CORNER_X if spatial_view else lerpf(bounds + 1.2, CORNER_X, smoothstep(0.0, 0.25, entry_p))
 		var x := lerpf(entry_x, STARE_X_HOT if heated else STARE_X, walk)
-		x = lerpf(x, GAP[1] * 0.5, back)
+		x = lerpf(x, GAP[1] * 0.5 + (OUT_INTRO if spatial_view and not boxing else 0.0), back)
 		pxs[i] = sgn * x
 	_greet.pose(self, p, poses, pxs)
 	return [poses, pxs, [1.0, -1.0]]
@@ -9511,6 +9584,12 @@ func _tick_announce(dt: float) -> void:
 				if _method in ["DEC", "EMP"] or i == _winner:
 					_put_tee(i)
 				(rigs[i] as Rig2D).reset_feet()
+			# O resultado sai do meio do octógono, sobre a marca do evento, onde quer que a luta tenha parado.
+			_ann_c = 0.0
+			mat_home()
+			ref.px = _ann_c
+			ref.pose = _relaxed(ref)
+			ref.reset_feet()
 	var before := _ann
 	_ann += dt
 	if _ann >= 1.4 and _method == "KO":
@@ -9581,7 +9660,7 @@ func request_victory(id: int) -> bool:
 		if _ann >= GESTURE_AT:
 			_iv = null
 			_ann = GESTURE_AT - .28
-			_ann_c = clampf((float(_ann_from[0]) + float(_ann_from[1])) * .5, -bounds + 4., bounds - 4.)
+			_ann_c = 0.0 if lined else clampf((float(_ann_from[0]) + float(_ann_from[1])) * .5, -bounds + 4., bounds - 4.)
 			(rigs[_winner] as Rig2D).reset_feet()
 		_pick_victory()
 	return true
@@ -9962,9 +10041,9 @@ func _celebration_time() -> float:
 
 
 ## Segundos ao vivo depois da separação, antes do replay.
-const LIVE_AFTER := 3.8
+const LIVE_AFTER := 5.4
 ## Com o médico dentro, a imagem espera ele chegar e o atleta responder.
-const LIVE_AID := 6.2
+const LIVE_AID := 7.8
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -10019,10 +10098,11 @@ func _celebrate(s: Dictionary) -> Array:
 	var dl := 1.0 if l == 0 else -1.0
 	var wr: Rig2D = rigs[w]
 	var cele := String(wr.manner.get("cele", ""))
+	# A festa é sempre a do atleta, mesmo depois de sair andando.
+	_joys = joy.plan(cele, _hash01(_act_n, 71))
 	# Nocaute limpo: quem venceu nem olha, já sai andando (o "walk-off").
 	if _walk and _method == "KO":
 		cele = "frio"
-	_joys = joy.plan(cele, _hash01(_act_n, 71))
 	var away := 4.5
 	# Golpes depois do apagão: quem venceu cai em cima e bate até o árbitro chegar.
 	var pounce := _method == "KO" and _follow > 0 and _end_t < _follow_end() and _end_t >= _pounce_at() - 0.15

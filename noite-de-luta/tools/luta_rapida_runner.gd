@@ -84,6 +84,10 @@ func _run() -> void:
 	for key: String in ["rounds", "belt"]:
 		s._tiles[key].pressed.emit()
 	_check(s._show.rounds == 5 and s._show.belt, "Rounds e cinturão")
+	_check(s._portal == 2, "A apresentação completa é a de partida")
+	for shown: int in [0, 1, 2]:
+		s._cycle("portal", 1)
+		_check(s._portal == shown, "Escolhe quanto da apresentação assistir")
 	# Busca em todos os elencos.
 	s._change_weight("M93")
 	var target: Fighter = Screen.Roster.fighters("ufc", "M84")[3]
@@ -107,8 +111,26 @@ func _run() -> void:
 		# Com tela, só as fotos. A luta inteira é conferida sem tela, que roda bem mais rápido.
 		await _close()
 		return
-	var pair := s._pair()
+	# Quem controla também assiste à apresentação escolhida; o controle só chega no sino.
 	s._view = "2d"
+	s._control = "0"
+	for shown: int in [2, 1, 0]:
+		s._portal = shown
+		s._start()
+		await _frames(6)
+		var opening := UIManager.current() as FightScreen
+		_check(opening != null and opening._stage.intro == (shown > 0), "A abertura segue a escolha %d" % shown)
+		_check(opening != null and opening._stage.walkout == (shown == 2), "A caminhada só na completa (%d)" % shown)
+		_check(opening != null and opening._after_walk == (0 if shown > 0 else -1), "O controle espera a apresentação (%d)" % shown)
+		if opening != null:
+			opening._stage.skip_intro()
+			await _frames(4)
+			_check(opening._after_walk < 0, "Pular leva ao controle (%d)" % shown)
+		UIManager.back()
+		await _frames(4)
+	s._portal = 2
+	s._control = "-1"
+	var pair := s._pair()
 	s._start()
 	await _frames(6)
 	var fight := UIManager.current() as FightScreen

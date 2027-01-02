@@ -25,7 +25,7 @@ static func develop(rgb: Vector3) -> Vector3:
 	# têm luminância próxima de zero para não somar exposição.
 	var shade := smoothstep(.016,.16,y)*(1.-smoothstep(.17,.50,y))
 	var panel := smoothstep(.38,.69,y)*(1.-high)
-	var cast := Vector3(-.009,.001,.017)*shade + Vector3(.008,-.001,-.012)*panel
+	var cast := Vector3(-.002,.0005,.004)*shade + Vector3(.008,-.001,-.012)*panel
 	# Separar tons terrosos das fitas vermelhas. Em amarelo e laranja,
 	# preservar o vermelho natural em vez de tingir a sombra de verde.
 	var warm := smoothstep(.008,.125,rgb.x-rgb.y) * smoothstep(-.011,.07,rgb.y-rgb.z)

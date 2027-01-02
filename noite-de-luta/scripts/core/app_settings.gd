@@ -30,6 +30,9 @@ static var fight_speed: int = 0
 const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
 const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto", "3D"]
 static var fight_view: String = "octagon3d"
+## Enquadramento de quem controla a luta em 3D: a da transmissão, uma mais fechada no corpo e uma alta, que mostra o chão.
+const PLAYER_CAMERAS: Array[String] = ["Transmissão", "Perto", "Alta"]
+static var player_camera := 0
 ## Luta em tela cheia (a escolha fica para as próximas) e o placar pequeno por cima dela.
 static var fight_theater: bool = false
 static var theater_score: bool = true
@@ -99,6 +102,16 @@ static func graphics_profile(handheld: bool = OS.has_feature("mobile")) -> Graph
 	return mobile_profile if handheld else pc_profile
 
 
+## A edição de computador é só em 3D: sem o desenho 2D, sem luta em texto e sem retrato desenhado.
+static func only_3d() -> bool:
+	return desktop_build
+
+
+static func set_player_camera(i: int) -> void:
+	player_camera = posmod(i, PLAYER_CAMERAS.size())
+	save_settings()
+
+
 static func frame_limit(handheld: bool, automatic_pc: int = 0) -> int:
 	match graphics_profile(handheld):
 		GraphicsProfile.MAXIMUM:
@@ -159,6 +172,7 @@ static func _read(path: String = PATH) -> void:
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
+	player_camera = clampi(int(cfg.get_value("jogo", "camera_jogador", 0)), 0, PLAYER_CAMERAS.size() - 1)
 	lang = String(cfg.get_value("jogo", "lang", lang))
 	world_real = bool(cfg.get_value("jogo", "mundo_real", world_real)) and not Edition.store
 	real_ufc = true
@@ -169,6 +183,11 @@ static func _read(path: String = PATH) -> void:
 	if poster_art not in ["leve", "3d", "sem"]:
 		poster_art = "leve"
 	portrait_style = "2d" if cfg.get_value("jogo", "estilo_retratos", "realista") == "2d" else "realista"
+	if only_3d():
+		# Preferência antiga de 2D ou de texto, de quando o PC ainda oferecia os dois.
+		fight_view = "octagon3d"
+		portrait_style = "realista"
+		no_rigs = false
 	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
 	pc_profile = _read_profile(cfg, "perfil_pc")
 	mobile_profile = _read_profile(cfg, "perfil_celular")
@@ -222,6 +241,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "toque_tamanho", pad_size)
 	cfg.set_value("jogo", "toque_posicao", pad_position)
 	cfg.set_value("jogo", "fight_view", fight_view)
+	cfg.set_value("jogo", "camera_jogador", player_camera)
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "mundo_real", world_real)
 	cfg.set_value("jogo", "perf_panel", perf_panel)

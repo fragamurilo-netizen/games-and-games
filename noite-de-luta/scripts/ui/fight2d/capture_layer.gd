@@ -103,21 +103,21 @@ const OWN := {
 ## esticada estica, no quadrado da fração do osso (0,95 deixa o joelho com uns 25 graus); e a altura mínima da bacia,
 ## em pernas. O caratê fica comprido e de lado, o muay thai curto e alto, o wrestler aberto e baixo.
 const BASES := {
-	"mma": Vector4(0.66, 0.25, 0.938, 0.872),
-	"boxe": Vector4(0.64, 0.24, 0.934, 0.868),
-	"thai": Vector4(0.53, 0.27, 0.955, 0.895),
-	"kick": Vector4(0.62, 0.25, 0.944, 0.880),
-	"dutch": Vector4(0.60, 0.26, 0.934, 0.870),
-	"kyokushin": Vector4(0.55, 0.30, 0.938, 0.880),
-	"karate": Vector4(0.82, 0.20, 0.938, 0.860),
-	"tkd": Vector4(0.76, 0.19, 0.950, 0.880),
-	"capoeira": Vector4(0.74, 0.33, 0.920, 0.850),
-	"wrestler": Vector4(0.66, 0.35, 0.890, 0.825),
-	"greco": Vector4(0.56, 0.36, 0.900, 0.835),
-	"judo": Vector4(0.58, 0.34, 0.932, 0.865),
-	"sambo": Vector4(0.65, 0.31, 0.916, 0.850),
-	"sumo": Vector4(0.54, 0.42, 0.870, 0.810),
-	"bjj": Vector4(0.60, 0.28, 0.930, 0.865),
+	"mma": Vector4(0.66, 0.33, 0.958, 0.896),
+	"boxe": Vector4(0.64, 0.31, 0.954, 0.892),
+	"thai": Vector4(0.53, 0.34, 0.964, 0.919),
+	"kick": Vector4(0.62, 0.32, 0.964, 0.904),
+	"dutch": Vector4(0.60, 0.33, 0.954, 0.894),
+	"kyokushin": Vector4(0.55, 0.36, 0.958, 0.904),
+	"karate": Vector4(0.82, 0.26, 0.958, 0.884),
+	"tkd": Vector4(0.76, 0.25, 0.964, 0.904),
+	"capoeira": Vector4(0.74, 0.38, 0.940, 0.874),
+	"wrestler": Vector4(0.66, 0.42, 0.910, 0.849),
+	"greco": Vector4(0.56, 0.43, 0.920, 0.859),
+	"judo": Vector4(0.58, 0.40, 0.952, 0.889),
+	"sambo": Vector4(0.65, 0.38, 0.936, 0.874),
+	"sumo": Vector4(0.54, 0.47, 0.890, 0.834),
+	"bjj": Vector4(0.60, 0.35, 0.950, 0.889),
 }
 
 static var _raw := PackedByteArray()
@@ -182,8 +182,8 @@ const SETTLE_TALL := 0.940
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.037
-const RHYTHM_LEAN := 0.11
+const RHYTHM_DIP := 0.038
+const RHYTHM_LEAN := 0.14
 ## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
 const CENTER := 0.050
 ## Calcanhar de trás fora da lona na guarda, em seno do ângulo do pé: quem está pronto para sair pisa na bola do pé.
@@ -204,13 +204,14 @@ var _berth: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Altura do quadril na guarda no quadro anterior (em U; negativa quando ainda não há), a duração do quadro e quanto ela
 ## ficou acima ou abaixo da conta da base neste quadro.
-var _tall: Array[Array] = [[-1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]
+var _tall: Array[Array] = [[-1.0, 0.0, 0.0, 0.0], [-1.0, 0.0, 0.0, 0.0]]
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
 const STAND := 0.921
 ## Até onde essa perna pode esticar enquanto o quadril ainda não acompanhou a passada, e a pressa dele: fração da
 ## diferença que cobra por segundo e o máximo, em U por segundo.
 const STRIDE := 0.975
-const SETTLE_LEG := 12.0
+const SETTLE_LEG := [3.0, 12.0] ## Parado na guarda e andando: quem anda de verdade não pode ficar agachado à espera.
+const SETTLE_PACE := Vector2(0.25, 0.75) ## Em pernas por segundo.
 const SETTLE_LEG_MAX := 3.2
 ## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
 const REEL_BOW := 11.0 ## graus para a frente
@@ -727,7 +728,10 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	else:
 		goal = maxf(goal, 0.0 if goal <= 0.0 else back) * back
 	goal *= 1.0 - smoothstep(0.45, 0.90, float(r.pose.get("crouch", 0.0)) - float(r.stance().get("crouch", 0.0)))
-	_firm[i] = goal if _cold[i] else lerpf(float(_firm[i]), goal, 1.0 - exp(-dt * (14.0 if goal < float(_firm[i]) or back > 0.0 else 7.0)))
+	# Quem vai chutar solta a base aos poucos: o pé de apoio vai da base larga para a do golpe sem escorregar na lona.
+	# Depois de o peso sair dela, o resto some depressa.
+	var let_go := 14.0 if back != 0.0 else (8.0 if float(_firm[i]) > 0.35 else 20.0)
+	_firm[i] = goal if _cold[i] else lerpf(float(_firm[i]), goal, 1.0 - exp(-dt * (let_go if goal < float(_firm[i]) or back > 0.0 else 7.0)))
 	if not Footwork.ready() or (goal <= 0.0 and float(_firm[i]) < 0.01):
 		walk.reset()
 		_firm[i] = 0.0
@@ -920,7 +924,7 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
 	_give[i] = move_toward(float(_give[i]), dip * (1.0 - float(_busy[i])), dt * 0.9)
-	var balance := lerpf(0.44, 0.94, mood) * fresh * (1.0 - 0.47 * loaded)
+	var balance := lerpf(0.86, 1.30, mood) * lerpf(0.55, 1.0, fresh) * (1.0 - 0.30 * loaded)
 	return Vector3(shift * 0.030 * balance - CENTER, 0.0, side * 0.022 * balance)
 
 
@@ -1026,7 +1030,7 @@ func clear() -> void:
 		_slack[i] = 0.0
 		_load[i] = 0.0
 		_berth[i] = Vector3.INF
-		_tall[i] = [-1.0, 0.0, 0.0]
+		_tall[i] = [-1.0, 0.0, 0.0, 0.0]
 		_hunch[i] = 0.0
 		_gesture[i] = [0, 0.0, 0.0, 0.0]
 		play.reset(i)
@@ -1041,8 +1045,10 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	_reel[i] = hurt if _cold[i] else lerpf(float(_reel[i]), hurt, 1.0 - exp(-maxf(delta, 0.0) * (4.0 if hurt > float(_reel[i]) else 1.6)))
 	_dip[i] = felt if _cold[i] else lerpf(float(_dip[i]), felt, 1.0 - exp(-maxf(delta, 0.0) * (11.0 if felt > float(_dip[i]) else 3.2)))
 	var depth := (float(j.gy) - float(j.hip.y)) / float(j.U)
-	var goal := smoothstep(1.55, 2.75, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
+	# A passada larga abaixa o desenho uns 20 cm: isso não é mergulho, e soltar os pés aí só fazia afundar mais.
+	var goal := smoothstep(1.35, 2.30, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
 	var kind := String(cue.get("type", ""))
+	_walk[i].roaming = cue.get("pos", "") == "solto" and kind in ["", "move", "estudo", "finta", "pausa"]
 	if cue.is_empty() or r.ko or cue.get("pos", "") != "solto" or kind not in ["", "golpe", "move", "estudo", "finta", "pausa"] or not r.plant:
 		goal = 0.0
 	var mine := int(cue.get("side", -1)) == i
@@ -1081,6 +1087,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	_reel_t[i] = now if cue.has("rhythm") else float(_reel_t[i]) + delta
 	_step[i] = maxf(dt, delta)
 	_tall[i][1] = float(_step[i])
+	_tall[i][3] = lerpf(float(_tall[i][3]), smoothstep(SETTLE_PACE.x, SETTLE_PACE.y, _walk[i]._speed.length()) if _walk[i].live() else 0.0, 1.0 - exp(-4.0 * float(_step[i])))
 	_w[i] = goal if _cold[i] else lerpf(float(_w[i]), goal, 1.0 - exp(-maxf(dt, delta * 0.2) * (9.0 if goal < float(_w[i]) else 5.0)))
 	var middle := (((j.nl_an as Vector2).x + (j.fl_an as Vector2).x) * 0.5 - (j.hip as Vector2).x) * r.dir / float(j.U)
 	middle = clampf(middle, -0.6, 0.6) * (1.0 - maxf((_strike[i] as Vector2).x, (_strike[i] as Vector2).y))
@@ -1373,9 +1380,10 @@ static func _eased(cap: Dictionary, goal: float, most: float, hold: float, felt:
 		var dt := float(tall[1])
 		var next := goal
 		if was > 0.0 and dt > 0.0:
-			var pull := (goal - was) * (1.0 - exp(-SETTLE_LEG * dt))
+			var going := float(tall[3])
+			var pull := (goal - was) * (1.0 - exp(-lerpf(SETTLE_LEG[0], SETTLE_LEG[1], going) * dt))
 			next = minf(was + clampf(pull, -SETTLE_LEG_MAX * u * dt, SETTLE_LEG_MAX * u * dt), maxf(goal, most))
-			next = lerpf(goal, next, clampf(hold * 1.3, 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
+			next = lerpf(goal, next, clampf(hold * lerpf(2.0, 1.3, going), 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
 		tall[0] = next / u
 		cap.rise = (next - goal) / u
 		tall[2] = cap.rise

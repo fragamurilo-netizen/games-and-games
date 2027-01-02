@@ -240,7 +240,7 @@ static func controls() -> void:
 		["I", I18n.t("Caixa de entrada")],
 		["CTRL + F", I18n.t("Buscar atletas e seções")],
 		[I18n.t("ESPAÇO"), I18n.t("Pausar a luta ou retomar")],
-		["V  /  T", I18n.t("Trocar visão ou modo TV")],
+		["V  /  T", I18n.t("Trocar câmera ou modo TV")],
 		["1 – 3", I18n.t("Velocidade da luta")],
 		[I18n.t("ESQ.  /  DIR."), I18n.t("Navegar no replay")]]))
 	body.add_child(grid)

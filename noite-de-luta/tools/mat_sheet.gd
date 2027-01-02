@@ -6,7 +6,7 @@ extends SceneTree
 ## `--cameras=0` escolhe as câmeras (0 de lado, 1 de cima, 2 a 4 de três quartos) e `--cols=` as colunas da folha.
 ## `--passa=meia` ou `--passa=guarda:1` troca de posição (e de quem está por cima) e lê `--t` a partir daí.
 ## `--fin=triangulo:b:guarda,mata_leao:t:costas` mostra finalizações encaixadas (golpe, quem ataca, posição).
-## `--lance=soco|cotovelada|martelo|joelhada` solta esse golpe e lê `--t` a partir dele.
+## `--lance=soco|cotovelada|martelo|joelhada` solta esse golpe e lê `--t` a partir dele; `--serie=3` emenda três.
 
 const W := 640
 const H := 440
@@ -25,6 +25,7 @@ func _initialize() -> void:
 	var path := "/tmp/chao.png"
 	var top := 0
 	var act := ""
+	var series := 1
 	var pins := PackedInt32Array([-1])
 	var cams := [0, 1, 2]
 	var cols := 3
@@ -42,6 +43,8 @@ func _initialize() -> void:
 			top = int(v)
 		elif a.begins_with("--lance="):
 			act = v
+		elif a.begins_with("--serie="):
+			series = int(v)
 		elif a.begins_with("--postura="):
 			pins = PackedInt32Array(Array(v.split(",")).map(func(n: String) -> int: return int(n)))
 		elif a.begins_with("--cameras="):
@@ -57,6 +60,7 @@ func _initialize() -> void:
 			path = v
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(W, H)
+	root.min_size = Vector2i(W, H)
 	AppSettings.fight_quality = 2
 	var w := GameWorld.new()
 	w.rng.seed = 5
@@ -117,7 +121,8 @@ func _initialize() -> void:
 			if act != "" and not sent and clock - landed > 1.0:
 				sent = true
 				landed = clock
-				st.add_beat(_beat("gnp", top, g, {"gk": act, "hit": true, "dmg": 0.6, "z": "body" if act == "joelhada" else "head"}))
+				for n in series:
+					st.add_beat(_beat("gnp", top, g, {"gk": act, "hit": true, "dmg": 0.6, "z": "body" if act == "joelhada" else "head"}))
 			if row.size() > 2 and not sent and clock - landed > 1.0:
 				sent = true
 				landed = clock
