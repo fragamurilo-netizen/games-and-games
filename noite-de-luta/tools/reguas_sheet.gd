@@ -3,6 +3,7 @@ extends SceneTree
 ## frente, lado e costas (corpo) ou frente, três quartos e perfil (rosto). É a prova de que a faixa não deforma.
 ## xvfb-run -a -s "-screen 0 800x600x24" godot --audio-driver Dummy --path . --script res://tools/reguas_sheet.gd -- --out=DIR
 ##   [--sexo=m|f] [--parte=corpo|rosto] [--grupo=Braços,Pernas] [--so=ombros,braco] [--par=ombros:1,cintura:-1;...] [--peso=77] [--retrato=0]
+##   --prontos: os corpos prontos da Oficina daquele sexo, de frente, de lado e de costas
 
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 ## Onde a câmera olha e quantos decímetros cabem na altura, por grupo.
@@ -55,6 +56,9 @@ func _shoot(f: Fighter, out: String) -> void:
 	var only := _arg("so", "").split(",", false)
 	var groups := _arg("grupo", "").split(",", false)
 	var jobs := []
+	if "--prontos" in OS.get_cmdline_user_args():
+		await _ready_bodies(f, only, out)
+		return
 	for pair: String in _arg("par", "").split(";", false):
 		var rule := {}
 		for it: String in pair.split(","):
@@ -87,6 +91,23 @@ func _shoot(f: Fighter, out: String) -> void:
 				strip.blit_rect(shots[k], Rect2i(Vector2i.ZERO, CELL), Vector2i((n * shots.size() + k) * CELL.x, 0))
 		strip.save_png(out.path_join("%s.png" % job[0]))
 	print("tiras: ", jobs.size())
+	quit()
+
+
+func _ready_bodies(f: Fighter, only: PackedStringArray, out: String) -> void:
+	var count := 0
+	for p: Array in BodyDesign.presets():
+		if p[2].sexo != f.sex or (not only.is_empty() and not p[0] in only):
+			continue
+		var who := Workshop.double_of(f)
+		BodyDesign.put_on(who, p[2])
+		var shots := await _three(who, FRAMES["Proporções"], false)
+		var strip := Image.create_empty(CELL.x * shots.size(), CELL.y, false, Image.FORMAT_RGBA8)
+		for k in shots.size():
+			strip.blit_rect(shots[k], Rect2i(Vector2i.ZERO, CELL), Vector2i(k * CELL.x, 0))
+		strip.save_png(out.path_join("%s.png" % p[0]))
+		count += 1
+	print("corpos: ", count)
 	quit()
 
 

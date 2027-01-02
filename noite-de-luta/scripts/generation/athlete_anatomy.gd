@@ -43,8 +43,39 @@ const PHYSIQUE_TRAITS := [
 
 static func custom_build(look: Dictionary) -> bool:
 	var measures: Variant = look.get("mc")
-	return (measures is Array and measures.size() == MEASURED.size()) \
+	return look.has(LENT) or (measures is Array and measures.size() == MEASURED.size()) \
 		or (look.has("an_torso") and look.has("an_forearms") and look.has("an_calf_height") and look.has("an_waist"))
+
+
+## O corpo de outro atleta, levado inteiro: as proporções dele já contadas (a semente, o treino, o tipo físico e as
+## medidas da foto), para quem recebe ficar com o mesmo porte no peso e na altura que já tem.
+const LENT := "corpo_pronto"
+## O que cabe ali, com a menor e a maior proporção que o esqueleto aceita.
+const FRAME := {"shoulders": [0.7, 1.35], "chest": [0.7, 1.35], "torso": [0.8, 1.2], "leg_length": [0.8, 1.2], "arm_split": [-0.32, 0.32], "leg_split": [-0.27, 0.27],
+	"hips": [0.7, 1.4], "neck": [0.65, 1.4], "hands": [0.75, 1.3], "feet": [0.75, 1.3], "neck_width": [0.7, 1.4], "ribs": [0.75, 1.3], "delts": [0.7, 1.4],
+	"forearms": [0.65, 1.4], "calves": [0.65, 1.4], "wrists": [0.75, 1.3], "ankles": [0.75, 1.3], "bicep_peak": [-0.14, 0.14], "waist_height": [-0.2, 0.2],
+	"pecs": [0.6, 1.45], "lats": [0.65, 1.4], "biceps": [0.65, 1.4], "triceps": [0.65, 1.4], "quads": [0.65, 1.4], "hamstrings": [0.65, 1.4],
+	"calf_height": [-0.13, 0.13], "waist": [0.7, 1.35], "slope": [-0.12, 0.12], "cuts": [-1.0, 1.0], "veins": [-1.0, 1.0], "upper": [0.65, 1.4],
+	"lower": [0.65, 1.4], "abdomen": [0.6, 1.5], "perna": [0.52, 0.635]}
+
+
+## Só as proporções conhecidas, dentro da faixa; {} quando falta alguma das que todo corpo tem.
+static func frame_ok(raw: Variant) -> Dictionary:
+	var out := {}
+	if not raw is Dictionary:
+		return out
+	for k: String in FRAME:
+		var v: Variant = raw.get(k)
+		if (v is float or v is int) and is_finite(float(v)):
+			out[k] = snappedf(clampf(float(v), FRAME[k][0], FRAME[k][1]), 0.0001)
+		elif k != "perna":
+			return {}
+	if raw.get("form") is bool:
+		out["form"] = raw.form
+	var tape: Variant = raw.get("medida")
+	if tape is Array and (tape as Array).size() == MEASURED.size() and (tape as Array).all(func(n: Variant) -> bool: return (n is float or n is int) and is_finite(float(n))):
+		out["medida"] = (tape as Array).map(func(n: Variant) -> int: return clampi(int(n), -300, 300))
+	return out
 
 
 ## Executado só na cópia montada para a cena. As edições individuais têm

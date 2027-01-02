@@ -269,6 +269,10 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 		# 3.82: corpo medido na foto de corpo inteiro. O antebraço é lido em relação ao braço.
 		f.anatomy["medida"] = look.mc
 		f.anatomy["forearms"] = clampf(1.0 + AthleteAnatomy.measured(f, "forearm") - AthleteAnatomy.measured(f, "arm"), 0.8, 1.22)
+	if look.has(AthleteAnatomy.LENT):
+		var lent := AthleteAnatomy.frame_ok(look[AthleteAnatomy.LENT])
+		if not lent.is_empty():
+			f.anatomy = lent
 
 static func signature(f: Dictionary) -> PackedFloat32Array:
 	return PackedFloat32Array([float(f.fw) / float(f.fh), f.jaw, f.chin_width * 0.7,
