@@ -25,12 +25,12 @@ const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 ## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
 const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
 ## Íris, da preta à azul, na ordem do bloco `iris`.
-const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#50503A"), Color("#4A6478"), Color("#525D63")]
+const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#433D2A"), Color("#40566A"), Color("#485259")]
 ## Barba, na ordem do bloco `barba_tipo`: tipo, bigode, mosca, queixo, mandíbula e comprimento. Onde ela nasce sai do mapa.
 const BEARDS := [
 	[HairShape.BD_NONE, 0, 0.0, 0.0, 0.0, 0.0], [HairShape.BD_STUBBLE, 1, 1.0, 1.0, 1.0, 0.0], [HairShape.BD_MUSTACHE, 3, 0.0, 0.0, 0.0, 0.04],
-	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.20],
-	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.42], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.19]]
+	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.155],
+	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.32], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.12]]
 
 ## Contornos no mapa de 478 pontos do rosto: lábios, olho de cada lado e sobrancelha de cada lado.
 const RINGS := [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146,
@@ -417,8 +417,6 @@ static func draw(sheet: Dictionary, then: Callable) -> void:
 		mat.set_shader_parameter("seen_rest", HumanDress.SEEN_REST)
 		mat.set_shader_parameter("seen_gain", Vector3(lit.r / maxf(c.r, 0.02), lit.g / maxf(c.g, 0.02), lit.b / maxf(c.b, 0.02)))
 		mat.set_shader_parameter("fur", float(half))
-		var tt := OS.get_environment("TESTE").split_floats(",") # TESTE
-		if tt.size() == 4: mat.set_shader_parameter("teste", Vector4(tt[0], tt[1], tt[2], tt[3])) # TESTE
 		var item := MeshInstance2D.new()
 		item.mesh = mesh
 		item.material = mat

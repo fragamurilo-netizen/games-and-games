@@ -147,24 +147,31 @@ static func skin_seen(c: Color) -> Color:
 	var y := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
 	var out := Color.BLACK
 	for i in 3:
-		var want: float = (y + (c[i] - y) * 0.95) * 0.94
+		var want: float = (y + (c[i] - y) * 1.05) * 0.97
 		out[i] = pow(maxf(-log(maxf(1.0 - want / SEEN_TOP[i], 0.02)) - SEEN_REST[i], 0.0001) / SEEN_FORCE[i], 1.0 / SEEN_CURVE[i])
 	# Na pele mais escura a conta deixaria o azul perto de zero, e a sombra viraria laranja.
 	out.g = maxf(out.g, out.r * 0.52)
 	out.b = maxf(out.b, out.r * 0.36)
 	# Na pele clara o vermelho chega ao teto antes, e a parte mais iluminada saía esverdeada.
-	out.g = minf(out.g, out.r * 0.84)
-	out.b = minf(out.b, out.r * 0.68)
+	out.g = minf(out.g, out.r * 0.82)
+	out.b = minf(out.b, out.r * 0.72)
 	return out
+
+
+## Preto, castanho e grisalho: o azul do contraluz do estúdio virava barba roxa. O cabelo tingido fica como está.
+static func neutral_fibre(c: Color) -> Color:
+	return Color(maxf(c.r, c.g * 1.06), c.g, minf(c.b, c.g * 0.90), c.a) if c.s < 0.30 and c.get_luminance() < 0.5 else c
 
 
 ## A mesma conta para a raiz do cabelo e da barba, pintada na pele.
 static func _root_seen(c: Color) -> Color:
+	c = neutral_fibre(c)
 	var y := maxf(c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0.01)
 	var left := -log(maxf(1.0 - y * 0.86 / SEEN_TOP.y, 0.04)) - SEEN_REST.y
 	# Entre os fios chega menos luz: a raiz clara precisa de mais pigmento para não virar um fundo preto.
 	var l := clampf(pow(maxf(left, 0.0001) / SEEN_FORCE.y, 1.0 / SEEN_CURVE.y) * lerpf(1.0, 1.75, smoothstep(0.14, 0.28, y)), 0.022, 0.9)
-	return Color(minf(l * c.r / y, 1.0), minf(l * c.g / y, 1.0), minf(l * c.b / y, 1.0))
+	# Um pouco menos verde: sem isto a barba castanha saía oliva.
+	return Color(minf(l * c.r / y, 1.0), minf(l * c.g * 0.975 / y, 1.0), minf(l * c.b * 1.01 / y, 1.0))
 
 
 ## A luz da arena e a curva de tom escurecem o que é escuro e tiram mais azul que vermelho: fio cinza aparece
@@ -585,6 +592,7 @@ const FIBRE_BACK := {
 static func fibre_back(c: Color, kind: String) -> Color:
 	var k: Vector4 = FIBRE_BACK[kind][0]
 	var cast: float = FIBRE_BACK[kind][1]
+	c = neutral_fibre(c)
 	var y := maxf(c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0.01)
 	var left := -log(maxf(1.0 - y * 0.92 / k.x, 0.04)) - k.w
 	var l := clampf(pow(maxf(left, 0.0004) / k.y, 1.0 / k.z), 0.02, 0.92)

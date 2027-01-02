@@ -935,6 +935,9 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 		for i in strands.materials.size():
 			if strands._kinds[i] != HumanStrands.Kind.BROW:
 				hair_mats.append(strands.materials[i])
+			else:
+				# O fio nasce em cima da sobrancelha pintada. Sem a altura medida ele saía um dedo acima, como outra sobrancelha.
+				strands.materials[i].set_shader_parameter("brow_drop", surface.get_shader_parameter("brow_drop"))
 	if r.headgear and not staff:
 		preload("res://scripts/ui/fight2d/boxing_headgear_3d.gd").wear(self, r)
 	if r.boxing and not staff:
