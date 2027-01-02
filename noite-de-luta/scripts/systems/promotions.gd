@@ -528,7 +528,7 @@ static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 		if not e.is_empty():
 			var ring_one: bool = r.league == "zen" and not bool(r.get("cage", true))
 			RealOrgs.apply_rules(r, e)
-			if r.league == "zen":
+			if r.league == "zen" and not "palco" in e.get("propria", []):
 				r["cage"] = not ring_one
 				r["circle"] = not ring_one
 				r["stage"] = "ringue" if ring_one else "circular"
@@ -547,7 +547,7 @@ static func rules_for_bout(w: GameWorld, b: Bout) -> Dictionary:
 	# da casa também vale para os cinturões próprios e as finais de liga.
 	if applied.get("no_draw", false) and (b.belt != "" or b.interim or b.bmf or b.lg in ["vfl:f", "zen:t"]):
 		applied["forced"] = true
-	if applied.get("real") == "deep":
+	if applied.get("real") == "deep" and not applied.get("propria", false):
 		var kg: Array = b.weigh.get("kg", [])
 		var limit := float(b.weigh.get("limit", 0))
 		if limit > 0.0 and kg.size() == 2:
@@ -564,7 +564,7 @@ static func rules_for_bout(w: GameWorld, b: Bout) -> Dictionary:
 ## Mundo real: a luta passa a ter os rounds do regulamento da casa (RIZIN e ROAD FC decidem
 ## cinturão em 3 rounds; UFC, OKTAGON e FEN levam a luta principal a 5 mesmo sem cinturão).
 static func fit_rounds(w: GameWorld, b: Bout) -> void:
-	if not RealOrgs.active() or b.lg != "" or b.status != "marcada":
+	if not RealOrgs.active() or b.status != "marcada":
 		return
 	var n := RealOrgs.rounds_for(rules_for_bout(w, b), b)
 	if n > 0:

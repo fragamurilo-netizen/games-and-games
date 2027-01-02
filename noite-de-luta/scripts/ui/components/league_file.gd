@@ -210,7 +210,7 @@ func rules() -> Dictionary:
 		ground = I18n.t("Chute, pisão e joelhada") if bool(r.get("ground_knees", false)) else I18n.t("Chute e pisão")
 	var long := rounds.size() > 1 and int(rounds[1]) != int(rounds[0])
 	var rows := [
-		[I18n.t("Palco"), I18n.t("Jaula circular ou ringue") if org == "zen" else I18n.t(RealOrgs.stage_name(r))],
+		[I18n.t("Palco"), I18n.t("Jaula circular ou ringue") if org == "zen" and not "palco" in real.get("propria", []) else I18n.t(RealOrgs.stage_name(r))],
 		[I18n.t("Rounds"), I18n.t("%d de 5 min, %d no título") % [int(rounds[0]), int(rounds[1])] if long else I18n.t("%d de 5 min") % int(rounds[0])],
 		[I18n.t("Cotovelada"), I18n.t("Liberada") if bool(r.get("elbows", true)) else I18n.t("Proibida")],
 		[I18n.t("No chão"), ground],
