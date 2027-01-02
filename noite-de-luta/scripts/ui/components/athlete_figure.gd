@@ -1,5 +1,5 @@
 extends Control
-## O atleta de corpo inteiro ao lado dos rostos da seleção. O modelo é o mesmo da luta 3D,
+## O atleta de corpo inteiro nos cartazes da carreira e no estúdio de físico. O modelo é o mesmo da luta 3D,
 ## renderizado uma vez e guardado como imagem: percorrer o elenco não mantém corpos vivos na tela.
 ## Sem 3D no aparelho entra o corpo desenhado da ficha.
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
@@ -8,7 +8,7 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const REST := 0.16
 const KEEP := 14
 ## No computador a imagem de cada atleta fica guardada no disco, pronta: na segunda vez ela abre na hora, sem
-## montar o corpo. Os vizinhos da escolha são preparados antes de o jogador chegar neles.
+## montar o corpo.
 const SHELF := "user://elenco3d"
 const SHELF_MAX := 900
 ## As que já vêm no pacote do Windows, feitas por `tools/assar_elenco.gd` antes de exportar.
@@ -35,7 +35,6 @@ var _tex: Texture2D
 var _wait := 0.0
 var _fade: Tween
 var _flat: Control
-var _soon: Array = []
 ## Altura do rival: os dois corpos dividem a mesma régua.
 var rival_cm := 0:
 	set(v):
@@ -77,7 +76,6 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 	if key == _key:
 		return
 	_key = key
-	_soon.clear()
 	if not _cache.has(key):
 		_take_from_shelf(key, w, f, guard)
 	if _cache.has(key):
@@ -87,19 +85,6 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 		_to(0.0, 0.10)
 	_wait = REST
 	set_process(true)
-
-
-## Os próximos da roda, [mundo, atleta], na ordem em que podem ser escolhidos. Só no computador.
-func warm(people: Array) -> void:
-	_soon.clear()
-	if not AppSettings.only_3d() or not solid():
-		return
-	for item: Array in people:
-		if item[1] != null and item[1] != _f:
-			_soon.append(item)
-	if not _soon.is_empty():
-		_wait = maxf(_wait, 0.35)
-		set_process(true)
 
 
 func _name_of(w: GameWorld, f: Fighter, guard: bool) -> String:
@@ -117,13 +102,6 @@ func _process(delta: float) -> void:
 		return
 	if not _cache.has(_key):
 		_render(_key, _w, _f, _guard)
-		return
-	while not _soon.is_empty():
-		var next: Array = _soon.pop_front()
-		var key := _name_of(next[0], next[1], false)
-		if not _cache.has(key) and not _take_from_shelf(key, next[0], next[1], false):
-			_render(key, next[0], next[1], false)
-			return
 
 
 ## Tudo o que o corpo usa entra no nome do arquivo: mudou o cabelo, o peso ou o calção, a imagem é outra.
@@ -301,7 +279,7 @@ func _render(key: String, w: GameWorld, f: Fighter, guard: bool) -> void:
 	_store(key, tex)
 	if _key == key:
 		_use(tex)
-	if not _soon.is_empty() or not _cache.has(_key):
+	if not _cache.has(_key):
 		set_process(true)
 
 
