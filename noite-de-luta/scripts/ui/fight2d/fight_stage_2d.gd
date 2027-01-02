@@ -7363,7 +7363,7 @@ func _body_kick_guide(k: String, jd: Dictionary, hip: Vector2, dir: float, dt: f
 	var out := Vector2(up.y, -up.x) * dir
 	var side := k.begins_with("chute_lateral")
 	var diagonal := k in ["chute_diagonal", "chute_costela"]
-	var gap := 0.61 if side or _straight_kick(k) else (0.74 if k == "chute_chicote" else 0.29)
+	var gap := 0.61 if side or _straight_kick(k) else (0.64 if k == "chute_chicote" else 0.29)
 	var height := 0.52 if diagonal else (0.34 if side or _straight_kick(k) else 0.44)
 	var anchor := Vector2(jd.hip).lerp(jd.neck, height) + out * gap * float(jd.U)
 	if dt < 0.0:
