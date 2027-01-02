@@ -252,7 +252,26 @@ luta jogada fica com os da jogabilidade.
   quase não muda com a diferença: no UFC, de 16% a 20% de finalizações entre a luta parelha e a mais desigual. No motor ia de 16% a 27%, e
   passava de 35% nos casos extremos. `MISMATCH` segura isso. Sem ele as finalizações do mundo subiam ano a ano.
 
-@@TABELA_LUTA@@
+O elenco real, antes e depois, contra o UFC (`tools/comportamento_probe.gd -- --real`, lutas de três e cinco rounds em todos os pesos):
+
+| Elenco real | Homens, 4.62.0 | Homens, agora | UFC | Mulheres, 4.62.0 | Mulheres, agora | UFC |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nocaute | 51,8% | 35,1% | 35,9% | 20,0% | 15,9% | 17,0% |
+| Finalização | 24,6% | 17,3% | 17,1% | 20,6% | 20,1% | 18,8% |
+| Decisão | 23,6% | 47,6% | 47,1% | 59,4% | 64,1% | 64,2% |
+| Golpes certos por minuto | 3,6 | 3,9 | 4,0 | 3,2 | 3,7 | 3,9 |
+| Precisão | 43,3% | 48,2% | 47,0% | 41,6% | 47,3% | 45,0% |
+| Golpes na perna | 15,1% | 12,4% | 16,3% | 17,4% | 12,6% | 15,8% |
+| Golpes no corpo | 25,3% | 24,8% | 20,8% | 28,1% | 26,4% | 22,8% |
+| Golpes que saem no clinch | 11,1% | 5,1% | 6,3% | 12,8% | 9,1% | 7,8% |
+| Golpes que saem no chão | 2,1% | 8,4% | 6,6% | 2,6% | 7,9% | 5,9% |
+| Quedas tentadas em 15 min | 3,4 | 3,6 | 3,9 | 3,9 | 3,5 | 3,5 |
+| Tempo no controle | 16,3% | 20,8% | 18,1% | 21,0% | 22,0% | 21,4% |
+| Finalizações tentadas em 15 min | 1,03 | 0,38 | 0,40 | 0,71 | 0,36 | 0,38 |
+| Quedas por golpe em 15 min | 0,70 | 0,24 | 0,34 | 0,23 | 0,10 | 0,11 |
+
+Onde ainda não bate: os homens batem menos no clinch, homens e mulheres batem menos na perna e mais no corpo, e há menos quedas por golpe
+que no UFC.
 
 ### A semana da luta
 
@@ -278,7 +297,32 @@ de presidente as baixas são os imprevistos da noite (`FightWeek`).
 O casamento das lutas (`Matchmaker._fill_top`), o sim ou não no papel de presidente (`Org.acceptance`) e as sugestões do assistente
 (`MatchIdeas`) usam as mesmas respostas. Depois de cada luta ele também pode trocar de categoria (`Development._peso_depois_da_luta`).
 
-@@TABELA_MUNDO@@
+Nove anos de UFC do jogo (três mundos de três anos, `tools/ritmo_mundo_probe.gd`) contra o UFC de 2018 a 2026:
+
+| O quê | 4.62.0 | Agora | UFC |
+| --- | --- | --- | --- |
+| Dias até a próxima luta, depois de vencer (mediana) | 224 | 175 | 168 |
+| Dias até a próxima luta, depois de perder | 259 | 217 | 196 |
+| Dias até a próxima luta, depois de nocaute sofrido | 259 | 224 | 204 |
+| Voltas que demoram mais de um ano | 5,3% | 11,6% | 11,2% |
+| Lutas por ano de cada atleta | 1,42 | 1,53 | 1,68 |
+| Sai da liga depois de 1, 2, 3 derrotas seguidas | 12%, 48%, 53% | 9%, 30%, 53% | 10%, 32%, 48% |
+| Sai da liga depois de 4 e 5 derrotas seguidas | 59%, 74% | 63%, 68% | 57%, 59% |
+| Muda de peso na luta seguinte, depois de perder e de vencer | 5,9%, 1,9% | 13,2%, 5,7% | 13,0%, 5,9% |
+| Revanche | 4,2% | 2,8% | 2,5% |
+| Lutas com um substituto | 3,0% | 14,7% | 15,1% |
+| O substituto vence | | 31% | 33% |
+| Segue no top 15 um ano depois | 78% | 76% | 78% |
+| Mesmo campeão um ano depois | 46% | 47% | 42% |
+| Um do top 15 contra alguém de fora | 1% (top 10) | 13,1% | 10,7% |
+| Os dois estreando | 31% | 7% | 13% |
+| Noites nos Estados Unidos | 42% | 68% | 71% |
+| Vence quem volta depois de 365 a 500 dias parado | 52% | 44% | 42% |
+| Lutas de cinturão por ano | 24 | 18 | 16 |
+| Idade na última luta (mediana) | | 34 | 32 |
+
+Onde ainda não bate: o atleta luta em casa menos do que na vida real no México (27% contra 43%), na Austrália (28% contra 39%), no Canadá
+(22% contra 36%) e na França (19% contra 33%), para dois anos mais velho, e estreante contra estreante ficou raro demais.
 
 ### A turnê
 
