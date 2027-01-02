@@ -65,6 +65,8 @@ var _wide: Take
 var _front: Take
 ## Onde a equipe se encontra com ele.
 var _spot := Vector3.ZERO
+## O árbitro no fim do sinal.
+var _ref_was := PackedVector3Array()
 var _perch := {}
 var _aid := {}
 
@@ -78,6 +80,7 @@ func begin(hero: int, mode := "vivo") -> void:
 	_told = 0
 	if mode != "equipe":
 		_aid = {}
+	_ref_was = PackedVector3Array()
 	clock = _time()
 	_plan()
 
@@ -671,12 +674,17 @@ func _stopped() -> void:
 		limp(body.p, hurt.rig, smoothstep(0.0, 0.5, clock))
 		wear(hurt, body)
 		h = body.p
-	if v._ref_fig.is_empty() or not v._ref_fig.root.visible or st._cross_t < st.CROSS_END - 0.2 or st._method == "TKO" and st._ko_kind == 4:
+	if v._ref_fig.is_empty() or not v._ref_fig.root.visible or st._method == "TKO" and st._ko_kind == 4:
 		return
 	var ref: Rig2D = st.ref
 	var was := Steady.points(v._ref_fig)
 	if was.size() != P.COUNT:
 		return
+	if st._cross_t < st.CROSS_END - 0.12 or _ref_was.size() != P.COUNT:
+		_ref_was = was
+		return
+	# Daqui em diante ele sai da última pose do sinal: a do palco vira de lado de um quadro para o outro.
+	was = _ref_was
 	var own := smoothstep(st.CROSS_END - 0.1, st.CROSS_END + 1.0, st._cross_t)
 	var here := was[P.HIP] * FLAT
 	var middle := h[P.NECK].lerp(h[P.HIP], 0.4) * FLAT

@@ -5245,7 +5245,8 @@ var _cross_t := -1.0
 func ref_cross() -> Vector2:
 	if _cross_t <= 0.0 or not _ref_rushes():
 		return Vector2.ZERO
-	var on := smoothstep(0.0, 0.42, _cross_t) * (1.0 - smoothstep(CROSS_END - 0.45, CROSS_END, _cross_t))
+	# Com as cenas de TV há tempo para os braços subirem e descerem como os de gente.
+	var on := smoothstep(0.0, 0.58 if tv_scenes() else 0.42, _cross_t) * (1.0 - smoothstep(CROSS_END - (0.85 if tv_scenes() else 0.45), CROSS_END, _cross_t))
 	if _method == "FIN":
 		# A finalização tem menos tempo até a reprise. Um gesto inteiro,
 		# depois as mãos voltam para acompanhar quem acabou de bater.
@@ -5481,8 +5482,8 @@ func _animate_ref(dt: float) -> void:
 				tx = ref_mark.x
 			if _cross_t >= 0.0:
 				# Com as cenas de TV o sinal tem o tempo dele; sem elas, acaba antes da reprise.
-				_cross_t += dt * (1.2 if tv_scenes() else 1.76)
-			elif clock >= (1.50 if tv_scenes() and ref_mark.is_finite() else 0.69) and absf(ref.px - tx) < 1.65:
+				_cross_t += dt * (1.0 if tv_scenes() else 1.76)
+			elif clock >= (1.62 if tv_scenes() and ref_mark.is_finite() else 0.69) and absf(ref.px - tx) < 1.65:
 				# Nas cenas de TV ele antes ajoelha, tira a pegada com as mãos e se levanta (`tv_release_3d.gd`).
 				_cross_t = 0.0
 			var care := smoothstep(CROSS_END - 0.30, CROSS_END, _cross_t)

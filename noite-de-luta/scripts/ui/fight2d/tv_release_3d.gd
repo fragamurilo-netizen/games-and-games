@@ -1,7 +1,7 @@
 extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## A finalização, do toque na lona até quem venceu ficar de pé (4.63): o árbitro chega, ajoelha ao lado dos dois e tira a
 ## pegada com as mãos; quem apertava ergue o tronco, pisa com um pé, passa a outra perna e só então estica as duas; quem
-## bateu fica na lona recuperando o ar antes de se sentar. O sinal do árbitro vem com os três já separados.
+## bateu rola de costas e fica na lona recuperando o ar, com a mão no rosto. O sinal do árbitro vem com os três separados.
 
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 ## Quanto ele leva para se levantar depois que a pegada solta, em segundos.
@@ -10,6 +10,9 @@ const SPAN := 2.1
 ## Trechos do corpo e a grossura de cada um, em alturas de cabeça.
 const THICK := [[P.HIP, P.NECK, 0.5], [P.NECK, P.HEAD, 0.4], [P.HP, P.KN, 0.3], [P.HP + 1, P.KN + 1, 0.3], [P.KN, P.AN, 0.2], [P.KN + 1, P.AN + 1, 0.2],
 	[P.SH, P.EL, 0.15], [P.SH + 1, P.EL + 1, 0.15], [P.EL, P.WR, 0.12], [P.EL + 1, P.WR + 1, 0.12]]
+
+const BONES := [[P.HIP, P.NECK], [P.NECK, P.HEAD], [P.NECK, P.SH], [P.NECK, P.SH + 1], [P.HIP, P.HP], [P.HIP, P.HP + 1], [P.SH, P.EL], [P.SH + 1, P.EL + 1],
+	[P.EL, P.WR], [P.EL + 1, P.WR + 1], [P.HP, P.KN], [P.HP + 1, P.KN + 1], [P.KN, P.AN], [P.KN + 1, P.AN + 1], [P.AN, P.TO], [P.AN + 1, P.TO + 1]]
 
 var _held: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _faces: Array[Vector3] = [Vector3.UP, Vector3.UP]
@@ -23,6 +26,8 @@ var _first := 0
 var _plant := Vector3.ZERO
 ## Até que altura cada pé sobe para passar por cima de quem está deitado.
 var _over := [0.0, 0.0]
+## Onde quem bateu descansa: {at, axis, near, prone}.
+var _bed := {}
 var _chosen := false
 
 
@@ -80,30 +85,65 @@ func play() -> void:
 
 # --- Quem venceu ----------------------------------------------------------------------------
 
+## Onde quem bateu fica: de costas no lugar em que estava, um pouco para o lado quando quem apertava está embaixo dele. De
+## bruços ele recolhe os joelhos e apoia a testa nas mãos: ninguém dá meia-volta deitado à toa.
+func _make_bed() -> void:
+	var st := v.brain
+	var held := _held[1 - st._winner]
+	var won := _held[st._winner]
+	var u: float = v._figs[1 - st._winner].rig.height_k
+	var c := P.chest_of(held)
+	var axis := (held[P.HIP] - held[P.NECK]) * FLAT
+	if axis.length() < 1.0 * u:
+		axis = c.x * FLAT if (c.x * FLAT).length() > 0.3 else -c.y * FLAT
+	axis = axis.normalized() if axis.length() > 0.05 else Vector3.RIGHT
+	var at := held[P.NECK].lerp(held[P.HIP], 0.45) * FLAT
+	var side := (at - won[P.NECK].lerp(won[P.HIP], 0.5) * FLAT).slide(axis)
+	side = side.normalized() if side.length() > 0.1 * u else axis.cross(Vector3.UP)
+	for n in 6:
+		if _gap(at, won) > 0.35 * u:
+			break
+		at += side * 0.14 * u
+	var lens_at := (v._cam_pos - v._cam_look) * FLAT
+	_bed = {"at": at.limit_length(v._bowl.apothem - 3.0), "axis": axis, "near": 0 if axis.cross(Vector3.UP).dot(lens_at) < 0.0 else 1, "prone": c.x.y < -0.25}
+
+
 ## Onde ele fica de pé: fora de cima do outro, longe do árbitro e sem passar entre os dois e a câmera.
 func _plan() -> void:
 	var st := v.brain
+	_make_bed()
 	var fig: Dictionary = v._figs[st._winner]
 	var r: Rig2D = fig.rig
 	var u := r.height_k
 	var from := _held[st._winner]
+	# O outro também se mexe: conta a pose da pegada e a do descanso.
 	var foe := _held[1 - st._winner]
+	var laid := _resting(1.6).p
 	var at := from[P.HIP] * FLAT
 	var mark := Vector3(st.ref_mark.x, 0, st.ref_mark.y)
 	var lens_at := (v._cam_pos - v._cam_look) * FLAT
-	var best := INF
+	var list: Array = []
 	for n in 24:
 		for ring in 3:
 			var to := at + Vector3.RIGHT.rotated(Vector3.UP, TAU * n / 24.0) * (1.7 + 0.5 * ring) * u
 			if to.length() > v._bowl.apothem - 2.6:
 				continue
 			var cost := ring * 0.25 + maxf(0.0, 2.3 * u - to.distance_to(mark)) * 2.0
-			cost += 2.2 * maxf(0.0, 1.35 - _gap(to, foe) / u) + 0.5 * maxf(0.0, 0.5 - _gap(at.lerp(to, 0.6), foe) / u)
+			cost += 2.2 * maxf(0.0, 1.35 - minf(_gap(to, foe), _gap(to, laid)) / u) + 0.5 * maxf(0.0, 0.5 - _gap(at.lerp(to, 0.6), foe) / u)
 			# Na frente da lente ele taparia quem ficou na lona.
 			cost += 1.6 * maxf(0.0, (to - foe[P.HIP] * FLAT).normalized().dot(lens_at.normalized()) - 0.35)
-			if cost < best:
-				best = cost
-				_spot = to
+			list.append([cost, to])
+	list.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	# Entre os melhores lugares, o que pede menos perna por cima de quem está deitado.
+	var best := INF
+	_spot = at
+	for e: Array in list.slice(0, 7):
+		var cost: float = e[0]
+		for s in 2:
+			cost += 0.55 * maxf(_hurdle(from[P.AN + s], e[1], foe, u), _hurdle(from[P.AN + s], e[1], laid, u))
+		if cost < best:
+			best = cost
+			_spot = e[1]
 	var way := (_spot - at).normalized()
 	# De pé ele já olha para a casa, e não para a grade colada no rosto.
 	_turned = Actor.yaw_of((-_spot).normalized() * 0.7 + lens_at.normalized())
@@ -113,11 +153,11 @@ func _plan() -> void:
 		_first = 0 if from[P.AN].distance_to(_spot) < from[P.AN + 1].distance_to(_spot) else 1
 	_plant = at + way * 0.95 * u
 	for turn in 8:
-		if _gap(_plant, foe) > 0.62 * u:
+		if minf(_gap(_plant, foe), _gap(_plant, laid)) > 0.62 * u:
 			break
 		_plant += way * 0.16 * u
-	_over[_first] = _hurdle(from[P.AN + _first], _plant, foe, u)
-	_over[1 - _first] = _hurdle(from[P.AN + 1 - _first], _spot, foe, u)
+	_over[_first] = maxf(_hurdle(from[P.AN + _first], _plant, foe, u), _hurdle(from[P.AN + _first], _plant, laid, u))
+	_over[1 - _first] = maxf(_hurdle(from[P.AN + 1 - _first], _spot, foe, u), _hurdle(from[P.AN + 1 - _first], _spot, laid, u))
 
 
 ## A altura que um pé precisa para ir de um ponto ao outro sem passar por dentro de quem está no caminho.
@@ -132,6 +172,17 @@ static func _hurdle(a: Vector3, b: Vector3, body: PackedVector3Array, u: float) 
 				var k := clampf((near - body[e[0]] * FLAT).length() / maxf(0.01, full.length()), 0.0, 1.0)
 				out = maxf(out, (lerpf(body[e[0]].y, body[e[1]].y, k) / u + float(e[2]) + 0.22) / maxf(0.5, sin(PI * n / 8.0)))
 	return out
+
+
+## O mesmo ponto, empurrado para fora do corpo do outro quando cai dentro dele.
+static func _outside(at: Vector3, body: PackedVector3Array, u: float) -> Vector3:
+	for e: Array in THICK:
+		var near := Geometry3D.get_closest_point_to_segment(at, body[e[0]], body[e[1]])
+		var want := (float(e[2]) + 0.16) * u
+		var gap := at.distance_to(near)
+		if gap < want:
+			at = near + ((at - near) / maxf(0.001, gap) + Vector3.UP * 0.6).normalized() * want
+	return at
 
 
 ## Do ponto na lona até o corpo deitado.
@@ -207,6 +258,7 @@ func _climb(from: PackedVector3Array, to: Look, r: Rig2D, body: Human3D, p: floa
 		var mid := out[P.KN + s] + (Vector3.UP * 0.30 - ahead * 0.20) * u if s == _first else out[P.SH + s] + (ahead * 0.85 + across * z * 0.45 - Vector3.UP * 1.55) * u
 		var hand := from[P.WR + s].lerp(mid, smoothstep(0.02, 0.34, p)).lerp(goal[P.WR + s], smoothstep(0.60, 0.97, p))
 		hand.y = maxf(hand.y, 0.16 * u)
+		hand = hand.lerp(_outside(hand, Steady.points(v._figs[1 - v.brain._winner]), u), smoothstep(0.06, 0.20, p) * (1.0 - smoothstep(0.55, 0.70, p)))
 		var was := from[P.EL + s] - (from[P.SH + s] + from[P.WR + s]) * 0.5
 		var pole := (was.normalized() if was.length() > 0.05 * u else -Vector3.UP).lerp(across * z * 0.8 - ahead * 0.6 - Vector3.UP * 0.3, smoothstep(0.0, 0.30, p))
 		Actor.reach(out, r, s, hand, pole)
@@ -253,38 +305,101 @@ func _foot(out: PackedVector3Array, from: PackedVector3Array, goal: PackedVector
 
 # --- Quem bateu -----------------------------------------------------------------------------
 
-## A festa já começou e quem bateu ainda está se sentando.
+## A festa já começou e quem bateu continua na lona.
 func beaten() -> void:
-	if _free_at >= 0.0 and v.brain._end_t - _free_at < 3.3:
+	if _free_at >= 0.0 and not _bed.is_empty():
 		_play_beaten(v.brain._end_t - _free_at)
+
+
+## Deitado de costas, os joelhos dobrados, uma mão na barriga e a outra no rosto. De bruços, a testa nas mãos. Quem apagou
+## fica largado; quem teve o braço torcido segura o braço.
+func _resting(free: float) -> Look:
+	var st := v.brain
+	var fig: Dictionary = v._figs[1 - st._winner]
+	var r: Rig2D = fig.rig
+	var u := r.height_k
+	var axis: Vector3 = _bed.axis
+	var at: Vector3 = _bed.at
+	var near: int = _bed.near
+	var puff := free * 2.3
+	if _bed.prone and st._fin_how != "sleep":
+		var ahead := -axis
+		var across := ahead.cross(Vector3.UP)
+		var low := on_knees(r, fig.body, at - ahead * 0.55 * u, Actor.yaw_of(ahead), puff, 1.22, 1.12)
+		var brow := low.p[P.NECK] + (ahead * 0.72 - Vector3.UP * 0.34) * u
+		brow.y = maxf(brow.y, 0.56 * u)
+		low.p[P.HEAD] = low.p[P.NECK] + (brow - low.p[P.NECK]).normalized() * (r.neck_length + Rig2D.R_HEAD) * u
+		for s in 2:
+			var z := 1.0 if s == 0 else -1.0
+			Actor.reach(low.p, r, s, low.p[P.HEAD] * FLAT + (Vector3.UP * 0.20 + ahead * 0.16 + across * z * 0.20) * u, across * z + Vector3.UP * 0.2)
+		low.crown = (low.p[P.HEAD] - low.p[P.NECK]).normalized()
+		low.eyes = (-Vector3.UP + ahead * 0.12).slide(low.crown).normalized()
+		return low
+	var slept := st._fin_how == "sleep"
+	# Os joelhos só sobem depois que o outro passou por cima.
+	var look := supine(r, fig.body, at, axis, puff, 0.0 if slept else smoothstep(1.9, 3.3, free), near)
+	if slept:
+		return look
+	var far := 1 - near
+	var z := 1.0 if far == 0 else -1.0
+	var side := Vector3.UP.cross(-axis)
+	var p := look.p
+	var goal := p[P.HEAD] + (Vector3.UP * 0.55 - axis * 0.10 + side * z * 0.06) * u
+	var on := smoothstep(0.8, 1.9, free) * (1.0 - smoothstep(4.6, 5.8, free))
+	if st._fin_how == "break":
+		goal = p[P.EL + near].lerp(p[P.WR + near], 0.45) + Vector3.UP * 0.20 * u
+		on = smoothstep(0.3, 1.2, free)
+	Actor.reach(p, r, far, p[P.WR + far].lerp(goal, on) + Vector3.UP * 0.34 * sin(PI * on) * u, side * z * 0.9 + Vector3.UP * 0.35)
+	return look
 
 
 func _play_beaten(free: float) -> void:
 	var st := v.brain
-	if st._fin_how in ["sleep", "break"]:
-		return
 	var fig: Dictionary = v._figs[1 - st._winner]
 	var held := _held[1 - st._winner]
-	var c := P.chest_of(held)
-	var now := seen(fig)
-	var rest_at := Look.new(held, _faces[1 - st._winner], (held[P.HEAD] - held[P.NECK]).normalized(), Vector2(0.4, 0.4))
-	# O braço que estava preso no ar cai: uma mão no rosto, a outra na barriga. Respira deitado e só então se senta.
-	var u: float = fig.rig.height_k
-	var cover := 0 if held[P.WR].distance_to(held[P.HEAD]) < held[P.WR + 1].distance_to(held[P.HEAD]) else 1
-	for s in 2:
-		var z := 1.0 if s == 0 else -1.0
-		var goal := held[P.HEAD] + (_faces[1 - st._winner] * 0.58 - c.y * 0.10 + c.z * z * 0.12) * u if s == cover else held[P.HIP].lerp(held[P.NECK], 0.42) + (c.x * 0.66 + c.z * z * 0.16) * u
-		goal.y = maxf(goal.y, 0.2 * u)
-		Actor.reach(rest_at.p, fig.rig, s, held[P.WR + s].lerp(goal, smoothstep(0.05, 0.95, free)), c.z * z - c.y * 0.3 + c.x * 0.25)
-	var sit := smoothstep(0.95, 3.2, free)
-	var look := mix(rest_at, now, sit)
+	var rest_at := _resting(free)
+	# O peso sai de cima dele primeiro; então ele rola.
+	var w := smoothstep(0.30, 1.95, free)
+	var look := Look.new(_rolled(held, rest_at.p, w, fig.rig.height_k), rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
 	# A cabeça vira junto com o peito: girar só o olhar quebrava o pescoço no meio do caminho.
-	var b := P.chest_of(now.p)
-	var mid := P.chest_of(look.p)
-	look.eyes = mid * (c.inverse() * rest_at.eyes).normalized().slerp((b.inverse() * now.eyes).normalized(), sit)
+	var a := P.chest_of(held)
+	var b := P.chest_of(rest_at.p)
+	look.eyes = P.chest_of(look.p) * (a.inverse() * _faces[1 - st._winner]).normalized().slerp((b.inverse() * rest_at.eyes).normalized(), w)
 	look.crown = (look.p[P.HEAD] - look.p[P.NECK]).normalized()
-	look.mood = face_of(WORK, 0.25 + 0.25 * sin(free * 5.0), maxf(wink(0.7), 0.55))
+	match st._fin_how:
+		"sleep":
+			look.mood = PackedFloat32Array([0.97, 0.10, 0.0, 0.1, 0.2, 0.0])
+		"break":
+			look.mood = PackedFloat32Array([0.90, 0.25 + 0.20 * sin(free * 2.6), 0.55, 0.85, 0.5, 0.0])
+		_:
+			look.mood = face_of(WORK, 0.25 + 0.25 * sin(free * 4.8), maxf(wink(0.7), 0.55))
 	wear(fig, look)
+
+
+## De uma pose a outra com o corpo rolando: o tronco gira inteiro e cada osso vai dentro do quadro dele.
+static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: float) -> PackedVector3Array:
+	if w <= 0.0:
+		return a
+	if w >= 1.0:
+		return b
+	var ca := P.chest_of(a)
+	var cb := P.chest_of(b)
+	var c := Basis(ca.get_rotation_quaternion().slerp(cb.get_rotation_quaternion(), w))
+	var out := a.duplicate()
+	out[P.HIP] = a[P.HIP].lerp(b[P.HIP], w)
+	for e: Array in BONES:
+		var from := ca.inverse() * (a[e[1]] - a[e[0]])
+		var to := cb.inverse() * (b[e[1]] - b[e[0]])
+		out[e[1]] = out[e[0]] + c * from.normalized().slerp(to.normalized(), w) * lerpf(from.length(), to.length(), w)
+	# Nada passa por baixo da lona no meio do giro.
+	var low := 0.0
+	for e: Array in THICK:
+		for n: int in [e[0], e[1]]:
+			low = minf(low, out[n].y - float(e[2]) * 0.8 * u)
+	if low < 0.0:
+		for n in P.COUNT:
+			out[n].y -= low * 4.0 * w * (1.0 - w)
+	return out
 
 
 # --- O árbitro ------------------------------------------------------------------------------
@@ -304,7 +419,7 @@ func _play_ref(free: float) -> void:
 		_there = clock
 		var won_at := Steady.points(v._figs[st._winner])
 		_near = 0 if won_at[P.SH].distance_to(was.p[P.NECK]) < won_at[P.SH + 1].distance_to(was.p[P.NECK]) else 1
-	var down := smoothstep(0.0, 0.40, clock - _there) * (1.0 - smoothstep(0.34, 1.0, free))
+	var down := smoothstep(0.0, 0.40, clock - _there) * (1.0 - smoothstep(0.32, 1.18, free))
 	if down <= 0.0:
 		return
 	var won: Rig2D = st.rigs[st._winner]
@@ -316,7 +431,7 @@ func _play_ref(free: float) -> void:
 	bow_head(look, r, body[P.HEAD], 0.3)
 	watch(look, body[P.HEAD])
 	# Uma mão no ombro e a outra no braço que aperta, do lado de cá. Solta quando ele começa a subir.
-	var grab := smoothstep(0.10, 0.42, clock - _there) * (1.0 - smoothstep(0.10, 0.55, free))
+	var grab := smoothstep(0.10, 0.42, clock - _there) * (1.0 - smoothstep(0.06, 0.72, free))
 	var near := _near
 	var frame := P.chest_of(body)
 	var out := (look.p[P.NECK] - body[P.NECK]).normalized()
