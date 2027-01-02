@@ -21,6 +21,8 @@ const ROW := 1024
 const LIVE := [3, 4, 8, 12]
 ## Folga entre a pele e o pano, em metros: a superfície lisa passa um pouco para dentro da malha de controle.
 const AIR := 0.011
+## Quanto o meio da boca da manga pode fugir do meio do braço, em metros, antes de ser um pano solto.
+const SLIP := 0.11
 ## Altura da axila no molde, em metros a partir do quadril.
 const ARMPIT := 0.40
 ## Calção ou calça por baixo, no quadril e na coxa.
@@ -620,6 +622,9 @@ func _step(delta: float) -> void:
 	var was := _was
 	_remember()
 	var chest: Transform3D = _was[Human3D.B_CHEST] * (was[Human3D.B_CHEST] as Transform3D).affine_inverse()
+	if _jumped(chest, was) or _slipped(at, was):
+		_drop()
+		return
 	var out := chest * at.slice(0, _first[0])
 	for s in 2:
 		var bone := Body3D.side_bone(s, Body3D.P_UARM)
@@ -641,6 +646,32 @@ func _step(delta: float) -> void:
 	var t := {}
 	for i in _pins:
 		ps.soft_body_move_point(_cloth, i, _on_skin(i, t))
+
+
+## A cena trocou a pose de um quadro para o outro (em pé, e já de joelhos): nenhum pano acompanha isso sem rasgar.
+func _jumped(chest: Transform3D, was: Dictionary) -> bool:
+	if chest.basis.get_rotation_quaternion().get_angle() > 0.60:
+		return true
+	for s in 2:
+		var bone := Body3D.side_bone(s, Body3D.P_UARM)
+		if ((_was[bone] as Transform3D) * (was[bone] as Transform3D).affine_inverse()).basis.get_rotation_quaternion().get_angle() > 0.80:
+			return true
+	return false
+
+
+## O braço saiu de dentro da manga, ou ela foi para o lado errado do ombro. O simulador não a põe de volta sozinho.
+func _slipped(at: PackedVector3Array, was: Dictionary) -> bool:
+	for s in 2:
+		var arm: Transform3D = was[Body3D.side_bone(s, Body3D.P_UARM)]
+		var a: int = _first[s] + (_rows - 1) * _ring if _fore.is_empty() else _first[s] + _rows / 3 * _ring
+		var home := Vector3.ZERO
+		var now := Vector3.ZERO
+		for i in range(a, a + _ring):
+			home += rest[i]
+			now += at[i]
+		if (now / _ring).distance_to(arm * (home / _ring)) > SLIP:
+			return true
+	return false
 
 
 ## Na manga comprida, do cotovelo para baixo quem leva o pano é o antebraço.
