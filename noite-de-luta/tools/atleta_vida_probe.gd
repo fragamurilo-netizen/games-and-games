@@ -7,6 +7,7 @@ const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Book := preload("res://scripts/systems/athlete_story_book.gd")
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 
 var bad := 0
@@ -54,6 +55,10 @@ func _initialize() -> void:
 				var tops := Story.topics(w, f, p).filter(func(t: Dictionary) -> bool: return String(t.k) != "fim" and float(t.get("cost", 0.0)) <= Story.wallet(w, f))
 				if not tops.is_empty():
 					Story.talk(w, f, p, String(tops[r.randi() % tops.size()].k))
+		for o: Dictionary in Brands.offers(w).duplicate():
+			var place := Brands.best_place(w, f, o)
+			if place != "" and Brands.leaving(w, o, place).is_empty():
+				_check(Brands.sign_deal(w, f, int(o.id), place, ["fixo", "vitoria", "entrada"][r.randi() % 3]) == "", "assina com a marca")
 		if Manager.of(w).is_empty() and w.week % 20 == 6:
 			var cands := Manager.candidates(w, f)
 			if not cands.is_empty():
