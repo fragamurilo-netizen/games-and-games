@@ -207,7 +207,7 @@ func refresh() -> void:
 			screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
 		if not AppSettings.only_3d():
 			screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
-		screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
+			screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
 		screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 		screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 		screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))

@@ -3556,6 +3556,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 ## Queixo inteiro aguenta: os primeiros golpes limpos marcam o rosto e cansam, e o castigo somado é que abre a porta do
 ## abalo. Só o golpe muito forte ainda derruba quem acabou de chegar.
 func _wear(d: int, shock: float) -> float:
+	if flat_chin:
+		return 1.0
 	var worn := smoothstep(0.12, 0.80, float(s[d].head) + 0.15 * float(s[d].shock) + 0.35 * (1.0 - float(s[d].st)))
 	var fresh := FRESH if _pilot == null else FRESH_PLAYED
 	return lerpf(lerpf(fresh.x, fresh.y, smoothstep(1.1, 1.9, shock)), _cal(WORN_SIM, WORN), worn)
@@ -3852,18 +3854,22 @@ func _come_round(i: int, dt: float) -> void:
 		_pilot.came_round(i)
 
 
-## O primeiro round é o mais perigoso: os dois chegam inteiros, com a potência toda e sem ainda
-## ter lido o outro. No UFC metade dos fins sai no primeiro round, um terço no segundo e o resto
-## no terceiro; em cinco rounds, 35/30/18/10/7. O dano acumulado já pesa nos rounds de depois.
 ## Quanto do abalo passa num queixo inteiro (golpe comum, golpe de nocaute) e num queixo já castigado.
 const FRESH := Vector2(0.62, 1.05)
-const WORN := 1.60
+const WORN := 1.50
 ## Na luta simulada o castigo somado pesa menos: no UFC quem chega ao terceiro ganhando por 2 a 0 ainda é nocauteado em
 ## 2 de cada 100 rounds, e quem quase não apanhou, em 4.
 const WORN_SIM := 1.22
-const ROUND_DANGER := [5.00, 1.14, 0.42, 0.36, 0.33]
 ## A luta jogada guarda a medida dela (ver `_cal`).
 const FRESH_PLAYED := Vector2(0.10, 0.50)
+## Só para prova de corpo: luta sem o queixo que se gasta, para a amostra de quedas e de chão ser a mesma entre versões.
+static var flat_chin := false
+
+
+## O primeiro round é o mais perigoso: os dois chegam inteiros, com a potência toda e sem ainda
+## ter lido o outro. No UFC metade dos fins sai no primeiro round, um terço no segundo e o resto
+## no terceiro; em cinco rounds, 35/30/18/10/7. O dano acumulado já pesa nos rounds de depois.
+const ROUND_DANGER := [5.00, 1.14, 0.42, 0.36, 0.33]
 const ROUND_DANGER_PLAYED := [2.80, 0.92, 0.38, 0.34, 0.32]
 ## O castigo somado pesa, mas cada golpe a mais pesa menos que o anterior.
 const HEAD_SOFT := 0.45
