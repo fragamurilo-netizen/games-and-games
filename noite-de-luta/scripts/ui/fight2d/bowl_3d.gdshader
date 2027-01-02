@@ -17,6 +17,10 @@ uniform float pairs = 1.;
 const vec2 SHEET = vec2(24., 5.);
 uniform float boo = 0.; // quanto do público vaia agora
 uniform float cage = 1.; // luz da jaula que alcança a arquibancada
+// Fachos da treliça passando pela plateia (`cue_lights.gd`): lugar e raio, cor e força.
+uniform float sweep_on = 0.;
+uniform vec4 sweep[4];
+uniform vec4 sweep_ink[4];
 varying vec3 at;
 varying flat float row;
 varying flat float far;
@@ -25,6 +29,7 @@ varying float pool;
 varying vec3 bounce;
 varying float haze;
 varying flat float tele;
+varying float behind;
 
 float hash(float n) {
 	vec3 p = fract(vec3(n) * vec3(.1031, .1030, .0973));
@@ -36,10 +41,12 @@ void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	row = UV2.x;
 	// A lente longa foca a dupla. O plano geral ainda resolve as últimas filas.
-	tele = smoothstep(2.30, 3.95, PROJECTION_MATRIX[1][1]);
+	tele = smoothstep(2.30, 3.95, LENTE);
 	sector = UV2.y;
 	far = COLOR.a;
 	haze = smoothstep(36., 248., length(at.xz));
+	// Vista por trás (câmera no meio do público) a figura é só um vulto: a foto dela é de frente.
+	behind = smoothstep(.12, -.22, dot(normalize(-at.xz), normalize(CAMERA_POSITION_WORLD.xz - at.xz)));
 	// Aberturas no banho de luz onde os refletores alcançam as fileiras.
 	float a = atan(at.z,at.x);
 	pool = .51 + .30 * cos(a * 9. - at.y * .033) + .19 * sin(a * 14. + .78);
@@ -50,6 +57,12 @@ void vertex() {
 	float cheer = (.14 + .23 * (1.-still)) * reaction.y;
 	bounce = mix(vec3(.62,.74,1.),vec3(1.,.80,.58),smoothstep(.86,.99,flank));
 	bounce *= .52 * wash * (.15 + .50*gap_light + .32*pool + cheer) * (1. - .48*far);
+	if (sweep_on > 0.) {
+		for (int i = 0; i < 4; i++) {
+			vec3 gap_to = (at - sweep[i].xyz) / max(sweep[i].w, .1);
+			bounce += sweep_ink[i].rgb * 1.9 * exp(-dot(gap_to, gap_to) * 1.6);
+		}
+	}
 }
 
 // Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.
@@ -125,6 +138,7 @@ void fragment() {
 	col += pigment * vec3(1., .98, .94) * (.70 + .45 * shirt) * cage * mix(.16, .52, chest) / (1. + gone * gone);
 	// Luz fria da treliça de trás rebatendo em ombros e cabelos.
 	col += pigment * light * cage * .085 * chest * (.35 + pool);
+	col *= 1. - .88 * behind;
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
 	float phone = step(.939 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
 	if (phone > .5) {

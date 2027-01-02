@@ -22,12 +22,18 @@ const FACES := {"retratos_reais":{}, "modelos_foto":{"atletas":{}, "versao":1}, 
 	"atletas_reais":{"versao":1, "atletas":{}}}
 const FACE_BINS := ["rostos3d", "peles3d", "moldes_rosto"]
 const REMOVE := ["data/mods/mundo_real.json",
+	# Os elencos prontos guardam o nome de origem de cada um. A cópia grava o dela (tools/elencos.gd), já dos dados trocados.
+	"data/world/elencos_real.bin", "data/world/elencos_ficticio.bin",
 	"assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc", "assets/ui/menu/campeoes.png", "assets/ui/menu/estrelas.png",
 	"assets/ui/menu/alex-pereira.jpg", "assets/ui/menu/alex-cinturoes.jpg", "assets/ui/menu/ilia-topuria.jpg", "assets/ui/menu/kayla-harrison.jpg",
 	"assets/ui/menu/FONTES.md",
 	"assets/audio/voz/cabine/reais_pt.bin", "assets/audio/voz/cabine/reais_en.bin", "assets/audio/voz/cabine/reais_es.bin",
 	"assets/audio/voz/cabine/reais_pt.json", "assets/audio/voz/cabine/reais_en.json", "assets/audio/voz/cabine/reais_es.json",
-	"tools/audio/locucao/nomes_reais.txt"]
+	"tools/audio/locucao/nomes_reais.txt",
+	"tools/audio/locucao/nomes_arena_reais.txt", "pc/audio/reais_locutor.bin", "pc/audio/reais_locutor.json",
+	# Os três cinturões que lembram peças de verdade; as casas da loja usam os outros dezoito.
+	"data/modelagem/cinturoes/legado.bin", "data/modelagem/cinturoes/pesado.bin", "data/modelagem/cinturoes/real.bin",
+	"pc/cinturoes/legado.bin", "pc/cinturoes/pesado.bin", "pc/cinturoes/real.bin", "tools/cinturoes/legado.py"]
 ## Campos que descrevem a pessoa ou apontam para a página dela.
 const PRIVATE := ["bio", "fonte", "fontes", "fonte_eventos", "source", "sources", "site", "url", "espn", "path", "ufc", "cidade_natal", "sherdog", "wiki",
 	"evidence", "publisher", "espelho", "ufcstats_url", "_doc", "curiosidade", "elenco"]
@@ -40,6 +46,11 @@ const TRADE := {
 	"TD Garden":"Beacon Hall", "Scotiabank Arena":"Maple Hall", "Accor Arena":"Arena Bercy", "Adidas Arena":"Arena du Nord", "Etihad Arena":"Yas Hall",
 	"Singapore Indoor Stadium":"Kallang Hall", "Saitama Super Arena":"Saitama Hall", "Lumpinee Boxing Stadium":"Bangkok Fight Hall",
 	"Lumpinee Stadium":"Bangkok Fight Hall", "Impact Arena":"Bangkok Hall", "O2 Arena":"Thames Hall", "BEC Arena":"Trafford Hall", "Arena CDMX":"Arena Azteca Norte",
+	"Delta Center":"Wasatch Center", "Xfinity Mobile Arena":"Liberty Hall", "Climate Pledge Arena":"Puget Hall", "Bridgestone Arena":"Cumberland Hall",
+	"T-Mobile Center":"Fountain Center", "Frost Bank Center":"Mission Center", "State Farm Arena":"Peachtree Hall", "Moody Center":"Barton Center",
+	"Golden 1 Center":"River City Center", "Paycom Center":"Red Dirt Center", "KFC Yum! Center":"Derby City Center", "Spectrum Center":"Queen City Center",
+	"VyStar Veterans Memorial Arena":"St. Johns Arena", "Rogers Arena":"Burrard Arena", "Canada Life Centre":"Prairie Centre", "RAC Arena":"Swan River Arena",
+	"Galaxy Arena":"Cotai Hall", "ABHA Arena":"Arena da Baía", "anb Arena":"Arena Najd",
 	"MGM Grand":"Strip Garden", "Ginásio do Ibirapuera":"Ginásio do Parque", "Ibirapuera":"Ginásio do Parque", "Brave":"Dune", "Arquivo Sherdog":"Arquivo", "Jeunesse Arena":"Arena da Barra",
 	"ESPN+":"Canal Luta+", "ESPN":"Canal Luta", "Paramount+":"Stream Luta", "Paramount":"Stream Luta", "DAZN":"Stream Luta", "UFCStats":"Arquivo", "Sherdog":"Arquivo", "Tapology":"Arquivo",
 	"Venum":"Kombo", "Monster Energy":"Volt Energia", "Crypto.com":"Cofre", "Reebok":"Kombo", "Deezer":"internet", "Zuffa":"a direção", "Endeavor":"a direção", "WSOF":"liga anterior",
@@ -481,7 +492,8 @@ func _data() -> void:
 	_save(WORLD + "cinturoes_ligas.json", _walk(d))
 
 	_history()
-	var dedicated := ["atletas_refino", "espelho", "historia_real", "carreiras", "lutas_ligas", "lutas_ufc", "arquivo_mma", "scout", "academias_reais", "competicoes_reais",
+	_nights()
+	var dedicated := ["atletas_refino", "espelho", "historia_real", "lutas_historicas", "carreiras", "lutas_ligas", "lutas_ufc", "arquivo_mma", "scout", "academias_reais", "competicoes_reais",
 		"ufc_ativos", "ufc_rankings", "perfis_ufc", "perfis_ligas", "cinturoes_ligas", "mundo_real", "elenco_regional", "promessas"]
 	d = _read(WORLD + "atletas_refino.json")
 	_drop_teams(d)
@@ -560,6 +572,20 @@ func _history() -> void:
 	_save(WORLD + "historia_real.json", _recode(d))
 
 
+## As noites das lutas históricas: o evento troca de nome, a casa sai e a ficha segue o personagem.
+func _nights() -> void:
+	var d: Dictionary = _read(WORLD + "lutas_historicas.json")
+	d.erase("_doc")
+	for night: Dictionary in d.lutas:
+		night.ev = _event(night.ev)
+		night.erase("loc")
+	var people := {}
+	for key: String in d.gente:
+		people[_pair(key) if key.begins_with("N:") else key] = d.gente[key]
+	d.gente = people
+	_save(WORLD + "lutas_historicas.json", _recode(d))
+
+
 ## As chaves ("royce") também lembram a pessoa: cada uma vira o sobrenome do personagem.
 func _codes() -> void:
 	var d: Dictionary = _read(WORLD + "historia_real.json")
@@ -591,6 +617,8 @@ func _faces() -> void:
 			if d.has("atletas"):
 				d.atletas = kept
 		_save(WORLD + name + ".json", d)
+	# A leitura da foto oficial de cada atleta real não entra na loja de jeito nenhum.
+	_remove(out + WORLD + "semelhanca3d.bin")
 	for name: String in FACE_BINS:
 		_remove(out + WORLD + name + ".bin")
 		if faces:

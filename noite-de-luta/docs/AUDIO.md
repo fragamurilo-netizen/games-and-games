@@ -92,7 +92,7 @@ Para uma faixa nova: escreva a função em `gera_trilha.py`, ponha em `FAIXAS` e
 
 ## Provas
 
-`bash tools/ci_run.sh som res://tools/som_luta_probe.gd` roda no CI. `_stand_checks` cobre o terceiro laço, o impacto grave, a gente solta, o suspense, os fotógrafos e a fila de faixas dos menus.
+`bash tools/ci_run.sh som res://tools/som_luta_probe.gd` roda no CI. `_daze_checks` cobre o abafado de quem ficou tonto e a quantidade de tomadas. `_stand_checks` cobre o terceiro laço, o impacto grave, a gente solta, o suspense, os fotógrafos e a fila de faixas dos menus.
 
 Para ouvir a luta sem abrir o jogo:
 
@@ -105,9 +105,17 @@ xvfb-run -a godot --path . --fixed-fps 60 --write-movie /tmp/som.png --script re
 
 Canal `Locucao`, com volume próprio, que abaixa a torcida enquanto fala. Ver [TRANSMISSAO.md](TRANSMISSAO.md).
 
+## Luta mais viva da 4.63
+
+- **Golpe que não se repete.** `tools/audio/mistura_golpes.py` junta a frente de uma tomada com o corpo de outra, em outra velocidade e com outro brilho. Jab e golpe forte passam de 6 para 14 tomadas, e as 14 famílias dobram. A distância entre tomadas (24 faixas por 6 instantes) ficou igual ou maior do que a das gravadas.
+- **Fôlego.** `tools/audio/gera_respiro.py`: quem cansou puxa e solta o ar no ritmo do peito que se vê (`FightStage2D._pant`), do lado em que está na tela.
+- **Passo arrastado.** Quatro em cada dez passos calmos raspam a sola em vez de bater.
+- **Dentro da cabeça.** Quando o atleta que a pessoa comanda é sacudido (`rock`) ou cai, `Sfx.daze` corta o agudo da arena e dos golpes, toca o coração e um zunido baixo (`tools/audio/gera_tontura.py`) e devolve o som em uns dois segundos. A narração continua limpa. Vendo a luta dos outros, nada abafa.
+- **Luva de boxe** soa mais grave e não estala na pele.
+
 ## O que falta
 
 - **Ninguém ouviu.** Quem fez não tem ouvido: conferiu sonoridade, pico, espectro, emenda do laço e se cada pista toca. O dono precisa ouvir no celular e dizer o que soa errado.
 - O banco FluidR3_GM é de 2002. Guitarra distorcida e metais soam a teclado em trecho exposto. Uma gravação de verdade (ou um banco melhor com licença clara) melhora mais do que qualquer ajuste.
 - A torcida ainda parte de vozes sintetizadas. Gravação de arena com licença livre seria o passo seguinte.
-- A voz do locutor (`assets/audio/voz/`) não tem licença registrada no repositório.
+- A voz antiga do locutor, sem licença registrada, saiu na 4.63. A nova é sintética (Kokoro, Apache 2.0): ver [CENAS_DE_TV.md](CENAS_DE_TV.md).

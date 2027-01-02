@@ -7,6 +7,9 @@ extends RefCounted
 ## com gostos diferentes pontuam os rounds (10-9, 10-8). Nada aqui conhece a interface.
 
 const ROUND_S := 300.0
+## Duração do round desta luta, em segundos. O MMA usa os 300 de sempre; o boxe e o treino
+## pedem outra por `rules["round_s"]`.
+var round_s := ROUND_S
 const Adjustment := preload("res://scripts/systems/fight_adjustments.gd")
 ## Ativada pelo formato da carreira, para os dois córneres. O vetor
 ## vazio conserva a sequência e a física das carreiras clássicas.
@@ -578,9 +581,15 @@ var _form := [0.0, 0.0]
 var _swing := [0.0, 0.0]
 ## O elenco de verdade traz a mão e as marcas medidas nas lutas dele, mais fortes que as sorteadas. Com a mesma conta ele
 ## ia à decisão em uma luta de cada quatro, e no UFC é quase metade. Golpe por peso e tentativa de finalização da dupla.
-const REAL_HIT := {"M57": 0.94, "M61": 0.92, "M66": 0.88, "M70": 0.90, "M77": 0.85, "M84": 0.89, "M93": 0.87, "M120": 0.85, "F52": 0.98, "F57": 0.95, "F61": 0.92, "F66": 0.92}
+const REAL_HIT := {"M57": 0.903, "M61": 0.882, "M66": 0.856, "M70": 0.867, "M77": 0.834, "M84": 0.863, "M93": 0.847, "M120": 0.827, "F52": 0.967, "F57": 0.953, "F61": 0.939, "F66": 0.929}
 const REAL_SUB := 0.60
 var _hit_sim := 1.0
+## Longe da elite a luta acaba mais cedo: defesa, queixo e fôlego são piores dos dois lados. Em 9.983 lutas reais fora do UFC
+## foram 36% de nocautes, 27% de finalizações e 36% de decisões (data/world/lutas_ligas.json). O motor fazia o contrário, porque
+## dano e precisão crescem com o nível: no nível 45, 19% de nocautes e 70% de decisões. Só na luta simulada, e só para quem não
+## tem números do UFC: [nível médio da dupla, golpe por peso, procura da finalização, chance de fechar o golpe].
+const ROUGH := [[42.0, 1.25, 2.4, 1.9], [50.0, 1.14, 2.1, 1.6], [60.0, 1.05, 1.5, 1.25], [70.0, 1.03, 1.0, 1.05], [80.0, 0.95, 0.85, 0.95], [88.0, 0.92, 0.8, 0.95]]
+var _lock_sim := 1.0
 var _mass_recovery := 0.0
 ## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
 ## dos lutadores gerados): o meio-pesado nocauteia quase tanto quanto o pesado (45% contra 47% no
@@ -588,7 +597,7 @@ var _mass_recovery := 0.0
 ## tools/sim_realism_probe.gd.
 const KO_TUNE := {"M93": 1.03, "F57": 0.93, "F61": 0.96, "F66": 0.93}
 ## O que a luta simulada muda por cima disso, peso a peso.
-const KO_SIM := {"M57": 1.04, "M61": 1.05, "M66": 1.02, "M84": 0.97, "M93": 0.96, "M120": 0.97, "F52": 0.99, "F57": 1.02, "F61": 1.01, "F66": 1.03}
+const KO_SIM := {"M57": 1.055, "M61": 1.065, "M66": 1.03, "M70": 1.01, "M77": 1.00, "M84": 0.985, "M93": 0.97, "M120": 0.98, "F52": 1.06, "F57": 1.07, "F61": 1.04, "F66": 1.07}
 ## Volume de quedas pela massa da dupla: no UFC o peso-mosca tenta 7,5 quedas por luta e o pesado
 ## 3,7 (cada mergulho custa mais caro em quem carrega 110 kg). Sem isso o pesado tentava tanto
 ## quanto o mosca e todo mundo tentava o dobro do MMA de verdade.
@@ -748,6 +757,9 @@ const GRUDGE_OPEN := [
 ## O piloto só existe durante o controle, sem custo de entrada nas lutas da semana.
 const Pilot := preload("res://scripts/systems/fight_pilot.gd")
 const Level := preload("res://scripts/systems/fight_level.gd")
+const Boxe := preload("res://scripts/systems/boxing_rules.gd")
+## As regras do ringue na luta jogada (`rules.boxing`). Nulo no MMA e em toda luta simulada.
+var boxe: Boxe
 var _pilot: Pilot
 var _paused_pilot: Pilot
 
@@ -1001,6 +1013,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_pilot = null
 	_paused_pilot = null
 	_submission = null
+	boxe = null
 	round_no = 0
 	t = 0.0
 	finished = false
@@ -1068,9 +1081,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 		_work[i] = STYLE_WORK[kind]
 		_shots[i] = float(STYLE_SHOTS[kind])
 		_slip[i] = float(STYLE_SLIP.get(kind, 1.0))
+		_habit[i] = Conduta.factors(f[i], prof[i])
 		_own[i] = float(prof[i].get("own", 1.0 + 0.14 * _tr(i, "volume")))
 		_pace[i] = float(prof[i].get("pace", 1.0))
-		_habit[i] = Conduta.factors(f[i], prof[i])
 		_denied[i] = Vector3.ZERO
 		_counter_risk[i] = 0.0
 		_stuffed[i] = 0.0
@@ -1096,6 +1109,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 		_rhythm[i] = Vector3(0.17 * individual + 0.22 * poise, 0.25 * daring - 0.12 * poise,
 			clampf(0.45 * daring - 0.38 * poise + 0.19 * individual, -0.5, 0.5))
 	rules = opts.get("rules", {})
+	round_s = clampf(float(rules.get("round_s", ROUND_S)), 30.0, 600.0)
 	miss_point = [0, 0]
 	if bool(rules.get("miss_point", false)):
 		for side: Variant in opts.get("missed", []):
@@ -1119,6 +1133,10 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	var known := 0.5 * (float(RealRep.measured(fa)) + float(RealRep.measured(fb)))
 	_hit_sim = float(KO_SIM.get(fa.division, 1.0)) * lerpf(1.0, float(REAL_HIT.get(fa.division, 0.95)), known)
 	_sub_volume = SUB_VOLUME * (1.25 if women else 1.0) * lerpf(1.0, REAL_SUB * (0.84 if women else 1.0), known)
+	var rough := _roughness(0.5 * (fa.level() + fb.level()))
+	_hit_sim *= lerpf(rough.x, 1.0, known)
+	_sub_volume *= lerpf(rough.y, 1.0, known)
+	_lock_sim = lerpf(rough.z, 1.0, known)
 	_tie_volume = TIE_VOLUME * (1.25 if women else 1.0)
 	_tank_sim = TANK * TANK_FIVE if rounds > 3 else TANK
 	_shot_sim = SHOT_SIM * (0.74 if women else 1.0)
@@ -1156,6 +1174,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	ref_stop = rng.randf_range(0.75, 1.3)
 	for i in adjustments.size():
 		adjustments[i].style(_trait[i], _edge(i, _span_edge), _skill(i, "jab"), _at(i, "clinch"), _at(i, "movimentacao"))
+	if bool(rules.get("boxing", false)):
+		boxe = Boxe.new()
+		boxe.setup(self, rules)
 
 
 func ref_label() -> String:
@@ -1280,6 +1301,8 @@ func begin_round() -> Array:
 		st["trend"] = [FightDamage.index_of(st["bleed"])]
 	_reread()
 	_sk = [{}, {}]
+	if boxe != null:
+		boxe.open()
 	_log(-1, "info", "Começa o %dº round." % round_no)
 	if round_no == 1 and grudge >= 0.38 and narrate:
 		var line := String(GRUDGE_OPEN[absi(hash([f[0].id, f[1].id, "luvas"])) % GRUDGE_OPEN.size()])
@@ -1300,25 +1323,30 @@ func step_round() -> bool:
 func _advance_round() -> bool:
 	if not round_live:
 		return false
-	if t < ROUND_S and not finished:
+	if t < round_s and not finished:
 		var first_beat := beats.size()
-		if round_no == rounds and t >= ROUND_S - 120.0:
+		if round_no == rounds and t >= round_s * 0.6:
 			_read_clock()
 		if not adjustments.is_empty() and pos == "solto":
 			_adjust_standing()
 		var delay := Pilot.STEP if _pilot != null else (_submission.wait if _submission != null else _next_action_delay())
-		var dt := minf(delay, ROUND_S - t)
+		var dt := minf(delay, round_s - t)
 		var previous := t
 		var phase := pos
 		t += dt
-		if _pilot != null and ROUND_S - t < 0.00000001:
-			t = ROUND_S
+		if _pilot != null and round_s - t < 0.00000001:
+			t = round_s
+		if boxe != null and boxe.counting():
+			# O gongo não salva: a contagem vai até o fim antes de o round fechar.
+			t = minf(t, round_s - Pilot.STEP * 0.5)
 		# Pico por bloco de meio minuto. A queda entre golpes já está em bleed.
 		var block := mini(9, floori(t / 30.0))
 		for st: Dictionary in s:
 			if st["trend"].size() <= block:
 				st["trend"].append(FightDamage.index_of(st["bleed"]))
 		_drain(dt)
+		if boxe != null:
+			boxe.tick(self, dt)
 		for i in 2:
 			_level_threat[i] = maxf(0.0, float(_level_threat[i]) - dt * 0.032)
 		if pos != "solto":
@@ -1365,16 +1393,19 @@ func _advance_round() -> bool:
 			_lane_speed = 0.0
 		# No controle o passo é menor que uma troca. Chamar o médico a cada
 		# quadro multiplicaria o risco de interrupção pelo FPS do aparelho.
-		if not finished and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
+		if not finished and boxe == null and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
 			_doctor_in_round()
-	if not (t < ROUND_S and not finished):
+	if not (t < round_s and not finished):
 		if not finished:
-			t = ROUND_S
-			_score_round()
-			_read_round()
+			t = round_s
+			if boxe == null:
+				_score_round()
+				_read_round()
+			else:
+				boxe.close(self)
 			if narrate:
 				# Os números do round vão junto para os gráficos do intervalo (UfcTv.round_stats).
-				_beat("fim_round", -1, {"n": round_no, "rs": (round_stats.back() as Array).duplicate(true) if not round_stats.is_empty() else []})
+				_beat("fim_round", -1, {"n": round_no, "rs": ([boxe.summary(0), boxe.summary(1)] if boxe != null else (round_stats.back() as Array).duplicate(true)) if not round_stats.is_empty() else []})
 			_log(-1, "round", "Fim do %dº round." % round_no)
 		round_damage.append(damage_snapshot())
 		_submission = null
@@ -1460,7 +1491,7 @@ func _time_exchange(first: int, previous: float) -> void:
 func _track_step(previous: float, phase: String) -> void:
 	var row: Array = timeline.back()
 	var index := 0 if phase == "solto" else (1 if phase == "clinch" else 2)
-	row[index] += roundi(minf(t, ROUND_S)) - roundi(previous)
+	row[index] += roundi(minf(t, round_s)) - roundi(previous)
 	var end := 3 + 2 * clampi(ceili(t / 30.0) - 1, 0, 9)
 	while row.size() < end + 2:
 		row.append(0)
@@ -1695,7 +1726,7 @@ func _savvy(i: int) -> float:
 ## Usa apenas ações concluídas até a pausa, sem acesso à papeleta nem sorteio.
 func _read_clock() -> void:
 	var rs: Array = round_stats.back()
-	var time_pressure := smoothstep(ROUND_S - 120.0, ROUND_S - 15.0, t)
+	var time_pressure := smoothstep(round_s * 0.6, round_s - 15.0, t)
 	for i in 2:
 		var q := clampf((_at(i, "qi") + 30.0) / 135.0, 0.25, 0.97)
 		var margin := FightStudy.margin(rs[i], rs[1 - i], q)
@@ -1729,9 +1760,9 @@ func _urgency(i: int) -> float:
 	if round_no == rounds:
 		if rounds > 1 and int(corner_balance[i]) > 0:
 			var push := 0.12 + 0.05 * minf(2.0, float(corner_balance[i] - 1))
-			u += push * (1.0 - smoothstep(ROUND_S - 120.0, ROUND_S - 15.0, t))
+			u += push * (1.0 - smoothstep(round_s * 0.6, round_s - 15.0, t))
 		u += _late_risk[i] * (0.31 if _late_risk[i] > 0.0 else 0.09)
-	if t > ROUND_S - 15.0:
+	if t > round_s - 15.0:
 		u *= 1.1
 	return u
 
@@ -1773,6 +1804,15 @@ func _drain(dt: float) -> void:
 		s[i]["st"] = maxf(0.05, float(s[i]["st"]) - cost)
 
 
+static func _roughness(level: float) -> Vector3:
+	var last := ROUGH.size() - 1
+	for n in range(1, last + 1):
+		if level <= float(ROUGH[n][0]) or n == last:
+			var a := Vector3(ROUGH[n - 1][1], ROUGH[n - 1][2], ROUGH[n - 1][3])
+			return a.lerp(Vector3(ROUGH[n][1], ROUGH[n][2], ROUGH[n][3]), clampf(inverse_lerp(float(ROUGH[n - 1][0]), float(ROUGH[n][0]), level), 0.0, 1.0))
+	return Vector3.ONE
+
+
 ## Duas medidas. A luta simulada segue o UFC número a número. A jogada guarda o que foi acertado com o controle na mão:
 ## ali quem dosa é o jogador, e a mesma conta do simulador derrubava gente demais no primeiro round.
 func _cal(sim: float, played: float) -> float:
@@ -1780,6 +1820,8 @@ func _cal(sim: float, played: float) -> float:
 
 
 func _tank() -> Vector3:
+	if boxe != null:
+		return Boxe.TANK
 	return TANK_PLAYED if _pilot != null else _tank_sim
 
 
@@ -3448,6 +3490,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			if withdrew:
 				data.merge({"step_back": true, "move": movement, "mover": mover, "angle": angle_edge})
 			_beat("golpe", att, data)
+		if boxe != null:
+			boxe.tally(self, att, kind, zone, false, defense, counter)
+			return false
 		# A fita mostra o golpe antes da lesão que pode encerrar a luta.
 		if touched:
 			if skill == "maos":
@@ -3511,6 +3556,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	_record_quality(att, quality)
 	rs[att]["dmg"] += dmg
 	s[att]["total"]["dmg"] += dmg
+	if boxe != null:
+		boxe.land(self, att, kind, zone, dmg, quality, counter)
+		return true
 	if kind == "palmada":
 		# A mão aberta empurra: quem levou perde um passo de octógono (o sumotori leva até a grade).
 		space = clampf(space + (1.0 if att == 0 else -1.0) * 0.05 * (1.0 + _tr(att, "cage")), -1.0, 1.0)
@@ -4286,7 +4334,7 @@ func _press_tie(i: int, step: float) -> void:
 
 func _enter_clinch(i: int) -> void:
 	_body_contact(i, 1.55 if pos == "solto" else 0.86)
-	if pos == "solto":
+	if pos == "solto" and boxe == null:
 		incidents.on_clash(self, i)
 	pos = "clinch"
 	dist = 2
@@ -4539,7 +4587,7 @@ func _ground_actions() -> int:
 
 ## Clinch parado na grade também acaba na voz do árbitro. Quem bate e tenta a queda ganha tempo.
 func _watch_clinch(dt: float, active: bool) -> void:
-	if adjustments.is_empty() or finished or pos != "clinch" or t >= ROUND_S:
+	if adjustments.is_empty() or finished or pos != "clinch" or t >= round_s:
 		return
 	clinch_idle = maxf(0.0, clinch_idle + (dt if not active else -0.35 * dt))
 	if clinch_idle < 24.0 / ref_stop:
@@ -4557,7 +4605,7 @@ func _watch_clinch(dt: float, active: bool) -> void:
 
 ## O aviso dá aos dois uma oportunidade de trabalhar antes da separação.
 func _watch_ground(dt: float, active: bool) -> void:
-	if active or finished or pos != "chao" or gpos not in ["guarda", "meia"] or t >= ROUND_S:
+	if active or finished or pos != "chao" or gpos not in ["guarda", "meia"] or t >= round_s:
 		ground_idle = 0.0
 		ground_warned = false
 		return
@@ -4634,6 +4682,12 @@ func _pass_chance(i: int, base: float) -> float:
 	return clampf(base + comfort + style - freed * (0.17 + 0.25 * frames), 0.03, 0.69)
 
 
+## Quantos golpes quem bate por cima solta agora na luta simulada: uns descem a mão sem parar, outros seguram e escolhem.
+func _ground_blows(i: int) -> int:
+	var n := 1.3 * float(_habit[i]["chao"])
+	return int(n) + int(rng.randf() < n - floorf(n))
+
+
 func _tick_ground(dt: float) -> void:
 	var start_pos := gpos
 	var tp := top
@@ -4656,7 +4710,7 @@ func _tick_ground(dt: float) -> void:
 				if gpos in ["costas", "montada"] and rng.randf() < ((0.2 if gpos == "costas" else 0.07) + 0.05 * (_tr(tp, "ride") + _tr(tp, "back"))) * _cal(_sub_volume, 0.52) * _sub_bias(tp):
 					_sub_attempt(tp, _pick_sub(tp, true))
 					return
-				for _k in rng.randi_range(1, 3) if _pilot != null else (2 if rng.randf() < 0.3 else 1):
+				for _k in rng.randi_range(1, 3) if _pilot != null else _ground_blows(tp):
 					_gnp(tp)
 					if finished or _break_posture(bt):
 						return
@@ -4680,7 +4734,7 @@ func _tick_ground(dt: float) -> void:
 					_sub_attempt(tp, _pick_sub(tp, true))
 				elif rng.randf() < _pass_chance(tp, _cal(0.34, 0.40)):
 					_advance(tp)
-				elif rng.randf() < _cal(0.55, 0.35) + _cal(0.40, 0.53) * maxf(0.0, _late_risk[tp]):
+				elif rng.randf() < _cal(0.55 * float(_habit[tp].get("chao", 1.0)), 0.35) + _cal(0.40, 0.53) * maxf(0.0, _late_risk[tp]):
 					_gnp(tp)
 			3:
 				_stand_from_top(tp)
@@ -5144,7 +5198,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		bonus -= 0.10 * _support(o)
 	elif o == control_side and direct_guard in ["pesar", "enquadrar"]:
 		bonus += 0.07
-	var p_lock := clampf((_cal(LOCK, 0.22) - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * (float(SUB_DANGER[clampi(round_no - 1, 0, 4)]) if _pilot == null else lerpf(1.0, _round_danger(), 0.5)) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
+	var p_lock := clampf((_cal(LOCK * _lock_sim, 0.22) - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * (float(SUB_DANGER[clampi(round_no - 1, 0, 4)]) if _pilot == null else lerpf(1.0, _round_danger(), 0.5)) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
 	_spend(i, 0.018)
 	if play_rules and _pilot != null:
 		# No anel a maioria das entradas vira disputa. Quem já segurava a transição fecha a porta.
@@ -5460,7 +5514,7 @@ func _chain_sub(i: int, sid: String, depth: int) -> bool:
 
 func _finish(winner: int, method: String, detail: String, scene: Dictionary = {}) -> void:
 	finished = true
-	result = {"winner": winner, "method": method, "detail": detail, "round": round_no, "time": minf(ROUND_S, t)}
+	result = {"winner": winner, "method": method, "detail": detail, "round": round_no, "time": minf(round_s, t)}
 	if narrate or reel != null:
 		var data := {"m": method, "medical": detail.begins_with("interrupção médica") or detail == "desistência no corner"}
 		data.merge(scene)
@@ -5607,7 +5661,7 @@ func finalize() -> Dictionary:
 		detail = "empate"
 	if whole_fight() and winner >= 0:
 		detail += " (luta inteira)"
-	result = {"winner": winner, "method": method, "detail": detail, "round": rounds, "time": ROUND_S,
+	result = {"winner": winner, "method": method, "detail": detail, "round": rounds, "time": round_s,
 		"judges": _panel(), "stats": [s[0]["total"], s[1]["total"]]}
 	if whole_fight():
 		result["ballots"] = ballots
@@ -5624,7 +5678,7 @@ func technical_decision() -> void:
 	_score_round()
 	finalize()
 	result["round"] = round_no
-	result["time"] = minf(ROUND_S, t)
+	result["time"] = minf(round_s, t)
 	result["detail"] = String(result["detail"]).replace("decisão ", "decisão técnica ").replace("empate", "empate técnico")
 	finished = true
 	if narrate or reel != null:

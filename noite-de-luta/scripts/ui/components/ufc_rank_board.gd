@@ -38,8 +38,9 @@ func setup(w: GameWorld, div: String, champion: Fighter, ids: Array, width: floa
 	_digits.variation_transform = Transform2D(Vector2(1, 0.15), Vector2.DOWN, Vector2.ZERO)
 	_title = I18n.t("Rankings").to_upper() + " " + _title
 	_h = clampi(roundi(width * 0.087), 31, 46)
-	if width >= 1280:
-		_h = clampi(int((UILayout.viewport.y - 170) / 17.6), 34, 52)
+	if UILayout.side_by_side():
+		# Inteiro na altura da tela, embaixo do topo e da fileira de categorias.
+		_h = clampi(int((UILayout.viewport.y - 236.0) / 17.6), 30, 52)
 	_header = roundi(_h * 1.60)
 	if _p4p:
 		_h = mini(roundi(_h * 1.35), roundi(width * 0.107))

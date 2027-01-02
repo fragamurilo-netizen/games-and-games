@@ -146,6 +146,11 @@ static func _open_agenda(w: GameWorld, f: Fighter, expected: Dictionary, done: C
 	UIManager.push(String(route.screen), route.params)
 
 
+## Abre o próximo passo da agenda dele, conferindo de novo na hora do toque.
+static func open_agenda(w: GameWorld, f: Fighter, done: Callable) -> void:
+	_open_agenda(w, f, agenda(w, f), done)
+
+
 static func contract_button(w: GameWorld, f: Fighter, done: Callable, style := "GhostButton") -> Button:
 	if Market.proposal_reason(w,f) != "":
 		return null

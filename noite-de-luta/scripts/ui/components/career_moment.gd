@@ -1,54 +1,58 @@
 class_name CareerMoment
 extends RefCounted
 ## O momento da carreira na ficha: a fase e a causa (Fase), se é a sensação da vez, o pedido que espera
-## resposta e a promessa que está de pé (Pedidos). Sem nada para contar, não há cartão.
+## resposta e a promessa que está de pé (Pedidos). Sem nada para contar, a ficha não mostra nada.
 
 
-static func card(w: GameWorld, f: Fighter, refresh: Callable) -> Control:
+## O pedido do atleta, na voz dele, com a resposta logo embaixo. Null sem pedido esperando.
+static func ask(w: GameWorld, f: Fighter, refresh: Callable) -> Control:
 	if f.retired:
 		return null
-	var ask := Decisions.find(w, "pedido", f.id)
-	var promise := Pedidos.promise_text(w, f)
-	var why := Fase.why(w, f)
-	var hot := Fase.sensation(f)
-	if ask.is_empty() and promise == "" and why == "" and not hot:
+	var open := Decisions.find(w, "pedido", f.id)
+	if open.is_empty():
 		return null
-	var c := UIKit.card("Card", UITokens.S2)
-	if why != "" or hot:
-		var head := UIKit.hbox(8)
-		var t := UIKit.label(I18n.t("Momento"), "Section")
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(t)
-		if hot:
-			head.add_child(UIKit.state_pill(I18n.t("Sensação"), UIColors.GREEN, 20))
-		if why != "":
-			head.add_child(UIKit.state_pill(Fase.label(f), UIColors.GREEN if Fase.tone(f) > 0 else UIColors.ORANGE, 20))
-		c.add_child(head)
-		if why != "":
-			c.add_child(UIKit.label(why, "Body", true))
-	if not ask.is_empty():
-		var said := String((ask.get("a", {}) as Dictionary).get("q", ""))
-		if said != "":
-			c.add_child(quote(said))
-		var id := int(ask["id"])
-		c.add_child(UIKit.button(I18n.t("Responder"), "PrimaryButton", func(): DecisionSheet.open(w, id, refresh), "chat"))
+	var v := UIKit.vbox(UITokens.S3)
+	var said := String((open.get("a", {}) as Dictionary).get("q", ""))
+	v.add_child(quote(said if said != "" else I18n.t("Preciso falar com você.")))
+	var id := int(open["id"])
+	var b := UIKit.button(I18n.t("Responder"), "InkButton", func(): DecisionSheet.open(w, id, refresh))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if HubKit.wide() else Control.SIZE_EXPAND_FILL
+	v.add_child(b)
+	return v
+
+
+## A fase dele numa linha; tocar conta a causa. Null sem nada para contar.
+static func line(w: GameWorld, f: Fighter) -> Control:
+	if f.retired:
+		return null
+	var phase := Fase.kind(f) != ""
+	var hot := Fase.sensation(f)
+	if Fase.why(w, f) == "" and not hot and Pedidos.promise_text(w, f) == "":
+		return null
+	var now := Fase.label(f) if phase else (I18n.t("Sensação") if hot else I18n.t("Promessa em aberto"))
+	var tint := Color(0, 0, 0, 0) if not phase or Fase.tone(f) > 0 else UIColors.ORANGE
+	return ProgrammeLine.make(I18n.t("Momento"), now, UIManager.open_sheet.bind(_story.bind(w, f)), tint)
+
+
+static func _story(w: GameWorld, f: Fighter) -> Control:
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.label(I18n.t("Momento"), "Section"))
+	var why := Fase.why(w, f)
+	if why != "":
+		v.add_child(UIKit.label(why, "", true))
+	if Fase.sensation(f):
+		v.add_child(UIKit.label(I18n.t("É a sensação da categoria."), "", true))
+	var promise := Pedidos.promise_text(w, f)
 	if promise != "":
-		c.add_child(UIKit.label(promise, "Small", true))
-	return UIKit.card_panel(c)
+		v.add_child(UIKit.label(promise, "", true))
+	return v
 
 
-## A fala do atleta, com a barra dourada ao lado.
+## A fala de alguém, em letra de cartaz.
 static func quote(text: String) -> Control:
-	var row := UIKit.hbox(12)
-	var bar := ColorRect.new()
-	bar.color = UIColors.GOLD
-	bar.custom_minimum_size.x = 4
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(bar)
-	var l := UIKit.label("“%s”" % text, "H3", true)
+	var l := UIKit.label("“%s”" % text, "H2", true)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	return row
+	return l
 
 
 ## A fase em uma palavra para a linha da equipe: [texto, cor] ou [].

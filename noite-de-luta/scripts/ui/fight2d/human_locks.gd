@@ -63,8 +63,8 @@ static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
 		return null
 	var h := HumanLocks.new()
 	h._hs = hs
-	h._compact = Quality.current() <= Quality.BALANCED
-	h._ultra = Quality.current() == Quality.ULTRA
+	h._compact = Quality.of("cabelo") <= Quality.BALANCED
+	h._ultra = Quality.of("cabelo") == Quality.ULTRA
 	if falls:
 		h._fall(r, bun == HairShape.BUN_TAIL)
 		h.loose = h._piece(r, parent, false)

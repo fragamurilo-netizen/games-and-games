@@ -15,6 +15,8 @@ const DENSITY := [0.74, 0.92, 1.12, 1.42]
 const MOBILE_PIXELS := [520000, 1080000, 2880000, 8294400]
 const DESKTOP_PIXELS := [900000, 1640000, 3686400, 14745600]
 const CROWD_ROWS := [4, 6, 7, 8]
+## Filas do chão em que a torcida tem corpo em 3D; as outras são figuras.
+const CROWD_BODIES := [0, 1, 3, 5]
 const PHONES := [104, 260, 420, 580]
 const BANKS := [16, 32, 48, 56]
 
@@ -66,7 +68,21 @@ static func _level(requested: int, handheld: bool, profile: int) -> int:
 
 
 static func current() -> int:
-	return _level(AppSettings.fight_quality, OS.has_feature("mobile"), AppSettings.graphics_profile())
+	return level_for(OS.has_feature("mobile"))
+
+
+static func level_for(handheld: bool) -> int:
+	return _level(AppSettings.fight_quality, handheld, AppSettings.graphics_profile(handheld))
+
+
+## Um item dos ajustes de imagem (GraphicsOptions): o que a pessoa escolheu ou o do nível geral.
+static func of(key: String) -> int:
+	return GraphicsOptions.current(key, current())
+
+
+## O mesmo item no nível desta luta.
+func pick(key: String) -> int:
+	return GraphicsOptions.current(key, level, mobile)
 
 
 func _init(requested: int = AUTO, handheld: bool = OS.has_feature("mobile"), profile: int = Profile.AUTO) -> void:
@@ -94,6 +110,11 @@ func resolution(logical: Vector2, scale: Vector2) -> Vector2i:
 	# No Máximo, duas amostras por eixo antes da redução ao tamanho
 	# da janela. 1080p usa 3840 × 2160 nas duas plataformas.
 	var max_side := 4096.0 if mobile else 6144.0
+	var own := pick("resolucao")
+	if own > 0:
+		# Escolha da pessoa: só o lado máximo da textura limita, e a escala automática não mexe.
+		var fixed := minf(own / 100.0, max_side / maxf(physical.x, physical.y))
+		return Vector2i((physical * fixed).round()).maxi(2)
 	var ratio := minf(2.0 if maximum else DENSITY[level], sqrt(budget / (physical.x * physical.y)))
 	ratio = minf(ratio, max_side / maxf(physical.x, physical.y)) * factor
 	return Vector2i((physical * ratio).round()).maxi(2)

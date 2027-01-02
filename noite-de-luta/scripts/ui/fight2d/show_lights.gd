@@ -47,7 +47,7 @@ func step(view: FightView3D, dt: float) -> void:
 	var scene := view._scene
 	var group := scene in GROUP
 	if (not group and scene not in SOLO) or view.brain.production < 1 or view.brain.in_replay() \
-			or not AppSettings.cinema or AppSettings.reduce_motion or view._quality.level < Quality.BALANCED:
+			or not AppSettings.cinema or AppSettings.reduce_motion or view._quality.level < Quality.BALANCED or view.cues.busy():
 		_off(view)
 		return
 	var mark := Vector3.ZERO

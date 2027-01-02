@@ -286,7 +286,8 @@ func _watch(delta: float) -> void:
 		_wait.clear()
 		say("decisao", -1, 3.0)
 	if _finished:
-		if not _announced and stage._ann_said and not replaying:
+		# A cabine se cala enquanto o locutor da arena lê as notas e dá o nome.
+		if not _announced and stage._ann_said and not replaying and not stage.ring_voice.talking(stage._rt):
 			var card_of: Dictionary = stage.result_info
 			var text := stage._ann_caption
 			official(int(card_of.get("side", stage._winner)), stage._ann_belt, text.contains("AINDA") or text.contains("CONTINUA"),

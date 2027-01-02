@@ -160,13 +160,13 @@ func _crowd_material() -> ShaderMaterial:
 	m.set_shader_parameter("still", float(AppSettings.reduce_motion))
 	m.set_shader_parameter("light", Color("#92BDFF").lerp(house.light, 0.24))
 	m.set_shader_parameter("wash", (1.0 if view._quality.level >= 2 else .69) if AppSettings.cinema else 0.0)
-	m.set_shader_parameter("pairs", 0.0 if view._quality.level == 0 else 1.0)
+	m.set_shader_parameter("pairs", 0.0 if view._quality.pick("torcida") == 0 else 1.0)
 	return m
 
 
 ## Todas as filas numa malha só: uma faixa por fila, com a cadeira na coordenada da textura.
 func _tiers() -> void:
-	var level: int = view._quality.level
+	var level: int = view._quality.pick("torcida")
 	var steps: int = [36, 48, 64, 80][clampi(level, 0, 3)]
 	var crowd := SurfaceTool.new()
 	crowd.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -377,7 +377,8 @@ func _grid() -> void:
 	var lamp := StandardMaterial3D.new()
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lamp.albedo_color = Color(1.0, 0.98, 0.92)
-	var volume := view._quality.level >= 2 and AppSettings.cinema
+	var rays := view._quality.pick("luzes")
+	var volume := rays >= 2 and AppSettings.cinema
 	var spread := Vector2(.49, 6.5)
 	beam = ArenaSet.beam_material(Color("#FFF1DA"), spread, volume)
 	beam.set_shader_parameter(&"power", .055 if volume else .11)
@@ -389,7 +390,7 @@ func _grid() -> void:
 		var along := half * ((k % 8) / 3.5 - 1.0)
 		var at := Vector3(sin(a) * half, y - 0.6, cos(a) * half) + Vector3(cos(a), 0, -sin(a)) * along
 		bulbs.append([at, Color(1.0, 0.98, 0.92) * (1.0 if k % 3 else 0.6), a])
-		if k % 4 == 1 and view._quality.level >= 1:
+		if k % 4 == 1 and rays >= 1:
 			var target := Vector3(at.x * 0.28, 0, at.z * 0.28)
 			var ray := MeshInstance3D.new()
 			ray.mesh = cone

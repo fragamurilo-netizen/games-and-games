@@ -70,6 +70,7 @@ func _ready() -> void:
 	_role = _arg("papel", "empresario")
 	AppSettings.fight_view = _arg("vista", "2d")
 	AppSettings.fight_theater = "--cheia" in OS.get_cmdline_user_args()
+	AppSettings.fight_panels = not AppSettings.fight_theater
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -122,13 +123,13 @@ func _ready() -> void:
 			print("faixa: ", fs._echo.text())
 			await _shot("04_efeito_do_grito")
 	if not fs._cinema and fs._e.round_live:
-		fs._options_menu()
+		fs._pause_menu()
 		await _frames(12)
-		_check(UIManager.has_modal(), "o botão abre a folha de ajustes")
+		_check(UIManager.has_modal(), "o botão abre a pausa")
 		await _shot("05_ajustes")
 		UIManager.close_modal()
 		await _frames(12)
-		_check(not fs._desk_paused, "fechar a folha solta a luta")
+		_check(not fs._desk_paused, "fechar a pausa solta a luta")
 	var seen_moments := 0
 	var guard := 0
 	while is_instance_valid(fs) and fs._state != "done" and guard < 12000:

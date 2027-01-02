@@ -125,6 +125,7 @@ func _initialize() -> void:
 		guards["%.2f %.2f %s" % [float(g.lean), float(g.blade), str(g.lead)]] = true
 	# A guarda de quem está em Capture.OWN foi copiada para a ficha (é ela que chega à loja): as duas têm de bater.
 	var own_guards: Dictionary = (load(OwnStyle.CAPTURE) as GDScript).get_script_constant_map()["OWN"]
+	var apart := {"n": 0, "lean": 0.0, "blade": 0.0}
 	for key: String in own_guards:
 		var hand: Dictionary = (rows.get(key, {}) as Dictionary).get("guarda", {})
 		var same := hand.has_all(["idle", "lean", "blade", "lead", "rear", "speed"])
@@ -137,8 +138,17 @@ func _initialize() -> void:
 		# Na edição da loja as chaves de Capture.OWN saem trocadas e não batem com nenhuma ficha.
 		check(same or Edition.store, key + ": guarda da ficha diferente de Capture.OWN")
 		if found.has(key):
+			# Desde a 4.63 a guarda de quem está na tabela de movimento sai do perfil dele (`Movimento`), que junta esta guarda
+			# com o que as análises publicadas dizem. A gravação escolhida à mão continua sendo a dele.
 			var g := OwnStyle.guard(found[key], "mma")
-			check(g.get("idle") == own_guards[key].idle and is_equal_approx(float(g.lean), float(own_guards[key].lean)), key + ": guarda própria não aplicada")
+			var m := Movimento.de(found[key])
+			check(g.get("idle") == own_guards[key].idle and int(m.fonte) == 2 and is_equal_approx(float(g.lean), Movimento._curve(Movimento.TRONCO, m.tronco)) \
+				and absf(float(g.blade) - clampf(Movimento._curve(Movimento.PERFIL, m.perfil) - Movimento.giro(g.idle), -24.0, 30.0)) < 0.01, key + ": guarda própria não aplicada")
+			apart.lean += absf(float(g.lean) - float(own_guards[key].lean))
+			apart.blade += absf(float(g.blade) - float(own_guards[key].blade))
+			apart.n += 1
+	print("guardas conhecidas: %d; a do perfil fica a %.1f grau de inclinação e %.1f de perfil da acertada à mão" % [apart.n, apart.lean / maxf(1.0, apart.n), apart.blade / maxf(1.0, apart.n)])
+	check(apart.n >= 36 and apart.lean <= 1.5 * apart.n and apart.blade <= 5.0 * apart.n, "o perfil de movimento fugiu das guardas acertadas à mão")
 	print("guardas diferentes em 300 atletas: %d" % guards.size())
 	check(guards.size() >= 280, "guardas repetidas")
 	# Mundo fictício do app pessoal: o personagem luta como o atleta de origem.

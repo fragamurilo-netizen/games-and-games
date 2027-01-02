@@ -10,30 +10,38 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 
 ## O GL soma a luz com sombra em sRGB, depois do tom, e por isso clareia mais do que a soma de luz de
 ## verdade. Estes ganhos devolvem ao Forward+ a exposição para a qual a luta foi acertada.
-const KEY := 0.24 ## O "sol" fica só como o painel largo do teto; quem recorta são os refletores.
+const KEY := 0.17 ## O "sol" fica só como o painel largo do teto; quem recorta são as caixas de luz e os refletores.
 ## Nos níveis Desempenho e Equilibrado não há refletores: o painel do teto volta a ser a luz principal.
 const KEY_PLAIN := 1.55
 const FILL_PLAIN := 0.8
 ## Brilho das luzes de preenchimento, que só iluminam gente: é delas o reflexo do suor.
-const FILL_SHINE := 2.6
+const FILL_SHINE := 1.0
 ## Luz só de reflexo, na direção do painel e só para gente: devolve o brilho do suor que define o
 ## músculo. Energia baixa para quase não somar luz, reflexo alto. Nas marcas da lona ela não bate.
 const SHINE_ENERGY := 0.10
-const SHINE := 20.5
-const RIM := 1.53
+const SHINE := 3.0
+const RIM := 0.95
 const FILL := 0.95
 const AMBIENT := 2.84
 const LAMPS := 1.0
-## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
-const SPOTS := [0, 0, 3, 4]
-const SPOT_ENERGY := 6.5
-const SPOT_WALK := 1.0
-const WEIGHTS_4: Array[float] = [2.33, 0.59, 0.53, 0.55]
-const WEIGHTS_3: Array[float] = [2.02, 0.54, 0.44]
+## Refletores da treliça: quantos por nível (Alto e Ultra) e a energia de cada um.
+const SPOTS := [0, 0, 2, 4]
+const SPOT_ENERGY := 2.85
+const SPOT_WALK := 0.45
+const WEIGHTS_4: Array[float] = [2.33, 0.56, 0.56, 0.56]
+const WEIGHTS_2: Array[float] = [1.55, 0.45]
+## As caixas de luz compridas da treliça, uma de cada lado da jaula: [centro em U, tamanho, energia no
+## Forward+, energia no celular, cor]. São luz de área de verdade: a sombra nasce dura no pé e abre com
+## a altura, e o suor devolve o desenho comprido da lâmpada no ombro e na coxa. A altura é fixa para a
+## exposição sair igual em toda arena; a treliça desenhada fica acima.
+const BOXES := [
+	[Vector3(0, 30, 8), Vector2(32, 6), 138.0, 1.25, Color("#FFF2E2")],
+	[Vector3(0, 30, -15), Vector2(32, 6), 190.0, 0.0, Color("#E6EFFF")]]
 
 static var _method := ""
 
 var _spots: Array[SpotLight3D] = []
+var _boxes: Array[Light3D] = []
 var _shine: DirectionalLight3D
 var _level := 0
 
@@ -73,9 +81,9 @@ static func viewport(vp: SubViewport, level: int) -> void:
 		return
 	rs.environment_set_ssao_quality(rs.ENV_SSAO_QUALITY_HIGH if level == Quality.ULTRA else rs.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
 	rs.environment_set_ssil_quality(rs.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
-	rs.sub_surface_scattering_set_quality(rs.SUB_SURFACE_SCATTERING_QUALITY_HIGH if level == Quality.ULTRA else rs.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM)
-	# 1 U = 21,5 cm: a luz anda perto de 1 cm dentro da pele.
-	rs.sub_surface_scattering_set_scale(0.028, 0.012)
+	# Espalhamento na tela desligado: junto do MSAA e da lente, que lê a textura da tela, o motor perdia todo o
+	# brilho da cena, e a pele do PC saía fosca enquanto a do celular brilhava (medido na 4.63).
+	rs.sub_surface_scattering_set_quality(rs.SUB_SURFACE_SCATTERING_QUALITY_DISABLED)
 
 
 ## O painel largo do teto. A penumbra mais simples do Forward+ sai pontilhada, e a sombra somada em
@@ -103,16 +111,16 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.045
-	if cinema and level >= Quality.BALANCED:
-		env.glow_enabled = true
+	if cinema:
+		env.glow_enabled = level >= Quality.BALANCED
 		env.glow_intensity = 0.4
 		env.glow_bloom = 0.0
 		env.glow_hdr_threshold = 1.6
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	if not full() or level < Quality.BALANCED:
+	if not full():
 		return
-	# Oclusão de contato: axila, virilha, queixo, pé na lona e os dois corpos colados.
-	env.ssao_enabled = true
+	# Oclusão de contato (ligar e desligar: `ViewTuning`): axila, virilha, queixo, pé na lona e os dois corpos colados.
+	env.ssao_enabled = level >= Quality.BALANCED
 	# A escala ao redor do rosto é bem menor que a distância entre
 	# os dois corpos. Evitar o halo escuro que atravessava o nariz.
 	env.ssao_radius = 1.62
@@ -122,19 +130,68 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	env.ssao_horizon = 0.06
 	env.ssao_sharpness = 0.87
 	env.ssao_light_affect = 0.30
-	if level >= Quality.HIGH:
-		# A lona clara devolve luz para a perna e o calção; o calção devolve cor para a coxa.
-		env.ssil_enabled = true
-		env.ssil_radius = 7.0
-		env.ssil_intensity = 0.74
-		env.ssil_sharpness = 0.98
-		env.ssil_normal_rejection = 1.0
+	# A lona clara devolve luz para a perna e o calção; o calção devolve cor para a coxa.
+	env.ssil_enabled = level >= Quality.HIGH
+	env.ssil_radius = 7.0
+	env.ssil_intensity = 0.74
+	env.ssil_sharpness = 0.98
+	env.ssil_normal_rejection = 1.0
+
+
+## As caixas de luz. No celular a da frente vira um refletor largo no mesmo lugar: a luz de área do motor lê duas
+## texturas a mais, e a placa de celular, que aguenta 16 por ponto, ficava sem espaço e deixava a pele preta. O desenho
+## comprido da lâmpada no suor sai da conta da própria pele (`light()` em human_skin.gdshader).
+func _softboxes(parent: Node, level: int) -> void:
+	for spec: Array in BOXES:
+		var power: float = spec[2] if full() else spec[3]
+		if power <= 0.0:
+			continue
+		var box: Light3D
+		if full():
+			var panel := AreaLight3D.new()
+			panel.area_size = spec[1]
+			panel.area_range = 64.0
+			panel.shadow_enabled = true
+			# Só gente faz sombra nestas luzes: treliça, telões e vigas ficam entre a lâmpada e a jaula.
+			panel.shadow_caster_mask = 2
+			panel.shadow_bias = 0.06
+			panel.shadow_normal_bias = 1.7
+			panel.shadow_blur = 1.15 if level == Quality.ULTRA else 1.35
+			box = panel
+		else:
+			var lamp := SpotLight3D.new()
+			lamp.spot_range = 70.0
+			lamp.spot_angle = 64.0
+			lamp.spot_angle_attenuation = 0.5
+			lamp.spot_attenuation = 0.3
+			lamp.shadow_enabled = false
+			box = lamp
+		box.light_energy = power
+		box.set_meta(&"power", power)
+		box.light_color = spec[4]
+		box.light_specular = 1.0
+		var from: Vector3 = spec[0]
+		box.transform = Transform3D(Basis.looking_at(Vector3(0, 2, 0) - from, Vector3.BACK), from)
+		parent.add_child(box)
+		_boxes.append(box)
+
+
+## Os logotipos pintados na lona usam o material padrão dos textos, com reflexo de plástico: debaixo das
+## caixas de luz eles sumiam num véu branco. Tinta em pano não brilha.
+static func matte(venue: Node) -> void:
+	var rs := RenderingServer
+	for n in venue.get_children():
+		if (n is Label3D or n is Sprite3D) and n.shaded:
+			var mesh: RID = (n as GeometryInstance3D).get_base()
+			for i in rs.mesh_get_surface_count(mesh):
+				rs.material_set_param(rs.mesh_surface_get_material(mesh, i), &"specular", 0.04)
 
 
 ## Refletores da treliça em volta da jaula. Cada um faz a própria sombra, e as sombras se cruzam
 ## na lona em estrela, como na transmissão.
 func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key_from: Vector3) -> void:
 	_level = level
+	_softboxes(parent, level)
 	if not advanced():
 		return
 	_shine = DirectionalLight3D.new()
@@ -151,7 +208,7 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		# O primeiro refletor fica do lado do painel principal e é o mais forte: com todos iguais o
 		# corpo perde o volume. Os outros enchem e desenham as sombras cruzadas.
 		var a := a0 + TAU * k / count
-		var share: float = (WEIGHTS_4[k] if count == 4 else (WEIGHTS_3[k] if count == 3 else 1.0))
+		var share: float = (WEIGHTS_4[k] if count == 4 else WEIGHTS_2[k])
 		var sp := SpotLight3D.new()
 		sp.spot_range = rig_y * 1.9
 		sp.spot_angle = 27.0
@@ -186,9 +243,30 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		_spots.append(sp)
 
 
+## Sombra das luzes da treliça, para quem desliga as sombras nos ajustes.
+func shade(on: bool) -> void:
+	for sp in _spots:
+		sp.shadow_enabled = on
+	for box in _boxes:
+		if box is AreaLight3D:
+			box.shadow_enabled = on
+
+
+## Baixa as luzes de sombra numa deixa de palco, a partir da luz da luta. `dim(false)` devolve.
+func gain(k: float) -> void:
+	if _shine != null:
+		_shine.light_energy = SHINE_ENERGY * k
+	for sp in _spots:
+		sp.light_energy = SPOT_ENERGY * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0)) * k
+	for box in _boxes:
+		box.light_energy = float(box.get_meta(&"power")) * k
+
+
 ## Na entrada só o corredor fica aceso; a treliça baixa junto com o resto.
 func dim(on: bool) -> void:
 	if _shine != null:
 		_shine.light_energy = SHINE_ENERGY * (0.2 if on else 1.0)
 	for sp in _spots:
 		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0))
+	for box in _boxes:
+		box.light_energy = float(box.get_meta(&"power")) * (0.10 if on else 1.0)

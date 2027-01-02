@@ -1,36 +1,21 @@
 class_name InboxKit
 extends RefCounted
-const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+## Peças da caixa de entrada: a linha de uma mensagem, o aviso, a mensagem inteira (o cartaz do assunto com o texto e as
+## respostas) e quem executa cada ação. As regras estão em Inbox.
 
-## Peças da caixa de entrada: a linha de uma mensagem, o cartão de uma pendência com os botões
-## de ação, a folha com a mensagem inteira e quem executa cada ação. As regras estão em Inbox.
-
-const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
-const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olheiro": "search", "financas": "money",
-	"noite": "bell", "tv": "play", "cinturao": "belt", "temporada": "trophy", "mundo": "globe"}
+const Circuit := preload("res://scripts/systems/circuit.gd")
+## O que o toque faz, na ponta da linha.
+const VERB := {"offer": "Responder", "offer_set": "Comparar", "talk": "Conversar", "renew": "Renovar", "incident": "Decidir", "decision": "Decidir",
+	"swap": "Decidir", "rival": "Responder", "reality": "Escolher", "camp": "Montar", "book_div": "Marcar", "org_event": "Montar", "night": "Abrir",
+	"fight_plan": "Lutar", "business": "Escolher", "tv": "Escolher", "gala": "Abrir"}
 const MAIN_LABEL := {"radar": "Abrir radar", "offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "rival_commit": "Abrir Diário do Card", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
 	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir", "swap": "Ver o convite", "rival": "Responder", "reality": "Escolher os técnicos"}
 
 
-static func cat_color(cat: String) -> Color:
-	match cat:
-		"cinturao", "temporada", "decisao":
-			return UIColors.GOLD
-		"financas":
-			return UIColors.RED
-		"equipe", "contrato":
-			return UIColors.ORANGE
-		"olheiro", "tv":
-			return UIColors.BLUE
-		"mundo":
-			return UIColors.MUTED
-	return UIColors.ACCENT
-
-
-static func when_text(w: GameWorld, m: Dictionary) -> String:
-	return w.weeks_from_now(int(m["wk"]))
+static func verb(m: Dictionary) -> String:
+	return I18n.t(String(VERB.get(String(m["act"]), "Ver")))
 
 
 static func _arg_id(m: Dictionary, key: String = "id") -> int:
@@ -242,247 +227,129 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 	return out
 
 
-static func _faces(w: GameWorld, m: Dictionary, px: int) -> Control:
+## Até quando dá para responder: [texto, é agora]. Vazio quando não há prazo.
+static func due(w: GameWorld, m: Dictionary) -> Array:
+	var until := -1
+	match String(m["act"]):
+		"fight_plan", "night":
+			return [I18n.t("Hoje"), true]
+		"offer":
+			until = int(_offer(w, _arg_id(m)).get("expires", -1))
+		"offer_set":
+			var lot := OfferRead.of_set(w, _arg_id(m, "set"))
+			until = int(lot[0]["expires"]) if not lot.is_empty() else -1
+		"decision":
+			until = int(Decisions.by_id(w, _arg_id(m)).get("due", -1))
+		"business":
+			var brands := Business.offers(w)
+			until = int(brands[0]["expires"]) if not brands.is_empty() else -1
+		"tv":
+			until = w.week + TVDeal.weeks_left(w)
+		"rival":
+			until = int(Rival.raid(w).get("until", -1))
+		"reality":
+			until = int(Reality.season(w).get("until", -1))
+		"swap":
+			until = RoleSwap.deadline(w)
+		"org_event", "venue":
+			var ev := w.event(_arg_id(m))
+			if ev != null and ev.week > w.week:
+				return [I18n.t("em %d sem.") % (ev.week - w.week), ev.week - w.week <= 1]
+	if until < 0:
+		return ["", false]
+	return [I18n.t("Última semana"), true] if until <= w.week else [I18n.t("até %s") % GameWorld.week_short(until), false]
+
+
+## A primeira frase. O resto está na tela que a linha abre.
+static func gist(m: Dictionary) -> String:
+	var x := I18n.t(String(m["x"]))
+	if x.begins_with("“") and x.contains("”"):
+		return x.get_slice("”", 0) + "”"
+	var dot := x.find(". ")
+	return x.substr(0, dot) if dot > 0 else x.trim_suffix(".")
+
+
+static func line(w: GameWorld, m: Dictionary, on_change: Callable) -> MessageLine:
+	var until := due(w, m)
+	return MessageLine.make(w, I18n.t(String(m["t"])), gist(m), m.get("f", []), run.bind(w, m, on_change)).ask(verb(m), until[0], until[1])
+
+
+## Proposta de luta em papel de ingresso, com a resposta embaixo. Null quando ela já saiu da mesa.
+static func ticket(w: GameWorld, m: Dictionary, on_change: Callable) -> Control:
+	var offer := _offer(w, _arg_id(m))
+	var paper := FightTicket.of_offer(w, offer) if not offer.is_empty() else null
+	if paper == null:
+		return null
+	paper.open(run.bind(w, m, on_change))
+	var v := UIKit.vbox(6)
+	v.add_child(paper)
+	v.add_child(answers(w, m, on_change, true))
+	return v
+
+
+## As respostas em fitas. `short` deixa de fora o botão que só abre os detalhes.
+static func answers(w: GameWorld, m: Dictionary, on_change: Callable, short := false) -> Control:
+	var list := []
+	for spec: Dictionary in buttons(w, m, on_change):
+		if not short or spec.text != "Detalhes":
+			list.append([spec.text, card_style(spec.style), spec.cb])
+	return HubKit.tapes(list)
+
+
+## O que já aconteceu: a frase inteira e o rosto de quem é notícia. Novo sai em branco, lido em cinza.
+static func notice(w: GameWorld, m: Dictionary, on_change: Callable) -> Control:
+	var h := UIKit.hbox(UITokens.S2)
+	# Assunto que já foi resolvido conta pelo título; notícia, pela frase.
+	var words := UIKit.label(I18n.t(String(m["t" if bool(m.get("pend", false)) else "x"])), "", true)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_theme_color_override(&"font_color", UIColors.MUTED if bool(m.get("rd", false)) else UIColors.TEXT)
+	h.add_child(words)
+	var px := 62 if AppSettings.only_3d() else 76
 	var ids: Array = m.get("f", [])
-	var h := UIKit.hbox(4)
-	h.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	for id in ids.slice(0, 2):
-		var f := w.fighter(int(id))
-		if f != null:
-			h.add_child(FightKit.portrait(w, f, px))
-	if h.get_child_count() == 0:
-		var tile := PanelContainer.new()
-		tile.theme_type_variation = "IconTile"
-		tile.custom_minimum_size = Vector2(px, px)
-		var ic := UIKit.icon_rect(String(CAT_ICON.get(String(m["cat"]), "mail")), int(px * 0.5), cat_color(String(m["cat"])))
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tile.add_child(ic)
-		h.add_child(tile)
-	return h
+	var f := w.fighter(int(ids[0])) if not ids.is_empty() else null
+	if f != null:
+		var face := FightKit.cutout(w, f, px, false, 1.1)
+		face.size_flags_vertical = Control.SIZE_SHRINK_END
+		h.add_child(face)
+	var row := UIKit.tap_row(h, run.bind(w, m, on_change) if String(m["act"]) != "none" else Callable())
+	row.custom_minimum_size.y = px
+	return row
 
 
-static func _head(w: GameWorld, m: Dictionary) -> HBoxContainer:
-	var h := UIKit.hbox(8)
-	if not bool(m.get("rd", false)):
-		var dot := UnreadDot.new()
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(dot)
-	var from := UIKit.colored(String(m["from"]), cat_color(String(m["cat"])), "Caps")
-	# 3.35: o remetente em caixa alta, como a etiqueta de seção de um jogo.
-	from.uppercase = true
-	from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	from.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	h.add_child(from)
-	h.add_child(UIKit.label(when_text(w, m), "Caps"))
-	return h
-
-
-## O preenchimento e o prazo vêm do evento atual. A notícia salva continua
-## disponível no histórico e para leitores de tela.
-static func event_summary(w: GameWorld, m: Dictionary, go: Callable) -> Control:
-	if not Inbox.is_open(m) or not go.is_valid():
-		return null
-	var kind := String(m.get("key", "")).get_slice(":", 0)
-	if kind not in ["card", "sede"]:
-		return null
-	var ev := w.event(_arg_id(m))
-	if ev == null or ev.done or ev.week <= w.week:
-		return null
-	var row := UIKit.hbox(14)
-	row.add_child(Metrics.date(ev.week))
-	var details := UIKit.vbox(5)
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.alignment = BoxContainer.ALIGNMENT_CENTER
-	var head := UIKit.hbox(8)
-	if not bool(m.get("rd", false)):
-		var dot := UnreadDot.new()
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(dot)
-	var event_title := RealOrgs.title_of(w, ev).trim_suffix(" · " + ev.city)
-	var title := UIKit.label(event_title, "Section", true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var left := ev.week - w.week
-	if kind == "card":
-		var n := Org.event_bouts(w, ev).size()
-		head.add_child(UIKit.label(I18n.t("%d/%d lutas") % [n, ev.slots], "Value"))
-		details.add_child(head)
-		details.add_child(Metrics.slots(n, ev.slots))
-		var status := I18n.t("Matchmaker") if w.delegate_cards else I18n.t("Manual")
-		if not Org.has_main(w, ev):
-			status = I18n.t("Sem principal")
-		details.add_child(UIKit.colored(I18n.t("%s  ·  %d sem.  ·  %s") % [ev.city, left, status], UIColors.MUTED, "Small", true))
+## A mensagem inteira: o cartaz do assunto, o texto e as respostas. Sem cartaz, ela vem num bilhete.
+static func letter(w: GameWorld, m: Dictionary, on_change: Callable, tall: float) -> Control:
+	var v := UIKit.vbox(UITokens.S3)
+	var title := I18n.t(String(m["t"]))
+	var words := I18n.t(String(m["x"]))
+	var art := _art(w, m)
+	if art != null:
+		art.custom_minimum_size.y = tall
+		v.add_child(art)
+		if Inbox.is_open(m):
+			v.add_child(UIKit.label(title, "Title", true))
+		v.add_child(UIKit.label(words, "", true))
 	else:
-		head.add_child(UIKit.icon_rect("pitch", 25, UIColors.ACCENT))
-		details.add_child(head)
-		var lock := left - Venue.LOCK_WEEKS
-		details.add_child(UIKit.label(I18n.t("Sede fixa em %d sem.") % lock if lock > 0 else I18n.t("Sede definida"), "H3"))
-		details.add_child(UIKit.label("%s  ·  %s" % [ev.city, Venue.type_name(ev)], "Small", true))
-	row.add_child(details)
-	row.add_child(UIKit.icon_rect("forward", 20, UIColors.MUTED))
-	var panel := UIKit.tap_row(row, go)
-	var tap := panel.find_child("Tap", true, false) as Button
-	tap.accessibility_name = String(m.t)
-	tap.accessibility_description = String(m.x)
-	tap.tooltip_text = String(m.x)
-	return panel
-
-
-static func row(w: GameWorld, m: Dictionary, on_change: Callable, cb: Callable = Callable(), lines: int = 2) -> PanelContainer:
-	var go := cb if cb.is_valid() else (func(): run(w, m, on_change))
-	var summary := event_summary(w, m, go)
-	if summary != null:
-		return summary
-	var h := UIKit.hbox(UITokens.S2)
-	h.add_child(_faces(w, m, 48 if lines <= 1 else 56))
-	var v := UIKit.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(_head(w, m))
-	var pend := bool(m.get("pend", false))
-	if pend:
-		var t := UIKit.label(String(m["t"]), "H3")
-		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		v.add_child(t)
-	var x := UIKit.label(String(m["x"]), "Small" if pend else "", true)
-	x.max_lines_visible = lines if pend else lines + 2
-	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(x)
-	h.add_child(v)
-	if Inbox.is_open(m) or String(m["act"]) != "none":
-		var ic := UIKit.icon_rect("forward", 20, UIColors.DIM)
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(ic)
-	return UIKit.tap_row(h, go if String(m["act"]) != "none" or cb.is_valid() else Callable())
-
-
-## Pendência com ações diretas. O toque no corpo abre a ação principal.
-static func card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelContainer:
-	# 3.44: toda pendência no cartão liso (o filete vermelho em cada uma deixava a caixa vermelha demais;
-	# o ponto vermelho do remetente já diz que está aberta).
-	var c := UIKit.card("Card", 6)
-	var go: Callable = (func(): run(w, m, on_change)) if String(m["act"]) != "none" and int(m["st"]) != Inbox.CLOSED else Callable()
-	var summary := event_summary(w, m, go)
-	if summary != null:
-		c.add_child(summary)
-	else:
-		c.add_child(_head(w, m))
-		var h := UIKit.hbox(UITokens.S2)
-		h.add_child(_faces(w, m, 52))
-		var v := UIKit.vbox(0)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(UIKit.label(String(m["t"]), "H3", true))
-		var x := UIKit.label(String(m["x"]), "Small", true)
-		x.max_lines_visible = 3
-		x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		v.add_child(x)
-		h.add_child(v)
-		c.add_child(UIKit.tap_row(h, go, "RowPanel") if go.is_valid() else h)
-	var bar := UIKit.hbox(UITokens.S1)
-	bar.alignment = BoxContainer.ALIGNMENT_END
-	if int(m["st"]) == Inbox.CLOSED:
-		var done := UIKit.colored("Resolvido", UIColors.GREEN, "Caps")
-		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.add_child(done)
-	else:
-		if m.act == "offer":
-			OfferPreview.append_to(c, w, _offer(w, _arg_id(m)), true)
-		for b: Dictionary in buttons(w, m, on_change):
-			var cb: Callable = b["cb"]
-			var main := String(b["style"]) == "PrimaryButton"
-			var btn := UIKit.button(String(b["text"]), "InkButton" if main else "GhostButton", cb)
-			btn.custom_minimum_size = Vector2(150 if main else 0, UITokens.H_BUTTON_SM)
-			btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-			bar.add_child(btn)
-	if bar.get_child_count() > 0:
-		c.add_child(bar)
-	return UIKit.card_panel(c)
-
-
-## Bloco "Para resolver" do Início: as pendências mais urgentes, cada uma a um toque da ação.
-## Devolve null quando não há nenhuma.
-static func todo_block(w: GameWorld, on_change: Callable, limit: int = 4) -> Control:
-	var pend := Inbox.pending(w)
-	var v := UIKit.vbox(UITokens.S1)
-	var link := I18n.t("Ver todas") if pend.size() > limit else I18n.t("Caixa de entrada")
-	v.add_child(UIKit.section_header("Para resolver" + (" (%d)" % pend.size() if not pend.is_empty() else ""), link, func(): UIManager.push("inbox")))
-	if pend.is_empty():
-		var ok := UIKit.hbox(UITokens.S2)
-		ok.add_child(UIKit.icon_rect("check", 24, UIColors.GREEN))
-		var l := UIKit.label("Nada esperando decisão.", "Small", true)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ok.add_child(l)
-		v.add_child(ok)
-		return v
-	var rows: Array = []
-	for m: Dictionary in pend.slice(0, limit):
-		rows.append(row(w, m, on_change, Callable(), 1))
-	v.add_child(UIKit.menu_group(rows))
+		v.add_child(NewsClip.letter(title, words, I18n.t(String(m["from"]))))
+	if int(m["st"]) != Inbox.CLOSED and String(m["act"]) != "none":
+		v.add_child(answers(w, m, on_change))
 	return v
 
 
-## "Para resolver" no Início de uma dobra: as `limit` pendências mais urgentes em cartões curtos
-## com os botões da decisão (a principal à direita, já marcada), para resolver sem sair do Início.
-## `skip`: prefixos de chave que o Início já mostra em cima (a noite de luta, "noite:").
-static func decide_block(w: GameWorld, on_change: Callable, limit: int = 3, skip: Array = []) -> Control:
-	var pend := Inbox.pending(w).filter(func(m: Dictionary) -> bool: return not skip.has(String(m.get("key", "")).get_slice(":", 0)))
-	var v := UIKit.vbox(UITokens.S1)
-	v.add_child(UIKit.section_header("Para resolver" + (" (%d)" % pend.size() if not pend.is_empty() else ""), "Caixa de entrada", func(): UIManager.push("inbox")))
-	if pend.is_empty():
-		var ok := UIKit.hbox(UITokens.S2)
-		ok.add_child(UIKit.icon_rect("check", 24, UIColors.GREEN))
-		var l := UIKit.label("Nada esperando decisão.", "Small", true)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ok.add_child(l)
-		v.add_child(ok)
-		return v
-	for m: Dictionary in pend.slice(0, limit):
-		v.add_child(decide_card(w, m, on_change))
-	if pend.size() > limit:
-		v.add_child(UIKit.button("Mais %s na caixa de entrada" % Fmt.plural(pend.size() - limit, "pendência", "pendências"), "TextButton", func(): UIManager.push("inbox")))
-	return v
-
-
-## Cartão curto de uma pendência: quem manda, o título, uma linha do texto e os botões. O toque no
-## texto abre a ação principal (ou a mensagem inteira, se não houver ação).
-static func decide_card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelContainer:
-	var c := UIKit.card("Card", 4)
-	var h := UIKit.hbox(UITokens.S2)
-	h.add_child(_faces(w, m, 44))
-	var v := UIKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(_head(w, m))
-	var t := UIKit.label(String(m["t"]), "H3")
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(t)
-	var x := UIKit.label(String(m["x"]), "Small")
-	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(x)
-	h.add_child(v)
-	var btns := buttons(w, m, on_change)
-	var go: Callable = (func(): run(w, m, on_change)) if String(m["act"]) != "none" else Callable()
-	c.add_child(UIKit.tap_row(h, go, "RowPanel") if go.is_valid() else h)
-	if not btns.is_empty():
-		if m.act == "offer":
-			OfferPreview.append_to(c, w, _offer(w, _arg_id(m)), true)
-		var bar := UIKit.hbox(UITokens.S1)
-		for b: Dictionary in btns:
-			var cb: Callable = b["cb"]
-			var btn := UIKit.button(String(b["text"]), card_style(String(b["style"])), cb)
-			btn.custom_minimum_size.y = UITokens.H_BUTTON_SM
-			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn.size_flags_stretch_ratio = 1.4 if String(b["style"]) == "PrimaryButton" else 1.0
-			btn.clip_text = true
-			bar.add_child(btn)
-		c.add_child(bar)
-	return UIKit.card_panel(c)
-
-
-## Pontinho de mensagem não lida.
-class UnreadDot extends Control:
-	func _init() -> void:
-		custom_minimum_size = Vector2(12, 12)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		draw_circle(size * 0.5, 5.0, UIColors.ACCENT)
+static func _art(w: GameWorld, m: Dictionary) -> Control:
+	match String(m["act"]):
+		"offer":
+			var o := _offer(w, _arg_id(m))
+			if not o.is_empty():
+				return FightPoster.of_offer(w, o)
+		"fight_plan":
+			var b := w.bout(_arg_id(m, "bout"))
+			if b != null:
+				return FightPoster.of_bout(w, b, w.event(b.event_id))
+		"night", "org_event", "venue", "rival_commit":
+			var ev := w.event(_arg_id(m))
+			if ev != null:
+				return FightPoster.of_bout(w, Circuit.spotlight(w, ev), ev)
+	var ids: Array = m.get("f", [])
+	var f := w.fighter(int(ids[0])) if not ids.is_empty() else null
+	return AthletePoster.of_athlete(w, f) if f != null else null

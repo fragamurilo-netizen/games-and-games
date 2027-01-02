@@ -57,35 +57,34 @@ func _fibers(r: Rig2D, level: int) -> void:
 	var shell := body.surface
 	body_vertices.append(body.mesh_i.mesh.surface_get_array_len(0))
 	_check(shell.get_shader_parameter("ultra_groom") == (level == Quality.ULTRA), "Detalhe da sobrancelha")
+	_check(not body.hair_mats.is_empty(), "Atleta sem cabelo")
 	for mat in body.hair_mats:
-		_check(mat.get_shader_parameter("detail_fibers") == (level >= Quality.HIGH), "Detalhe do material dos fios")
-		_check(mat.get_shader_parameter("ultra_groom") == (level == Quality.ULTRA), "Feixes da raiz")
+		if mat.shader != HumanStrands.SHADER:
+			_check(mat.get_shader_parameter("detail_fibers") == (level >= Quality.HIGH), "Detalhe do material dos fios")
+			_check(mat.get_shader_parameter("ultra_groom") == (level == Quality.ULTRA), "Feixes da raiz")
 		for key in ["scalp_growth", "whorl", "beard_growth", "beard_cut", "beard_silver"]:
 			_check(mat.get_shader_parameter(key) == shell.get_shader_parameter(key), "Divergência entre pele e fios em " + key)
 	var gray: Vector3 = shell.get_shader_parameter("beard_silver")
 	_check(gray.z > 0.9 and gray.y == 0.0, "Grisalho localizado no queixo")
 	for beard in [false, true]:
-		var a := dress.fibers(scalp, beard)
-		if a.is_empty():
-			_check(false, "Sem malha de fios")
-			continue
-		var b := dress.fibers(scalp, beard)
-		_check(a == b, "Malha variável no mesmo penteado")
-		var points: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
-		var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-		var size: int = a[Mesh.ARRAY_VERTEX].size()
-		_check(points.size() == size * 4 and weights.size() == size * 4, "Atributos desalinhados")
-		var count := 0
-		for i in range(3, points.size(), 4):
-			if points[i] < 0.0:
-				count += 1
-				var total := weights[i] + weights[i-1] + weights[i-2] + weights[i-3]
-				_check(absf(total - 1.0) < 0.001, "Peso ósseo inválido")
-		blade_counts.append(count / 5)
 		var label := "barba" if beard else "cabelo"
-		print("Perfil %d, %s, %d fios soltos" % [level, label, count / 5])
-		_check(count % 5 == 0 and count <= 1040 * 5, "Limite das fitas")
-		_check((count > 0) == (level >= Quality.HIGH), "Perfil inadequado em " + label)
+		var kind := HumanStrands.Kind.BEARD if beard else HumanStrands.Kind.HAIR
+		var loose := body.strands != null and body.strands.has(kind)
+		# Com fio de verdade não sobra camada pintada por baixo, que fazia touca; sem ele a camada tem de existir.
+		var layer := dress.fibers(scalp, beard)
+		_check(layer.is_empty() == loose, "Camada e fio ao mesmo tempo, ou nenhum dos dois, em " + label)
+		_check(layer == dress.fibers(scalp, beard), "Malha variável no mesmo penteado")
+		var count := 0
+		if loose:
+			var at := body.strands._kinds.find(kind)
+			count = body.strands._counts[at] * HumanStrands.CHUNK
+			var own: ShaderMaterial = body.strands.materials[at]
+			_check(own.get_shader_parameter("girth") > 0.0029 and own.get_shader_parameter("girth") < 0.0095, "Grossura do fio")
+			_check((own.get_shader_parameter("roots") as Texture2D).get_height() * 128 >= count, "Fio sem raiz")
+		blade_counts.append(count)
+		print("Perfil %d, %s, %d fios" % [level, label, count])
+		_check(count <= HumanStrands.FULL[kind], "Limite de fios em " + label)
+		_check((count > 0) == (level >= Quality.BALANCED), "Perfil inadequado em " + label)
 	# Mesmo rabo de cavalo nos quatro níveis. A malha da trança comprida
 	# usa um material próprio e precisa respeitar a mesma preferência.
 	var original := r.hair_shape

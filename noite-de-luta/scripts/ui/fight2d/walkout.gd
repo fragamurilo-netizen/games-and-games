@@ -16,6 +16,7 @@ extends RefCounted
 
 ## Segundos de cada um no corredor.
 const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
+const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
 const WALK_S := 10.4
 const SLOW_AT := 8.55
 const STOP_AT := 9.6
@@ -104,6 +105,8 @@ func _init(stage: FightStage2D) -> void:
 		if stage.spatial_view:
 			r.tee_print = TeeArt.texture.callv(st._tee_words(i))
 		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
+		r.tee_cap = (c["shirt"] as Color).darkened(0.15)
+		r.tee_cap_brim = c["trim"]
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
 		r.trim = c["trim"]
@@ -138,6 +141,26 @@ func _undress(i: int) -> void:
 ## Quem está no corredor agora (0 = vermelho, 1 = azul) e há quanto tempo.
 func who() -> int:
 	return int(order[clampi(int(t / seg_s), 0, 1)])
+
+
+## Entrada com cortes de TV (`tv_walk_3d.gd`): abre nos bastidores e só depois ele aparece na boca do túnel. O nome, o grito
+## da casa e o fogo esperam por isso.
+func on_tv() -> bool:
+	return arrive_s > 0.0 and st.tv_cuts() and Tape.ready()
+
+
+const REVEAL := 3.8
+## No MMA a camisa sai depois do abraço no técnico, no corte para o cutman.
+const STRIP_AT := 13.0
+
+
+func reveal_at() -> float:
+	return REVEAL if on_tv() else 0.0
+
+
+## Quando o nome de quem entra vai ao ar (a tela limpa mostra por poucos segundos).
+func name_at() -> float:
+	return 0.9 + reveal_at()
 
 
 func local_t() -> float:
@@ -190,7 +213,7 @@ func tick(dt: float) -> void:
 	if seg == 1:
 		# Quem entrou primeiro já espera no canto, de roupa de luta.
 		_undress(int(order[0]))
-	if arrive_t() >= 0.0 and not st.boxing:
+	if arrive_t() >= 0.0 and (lt >= STRIP_AT or not on_tv()) and not st.boxing:
 		# No MMA a camisa fica com o córner antes da escada; o pugilista sobe de roupão.
 		_undress(i)
 	_arrive_cues(seg, i)
@@ -212,7 +235,7 @@ func tick(dt: float) -> void:
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
-	if not _cheer[seg] and lt > 0.45:
+	if not _cheer[seg] and lt > (reveal_at() + 0.05 if on_tv() else 0.45):
 		_cheer[seg] = true
 		st._crowd_react(String(c["crowd"]), -5.0 if String(c["crowd"]) != "aplauso" else -7.0)
 	# Vinheta da casa cobrindo o corte para o próximo (e para o locutor, no fim).
@@ -268,11 +291,11 @@ func _cast_of(i: int) -> Dictionary:
 	var colors := Wardrobe.walk_colors(w, f, rig)
 	var shirt := colors[0]
 	var trim := colors[1]
-	if st._org_key == "ufc" and not f.look.has("kit_color"):
+	if st._org_key == "ufc" and not f.look.has("kit_color") and NightDesign.cloth(f).is_empty():
 		# No UFC a camisa de entrada é a preta da casa, com o dourado só para o campeão.
 		shirt = Color("#141519")
 		trim = Color("#C9A24A") if rig.kit_title else Color("#E4E6EA")
-	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
+	var chosen := NightDesign.top(f)
 	if st.boxing:
 		# O pugilista vem de roupão curto de cetim nas cores do calção, de capuz quando entra fechado.
 		top = 3 if ent in ["capuz", "concentrado", "intimidador", "respira", "oracao"] else 2
@@ -721,7 +744,7 @@ func _frame(w: float, h: float) -> void:
 	if c["ent"] == "bandeira":
 		_cam -= 0.88 * track
 	var accent: Color = st._look.get("accent", st._org)
-	var side := Color("#ff3349") if who() == 0 else Color("#318dff")
+	var side := NightDesign.light(c["f"], Color("#ff3349") if who() == 0 else Color("#318dff"))
 	_lamp = side.lerp(st._org.lerp(accent, 0.22), 0.24).lightened(0.09)
 	if bool(c["champ"]):
 		_lamp = _lamp.lerp(Color("#ffcf6a"), 0.83)

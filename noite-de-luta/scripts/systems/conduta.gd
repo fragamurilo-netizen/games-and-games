@@ -30,6 +30,12 @@ const TYPE := {
 ## atleta inventado já explicam parte das quedas e do chão.
 const SPREAD := {"volume": 0.15, "quedas": 0.42, "fin": 0.34, "controle": 0.25, "perna": 0.45, "corpo": 0.30, "clinch": 0.40, "chao": 0.24,
 	"inicio": 0.07, "fim": 0.05, "vf": 0.05, "va": 0.05, "qf": 0.10, "qa": 0.15, "fecha": 0.10, "insiste": 0.14}
+## O que o jogador pode escrever no editor (`vida.conduta`) e até onde: do menor ao maior valor que um atleta do UFC mostrou em
+## três lutas ou mais.
+const LIMITES := {"volume": Vector2(3.5, 18.0), "quedas": Vector2(0.2, 17.5), "fin": Vector2(0.03, 3.6), "controle": Vector2(0.03, 0.62),
+	"perna": Vector2(0.02, 0.36), "corpo": Vector2(0.04, 0.33), "clinch": Vector2(0.02, 0.29), "chao": Vector2(0.01, 0.45), "inicio": Vector2(0.78, 1.10),
+	"fim": Vector2(0.82, 1.25), "pressao": Vector2(-1.0, 1.0), "contra": Vector2(0.0, 1.0), "faro": Vector2(0.05, 1.0), "levanta": Vector2(0.1, 0.85),
+	"raspa": Vector2(0.03, 0.75), "insiste": Vector2(0.3, 0.97)}
 ## Dias entre uma luta e a outra no UFC (mediana, 2014 a 2026) e o quanto isso muda de atleta para atleta.
 const GAP := 176.0
 const GAP_SPREAD := 0.19
@@ -87,7 +93,27 @@ static func luta(f: Fighter, prof: Dictionary = {}) -> Dictionary:
 	for k: String in ["vf", "va", "qf", "qa", "fecha"]:
 		out.erase(k)
 	out["insiste"] = clampf(float(out["insiste"]), 0.1, 1.0)
+	out["volume"] *= marcado(f)
+	var own: Variant = f.vida.get("conduta")
+	if own is Dictionary:
+		for k: String in own:
+			if LIMITES.has(k):
+				var lim: Vector2 = LIMITES[k]
+				out[k] = clampf(float(own[k]), lim.x, lim.y)
 	return out
+
+
+## O que a derrota recente deixa: nas duas lutas depois de ser nocauteado o atleta se solta menos (no UFC, 0,64 golpe a menos por
+## minuto), e na luta depois de perder nos cartões, um pouco menos também (0,35). Comparado com ele mesmo.
+static func marcado(f: Fighter) -> float:
+	for i in range(1, mini(2, f.history.size()) + 1):
+		var h: Dictionary = f.history[f.history.size() - i]
+		if String(h.get("res", "")) == "D":
+			if String(h.get("method", "")) in ["KO", "TKO"]:
+				return 0.92
+			if i == 1 and String(h.get("method", "")) == "DEC":
+				return 0.96
+	return 1.0
 
 
 ## Os números do atleta real no lugar dos do tipo. Poucas lutas ficam perto da média: a conta já vem assim da ferramenta.
@@ -124,17 +150,31 @@ const REAL_SHOTS := {"pressao": 1.45, "distancia": 1.9, "brigador": 1.7, "grade"
 	"controle": 1.05}
 
 
-## O jeito dele contra a média do tipo, em fatores que o simulador multiplica: {"queda", "fin", "clinch", "inicio", "fim", "na_frente",
-## "atras"}. 1,0 é a média.
+## Estes tipos passam tanto tempo por cima que batiam lá o dobro do que batem no UFC (36% dos golpes contra 17%).
+const CHAO_TIPO := {"pressao_chao": 0.55, "wrestleboxe": 0.75}
+
+
+## O jeito dele contra a média do tipo, em fatores que o simulador multiplica: {"queda", "fin", "clinch", "chao", "inicio", "fim",
+## "na_frente", "atras"}. 1,0 é a média. O volume e os alvos que o jogador escreveu no editor entram direto no perfil (`prof`).
 static func factors(f: Fighter, prof: Dictionary) -> Dictionary:
 	var c := luta(f, prof)
 	var mean: Array = TYPE.get(String(c["tipo"]), TYPE["completo"])
+	var own: Variant = f.vida.get("conduta")
+	if own is Dictionary:
+		if (own as Dictionary).has("volume"):
+			prof["own"] = clampf(float(c["volume"]) / float(mean[0]), 0.45, 2.0)
+			prof["pace"] = clampf(pow(float(c["volume"]) / 7.6, 0.85), 0.7, 1.45)
+		if (own as Dictionary).has("perna") or (own as Dictionary).has("corpo"):
+			var head := 1.0 - float(c["perna"]) - float(c["corpo"])
+			prof["zone"] = {"head": clampf(head / 0.76, 0.7, 1.25), "body": clampf(pow(float(c["corpo"]) / 0.14, 1.1), 0.5, 2.2),
+				"legs": clampf(pow(float(c["perna"]) / 0.10, 1.1), 0.45, 2.4)}
 	return {
 		"queda": clampf(pow(float(c["quedas"]) / float(mean[1]), 0.85), 0.2, 2.8) * (float(REAL_SHOTS.get(c["tipo"], 1.0)) if RealRep.measured(f) else 1.0),
 		"fin": clampf(pow(float(c["fin"]) / float(mean[2]), 0.8), 0.3, 2.6),
 		"clinch": clampf(pow(float(c["clinch"]) / 0.074, 0.6), 0.45, 2.2),
-		"inicio": clampf(float(c["inicio"]) / 0.94, 0.75, 1.25),
-		"fim": clampf(float(c["fim"]) / 1.06, 0.8, 1.2),
+		"chao": clampf(pow(float(c["chao"]) / float(mean[7]), 0.6), 0.5, 1.7) * float(CHAO_TIPO.get(c["tipo"], 1.0)),
+		"inicio": clampf(float(c["inicio"]) / 0.94, 0.75, 1.25) * marcado(f),
+		"fim": clampf(float(c["fim"]) / 1.06, 0.8, 1.2) * marcado(f),
 		"na_frente": float(c["na_frente"]["quedas"]) - 1.0,
 		"atras": float(c["atras"]["quedas"]) - 1.0,
 	}

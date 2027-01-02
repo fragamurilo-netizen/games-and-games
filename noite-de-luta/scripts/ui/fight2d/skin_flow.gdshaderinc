@@ -1,11 +1,14 @@
 // Sangue e dano da luta. Os caminhos foram calculados gota a gota sobre o molde
 // (`tools/corpo3d/sangue/`): cada ponto do mapa guarda quanto o filete precisa ter andado
 // para molhar ali. Um número por corte basta para abrir, escorrer, secar e voltar no replay.
-uniform sampler2D blood_run : hint_default_white, filter_linear_mipmap, repeat_disable; // em pé: sobrancelha, maçã, nariz, boca
-uniform sampler2D blood_lie : hint_default_white, filter_linear_mipmap, repeat_disable; // os mesmos cortes, de costas na lona
-uniform sampler2D wound_map : hint_default_white, filter_linear_mipmap, repeat_disable; // fenda, esfregado de cima e de baixo, respingo
-uniform sampler2D bruise_map : hint_default_black, filter_linear_mipmap, repeat_disable; // olho, maçã, nariz, boca
-uniform sampler2D scrape_map : hint_default_white, filter_linear_mipmap, repeat_disable; // esfolado e trama dos vasos
+// Os cinco mapas do rosto são camadas de uma textura só: placa de celular lê 16 texturas por ponto, o motor já usa
+// quatro, e com um mapa em cada uma a pele passava do limite e saía preta.
+uniform sampler2DArray blood_maps : hint_default_white, filter_linear_mipmap, repeat_disable;
+const float BLOOD_RUN = 0.; // em pé: sobrancelha, maçã, nariz, boca
+const float BLOOD_LIE = 1.; // os mesmos cortes, de costas na lona
+const float WOUND = 2.; // fenda, esfregado de cima e de baixo, respingo
+const float BRUISE = 3.; // olho, maçã, nariz, boca
+const float SCRAPE = 4.; // esfolado e trama dos vasos
 uniform sampler2D body_blood : hint_default_white, filter_linear_mipmap, repeat_enable; // filete, respingo, esfregado, trama
 uniform vec4 run_up : source_color, color_conversion_disabled = vec4(0.);
 uniform vec4 run_back : source_color, color_conversion_disabled = vec4(0.);

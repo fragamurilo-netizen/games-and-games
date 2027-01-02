@@ -62,14 +62,19 @@ func _mark(c:Control) -> void:
 	_hint.show()
 	set_process(true)
 	_align(c)
+	_hint.queue_redraw()
+
+
+## Linha de cartaz e linha de ajuste já ganham a fita vermelha com o foco.
+static func _taped(c:Control) -> bool:
+	return c is TapedButton
 
 
 func _draw_focus() -> void:
 	var s := _hint.size
 	if minf(s.x,s.y) <= 4.:
 		return
-	_hint.draw_rect(Rect2(Vector2.ZERO,s).grow(-1.5),Color("#F3F6FF"),false,2.5,true)
-	_hint.draw_rect(Rect2(1,1,5,s.y-2),Color("#FF3247"))
+	_hint.draw_rect(Rect2(Vector2.ZERO,s).grow(-1.5),UIColors.TEXT,false,3.)
 
 
 func _align(c:Control) -> void:
@@ -79,7 +84,7 @@ func _align(c:Control) -> void:
 		if node is ScrollContainer:
 			r = r.intersection(node.get_global_rect())
 		node = node.get_parent()
-	_hint.visible = r.has_area() and c.is_visible_in_tree()
+	_hint.visible = r.has_area() and c.is_visible_in_tree() and not _taped(c)
 	if _hint.visible:
 		_hint.global_position = r.position
 		_hint.size = r.size

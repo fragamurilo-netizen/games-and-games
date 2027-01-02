@@ -77,7 +77,7 @@ func _on_motion(event: InputEventMouseMotion) -> void:
 		var vert := absf(moved.y) >= absf(moved.x)
 		if (vert and absf(moved.y) < DRAG_THRESHOLD) or (not vert and absf(moved.x) < DRAG_THRESHOLD_H):
 			return
-		if _over_blocking_control(_start):
+		if _over_blocking_control(_start) or (not vert and _over_side_drag(_start)):
 			_pressing = false
 			return
 		_candidates = _scrolls_at(_start)
@@ -242,6 +242,15 @@ func _pick(vertical: bool) -> ScrollContainer:
 				and sc.get_h_scroll_bar().max_value > sc.size.x + 1.0:
 			return sc
 	return null
+
+
+## Quem gira com o arrasto de lado (a vitrine do cinturão) fica com ele; na vertical a página rola por cima.
+func _over_side_drag(pos: Vector2) -> bool:
+	for n in get_tree().get_nodes_in_group(BeltStage.SIDE):
+		var c := n as Control
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
+			return true
+	return false
 
 
 ## Controles que usam o arrasto para si (sliders, texto de várias linhas).

@@ -564,7 +564,7 @@ func _save() -> void:
 
 ## Uma entrada por gesto, inclusive quando o controle dispara dezenas de valores.
 func _remember() -> void:
-	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true),
+	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true), "card": Workshop.card_of(_f),
 		"keep": _studio_keep.duplicate(), "h": _f.height_cm, "r": _f.reach_cm, "kg": _f.natural_kg})
 	if _undo.size() > 32:
 		_undo.pop_front()
@@ -580,6 +580,7 @@ func _undo_last() -> void:
 	_studio_selected = -1
 	_f.look = old.look
 	_f.look0 = old.original
+	Workshop.set_card(_f, old.card)
 	_f.height_cm = old.h
 	_f.reach_cm = old.r
 	_f.natural_kg = old.kg
@@ -687,8 +688,13 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		_f.reach_cm = int(value)
 	elif key == "natural_kg":
 		_f.natural_kg = float(value)
+	elif key == "calcao":
+		ShortsDesign.put_on(_f, value)
 	else:
 		_f.look[key] = value
+		# O gesto e a roupa escolhidos aqui passam por cima dos que vieram da Oficina.
+		if key in ["victory", "sh_walk"]:
+			NightDesign.forget(_f, "festa" if key == "victory" else "roupa")
 	# A cor da roupa de apresentação deixou de pintar o calção (1.25): quem tinha as duas juntas
 	# fica com o calção da equipe até escolher um na aba Calção.
 	if key == "kit_color" and not _f.look.has("sh_c"):
@@ -733,6 +739,12 @@ func _randomize() -> void:
 		var chosen: String = options[rng.randi_range(0, options.size() - 1)]
 		_ink_page = options.find(chosen) / 12
 		_ink_edit("m", chosen)
+		return
+	if _tab in ["calcao", "roupa"] and not ShortsDesign.of(_f.look).is_empty():
+		var drawn := ShortsDesign.full(ShortsDesign.of(_f.look))
+		for group: String in ["Cores", "Estampa", "Desenho"]:
+			drawn = ShortsDesign.shuffle(group, rng, drawn)
+		_put("calcao", drawn)
 		return
 	if _tab in ["calcao", "roupa"]:
 		_remember()
@@ -1679,9 +1691,11 @@ func _tab_clothes(c: VBoxContainer) -> void:
 	c.add_child(UIKit.label("Apresentação", "Section"))
 	var card := UIKit.card("Card", 0)
 	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
-	_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
-	_stepper(card, I18n.t("Vitória"), "victory", RosterLook.VICTORIES, int(_f.look.get("victory", 0)))
+	if not Workshop.has_own("noite", _f):
+		_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
+		_stepper(card, I18n.t("Vitória"), "victory", RosterLook.VICTORIES, int(_f.look.get("victory", 0)))
 	c.add_child(UIKit.card_panel(card))
+	c.add_child(_to_workshop("noite", "Entrada e comemoração"))
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
 
 
@@ -1852,8 +1866,44 @@ func _locker(c: VBoxContainer) -> void:
 		c.add_child(UIKit.label("%s · %s · %s" % [Wardrobe.CUTS[saved.kit_cut], Wardrobe.PRINTS[saved.sh_print], Wardrobe.FABRICS[saved.sh_fabric]], "Muted"))
 
 
+func _to_workshop(kind: String, words: String, look := "GhostButton") -> Button:
+	var b := UIKit.button(I18n.t(words), look, _design.bind(kind), "palette")
+	b.name = "Oficina_" + kind
+	return b
+
+
+## A Oficina aberta neste atleta, com o que ele já usa. Aplicar volta para cá e entra no Desfazer.
+func _design(kind: String) -> void:
+	UIManager.push("workshop", {"kind": kind, "fighter": _f, "world": world(), "accept": func(data: Dictionary):
+		_built_stamp = ""
+		if kind == "calcao":
+			_preview_walk = false
+			_put("calcao", data, false)
+			return
+		_remember()
+		Workshop.put_on(kind, _f, data)
+		_changed()})
+
+
+## Calção desenhado na Oficina: ele manda no conjunto inteiro, luvas incluídas, até ser tirado.
+func _drawn_shorts(c: VBoxContainer) -> void:
+	var own := ShortsDesign.of(_f.look)
+	var sheet := TextureRect.new()
+	sheet.texture = ShortsDesign.thumb(own, Vector2i(528, 384))
+	sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sheet.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sheet.custom_minimum_size.y = 300
+	c.add_child(sheet)
+	c.add_child(_to_workshop("calcao", "Editar o calção", "PrimaryButton"))
+	c.add_child(UIKit.button(I18n.t("Voltar ao conjunto do jogo"), "GhostButton", _put.bind("calcao", {})))
+	_tab_clothes(c)
+
+
 ## O calção de luta e a roupa de apresentação conservam ajustes independentes.
 func _tab_shorts(c: VBoxContainer) -> void:
+	if not ShortsDesign.of(_f.look).is_empty():
+		_drawn_shorts(c)
+		return
 	var w := world()
 	var design := Wardrobe.design_of(w, _f)
 	var kit := Wardrobe.fight_kit(w, _f)
@@ -1868,6 +1918,7 @@ func _tab_shorts(c: VBoxContainer) -> void:
 		for b: Button in strip.get_child(0).get_children():
 			b.add_theme_font_size_override(&"font_size",19)
 	c.add_child(strip)
+	c.add_child(_to_workshop("calcao", "Desenhar o calção"))
 	if _kit_section == "gear":
 		_equipment(c,ring)
 		return

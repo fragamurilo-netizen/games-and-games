@@ -136,34 +136,101 @@ static func ufc_calendar(w: GameWorld) -> bool:
 	return Promotions.expanded(w)
 
 
-static func _ufc(w: GameWorld, wk: int) -> void:
-	if wk == 0 or Vida.holiday(wk):
-		return
-	var city: Array
-	var ppv: bool
+## A turnê do UFC como ela é desde 2023: sete noites em cada dez nos Estados Unidos, quatro em cada dez em Las Vegas, e as
+## outras praças uma vez por ano, quase sempre no mesmo mês (170 noites de 2023 a 2026, docs/COMPORTAMENTO_REAL.md).
+## Mês → [chance no ano, cidade, país]. Cada linha ocupa um sábado livre do mês.
+const TURNE := {
+	2: [[0.35, "Cidade do México", "MEX"], [0.3, "Riad", "KSA"]],
+	3: [[1.0, "Londres", "ENG"]],
+	4: [[0.45, "Winnipeg", "CAN"]],
+	5: [[0.35, "Macau", "CHN"], [0.35, "Perth", "AUS"]],
+	6: [[0.5, "Baku", "AZE"], [0.25, "Riad", "KSA"]],
+	7: [[0.75, "Abu Dhabi", "UAE"], [0.25, "Londres", "ENG"]],
+	8: [[0.5, "Xangai", "CHN"], [0.25, "Singapura", "SGP"], [0.25, "Belgrado", "SRB"]],
+	9: [[1.0, "Paris", "FRA"], [0.25, "Perth", "AUS"]],
+	10: [[0.75, "Rio de Janeiro", "BRA"], [0.6, "Vancouver", "CAN"]],
+	11: [[0.45, "Doha", "QAT"], [0.3, "São Paulo", "BRA"], [0.25, "Macau", "CHN"]],
+	12: [[0.3, "Riad", "KSA"]],
+}
+## As numeradas fora da casa: mês → praças, uma por ano, com a chance de cada uma. O que sobra é Las Vegas.
+const TURNE_NUMERADA := {
+	1: [[0.28, "Rio de Janeiro", "BRA"], [0.3, "Toronto", "CAN"]],
+	2: [[0.75, "Sydney", "AUS"], [0.15, "Houston", "USA"]],
+	3: [[0.25, "Miami", "USA"]],
+	4: [[0.85, "Miami", "USA"]],
+	5: [[0.28, "Rio de Janeiro", "BRA"], [0.3, "Montreal", "CAN"], [0.25, "Newark", "USA"]],
+	6: [[0.5, "Newark", "USA"], [0.22, "Vancouver", "CAN"]],
+	8: [[0.3, "Chicago", "USA"], [0.25, "Filadélfia", "USA"], [0.25, "Perth", "AUS"]],
+	9: [[0.2, "Los Angeles", "USA"]],
+	10: [[0.8, "Salt Lake City", "USA"]],
+}
+const CIDADES_EUA := ["Nashville", "Kansas City", "San Antonio", "Seattle", "Atlanta", "Denver", "Tampa", "Houston", "Austin", "Dallas", "Boston",
+	"Sacramento", "Oklahoma City", "Louisville", "Charlotte", "Jacksonville", "Chicago", "Filadélfia"]
+
+
+## Uma noite do UFC na semana `wk`: {"city", "nation", "ppv"}, ou vazio na folga. Só depende da semente, então o mundo sabe
+## onde vai lutar meses antes de o card existir (Ritmo.casas).
+static func noite(w: GameWorld, wk: int) -> Dictionary:
+	if wk <= 0 or Vida.holiday(wk):
+		return {}
 	if UFC_OPENING.has(wk):
-		city = UFC_OPENING[wk]
-		ppv = bool(city[2])
-	else:
-		var date := GameWorld.date_of(wk, 5)
-		var m := int(date.month)
-		var d := int(date.day)
-		var offset := d - int(UFC_WINDOWS[m - 1])
-		var abu := m == 10 and d >= 22 and d <= 28
-		ppv = (offset >= 0 and offset < 7) or abu
-		# Folgas entre eventos e recesso de fim de ano.
-		if (m == 1 and d <= 9) or (m == 12 and d >= 18):
-			return
-		if m in [2, 3, 4, 5, 7, 8, 10, 11] and offset >= 7 and offset < 14:
-			return
-		if (ppv and m in [7, 11]) or abu or (m == 9 and d >= 12 and d <= 18):
-			city = Vida.ufc_city(w, wk, ppv)
-		if city.is_empty():
-			var cities: Array = DataDB.mma()["lgc_cities"]
-			var pick := absi(hash([w.seed, wk, "ufc"]))
-			city = ["Las Vegas", "USA"] if not ppv and (pick >> 12) % 3 == 0 else cities[pick % cities.size()]
-	var label := Promotions.event_name(w, wk, ppv)
-	var ev := _new_event(w, wk, 2, label, String(city[0]), String(city[1]), 13 if ppv else 12)
+		var o: Array = UFC_OPENING[wk]
+		return {"city": String(o[0]), "nation": String(o[1]), "ppv": bool(o[2])}
+	var date := GameWorld.date_of(wk, 5)
+	var m := int(date.month)
+	var d := int(date.day)
+	var offset := d - int(UFC_WINDOWS[m - 1])
+	var abu := m == 10 and d >= 22 and d <= 28
+	var ppv := (offset >= 0 and offset < 7) or abu
+	# Folgas entre eventos e recesso de fim de ano.
+	if (m == 1 and d <= 9) or (m == 12 and d >= 18):
+		return {}
+	if m in [2, 3, 4, 5, 7, 8, 10, 11] and offset >= 7 and offset < 14:
+		return {}
+	var city: Array = []
+	if (ppv and m in [7, 11]) or abu or (m == 9 and d >= 12 and d <= 18):
+		city = Vida.ufc_city(w, wk, ppv)
+	if city.is_empty():
+		city = _praca(w, wk, m, d, int(date.year), ppv)
+	return {"city": String(city[0]), "nation": String(city[1]), "ppv": ppv}
+
+
+static func _praca(w: GameWorld, wk: int, m: int, d: int, year: int, ppv: bool) -> Array:
+	var pick := absi(hash([w.seed, wk, "ufc"]))
+	if ppv:
+		var roll := float(absi(hash([w.seed, year, m, "numerada"])) % 1000) / 1000.0
+		for it: Array in TURNE_NUMERADA.get(m, []):
+			roll -= float(it[0])
+			if roll < 0.0:
+				return [it[1], it[2]]
+		return ["Las Vegas", "USA"]
+	# Os sábados comuns do mês, em ordem: cada praça que sai no ano pega um deles.
+	var open: Array = []
+	for day in range(1, 32):
+		if (day - d) % 7 != 0 or day > 31:
+			continue
+		var off := day - int(UFC_WINDOWS[m - 1])
+		if (off >= 0 and off < 7) or (m in [2, 3, 4, 5, 7, 8, 10, 11] and off >= 7 and off < 14) or (m == 10 and day >= 22 and day <= 28) or (m == 9 and day >= 12 and day <= 18) or (m == 12 and day >= 18):
+			continue
+		open.append(day)
+	var i := 0
+	for it: Array in TURNE.get(m, []):
+		var roll := float(absi(hash([w.seed, year, m, String(it[1]), "turne"])) % 1000) / 1000.0
+		if roll >= float(it[0]) or open.is_empty():
+			continue
+		var at: int = open.pop_at(absi(hash([w.seed, year, m, i, "sábado"])) % open.size())
+		i += 1
+		if at == d:
+			return [it[1], it[2]]
+	return ["Las Vegas", "USA"] if (pick >> 12) % 100 < 72 else [CIDADES_EUA[pick % CIDADES_EUA.size()], "USA"]
+
+
+static func _ufc(w: GameWorld, wk: int) -> void:
+	var n := noite(w, wk)
+	if n.is_empty():
+		return
+	var ppv := bool(n.ppv)
+	var ev := _new_event(w, wk, 2, Promotions.event_name(w, wk, ppv), String(n.city), String(n.nation), 13 if ppv else 12)
 	ev.ppv = ppv
 
 

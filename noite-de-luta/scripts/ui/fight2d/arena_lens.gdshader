@@ -10,6 +10,8 @@ uniform vec3 focus_point : source_color, color_conversion_disabled = vec3(0., 4.
 uniform float aperture = 1.;
 uniform float focus_room = 0.;
 uniform bool fine_lens = false;
+// Sombra de contato da lente: 0 desligada, 1 quatro direções, 2 oito.
+uniform int contact = 2;
 varying flat float focus;
 // Um segmento da pose final, sem cópia do quadro anterior. A exposição
 // em unidades do mundo independe da resolução e da frequência da tela.
@@ -51,7 +53,7 @@ float horizon(vec2 p, vec2 step_uv, vec2 inv_z, float z, float r) {
 void fragment() {
 	vec2 inv_z = vec2(INV_PROJECTION_MATRIX[2].w, INV_PROJECTION_MATRIX[3].w);
 	float z = distance_at(SCREEN_UV,inv_z);
-	float film = PROJECTION_MATRIX[1][1];
+	float film = abs(PROJECTION_MATRIX[1][1]); // no GL vem negativo
 	float tele = smoothstep(3.,9.,film);
 	// A longa distância, a tela e as primeiras fileiras estavam
 	// quase no foco do rosto. A abertura só aumenta atrás do atleta.
@@ -60,7 +62,7 @@ void fragment() {
 	float reach = max(focus_room,mix(2.55,1.62,tele));
 	float separation = z - focus - reach;
 	float blur = smoothstep(.22,mix(17.,10.5,tele),separation)
-		* (1. - clamp(focus/z,.0,1.));
+		* (1. - clamp(focus/z,.0,1.)) * step(.001,aperture);
 	vec3 center = textureLod(stage,SCREEN_UV,0.).rgb;
 	vec3 scene = center;
 	if (blur > .025) {
@@ -97,13 +99,14 @@ void fragment() {
 #endif
 		scene = mix(scene,scene * vec3(.70,.69,.69) + mist, air);
 	} else {
+		if (contact > 0) {
 		float r = max(.077, 3.3 * z / (film*VIEWPORT_SIZE.y));
 		vec2 uv_r = .5 * film * r / z * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
 		float shade = horizon(SCREEN_UV,vec2(uv_r.x,0.),inv_z,z,r)
 			+ horizon(SCREEN_UV,vec2(0.,uv_r.y),inv_z,z,r)
 			+ horizon(SCREEN_UV,uv_r*vec2(1.37,1.37),inv_z,z,1.94*r)
 			+ horizon(SCREEN_UV,uv_r*vec2(-1.37,1.37),inv_z,z,1.94*r);
-		if (fine_lens) {
+		if (contact > 1) {
 			// Segundo conjunto em meia rotação para contato oblíquo entre
 			// punho e maxilar e entre a lateral do pé e o chão.
 			vec2 a = vec2(.92388,.38268);
@@ -115,6 +118,7 @@ void fragment() {
 			shade = .56*(shade+soft);
 		}
 		scene *= 1. - vec3(.073,.085,.093) * min(3.6,shade);
+		}
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		// Contraste local antes de reduzir a imagem do PC. A escala
 		// acompanha a lente e a distância. Rejeitar mudanças de plano

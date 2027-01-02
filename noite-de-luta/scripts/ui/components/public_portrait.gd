@@ -16,6 +16,7 @@ static func make(r: Dictionary, px: int, zoom: float, year: int) -> Control:
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if r.rank == 0:
 		p.belt = true
+		p.set_belt_look(OrgLook.of(Promotions.ident_of_name(null, "UFC 1")))
 		p.set_belt_logo(OrgMarks.ufc(true))
 	return p
 

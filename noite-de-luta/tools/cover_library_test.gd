@@ -15,7 +15,7 @@ func test() -> void:
 	var shelf: VBoxContainer = load("res://scripts/ui/components/cover_library.gd").new()
 	root.add_child(shelf)
 	shelf.size = Vector2(580, 810)
-	var key := "alex-pereira"
+	var key: String = Photo.MENU
 	var location := "res://assets/ui/menu/alex-pereira.jpg"
 	var data := FileAccess.get_file_as_bytes(location)
 	assert(Photo.install(key, location) == OK)

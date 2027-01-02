@@ -14,22 +14,23 @@ const LOGICAL := Vector2i(600, 750)
 
 # --- Cartazes ---------------------------------------------------------------------------------
 
-## O cartaz da luta: a noite, a cidade e a data, os dois frente a frente e o que vale.
+## O cartaz da luta, o mesmo papel que aparece nas telas.
 static func fight_poster(w: GameWorld, b: Bout) -> Control:
-	var ev := w.event(b.event_id)
-	var v := UIKit.vbox(10)
-	var head := UIKit.hbox(8)
-	var k := UIKit.kicker("%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)] if ev != null else "", UIColors.L_RED)
-	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(k)
-	if b.title or b.interim:
-		head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
-	v.add_child(head)
-	var en := UIKit.label(ev.name if ev != null else "", "Big", true)
-	en.uppercase = true
-	v.add_child(en)
-	v.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
-	v.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 330, true, false, ArenaArt.fight(b) == ArenaArt.Scene.TITLE))
+	var p := FightPoster.of_bout(w, b, w.event(b.event_id))
+	p.custom_minimum_size = Vector2(560, 610)
+	return p
+
+
+## O cartaz da noite inteira: a luta principal e o card embaixo, na mesma folha.
+static func night_poster(w: GameWorld, ev: FightEvent, main: Bout) -> Control:
+	var v := UIKit.vbox(0)
+	var p := FightPoster.of_bout(w, main, ev)
+	p.cut_low()
+	p.custom_minimum_size = Vector2(560, 560)
+	v.add_child(p)
+	var bill := CardBill.of_event(w, ev, main, Callable())
+	if bill != null:
+		v.add_child(bill)
 	return v
 
 

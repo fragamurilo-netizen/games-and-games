@@ -31,8 +31,11 @@ static func key_of(name: String) -> String:
 	return RealPhotos.slug(name, "").replace("-", "")
 
 
-## {song, artist, id, bpm, file, known}: a escolha do jogador, a registrada ou uma do gênero.
+## {song, artist, id, bpm, file, known}: a da Oficina, a escolha do jogador, a registrada ou uma do gênero.
 static func pick(f: Fighter, genre: String) -> Dictionary:
+	var drawn := NightDesign.song(f)
+	if not drawn.is_empty():
+		return drawn
 	var key := key_of("%s %s" % [f.first, f.last])
 	var mine: Array = _choices().get(key, [])
 	if mine.size() >= 4:

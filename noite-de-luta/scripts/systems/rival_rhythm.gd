@@ -107,6 +107,11 @@ var _since := 0.0
 var _late := 0.0
 var _rest := 0.0
 var _type := "completo"
+## Gosto, séries e distância da luta em curso. No ringue são os do boxe (`boxing_rules.gd`).
+var _taste: Dictionary = TASTE.completo
+var _book: Array = BOOK
+var _meet: Array = MEET
+var _stand: Array = STAND
 var _used := {}
 var _name := ""
 var _beat := 0.0
@@ -133,6 +138,16 @@ var _turned := 0.0
 func begin(e: FightEngine, i: int) -> void:
 	_type = Archetype.of(e.f[i])
 	conduct = Conduta.luta(e.f[i], e.prof[i])
+	_taste = TASTE.get(_type, TASTE.completo)
+	_book = BOOK
+	_meet = MEET
+	_stand = STAND
+	if e.boxe != null:
+		conduct = e.boxe.conduct(i, conduct)
+		_taste = e.Boxe.TASTE[e.boxe.style[i]]
+		_book = e.Boxe.BOOK
+		_meet = e.Boxe.MEET
+		_stand = e.Boxe.STAND
 	phase = Phase.MEDE
 	nerve = ""
 	_since = 0.0
@@ -142,6 +157,8 @@ func begin(e: FightEngine, i: int) -> void:
 	for what: String in _due:
 		_due[what] = e.rng.randf_range(0.0, 0.7)
 		_when[what] = e.rng.randf_range(0.6, 1.4)
+	if e.boxe != null:
+		_due["queda"] = -9.0
 	_beat = e.rng.randf_range(0.0, 9.0)
 	_next_false = e.rng.randf_range(2.0, 5.0)
 	_lap_left = 0.0
@@ -187,6 +204,8 @@ func _pace(e: FightEngine, i: int) -> float:
 
 ## Entradas por segundo: o que ele tenta na vida real, o plano da noite, o placar e o cansaço.
 func _want_hold(e: FightEngine, i: int, what: String) -> float:
+	if e.boxe != null:
+		return e.boxe.want_hold(e, i) if what == "clinch" else 0.0
 	var me: Dictionary = e.s[i]
 	var rate: float
 	if what == "queda":
@@ -267,7 +286,7 @@ func place(e: FightEngine, i: int, goal: float) -> float:
 	if int(e.plans[i].jogo) == 2 and int(e.plans[i].distancia) < 2:
 		# Quem vai às pernas também mede de fora: a entrada precisa de um passo para ganhar força.
 		goal = minf(goal, 1.0)
-	var stand := lerpf(float(STAND[clampi(floori(goal), 0, 2)]), float(STAND[clampi(ceili(goal), 0, 2)]), goal - floorf(goal))
+	var stand := lerpf(float(_stand[clampi(floori(goal), 0, 2)]), float(_stand[clampi(ceili(goal), 0, 2)]), goal - floorf(goal))
 	if body.rock >= 0.25 or body.winded > 0.32 or body.st < 0.28:
 		return stand - 0.25 if goal < 1.0 else goal
 	# Braço mais comprido mede de mais longe. Quem anda para a frente come a zona de fora do outro.
@@ -373,13 +392,12 @@ func meets(e: FightEngine, i: int) -> String:
 	if not _met:
 		return ""
 	_met = false
-	var taste: Dictionary = TASTE.get(_type, TASTE.completo)
 	var weights: Array = []
-	for option: Array in MEET:
+	for option: Array in _meet:
 		var kind := String(option[0])
-		weights.append(float(option[2]) * float(taste[option[1]]) if reaches(e, i, kind) else 0.0)
+		weights.append(float(option[2]) * float(_taste[option[1]]) if reaches(e, i, kind) else 0.0)
 	var pick := RngUtil.weighted_index(e.rng, weights)
-	return String(MEET[pick][0]) if pick >= 0 and float(weights[pick]) > 0.0 else ""
+	return String(_meet[pick][0]) if pick >= 0 and float(weights[pick]) > 0.0 else ""
 
 
 ## Respondeu ou puniu: a mão que entrou pode trazer a outra, se sobrar fôlego e escola para isso.
@@ -568,7 +586,6 @@ func _plan(e: FightEngine, i: int) -> void:
 		return
 	var foe: Dictionary = e.s[1 - i]
 	var me: Dictionary = e.s[i]
-	var taste: Dictionary = TASTE.get(_type, TASTE.completo)
 	var savvy := e._savvy(i)
 	var rival: RefCounted = e._pilot._rival
 	var low := float(conduct.perna) * float(LOW_BY_ROUND[clampi(e.round_no - 1, 0, 4)])
@@ -594,13 +611,15 @@ func _plan(e: FightEngine, i: int) -> void:
 		var moves: Array[String] = []
 		for part: Array in combo.parts:
 			moves.append(String(LOW.get(part[0], part[0])) if part[1] == "body" else String(part[0]))
+		if e.boxe != null and not moves.all(e.boxe.hand):
+			continue
 		var from: Array = combo.get("d", [0, 1])
 		var start := int(from[0])
 		for d: Variant in from:
 			if absi(int(d) - base) < absi(start - base):
 				start = int(d)
 		options.append({"s": moves, "at": start, "after": combo.get("after", ""), "w": 1.25 * float(combo.w)})
-	options.append_array(BOOK)
+	options.append_array(_book)
 	for option: Dictionary in options:
 		var w := float(option.w)
 		var moves: Array = option.s
@@ -610,7 +629,7 @@ func _plan(e: FightEngine, i: int) -> void:
 				w = 0.0
 				break
 			var skill := String(e.STRIKES[kind].skill)
-			fits += float(taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
+			fits += float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
 		w *= fits / moves.size()
 		var off := moves.size() - want
 		w *= exp(-off * off / 2.0)
@@ -696,6 +715,8 @@ func tell(e: FightEngine, i: int, kind: String) -> float:
 ## Balançado, com o outro na cara: abraça, devolve ou empurra com a mão da frente enquanto sai.
 func survive(e: FightEngine, i: int) -> String:
 	match nerve:
+		"amarrar" when e.boxe != null:
+			return "clinch" if e.dist > 0 else ("jab" if e.rng.randf() < 0.5 and reaches(e, i, "jab") else "")
 		"amarrar":
 			if e.dist == 2 or (e.dist == 1 and (e._edge(i, e.space) < -0.59 or e._tr(i, "chain") < 0.4)):
 				return "clinch"

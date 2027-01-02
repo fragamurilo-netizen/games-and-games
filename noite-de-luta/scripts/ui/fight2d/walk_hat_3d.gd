@@ -9,7 +9,7 @@ const SIDES := 56
 
 
 static func make(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
-	if r.tee and r.headwear.begins_with("bone"):
+	if (r.tee or r.outfit == "walk") and r.headwear.begins_with("bone"):
 		return _cap(r, body, parent)
 	if r.outfit != "walk" or not r.headwear in ["papakha", "tymaq"]:
 		return null
