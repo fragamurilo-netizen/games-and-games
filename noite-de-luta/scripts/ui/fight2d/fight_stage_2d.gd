@@ -3674,7 +3674,11 @@ func _process(delta: float) -> void:
 	if not replay.is_empty():
 		_time += dt
 		_play_replay(delta)
-		return
+		if not replay.is_empty():
+			return
+		# A reprise acabou neste quadro: o ao vivo já anda nele. Antes aparecia um quadro com a pose guardada, e no seguinte o
+		# braço de quem caiu pulava para onde o corpo já estava.
+		_time -= dt
 	_fan_energy = lerpf(_fan_energy, _hype, 1.0 - exp(-delta * 8.5))
 	# Intervalo: o melhor momento do round, enquanto eles vão para o canto. Só passa um lance
 	# que valha o replay; a entrada corre quase no ritmo da luta e a câmera lenta fica no contato.
