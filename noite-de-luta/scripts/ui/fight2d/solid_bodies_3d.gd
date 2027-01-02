@@ -300,7 +300,12 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		# O tronco tem massa: ganha e perde velocidade aos poucos até o lugar em que os dois cabem. Ir direto ao pedido de cada
 		# quadro, que muda com a mão e o joelho do outro, fazia a cabeça e a bacia tremerem na lona.
 		var spot := to[HIP] - raw[i][HIP]
-		if dt > 0.0:
+		if grab >= 0 or _held != Vector2.ZERO:
+			# Com o peito colado nas costas os dois são um corpo só: a pegada não espera.
+			var moved := (_shift[i] + (spot - _shift[i]) * soft).limit_length(CARRY * units[i])
+			_pace[i] = (moved - _shift[i]) / maxf(dt, 0.001)
+			_shift[i] = moved
+		elif dt > 0.0:
 			var rate := SETTLE * haste
 			var gap := _shift[i] - spot
 			var ahead := (_pace[i] + gap * rate) * dt

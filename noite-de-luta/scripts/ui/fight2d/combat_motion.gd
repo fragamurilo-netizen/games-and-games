@@ -1134,9 +1134,9 @@ static func forward(line: Vector3, dir: float) -> float:
 	return line.y * (tan(deg_to_rad(want)) - tan(deg_to_rad(pitch))) if line.y > 0.0 and pitch > -40.0 else 0.0
 
 
-## 1 em guarda, com as mãos no lugar ou fechadas, sem bater, esquivar nem levar golpe.
+## 1 em guarda, com as mãos no lugar ou fechadas, sem bater, esquivar nem levar golpe. O pêndulo entra com o tronco: nele continua.
 func calm() -> float:
-	var busy := maxf(maxf(windup, travel), maxf(recoil, maxf(reaction, evade_cover)))
+	var busy := maxf(maxf(windup, travel), maxf(recoil, maxf(reaction, evade_cover * (1.0 - weave_guard))))
 	return upright * (1.0 - smoothstep(0.0, 0.5, busy))
 
 
