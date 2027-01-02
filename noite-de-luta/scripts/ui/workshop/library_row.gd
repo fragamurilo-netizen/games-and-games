@@ -9,6 +9,7 @@ var thumb: Texture2D:
 		thumb = v
 		queue_redraw()
 var _near := false
+var _face_key := 0
 
 
 static func make(row: Dictionary, now: String, act: Callable) -> LibraryRow:
@@ -25,6 +26,25 @@ static func make(row: Dictionary, now: String, act: Callable) -> LibraryRow:
 	r._act = act
 	r._tell()
 	return r
+
+
+## A miniatura é um retrato do jogo: chega quando fica pronta.
+func face(spec: Dictionary) -> void:
+	_face_key = Portraits.want(spec, 72, self)
+	thumb = Portraits.texture(_face_key)
+
+
+func _on_texture(tex: Texture2D) -> void:
+	thumb = tex
+
+
+func _retry() -> void:
+	pass
+
+
+func _exit_tree() -> void:
+	if _face_key != 0 and thumb == null:
+		Portraits.release(_face_key, self)
 
 
 func _init() -> void:

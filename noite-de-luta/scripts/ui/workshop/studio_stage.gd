@@ -22,8 +22,10 @@ static func make(kind: String) -> StudioStage:
 	match kind:
 		"filtro", "camera":
 			return StudioFight.new()
-		"calcao", "rosto":
+		"calcao":
 			return StudioBody.new()
+		"rosto":
+			return StudioFace.new()
 		"golpes", "movimento":
 			return StudioSpar.new()
 		"noite":

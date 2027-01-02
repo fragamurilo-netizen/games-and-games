@@ -47,6 +47,11 @@ var _open_field := {}
 ## Peça aberta de um campo de itens (a camada do calção): [campo, lugar na lista].
 var _item: Array = []
 var _comparing := false
+## Escolhendo na lista uma criação para trazer ao editor aberto, inteira ou só uma parte.
+var _borrowing := false
+var _own_pick := ""
+## O que um atleta da carreira usa hoje, aberto na lista como se fosse uma criação.
+var _guest := {}
 
 
 func setup(p: Dictionary) -> void:
@@ -111,7 +116,7 @@ func refresh() -> void:
 		# Deitado não existe a folha de entrada: a coluna dos tipos já é ela.
 		_kind = KINDS[0]
 		_pick = Workshop.first(_kind)
-	var shape := "%s|%s|%s" % [UILayout.viewport, _editing, _home()]
+	var shape := _shape_now()
 	if _shape != shape or not is_instance_valid(_frame):
 		_shape = shape
 		_build_frame()
@@ -142,6 +147,16 @@ func refresh() -> void:
 
 
 # --- Quadro ------------------------------------------------------------------------------------
+
+## O que obriga a montar o quadro de novo: o tamanho da tela, a página e os grupos que a ficha tem agora.
+func _shape_now() -> String:
+	if _editing:
+		var groups := DesignSpec.groups(Workshop.fields(_kind), _draft)
+		if _group not in groups:
+			_group = groups[0] if not groups.is_empty() else ""
+		return "%s|%s" % [UILayout.viewport, ",".join(groups)]
+	return "%s|%s|%s" % [UILayout.viewport, _home(), _borrowing]
+
 
 func _build_frame() -> void:
 	var body := get_node(^"Body") as VBoxContainer
@@ -258,8 +273,8 @@ func _landscape(sc: ScrollContainer) -> Control:
 ## Na lista, a coluna são os tipos; no editor, os grupos de ajustes.
 func _rail_items() -> Array:
 	if _editing:
-		return DesignSpec.groups(Workshop.fields(_kind)).map(func(g: String) -> Array: return [g, g])
-	if _lent():
+		return DesignSpec.groups(Workshop.fields(_kind), _draft).map(func(g: String) -> Array: return [g, g])
+	if _borrowing:
 		return [[_kind, Workshop.KINDS[_kind][1]]]
 	return KINDS.map(func(k: String) -> Array: return [k, Workshop.KINDS[k][1]]) + [["mods", "Mods"]]
 
@@ -361,7 +376,12 @@ func _try(data: Dictionary) -> void:
 func _shown_data() -> Dictionary:
 	if _editing:
 		return _start if _comparing else _draft
-	return Workshop.find(_kind, _pick).get("dados", {})
+	return _picked().get("dados", {})
+
+
+## A linha escolhida na lista; {} quando não há nenhuma.
+func _picked() -> Dictionary:
+	return _guest if not _guest.is_empty() and _pick == _guest.id else Workshop.find(_kind, _pick)
 
 
 # --- Entrada, no celular em pé -----------------------------------------------------------------
@@ -381,20 +401,40 @@ func _cover(c: VBoxContainer) -> void:
 func _library() -> OptionList:
 	var list := OptionList.new()
 	_minis = []
-	if not _lent():
+	if not _borrowing:
 		list.add(OptionRow.go(I18n.t("Criar do zero"), func(): _open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))).name = "Criar"
 	list.add(OptionRow.go(I18n.t("Abrir código ou arquivo"), func(): Sheets.bring(self, _kind, _landed))).name = "Abrir"
+	if Workshop.WORN.has(_kind) and GameManager.world != null:
+		list.add(OptionRow.go(I18n.t("Copiar de um atleta"), func(): WhoSheet.choose(_kind, _only_sex(), _copy_from))).name = "Copiar"
 	var used := Workshop.current(_kind)
 	var ready := Workshop.presets(_kind)
 	if Workshop.whole_game(_kind):
 		ready.push_front({"id": "", "nome": I18n.t("Padrão do jogo"), "autor": "", "origem": "jogo", "pacote": ""})
-	for part: Array in [["Minhas", Workshop.mine(_kind)], ["De pacotes", Workshop.packed(_kind)], ["Prontas", ready]]:
-		if (part[1] as Array).is_empty():
+	for part: Array in [["De um atleta", [_guest] if not _guest.is_empty() else []], ["Minhas", Workshop.mine(_kind)], ["De pacotes", Workshop.packed(_kind)], ["Prontas", ready]]:
+		var rows: Array = (part[1] as Array).filter(_fits)
+		if rows.is_empty():
 			continue
 		list.head(I18n.t(part[0]))
-		for row: Dictionary in part[1]:
+		for row: Dictionary in rows:
 			_row(list, row, used)
 	return list
+
+
+## Rosto de mulher não entra em homem: trazendo para um editor aberto, a lista só tem os que servem.
+func _only_sex() -> String:
+	return String(_draft.sexo) if _borrowing and _kind == "rosto" else ""
+
+
+func _fits(row: Dictionary) -> bool:
+	return _only_sex() == "" or String(FaceDesign.full(row.dados).sexo) == _only_sex()
+
+
+func _copy_from(f: Fighter, w: GameWorld) -> void:
+	_guest = {"id": "atleta:%d" % f.id, "nome": f.display_name(), "autor": "", "origem": "atleta", "pacote": "", "dados": Workshop.taken_from(_kind, f, w)}
+	_pick = _guest.id
+	scroll().scroll_vertical = 0
+	refresh()
+	_try(_shown_data())
 
 
 ## As miniaturas entram depois da tela, algumas por quadro.
@@ -405,7 +445,11 @@ func _fill_minis() -> void:
 	var start := Time.get_ticks_usec()
 	while not _minis.is_empty() and Time.get_ticks_usec() - start < 7000:
 		var it: Array = _minis.pop_front()
-		if is_instance_valid(it[0]):
+		if not is_instance_valid(it[0]):
+			continue
+		if _kind == "rosto":
+			(it[0] as LibraryRow).face(Portraits.spec_of(GameWorld.new(), FaceDesign.model(it[1].dados)))
+		else:
 			(it[0] as LibraryRow).thumb = Workshop.thumb(_kind, it[1].get("dados", {}))
 
 
@@ -413,7 +457,7 @@ func _row(list: OptionList, row: Dictionary, used: String) -> void:
 	var id := String(row.id)
 	var r := LibraryRow.make(row, I18n.t("Em uso") if Workshop.whole_game(_kind) and id == used else "", _tap.bind(id))
 	r.name = "Criacao" + id.replace(":", "_").replace("/", "_")
-	if Workshop.has_thumb(_kind):
+	if Workshop.has_thumb(_kind) or _kind == "rosto":
 		_minis.append([r, row])
 	r.selected.connect(func(_r: OptionRow): _choose(id))
 	list.add(r)
@@ -447,16 +491,37 @@ func _main_action() -> void:
 			Workshop.use(_kind, _pick)
 			Sfx.play("select", -6.0)
 			refresh()
-	elif _lent():
-		_remember("")
-		_draft = DesignSpec.full(Workshop.fields(_kind), Workshop.find(_kind, _pick).get("dados", {}))
-		_resume()
+	elif _borrowing:
+		_bring_in("")
 	else:
-		WhoSheet.open(_kind, Workshop.find(_kind, _pick))
+		WhoSheet.open(_kind, _picked())
 
 
-## De volta ao atleta depois de olhar a lista da Oficina.
+## A criação escolhida entra no editor: toda ela, ou só os campos de um grupo.
+func _bring_in(group: String) -> void:
+	_remember("")
+	var whole := DesignSpec.full(Workshop.fields(_kind), _picked().get("dados", {}))
+	if group == "":
+		_draft = whole
+	else:
+		for f: Dictionary in Workshop.fields(_kind):
+			if f.grupo == group:
+				_draft[f.k] = whole[f.k]
+		Workshop.settle(_kind, _draft)
+		_group = group
+	_resume()
+
+
+func _bring_part() -> void:
+	var theirs := DesignSpec.groups(Workshop.fields(_kind), DesignSpec.full(Workshop.fields(_kind), _picked().get("dados", {})))
+	PickSheet.open("Trazer só", DesignSpec.groups(Workshop.fields(_kind), _draft).filter(func(g: String) -> bool: return g in theirs).map(func(g: String) -> Array: return [g, g]), "", _bring_in)
+
+
+## De volta ao editor depois de olhar a lista da Oficina.
 func _resume() -> void:
+	_borrowing = false
+	_guest = {}
+	_pick = _own_pick
 	_editing = true
 	_open_field = {}
 	_item = []
@@ -470,9 +535,14 @@ func _resume() -> void:
 
 
 func _borrow() -> void:
+	_borrowing = true
 	_editing = false
 	_tapped = ""
-	_pick = Workshop.first(_kind)
+	_own_pick = _pick
+	_pick = ""
+	for row: Dictionary in Workshop.all(_kind):
+		if _pick == "" and _fits(row) and row.id != _from:
+			_pick = row.id
 	_open_field = {}
 	_item = []
 	scroll().scroll_vertical = 0
@@ -501,6 +571,9 @@ func _plain() -> Dictionary:
 
 ## Uma criação veio de fora (código ou arquivo): entra na lista, já escolhida.
 func _landed(kind: String, id: String) -> void:
+	if _borrowing and kind != _kind:
+		UIManager.toast(I18n.t("Guardada em %s.") % Workshop.many(kind))
+		return
 	_kind = kind
 	_pick = id
 	refresh()
@@ -514,17 +587,21 @@ func _sync_bar() -> void:
 	if _editing:
 		_editor_bar()
 		return
-	var row := Workshop.find(_kind, _pick)
+	var row := _picked()
+	if _borrowing:
+		if not row.is_empty():
+			_button("Trazer", "PrimaryButton", _bring_in.bind(""))
+			if DesignSpec.groups(Workshop.fields(_kind), _draft).size() > 1:
+				_button("Só uma parte", "GhostButton", _bring_part)
+		_button("Voltar", "GhostButton", _resume).name = "VoltarAoEditor"
+		return
 	var whole := Workshop.whole_game(_kind)
 	if whole:
 		var on := Workshop.current(_kind) == _pick
 		var b := _button("Em uso" if on else "Usar", "PrimaryButton", _main_action)
 		b.disabled = on
 	elif not row.is_empty():
-		_button("Trazer" if _lent() else "Usar em…", "PrimaryButton", _main_action)
-	if _lent():
-		_button("Voltar", "GhostButton", _resume).name = "VoltarAoAtleta"
-		return
+		_button("Usar em…", "PrimaryButton", _main_action)
 	if whole or not row.is_empty():
 		_button("Editar", "GhostButton", func(): _open_editor(row if not row.is_empty() else {"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))
 	if not row.is_empty():
@@ -537,6 +614,7 @@ func _button(words: String, look: String, go: Callable) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size.y = 52 if AppSettings.only_3d() else 62
 	b.clip_text = true
+	b.size_flags_stretch_ratio = 1.2 if look == "PrimaryButton" else 1.0
 	_bar.add_child(b)
 	return b
 
@@ -559,8 +637,9 @@ func _open_editor(row: Dictionary) -> void:
 	_item = []
 	_from = String(row.id) if row.origem == "meu" else ""
 	_title = String(row.nome) if _from != "" else Workshop.free_name(_kind, String(row.nome))
-	var groups := DesignSpec.groups(Workshop.fields(_kind))
-	_group = groups[0] if not groups.is_empty() else ""
+	_guest = {}
+	_group = ""
+	_shape_now()
 	if is_inside_tree():
 		scroll().scroll_vertical = 0
 		refresh()
@@ -585,7 +664,9 @@ func _close_editor() -> void:
 
 
 func _fields_page() -> OptionList:
-	return _wire(SpecList.make(Workshop.fields(_kind), _group, _draft))
+	# Num atleta, o que é dele (homem ou mulher) não está em jogo.
+	var held: bool = params.get("fighter") != null or params.has("sexo")
+	return _wire(SpecList.make(Workshop.fields(_kind).filter(func(f: Dictionary) -> bool: return not held or not f.has("solto")), _group, _draft))
 
 
 func _wire(list: SpecList) -> SpecList:
@@ -627,9 +708,16 @@ func _change(k: String, v: Variant) -> void:
 	_remember("%s/%s" % [_item[1] if not _item.is_empty() else "", k])
 	var t := _target()
 	t[k] = v
+	if _item.is_empty():
+		Workshop.settle(_kind, _draft, k)
 	_try(_draft)
-	if _list is SpecList:
-		(_list as SpecList).sync(t)
+	if _item.is_empty() and _open_field.is_empty() and _shape_now() != _shape:
+		# Trocou o jeito da criação: entram ou saem grupos inteiros.
+		refresh()
+		if _desk() and _list is SpecList and (_list as SpecList).row_of(k) != null:
+			(_list as SpecList).row_of(k).grab_focus()
+	elif _list is SpecList:
+		(_list as SpecList).show_data(t)
 	if is_instance_valid(_stage) and not _item.is_empty() and k in ["x", "perna"] and _stage is StudioBody:
 		(_stage as StudioBody).face_layer(t)
 	_show_field(k)
@@ -668,7 +756,7 @@ func _show_draft() -> void:
 	if not _item.is_empty() and (_item[1] >= (_draft[_item[0].k] as Array).size() or _target().get("tipo") != _item[2]):
 		_item = []
 		_open_field = {}
-	if _list is SpecList and not (_list as SpecList).holds_items():
+	if _list is SpecList and not (_list as SpecList).holds_items() and _shape_now() == _shape:
 		(_list as SpecList).show_data(_target())
 	else:
 		refresh()
@@ -685,10 +773,9 @@ func _editor_bar() -> void:
 	_button("Aplicar" if _lent() else "Salvar", "PrimaryButton", _save)
 	_button("Desfazer", "GhostButton", _undo).disabled = _past.is_empty()
 	_button("Sortear", "GhostButton", _shuffle)
-	if _lent():
-		var more := UIKit.icon_button("archive", _lent_more, I18n.t("Oficina"))
-		more.name = "MaisDaOficina"
-		_bar.add_child(more)
+	var more := UIKit.icon_button("archive", _lent_more if _lent() else _borrow, I18n.t("Oficina") if _lent() else I18n.t("Trazer de outra criação"))
+	more.name = "MaisDaOficina"
+	_bar.add_child(more)
 
 
 ## No canto do palco: enquanto apertado, mostra como a criação estava ao abrir.
@@ -800,8 +887,13 @@ func _field_page(c: VBoxContainer) -> void:
 	match String(f.tipo):
 		"cor":
 			c.add_child(TintPad.make(_target()[k], _used_colors(), _column, func(hex: String): _change(k, hex)))
+		"lista" when f.has("retrato"):
+			var w: GameWorld = params.get("world") if params.get("world") is GameWorld else GameWorld.new()
+			c.add_child(PortraitPad.on_face(f, _draft[k], _column, Portraits.spec_of(w, StudioFace.faced(params.get("fighter"), _draft)), func(v: Variant): _change(k, v)))
 		"lista":
 			c.add_child(TilePad.make(f, _target()[k], _column, func(v: Variant): _change(k, v)))
+		"gente":
+			c.add_child(PersonPad.make(f, _draft[k], _draft.sexo == "f", _column, func(id: int): _change(k, id)))
 		"itens":
 			_list = OptionList.new()
 			for op: Array in f.novos:
@@ -1012,7 +1104,7 @@ func editor_back() -> bool:
 		else:
 			_leave()
 		return true
-	if _lent():
+	if _borrowing:
 		_resume()
 		return true
 	var here := get_viewport().gui_get_focus_owner()

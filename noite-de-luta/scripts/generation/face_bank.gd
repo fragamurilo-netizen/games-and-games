@@ -25,6 +25,9 @@ static var _shapes := PackedByteArray()
 static var _fields: Array[PackedVector2Array] = []
 static var _lips: Dictionary = {}
 static var _by_sex: Array = [PackedInt32Array(), PackedInt32Array()]
+## Quem tem o cabelo e quem tem a barba recortados, para emprestar a outra cabeça.
+static var _haired := PackedInt32Array()
+static var _bearded := PackedInt32Array()
 static var _masks: Array[Image] = []
 static var _mask_tex: Array[ImageTexture] = []
 
@@ -79,12 +82,26 @@ static func _open() -> void:
 		var ids: PackedInt32Array = _by_sex[sex]
 		ids.append(i)
 		_by_sex[sex] = ids
+		if (list[i] as Dictionary).has("cabelo"):
+			_haired.append(i)
+		if (list[i] as Dictionary).has("barba"):
+			_bearded.append(i)
 	people = list
 
 
 static func ids(fem: bool) -> PackedInt32Array:
 	ready()
 	return _by_sex[int(fem)]
+
+
+static func haired() -> PackedInt32Array:
+	ready()
+	return _haired
+
+
+static func bearded() -> PackedInt32Array:
+	ready()
+	return _bearded
 
 
 ## Os quatro doadores existem e são do mesmo sexo do atleta.
@@ -262,6 +279,39 @@ static func _drape_lid(mesh: PackedVector2Array, axis: int, upper: int, lower: i
 		mesh[i].y += travel * weight * lift
 
 
+## O alto e o baixo do anel da íris ficam na pele, rente à pálpebra, e cada doador tem os dele num lugar. Com a
+## pálpebra mexida, os triângulos em volta se cruzavam e cortavam a íris num degrau. Aqui cada um desses pontos
+## acompanha os quatro vizinhos de pele, com o peso que tem no rosto médio.
+const RING := {472: [145, 153, 22, 23], 470: [159, 158, 28, 27], 477: [374, 380, 252, 253], 475: [386, 385, 258, 257]}
+static var _ring := {}
+
+
+static func _seat_iris(out: PackedVector2Array) -> void:
+	if _ring.is_empty():
+		var found := {}
+		for i: int in RING:
+			# Coordenadas de valor médio: devolvem o próprio ponto quando os vizinhos estão no lugar.
+			var around: Array = RING[i]
+			var pull := PackedFloat32Array()
+			var total := 0.0
+			for k in 4:
+				var to := canon[around[k]] - canon[i]
+				var w := 0.0
+				for step in [1, 3]:
+					w += tan(absf(to.angle_to(canon[around[(k + step) % 4]] - canon[i])) * 0.5)
+				pull.append(w / maxf(0.01, to.length()))
+				total += pull[k]
+			for k in 4:
+				pull[k] /= total
+			found[i] = pull
+		_ring = found
+	for i: int in RING:
+		var at := Vector2.ZERO
+		for k in 4:
+			at += out[RING[i][k]] * float(_ring[i][k])
+		out[i] = at
+
+
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
 	var out := shape(params.parts, params.own, params.values)
 	if params.has("eye_focus"):
@@ -274,5 +324,6 @@ static func mesh_of(params: Dictionary) -> PackedVector2Array:
 			var mid: Vector2 = out[top + 1]
 			out[top].x = lerpf(out[top].x, mid.x - side * 17.0, 0.65)
 			out[top].y = lerpf(out[top].y, mid.y - 43.0, 0.53)
+	_seat_iris(out)
 	turn(out, params.pose.x, params.pose.y)
 	return out

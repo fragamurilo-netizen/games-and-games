@@ -294,3 +294,57 @@ func _cena_destino() -> void:
 	await _shot("destino_novas")
 	await _tap("Pacote")
 	await _shot("destino_pacote")
+
+
+## O rosto: a lista com retratos, a pessoa da foto, a montagem com cada opção no próprio rosto e a cabeça da luta.
+func _cena_rosto() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "rosto"})
+	await _live(120)
+	await _shot("rosto_lista")
+	var s: BaseScreen = UIManager.current()
+	s._open_editor({"id": "", "nome": "Rosto", "origem": "", "dados": {"tipo": "foto", "sexo": "m", "pessoa": 42}})
+	await _live(60)
+	s._open_page(DesignSpec.field(FaceDesign.fields(), "pessoa"))
+	await _live(60)
+	await _shot("rosto_pessoas")
+	s._change("pessoa", 310)
+	s.editor_back()
+	s._change("tipo", "montagem")
+	await _live(60)
+	if s._rail_items().size() != 6:
+		fails += 1
+		print("  FALHOU: a montagem abre os outros grupos ", s._rail_items())
+	await _shot("rosto_montagem")
+	s._turn_to("Cabelo e barba")
+	for k: String in ["corte_de", "barba_de"]:
+		s._open_page(DesignSpec.field(FaceDesign.fields(), k))
+		await _live(70)
+		await _shot("rosto_" + k)
+		s._change(k, {"corte_de": 30, "barba_de": 12}[k])
+		s.editor_back()
+	await _live(80)
+	await _shot("rosto_cabelo")
+	for it: Array in [["Cabelo e barba", "hs"], ["Cabelo e barba", "bd"], ["Nariz e boca", "ns"], ["Nariz e boca", "mt"], ["Olhos", "es"], ["Formato", "fs"]]:
+		s._turn_to(it[0])
+		s._open_page(DesignSpec.field(FaceDesign.fields(), it[1]))
+		for i in 200:
+			await get_tree().process_frame
+			if i > 30 and Portraits.pending() == 0:
+				break
+		await _shot("rosto_grade_" + it[1])
+		s.editor_back()
+	s._stage.show_scene("luta")
+	s._sync_scenes()
+	# A leitura da cabeça espera um quadro desenhado (`frame_post_draw`).
+	RenderingServer.render_loop_enabled = true
+	for i in 900:
+		await get_tree().process_frame
+		if i > 20 and HumanPortrait._queue.is_empty():
+			break
+	RenderingServer.render_loop_enabled = false
+	if HumanPortrait.pack(HumanPortrait.key_of(s._stage._draft(), s._stage._world)).is_empty():
+		fails += 1
+		print("  FALHOU: a cabeça da luta não saiu do retrato montado")
+	await _live(50)
+	await _shot("rosto_luta")
