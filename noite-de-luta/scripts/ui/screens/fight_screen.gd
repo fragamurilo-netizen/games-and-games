@@ -587,10 +587,21 @@ func _theater_buttons() -> void:
 	elif _state == "done":
 		if _can_celebrate():
 			_theater.extra.add_child(UIKit.button(I18n.t("Comemorar"), "InkButton", _celebrations))
+		var again := _again()
+		if again != null:
+			_theater.extra.add_child(again)
 		_theater.extra.add_child(UIKit.button("Ver resultado", "PrimaryButton", _leave_cinema))
 		_theater.extra.visible = true
 		_show_over = false
 		set_process(true)
+
+
+## Na exibição a revanche sai direto da imagem, sem passar pela página do resultado.
+func _again() -> Button:
+	if _exhibition == null or not params.has("series"):
+		return null
+	var score := _series_score(-1 if PostReport.voided(_b) else int(_b.result.get("winner_id", -1)))
+	return UIKit.button(I18n.t("Revanche"), "InkButton", _rematch.bind(score)) if maxi(score.x, score.y) < 2 else null
 
 
 ## Acabou a cerimônia: os comandos aparecem e ficam, para ninguém procurar a saída.

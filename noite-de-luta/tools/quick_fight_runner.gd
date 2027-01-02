@@ -85,6 +85,11 @@ func _run() -> void:
 	_check(GameManager.world == before and GameManager.save_summary() == summary, "Carreira intacta")
 	_check(AppSettings.fight_view == view and AppSettings.no_rigs, "Preferências da carreira intactas")
 	await _shot("5-resultado")
+	if screen._cinema:
+		# Com a imagem inteira a revanche já está à mão, e a página do resultado abre pelo botão.
+		var near: Array = screen._theater.extra.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text.to_lower())
+		_check(screen._theater.extra.visible and I18n.t("Revanche").to_lower() in near, "Revanche à mão na imagem inteira: %s %s" % [near, screen._state])
+		await _tap("Ver resultado")
 	# A exibição usa 2D mesmo com a carreira em outra câmera.
 	AppSettings.fight_view = "octagon3d"
 	if await _tap("CagePulse TV"):
