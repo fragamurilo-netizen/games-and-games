@@ -9,6 +9,8 @@ uniform float detail = 1.;
 uniform float wear = .5;
 uniform float edge_span = 0.;
 uniform float lona = .80;
+uniform sampler2D marks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable; // arrasto, mancha e encardido
+uniform vec2 marks_at = vec2(1., 0.); // cada arena gira o mesmo desenho para um lado
 uniform bool padded_edge = false;
 uniform bool pressed = false;
 uniform vec4 pressure_map[8];
@@ -50,6 +52,11 @@ void fragment() {
 	vec2 warp = p + .5 * vec2(cn(p * .9), cn(p * .9 + 5.));
 	float scuff = max(cn(vec2(warp.x * 1.1 + warp.y * .5, warp.y * 9. - warp.x * 3.)), cn(vec2(warp.x * 8. + warp.y * 5., warp.y * 1.2 - warp.x * .8)));
 	col *= 1. - .135 * worn * smoothstep(.74, .95, scuff) * smoothstep(.35, .6, cn(p * .9 + 4.));
+	// Uma lona de evento já levou a noite inteira: arrastos de pé e de joelho, manchas lavadas de suor e vaselina com a borda
+	// da secagem, pano mais e menos encardido (`tools/arena/marcas_lona.py`). Na câmera da TV é isto que separa pano de piso liso.
+	vec3 used = texture(marks, (mat2(vec2(marks_at.x, marks_at.y), vec2(-marks_at.y, marks_at.x)) * p) / 40. + .5).rgb;
+	float busy = wear * (1. - .45 * smoothstep(5., 16., length(p)));
+	col *= (1. - busy * vec3(.26, .28, .33) * used.g) * (1. - busy * .72 * used.r) * (1. + wear * .16 * (used.b - .5));
 	// Apenas o efeito localizado da luta pode tingir o tecido de vermelho.
 	float grip = smoothstep(.79, .90, cn(p * 1.05 + 31.)) * smoothstep(.35, .8, cn(p * 6.));
 	col *= 1. - grip * wear * .12;

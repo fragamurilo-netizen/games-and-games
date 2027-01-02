@@ -315,6 +315,43 @@ func _print(word: String, point: Vector3, color: Color, width: float, height: fl
 	return line
 
 
+const FLOOR_INK := preload("res://scripts/ui/fight2d/floor_ink.gdshader")
+
+
+## Nome ou marca impressos na lona. No celular é o letreiro comum; no PC vira tinta no pano, gasta como ele.
+func _floor_ink(node: Node3D) -> void:
+	if not _adv:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = FLOOR_INK
+	m.set_shader_parameter("tint", node.modulate)
+	m.set_shader_parameter("marks", _surface_mat.get_shader_parameter("marks"))
+	m.set_shader_parameter("marks_at", _surface_mat.get_shader_parameter("marks_at"))
+	var mesh: PrimitiveMesh
+	if node is Label3D:
+		var text := TextMesh.new()
+		text.text = node.text
+		text.font = node.font
+		text.font_size = node.font_size
+		text.pixel_size = node.pixel_size
+		text.depth = 0.0
+		mesh = text
+	else:
+		var quad := QuadMesh.new()
+		quad.size = (node as Sprite3D).texture.get_size() * node.pixel_size
+		m.set_shader_parameter("art", node.texture)
+		m.set_shader_parameter("has_art", true)
+		mesh = quad
+	mesh.material = m
+	var print := MeshInstance3D.new()
+	print.mesh = mesh
+	print.transform = node.transform
+	print.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_venue.add_child(print)
+	node.visible = false
+	node.queue_free()
+
+
 ## Uma superfície só, com linhas de delimitação na própria trama. As faces seguem
 ## as mesmas normais da grade, inclusive na jaula de seis lados e no ringue.
 func _canvas(radius: float, segments: int, half: float) -> void:
@@ -361,6 +398,7 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	canvas.set_shader_parameter("edge_span",ap*tan(half))
 	canvas.set_shader_parameter("ink", _org)
 	canvas.set_shader_parameter("ap",ap)
+	canvas.set_shader_parameter("marks_at", Vector2.from_angle(float(absi(hash(_logo + _branding(0))) % 628) * 0.01))
 	canvas.set_shader_parameter("panels",float(segments))
 	canvas.set_shader_parameter("padded_edge",not brain.ring)
 	_add(geom.commit(), canvas, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -386,6 +424,7 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 		logo.double_sided = false
 		logo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_venue.add_child(logo)
+		_floor_ink(logo)
 	else:
 		var league := _logo if not _logo.is_empty() else "CagePulse MMA"
 		var mono := Color("#222C38") if base.get_luminance() > .19 else Color("#DBE0E4")
@@ -402,10 +441,12 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 			seal.rotation.x = -PI * .5
 			seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_venue.add_child(seal)
+			_floor_ink(seal)
 			center.z = ap * .115
 		var word := _print(league.to_upper(), center, Color(mono,.92), ap * .379 if _logo.is_empty() else 10.5, 3.4)
 		word.rotation.x = -PI * 0.5
 		word.shaded = true
+		_floor_ink(word)
 	var ink := Color("#242B38") if base.get_luminance() > 0.19 else Color("#EFEFE6")
 	for k in 8:
 		var yaw := PI * 0.25 * k
@@ -423,6 +464,7 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, lettering, (.285 if backed else .345) * ap, (.078 if backed else .103) * ap)
 		ad.rotation = Vector3(-PI * 0.5, yaw if k < 3 or k > 5 else yaw + PI, 0)
 		ad.shaded = true
+		_floor_ink(ad)
 
 
 ## Luzes nas arquibancadas. Uma única chamada para os celulares e uma para

@@ -283,21 +283,21 @@ func pause_menu() -> void:
 	if _held or UIManager.has_modal() or _phase == "":
 		return
 	hold(true)
-	var v := UIKit.vbox(UITokens.S2)
-	v.custom_minimum_size.x = 524
-	v.add_child(UIKit.label(I18n.t("Luta pausada"), "H2"))
-	v.add_child(UIKit.button(I18n.t("Continuar"), "PrimaryButton", UIManager.close_modal))
-	v.add_child(UIKit.button(I18n.t("Assistir o resto do round"), "InkButton", _give.bind(true)))
-	v.add_child(UIKit.button(I18n.t("Simular o resto do round"), "GhostButton", _give.bind(false)))
-	v.add_child(UIKit.button(I18n.t("Ver comandos"), "GhostButton", ControlGuide.open))
-	v.add_child(ControlGuide.options(_swap_pad))
-	UIManager.show_modal(v, true).tree_exited.connect(func():
-		if is_inside_tree() and _held:
-			hold(false), CONNECT_ONE_SHOT)
+	var lines: Array = [{"title": I18n.t("Continuar")},
+		PauseMenu.moves_line(0, ControlGuide.gamepad_shown()),
+		PauseMenu.options_line({"fight": true, "playing": true, "changed": func(what: String):
+			if what == "graficos" and view is FightView3D:
+				(view as FightView3D).retune()}),
+		{"title": I18n.t("Assistir o resto do round"), "go": _give.bind(true)},
+		{"title": I18n.t("Simular o resto do round"), "go": _give.bind(false)}]
+	PauseMenu.open({"stage": func() -> Control: return view, "head": "%s  %s" % [I18n.t("%dº round") % e.round_no, Fmt.clock(maxf(0.0, e.round_s - clock))],
+		"lines": lines, "closed": func():
+			if is_inside_tree() and _held:
+				_swap_pad()
+				hold(false)})
 
 
 func _give(watch: bool) -> void:
-	UIManager.close_modal()
 	if _phase == "abre":
 		# Ainda na apresentação: quem quer só assistir pula direto para o gongo.
 		stage.skip_ceremony()

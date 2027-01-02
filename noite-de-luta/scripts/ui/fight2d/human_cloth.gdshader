@@ -1342,7 +1342,10 @@ void light() {
 	float nl = max(dot(NORMAL,LIGHT),0.);
 	// Luz que a lona devolve à face inferior da bainha. A marca de
 	// contato do uniforme continua controlando as regiões ocluídas.
-	if (fight_kit) {
+	// Calça, polo e algodão: pano grosso, sem face lisa. A luz entra pelos lados e a sombra não fecha de uma vez.
+	// Com a virada curta do calção a calça escura do árbitro parecia couro.
+	bool coarse = upper.x > 1.5 && !fight_kit;
+	if (fight_kit || coarse) {
 		float below = max(.0,-dot(NORMAL,VIEW_MATRIX[1].xyz));
 		// A lona clara enche por baixo também o que está na sombra do quadril: sem ela a virilha do calção
 		// branco virava uma mancha.
@@ -1351,7 +1354,8 @@ void light() {
 	if ((fight_kit && !boxing_kit) || (upper.x > 1.5 && upper.w < .5)) {
 		// A fibra curta espalha parte da luz para as faces oblíquas.
 		// A penugem reflete mais no contorno, inclusive nos tecidos escuros.
-		float wrap = max(.0,(dot(NORMAL,LIGHT) + .135)/1.135);
+		float turn = coarse ? .48 : .135;
+		float wrap = max(.0,(dot(NORMAL,LIGHT) + turn)/(1. + turn)) * (coarse ? .80 : 1.);
 		float view = clamp(dot(NORMAL,VIEW),0.,1.);
 		float grazing = 1. - view;
 		// O tecido fosco espalha o reflexo nos fios. O cetim concentra
@@ -1365,6 +1369,7 @@ void light() {
 		// prensada. A face fosca ainda pega luz em ângulo rasante.
 		float sheen = exp2(-19.*across*across) * pow(nh,10.+14.*polish);
 		nap += sheen * (.004 + polish * (fight_kit ? .044 : .025));
+		if (coarse) nap *= .45;
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl - .032*satin) / PI;
 		if (satin > .0 && nl > .0) {
 			// Reflexo alongado das fibras. Em uma prega o brilho
