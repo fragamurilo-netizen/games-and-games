@@ -38,8 +38,10 @@ const DRIVE := Vector2(0.95, 0.032)
 const IDLE_STEP := 0.085
 ## Até quanto o corpo vira, em radianos, para pôr na linha do alvo a luva que na gravação bateu de lado.
 const OPEN := 0.21
-## Segundos antes do contato em que o passo de quem vem de longe passa a ser o do soco.
+## O passo de quem vem de longe já é do soco: até quantos segundos antes do contato ele sai, e quanto a bacia anda nele, em pernas.
+## Mais longe que isso a pessoa primeiro caminha.
 const ENTRY := 0.46
+const LUNGE := 0.62
 
 static var _book := Takes.new(PATH)
 
@@ -163,17 +165,22 @@ class Punch extends RefCounted:
 var _now: Array[Punch] = [null, null]
 ## O soco escolhido para o lance, antes de ele começar: [número do lance, gravação].
 var _pick: Array[Array] = [[-1, {}], [-1, {}]]
+var _draft: Array[Punch] = [null, null]
 var _used: Array[String] = ["", ""]
 ## Quando a mão de cada lado do atleta bateu pela última vez, no relógio da luta.
 var _beat: Array[Vector2] = [Vector2(-9, -9), Vector2(-9, -9)]
 var _clock := -1.0
 var _step := 0.0
-var _calm := [0.0, 0.0]
+var _calm: Array[float] = [0.0, 0.0]
+## O último lance de cada um que esta camada vestiu até o contato.
+var _worn: Array[int] = [-1, -1]
 
 
 func clear() -> void:
 	_now = [null, null]
+	_draft = [null, null]
 	_calm = [0.0, 0.0]
+	_worn = [-1, -1]
 	_pick = [[-1, {}], [-1, {}]]
 	_beat = [Vector2(-9, -9), Vector2(-9, -9)]
 
@@ -183,13 +190,13 @@ func tick(now: float, dt: float) -> void:
 	_step = clampf(now - _clock, 0.0, dt) if _clock >= 0.0 and now >= _clock else dt
 	_clock = now
 	for i in 2:
-		_calm[i] = 1.0 if _now[i] != null else move_toward(float(_calm[i]), 0.0, dt / 0.25)
+		_calm[i] = 1.0 if _now[i] != null else move_toward(_calm[i], 0.0, dt / 0.25)
 
 
 ## Quanto a transmissão deve deixar o atleta `i` na guarda porque quem bate é esta camada, de 0 a 1. A mão e a base voltam para uma
-## guarda de verdade, e não para o meio do soco desenhado.
-func calm(i: int) -> float:
-	return _calm[i]
+## guarda de verdade, e não para o meio do soco desenhado. Até o lance `act` acabar sobra um fio: o soco dele já foi dado.
+func calm(i: int, act: int) -> float:
+	return maxf(_calm[i], 0.001 if _worn[i] == act else 0.0)
 
 
 const POSTURE := ["x", "y", "crouch", "torso", "head", "spine", "rib", "tw", "nl_h", "nl_k", "fl_h", "fl_k", "nl_pivot", "fl_pivot", "na_s", "na_e", "fa_s", "fa_e"]
@@ -209,7 +216,7 @@ static func rest(cue: Dictionary) -> Dictionary:
 	var out := cue.duplicate()
 	for k: String in ["tecnica", "previous", "flank", "watch", "early_return", "intercept"]:
 		out.erase(k)
-	out.merge({"type": "pausa", "side": -1, "p": 0.0, "k": "", "code": "", "hit": false, "defense": "", "impact_kind": ""}, true)
+	out.merge({"type": "pausa", "quiet": true, "side": -1, "p": 0.0, "k": "", "code": "", "hit": false, "defense": "", "impact_kind": ""}, true)
 	return out
 
 
@@ -236,21 +243,25 @@ func drop(i: int) -> void:
 	_now[i] = null
 
 
+## Quanto o atleta `i` já se firmou para bater, de 0 a 1: perto do contato o corpo é só do soco.
+func grip(i: int) -> float:
+	var b := _now[i]
+	return smoothstep(-0.20, -0.05, b.t) if b != null and b.leave < 0.0 and not b.met else 0.0
+
+
 ## O soco nasceu neste quadro?
 func began(i: int) -> bool:
 	return _now[i] != null and _now[i].fresh
 
 
-## Quem está com um soco desta camada perto do contato, ou -1: o outro é posto em pose antes dele.
-func striker() -> int:
-	var best := -1
-	var least := 0.40
+## Quem está com um soco desta camada perto do contato, ou -1, e a quantos segundos dele: o outro é posto em pose antes.
+func striker() -> Vector2:
+	var out := Vector2(-1.0, 0.40)
 	for i in 2:
 		var b := _now[i]
-		if b != null and b.leave < 0.0 and absf(b.t) < least:
-			least = absf(b.t)
-			best = i
-	return best
+		if b != null and b.leave < 0.0 and absf(b.t) < out.y:
+			out = Vector2(i, absf(b.t))
+	return out
 
 
 ## Os pés do atleta `i` que o soco tem no ar: direito e esquerdo.
@@ -300,16 +311,6 @@ static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-## Distância entre as bacias das duas figuras postas em pose no quadro `tick`, no plano da lona. Negativa quando falta uma.
-static func apart(figs: Array, tick: int) -> float:
-	var at := PackedVector3Array()
-	for f: Dictionary in figs:
-		var spots: Array = f.get("spots", [])
-		if spots.size() == 3 and int(spots[2]) == tick:
-			at.append(_flat(spots[0][HIP]))
-	return at[0].distance_to(at[1]) if at.size() == 2 else -1.0
-
-
 ## O corpo do atleta `i` neste quadro. Vazio quando o soco não é desta camada.
 ## `seen` e `prior` são as duas últimas poses na tela, `line` para onde sobem a bacia e o peito em `goal` e a respiração, `ups` o
 ## mesmo na tela, `f` a figura dele e `foe` a do outro.
@@ -329,13 +330,22 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal: PackedVect
 	if not plan.is_empty() and float(plan.p) < float(plan.at) and (b == null or b.act != number and (mine or b.met and b.t > 0.045 or b.leave >= 0.0)) and family(plan) != "":
 		var due := _due(brain, plan)
 		var take := _chosen(i, brain, plan, number, r, due)
-		var lead_in := -float(take.get("arma", 0)) / FPS / _pace_of(r, family(plan)) + 0.05
-		if mine and b == null and (float(brain._act.get("step_in", 0.0)) > 0.0 or float(brain._act.get("wind", 0.0)) > 0.0):
-			# De longe o passo que entra já é do soco: o pé da frente sai primeiro e o corpo vai junto.
-			lead_in = maxf(lead_in, ENTRY)
-		if not take.is_empty() and due <= lead_in:
+		var starts := not take.is_empty() and due <= -float(take.arma) / FPS / _pace_of(r, family(plan)) + 0.05
+		var draft: Punch = null
+		if not take.is_empty() and (starts or _coming(brain, mine)):
+			draft = _drafted(i, brain, plan, number, r, f, take, goal, u)
+		if draft != null and _coming(brain, mine):
+			# De longe o passo que entra já é do soco: o pé da frente sai primeiro e o corpo vai junto. Mais longe ainda, ele caminha.
+			var leg := Flow.build_of(r, f.body, goal, u).leg
+			var need := _need(draft, seen[HIP] if not seen.is_empty() else goal[HIP], r, foe) / leg
+			starts = need <= LUNGE and absf(brain._axis.x) < 0.75
+			brain._act.hold = not starts
+			if starts:
+				due = _commit(brain, plan, clampf(0.19 + 0.55 * need, 0.0, ENTRY))
+		if starts:
 			var was := b
-			b = _begin(i, brain, plan, number, r, f, take, goal, seen, prior, u, line, ups if ups.size() == 2 else line, foe, due, dt)
+			b = _begin(draft, i, brain, r, f, goal, seen, prior, u, line, ups if ups.size() == 2 else line, foe, due, dt)
+			_draft[i] = null
 			b.waiting = not mine
 			_now[i] = b
 			if was != null:
@@ -346,6 +356,9 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal: PackedVect
 	var now := {}
 	if b.act == brain._act_n and swing and int(cue.side) == i and String(cue.k) == b.key:
 		now = cue
+		if b.waiting and not b.met and _coming(brain, true):
+			# O soco saiu da fila antes de o lance começar: o lance segue o relógio dele.
+			_commit(brain, cue, -b.t)
 		b.waiting = false
 	elif b.waiting and b.act == number and String(next.get("k", "")) == b.key:
 		now = next
@@ -394,18 +407,45 @@ static func _queued(i: int, brain: FightStage2D, r: Rig2D) -> Dictionary:
 	return out
 
 
-## Segundos de verdade até o contato. Enquanto ele ainda fecha a distância, conta também o chão que falta.
+## Segundos de verdade até o contato, com a espera que ainda houver. Quem entra de longe só começa quando alcança (`_coming`).
 static func _due(brain: FightStage2D, cue: Dictionary) -> float:
 	if cue.has("due"):
 		return cue.due
-	var due := Flow._due(brain, cue)
-	var wait := float(brain._act.get("step_in", 0.0))
-	if wait <= 0.0 or brain._act.has("flight"):
-		return due
-	var gap := absf(float(brain.rigs[1].px) - float(brain.rigs[0].px)) - brain._eng_gap - 0.30
-	var closing := maxf(3.2, float(brain._stride_speed[0]) - float(brain._stride_speed[1]))
-	var walk := clampf(gap / closing, 0.0, wait / maxf(0.1, Flow._pace(brain)))
-	return due + walk * (1.0 - float(brain._act.get("creep", 0.0)))
+	if brain._act.has("flight"):
+		return Flow._due(brain, cue)
+	return Flow._due(brain, cue) + maxf(0.0, float(brain._act.get("step_in", 0.0))) / maxf(Flow._pace(brain), 0.1)
+
+
+## O lance dele ainda espera a distância fechar, e ninguém disse quando o soco sai?
+static func _coming(brain: FightStage2D, mine: bool) -> bool:
+	var act: Dictionary = brain._act
+	return mine and float(act.get("step_in", 0.0)) > 0.0 and not act.has("flight") and not act.has("sure")
+
+
+## O soco sai agora e chega em `seconds`: daqui em diante nada no palco o adianta nem o atrasa. Devolve o tempo que ficou valendo,
+## que nunca é menor que o do próprio lance.
+static func _commit(brain: FightStage2D, cue: Dictionary, seconds: float) -> float:
+	var act: Dictionary = brain._act
+	var least := Flow._due(brain, cue)
+	act.sure = true
+	act.hold = false
+	act.creep = 0.0
+	act.step_in = maxf(0.0, seconds - least) * maxf(Flow._pace(brain), 0.1)
+	return maxf(seconds, least)
+
+
+## Quanto a bacia, que está em `hip`, ainda precisa andar para a luva alcançar o alvo onde ele está agora.
+static func _need(b: Punch, hip: Vector3, r: Rig2D, foe: Dictionary) -> float:
+	var surface := _surface(foe)
+	if surface.is_empty():
+		return 0.0
+	var at := _flat(hip)
+	var spin := Basis(Vector3.UP, _azimuth(_flat(surface.head) - at) - _azimuth(b.tip))
+	var flank := Vector3.BACK if (b.arm == 0) == (r.dir > 0.0) else Vector3.FORWARD
+	if b.form.blocked:
+		_raised(b, surface, foe)
+	var gap := _flat(Strike._point(b.form, surface, at + spin * b.root, at + spin * b.tip, flank, float((foe.joints as Dictionary).U), r.boxing) - at)
+	return gap.length() - _flat(b.tip).length()
 
 
 ## O golpe do lance `cue` com o que a conta do alvo precisa saber dele.
@@ -476,10 +516,13 @@ static func _more(brain: FightStage2D, i: int, at := 0) -> bool:
 	return brain._queue.size() > at and String(brain._queue[at].type) == "golpe" and int(brain._queue[at].side) == i
 
 
-func _begin(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2D, f: Dictionary, take: Dictionary, goal: PackedVector3Array, seen: PackedVector3Array,
-		prior: PackedVector3Array, u: float, line: Array, ups: Array, foe: Dictionary, due: float, dt: float) -> Punch:
+## O que se sabe do soco antes de ele sair: o braço, o pé da frente e onde a luva está no contato, com os ossos deste atleta.
+func _drafted(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2D, f: Dictionary, take: Dictionary, goal: PackedVector3Array, u: float) -> Punch:
+	if _draft[i] != null and _draft[i].act == number:
+		return _draft[i]
 	var b := Punch.new()
 	var m := Flow.build_of(r, f.body, goal, u)
+	_draft[i] = b
 	b.act = number
 	b.key = String(cue.k)
 	b.form = _form(cue, r)
@@ -494,31 +537,9 @@ func _begin(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2D,
 	# As gravações têm a esquerda na frente.
 	b.flip = b.front == 0
 	b.dir = r.dir
-	b.t = -due
-	b.born = b.t
-	b.pace = _pace_of(r, b.name)
-	b.rate = clampf(-float(take.arma) / FPS / maxf(due, 0.03), b.pace, b.pace * SQUEEZE)
-	b.back = b.pace
 	b.drive = 0.35 if b.name.begins_with("gancho") or b.name == "overhand" else 1.0
 	b.wide = _in_vain(brain, cue)
-	b.turn = 0.0 if r.dir > 0.0 else PI
-	var now := seen if not seen.is_empty() else goal
-	var was := prior if not prior.is_empty() else now
-	for s in 2:
-		b.from[s] = now[TO + s]
-		b.to[s] = _flat(now[TO + s])
-		b.ball[s] = now[TO + s]
-		b.sole[s] = (now[AN + s] - now[TO + s]).normalized()
-	b.hip0 = _flat(now[HIP])
-	b.run = (_flat(now[HIP] - was[HIP]) / dt).limit_length(8.0 * u)
-	b.plant = b.hip0
-	b.stance = _flat(now[TO + b.front] - now[TO + 1 - b.front])
-	var tau := _tau(b, b.t)
 	b.hit = _book.sample(take, float(take.hit), b.flip)
-	var first := _book.sample(take, float(take.hit) + maxf(tau * FPS, float(take.arma) - 3.0), b.flip)
-	b.hand0 = _hand(b, m, first)
-	b.chord = _hand(b, m, b.hit) - b.hand0
-	b.extra = _beyond(b, m) * 0.7
 	var side_name := "n" if (b.arm == 0) == (r.dir > 0.0) else "f"
 	var pad := Strike._padding(r, side_name, u)
 	var at := Flow.stack(b.hit, m, -1, Vector3.ZERO, Basis.IDENTITY).at
@@ -532,6 +553,37 @@ func _begin(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2D,
 		b.tuck = clampf(b.tuck, -1.0, 1.0)
 		b.tip = b.root + (b.tip - b.root).rotated(Vector3.UP, b.tuck)
 	b.go = _hand(b, m, b.hit) - _hand(b, m, _book.sample(take, float(take.hit) - 1.5, b.flip))
+	return b
+
+
+## O soco sai da pose que está na tela e chega em `due` segundos.
+func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal: PackedVector3Array, seen: PackedVector3Array, prior: PackedVector3Array, u: float,
+		line: Array, ups: Array, foe: Dictionary, due: float, dt: float) -> Punch:
+	var take := b.take
+	var m := Flow.build_of(r, f.body, goal, u)
+	b.dir = r.dir
+	b.t = -due
+	b.born = b.t
+	b.pace = _pace_of(r, b.name)
+	b.rate = clampf(-float(take.arma) / FPS / maxf(due, 0.03), b.pace, b.pace * SQUEEZE)
+	b.back = b.pace
+	b.turn = 0.0 if r.dir > 0.0 else PI
+	var now := seen if not seen.is_empty() else goal
+	var was := prior if not prior.is_empty() else now
+	for s in 2:
+		b.from[s] = now[TO + s]
+		b.to[s] = _flat(now[TO + s])
+		b.ball[s] = now[TO + s]
+		b.sole[s] = (now[AN + s] - now[TO + s]).normalized()
+	b.hip0 = _flat(now[HIP])
+	b.run = (_flat(now[HIP] - was[HIP]) / dt).limit_length(8.0 * u)
+	b.plant = b.hip0
+	b.stance = _flat(now[TO + b.front] - now[TO + 1 - b.front])
+	var tau := _tau(b, b.t)
+	var first := _book.sample(take, float(take.hit) + maxf(tau * FPS, float(take.arma) - 3.0), b.flip)
+	b.hand0 = _hand(b, m, first)
+	b.chord = _hand(b, m, b.hit) - b.hand0
+	b.extra = _beyond(b, m) * 0.7
 	_solve(b, m, r, foe, 1.0)
 	_plan_feet(b, m)
 	# A emenda: a diferença entre a tela e a gravação neste instante, e a diferença de velocidade.
@@ -643,6 +695,7 @@ func _advance(i: int, b: Punch, brain: FightStage2D, cue: Dictionary, dt: float)
 		b.t = clampf(even, b.t, b.t + dt * 2.2)
 	elif not b.met:
 		b.met = true
+		_worn[i] = b.act
 		b.t = 0.0 if not cue.is_empty() else maxf(b.t, -dt) + dt
 		b.lasting = _home(b)
 		if not cue.is_empty() and _more(brain, i):
@@ -660,11 +713,15 @@ func _advance(i: int, b: Punch, brain: FightStage2D, cue: Dictionary, dt: float)
 ## Quantos quadros faltam para o contato. O palco gasta a espera e o lance em quadros inteiros, um depois do outro.
 static func _frames(brain: FightStage2D, cue: Dictionary, dt: float) -> float:
 	var one := maxf(dt, 0.0001)
-	var wait := maxf(0.0, float(brain._act.get("wind", 0.0))) / maxf(Flow._pace(brain), 0.1)
 	var due := _due(brain, cue)
-	if cue.has("due") or wait <= 0.0:
+	if cue.has("due") or brain._act.has("flight"):
 		return ceilf(due / one - 0.01)
-	return ceilf(wait / one - 0.01) + ceilf((due - wait) / one - 0.01)
+	var out := 0.0
+	for k: String in ["step_in", "wind"]:
+		var wait := maxf(0.0, float(brain._act.get(k, 0.0))) / maxf(Flow._pace(brain), 0.1)
+		out += ceilf(wait / one - 0.01)
+		due -= wait
+	return out + ceilf(due / one - 0.01)
 
 
 ## Quantos segundos depois do contato a mão gravada está de volta, sem entrar no soco seguinte da gravação.
@@ -703,11 +760,32 @@ static func _surface(foe: Dictionary) -> Dictionary:
 	return {"head": q[HEAD], "body": q[NECK].lerp(q[HIP], 0.45), "chest": q[NECK].lerp(q[HIP], 0.24), "shoulder": q[SH + s], "elbow": q[EL + s], "wrist": q[WR + s]}
 
 
+## A guarda do outro só sobe no último instante. Até lá o soco mira onde ela vai estar, e não a mão que ainda está baixa.
+static func _raised(b: Punch, surface: Dictionary, foe: Dictionary) -> void:
+	var there := 1.0 - smoothstep(-0.15, -0.04, b.t) if b.solved else 1.0
+	if there <= 0.0:
+		return
+	var q: PackedVector3Array = (foe.spots as Array)[0]
+	var u := float((foe.joints as Dictionary).U)
+	var ahead := (q[SH] - q[SH + 1]).cross(Vector3.UP).normalized()
+	if ahead.dot(_flat(b.hip0 - q[HIP])) < 0.0:
+		ahead = -ahead
+	var wrist: Vector3 = surface.head + (ahead * 0.52 + Vector3.DOWN * 0.10) * u
+	var elbow: Vector3 = surface.shoulder + (ahead * 0.62 + Vector3.DOWN * 0.95) * u
+	if b.zone == "body":
+		wrist = surface.chest + (ahead * 0.95 + Vector3.UP * 0.35) * u
+		elbow = surface.body + ahead * 0.72 * u
+	surface.wrist = (surface.wrist as Vector3).lerp(wrist, there)
+	surface.elbow = (surface.elbow as Vector3).lerp(elbow, there)
+
+
 ## Onde a bacia fica no contato, para onde o corpo vira e o que o braço ainda precisa corrigir. `keen`: quanto da conta nova vale.
 func _solve(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, keen: float) -> void:
 	var surface := _surface(foe)
 	if surface.is_empty():
 		return
+	if b.form.blocked:
+		_raised(b, surface, foe)
 	if b.wide:
 		# Quem erra bateu onde o outro estava antes de sair.
 		if b.ghost.is_empty() or b.t < -0.16:
@@ -738,9 +816,13 @@ func _solve(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, keen: float) -> 
 		if want > ahead:
 			want = ahead + maxf(0.0, want - ahead - 0.18 * m.u) * (0.35 if b.wide else 1.0)
 		plant = b.hip0 + along * clampf(want, -0.14 * m.leg, 1.05 * m.leg)
-	# Nunca além do pé da frente.
+	# Nunca além do pé da frente. Enquanto ele está no ar ainda alcança um pouco mais, atrás de quem recua.
 	var over_foot := (plant - b.to[b.front]).dot(b.line) + 0.06 * m.leg
 	if over_foot > 0.0 and b.solved:
+		if b.in_air[b.front] and b.t < -0.03:
+			var more := clampf(0.80 * m.leg - (b.to[b.front] - _flat(b.from[b.front])).dot(b.line), 0.0, over_foot) * keen
+			b.to[b.front] += b.line * more
+			over_foot -= more
 		plant -= b.line * over_foot
 	if b.solved:
 		turn = b.turn + clampf(angle_difference(b.turn, turn) * keen, -0.10, 0.10)
@@ -774,16 +856,17 @@ func _plan_feet(b: Punch, m: Flow.Build) -> void:
 	var mid := (b.hit[Takes.LEG_R + 3] + b.hit[Takes.LEG_L + 3]) * 0.5 - b.hit[Takes.BASE]
 	var shift := b.plant + spin * _flat(mid) * m.leg - _flat(b.from[0] + b.from[1]) * 0.5
 	var walk := _window(b, rear, start, 0.05)
-	var go := Vector3.ZERO
-	if walk != Vector2.ZERO:
-		go = shift
-	else:
-		var was := (b.hip0 - _flat(b.from[rear])).dot(line)
-		var will := (b.plant - _flat(b.from[rear])).dot(line)
-		if will > 0.54 * m.leg:
+	var go := shift if walk != Vector2.ZERO else Vector3.ZERO
+	var was := (b.hip0 - _flat(b.from[rear])).dot(line)
+	var will := (b.plant - _flat(b.from[rear])).dot(line)
+	if will > 0.54 * m.leg:
+		# A perna de trás não estica mais que isso: o pé sai antes de ela puxar o corpo para baixo, e pode pousar depois do contato.
+		if walk == Vector2.ZERO:
 			go = line * (will - 0.54 * m.leg)
-			var late := clampf((0.50 * m.leg - was) / maxf(0.01, will - was), 0.0, 1.0)
-			walk = Vector2(clampf(lerpf(start, 0.0, late) - 0.04, start, maxf(start, -0.08)), 0.03)
+		var late := clampf((0.50 * m.leg - was) / maxf(0.01, will - was), 0.0, 1.0)
+		var leave := clampf(lerpf(start, 0.0, late) - 0.04, start, maxf(start, -0.08))
+		if walk == Vector2.ZERO or leave < walk.x:
+			walk = Vector2(leave, clampf(leave + 0.17 + 0.50 * go.length() / m.leg, maxf(0.03, walk.y), 0.14))
 	_walk(b, m, rear, go, walk, line, start)
 	walk = _window(b, b.front, start, 0.05)
 	# O meio dos pés anda com a bacia: o que o de trás não andou, o da frente anda.
@@ -1097,10 +1180,29 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 			soles[s] = b.sole[s].slerp(own, smoothstep(0.0, 1.0, clampf(b.aged / maxf(0.08, b.join * 1.3), 0.0, 1.0)))
 	if b.leave < 0.0 and b.aged > b.join * 1.3:
 		b.sole = [soles[0], soles[1]]
+	for s in 2:
+		if b.in_air[s]:
+			var free := toes[s]
+			_tow(out, s, toes, soles, m)
+			if toes[s] != free:
+				# Ele pousa mais perto do corpo, e não volta ao lugar marcado.
+				b.to[s] += _flat(toes[s] - free) / maxf(0.35, smoothstep(0.0, 1.0, clampf((tau - b.step[s].x) / maxf(0.03, b.step[s].y - b.step[s].x), 0.0, 1.0)))
+			b.ball[s] = toes[s]
 	var sunk := _settle(out, toes, soles, m)
 	for s in 2:
 		Flow._stand_on(out, s, toes[s], soles[s], m)
 	return sunk
+
+
+## Um pé no ar não segura ninguém: se a bacia se afasta, ele vai atrás.
+static func _tow(p: PackedVector3Array, s: int, toes: Array[Vector3], soles: Array[Vector3], m: Flow.Build) -> void:
+	var hip := p[HP + s]
+	var ankle := toes[s] + soles[s].normalized() * m.foot
+	var most := 0.985 * m.leg
+	var gap := _flat(ankle - hip)
+	var room := sqrt(maxf(0.04 * most * most, most * most - pow(hip.y - ankle.y, 2.0)))
+	if gap.length() > room:
+		toes[s] -= gap.normalized() * (gap.length() - room)
 
 
 ## A bacia foi além do que uma perna alcança: primeiro o calcanhar daquele pé sobe, depois o corpo desce reto. Só quando nem
