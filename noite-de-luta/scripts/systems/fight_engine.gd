@@ -581,6 +581,12 @@ var _swing := [0.0, 0.0]
 const REAL_HIT := {"M57": 0.903, "M61": 0.882, "M66": 0.856, "M70": 0.867, "M77": 0.834, "M84": 0.863, "M93": 0.847, "M120": 0.827, "F52": 0.967, "F57": 0.953, "F61": 0.939, "F66": 0.929}
 const REAL_SUB := 0.60
 var _hit_sim := 1.0
+## Longe da elite a luta acaba mais cedo: defesa, queixo e fôlego são piores dos dois lados. Em 9.983 lutas reais fora do UFC
+## foram 36% de nocautes, 27% de finalizações e 36% de decisões (data/world/lutas_ligas.json). O motor fazia o contrário, porque
+## dano e precisão crescem com o nível: no nível 45, 19% de nocautes e 70% de decisões. Só na luta simulada, e só para quem não
+## tem números do UFC: [nível médio da dupla, golpe por peso, procura da finalização, chance de fechar o golpe].
+const ROUGH := [[42.0, 1.24, 2.7, 2.1], [50.0, 1.13, 2.4, 1.85], [60.0, 1.04, 1.8, 1.45], [70.0, 1.02, 1.2, 1.15], [80.0, 0.94, 0.9, 1.0], [88.0, 0.91, 0.85, 1.0]]
+var _lock_sim := 1.0
 var _mass_recovery := 0.0
 ## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
 ## dos lutadores gerados): o meio-pesado nocauteia quase tanto quanto o pesado (45% contra 47% no
@@ -1097,6 +1103,10 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	var known := 0.5 * (float(RealRep.measured(fa)) + float(RealRep.measured(fb)))
 	_hit_sim = float(KO_SIM.get(fa.division, 1.0)) * lerpf(1.0, float(REAL_HIT.get(fa.division, 0.95)), known)
 	_sub_volume = SUB_VOLUME * (1.25 if women else 1.0) * lerpf(1.0, REAL_SUB * (0.84 if women else 1.0), known)
+	var rough := _roughness(0.5 * (fa.level() + fb.level()))
+	_hit_sim *= lerpf(rough.x, 1.0, known)
+	_sub_volume *= lerpf(rough.y, 1.0, known)
+	_lock_sim = lerpf(rough.z, 1.0, known)
 	_tie_volume = TIE_VOLUME * (1.25 if women else 1.0)
 	_tank_sim = TANK * TANK_FIVE if rounds > 3 else TANK
 	_shot_sim = SHOT_SIM * (0.74 if women else 1.0)
@@ -1744,6 +1754,15 @@ func _drain(dt: float) -> void:
 			base = 0.9 if i == top else 1.1
 		var cost := dt / ROUND_S * _tank().x * base * (1.55 - _at(i, "cardio") / 100.0) * (1.0 - 0.08 * _tr(i, "volume"))
 		s[i]["st"] = maxf(0.05, float(s[i]["st"]) - cost)
+
+
+static func _roughness(level: float) -> Vector3:
+	var last := ROUGH.size() - 1
+	for n in range(1, last + 1):
+		if level <= float(ROUGH[n][0]) or n == last:
+			var a := Vector3(ROUGH[n - 1][1], ROUGH[n - 1][2], ROUGH[n - 1][3])
+			return a.lerp(Vector3(ROUGH[n][1], ROUGH[n][2], ROUGH[n][3]), clampf(inverse_lerp(float(ROUGH[n - 1][0]), float(ROUGH[n][0]), level), 0.0, 1.0))
+	return Vector3.ONE
 
 
 ## Duas medidas. A luta simulada segue o UFC número a número. A jogada guarda o que foi acertado com o controle na mão:
@@ -5120,7 +5139,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		bonus -= 0.10 * _support(o)
 	elif o == control_side and direct_guard in ["pesar", "enquadrar"]:
 		bonus += 0.07
-	var p_lock := clampf((_cal(LOCK, 0.22) - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * (float(SUB_DANGER[clampi(round_no - 1, 0, 4)]) if _pilot == null else lerpf(1.0, _round_danger(), 0.5)) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
+	var p_lock := clampf((_cal(LOCK * _lock_sim, 0.22) - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * (float(SUB_DANGER[clampi(round_no - 1, 0, 4)]) if _pilot == null else lerpf(1.0, _round_danger(), 0.5)) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
 	_spend(i, 0.018)
 	if play_rules and _pilot != null:
 		# No anel a maioria das entradas vira disputa. Quem já segurava a transição fecha a porta.
