@@ -56,7 +56,7 @@ func _run() -> void:
 				am = f
 				break
 		am.team_id = t.id
-		UIManager.push("look", {"id": am.id, "tab": "calcao"})
+		UIManager.push("wardrobe", {"id": am.id, "tab": "calcao"})
 		await _shot("11-calcao-equipe")
 		am.look["sh_d"] = 3
 		am.look["sh_c"] = 0

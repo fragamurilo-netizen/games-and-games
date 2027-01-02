@@ -288,7 +288,8 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 		for x in thick.size():
 			thick[x] /= 343.0
 	# Corte em medida de barbeiro (`HairShape.barber`): cada lado da cabeça tem o seu comprimento.
-	var cut: Dictionary = p.get("corte", {})
+	# Na leitura do retrato (`HumanPortrait.pack`) o mesmo nome guarda o número do penteado.
+	var cut: Dictionary = p.corte if p.get("corte") is Dictionary else {}
 	var from := float(cut.get("de", 0.0))
 	var nape := HumanPortrait.nape_only(hs) if cut.is_empty() else from > 1.5
 	var curls := bool(hs.get("curly", false))

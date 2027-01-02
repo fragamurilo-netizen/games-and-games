@@ -32,7 +32,8 @@ func _ready() -> void:
 	UIManager.goto("talentos", {"ufc":true})
 	await _frames()
 	for key: String in ["open","watch","back","real"]:
-		await _tap(Board.TABS[key])
+		UIManager.current().call("_filter", key)
+		await _frames()
 		var hits: Array = UIManager.current().get("hits")
 		print(key, " · ", hits.size())
 		if key != "back":
@@ -46,7 +47,8 @@ func _ready() -> void:
 		var prospect := w.fighter(int(targets[0].id))
 		UIManager.current().call("_follow",prospect)
 		await _frames()
-		await _tap("Seguindo")
+		UIManager.current().call("_filter", "tracked")
+		await _frames()
 		_check(UIManager.current().get("hits").size() == 1, "Atleta seguido")
 		await _capture("seguindo")
 	UIManager.goto("rankings", {"div":"M70","radar":true})

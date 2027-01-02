@@ -1,6 +1,8 @@
 # Boxe profissional
 
-Para experimentar o circuito completo, entre em **Boxe → Carreira** e toque em **Circuito mundial** antes de escolher o primeiro atleta. São 294 pugilistas fictícios em 17 categorias masculinas e quatro femininas, com 14 atletas em cada ranking. O circuito compacto mantém as oito categorias e os 112 atletas originais.
+**Carreira de boxeador e de empresário (4.63):** [CARREIRA_BOXE.md](CARREIRA_BOXE.md). O que está abaixo vale para a exibição, a noite de luta e a **Carreira rápida** (a academia).
+
+Para experimentar o circuito completo, entre em **Boxe → Carreira → Carreira rápida** e toque em **Circuito mundial** antes de escolher o primeiro atleta. São 294 pugilistas fictícios em 17 categorias masculinas e quatro femininas, com 14 atletas em cada ranking. O circuito compacto mantém as oito categorias e os 112 atletas originais.
 
 **Já tem uma carreira?** Conclua a luta marcada e use a engrenagem em **Boxe → Opções → Exportar boxe** para guardar uma cópia. **Ampliar circuito** acrescenta 13 categorias à carreira atual e mantém os oito rankings. A ampliação é permanente nesse arquivo. A carreira, os campeões, o sorteio e o caixa ficam em `user://boxe.cpb`.
 

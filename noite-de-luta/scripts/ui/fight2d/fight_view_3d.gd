@@ -91,6 +91,7 @@ var _grade: ShaderMaterial
 var _color := preload("res://scripts/ui/fight2d/arena_grade.gd").new()
 var _surface: TextureRect
 ## O filtro e a câmera da Oficina (os do jogador ou os da competição).
+var _walk_light := false # a casa apagada das entradas
 var _feed := FilterFeed.new()
 var _kit := CameraHand.new(ROTATION)
 ## "j": a Oficina ensaia a câmera de quem joga, sem ninguém no controle.
@@ -162,13 +163,22 @@ func _resize_surface() -> void:
 	_target_fps = FightQuality.sample_target(Engine.max_fps, DisplayServer.screen_get_refresh_rate(screen))
 	var scale_on_screen := get_screen_transform().get_scale()
 	var next := _quality.resolution(size, scale_on_screen)
+	var asked := next
+	if ArenaRender.full():
+		# Ampliação do motor: a cena é desenhada no tamanho de sempre e o FSR entrega a imagem no tamanho da tela.
+		var full := Vector2i((size * scale_on_screen.abs()).round()).maxi(2)
+		var up := _quality.pick("ampliacao") if next.x < full.x else 0
+		_vp.scaling_3d_mode = [Viewport.SCALING_3D_MODE_BILINEAR, Viewport.SCALING_3D_MODE_FSR, Viewport.SCALING_3D_MODE_FSR2][up]
+		_vp.scaling_3d_scale = float(next.x) / full.x if up > 0 else 1.0
+		if up > 0:
+			next = full
 	if _vp.size != next:
 		_vp.size = next
 	if _grade != null:
 		# Abaixo da resolução da tela o realce de nitidez acentua os degraus
 		# nos ombros e na grade. Aproveite as mesmas quatro amostras do filtro
 		# para suavizar o contorno e abrir os meios-tons na sombra.
-		var density := next.y / maxf(1.0, size.y * absf(scale_on_screen.y))
+		var density := asked.y / maxf(1.0, size.y * absf(scale_on_screen.y))
 		var detail := smoothstep(0.68, 1.0, density)
 		_feed.touch(lerpf(-0.12, 0.30, detail))
 		_grade.set_shader_parameter(&"grade", lerpf(0.76, 1.0, detail))
@@ -597,7 +607,8 @@ func _dim_house(on: bool) -> void:
 		lamp.light_energy = (LAMPS_WALK if on else LAMPS) * _g_lamps
 	if _pc != null:
 		_pc.dim(on)
-	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
+	_walk_light = on
+	_env.fog_enabled = not on and AppSettings.cinema and tune.fog > 0
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
 	_fans.set_shader_parameter("gap", gap)
@@ -634,7 +645,7 @@ func _build_world() -> void:
 	env.ambient_light_energy = AMBIENT * _g_amb
 	env.adjustment_contrast = 1.07
 	env.adjustment_saturation = 1.06
-	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
+	if AppSettings.cinema:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
 		env.fog_enabled = true
@@ -2295,7 +2306,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		body.hair_move(hf,hu,r,_film_dt)
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
-		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
+		# O que a luva pegou do rosto do outro fica nela: seca, mas não some no round seguinte.
+		var kept := maxf(maxf(r.harm.stain[1].x, r.harm.stain[1].y), 0.6 * maxf(r.harm.stain[0].x, r.harm.stain[0].y)) if r.harm != null else 0.0
+		var mark := clampf(maxf(r.glove_blood, 0.9 * kept),0.0,0.82) if AppSettings.injuries == 0 else 0.0
 		if body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
 			if not r.boxing:
@@ -3424,6 +3437,12 @@ func _stage_cast() -> void:
 		fig.staged = not show.is_empty()
 		staged = staged or fig.staged
 		_pose_fighter(fig,0.0,show if fig.staged else (contacts[i] if paired else {}))
+		if slot == 0 and live and paired and striker.x >= 0.0 and not staged:
+			# Quem recebe fica com a pose que vai para a tela antes de o outro procurar o corpo dele: o assentar pode mover a cabeça
+			# um palmo, e a luva ou o pé parava onde ela estaria.
+			_figs[i].rig.pose = kept[i]
+			_steady_one(i, _steady_scene(corner))
+			_sat = i
 	for i in kept.size():
 		_figs[i].rig.pose = kept[i]
 	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
@@ -3651,6 +3670,8 @@ func _part_bodies(mounted := false) -> void:
 		amount = maxf(amount, smoothstep(0.0, 1.0, _landed))
 	var fence := Vector2.ZERO if brain.ring else Vector2(brain.bounds + 0.50, 24.0 if brain._circle else float(brain.cage_sides))
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
+	for i in _figs.size():
+		_figs[i].firm = _fist.firm(i) if i < 2 and not brain.in_replay() else 0.0
 	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick, fence)) == 0:
 		return
 	for f: Dictionary in _figs:
@@ -3664,6 +3685,23 @@ func _part_bodies(mounted := false) -> void:
 ## O corpo que vai para a tela não salta, não estica e não dobra para o lado errado (`steady_3d.gd`). É o último
 ## passo da pose, ao vivo e na reprise. No corte de cena a pose nova vale inteira.
 func _steady_bodies(corner: bool) -> void:
+	var scene := _steady_now if _sat >= 0 else _steady_scene(corner)
+	for i in _figs.size():
+		if i != _sat:
+			_steady_one(i, scene)
+	_sat = -1
+	if not brain.in_replay():
+		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
+		brain.laid_head = Vector3.INF
+		if brain._ended and brain._winner in [0, 1] and _loose[1 - brain._winner] != null:
+			var out: PackedVector3Array = Steady.points(_figs[1 - brain._winner])
+			if out.size() == LooseBody.COUNT:
+				brain.laid_head = out[LooseBody.HEAD]
+				brain.laid_hip = out[LooseBody.HIP]
+
+
+## O que os dois corpos têm em comum no assentar deste quadro.
+func _steady_scene(corner: bool) -> Dictionary:
 	var stamp := [brain.in_replay(), int(brain.replay.get("take", -1)), float(brain.replay.get("hold", 0.0)) > 0.0, corner, brain._loc_on()]
 	var clock := float(brain.replay.get("t", 0.0)) if brain.in_replay() else 0.0
 	var cut := _snap or stamp != _steady_stamp or clock < _steady_clock
@@ -3674,49 +3712,49 @@ func _steady_bodies(corner: bool) -> void:
 	var held := String(cue.get("pos", "solto")) != "solto" or String(cue.get("type", "")) in ["queda", "clinch"]
 	# No chão e no clinch o próprio encaixe já deixou os braços dentro do que a junta permite, sem entrar no outro corpo.
 	var locked := maxf(_floor.weight, _tie.weight) > 0.97
-	for i in _figs.size():
-		var f: Dictionary = _figs[i]
-		f.locked = locked
-		f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty() or i < 2 and _corner[i].on
-		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
-			f.erase("steady")
-			f.erase("shown")
-			continue
-		if taped:
-			var take: Array = brain.capture_tape[i]
-			# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
-			# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
-			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
-				Steady.settle(f, _dt, _tick, true, held)
-		else:
-			var turn_phase := 0.0
-			var heel_target := Vector3.INF
-			if cue.get("k") == "chute_giratorio" and cue.get("side") == i and cue.get("zone") == "body" and cue.get("hit"):
-				if absf(float(cue.p)-float(cue.at)) < .24:
-					var other: Dictionary = _figs[1-i]
-					var frame := Steady.points(other)
-					if frame.size() >= LooseBody.COUNT:
-						var belly := frame[Steady.HIP].lerp(frame[Steady.NECK],.43)
-						var near := belly.direction_to(f.frame_hip).slide(Vector3.UP).normalized()
-						heel_target = belly + near*(.46*float(other.joints.U)+.12*float(f.joints.U))
-				# Só a entrada. A volta à base segue o ritmo normal.
-				if float(cue.p) <= float(cue.at):
-					turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
-			# No fim da queda, a ponta do pé pode erguer o joelho que
-			# já recebeu o peso do tronco. Conservar os apoios do chão.
-			var support := Vector2.INF
-			if _floor.live and i == _floor._top and not _floor._lift.is_empty() and cue.get("type") == "queda":
-				var landed: PackedVector3Array = _floor.shown[i]
-				support = Vector2(landed[Mat.KN].y, landed[Mat.KN+1].y)
-			Steady.settle(f, _dt, _tick, cut, held, turn_phase, support, heel_target)
-	if not brain.in_replay():
-		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
-		brain.laid_head = Vector3.INF
-		if brain._ended and brain._winner in [0, 1] and _loose[1 - brain._winner] != null:
-			var out: PackedVector3Array = Steady.points(_figs[1 - brain._winner])
-			if out.size() == LooseBody.COUNT:
-				brain.laid_head = out[LooseBody.HEAD]
-				brain.laid_hip = out[LooseBody.HIP]
+	_steady_now = {"cut": cut, "taped": taped, "cue": cue, "held": held, "locked": locked}
+	return _steady_now
+
+
+func _steady_one(i: int, scene: Dictionary) -> void:
+	var cue: Dictionary = scene.cue
+	var cut: bool = scene.cut
+	var held: bool = scene.held
+	var locked: bool = scene.locked
+	var f: Dictionary = _figs[i]
+	f.locked = locked
+	f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty() or i < 2 and _corner[i].on
+	if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
+		f.erase("steady")
+		f.erase("shown")
+		return
+	if scene.taped:
+		var take: Array = brain.capture_tape[i]
+		# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
+		# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
+		if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
+			Steady.settle(f, _dt, _tick, true, held)
+	else:
+		var turn_phase := 0.0
+		var heel_target := Vector3.INF
+		if cue.get("k") == "chute_giratorio" and cue.get("side") == i and cue.get("zone") == "body" and cue.get("hit"):
+			if absf(float(cue.p)-float(cue.at)) < .24:
+				var other: Dictionary = _figs[1-i]
+				var frame := Steady.points(other)
+				if frame.size() >= LooseBody.COUNT:
+					var belly := frame[Steady.HIP].lerp(frame[Steady.NECK],.43)
+					var near := belly.direction_to(f.frame_hip).slide(Vector3.UP).normalized()
+					heel_target = belly + near*(.46*float(other.joints.U)+.12*float(f.joints.U))
+			# Só a entrada. A volta à base segue o ritmo normal.
+			if float(cue.p) <= float(cue.at):
+				turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
+		# No fim da queda, a ponta do pé pode erguer o joelho que
+		# já recebeu o peso do tronco. Conservar os apoios do chão.
+		var support := Vector2.INF
+		if _floor.live and i == _floor._top and not _floor._lift.is_empty() and cue.get("type") == "queda":
+			var landed: PackedVector3Array = _floor.shown[i]
+			support = Vector2(landed[Mat.KN].y, landed[Mat.KN+1].y)
+		Steady.settle(f, _dt, _tick, cut, held, turn_phase, support, heel_target)
 
 
 ## A sombra e o limite da lente seguem o último ajuste do punho e do pé.
@@ -3761,6 +3799,9 @@ func _frame_supports() -> void:
 
 
 var _steady_stamp: Array = []
+## Quem já assentou neste quadro antes de o outro posar, ou -1, e a cena em que foi.
+var _sat := -1
+var _steady_now := {}
 var _steady_clock := 0.0
 
 
@@ -4063,7 +4104,8 @@ func _across() -> float:
 ## De que lado da dupla entra a câmera desta tomada: longe do ângulo anterior, com o árbitro fora de cima
 ## dos dois e, no desempate, de frente para os rostos.
 func _pick_side(shot: String) -> float:
-	var lens: Dictionary = LIVE[shot]
+	# Um plano fechado da luta ("aperto", "parede") não tem lado próprio: o corte de volta escolhe o da câmera aberta.
+	var lens: Dictionary = LIVE.get(shot, LIVE["aberto"])
 	var want := minf(lerpf(float(lens.side), float(lens.tall), _tallness()), _clear_arc(lens))
 	var mid: Vector3 = (_figs[0].frame_hip + _figs[1].frame_hip) * 0.5
 	var best := want
@@ -4359,6 +4401,19 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 	_cam_pos = _cam_look + axis * _live_distance
 	_cam_pos.y = maxf(_cam_pos.y, 0.7)
 	_cam_pos = _above_crowd(_cam_pos)
+	_replay_lane()
+
+
+## Na reprise o ângulo manda: o árbitro que cairia entre a lente e a dupla fica fora do quadro.
+func _replay_lane() -> void:
+	if _ref_fig.is_empty() or not _ref_fig.root.visible or not _ref_fig.has("ground"):
+		return
+	var way := (_cam_look - _cam_pos) * Vector3(1, 0, 1)
+	var to := ((_ref_fig.ground as Vector3) - _cam_pos) * Vector3(1, 0, 1)
+	var deep := to.dot(way.normalized())
+	var near := minf(way.length(), minf((_figs[0].frame_hip - _cam_pos).dot(way.normalized()), (_figs[1].frame_hip - _cam_pos).dot(way.normalized())))
+	if deep < near - 1.0 and deep > -2.0 and absf(to.cross(way.normalized()).y) < 2.2 + maxf(0.0, deep) * tan(deg_to_rad(_cam.fov * 0.5)) * 1.8:
+		_ref_fig.root.visible = false
 
 
 func _close_replay() -> bool:
@@ -4691,8 +4746,10 @@ func _direct(delta: float) -> void:
 			_cam_look = _replay_cam.look
 			_cam_pos = _above_crowd(_replay_cam.pos)
 			_live_distance = _cam_pos.distance_to(_cam_look)
+			_replay_lane()
 			return
 		if _named_replay(delta, cut):
+			_replay_lane()
 			return
 	if ((rep and _archive_camera == 0) or _archive_camera == 3) and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))

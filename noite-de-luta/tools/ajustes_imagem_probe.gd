@@ -2,6 +2,8 @@ extends SceneTree
 ## Ajustes de imagem item por item: cada valor do menu muda de verdade a luta aberta, e tirar tudo volta ao nível.
 ##   xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tools/ajustes_imagem_probe.gd
 
+const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+
 var _bad := 0
 var _seen := 0
 
@@ -24,7 +26,13 @@ static func state(view: FightView3D) -> Dictionary:
 		"halo": snappedf(view._env.glow_intensity, 0.001) if view._env.glow_enabled else 0.0, "lente": view._lens != null,
 		"abre": snappedf(view.tune.aperture(1.0), 0.001) if view._lens != null else 0.0, "rastro": view.tune.trail if view._lens != null else 0.0,
 		"tremor": view.tune.shake, "gotas": view._effects._air._count, "brilho": view._grade.get_shader_parameter(&"bright"),
-		"degrau": view._grade.get_shader_parameter(&"soft_edge"), "contato": view._lens.get_shader_parameter(&"contact") if view._lens != null else 0}
+		"degrau": view._grade.get_shader_parameter(&"soft_edge"), "tom": view._grade.get_shader_parameter(&"own_tone"), "fio": view._grade.get_shader_parameter(&"crisp"),
+		"nevoa": snappedf(view._env.fog_density, 0.01) if view._env.fog_enabled else 0.0, "parada": view._fans.get_shader_parameter(&"still"),
+		"perto": view._people.mat.get_shader_parameter(&"still") if view._people != null else null, "telao": view._jumbo._every, "marcas": view._effects.keep,
+		"filtro": view._vp.anisotropic_filtering_level, "taa": view._vp.use_taa, "ssr": [view._env.ssr_enabled, view._env.ssr_max_steps],
+		"amplia": [view._vp.scaling_3d_mode, snappedf(view._vp.scaling_3d_scale, 0.01)], "fios": Quality.of("fios"), "pano": Quality.of("pano"),
+		"alivio": [GraphicsOptions.value("automatico"), GraphicsOptions.value("piso"), GraphicsOptions.value("sincronismo")],
+		"contato": view._lens.get_shader_parameter(&"contact") if view._lens != null else 0}
 	return out
 
 
@@ -64,7 +72,9 @@ func _run() -> void:
 				# No computador a sombra de contato é do motor, e a qualidade dela é global: só ligar e desligar aparece na vista.
 				# Num nível com resolução livre, valores vizinhos podem cair no mesmo tamanho.
 				var least: int = {"resolucao": 2, "rebatida": 2 if ArenaRender.full() else 1,
-					"oclusao": 2 if ArenaRender.full() else 3}.get(item.key, item.values.size())
+					"oclusao": 2 if ArenaRender.full() else 3,
+					"publico_move": 2 if view._people == null else 3, "ampliacao": 1, "taa": 2 if ArenaRender.full() else 1, "reflexos": 3 if ArenaRender.full() else 1,
+					"telao": 2}.get(item.key, item.values.size())
 				_ok(faces.size() >= least, "%s no nível %d: %d imagens para %d valores" % [item.key, level, faces.size(), item.values.size()])
 			GraphicsOptions._mine[phone].erase(item.key)
 			GraphicsOptions.rev += 1
@@ -78,7 +88,8 @@ func _run() -> void:
 	for item: Dictionary in GraphicsOptions.items(true) + GraphicsOptions.items(false):
 		names[item.key] = true
 		_ok(item.title != "" and item.values.size() > 1, item.key + " sem título ou sem escolha")
-	_ok(names.size() == GraphicsOptions.TABLE.size(), "algum item não aparece em plataforma nenhuma")
+	# A bateria só aparece onde o aparelho responde, e o que é do motor avançado só com ele.
+	_ok(names.size() == GraphicsOptions.TABLE.size() - GraphicsOptions.TABLE.values().filter(func(t: Array) -> bool: return int(t[7]) == 2 and not DevicePower.known() or int(t[7]) == 3 and not ArenaRender.full()).size(), "algum item não aparece em plataforma nenhuma")
 	var groups := []
 	for item: Dictionary in GraphicsOptions.items(false):
 		if groups.is_empty() or groups.back() != item.group:

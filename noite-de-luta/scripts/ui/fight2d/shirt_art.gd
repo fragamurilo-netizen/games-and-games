@@ -30,7 +30,7 @@ static func order(spec: Dictionary) -> void:
 	var key := _key(spec)
 	_lock.lock()
 	if not _made.has(key) and not _jobs.has(key):
-		var tall := 512 if Quality.of("corpo") >= Quality.HIGH else 320
+		var tall := 512 if Quality.of("texturas") >= 2 else 320
 		_jobs[key] = WorkerThreadPool.add_task(_work.bind(key, spec.duplicate(), tall))
 	_lock.unlock()
 

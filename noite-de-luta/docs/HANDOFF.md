@@ -2,6 +2,16 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
+## Em aberto — Carreiras de boxe: boxeador e empresário
+
+Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).
+
+- Boxe → Carreira abre a porta com Boxeador e Empresário. A carreira antiga virou Carreira rápida e o arquivo dela não muda.
+- Mundo próprio de umas 850 pessoas em 21 categorias (`scripts/systems/boxing_life/`), arquivos novos `boxe_boxeador.cpb` e `boxe_empresario.cpb`.
+- 142 histórias e todos os textos em português, inglês e espanhol.
+- Duas provas novas na automação: `boxe-carreiras` e `boxe-carreira-jogada`.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ## Em aberto — Lutas históricas, Reinado e Grand Prix numa noite só
 
 Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem junta as frentes da 4.63 faz isso. [Como funciona cada modo](MODOS_DE_JOGO.md) e [o estudo que pediu os modos](ESTUDO_JOGOS_MMA.md).

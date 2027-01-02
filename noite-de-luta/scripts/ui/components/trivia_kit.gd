@@ -58,23 +58,12 @@ static func _line(title: String, note: String, value: String, tint := UIColors.T
 	return h
 
 
-## O almanaque: um cartão por recorde do elenco, com três nomes que abrem a ficha.
+## O almanaque do elenco, no formato do mural de `RecordBookKit.board`.
 static func almanac(w: GameWorld) -> Array:
 	var out: Array = []
 	for it: Array in Trivia.crowd(w):
-		var card := UIKit.card("Card", UITokens.S1)
-		card.add_child(UIKit.label(String(it[0]), "Section", true))
-		card.add_child(UIKit.label(String(it[1]) if it[0] == "" or not String(it[1]).is_valid_int() else Fmt.plural(int(it[1]), "atleta", "atletas"), "H2", true))
-		for f: Fighter in (it[2] as Array).slice(0, 3):
-			card.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()]))
-		if (it[2] as Array).size() > 3:
-			card.add_child(UIKit.label(I18n.t("e mais %d") % ((it[2] as Array).size() - 3), "Muted"))
-		out.append(UIKit.card_panel(card))
-	for it: Dictionary in Trivia.almanac(w):
-		var card := UIKit.card("Card", UITokens.S1)
-		card.add_child(UIKit.label(String(it.title), "Section", true))
-		for r: Dictionary in it.rows:
-			var f: Fighter = r.f
-			card.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()], Color(0, 0, 0, 0), String(r.value)))
-		out.append(UIKit.card_panel(card))
+		out.append({"title": String(it[0]), "loose": true, "top": String(it[1]) if not String(it[1]).is_valid_int() else Fmt.plural(int(it[1]), "atleta", "atletas"),
+			"rows": (it[2] as Array).slice(0, 12).map(func(f: Fighter) -> Dictionary: return RecordBookKit.row_of(f, ""))})
+	for it: Dictionary in Trivia.almanac(w, 8):
+		out.append({"title": String(it.title), "rows": (it.rows as Array).map(func(r: Dictionary) -> Dictionary: return RecordBookKit.row_of(r.f, String(r.value)))})
 	return out

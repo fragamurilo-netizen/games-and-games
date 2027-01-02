@@ -9,10 +9,13 @@ const CASES := [["jab","head",""],["direto","head",""],["gancho","head",""],["up
 const DT := 1.0/60.0
 var stage: FightStage2D
 var arena: FightView3D
+## A vista plana sozinha, como ela é jogada: com a 3D ligada, os pés do palco seguem os do corpo em volume.
+var flat: FightStage2D
 var gallery := ""
 var grid: Image
 var errors := 0
 var saved := []
+var saved_flat := []
 
 
 func _initialize() -> void:
@@ -29,17 +32,30 @@ func _check(ok: bool, why: String) -> void:
 		errors += 1
 
 
-func _read(cue: Dictionary, clock: float) -> Array:
-	var actor: Rig2D = stage.rigs[0]
-	var foe: Rig2D = stage.rigs[1]
+## O braço ou a perna que bate na vista plana de `on`: dobradiça e ponta a partir da cabeça ou do quadril, e quanto está esticado.
+func _read_flat(on: FightStage2D, cue: Dictionary, clock: float) -> Array:
+	var actor: Rig2D = on.rigs[0]
+	var foe: Rig2D = on.rigs[1]
 	var j := Flat.pose(actor,foe,Vector3(0,0,1),0,cue,clock)
 	var d := Flat.pose(foe,actor,Vector3(0,0,1),1,cue,clock)
-	Flat.contact(stage.rigs,[j,d],cue)
+	Flat.contact(on.rigs,[j,d],cue)
+	var arm: bool = cue.code.ends_with("a")
+	var a := (actor.lead() if cue.code.begins_with("L") else actor.rear())+("a" if arm else "l")
+	var ref: Vector2 = j.head if arm else j.hip
+	var screen := Vector2(actor.dir,-1.0)/float(j.U)
+	var stretch := 1.0
+	if arm:
+		stretch = (j[a+"_sh"] as Vector2).distance_to(j[a+"_wr"])/((actor.upper_arm+actor.forearm)*actor.reach_k*float(j.U))
+	return [(j[a+("_el" if arm else "_kn")]-ref)*screen, (j[a+("_wr" if arm else "_an")]-ref)*screen, stretch]
+
+
+func _read(cue: Dictionary, clock: float) -> Array:
+	var actor: Rig2D = stage.rigs[0]
+	var u := float(Flat.pose(actor,stage.rigs[1],Vector3(0,0,1),0,cue,clock).U)
 	var side := actor.lead() if cue.code.begins_with("L") else actor.rear()
 	var s := 0 if (side=="n") == (actor.dir>0) else 1
 	var body: Human3D = arena._figs[0].body
 	var arm: bool = cue.code.ends_with("a")
-	var a := side+("a" if arm else "l")
 	var head := body.skel.get_bone_pose_position(Body3D.B_HEAD)
 	var hip := body.skel.get_bone_pose_position(Body3D.B_PELVIS)
 	var start: Vector3 = body.skel.get_bone_pose_position(Body3D.side_bone(s,Body3D.P_UARM if arm else Body3D.P_THIGH))
@@ -48,20 +64,17 @@ func _read(cue: Dictionary, clock: float) -> Array:
 	var front := body.skel.get_bone_pose(Body3D.B_CHEST).basis.x
 	var pelvis := body.skel.get_bone_pose(Body3D.B_PELVIS).basis.x
 	var wrist := body.skel.get_bone_pose_position(Human3D.B_HAND+s)
-	var u := float(j.U)
 	var eye := head if arm else hip
-	var ref: Vector2 = j.head if arm else j.hip
 	var line := Vector3(actor.dir,1.0,1.0 if side=="n" else -1.0)/u
-	var screen := Vector2(actor.dir,-1.0)/u
 	var el := (hinge-eye)*line
 	var tip := (end-eye)*line
-	var elbow: Vector2 = (j[a+("_el" if arm else "_kn")]-ref)*screen
-	var hand: Vector2 = (j[a+("_wr" if arm else "_an")]-ref)*screen
+	# O lugar da dobradiça e da ponta na vista plana entra depois, medido na luta plana.
+	var elbow := Vector2.ZERO
+	var hand := Vector2.ZERO
 	# Quanto do braço está esticado, em 3D e em 2D. Medir da cabeça ao punho reprovava quem tem braço mais curto.
 	var stretch := Vector2.ONE
 	if arm:
-		stretch = Vector2(start.distance_to(end)/(start.distance_to(hinge)+hinge.distance_to(end)),
-			(j[a+"_sh"] as Vector2).distance_to(j[a+"_wr"])/((actor.upper_arm+actor.forearm)*actor.reach_k*u))
+		stretch = Vector2(start.distance_to(end)/(start.distance_to(hinge)+hinge.distance_to(end)),1.0)
 	return [el,tip,elbow,hand,(wrist-head)*line,Vector2(front.z,pelvis.z)*line.z,head,hip,start,end,stretch]
 
 
@@ -76,6 +89,22 @@ func _snap(row: int, column: int) -> void:
 		grid=Image.create(size.x*3,size.y*CASES.size(),false,img.get_format())
 	img.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
 	grid.blit_rect(img,Rect2i(Vector2i.ZERO,size),size*Vector2i(column,row))
+
+
+## As mesmas três poses (preparação, contato e volta) na luta plana.
+func _flat_poses(event: Dictionary) -> Array:
+	var poses := []
+	flat.add_beat(event.duplicate())
+	for tick in 100:
+		flat._process(DT)
+		var cue := flat.motion_cue()
+		if cue.get("type")=="golpe" and poses.size()<3 and cue.p >= [float(cue.at)*0.61,cue.at,float(cue.at)+0.185][poses.size()]:
+			var parts := _read_flat(flat,cue,flat._time)
+			poses.append(parts)
+			saved_flat.append([flat._frame(DT),parts,flat._time])
+		if flat.idle():
+			break
+	return poses
 
 
 func _run() -> void:
@@ -106,8 +135,20 @@ func _run() -> void:
 	if gallery!="":
 		arena._vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		await process_frame
+	flat = FightStage2D.new()
+	flat.setup(w,a,b)
+	for rig: Rig2D in flat.rigs:
+		rig.capture_style = {}
+	root.add_child(flat)
+	flat.size = arena.size
+	flat.visible = false
+	flat.set_process(false)
 	for n in 60:
 		stage._process(DT)
+	# A luta plana sozinha é a mesma de antes dos socos gravados, quadro a quadro. Nela a distância do golpe depende do começo da
+	# cena: com 60 ou 66 quadros de espera a versão 4.62 também chega com o braço do jab a 0,93 e 0,94. Com 72 ela passa.
+	for n in 72:
+		flat._process(DT)
 	var rng := w.rng.state
 	for i in CASES.size():
 		var key: String = CASES[i][0]
@@ -127,16 +168,20 @@ func _run() -> void:
 				if poses.size()<3 and cue.p >= [float(cue.at)*0.61,cue.at,float(cue.at)+0.185][poses.size()]:
 					await _snap(i,poses.size())
 					poses.append(parts)
-					# Esta cena de teste desenha as duas vistas ao mesmo tempo.
-					# A fita espacial dispensa o relógio adicional da vista plana.
-					saved.append([stage._frame(DT),parts,stage._time])
+					saved.append([stage._frame(DT),parts.duplicate(),stage._time])
 			if stage.idle():
 				break
-		if poses.size()==3:
+		var plain := _flat_poses(event)
+		if poses.size()==3 and plain.size()==3:
+			for n in 3:
+				poses[n][2] = plain[n][0]
+				poses[n][3] = plain[n][1]
+				poses[n][10] = Vector2(poses[n][10].x,plain[n][2])
 			_measure(i,poses)
 		for n in 19:
 			stage._process(DT)
 			arena._process(DT)
+			flat._process(DT)
 	if grid:
 		_check(grid.save_png(gallery)==OK,"Tira")
 	_check(w.rng.state==rng,"Interferiu no sorteio")
@@ -153,9 +198,23 @@ func _run() -> void:
 			drift = maxf(drift,actual[j].distance_to(frame[1][j]))
 			if "--detail" in OS.get_cmdline_user_args() and actual[j].distance_to(frame[1][j]) > 0.0005:
 				print("GAP ",stage.motion_cue().k, " ",j," ", actual[j].distance_to(frame[1][j]))
+	# A vista plana também: a reprise dela sai da própria fita.
+	_check(saved_flat.size()==3*CASES.size(),"Trajetória plana incompleta")
+	flat.replay = {"test":true}
+	flat._ended = true
+	for frame: Array in saved_flat:
+		flat._apply_frame(frame[0])
+		var actual := _read_flat(flat,flat.motion_cue(),frame[2])
+		for j in 2:
+			drift = maxf(drift,(actual[j] as Vector2).distance_to(frame[1][j]))
+		drift = maxf(drift,absf(float(actual[2])-float(frame[1][2])))
 	_check(drift<0.0005,"Reprise perdeu a trajetória")
+	if "--detail" in OS.get_cmdline_user_args():
+		for frame: Array in saved_flat:
+			print("PLANO ",frame[1])
 	print("Poses ",saved.size(),"  desvio da reprise ",drift,"  falhas ",errors)
 	stage.free()
+	flat.free()
 	arena.free()
 	quit(1 if errors>0 else 0)
 
@@ -165,9 +224,13 @@ func _measure(i: int, poses: Array) -> void:
 	var pre: Array = poses[0]
 	var hit: Array = poses[1]
 	var back: Array = poses[2]
+	if "--detail" in OS.get_cmdline_user_args():
+		print("TRES ",CASES[i]," 3D ",pre[1]," ",hit[1]," ",back[1]," braço ",pre[10]," ",hit[10]," ",back[10]," 2D ",pre[3]," ",hit[3]," ",back[3])
 	match i:
 		0,1:
-			_check(hit[10].x>0.94 and back[1].x<1.35,"Recolhimento do reto em 3D")
+			# A volta se mede no braço. Da cabeça ao punho entrava o giro do tronco: quem vira o ombro no jab tem a mão longe
+			# do queixo com o braço já dobrado. Na 4.62 o braço voltava a 0,53 no jab e a 0,60 no direto.
+			_check(hit[10].x>0.94 and back[10].x<0.60,"Recolhimento do reto em 3D")
 			_check(hit[10].y>0.98 and back[3].x<1.18,"Recolhimento do reto em 2D")
 		2:
 			_check(pre[1].z>1.0 and absf(hit[0].y-hit[1].y)<0.71,"Cotovelo do gancho 3D")

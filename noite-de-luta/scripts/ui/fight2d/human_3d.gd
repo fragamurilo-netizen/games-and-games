@@ -1355,9 +1355,13 @@ const ALERT := 0.24
 func mood(blink: float, open: float, grit: float, frown: float, slit: float, smile: float) -> void:
 	# O olho ferido fecha gradualmente. Piscar usa apenas a abertura
 	# que ainda resta. Sem relógio próprio, a reprise recompõe o mesmo olhar.
-	var puff := Effects.edema(rig)
-	var shut := lerpf(puff * (.11 + .83 * puff), 1.0, smoothstep(.55, .92, puff)) * (1.0 - .29 * clampf(slit, 0., 1.) * (1.0 - smoothstep(.55, .92, puff)))
-	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
+	# Cada olho tem o seu inchaço: o que apanhou fecha, o outro continua lendo a luta.
+	var hurt := Effects.lids(rig)
+	var squint := 1.0 - .29 * clampf(slit, 0., 1.)
+	var seals := [0.0, 0.0]
+	for side in 2:
+		var shut := hurt[side] * lerpf(squint, 1.0, smoothstep(.55, .92, hurt[side]))
+		seals[side] = lerpf(shut, 1.0, clampf(blink, 0., 1.))
 	# O jeito do rosto na foto aparece em repouso e some quando a luta pede outra expressão.
 	var rest := 1.0 - clampf(maxf(maxf(open, grit), maxf(blink, smile)), 0.0, 1.0)
 	# A inclinação do canto da boca já está na forma do retrato.
@@ -1375,7 +1379,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 		# Com o retrato a abertura já é a da pessoa, e fechar de novo dava cara de sono.
 		var lid := (0.02 if eye_read else 0.13) * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
 		blink = maxf(blink, lid)
-		injured = maxf(injured, lid)
+		seals = [maxf(seals[0], lerpf(hurt.x, 1.0, lid)), maxf(seals[1], lerpf(hurt.y, 1.0, lid))]
 	# Abertura e careta erguem o lábio no mesmo molde. Somar os dois
 	# pesos inteiros deixa o maxilar escancarado quando o atleta trava
 	# a mordida. A fala, a provocação e o relaxamento no nocaute ficam livres.
@@ -1390,8 +1394,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 		_teeth.albedo_color = Color(_teeth_tone * lerpf(0.10, 1.0, gap), 1.0)
 		_teeth.metallic_specular = 0.14 * gap
 	# O olho que fecha é o que apanhou, não o que está virado para a câmera.
-	var right := Effects.sides(rig).x > 0.0
-	var v := [injured if right else blink, open, grit, frown, slit, smile, blink if right else injured]
+	var v := [float(seals[0]), open, grit, frown, slit, smile, float(seals[1])]
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	# Quem está lutando arregala um pouco: a pálpebra sobe e a íris aparece inteira sob a sobrancelha.
@@ -1432,7 +1435,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D, dt := 0.0) -> void:
 	var pose := block(B_HEAD)
 	for motion: HairMotion in [_hair_motion, _chin_motion]:
 		if motion != null:
-			motion.step(pose, 0.0 if AppSettings.reduce_motion else dt, damp)
+			motion.step(pose, 0.0 if AppSettings.reduce_motion or HumanDress.Quality.of("fios") == 0 else dt, damp)
 	var turn := pose.basis.orthonormalized()
 	for m in hair_mats:
 		if m.shader == HumanStrands.SHADER:
@@ -1474,7 +1477,9 @@ func damage(events: Array, index: int) -> void:
 		glove_mat.set_shader_parameter("sweat", sweat)
 	if cloth_mat != null:
 		cloth_mat.set_shader_parameter("sweat", sweat)
-	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), Effects.sides(rig).x))
+	eye_mat.set_shader_parameter("state", Vector4(rig.winded, 0.0, rig.flash * AppSettings.damage_scale(), 0.0))
+	eye_mat.set_shader_parameter("hurt_eye", Effects.puffed(rig))
+	eye_mat.set_shader_parameter("blood_eye", rig.harm.eyes if rig.harm != null and AppSettings.injuries == 0 else Vector2.ZERO)
 	var press_at := _press_point(events, index)
 	surface.set_shader_parameter("pressure_at", press_at)
 	surface.set_shader_parameter("tissue_wave", _wave)
