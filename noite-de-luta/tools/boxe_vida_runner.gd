@@ -40,6 +40,56 @@ func _world(kind: GDScript) -> Variant:
 	return g
 
 
+## A porta das carreiras antes de começar qualquer uma, com as duas em andamento e a volta para dentro de cada uma.
+func _porta() -> void:
+	_options()
+	var files := {"boxeador": "user://foto-porta-b.cpb", "empresario": "user://foto-porta-e.cpb"}
+	for path: String in files.values() + ["user://foto-porta.cpb"]:
+		for end: String in ["", ".bak"]:
+			if FileAccess.file_exists(path + end):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + end))
+	UIManager.goto("menu")
+	await _frames(2)
+	UIManager.push("boxing", {"path": "user://foto-porta.cpb", "seed": 78, "lives": files})
+	var s: Variant = UIManager.current()
+	print("PORTA abre em ", s.tab)
+	s._navigate("career")
+	await _frames(5)
+	await _snap("vida-porta-vazia")
+	var b: Variant = _world(Boxer)
+	b.begin({"first": "Caio", "last": "Bittencourt", "nick": "Trovão", "nation": "BRA", "city": "Santos", "div": 1, "origin": "selecao", "talent": "fenomeno", "amateur": false, "hero": {}})
+	for i in 160:
+		if b.past(b.player).size() >= 4 and not b.bout_of(b.player).is_empty():
+			break
+		_walk(b, "depois" if b.flags.get("depois", false) else String(b.stop().kind))
+	b.save(files.boxeador)
+	var e: Variant = _world(Office)
+	e.begin({"first": "Lia", "last": "Monteiro", "nation": "BRA", "city": "Santos", "origin": "ginasio", "fem": true, "seed": 41})
+	e.save(files.empresario)
+	UIManager.goto("menu")
+	await _frames(2)
+	UIManager.push("boxing", {"path": "user://foto-porta.cpb", "seed": 78, "lives": files})
+	s = UIManager.current()
+	print("PORTA com carreiras abre em ", s.tab)
+	await _frames(5)
+	await _snap("vida-porta")
+	for role: String in files:
+		s.doors._open(role)
+		await _frames(4)
+		print("PORTA entrou em ", UIManager.current().screen_name, " ", UIManager.current()._heading())
+		UIManager.back()
+		await _frames(3)
+		print("PORTA voltou para ", UIManager.current().screen_name, " ", UIManager.current().tab)
+	s._navigate("choose")
+	s._start(s.league.ladder[2][10])
+	await _frames(3)
+	print("PORTA rápida em ", s.tab)
+	UIManager.handle_back()
+	await _frames(5)
+	print("PORTA volta da rápida para ", UIManager.current().screen_name, " ", UIManager.current().tab)
+	await _snap("vida-porta-tres")
+
+
 func _want(key: String) -> bool:
 	return _stops.is_empty() or _stops.has(key)
 
