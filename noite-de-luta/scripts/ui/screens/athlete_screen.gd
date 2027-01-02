@@ -402,7 +402,7 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 		var box := Profile.card(left if n % 2 == 0 else right,RealOrgs.title_of(_w,night))
 		box.add_theme_constant_override(&"separation",6)
 		n += 1
-		box.add_child(UIKit.label("%s  ·  %s  ·  %d rounds" % [GameWorld.fight_date_text(night.week),night.city,int(o.rounds)],"Body",true))
+		box.add_child(UIKit.label("%s  ·  %s  ·  %d rounds" % [GameWorld.fight_date_text(night.week, true, night.weekday()),night.city,int(o.rounds)],"Body",true))
 		box.add_child(FightKit.fighter_row(_w,opponent,_compare.bind(opponent)))
 		box.add_child(UIKit.label(OfferRead.selection_reason(_w,o),"Small",true))
 		var why := Matchmaker.offer_reason(_w,o)
@@ -428,7 +428,7 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 				_w.offers.erase(o)
 				_save())))
 		var accept := UIKit.button("Aceitar luta","PrimaryButton",func():
-			var text := "%s  ·  %s\nAo aceitar, você encerra as outras negociações desta rodada." % [opponent.display_name(),GameWorld.fight_date_text(night.week)]
+			var text := "%s  ·  %s\nAo aceitar, você encerra as outras negociações desta rodada." % [opponent.display_name(),GameWorld.fight_date_text(night.week, true, night.weekday())]
 			UIManager.confirm("Confirmar luta?",text,"Assinar",_book.bind(o)))
 		accept.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		accept.disabled = not why.is_empty()

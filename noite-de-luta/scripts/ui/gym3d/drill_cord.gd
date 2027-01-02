@@ -135,6 +135,7 @@ func _contact(move: String) -> void:
 		return
 	idle = 0.0
 	landed += 1
+	_studied(ball.middle() + Vector3(0, 0.3 * M, 0))
 	_same = _same + 1 if move == _last else 0
 	_last = move
 	used[move] = int(used.get(move, 0)) + 1

@@ -29,6 +29,9 @@ static func main_hour(ev: FightEvent) -> int:
 
 ## Os blocos da noite, do primeiro ao último: [{"k": "early"|"prelim"|"main", "name", "hour"}].
 static func blocks(ev: FightEvent, w: GameWorld = null) -> Array:
+	# O Contender Series é um bloco só: cinco lutas, às 17h de Las Vegas (20h no leste).
+	if ev.kind == "dwcs":
+		return [{"k": "main", "name": "Cinco lutas", "hour": 17}]
 	var h := main_hour(ev)
 	var pre := h - 2
 	var early := ev.tier >= 2 and ev.ppv
@@ -85,6 +88,8 @@ static func schedule_line(ev: FightEvent, w: GameWorld = null) -> String:
 ## Semana da luta, na ordem da vida real: coletiva na quinta, pesagem conforme a regra da casa
 ## (véspera ou mesmo dia) e a noite no sábado.
 static func week_line(w: GameWorld, ev: FightEvent) -> String:
+	if ev.kind == "dwcs":
+		return I18n.t("Pesagem na segunda, 9h")
 	var weigh := String(Promotions.rules(w, ev).get("weigh", "vespera"))
 	var wl := "Pesagem no sábado de manhã" if weigh == "mesmo_dia" else "Pesagem na sexta, 9h"
 	return "%s · %s" % [I18n.t("Coletiva na quinta"), I18n.t(wl)]

@@ -88,7 +88,7 @@ class Match extends TapedButton:
 		var two := [int(m.a), int(m.b)]
 		for i in 2:
 			var f: Fighter = run.fighter(two[i])
-			_names[i] = f.short_name().to_upper()
+			_names[i] = f.short_name().to_upper() if f != null else I18n.t("Vaga").to_upper()
 			if two[i] == int(run.state.me):
 				_mine = i
 			if faces:
@@ -96,7 +96,10 @@ class Match extends TapedButton:
 				face.cutout = true
 				face.inked = true
 				face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				face.setup(Portraits.spec_of(world, f), 64 if k < 1.2 else 96)
+				if f != null:
+					face.setup(Portraits.spec_of(world, f), 64 if k < 1.2 else 96)
+				else:
+					face.nobody()
 				face.custom_minimum_size = Vector2.ZERO
 				face.size = Vector2(40, 40) * k
 				face.position = Vector2(2, -3 + i * 37) * k
@@ -106,7 +109,7 @@ class Match extends TapedButton:
 			_won = two.find(int(m.w))
 			for i in _faces.size():
 				_faces[i].modulate.a = 1.0 if i == _won else 0.4
-		accessibility_name = "%s vs %s" % [run.fighter(two[0]).short_name(), run.fighter(two[1]).short_name()]
+		accessibility_name = "%s vs %s" % _names
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 		return self

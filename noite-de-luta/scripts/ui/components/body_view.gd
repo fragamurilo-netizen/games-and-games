@@ -276,6 +276,7 @@ func _draw() -> void:
 		_f = FaceGen.features(face_seed, eth, age, look)
 		if _generated:
 			AthleteAnatomy.apply_physique(_f, look)
+		Sculpt.press(_f, look)
 		_key = k
 	_skin = PortraitView.exposed_skin(_f["skin"])
 	var body_tag := String(look.get("scanb", ""))

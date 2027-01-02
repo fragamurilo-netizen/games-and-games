@@ -4,7 +4,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --script res://tools/cenas_filme.gd -- --dir=/tmp/f --caso=ko_costas
 ##   [--de=0 --ate=12 --cada=0.25] [--parte=0/3] [--w=640 --h=360] [--q=2] [--semente=5] [--fem] [--jeito=show] [--vitoria=8]
 ##   [--cinturao] [--tv] [--div=M77] [--forward: abra com --rendering-method forward_plus]
-## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo canto
+## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida tko_chao fin decisao empate intervalo canto
 ## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
 ## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
 ## `--fita` num nocaute ou finalização pula a comemoração e abre direto na reprise do fim: o tempo conta dela.
@@ -14,6 +14,7 @@ extends SceneTree
 ## `--foto` na `cerimonia` abre a ficha dos dois com a foto ou o retrato, e não com o modelo 3D.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
 ## `--raio` não filma: mede cada quadro do trecho com `raio_x.gd` e escreve a lista de defeitos. Roda com `--headless`.
+## `--olha=nome:de:ate`, junto do `--raio`, escreve quadro a quadro onde estão cabeça, quadril, mãos e pés daquela pessoa.
 
 var _next := 0
 var _ray: RefCounted
@@ -23,6 +24,7 @@ var _ray: RefCounted
 func _measure(view: FightView3D, t: float) -> void:
 	if _ray == null:
 		_ray = preload("res://tools/raio_x.gd").new()
+		_ray.watching = _arg("olha", "").split(":", false)
 	_ray.step(view, t, 1.0 / 60.0)
 
 
@@ -245,6 +247,12 @@ static func beats(caso: String) -> Array:
 			return [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2},
 				_b("fin", 0, "chao:montada:0", {"sub": "armlock", "lock": true}),
 				_b("fim", 0, "chao:montada:0", {"m": "FIN", "sub": "armlock"})]
+		"tko_chao":
+			# A queda, os socos por cima e a parada na lona.
+			var out := [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2}]
+			for i in 4:
+				out.append(_b("gnp", 0, "chao:montada:0", {"k": ["soco", "cotovelo", "soco", "soco"][i], "z": "head", "hit": true, "dmg": 1.1, "gk": "soco"}))
+			return out + [_b("fim", 0, "chao:montada:0", {"m": "TKO", "ko": "chao", "gk": "soco"})]
 		"decisao", "empate", "intervalo":
 			return [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}), _b("golpe", 1, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.5})]
 	var more := {}

@@ -156,7 +156,7 @@ static func _simulate(w: GameWorld, a: Fighter, b: Fighter, drill: String, hard:
 		if b0.type == "round":
 			continue
 		var beat := b0.duplicate()
-		for key in ["damage", "sites", "flows", "bleed", "cut", "swell", "rock", "head", "body", "legs", "residual", "wound"]:
+		for key in ["damage", "sites", "flows", "bleed", "cut", "swell", "rock", "head", "body", "legs", "residual", "wound", "harm"]:
 			beat.erase(key)
 		beat.dmg = minf(0.18, float(beat.get("dmg", 0.0)))
 		beats.append(beat)

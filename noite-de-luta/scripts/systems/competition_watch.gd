@@ -63,6 +63,31 @@ static func toggle_target(w: GameWorld, series: String, f: Fighter) -> void:
 	_write(w, series, cfg)
 
 
+## A estrela de seguir é uma só no jogo. Quem foi marcado como alvo de uma liga, antes dela, também conta.
+static func marked(w: GameWorld, f: Fighter) -> bool:
+	return w.is_followed(f) or watches(w).values().any(func(cfg: Dictionary) -> bool: return (cfg.get("targets", {}) as Dictionary).has(str(f.id)))
+
+
+## Liga ou desliga a estrela e devolve como ficou.
+static func follow(w: GameWorld, f: Fighter) -> bool:
+	var on := marked(w, f)
+	if on:
+		for series: String in watches(w).keys():
+			if targets(w, series).has(str(f.id)):
+				toggle_target(w, series, f)
+	if w.is_followed(f) == on:
+		w.toggle_follow(f)
+	return not on
+
+
+## Os alvos desta liga e todos que o jogador segue.
+static func _eyes(w: GameWorld, pinned: Dictionary) -> Dictionary:
+	var out := pinned.duplicate()
+	for id: Variant in w.followed:
+		out[str(int(id))] = true
+	return out
+
+
 ## Distingue campeonatos nacionais com o mesmo tipo de marca.
 static func key(ident: Dictionary) -> String:
 	var org := String(ident.get("key", ""))
@@ -182,7 +207,7 @@ static func _event(w: GameWorld, ev: FightEvent, mode: String, div: String, pinn
 			line = I18n.t("%s venceu %s") % [winner.short_name(), (b if winner == a else a).short_name()]
 		line += " · " + String(best.result.get("method",""))
 	else:
-		line += " · " + GameWorld.fight_date_text(ev.week, false)
+		line += " · " + GameWorld.fight_date_text(ev.week, false, ev.weekday())
 	if title(best):
 		line = I18n.t("Cinturão") + " • " + line
 	return {"text":event_name + " • " + line, "ids":[a.id,b.id], "score":score}
@@ -229,8 +254,9 @@ static func week(w: GameWorld) -> void:
 			var msg := "No elenco e sem luta marcada • %s" if w.is_president() and not w.plays_ufc() else "Já pode negociar com %s."
 			lines.append(I18n.t(msg) % ", ".join(opened))
 		var events := []
+		var eyes := _eyes(w, pinned)
 		for ev: FightEvent in calendar.get(series,[]):
-			var notice := _event(w,ev,mode,div,pinned)
+			var notice := _event(w,ev,mode,div,eyes)
 			if not notice.is_empty():
 				events.append(notice)
 		events.sort_custom(func(a: Dictionary,b: Dictionary): return a.score > b.score)

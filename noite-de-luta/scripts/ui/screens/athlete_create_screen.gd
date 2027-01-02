@@ -247,6 +247,7 @@ func _make_hero(first := false) -> void:
 	_wear = "balanca" if _page == 1 else "treino"
 	var b := Body.new()
 	Human3D.reduce = false
+	b.house = _box
 	b.athlete(_view.room, _f, _wear, Color("#1B1D22"), Color("#C9C5BA"), "")
 	if first:
 		_view.put_hero(b, Enroll.HERO, PI * 0.5)

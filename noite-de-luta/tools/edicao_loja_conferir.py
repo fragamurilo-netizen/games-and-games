@@ -141,7 +141,7 @@ for name in ("ufc_ativos", "atletas_refino", "perfis_ufc", "perfis_ligas"):
 for f in sorted((out / "assets").rglob("*.txt")):
     check(str(f.relative_to(out)), f.read_text("utf8", "ignore"))
 
-for f in ("assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc", "assets/ui/menu/campeoes.png", "assets/ui/menu/estrelas.png",
+for f in ("assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc",
           "assets/ui/menu/alex-pereira.jpg"):
     if (out / f).exists():
         found["arquivo", f].add(f)

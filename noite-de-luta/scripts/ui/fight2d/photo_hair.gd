@@ -69,8 +69,11 @@ static func bearded(f: Fighter) -> bool:
 
 ## Como o cabelo comprido vai preso na luta, na numeração de `Rig2D.tie_of`: 1 duas tranças, 2 uma, 3 coque
 ## baixo, 5 rabo. Ela, de trança na foto, entra de trança; de cabelo preso, de rabo ou coque; o solto é preso por
-## sorteio próprio do rosto. Ele prende atrás. Zero deixa como a ficha manda.
+## sorteio próprio do rosto. Ele prende atrás. Zero deixa como a ficha manda. 4 é o coque alto.
 static func tied(label: String, female: bool, seed_value: int) -> int:
+	if female and label in ["cacho", "afro"]:
+		# O cacho solto do retrato vai até o queixo. Na luta ela prende: sem isto virava um corte alto de homem.
+		return 4 if label == "afro" else (3 if absi(hash([seed_value, "preso na luta"])) % 100 < 50 else 5)
 	if not label in LONG or (not female and label in ["tranca", "cacho_medio"]):
 		return 0
 	if label == "tranca":
@@ -87,7 +90,9 @@ static func tied(label: String, female: bool, seed_value: int) -> int:
 static func gathered(shape: Dictionary, label: String) -> Dictionary:
 	var out := shape.duplicate()
 	out.merge({"buzz": false, "bald": false, "ridge": false, "strands": false, "flat": false, "rows": 0, "bun": HairShape.BUN_NONE, "part": 0, "front": 0.0, "lift": 0.0, "fd": 0,
-		"top": 0.12, "side": 0.10, "back": 1.0, "op": 1.0, "curly": label.begins_with("cacho")}, true)
+		"top": 0.12, "side": 0.10, "back": 1.0, "op": 1.0, "curly": label.begins_with("cacho") or label == "afro"}, true)
+	if label == "afro":
+		out["fiber"] = 3
 	return out
 
 

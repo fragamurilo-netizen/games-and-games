@@ -240,18 +240,24 @@ void fragment() {
 }
 "
 
-## O recorte impresso em preto sobre o papel do cartaz (FightPoster): a pele vira papel e a sombra, tinta.
+## O recorte impresso em preto sobre o papel do cartaz (FightPoster): a pele vira papel e a sombra, tinta. A exposição
+## é medida no rosto (testa, nariz e maçãs), como na câmera: pele muito clara não some no papel e pele escura não fecha.
 const SHADER_INK := "
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 uniform vec3 paper : source_color = vec3(0.925, 0.900, 0.840);
 " + PHOTO_SHADER + "
+// Curva de fotocópia: a luz do rosto chega ao papel e a sombra fecha no preto.
+float copy_curve(vec3 c) {
+	return (pow(dot(c, vec3(0.45, 0.42, 0.13)), 0.62) - 0.46) * 1.62 + 0.46;
+}
 void fragment() {
 " + PHOTO_PIXEL + "
-	vec3 c = t.rgb / max(t.a, 0.004);
-	float l = dot(c, vec3(0.45, 0.42, 0.13));
-	// Curva de fotocópia: a luz do rosto chega ao papel e a sombra fecha no preto.
-	l = clamp((pow(l, 0.62) - 0.46) * 1.62 + 0.46, 0.0, 1.0);
+	vec4 skin = texture(TEXTURE, vec2(0.5, 0.31)) + texture(TEXTURE, vec2(0.5, 0.47))
+		+ texture(TEXTURE, vec2(0.43, 0.50)) + texture(TEXTURE, vec2(0.57, 0.50));
+	float face = copy_curve(min(skin.rgb / max(skin.a, 0.004), vec3(1.0)));
+	float want = mix(0.36, 0.77, smoothstep(0.12, 1.0, face));
+	float l = clamp(copy_curve(t.rgb / max(t.a, 0.004)) + (want - face) * 0.9 * step(0.5, skin.a), 0.0, 1.0);
 	// Quem não tem foto sai em meio-tom: vê-se no papel e na tinta escura.
 	l = max(l, 1.0 - tint.r);
 	float bottom = 1.0 - smoothstep(0.955, 1.0, UV.y);

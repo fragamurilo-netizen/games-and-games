@@ -1,7 +1,6 @@
 class_name FightKit
 extends RefCounted
 const BoutPortrait := preload("res://scripts/ui/components/bout_portrait.gd")
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças de interface próprias do jogo de luta: retrato do lutador, linha de lista, barras de
 ## atributo, cartel, ficha comparativa (tale of the tape) e textos de resultado.
 
@@ -415,50 +414,11 @@ static func bodies(w: GameWorld, fa: Fighter, fb: Fighter, h: int) -> HBoxContai
 	return row
 
 
-## Como o corpo dele aparece em palavras (pela ficha do físico).
-static func physique_text(f: Fighter, age: int = 27) -> String:
-	var lk := f.look
-	var parts: Array = []
-	var ms := float(lk.get("ms", 0.5))
-	var bf := float(lk.get("bf", 0.15))
-	var fem := f.is_female()
-	if bf >= 0.32:
-		parts.append("corpo cheio" if fem else "corpo pesado, de barriga")
-	elif bf <= 0.12 and ms >= 0.55:
-		parts.append("seca e definida" if fem else "seco e definido")
-	elif bf <= 0.12:
-		parts.append("magra" if fem else "magro")
-	if ms >= 0.8:
-		parts.append("muito forte")
-	elif ms >= 0.6:
-		parts.append("forte")
-	elif ms < 0.35:
-		parts.append("pouco músculo")
-	if float(lk.get("tr", 0.0)) >= 0.6:
-		parts.append("pescoço e trapézio de quem vive no clinch")
-	var tt := int(lk.get("tt", 0))
-	if tt > 0 or lk.has("ink") or lk.has("tinta"):
-		var pcs := RigInk.for_face(FaceGen.features(f.face_seed, f.eth, age, lk))
-		if pcs.size() > 0:
-			parts.append(Fmt.plural(pcs.size(), "tatuagem", "tatuagens"))
-	if lk.has("er"):
-		parts.append("orelha de couve-flor")
-	if lk.has("ns"):
-		parts.append("nariz quebrado")
-	if parts.is_empty():
-		return "Físico comum para a categoria."
-	var t := ", ".join(parts)
-	return t.substr(0, 1).to_upper() + t.substr(1) + "."
-
-
 ## Encarada com a arte da disputa e retratos ancorados na base do cartaz.
 static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false, studio := false, pose := -1) -> VBoxContainer:
 	var condensed := pose >= 0 and (not UILayout.is_landscape() or UILayout.viewport.y < 800)
 	var big := px >= 100 and not condensed
-	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
-	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
 	var portraits := studio and BoutPortrait.available(w, fa, fb)
-	var dolls := not studio and UfcArt.versus() == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
 	var box := UIKit.vbox(6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stage := Control.new()
@@ -473,22 +433,6 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	elif portraits:
 		BoutPortrait.mount(stage, w, fa, 0, fb.height_cm if pose == 2 else 0)
 		BoutPortrait.mount(stage, w, fb, 1, fa.height_cm if pose == 2 else 0)
-	elif dolls:
-		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
-		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
-		var live := FighterStage.of(w, [fa, fb])
-		live.moods = ["encarada", "encarada"]
-		live.crop = 0.55
-		live.cone = false
-		live.gap = 4.2
-		live.need_w = 9.0
-		live.light_col = Color(1.0, 0.93, 0.8)
-		if corners:
-			for i in 2:
-				var r: Rig2D = live.rigs[i]
-				r.corner = UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
-		live.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		stage.add_child(live)
 	else:
 		var side := roundi(px * 1.08)
 		var pair: Array = []
@@ -513,11 +457,6 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if dolls:
-		# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
-		vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		vs.offset_bottom = -px * 0.05
-		vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
 	stage.add_child(vs)
 	if Anim.on():
 		vs.modulate.a = 0.0
@@ -576,14 +515,6 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			names.add_child(v)
 	box.add_child(names)
 	return box
-
-
-static func link_portraits(row: Control, athletes: Array) -> void:
-	var photos := row.find_children("*", "Portrait", true, false)
-	if photos.size() != athletes.size():
-		return
-	for i in photos.size():
-		profile_target(photos[i], athletes[i])
 
 
 ## A foto recebe seu próprio alvo depois de UIKit.tap_row preparar o restante

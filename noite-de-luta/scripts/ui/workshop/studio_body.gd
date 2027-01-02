@@ -7,7 +7,8 @@ extends StudioStage
 signal moved(by: Vector2)
 
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-## Onde a câmera olha e quantos decímetros cabem na altura do quadro.
+## Onde a câmera olha e quantos decímetros cabem na altura do quadro. Depois deles pode vir o eixo do giro, para a frente e
+## para o lado (sem ele, o meio do corpo).
 const FRAMES := {"corpo": [9.0, 19.5], "calcao": [9.6, 9.2], "perto": [8.6, 6.4], "rosto": [15.9, 4.2], "busto": [14.6, 7.0]}
 
 var frame := "calcao":
@@ -197,6 +198,8 @@ func _look() -> void:
 	# No quadro em pé e estreito, a largura manda: os dois lados do calção cabem.
 	tall = maxf(tall, float(_now[1]) * k * 0.62 / zoom * view.y / maxf(1.0, view.x))
 	var target := Vector3(0.0, _model.position.y + float(_now[0]) * k, 0.0)
+	if _now.size() > 3:
+		target += Vector3(float(_now[2]), 0.0, float(_now[3])) * k
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_cam.fov = 13.0
 	_cam.current = true
@@ -225,8 +228,13 @@ func _process(delta: float) -> void:
 			_shoot()
 	if _now != _aim and not _now.is_empty():
 		var k := 1.0 if AppSettings.reduce_motion else 1.0 - exp(-delta * 9.0)
-		_now = [lerpf(_now[0], _aim[0], k), lerpf(_now[1], _aim[1], k)]
-		if absf(float(_now[0]) - float(_aim[0])) + absf(float(_now[1]) - float(_aim[1])) < 0.01:
+		var gap := 0.0
+		_now.resize(maxi(_now.size(), _aim.size()))
+		for i in _now.size():
+			var goal := float(_aim[i]) if i < _aim.size() else 0.0
+			_now[i] = lerpf(0.0 if _now[i] == null else float(_now[i]), goal, k)
+			gap += absf(float(_now[i]) - goal)
+		if gap < 0.01:
 			_now = _aim.duplicate()
 		_look()
 	elif _spin and not hold and not AppSettings.reduce_motion and is_instance_valid(_model) and is_visible_in_tree():

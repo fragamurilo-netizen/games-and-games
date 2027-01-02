@@ -9,6 +9,10 @@ extends RefCounted
 const Face := preload("res://scripts/generation/face_bank.gd")
 const DIR := "res://data/retratos/"
 
+## Pessoas que trabalham no evento (`ring_cast.gd`): fora do sorteio, para nenhuma lutadora ter o rosto de quem leva a placa.
+## Quem já tem uma delas no save continua com ela.
+const STAFF := [492, 750, 397, 245, 1030, 582, 1095, 247, 28, 376, 520, 392, 127, 228, 91, 464, 292, 409, 34]
+
 static var _lock := Mutex.new()
 static var _loaded := false
 static var people: Array = []
@@ -54,7 +58,7 @@ static func _open() -> void:
 		# Contas prontas para o sorteio, que passa por centenas de pessoas por atleta.
 		who["luz"] = (who.tom as Vector3).dot(Vector3(0.299, 0.587, 0.114))
 		who["raiz"] = sqrt((who.fio as Vector3).dot(Vector3(0.299, 0.587, 0.114)))
-		if bool(who.get("fora", false)):
+		if bool(who.get("fora", false)) or i in STAFF:
 			# Saiu do sorteio, mas continua no lugar para quem já a tem no save.
 			continue
 		var sex := int(bool(who.fem))
@@ -154,6 +158,8 @@ static func mesh_of(params: Dictionary) -> PackedVector2Array:
 			mesh[i] = mesh[i].lerp(to + (lent[i] - from) * k, 0.88 * lend(i, bool(who.mouth)))
 	if not params.values.is_empty():
 		Face._seal(mesh)
+	if params.get("solta", false):
+		Face._unfold(mesh)
 	if not bool(who.flip):
 		return mesh
 	var out := PackedVector2Array()

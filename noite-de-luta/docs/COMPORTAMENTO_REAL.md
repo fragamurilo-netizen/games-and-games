@@ -61,6 +61,8 @@ Lutas que foram aos juízes, por lado:
 | Homens, cinco rounds: quedas tentadas | 0,95 | 0,96 | 1,20 | 1,19 | 1,48 |
 
 - O primeiro round é de estudo: menos golpe e mais chute na perna. Depois a mão sobe para a cabeça.
+- Os primeiros 30 segundos são os mais calmos da luta. Em 6.495 lutas, 1,15% acabam em nocaute ali, contra 1,5% a 2,3% em cada meio
+  minuto seguinte do primeiro round.
 - **O ritmo não cai em luta de cinco rounds.** Quem chega ao quinto solta mais do que no primeiro.
 - Queda cresce até o fim: é a arma de quem quer fechar o round.
 - O fim da luta é cedo. Entre as lutas ainda vivas, os homens acabam com 28% no R1, 23% no R2 e 14% no R3.
@@ -148,6 +150,29 @@ Por round, usando golpes certos, knockdown, queda e controle para dizer quem lev
   4,2 para 3,8 em 15 minutos.
 - **Depois de ser nocauteado o atleta se solta menos.** Nas duas lutas seguintes tenta 0,64 golpe a menos por minuto do que
   nas duas anteriores (1.283 casos). Depois de perder por decisão, 0,35 a menos.
+
+### A idade e o queixo
+
+7.568 lutas do UFC de 2010 para cá, com a data de nascimento dos dois. Entre três anos ou mais de diferença:
+
+| Idade do mais velho | até 30 | 31 a 33 | 34 e 35 | 36 e 37 | 38 e 39 | 40 ou mais |
+| --- | --- | --- | --- | --- | --- | --- |
+| O mais novo vence | 54% | 59% | 60% | 63% | 65% | 66% |
+
+A diferença de força medida pelo cartel (Elo) não explica: ela é quase zero em todas as colunas. O cartel do veterano fala do que ele foi.
+
+Quem perde por nocaute, em 9.698 participações de homens:
+
+| | 0 | 1 | 2 | 3 | 4 | 5 ou mais |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nocautes já sofridos: perde por nocaute | 9% | 24% | 19% | 34% | 20% | 34% |
+
+| Idade | até 25 | 26 a 28 | 29 a 31 | 32 a 34 | 35 a 37 | 38 ou mais |
+| --- | --- | --- | --- | --- | --- | --- |
+| Perde por nocaute | 9% | 12% | 15% | 18% | 23% | 27% |
+
+- **Luta nas costas não amolece o queixo; nocaute sofrido e idade, sim.** Com a mesma diferença de força, cada nocaute sofrido multiplica
+  por 1,35 a chance de perder por nocaute, e cada cinco anos de idade, por 1,33. Dez lutas a mais, sem cair, dividem por 1,43.
 
 ## Como eles andam
 
@@ -248,30 +273,57 @@ luta jogada fica com os da jogabilidade.
   36% acabaram em nocaute, 27% em finalização e 36% em decisão. O motor fazia o contrário: no nível 45 dava 19% de nocautes e 70% de
   decisões, porque dano e precisão crescem com o nível. `ROUGH` corrige por nível da dupla. No mundo inventado inteiro, a decisão foi de
   64% para 51%.
+- **Quem teme a queda segura o chute na perna também.** Os chutes caem de 71% para 64% das armas de longe depois de uma entrada forte.
 - **Luta desigual não vira finalização.** Medindo a força de cada um pelo cartel da época (Elo, 24 mil lutas), a maneira como a luta acaba
   quase não muda com a diferença: no UFC, de 16% a 20% de finalizações entre a luta parelha e a mais desigual. No motor ia de 16% a 27%, e
   passava de 35% nos casos extremos. `MISMATCH` segura isso. Sem ele as finalizações do mundo subiam ano a ano.
+
+- **Os dois se medem antes.** O jogo derrubava demais logo na abertura: 4,5% das lutas tinham queda por golpe no primeiro minuto. `ESTUDO`
+  segura o volume e a força no começo do primeiro round e devolve os dois até os 60 segundos. Agora são 3,5%, com 2,2% de nocautes no
+  primeiro minuto. No UFC são 3,0%. Ficou um pouco abaixo de propósito: a prova `dano_ritmo` não aceita mais de 4% de quedas ali.
 
 O elenco real, antes e depois, contra o UFC (`tools/comportamento_probe.gd -- --real`, lutas de três e cinco rounds em todos os pesos):
 
 | Elenco real | Homens, 4.62.0 | Homens, agora | UFC | Mulheres, 4.62.0 | Mulheres, agora | UFC |
 | --- | --- | --- | --- | --- | --- | --- |
-| Nocaute | 51,8% | 35,1% | 35,9% | 20,0% | 15,9% | 17,0% |
-| Finalização | 24,6% | 17,3% | 17,1% | 20,6% | 20,1% | 18,8% |
-| Decisão | 23,6% | 47,6% | 47,1% | 59,4% | 64,1% | 64,2% |
+| Nocaute | 51,8% | 36,7% | 35,9% | 20,0% | 16,6% | 17,0% |
+| Finalização | 24,6% | 15,8% | 17,1% | 20,6% | 19,2% | 18,8% |
+| Decisão | 23,6% | 47,5% | 47,1% | 59,4% | 64,2% | 64,2% |
 | Golpes certos por minuto | 3,6 | 3,9 | 4,0 | 3,2 | 3,7 | 3,9 |
-| Precisão | 43,3% | 48,2% | 47,0% | 41,6% | 47,3% | 45,0% |
-| Golpes na perna | 15,1% | 12,4% | 16,3% | 17,4% | 12,6% | 15,8% |
-| Golpes no corpo | 25,3% | 24,8% | 20,8% | 28,1% | 26,4% | 22,8% |
-| Golpes que saem no clinch | 11,1% | 5,1% | 6,3% | 12,8% | 9,1% | 7,8% |
-| Golpes que saem no chão | 2,1% | 8,4% | 6,6% | 2,6% | 7,9% | 5,9% |
-| Quedas tentadas em 15 min | 3,4 | 3,6 | 3,9 | 3,9 | 3,5 | 3,5 |
-| Tempo no controle | 16,3% | 20,8% | 18,1% | 21,0% | 22,0% | 21,4% |
-| Finalizações tentadas em 15 min | 1,03 | 0,38 | 0,40 | 0,71 | 0,36 | 0,38 |
-| Quedas por golpe em 15 min | 0,70 | 0,24 | 0,34 | 0,23 | 0,10 | 0,11 |
+| Precisão | 43,3% | 48,3% | 47,0% | 41,6% | 47,1% | 45,0% |
+| Golpes na perna | 15,1% | 15,7% | 16,3% | 17,4% | 13,9% | 15,8% |
+| Golpes no corpo | 25,3% | 23,2% | 20,8% | 28,1% | 25,5% | 22,8% |
+| Golpes que saem no clinch | 11,1% | 4,2% | 6,3% | 12,8% | 9,1% | 7,8% |
+| Golpes que saem no chão | 2,1% | 8,1% | 6,6% | 2,6% | 7,6% | 5,9% |
+| Quedas tentadas em 15 min | 3,4 | 3,5 | 3,9 | 3,9 | 3,5 | 3,5 |
+| Tempo no controle | 16,3% | 20,3% | 18,1% | 21,0% | 21,5% | 21,4% |
+| Finalizações tentadas em 15 min | 1,03 | 0,41 | 0,40 | 0,71 | 0,39 | 0,38 |
+| Quedas por golpe em 15 min | 0,70 | 0,28 | 0,34 | 0,23 | 0,09 | 0,11 |
 
-Onde ainda não bate: os homens batem menos no clinch, homens e mulheres batem menos na perna e mais no corpo, e há menos quedas por golpe
-que no UFC.
+Onde ainda não bate: os homens batem menos no clinch e seguram um pouco mais no chão, e homens e mulheres ainda batem dois ou três pontos a
+mais no corpo.
+
+### A idade e o queixo
+
+`Ritmo.mods` leva para a noite da luta o que a ficha não mostra. Dos 32 aos 37 a idade passa a cobrar passo, reação e fôlego
+(`COM_IDADE`), e cada nocaute sofrido acima do comum tira queixo (`Health.road`). A cotação que o jogador lê (`Combate.odds`) conhece a
+idade. O desgaste por luta (`Health.WEAR_FIGHT`) caiu dez vezes: cada luta gastava tanto quanto dez lutas de antes do jogo, e em cinco
+anos de mundo os nocautes subiam de 29% para 33%. Carreira antiga volta uma vez para a régua nova (`Health.old_wear`).
+
+Oito anos de mundo, 9.463 lutas, contra o UFC:
+
+| Três anos ou mais de diferença, pela idade do mais velho | até 30 | 31 a 33 | 34 e 35 | 36 e 37 | 38 e 39 | 40 ou mais |
+| --- | --- | --- | --- | --- | --- | --- |
+| O mais novo vence no UFC | 54% | 59% | 60% | 63% | 65% | 66% |
+| No jogo, antes | 55% | 58% | 55% | 53% | 55% | 55% |
+| No jogo, agora | 56% | 59% | 62% | 64% | 66% | 68% |
+
+| Homens que perderam por nocaute | UFC | Antes | Agora |
+| --- | --- | --- | --- |
+| Até 25 anos | 9% | 15% | 14% |
+| 38 anos ou mais | 27% | 21% | 31% |
+| Nunca tinham caído | 9% | 11% | 10% |
+| Já tinham caído cinco vezes ou mais | 34% | 17% | 29% |
 
 ### A semana da luta
 
@@ -335,4 +387,5 @@ Abu Dhabi em julho e outubro, Paris em setembro, Rio em outubro. Sete noites em 
 ```bash
 godot --headless --path . --script res://tools/ritmo_mundo_probe.gd -- --anos=3 --semente=7 --arq=/tmp/m7.json   # uns 15 minutos
 python3 tools/ritmo_mundo.py /tmp/m7.json          # jogo e UFC lado a lado; aceita vários arquivos
+godot --headless --path . --script res://tools/atletas_vivos_probe.gd   # hábitos, semana da luta, idade e queixo, meio minuto
 ```

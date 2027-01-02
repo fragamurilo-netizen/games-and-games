@@ -29,7 +29,7 @@ static func _entry(w: GameWorld, ev: FightEvent, entry: Dictionary) -> Control:
 	if active and int(entry.get("event_next",-1)) >= 0 and target.id != ev.id:
 		box.add_child(UIKit.menu_row("clock","Abrir luta remarcada","%s · %s" % [target.name,GameWorld.fight_date_text(target.week)], _next.bind(target,b.id)))
 	elif active and kind in ["substituta","combinado","remarcada","compromisso"]:
-		box.add_child(UIKit.label(I18n.t("O confronto segue no card de %s.") % GameWorld.fight_date_text(ev.week), "Small", true))
+		box.add_child(UIKit.label(I18n.t("O confronto segue no card de %s.") % GameWorld.fight_date_text(ev.week, true, ev.weekday()), "Small", true))
 	elif kind == "cancelada":
 		if entry.has("date_next"):
 			box.add_child(UIKit.label(I18n.t("Houve nova marcação em %s. Consulte os resultados se a noite já ocorreu.") % GameWorld.fight_date_text(int(entry.date_next)), "Small", true))

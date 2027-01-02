@@ -213,7 +213,7 @@ func _agenda(w: GameWorld, p: Dictionary, until: int) -> void:
 	box.add_child(UIKit.label(I18n.t("A pesagem e a formação final de cada card podem mudar essa previsão."), "Small", true))
 	for row in rows:
 		var ev: FightEvent = row[0]
-		var date := GameWorld.fight_date_text(ev.week, false)
+		var date := GameWorld.fight_date_text(ev.week, false, ev.weekday())
 		box.add_child(UIKit.menu_row("card", "%s · %s" % [date, ev.name], row[1], _open_card.bind(ev.id)))
 	box.add_child(UIKit.button(I18n.t("Fechar"), "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(box, true)

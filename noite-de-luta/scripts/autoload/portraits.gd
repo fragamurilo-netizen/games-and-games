@@ -192,6 +192,8 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
+		# As réguas do corpo não chegam ao retrato: mexer nelas não refaz a imagem.
+		spec.look.erase(Sculpt.BODY)
 		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
 		if spec.look.has("wt"):
 			spec.look.wt = snappedf(float(spec.look.wt), 0.001)

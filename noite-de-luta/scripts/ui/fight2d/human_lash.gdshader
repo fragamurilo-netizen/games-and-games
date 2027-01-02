@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, skip_vertex_transform;
+render_mode cull_disabled, skip_vertex_transform, depth_draw_never, shadows_disabled;
 #include "cor_saida.gdshaderinc"
 
 // O molde já tem duas faixas por olho. A curvatura dos cílios acompanha
@@ -40,30 +40,37 @@ void fragment() {
 	float v = (UV.y - start) / (tip - start);
 	// Fios curtos no canto interno, mais compridos no de fora, e em dois ou três por tufo. Duas fileiras desencontradas:
 	// de longe elas se fundem numa franja, que é o que se vê do cílio na transmissão.
-	float seen = 0.;
+	// O cílio de verdade cobre meia pálpebra de frente, e some antes do canto: comprido até lá ele virava boneca e gancho.
+	float reach = smoothstep(-1.02, -.35, side) * (1. - smoothstep(.70, .96, side));
+	float veil = 0.;
 	float shaft = 0.;
-	float aa = fwidth(side) * (top ? 34. : 26.);
+	float aa = fwidth(side) * (top ? 38. : 30.);
 	for (int row = 0; row < 2; row++) {
-		float many = top ? 34. : 26.;
+		float many = top ? 38. : 30.;
 		float x = side * many + float(row) * .47;
 		float lean = mix(-.35, 1.5, smoothstep(-.8, .9, side));
 		float phase = x - v * v * lean - v * .30 * sin(x * 1.05 + float(row) * 2.);
 		float id = floor(phase) + float(row) * 57.;
 		float luck = lash_luck(id);
-		float len = mix(.52, 1., luck) * smoothstep(-1.02,-.45,side) * (1. - .55 * smoothstep(.72,1.04,side))
-			* (top ? .62 + .38 * fullness : .34 + .30 * fullness);
-		float half_w = (top ? mix(.17, .25, fullness) : .11) * (1. - smoothstep(.15, 1., v / max(len, .01)));
+		float len = mix(.55, 1., luck) * reach * (top ? .36 + .30 * fullness : .24 + .18 * fullness);
+		float grow = clamp(v / max(len, .01), 0., 1.);
+		float half_w = (top ? mix(.15, .21, fullness) : .085) * (1. - smoothstep(.10, 1., grow));
 		float gap = abs(fract(phase) - .5 - .22 * (luck - .5));
-		float k = (1. - smoothstep(half_w, half_w + max(aa * .7, .02), gap)) * step(v, len);
+		float soft = max(aa * .75, .03);
+		float k = (1. - smoothstep(half_w - soft * .5, half_w + soft, gap)) * step(v, len);
 		// O fio mais fino que o ponto da imagem vira densidade.
-		k = mix(k, 2. * half_w * step(v, len), smoothstep(.55, 1.3, aa));
-		if (k > seen) { seen = k; shaft = luck; }
+		k = mix(k, 2.2 * half_w * step(v, len), smoothstep(.45, 1.1, aa));
+		if (k > veil) { veil = k; shaft = luck; }
 	}
-	float root = (top ? .13 : .05) * (1.-smoothstep(.62,.95,edge));
-	if (v < root) seen = max(seen, top ? .80 : .0);
-	if (v < -.10 || edge > 1.02 || seen < .42) discard;
-	ALBEDO = tint.rgb * (.70 + .35 * v + .25 * shaft) + (top ? .0 : .035);
-	ROUGHNESS = .69;
-	SPECULAR = .09;
+	// A raiz dos fios juntos é uma linha escura na beira da pálpebra de cima; maquiada, ela engrossa.
+	float line = top ? (1. - smoothstep(.02, .07 + .05 * fullness, v)) * smoothstep(-.10, -.02, v) * smoothstep(.96, .78, edge) : 0.;
+	veil = max(veil * (top ? 1. : .62), line * (.55 + .35 * fullness));
+	veil *= step(-.10, v) * step(edge, 1.02);
+	if (veil < .03) discard;
+	ALPHA = clamp(veil, 0., 1.);
+	// O fio fino não devolve a luz como a pele: aceso de frente, o cílio loiro virava risco branco.
+	ALBEDO = tint.rgb * (.55 + .25 * v + .18 * shaft) * (top ? 1. : .8);
+	ROUGHNESS = .80;
+	SPECULAR = .04;
 	COR_SAIDA
 }

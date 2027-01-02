@@ -53,6 +53,8 @@ var head_mesh: MeshInstance3D
 var crown := {}
 ## Expressão de repouso lida no retrato (x olho, y testa, z sorriso).
 var calm := Vector3.ZERO
+## A abertura do olho já é a do retrato da pessoa.
+var eye_read := false
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
@@ -100,6 +102,38 @@ func _make(r: Rig2D, parent: Node) -> void:
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
 	var j := d.joints.duplicate()
+	var shown := mould(r, d, p, j)
+	_place(r, d, p, j)
+	shape_pos = p
+	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
+		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
+	elif r.outfit == "ring":
+		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
+	else:
+		var style := int(r.face.get("style", 1))
+		var free := not r.bald and (r.tie == 0 or not r.outfit in ["", "walk"])
+		var fall := HairShape.barber(style) if free else {}
+		var cords := HairShape.cords(style) if free else {}
+		r.face.erase("solto")
+		if not fall.is_empty():
+			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
+		elif not cords.is_empty():
+			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
+	if r.face.has("corte"):
+		# Penteado com as medidas do barbeiro (`ring_cast.gd`): a cor e a linha do cabelo são as do retrato.
+		r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, r.face.corte)
+	shape_joints = j
+	_hinge_weights(d)
+	_skeleton(parent, d)
+	_meshes(r, d, p)
+	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
+	eye_read = shown.has("pontos")
+	if calm != Vector3.ZERO:
+		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+
+## A forma do atleta, sem nós de cena: leva `p` e `j` do molde neutro ao corpo dele, em dm. Devolve o retrato usado.
+func mould(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> Dictionary:
 	var mac := HumanShape.macros(r)
 	for k: String in mac:
 		d.apply(p, j, k, mac[k])
@@ -134,41 +168,29 @@ func _make(r: Rig2D, parent: Node) -> void:
 			crown.contorno = ImageTexture.create_from_image(crown.contorno)
 			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	preload("res://scripts/ui/fight2d/face_relief.gd").sculpt(r, d, p)
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
-	elif r.outfit != "ring":
+	else:
 		# Árbitro, médico, técnico: o mesmo porte medido pela altura e pelo peso, sem a escultura de atleta.
 		HumanFrame.fit(r, d, p, j)
 	if shown.has("pontos"):
-		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)))
+		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)),
+				# Os retratos delas são de cabeça reta (a orelha fica na altura da sobrancelha ao nariz). Lidos como queixo
+				# erguido 5 graus, o rosto voltava com a sobrancelha e o olho subindo para fora: cara de brava em toda mulher.
+				0.0 if r.fem and not shown.has("puro") else NAN)
 	if measured.is_empty() and not shown.has("pontos"):
 		HumanFrame.fit_head(r, d, p, j)
-	_place(r, d, p, j)
-	shape_pos = p
-	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
-		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
-	elif r.outfit == "ring":
-		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
-	else:
-		var style := int(r.face.get("style", 1))
-		var free := not r.bald and (r.tie == 0 or not r.outfit in ["", "walk"])
-		var fall := HairShape.barber(style) if free else {}
-		var cords := HairShape.cords(style) if free else {}
-		r.face.erase("solto")
-		if not fall.is_empty():
-			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
-		elif not cords.is_empty():
-			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
-	shape_joints = j
-	_hinge_weights(d)
-	_skeleton(parent, d)
-	_meshes(r, d, p)
-	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
-	if calm != Vector3.ZERO:
-		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	HumanFrame.full_head(r, d, p, j)
+	# O retrato só é visto de frente: o que avança ou recua na cabeça vem das réguas do criador, por cima dele.
+	var turned: Dictionary = r.face.get("perfil", {})
+	for k: String in turned:
+		d.morph(p, j, k, turned[k])
+	HumanFrame.resize_head(d, p, j, Sculpt.bone(r.face, "cabeca", 1.0))
+	HumanFit.seat_eyes(d, p, j)
+	return shown
 
 
 static func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
@@ -484,7 +506,10 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 		nn[i] = ns[q]
 		cs[i] = tags[q]
 		if not shade.is_empty():
-			cs[i].a = shade[q]
+			# No meio da coxa e do braço o raso entre dois músculos não fecha o céu: os triângulos grandes dali contavam
+			# a curva suave como dobra, e aparecia uma mancha escura de sujeira no lado da coxa.
+			var long_k := maxf(tags[q].r, tags[q].g) * (smoothstep(-3.35, -2.95, d.pos[q].y) if tags[q].g > tags[q].r else 1.0)
+			cs[i].a = shade[q] * (1.0 - 0.80 * long_k)
 		var t := i * 4
 		var q4 := q * 4
 		if coat:
@@ -740,6 +765,11 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 	return mi
 
 
+## O criador de personagem guarda o que cada malha recebeu, para o corpo passar de uma medida à outra sem salto
+## (`StudioMorph`).
+static var keep := false
+var kept: Array = []
+
 ## Só a luta 3D pede versões mais leves de cada malha. Retratos e estúdio usam sempre a inteira.
 static var reduce := false
 const CARE_CLOTH := 4.0
@@ -752,6 +782,8 @@ const CARE_HAIR := 2.5
 ## olha a forma: gola, barra e linha do cabelo são pintadas nos vértices e quebravam antes da silhueta.
 ## `care` conta o desvio dessas malhas como maior, e a troca acontece mais longe.
 func _layer(m: ArrayMesh, arrays: Array, shapes: Array, care := 1.0) -> void:
+	if keep:
+		kept.append([m, arrays, shapes])
 	var lods := _lighter(arrays, care) if reduce and arrays[Mesh.ARRAY_INDEX] != null else {}
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, lods, FMT)
 
@@ -810,7 +842,7 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
 	HumanFit.seat_lashes(d, p)
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		HumanShape.skin_normals(ns, _padding)
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
@@ -840,7 +872,7 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
 	var moods := _shapes(d, "head", ns)
-	if (not staff or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
+	if (not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		Refine.refine(scalp, unit, "head", moods)
 	_layer(face, scalp, moods, CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
@@ -850,13 +882,14 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	_teeth_tone = _teeth.albedo_color
 	face.surface_set_material(1, _teeth)
 	face.surface_set_material(2, dress.tongue())
-	if not staff and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
+	if (not staff or r.outfit == "ring") and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
 		# índices da pele, da arcada e da língua nas superfícies anteriores.
 		var lashes := ShaderMaterial.new()
 		lash_mat = lashes
 		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
-		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
+		# Ruiva e loira também têm o cílio escuro perto do olho; nelas ainda entra o rímel.
+		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#1C1311"), .92 if r.fem else .80))
 		lashes.set_shader_parameter("fullness", float(r.fem))
 		_layer(face, _surface(d, "lash", p, ns), _shapes(d, "lash", ns))
 		face.surface_set_material(3, lashes)
@@ -1321,16 +1354,17 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A inclinação do canto da boca já está na forma do retrato.
 	# A contração de guarda desfaz só o sorriso residual da foto.
 	# A provocação comandada pelo atleta continua com o peso original.
+	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	if rig.fem:
 		# A mesma testa franzida pesa o dobro num rosto de arcada lisa.
 		frown *= .5
-	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
 	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))
 	if rig.fem:
 		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
-		var lid := 0.13 * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
+		# Com o retrato a abertura já é a da pessoa, e fechar de novo dava cara de sono.
+		var lid := (0.02 if eye_read else 0.13) * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
 		blink = maxf(blink, lid)
 		injured = maxf(injured, lid)
 	# Abertura e careta erguem o lábio no mesmo molde. Somar os dois

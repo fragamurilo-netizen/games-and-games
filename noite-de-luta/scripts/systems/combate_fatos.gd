@@ -394,7 +394,7 @@ static func confronto(w: GameWorld, b: Bout, fa: Fighter, fb: Fighter) -> Dictio
 		d["prazo"] = count(left, "semana", "semanas")
 	d["faltam"] = "É nesta semana" if left < 1 else ("Falta uma semana" if left == 1 else "Faltam %s" % count(left, "semana", "semanas"))
 	_mark(d, "curto", left >= 1 and left <= 3)
-	var p := Combate.odds(fa, fb)
+	var p := Combate.odds(fa, fb, w)
 	d["chance_a"] = "%d%%" % roundi(p * 100.0)
 	d["chance_o"] = "%d%%" % (100 - roundi(p * 100.0))
 	_mark(d, "favorito_a", p >= 0.57)
