@@ -434,6 +434,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		if leg > 0.0 and r.face.has("anatomy") and f.look.get("an_torso") == f.look0.get("an_torso", f.look.get("an_torso")):
 			r.face.anatomy["perna"] = leg
 	AthleteAnatomy.apply_physique(r.face, model)
+	Sculpt.press(r.face, model)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))

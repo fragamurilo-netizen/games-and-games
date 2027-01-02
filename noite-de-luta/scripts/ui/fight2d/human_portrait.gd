@@ -2084,9 +2084,11 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
 	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
 	var face_look := f.look
-	if face_look.has("physique"):
-		face_look = face_look.duplicate()
-		face_look.erase("physique")
+	for key: String in ["physique", Sculpt.BODY]:
+		if face_look.has(key):
+			if is_same(face_look, f.look):
+				face_look = face_look.duplicate()
+			face_look.erase(key)
 	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, face_look, f.look0])]
 
 

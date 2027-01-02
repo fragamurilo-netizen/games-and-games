@@ -473,7 +473,8 @@ func _measure(i: int, fig: Dictionary) -> void:
 		var wide := {}
 		for blob: Array in vol.blobs:
 			wide[blob[0]] = maxf(float(wide.get(blob[0], 0.0)), (blob[2] as Vector3).x / b.u)
-		_solid.fit(i, wide.get(Human3D.B_WAIST, 0.424), wide.get(Body3D.B_PELVIS, 0.463), vol.arm[3] / b.u, vol.leg[3] / b.u)
+		_solid.fit(i, wide.get(Human3D.B_WAIST, 0.424), wide.get(Body3D.B_PELVIS, 0.463), vol.arm[3] / b.u, vol.leg[3] / b.u,
+				(r.face.regua as Dictionary).get("alvo", {}) if r.face.has("regua") else {})
 
 
 func _begin(brain: FightStage2D, state: Dictionary) -> void:

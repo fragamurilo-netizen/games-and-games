@@ -143,6 +143,9 @@ static func morphs(r: Rig2D) -> Dictionary:
 	var extra: Dictionary = f.get("m3d", {})
 	for k: String in extra:
 		o[k] = clampf(float(o.get(k, 0.0)) + float(extra[k]), -1.5, 1.5)
+	var own := Sculpt.shapes(f)
+	for k: String in own:
+		o[k] = clampf(float(o.get(k, 0.0)) + float(own[k]), -2.0, 2.0)
 	return o
 
 
@@ -218,7 +221,7 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"shin": tone * float(porte.legs),
 	}
 	for field: String in _fields:
-		var k := float(effect[field])
+		var k := float(effect[field]) + Sculpt.relief(r.face, field)
 		if is_zero_approx(k):
 			continue
 		var ids: PackedInt32Array = _fields[field][0]

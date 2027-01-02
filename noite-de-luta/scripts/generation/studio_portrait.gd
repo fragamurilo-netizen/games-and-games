@@ -487,6 +487,13 @@ static func _expression(values: Dictionary, mood: int) -> void:
 static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	Bank.ready()
 	var look: Dictionary = spec.look
+	# As réguas do criador entram no fim, por cima da cabeça pronta. Contadas também nos traços, valeriam em dobro.
+	var ruler: Dictionary = {}
+	if look.has(Sculpt.FACE):
+		ruler = Sculpt.pull(look[Sculpt.FACE], Sculpt.FACE)
+		look = look.duplicate()
+		look.erase(Sculpt.FACE)
+		current = {}
 	var person := int(look.get("semente", spec.seed))
 	var age := int(spec.age)
 	# A escolha de referências é fixa na idade adulta. O envelhecimento muda
@@ -659,12 +666,27 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	if not roster and scan.is_empty():
 		_whole_person(params, look, fem, age, grooming, early)
 		values = params.values
+	if not ruler.is_empty():
+		_rule(params, ruler)
 	params["orientation"] = Vector4(params.pose.x, params.pose.y, values.get("sorriso", 0.0), values.get("aperto", 0.0))
 	params["body"] = Bodies.recipe(person, f, look, params, age)
 	# O pescoço da cabeça vai ao encontro do pescoço do corpo escolhido.
 	if not params.body.is_empty() and not params.has("pessoa"):
 		values["pescoco"] = clampf(lerpf(float(values.pescoco), (Bodies.neck_of(params.body) - 0.2295) / 0.028, 0.72), -2.2, 1.6)
 	return params
+
+
+## As réguas de rosto do criador (`Sculpt`), na montagem e na foto de uma pessoa. Puxam bem mais que o sorteio, então a
+## malha passa pela conta que abre os triângulos virados (`solta`).
+static func _rule(params: Dictionary, ruler: Dictionary) -> void:
+	var values: Dictionary = params.values
+	var ends: Dictionary = ruler.get("medida", {})
+	for key: String in ends:
+		values[key] = lerpf(float(values.get(key, 0.0)), float(ends[key][0]), float(ends[key][1]))
+	var marks: Dictionary = ruler.get("marca", {})
+	params.lids.x = clampf(float(params.lids.x) + float(marks.get("olheira", 0.0)), 0.0, 1.0)
+	params.mentum.z = clampf(float(params.mentum.z) + float(marks.get("furo", 0.0)), 0.0, 1.0)
+	params["solta"] = true
 
 
 ## Troca a montagem de doadores pela foto da pessoa reservada para o atleta.

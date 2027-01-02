@@ -92,6 +92,10 @@ static func goal(r: Rig2D) -> Dictionary:
 	var trim := sqrt(clampf((1000.0 * kg / HumanFit.density(fat) - solid) / flesh, 0.90, 1.10))
 	for key: String in o:
 		o[key] = float(o[key]) * lerpf(1.0, trim, {"shoulder": 0.35, "chest": 0.6, "neck": 0.5}.get(key, 1.0))
+	# As réguas do criador vêm depois do peso: engrossar o braço não emagrece a coxa.
+	if f.has("regua"):
+		for key: String in o:
+			o[key] = float(o[key]) * Sculpt.girth(f, key)
 	return o
 
 
@@ -145,6 +149,21 @@ static func fit_head(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVec
 		for i in list.size():
 			if list[i].y > chin:
 				list[i].y = chin + (list[i].y - chin) * k
+
+
+## Cabeça maior ou menor, da nuca para cima, com o pescoço acompanhando na emenda.
+static func resize_head(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, k: float) -> void:
+	if is_equal_approx(k, 1.0):
+		return
+	_prepare(d)
+	var at: Vector3 = j[d.joint_id["head"]]
+	var ids := _ids[HEAD]
+	var w := _w[HEAD]
+	for n in ids.size():
+		p[ids[n]] += (p[ids[n]] - at) * ((k - 1.0) * w[n])
+	for name: String in d.joint_id:
+		if name.trim_prefix("l-").trim_prefix("r-") in ["head-2", "jaw", "mouth", "eye"]:
+			j[d.joint_id[name]] += (j[d.joint_id[name]] - at) * (k - 1.0)
 
 
 # --- Malha -------------------------------------------------------------------------------------
@@ -310,6 +329,12 @@ class Build:
 	var shift := Vector3.ZERO
 	# A mão do molde masculino tem 20,7 cm num homem de 1,78 m; a de gente tem 19,4 (ANSUR II).
 	var palm := 1.0
+	var sole := 1.0
+	# Quanto o pescoço cresce, em dm, entre a base dele e a do crânio.
+	var rise := 0.0
+	# A barriga da régua cresce para a frente: o meio do tronco anda esta parte do caminho até as costas.
+	var belly := 0.0
+	var nape := 0.0
 	# Por lado: [ombro, cotovelo, punho, quadril, joelho, tornozelo] antes e depois.
 	var old := []
 	var now := []
@@ -319,7 +344,10 @@ class Build:
 		var t := (q.y - lo) / (hi - lo)
 		var c := HumanFrame._at(mid, t)
 		var up := clampf(q.y, hip.y, neck.y)
-		return Vector3(c + (q.x - c) * HumanFrame._at(deep, t), q.y + (up - hip.y) * (tall - 1.0), q.z * HumanFrame._at(wide, t))
+		var high := q.y + (up - hip.y) * (tall - 1.0)
+		if rise != 0.0:
+			high += rise * smoothstep(neck.y - 0.12, nape, q.y)
+		return Vector3(c + (q.x - c) * HumanFrame._at(deep, t), high, q.z * HumanFrame._at(wide, t))
 
 
 ## Leva `p` e `j` (em dm) ao porte do atleta.
@@ -336,6 +364,8 @@ static func fit(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3A
 	# No corpo seco a cintura é um ponto entre a bacia e a costela e o resto acompanha a escultura. Com
 	# barriga, a largura entre o quadril e o peito é que manda, senão a costela e o quadril marcavam dois pneus.
 	var round_ := smoothstep(0.17, 0.32, AthleteAnatomy.fight_fat(r.face))
+	var least := 0.5 if r.face.has("regua") else 0.72
+	var most := 2.0 if r.face.has("regua") else 1.45
 	var bare := {}
 	for turn in 4:
 		var got := _measure(d, p, b)
@@ -344,7 +374,7 @@ static func fit(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3A
 		for key: String in k:
 			if got.has(key) and want.has(key):
 				var ratio := float(want[key]) * dm / maxf(0.01, float(got[key]))
-				k[key] = clampf(float(k[key]) * pow(ratio, 0.9), 0.72, 1.45)
+				k[key] = clampf(float(k[key]) * pow(ratio, 0.9), least, most)
 		k.cap = lerpf(float(k.shoulder), float(k.arm), 0.65)
 		k.hips_depth = lerpf(float(k.hips), float(k.waist_depth), 0.35)
 		for row: Array in [["groin", "hips", "waist", 0.62, 0.72], ["rib", "waist", "chest", 0.36, 0.42]]:
@@ -530,9 +560,13 @@ static func _build(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVecto
 	b.deep = _table([[y.call(-0.10), k.hips_depth], [y.call(0.02), k.hips_depth],
 		[y.call(0.16), k.groin_depth], [y.call(0.31), k.waist_depth], [y.call(0.45), k.rib_depth], [y.call(0.62), k.chest_depth], [sh.y, k.chest_depth],
 		[b.neck.y - 0.05, lerpf(k.chest_depth, k.neck, 0.5)], [lerpf(b.neck.y, head.y, 0.35), k.neck], [lerpf(b.neck.y, head.y, 0.70), lerpf(k.neck, 1.0, 0.4)], [head.y + 0.25, 1.0]], b.lo, b.hi)
+	b.belly = clampf(absf(Sculpt.girth(r.face, "waist_depth") - 1.0) * 5.0, 0.0, 0.85)
 	b.mid = _spine(d, p, b)
-	b.shift = b.trunk(b.neck) - b.neck
-	b.palm = 1.0 if r.fem else 0.94
+	b.nape = head.y
+	b.rise = Sculpt.bone(r.face, "pescoco") * per
+	b.shift = b.trunk(b.neck) - b.neck + Vector3(0.0, b.rise, 0.0)
+	b.palm = (1.0 if r.fem else 0.94) * Sculpt.bone(r.face, "mao", 1.0)
+	b.sole = Sculpt.bone(r.face, "pe", 1.0)
 	for s in 2:
 		var c := "l-" if s == 0 else "r-"
 		var old: Array[Vector3] = []
@@ -591,6 +625,12 @@ static func _spine(d: HumanData, p: PackedVector3Array, b: Build) -> PackedFloat
 		var before := out.duplicate()
 		for s in range(1, SAMPLES):
 			out[s] = (before[s - 1] + before[s] * 2.0 + before[s + 1]) * 0.25
+	if b.belly > 0.0:
+		var span := b.neck.y - b.hip.y
+		for s in SAMPLES + 1:
+			var t := (lerpf(b.lo, b.hi, float(s) / SAMPLES) - b.hip.y) / span
+			if front[s] > back[s]:
+				out[s] -= (front[s] - back[s]) * 0.5 * b.belly * smoothstep(-0.12, 0.14, t) * (1.0 - smoothstep(0.42, 0.62, t))
 	return out
 
 
@@ -615,7 +655,7 @@ static func _carry(b: Build, g: int, q: Vector3) -> Vector3:
 	var w: Array[Vector3] = b.now[s]
 	var at := 3 if leg else 0
 	if part == 2:
-		return (q - o[at + 2]) * (1.0 if leg else b.palm) + w[at + 2]
+		return (q - o[at + 2]) * (b.sole if leg else b.palm) + w[at + 2]
 	return _limb(q, o[at + part], o[at + part + 1], w[at + part], w[at + part + 1], b.girth[(2 if leg else 0) + part])
 
 
