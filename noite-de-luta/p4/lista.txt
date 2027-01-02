@@ -1,0 +1,258 @@
+compilar res://tools/check_scripts.gd
+lutas res://tools/fight_soak.gd -- --n=60
+controle res://tools/direct_engine_test.gd
+resposta-jogo res://tools/resposta_jogo_probe.gd
+rival-adaptacao res://tools/rival_adaptacao_probe.gd
+rival-ritmo res://tools/rival_ritmo_probe.gd -- --teto
+contato-real res://tools/contato_real_probe.gd
+golpe-no-ar res://tools/golpe_no_ar_probe.gd
+grappling-real res://tools/grappling_real_probe.gd
+angulos-luta res://tools/angulos_luta_probe.gd
+passos-palco res://tools/passos_palco_probe.gd
+dano-ritmo res://tools/dano_ritmo_probe.gd -- --n=300 --semente=8 --teto
+abuso-jogo res://tools/abuso_jogo_probe.gd -- --n=16 --teto
+andar-frente res://tools/andar_probe.gd -- --modo=frente --s=10 --teto
+andar-tras res://tools/andar_probe.gd -- --modo=tras --s=10 --teto
+andar-cima res://tools/andar_probe.gd -- --modo=cima --s=10 --teto
+andar-auto res://tools/andar_probe.gd -- --modo=auto --s=10 --teto
+andar-canto res://tools/andar_probe.gd -- --modo=canto --teto
+fluidez-3d res://tools/fluidez_3d_probe.gd
+solo-grade res://tools/solo_grade_probe.gd
+cabeca-braco res://tools/cabeca_braco_probe.gd
+gancho-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=gancho:body
+giro-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=chute_giratorio:body
+giro-corpo-30 res://tools/corpos_probe.gd -- --so=golpes --golpe=chute_giratorio:body --hz=30
+defesa res://tools/grapple_control_test.gd
+anel-finalizacao res://tools/sub_duel_probe.gd
+pernas-no-chao res://tools/ground_legs_probe.gd -- --rapido
+corpos res://tools/corpos_probe.gd -- --dupla=0
+corpos-quedas res://tools/corpos_probe.gd -- --dupla=3 --so=quedas
+escolas res://tools/direct_school_test.gd
+perfis-graficos res://tools/platform_quality_test.gd
+brechas res://tools/direct_openings_probe.gd
+trocacao res://tools/direct_striking_probe.gd
+tecnicas-jogo res://tools/tecnicas_jogo_probe.gd
+chutes-jogo res://tools/chutes_jogo_probe.gd
+pendulo res://tools/boxe_pendulo_probe.gd
+boxe-jogo res://tools/boxe_jogo_probe.gd
+esquiva-boxe res://tools/esquiva_boxe_probe.gd
+sparring res://tools/sparring_probe.gd
+canto-jogado res://tools/cutman_probe.gd
+medico-jogado res://tools/doctor_probe.gd
+feridas res://tools/wounds_probe.gd
+luta-agarrada res://tools/direct_grapple_probe.gd
+disputa-clinch res://tools/clinch_jogado_probe.gd
+grade-jogada res://tools/grade_jogada_probe.gd
+tatica-direta res://tools/direct_tactics_test.gd
+carreira-direta res://tools/direct_career_test.gd
+incidentes res://tools/incident_probe.gd -- --n=40 --check
+placar-golpes res://tools/placar_golpes_probe.gd -- --n=80 --check
+mundo-empresario res://tools/world_sim.gd -- --weeks=52
+mundo-presidente res://tools/world_sim.gd -- --weeks=52 --role=presidente
+atletas-vivos res://tools/atletas_vivos_probe.gd
+mapa res://tools/mapa_probe.gd
+memoria res://tools/memoria_probe.gd
+movimento res://tools/movimento_probe.gd
+pes res://tools/feet_scan.gd
+dedos-2d res://tools/hand_foot_2d_probe.gd
+dedos-3d res://tools/hands_feet_3d_probe.gd
+arcos res://tools/striking_arc_probe.gd
+gestos res://tools/grapple_motion_probe.gd
+"save-$(basename "$s")" res://tools/release_compat_probe.gd -- --in="res://$s"
+espacos res://tools/slots_test.gd
+cenarios res://tools/scenario_test.gd
+plano res://tools/plan_test.gd
+troca res://tools/swap_test.gd
+rival res://tools/rival_test.gd
+boxe-motor res://tools/boxing_match_probe.gd
+boxe-mundo res://tools/boxing_world_probe.gd
+boxe-camp res://tools/boxing_camp_probe.gd
+boxe-gym res://tools/boxing_gym_probe.gd
+boxe-weeks res://tools/boxing_weeks_probe.gd
+boxe-ring res://tools/boxing_ring_probe.gd
+boxe-carreiras res://tools/boxe_carreiras_probe.gd -- --seed=7 --so=tudo --anos=8
+chegada res://tools/chegada_probe.gd
+boxe-cinturoes res://tools/boxing_belts_probe.gd
+fotos-reais res://tools/real_photos_test.gd
+trava-fotos res://tools/photo_lock_probe.gd
+fontes-fotos res://tools/photo_sources_test.gd
+padrao-retrato res://tools/portrait_standard_test.gd
+indice-de-rostos res://tools/portrait_cast_probe.gd
+galeria res://tools/real_photo_gallery_test.gd
+cartel res://tools/record_fetcher_probe.gd
+versao-pessoal res://tools/versao_pessoal_test.gd
+mundo-real res://tools/real_world_test.gd -- --semanas=8
+historico-real res://tools/historico_real_probe.gd
+cinturoes res://tools/cinturoes_probe.gd -- --semanas=26
+cinturoes-3d res://tools/cinturoes_3d_probe.gd
+ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
+casas res://tools/casas_test.gd -- --semanas=8
+carreira-viva res://tools/carreira_viva_test.gd -- --semanas=4
+biografia-real res://tools/biografia_test.gd -- --real
+ufc-carreiras res://tools/ufc_start_probe.gd
+ufc-eventos res://tools/ufc_card_probe.gd
+ufc-contratos res://tools/ufc_contract_probe.gd
+placares res://tools/competition_tv_probe.gd
+nomes-e-trajetorias res://tools/athlete_generation_probe.gd
+fichas res://tools/roster_scale_probe.gd -- --n=250 --seed=2027 --samples=120 --limit-mb=4000
+especiais res://tools/tv_specials_probe.gd
+cabine res://tools/cabine_probe.gd -- --semente=42
+cabine-mulheres res://tools/cabine_probe.gd -- --semente=11 --mulheres
+vitoria res://tools/victory_probe.gd
+acrobacia res://tools/vitoria_acrobatica_probe.gd
+acervo res://tools/reel_probe.gd
+estudo res://tools/fight_study_probe.gd
+visual res://tools/grooming_probe.gd
+medidas res://tools/measures_probe.gd
+golpes res://tools/strike_motion_probe.gd
+calcoes res://tools/shorts_probe.gd
+tecido-movimento res://tools/cloth_motion_probe.gd
+tecido-dinamico res://tools/tecido_dinamico_probe.gd
+apoio res://tools/footwork_probe.gd
+passos res://tools/gait_probe.gd -- --secs=40 --seeds=5
+musculatura res://tools/muscle_probe.gd
+alcance res://tools/strike_reach_probe.gd
+luvas res://tools/glove_probe.gd
+couro-impacto res://tools/couro_impacto_probe.gd
+colisao res://tools/collision_probe.gd
+impacto res://tools/impact_probe.gd
+reacao res://tools/hit_reaction_probe.gd
+leitura-guarda res://tools/guard_reaction_probe.gd
+guarda-natural res://tools/guarda_natural_probe.gd
+transicao-guarda res://tools/guard_flow_probe.gd
+reacao-direcional res://tools/reacao_direcional_probe.gd
+juntas res://tools/limb_probe.gd
+quedas res://tools/ragdoll_probe.gd
+octogono res://tools/octagon_probe.gd
+proporcao res://tools/proporcao_probe.gd
+ferimentos res://tools/damage_probe.gd
+fluidos res://tools/liquid_probe.gd
+anatomia-3d res://tools/anatomy_3d_probe.gd
+corpos-diversos res://tools/corpos_diversos_probe.gd
+volume-em-movimento res://tools/muscle_light_probe.gd
+luz-da-arena res://tools/arena_depth_probe.gd
+otica-da-arena res://tools/arena_optics_probe.gd
+cor-transmissao res://tools/cor_transmissao_probe.gd
+luz-da-luta res://tools/fight_light_probe.gd -- --ultra
+contato-3d res://tools/strike_contact_3d_probe.gd
+contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
+contato-boxe-3d res://tools/strike_contact_3d_probe.gd -- --boxing
+contato-boxe-3d-30 res://tools/strike_contact_3d_probe.gd -- --boxing --hz=30
+resposta-impacto res://tools/contact_response_probe.gd
+abertura-base res://tools/step_drag_probe.gd
+captura-video res://tools/video_motion_probe.gd
+pesagem-frontal res://tools/lineup_pose_probe.gd
+encarada-3d res://tools/faceoff_pose_probe.gd
+apresentacao-3d res://tools/apresentacao_3d_probe.gd
+torax-3d res://tools/torax_3d_probe.gd
+reflexo-facial res://tools/reflexo_facial_probe.gd
+costas-3d res://tools/back_control_3d_probe.gd
+proporcoes-foto res://tools/photo_calibration_probe.gd
+medidas-automaticas res://tools/body_capture_probe.gd
+relevo-membros res://tools/limb_shape_probe.gd
+contorno-membros res://tools/limb_contour_probe.gd
+perfis-corpo res://tools/body_profiles_probe.gd
+proporcoes res://tools/athlete_proportions_probe.gd
+direcao-impacto res://tools/impact_direction_probe.gd
+cadeia-soco res://tools/punch_chain_probe.gd
+movimento-chute res://tools/kick_motion_3d_probe.gd
+cadeia-chutes res://tools/cadeia_chutes_probe.gd
+pivo-chutes res://tools/pivo_chutes_probe.gd
+contato-chutes res://tools/contato_chutes_probe.gd
+disputa-clinch res://tools/clinch_motion_probe.gd
+impacto-calcao res://tools/shorts_impact_3d_probe.gd
+ajuste-calcao res://tools/kit_fit_3d_probe.gd
+transferencia-peso res://tools/kinetic_chain_probe.gd
+transferencia-boxe res://tools/kinetic_chain_probe.gd -- --boxing --south
+fisico-individual res://tools/physique_3d_probe.gd
+identidade-facial res://tools/face_identity_3d_probe.gd
+rostos-diversos res://tools/rostos_diversos_probe.gd
+uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd
+pele-3d res://tools/skin_sheet.gd
+sala res://tools/gym_session_probe.gd
+midia res://tools/media_probe.gd
+entrevistas res://tools/scale_desk_probe.gd
+respostas res://tools/fight_response_probe.gd
+quadris res://tools/pelvis_probe.gd
+rebolado res://tools/quadril_probe.gd
+tranco res://tools/tranco_probe.gd
+retrato res://tools/face_proportion_probe.gd
+retrato-fem res://tools/face_proportion_probe.gd -- --fem
+pessoas res://tools/pessoas_probe.gd
+atelie res://tools/atelier_probe.gd
+tatuagens res://tools/ink_studio_probe.gd
+musica-entrada res://tools/entrance_music_test.gd
+estilo-real res://tools/estilo_real_test.gd
+estilo-proprio res://tools/estilo_proprio_probe.gd
+estilo-proprio-luta res://tools/estilo_proprio_luta_probe.gd -- --n=6 --lutas=14
+pernas-tremor res://tools/pernas_tremor_probe.gd -- --escolas=karate:wrestling --semente=18 --ate=60 --teto=2.6
+distancia-soco res://tools/distancia_soco_probe.gd
+arena-3d res://tools/arena_probe.gd
+corpo-3d res://tools/corpo_medidas_probe.gd
+rosto-3d res://tools/rosto_medidas_probe.gd
+entradas res://tools/ringside_probe.gd
+arbitro-passos res://tools/arbitro_passos_probe.gd
+entrada-passos res://tools/entrada_passos_probe.gd
+presenca-entrada res://tools/presenca_entrada_probe.gd
+direcao-cenas res://tools/direcao_cenas_probe.gd
+arbitragem-tv res://tools/arbitragem_tv_probe.gd
+luz-palco res://tools/luz_palco_probe.gd
+ajustes-imagem res://tools/ajustes_imagem_probe.gd
+unidades-textura res://tools/texture_units_test.gd
+torcida-viva res://tools/torcida_viva_probe.gd
+fios-3d res://tools/groom_3d_probe.gd
+parada-e-grade res://tools/parada_probe.gd
+editor-carreira res://tools/career_editor_probe.gd
+modelos-atleta res://tools/athlete_preset_test.gd
+colecoes res://tools/athlete_collections_test.gd
+palco-direto res://tools/direct_stage_probe.gd
+gestos-mma res://tools/gestos_mma_probe.gd
+apoio-clinch res://tools/peso_clinch_probe.gd
+queda-na-grade res://tools/wall_grapple_probe.gd
+pressao-arena res://tools/pressao_arena_probe.gd
+acabamento-jaula res://tools/acabamento_jaula_probe.gd
+controle-gamepad res://tools/direct_gamepad_test.gd
+fluxo-caixa res://tools/cash_plan_probe.gd
+comissao res://tools/staff_week_probe.gd
+marcas res://tools/logo_studio_probe.gd
+rivalidades res://tools/rivalry_test.gd
+reality res://tools/reality_test.gd
+elencos res://tools/elencos.gd
+campanha-motor res://tools/campanha_probe.gd
+historicos-motor res://tools/modos_historicos_probe.gd
+historicos-motor-ficticio res://tools/modos_historicos_probe.gd -- --ficticio
+mercado-divisoes res://tools/division_market_test.gd
+reprise-mistura res://tools/replay_mix_probe.gd
+biografia res://tools/biografia_test.gd
+impressao res://tools/world_fingerprint.gd
+impressao-seq res://tools/world_fingerprint.gd -- --sequencial
+impressao-par res://tools/world_fingerprint.gd -- --paralelo
+tempo res://tools/perf_probe.gd -- --weeks=26 || true
+mods res://tools/mod_packs_test.gd
+mods-editor res://tools/mod_builder_test.gd
+loja-compilar res://tools/check_scripts.gd
+loja-elencos res://tools/elencos.gd -- --gravar
+loja-mods res://tools/mod_packs_test.gd
+loja-mods-editor res://tools/mod_builder_test.gd
+loja-empresario res://tools/world_sim.gd -- --weeks=16
+loja-presidente res://tools/world_sim.gd -- --weeks=16 --role=presidente
+loja-atleta res://tools/direct_career_test.gd
+biomecanica res://tools/biomecanica_probe.gd -- --secs=59 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
+posturas res://tools/posturas_probe.gd
+posicoes-chao res://tools/posicoes_chao_probe.gd
+nocaute-disputado res://tools/nocaute_disputado_probe.gd
+nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=8
+nocaute-corpo res://tools/nocaute_queda_probe.gd -- --estilos=corpo,perna --sementes=5
+roda-octogono res://tools/roda_octogono_probe.gd -- --secs=60
+custo-luta res://tools/luta_custo_probe.gd || true
+dez-empresario res://tools/decade_gate.gd -- --years=10 > /dev/null 2>&1 & a=$!
+dez-presidente res://tools/decade_gate.gd -- --years=10 --role=presidente > /dev/null 2>&1 & b=$!
+coletiva res://tools/coletiva_probe.gd -- --years=1
+dinheiro-da-casa res://tools/house_money_probe.gd
+compra-unica res://tools/full_career_probe.gd
+geracao res://tools/geracao_probe.gd
+estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
+"$prova" "res://tools/${prova}_probe.gd"
+previa res://tools/previa_luta.gd -- --teste
+defeitos-11 res://tools/defeitos_probe.gd -- --lutas=1 --semente=11 --pares=boxe:muay_thai --secs=45 --solto --lista=10
+defeitos-18 res://tools/defeitos_probe.gd -- --lutas=1 --semente=18 --pares=wrestling:karate --secs=45 --solto --lista=10

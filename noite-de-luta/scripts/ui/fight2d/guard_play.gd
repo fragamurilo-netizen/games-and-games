@@ -9,7 +9,7 @@ enum { NADA, JAB, MAO, DIRETO, NIVEL, CABECA, OMBRO, REAGE }
 ## Um gesto por janela destas, em segundos do relógio do atleta. A janela seguinte só abre depois dele.
 const WINDOW := 1.15
 ## Duração de cada gesto, em segundos.
-const LASTS := [0.0, 0.50, 0.82, 0.46, 0.72, 0.86, 0.40, 0.46]
+const LASTS := [0.0, 0.50, 0.82, 0.46, 0.72, 0.94, 0.40, 0.46]
 ## Quanto quem viu a ameaça demora a responder.
 const LAG := 0.17
 ## Peso de cada gesto por escola: jab, mão, direto, nível, cabeça, ombro. O último número é a vontade geral.
