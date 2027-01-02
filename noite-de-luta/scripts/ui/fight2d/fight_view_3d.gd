@@ -5058,9 +5058,14 @@ func _direct(delta: float) -> void:
 	tgt = _above_crowd(tgt)
 	# Na queda o operador corre junto; com a mão pesada os dois saíam pelo lado do quadro.
 	var rush: bool = live and String(brain._act.get("type", "")) in ["queda", "mat_return", "puxa_guarda", "kd"]
-	# Braço que sobe de repente na vitória: abrir o quadro tem de chegar junto com a luva. Fechar continua devagar.
-	var open_up := _scene == "vitoria" and _cam_pos.distance_to(_cam_look) < dist
-	var k := 1.0 if cut else 1.0 - exp(-(26.0 if open_up else 13.0 if rush else 6.2) * delta)
+	var pace := 13.0 if rush else 6.2
+	if _scene == "vitoria":
+		# O vencedor ainda anda para o lugar quando o plano abre: quanto mais ele se afasta da mira, mais depressa ela vai
+		# atrás, senão a luva saía pela lateral. Com o braço subindo, abrir o quadro também não pode atrasar.
+		pace = lerpf(pace, 20.0, smoothstep(0.2, 0.8, c.distance_to(_cam_look)))
+		if _cam_pos.distance_to(_cam_look) < dist:
+			pace = maxf(pace, 20.0)
+	var k := 1.0 if cut else 1.0 - exp(-pace * delta)
 	_cam_pos = _cam_pos.lerp(tgt, k)
 	_cam_look = _cam_look.lerp(c, k)
 

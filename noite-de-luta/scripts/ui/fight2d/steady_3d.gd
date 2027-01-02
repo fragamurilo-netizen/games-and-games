@@ -307,6 +307,14 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		spin = float(st.get("spin", 0.0))
 		spin_t = float(st.get("spin_t", 0.0)) + dt
 		if signf(float(st.dir)) != signf(rig.dir) and _stands(raw, u) and _stands(st.raw, u):
+			# No golpe girado quem vira é a figura inteira, e no mesmo quadro o desenho troca de lado: a bacia continua de frente para
+			# onde estava. Medir com o lugar da figura neste quadro via ali uma meia-volta que não houve e desfazia o giro já dado.
+			var stood: Quaternion = st.get("facing", to_world.basis.get_rotation_quaternion())
+			var swept := (to_world.basis.get_rotation_quaternion().inverse() * stood).normalized()
+			if swept.get_angle() > 0.5:
+				st = st.duplicate()
+				st.qp = swept * (st.qp as Quaternion)
+				st.qc = swept * (st.qc as Quaternion)
 			var was_ahead := (to_world.basis * Basis(st.qp as Quaternion)).x
 			var now_ahead := (to_world.basis * Basis(qp)).x
 			was_ahead.y = 0.0
@@ -825,7 +833,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			load = Vector3.ZERO
 			for k in KEYS.size():
 				off[k] = Vector3.ZERO
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "facing": to_world.basis.get_rotation_quaternion(), "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
 	if inside_kick:
 		f.steady.inside_kick = true
 	f.steady.hands = hands
