@@ -1,0 +1,8 @@
+WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
+     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+apoios=20334 deslizes=0 deriva_max=0.00000047683716 erro_solo=0.00000017881393
+passo=6388 arrasto=0 apoio_unico=10080 sem_base=0
+pico_60hz=0.27341341972351 erro_membros=0.0000006161921
+replay_espelhado=true

@@ -488,6 +488,10 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 		now.y = lerpf(now.y, 0.0, 1.0 - exp(-24.0 * dt))
 		toes[i] = now
 		return
+	if _held[i] and not _held[1 - i] and now.y < 0.01 * legs and (now - ideal).length() > 0.06 * legs:
+		# O outro ainda está no ar. Este espera na lona: com os dois fora dela o corpo flutuava um quarto de segundo.
+		if Vector2(ideal.x - now.x, ideal.z - now.z).length() < 0.42 * legs or float(_own[1 - i]) >= 0.0:
+			return
 	if _held[i] or jumped or phase < float(_since[i]):
 		_held[i] = false
 		_off[i] = now - ideal
@@ -531,7 +535,8 @@ func _reach(hip: Vector3, legs: float, height: float) -> void:
 		var gap := Vector2(p.x - hip.x, p.z - hip.z)
 		var far := gap.length()
 		if far > span:
-			if roaming and _swing == 1 - i and far < span * STRETCH:
+			# O pé de apoio aguenta um pouco mais enquanto o outro não pousa: dois pés no ar é pulo.
+			if _held[i] and not _held[1 - i] and far < span * STRETCH:
 				continue
 			if _held[i]:
 				_held[i] = false

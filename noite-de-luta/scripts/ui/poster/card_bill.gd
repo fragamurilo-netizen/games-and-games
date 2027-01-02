@@ -27,6 +27,7 @@ static func of_event(w: GameWorld, ev: FightEvent, skip: Bout, cb: Callable, alo
 			order.append(block)
 		groups[block].append(b)
 	if order.is_empty():
+		bill.free()
 		return null
 	for block: String in order:
 		if block != "main" or alone:

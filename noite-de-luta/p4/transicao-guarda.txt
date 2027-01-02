@@ -1,0 +1,41 @@
+WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
+     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+2D 30 Hz | 305 imagens | contatos [66, 96, 125, 157, 189, 219, 250, 282]
+  apoio            n= 673 média=0.00001 pico=0.00718
+  luva_105ms       n= 256 média=0.14117 pico=0.71433
+  variação_105ms   n= 256 média=0.11402 pico=0.61117
+  entrada_tronco   n=  32 média=0.03307 pico=0.09227
+  entrada_luva     n=  32 média=0.05875 pico=0.15974
+  saída_tronco     n=  32 média=0.01619 pico=0.03869
+  saída_luva       n=  32 média=0.03506 pico=0.08122
+  reprise          n= 128 média=0.00000 pico=0.00000
+3D 30 Hz | 364 imagens | contatos [85, 119, 162, 196, 235, 269, 305, 341]
+  apoio            n= 331 média=0.00032 pico=0.03220
+  luva_105ms       n= 256 média=0.11885 pico=0.50706
+  variação_105ms   n= 256 média=0.07760 pico=0.45906
+  entrada_tronco   n=  32 média=0.05686 pico=0.15850
+  entrada_luva     n=  32 média=0.06487 pico=0.16921
+  saída_tronco     n=  32 média=0.05721 pico=0.13151
+  saída_luva       n=  32 média=0.08732 pico=0.15972
+  reprise          n= 128 média=0.00000 pico=0.00000
+2D 60 Hz | 596 imagens | contatos [131, 188, 246, 308, 370, 428, 489, 551]
+  apoio            n=1352 média=0.00003 pico=0.01660
+  luva_105ms       n= 448 média=0.07179 pico=0.49085
+  variação_105ms   n= 448 média=0.03749 pico=0.43739
+  entrada_tronco   n=  32 média=0.00761 pico=0.01669
+  entrada_luva     n=  32 média=0.01339 pico=0.03670
+  saída_tronco     n=  32 média=0.00802 pico=0.02050
+  saída_luva       n=  32 média=0.01264 pico=0.02938
+  reprise          n= 128 média=0.00000 pico=0.00000
+3D 60 Hz | 710 imagens | contatos [167, 232, 317, 383, 458, 524, 596, 665]
+  apoio            n= 795 média=0.00010 pico=0.01325
+  luva_105ms       n= 448 média=0.06473 pico=0.39336
+  variação_105ms   n= 448 média=0.02424 pico=0.31709
+  entrada_tronco   n=  32 média=0.02331 pico=0.05145
+  entrada_luva     n=  32 média=0.02966 pico=0.05451
+  saída_tronco     n=  32 média=0.03351 pico=0.07876
+  saída_luva       n=  32 média=0.05234 pico=0.08619
+  reprise          n= 128 média=0.00000 pico=0.00000
+Falhas = 0

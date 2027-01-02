@@ -1,0 +1,23 @@
+WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
+     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+frente a 30 Hz: 6 passos, alcance 1.43, abertura mínima 0.92, cruzado por 0.00 s
+frente a 60 Hz: 6 passos, alcance 1.45, abertura mínima 0.92, cruzado por 0.00 s
+costas a 30 Hz: 7 passos, alcance 1.28, abertura mínima 0.92, cruzado por 0.00 s
+costas a 60 Hz: 7 passos, alcance 1.29, abertura mínima 0.92, cruzado por 0.00 s
+lado a 30 Hz: 6 passos, alcance 1.65, abertura mínima 0.52, cruzado por 0.00 s
+lado a 60 Hz: 7 passos, alcance 1.78, abertura mínima 0.34, cruzado por 0.00 s
+giro a 30 Hz: 3 passos, alcance 0.50, abertura mínima 0.49, cruzado por 0.00 s
+giro a 60 Hz: 3 passos, alcance 0.49, abertura mínima 0.48, cruzado por 0.00 s
+ligeiro a 30 Hz: 10 passos, alcance 1.66, abertura mínima 0.92, cruzado por 0.00 s
+ligeiro a 60 Hz: 10 passos, alcance 1.59, abertura mínima 0.92, cruzado por 0.00 s
+lado esquerdo a 30 Hz: 6 passos, alcance 1.66, abertura mínima 0.52, cruzado por 0.00 s
+lado esquerdo a 60 Hz: 6 passos, alcance 1.68, abertura mínima 0.52, cruzado por 0.00 s
+lado virando a 30 Hz: 6 passos, alcance 1.37, abertura mínima 0.22, cruzado por 0.00 s
+lado virando a 60 Hz: 7 passos, alcance 1.34, abertura mínima 0.19, cruzado por 0.00 s
+meia-volta a 30 Hz: 4 passos, alcance 1.22, abertura mínima 0.36, cruzado por 0.00 s
+meia-volta a 60 Hz: 4 passos, alcance 1.27, abertura mínima 0.41, cruzado por 0.00 s
+em volta da luta a 30 Hz: 9 passos, alcance 1.93, abertura mínima 0.49, cruzado por 0.00 s
+em volta da luta a 60 Hz: 9 passos, alcance 1.88, abertura mínima 0.49, cruzado por 0.00 s
+Passos do árbitro • 126 verificações, 0 falhas
