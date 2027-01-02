@@ -449,7 +449,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).all(func(k: String) -> bool: return k in FaceDesign.GROOMED):
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
 		r.face["real_key"] = RealPhotos.slug_of(f)
-		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(r.face.real_key)
+	if r.face.has("real_key") or f.vida.has("espelho"):
+		# A perna medida vale também para o personagem do mundo fictício.
+		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(OwnStyle.key(f))
 		if leg > 0.0 and r.face.has("anatomy") and f.look.get("an_torso") == f.look0.get("an_torso", f.look.get("an_torso")):
 			r.face.anatomy["perna"] = leg
 	AthleteAnatomy.apply_physique(r.face, model)

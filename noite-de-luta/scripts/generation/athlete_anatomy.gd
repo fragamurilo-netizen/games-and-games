@@ -82,7 +82,7 @@ static func frame_ok(raw: Variant) -> Dictionary:
 ## precedência sobre o conjunto e o corpo medido não recebe um segundo molde.
 static func apply_physique(face: Dictionary, look: Dictionary) -> void:
 	var a: Dictionary = face.get("anatomy", {})
-	if a.is_empty() or a.has("medida") or face.has("real_key"):
+	if a.is_empty() or a.has("medida") or face.has("real_key") or face.has(VisualIdentity.BORN):
 		return
 	if custom_build(look):
 		return

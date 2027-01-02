@@ -78,6 +78,8 @@ func _jaw() -> void:
 
 
 func _initialize() -> void:
+	# O tecido passo a passo é do nível alto: no médio ele anda a 30 por segundo (GraphicsOptions, "pano").
+	AppSettings.fight_quality = 3
 	_jaw()
 	var reference := _sample(120, "board", 0.0)
 	for hz in [30, 60, 120]:

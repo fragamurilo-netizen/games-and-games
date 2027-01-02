@@ -77,6 +77,9 @@ static func _give(w: GameWorld, f: Fighter, index: Dictionary, face: Dictionary)
 	var want := Person.wish(face, w.age_of(f), float(f.look.get("body_kg", 60.0 if f.is_female() else 79.0)))
 	want["nat"] = f.nation
 	want["tone"] = Studio._luma(Studio.photo_skin(face.skin))
+	if f.look.has(VisualIdentity.BORN):
+		# Cabelo e barba do atleta que inspirou o personagem pesam mais que o resto.
+		want["firm"] = 5.0
 	var code := Person.choose(want, person, index.faces, index.blends)
 	if code < 0:
 		return
@@ -90,8 +93,12 @@ static func opening(w: GameWorld) -> void:
 	w.set_meta(KEY,index)
 	# O espelho só tem o rosto definitivo depois de trocar o elenco. Quem está em
 	# atividade escolhe a pessoa antes dos aposentados.
+	var order := w.fighters.values()
+	if MirrorWorld.is_mirror(w):
+		# Os mais conhecidos escolhem primeiro entre as pessoas do banco.
+		order.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.id < b.id if a.popularity == b.popularity else a.popularity > b.popularity)
 	for idle in [false, true]:
-		for f: Fighter in w.fighters.values():
+		for f: Fighter in order:
 			if f.retired == idle and _eligible(f):
 				assign(w,f)
 
