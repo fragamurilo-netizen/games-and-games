@@ -81,7 +81,7 @@ func _house(w: GameWorld, t: Team) -> Control:
 		var stars := w.fighters.values().filter(func(f: Fighter) -> bool: return Org.eligible(w, f) and f not in kings)
 		stars.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.popularity > y.popularity)
 		kings.append_array(stars.slice(0, 6 - kings.size()))
-	var p := CrowdPoster.make(w, kings, null, w.league_name(), OrgLook.of(OrgLook.top_ident(w)),
+	var p := CrowdPoster.make(w, kings, null, I18n.t(w.league_name()), OrgLook.of(OrgLook.top_ident(w)),
 		[I18n.t("Prestígio %d") % roundi(t.reputation), Fmt.money(t.balance)], Fmt.plural(belts, "campeão", "campeões"))
 	p.custom_minimum_size.y = clampf(HubKit.free_height(true) - 12.0, 260.0, 780.0) if HubKit.wide() else clampf(UILayout.viewport.y * 0.5, 520.0, 680.0)
 	return p
