@@ -1828,6 +1828,9 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_hl_pending = {}
 	replay = {}
 	_direct = {}
+	_ear = -1
+	if w != null and w.is_user_fighter(fa) != w.is_user_fighter(fb):
+		_ear = 0 if w.is_user_fighter(fa) else 1
 	_low_guard = 0.0
 	_slip_side = 0.0
 	_cover_phase = Vector3.ZERO
@@ -13327,6 +13330,7 @@ func _submission(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, s: Dic
 func _audio_beat() -> Dictionary:
 	var source: Dictionary = _act.get("b", {})
 	var beat := source.duplicate()
+	beat["big_glove"] = boxing
 	if rigs.size() != 2 or size.x < 2.0 or _U <= 0.0:
 		return beat
 	var ox := _origin_x()
@@ -13378,6 +13382,22 @@ func _crowd_react(kind: String, db: float) -> void:
 	Sfx.react(kind, db)
 
 
+## De quem é o ouvido: o atleta que a pessoa comanda. Vendo a luta dos outros, de ninguém (-1).
+var _ear := -1
+
+
+## Sacudido ou no chão, ele ouve a arena de longe.
+func _daze_ears() -> void:
+	var me := direct_side() if direct_side() >= 0 else _ear
+	if me < 0 or _ended or _between or time_scale > 1.5 or in_replay() or not _audible():
+		return
+	var hurt := smoothstep(0.24, 0.78, float(rock[me]))
+	if String(_act.get("type", "")) == "kd" and int(_act.get("side", me)) != me:
+		hurt = 1.0
+	if hurt > 0.02:
+		Sfx.daze(hurt)
+
+
 func _tick_sound(delta: float) -> void:
 	for ch: String in _snd_ch.keys():
 		_snd_ch[ch] = maxf(0.0, float(_snd_ch[ch]) - delta)
@@ -13399,6 +13419,7 @@ func _tick_sound(delta: float) -> void:
 	else:
 		for r: Rig2D in rigs:
 			r.steps_landed = 0
+	_daze_ears()
 	if _audible():
 		# A torcida acompanha a empolgação do palco (sobe no golpe grande, desce devagar).
 		Sfx.crowd(0.16 + 0.84 * _hype if not _between else 0.12 + 0.3 * _hype)
