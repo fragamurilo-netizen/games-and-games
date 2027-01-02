@@ -197,7 +197,7 @@ float hair_edge(vec3 p) {
 		vec2 uv = face_uv(p);
 		// De frente a foto espreme a lateral da cabeça: passada a quina da testa quem desenha a têmpora é o corte.
 		float mine = 1. - smoothstep(.115, .20, abs(uv.x - .5));
-		if (mine > .0) rim = mix(rim, max(max((textureLod(fur_map, uv, 1.6).g - .5) * mix(.30, .40, rimmed), (p.y - 8.10) * .8), min(rim - .11, .36)) + .04 * (hn(p * 21.) - .5) - .7 * jag, mine * furred);
+		if (mine > .0) rim = mix(rim, max(max((textureLod(fur_map, uv, whole_fur > 1.5 ? 2.7 : 1.6).g - .5) * mix(.30, .40, rimmed), (p.y - 8.10) * .8), min(rim - .11, .36)) + .04 * (hn(p * 21.) - .5) - .7 * jag, mine * furred);
 	}
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);
@@ -338,7 +338,9 @@ float beard_cover(vec3 p, float ear) {
 		// Mapa completo (human_likeness.gd): já traz a costeleta e o lado da mandíbula que a foto de frente não vê.
 		if (whole_fur > 1.5) {
 			float own = texture(fur_map, uv).r;
-			k = smoothstep(.06, .62, own + .30 * n * smoothstep(.02, .30, own)) * step(.46, p.x);
+			// A beira de cima rareia fio a fio na bochecha: fechada de uma vez, ela virava uma barba postiça.
+			float thin = hn(p * 31. + beard_growth.z * 7.) - .5;
+			k = smoothstep(.08, .86, own + (.34 * n + .30 * thin) * smoothstep(.02, .30, own) * (1. - smoothstep(.70, .95, own))) * step(.46, p.x) * (1. - smoothstep(.30, .66, ear));
 			// Debaixo do queixo a foto mede a sombra do pescoço como pelo, e sobrava um tufo solto na garganta.
 			k *= smoothstep(6.13, 6.25, p.y + n * .08 + .9 * max(0., beard_b.w - .06));
 		}

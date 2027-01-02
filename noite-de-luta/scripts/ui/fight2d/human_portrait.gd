@@ -1500,6 +1500,22 @@ static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array,
 	var pk := pack(key)
 	if not pk.has("pescoco") or float(pk.get("queixo", 0.0)) < 0.5:
 		return
+	if pk.has("puro"):
+		# A foto oficial foi medida inteira: a malha é lida do mesmo jeito, e o pescoço anda até a silhueta bater.
+		var want := float(pk.pescoco)
+		var eye := spans(d, p)
+		var chin := eye.x - eye.y
+		for turn in 3:
+			var at := _neck_seen(d, p, chin)
+			var q := p.duplicate()
+			var k := j.duplicate()
+			var step := 0.5 if want > at else -0.5
+			d.morph(q, k, "neck-circ", step)
+			var gain := (_neck_seen(d, q, chin) - at) / step
+			if absf(want - at) < 0.008 or gain < 0.01:
+				break
+			d.morph(p, j, "neck-circ", clampf((want - at) / gain, -1.0, 1.0))
+		return
 	var goal: float = float(pk.pescoco) * clampf(span / float(pk.queixo), 0.9, 1.12)
 	var ids: PackedInt32Array = HumanFit.bands(d).neck
 	var now := 0.0
@@ -1510,6 +1526,31 @@ static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array,
 		return
 	# A lente e o trapézio da foto são outros: vai metade do caminho, com limite.
 	d.morph(p, j, "neck-circ", clampf((goal / now - 1.0) * 0.6 / slope, -0.8, 0.8))
+
+
+static var _nape := PackedInt32Array()
+
+
+## Meia largura do pescoço como a foto de frente a vê (dm), da altura do queixo a um dedo embaixo dele.
+static func _neck_seen(d: HumanData, p: PackedVector3Array, chin: float) -> float:
+	if _nape.is_empty():
+		var found := {}
+		for part: String in ["body", "head"]:
+			for q in d.tris[part]:
+				var v: int = d.rpos[q]
+				# Do trapézio para baixo é ombro: quem tem o trapézio alto não tem por isso o pescoço grosso.
+				if d.pos[v].y > 5.92 and d.pos[v].y < 6.75 and absf(d.pos[v].z) < 0.62 and d.pos[v].x < 1.2:
+					found[v] = true
+		_nape = PackedInt32Array(found.keys())
+	var rows := PackedFloat32Array()
+	rows.resize(3)
+	for v in _nape:
+		var q := p[v]
+		var row := roundi((q.y - chin + 0.12) / 0.06)
+		for r in range(maxi(0, row - 1), mini(3, row + 2)):
+			if absf(q.y - chin + 0.12 - r * 0.06) < 0.05:
+				rows[r] = maxf(rows[r], absf(q.z) * CAMERA / (CAMERA + 1.3 - q.x))
+	return (rows[0] + rows[1] + rows[2]) / 3.0
 
 
 # --- Cabelo --------------------------------------------------------------------------------------
@@ -2139,7 +2180,7 @@ const CASK_C := Vector3(0.42, 7.50, 0.0)
 ## `p` são os vértices do molde já no tamanho da luta e `origin` o osso da cabeça.
 static func cask(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, key: String) -> void:
 	var pk := pack(key)
-	if pk.has("franja") and pk.has("cor_fios"):
+	if pk.has("franja") and (pk.has("cor_fios") or pk.has("puro")):
 		pk["casco"] = cask_of(d, p, origin, unit)
 
 

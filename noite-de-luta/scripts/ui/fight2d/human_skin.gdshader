@@ -589,6 +589,7 @@ void fragment() {
 	float lid_skin = 0.; // pálpebra que desceu sobre o olho
 	float seen_beard = 0.; // barba que a foto mostra, pela sombra dela
 	float blurred = 0.; // onde a foto só tem o borrão da barba
+	float painted_fur = 0.; // sobrancelha, cílio e barba que já vêm no mapa
 	// As derivadas saem de fora do ramo: dentro dele a borda do rosto virava um pontilhado claro no pescoço.
 	vec2 fuv = face_uv(tp);
 	vec2 fuv_x = dFdx(fuv);
@@ -634,6 +635,8 @@ void fragment() {
 			vec3 apart = map.rgb * scan_gain / max(tone.rgb, vec3(.004));
 			float apart_l = dot(apart, vec3(.3, .6, .1));
 			map.rgb = mix(vec3(apart_l), apart, mix(.42, .66, mouth)) * bare;
+			// O fio não devolve o reflexo frio da pele: com ele a sobrancelha castanha aparecia azul.
+			painted_fur = scan * smoothstep(.30, .62, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		} else {
 			// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
 			float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
@@ -828,6 +831,19 @@ void fragment() {
 	float cavity = COLOR.a * (1. - .53 * face - .22 * scanned * face) * (1. - .42 * padding * body_mask) * (1. - (.8 - .55 * wet.w) * lid_skin);
 	cavity *= 1. - .58*flatten;
 	covered_sky = max(min(.87, .55 * cervical.y + cavity * .69), mouth_in);
+	covered_sky = max(covered_sky, .85 * painted_fur);
+	// A beirada da pálpebra olha para o teto e recebia o refletor em cheio: um risco laranja embaixo do olho.
+	float brim = smoothstep(.1680, .1615, length(vec3(tp.xy, abs(tp.z)) - vec3(1.245, 7.283, .308))) * step(1.2, tp.x);
+	base *= 1. - vec3(.50, .56, .55) * brim;
+	// A orelha do atleta real tem o tom do rosto na foto; de lado para a luz, ela ia para o ferrugem.
+	base *= mix(vec3(1.), vec3(1.06, 1.16, 1.20), ear * min(pure_map, 1.));
+	covered_sky = max(covered_sky, .80 * brim);
+	// O queixo tapa o refletor do teto: sem esta sombra o pescoço ficava tão claro quanto o rosto, e a cabeça virava um bloco.
+	// A linha vai do queixo ao lóbulo; do lado, embaixo dela, também é sombra, e é ela que separa a mandíbula do pescoço.
+	float under_jaw = 6.20 + .58 * (1.25 - clamp(tp.x, -.05, 1.25)) - tp.y;
+	float throat = smoothstep(.02, .30, under_jaw) * smoothstep(5.30, 6.02, tp.y) * smoothstep(-.40, .15, tp.x) * (1. - ear);
+	covered_sky = max(covered_sky, .62 * throat);
+	base *= 1. - vec3(.30, .33, .34) * throat;
 	height += cervical.x * .82;
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
@@ -1015,12 +1031,15 @@ void fragment() {
 	float rooted = mix(fill, smoothstep(stroke - .17, stroke + .17, fill), .85 * crisp_k);
 	float speck = .62 * hn(tp * vec3(171., 149., 171.)) + .38 * hn(tp * vec3(83., 71., 83.) + 5.);
 	rooted = mix(rooted, clamp(fill * mix(1., .46 + 1.08 * speck, dots), 0., 1.), clipped);
+	// Preso, o fio deita no couro: o que se vê entre dois fios é outro fio, não o fundo escuro, e a beira é penugem, sem pontos.
+	float laid = step(.5, tie.w) * min(pure_map, 1.);
+	rooted = mix(rooted, clamp(hair, 0., 1.), laid);
 	// Dentro do cabelo cheio o que se vê entre duas mechas é raiz na sombra, nunca a testa clara.
 	rooted = max(rooted, .94 * smoothstep(.66, 1.06, fill) * (1. - step(.5, hair_c.y)));
 	// As camadas de fio se fazem sombra e aparecem mais escuras: a raiz pintada acompanha, senão o degradê vira um corte.
 	// O couro entre os fios recebe pouca luz e perde o laranja: sem isto ele brilhava por dentro do cabelo escuro.
-	base *= mix(vec3(1.), mix(vec3(.42, .36, .34), vec3(.66, .62, .62), clipped), clamp(fill, 0., 1.) * (1. - photo_hair));
-	base = mix(base, hair_root * mix(.30 + .66 * scalp.r, .52 + .30 * speck, clipped), clamp(rooted * mix(mix(.74, .80, clipped), .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
+	base *= mix(vec3(1.), mix(vec3(.42, .36, .34), vec3(.66, .62, .62), clipped), clamp(fill, 0., 1.) * (1. - photo_hair) * (1. - laid));
+	base = mix(base, hair_root * mix(mix(.30 + .66 * scalp.r, .52 + .30 * speck, clipped), .80 + .50 * scalp.r, laid), clamp(rooted * mix(mix(.74, .80, clipped), .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
 	// A raiz continua sobre a testa até o primeiro fio. Nessa faixa,
 	// as mechas bloqueiam a luz do teto e a película que reflete o suor.
 	float hair_shadow = 0.;
