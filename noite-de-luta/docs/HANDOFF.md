@@ -22,6 +22,19 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
 
+## Em aberto — Interface e menus em cartaz e fita
+
+Frente 8 da 4.63, branch `claude/project-thread-81073x`. A versão e o código do APK não subiram. [As peças e as regras](INTERFACE_CARTAZ.md).
+
+- Todas as telas fora da luta foram redesenhadas: menu, Assistir, opções, pausa, empresário, presidente, modos, boxe rápido, notícias. Os fundos feitos por IA saíram; entraram fotos da arena e da academia do próprio jogo.
+- Opções gráficas: 33 ajustes, iguais na pausa e no menu. O que cada um faz na imagem está em `scripts/core/graphics_options.gd`.
+- A primeira luta rápida abre em 0,25 s (eram 20 s). Do LUTAR ao sino, 3,4 s; da revanche ao sino, 1,4 s. Medido no servidor, pela prova `gongo`.
+- `Promotions.org_key` dá a marca certa às noites do KSW, Oktagon, ACA e RIZIN.
+- `ExhibitionRoster.settle()` espera a leitura dos elencos quando o jogo fecha; antes ele caía se fosse fechado logo depois de abrir.
+- `assets/brand/ufc/{noite,ouro,vermelho,versus,cinturao,cinturao_ombro}.png` são do dono. Nenhuma tela usa mais, e ficaram guardados.
+- A prova `modelagem-3d` chama funções do criador antigo (`_apply_sculpt`) e não termina: é da frente da edição.
+- Nada foi testado em celular de verdade, em tablet nem em um PC com placa de vídeo. Inglês e espanhol não foram conferidos tela a tela.
+
 ## Em aberto — Carreiras de boxe: boxeador e empresário
 
 Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).

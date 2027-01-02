@@ -1,5 +1,8 @@
 # Telas do CagePulse: o que já passou pelo passe de interface
 
+> **Histórico.** Na 4.63.0 todas estas telas foram redesenhadas na [linguagem de cartaz e fita](INTERFACE_CARTAZ.md), por
+> pedido do dono. As tabelas abaixo contam o que mudou até a 4.34.0 e servem de lista de chaves para as fotos.
+
 Inventário feito em 31/12/2026 com `tools/todas_telas_runner.gd`, que abre e fotografa uma tela por vez no celular (390×844) e, com `--pc`, no computador (1280×720). São 93 telas. A luta ao vivo, o boxe ao vivo e o replay ficam fora da lista: são da frente da luta e só receberam a cortina de carregamento da 4.26.0.
 
 Como refazer as fotos:

@@ -222,12 +222,16 @@ static func _cleaned(img: Image, job: Dictionary, photo: Image) -> void:
 
 
 static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> void:
+	# O retrato que ficou pronto com o jogo já fechando não tem mais janela onde se desenhar.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
 	var vp := SubViewport.new()
 	vp.size = Vector2i.ONE * STUDIO_PX
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	(Engine.get_main_loop() as SceneTree).root.add_child(vp)
+	tree.root.add_child(vp)
 	vp.add_child(studio.draw_at(STUDIO_PX, recipe, pages))
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
