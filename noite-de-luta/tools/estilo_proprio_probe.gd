@@ -143,7 +143,7 @@ func _initialize() -> void:
 			var g := OwnStyle.guard(found[key], "mma")
 			var m := Movimento.de(found[key])
 			check(g.get("idle") == own_guards[key].idle and int(m.fonte) == 2 and is_equal_approx(float(g.lean), Movimento._curve(Movimento.TRONCO, m.tronco)) \
-				and is_equal_approx(float(g.blade), Movimento._curve(Movimento.PERFIL, m.perfil)), key + ": guarda própria não aplicada")
+				and absf(float(g.blade) - clampf(Movimento._curve(Movimento.PERFIL, m.perfil) - Movimento.giro(g.idle), -24.0, 30.0)) < 0.01, key + ": guarda própria não aplicada")
 			apart.lean += absf(float(g.lean) - float(own_guards[key].lean))
 			apart.blade += absf(float(g.blade) - float(own_guards[key].blade))
 			apart.n += 1

@@ -1440,7 +1440,7 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 	var lift := clampf((shoulder.y - wr.y) / u + (.09 if lead else .24), .0, .39)
 	# Fora do alcance as mãos descem para a linha do peito e só sobem quando a distância fecha
 	# (`RELAX`). Quem luta de guarda alta por escola ou por hábito solta bem menos.
-	var loose := float(cap.get("slack", 0.0)) * clampf(1.0 - 1.7 * maxf(0.0, off.y), 0.45, 1.0) * (1.0 - r.guard_load)
+	var loose := float(cap.get("slack", 0.0)) * clampf(1.0 - 1.7 * maxf(0.0, off.y), 0.45, 1.0) * (1.0 - r.guard_load) * float(r.capture_style.get("loose", 1.0))
 	off.y -= (0.84 if lead else 0.62) * loose
 	off.x += (0.10 if lead else 0.05) * loose
 	lift *= 1.0 - 0.85 * loose
