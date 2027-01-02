@@ -52,7 +52,7 @@ const LONGE_T := [[0.0, 0.22], [1.0, 0.12], [2.0, 0.04], [3.0, -0.02]]
 const PERFIL := [[0.0, -2.0], [0.5, 5.0], [1.0, 12.0], [1.5, 19.0], [2.0, 27.0], [2.5, 34.0], [3.0, 42.0]]
 ## Cada gravação de guarda já traz o ombro virado, em graus (média do ciclo): a guarda só gira o que falta.
 const GIRO := {"boxe_a": 19.0, "boxe_b": 8.9, "boxe_c": 20.8, "solto_a": 6.9, "solto_b": -11.4, "firme_a": 25.8, "firme_b": 37.8, "baixo_a": 11.3, "baixo_b": -2.9}
-const TRONCO := [[0.0, -6.0], [0.5, -4.0], [1.0, -1.0], [1.5, 1.5], [2.0, 3.0], [2.5, 5.0], [3.0, 7.0]]
+const TRONCO := [[0.0, -7.0], [0.5, -4.5], [1.0, -1.0], [1.5, 1.5], [2.0, 3.5], [2.5, 7.0], [3.0, 11.0]]
 ## Base em pernas (comprimento), largura pelo perfil e altura do quadril, como em `BASES` de capture_layer.gd.
 const COMPRIDA := [[0.0, 0.45], [1.0, 0.55], [2.0, 0.72]]
 const LARGA := [[0.0, 0.38], [1.0, 0.34], [2.0, 0.30], [3.0, 0.25]]

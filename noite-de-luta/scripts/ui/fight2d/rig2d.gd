@@ -574,6 +574,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		+ (FightSkills.rating(f, "jab") - FightSkills.rating(f, "grade")) / 38.0, -1.0, 1.0)
 	r.manner["level_change"] = clampf((FightSkills.rating(f, "entrada") - f.a("chutes")) / 32.0, -1.0, 1.0)
 	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
+	# Quanto ele arma o soco antes de soltar, do jeito em pé dele (`PunchFlow`).
+	r.manner["load"] = float({"mao_pesada": 1.0, "giros": 0.6, "dirty": 0.3, "pressao_boxe": 0.1, "volume": -0.6,
+		"contragolpe": -0.5, "jab_longo": -0.8, "lateral": -0.9}.get(String(OwnStyle.card(f)["pe"]), 0.0))
 	# Passo, ritmo, distância e manias de cada um (4.63).
 	Movimento.no_boneco(r, f)
 	MovesDesign.on_rig(r, f)
