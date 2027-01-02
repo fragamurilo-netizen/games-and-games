@@ -2,8 +2,8 @@ class_name TvPackage
 extends RefCounted
 ## O pacote de uma transmissão: o placar, o selo do canal, as cores, a letra, as placas de nome, as vinhetas e os
 ## números do intervalo. Vale no jogo inteiro; uma competição pode ter o seu (LeagueSheet), e o do jogador vence.
-## Quem desenha é EssentialTV, com a cara resolvida por TvSkin; o pacote completo (Opções) herda cores, canal, corte
-## e família do placar.
+## Quem desenha é TvBoards, com a cara resolvida por TvSkin, chamado por EssentialTV; o pacote completo (Opções) herda
+## cores, canal, corte e família do placar.
 
 const KIND := "transmissao"
 const Boards := preload("res://scripts/ui/fight2d/tv_boards.gd")
@@ -14,7 +14,11 @@ const WIPES := [["lamina", "Lâmina"], ["cortina", "Cortina"], ["iris", "Íris"]
 const CUTS := [["reto", "Reto"], ["inclinado", "Inclinado"], ["chanfro", "Chanfrado"], ["redondo", "Redondo"]]
 const FIGURES := [["golpes", "Golpes certos"], ["precisao", "Precisão"], ["cabeca", "Na cabeça"], ["corpo", "No corpo"], ["pernas", "Nas pernas"], ["knockdowns", "Knockdowns"],
 	["quedas", "Quedas"], ["finalizacoes", "Tentativas de finalização"], ["controle", "Controle"]]
-const ABOUT := [["cartel", "Cartel"], ["pais", "País"], ["cidade", "Cidade"], ["equipe", "Equipe"], ["idade", "Idade"], ["altura", "Altura"], ["alcance", "Envergadura"],
+## Os modelos dos números do intervalo.
+const TABLES := [["faixa", "Faixa no pé"], ["coluna", "Coluna ao lado"], ["tabela", "Tabela no meio"], ["limpo", "Sem caixa"]]
+const TAPE := [["cartel", "Cartel"], ["idade", "Idade"], ["altura", "Altura"], ["peso", "Peso"], ["alcance", "Envergadura"], ["cidade", "Cidade"], ["equipe", "Equipe"], ["base", "Base de luta"],
+	["nocautes", "Nocautes"], ["finalizacoes", "Finalizações"], ["sequencia", "Sequência"]]
+const ABOUT := [["pais", "País"], ["cartel", "Cartel"], ["cidade", "Cidade"], ["equipe", "Equipe"], ["idade", "Idade"], ["altura", "Altura"], ["alcance", "Envergadura"],
 	["peso", "Categoria"], ["base", "Base de luta"], ["apelido", "Apelido"]]
 
 static var _fields: Array = []
@@ -34,12 +38,15 @@ static func fields() -> Array:
 			D.when(D.pick("lado", "Lado", [["esquerda", "Esquerda"], ["meio", "Meio"], ["direita", "Direita"]], "meio", "Placar"), "placar", aside),
 			D.num("tamanho", "Tamanho", 0.75, 1.5, 1.0, "Placar"),
 			_drawn(D.pick("corte", "Corte das placas", CUTS, "reto", "Placar")),
+			_drawn(D.pick("acabamento", "Acabamento", [["luz", "Com luz"], ["brilho", "Brilhante"], ["chapado", "Chapado"]], "luz", "Placar")),
 			D.when(D.num("vidro", "Opacidade", 0.2, 1.0, 0.88, "Placar"), "placar", ["barra", "andares", "pontas", "medalha", "retratos", "relogio"]),
 			D.when(D.pick("nomes", "Nomes", [["sobrenome", "Sobrenome"], ["inteiro", "Nome inteiro"], ["sigla", "Três letras"]], "sobrenome", "Placar"), "placar", named),
-			D.when(D.flag("bandeira", "Bandeira", false, "Placar"), "placar", named),
+			D.when(D.pick("bandeira", "Bandeira", [["volta", "No começo do round"], ["sempre", "Sempre"], ["nunca", "Nunca"]], "volta", "Placar"), "placar", named),
 			D.when(D.flag("posicao", "Posição no ranking", false, "Placar"), "placar", named),
 			D.pick("round", "Round", [["curto", "R2"], ["inteiro", "Round 2"], ["conta", "2/5"], ["tracos", "Traços"]], "curto", "Placar"),
 			D.pick("relogio", "Relógio", [["desce", "Para trás"], ["sobe", "Para a frente"]], "desce", "Placar"),
+			D.pick("entra", "Como entra", [["abre", "Abre do relógio"], ["desliza", "Desliza da borda"], ["acende", "Acende"], ["direto", "Direto"]], "abre", "Placar"),
+			D.flag("aba", "Aba com o nome do round", true, "Placar"),
 
 			D.pick("selo", "Selo", [["marca", "Marca da casa"], ["canal", "Nome do canal"], ["imagem", "Imagem"], ["nada", "Nenhum"]], "marca", "Canal"),
 			D.words("canal", "Nome do canal", 22, "Canal", "Vazio usa o da competição."),
@@ -70,23 +77,29 @@ static func fields() -> Array:
 			_drawn(D.pick("placa_nome", "Placa", PLATES, "limpo", "Nomes")),
 			D.pick("nome_lado", "Lado", [["canto", "Cada um no seu"], ["esquerda", "Esquerda"], ["meio", "Meio"], ["direita", "Direita"]], "canto", "Nomes"),
 			D.num("nome_tam", "Tamanho", 0.7, 1.4, 1.0, "Nomes"),
-			D.some("nome_mostra", "Embaixo do nome", ABOUT, ["cartel", "pais"], 0, "Nomes"),
+			D.some("nome_mostra", "Embaixo do nome", ABOUT, ["pais", "cartel"], 0, "Nomes"),
 			D.flag("nome_rank", "Posição em cima do nome", true, "Nomes"),
-			D.measured(D.num("nome_tempo", "Tempo na tela", 2.0, 8.0, 4.2, "Nomes"), " s"),
+			D.measured(D.num("nome_tempo", "Tempo na tela", 2.0, 8.0, 4.2, "Nomes", "", 0.1), " s", 1.0, 1),
 			D.words("locutor", "Locutor", 28, "Nomes", "Vazio usa o da noite."),
 			D.words("arbitro", "Árbitro", 28, "Nomes", "Vazio usa o da noite."),
 
 			D.pick("vinheta", "Vinheta", WIPES, "lamina", "Cortes"),
 			D.when(D.pick("vinheta_cor", "Fundo", [["escura", "Escuro"], ["casa", "Cor que assina"], ["clara", "Claro"]], "escura", "Cortes"), "vinheta", ["lamina", "cortina", "iris", "blocos", "persiana", "riscos"]),
 			D.when(D.flag("vinheta_marca", "Marca no meio", true, "Cortes"), "vinheta", ["lamina", "cortina", "iris", "blocos", "persiana", "riscos"]),
+			D.when(D.measured(D.num("vinheta_tempo", "Duração", 0.35, 1.6, 0.55, "Cortes", "", 0.05), " s", 1.0, 2), "vinheta", ["lamina", "cortina", "iris", "blocos", "persiana", "riscos"]),
 			D.pick("replay_estilo", "Aviso de replay", [["etiqueta", "Etiqueta"], ["moldura", "Moldura"], ["tarja", "Tarja"]], "etiqueta", "Cortes"),
 			D.words("replay", "Palavra do replay", 14, "Cortes", "Vazio usa REPLAY."),
 
 			D.some("numeros", "Quais números", FIGURES, ["golpes", "quedas", "controle"], 0, "Intervalo"),
-			D.pick("numeros_estilo", "Modelo", [["faixa", "Faixa"], ["barras", "Barras"], ["coluna", "Coluna"]], "faixa", "Intervalo"),
-			D.measured(D.num("numeros_tempo", "Tempo na tela", 2.0, 9.0, 4.4, "Intervalo"), " s"),
+			_drawn(D.pick("numeros_estilo", "Modelo", TABLES, "faixa", "Intervalo")),
+			D.measured(D.num("numeros_tempo", "Tempo na tela", 2.0, 9.0, 5.0, "Intervalo", "", 0.1), " s", 1.0, 1),
+			D.pick("papeleta", "Notas dos juízes", [["caixas", "Lado a lado"], ["lista", "Em lista"]], "caixas", "Intervalo"),
 			D.num("legenda_tam", "Tamanho da legenda", 0.8, 1.6, 1.0, "Intervalo"),
 			D.flag("legenda_caixa", "Legenda com fundo", false, "Intervalo"),
+
+			D.some("ficha", "O que compara", TAPE, ["cartel", "idade", "altura", "peso", "alcance"], 0, "Confronto"),
+			D.pick("ficha_fundo", "Fundo", [["bandeira", "Bandeiras"], ["corner", "Cor dos corners"], ["liso", "Liso"]], "bandeira", "Confronto"),
+			D.num("ficha_luz", "Luz do corner", 0.0, 2.0, 1.0, "Confronto"),
 		]
 	return _fields
 
@@ -104,29 +117,29 @@ static func _hex(c: Color) -> String:
 static func presets() -> Array:
 	return [
 		["sabado", "Sábado à noite", {"placar": "andares", "altura": "alto", "lado": "esquerda", "letra": "manchete", "fundo": "#101a3c", "placa": "#1b2a5e", "destaque": "#f6c445", "assina": "propria", "casa": "#f6c445",
-			"placa_nome": "caixa", "vinheta": "cortina", "bandeira": true, "round": "inteiro", "canal": "CANAL DA LUTA", "selo": "canal", "quando": "sempre", "selo_forca": 0.85}],
-		["arena", "Arena", {"placar": "pontas", "tamanho": 1.08, "letra": "forte", "assina": "propria", "casa": "#ff5a1f", "bandeira": true, "round": "tracos", "placa_nome": "fita", "vinheta": "riscos", "vinheta_cor": "casa"}],
+			"placa_nome": "caixa", "vinheta": "cortina", "bandeira": "sempre", "round": "inteiro", "canal": "CANAL DA LUTA", "selo": "canal", "quando": "sempre", "selo_forca": 0.85}],
+		["arena", "Arena", {"placar": "pontas", "tamanho": 1.08, "letra": "forte", "assina": "propria", "casa": "#ff5a1f", "bandeira": "sempre", "round": "tracos", "placa_nome": "fita", "vinheta": "riscos", "vinheta_cor": "casa"}],
 		["madrugada", "Madrugada", {"corte": "inclinado", "letra": "tecnica", "inclina": 0.14, "fundo": "#120a2a", "placa": "#25124d", "texto": "#f3ecff", "destaque": "#ffd166", "assina": "propria", "casa": "#22e1d4",
-			"vermelho": "#ff2f6d", "azul": "#3a6bff", "placa_nome": "caixa", "vinheta": "persiana", "numeros_estilo": "barras", "espaco": 0.03}],
+			"vermelho": "#ff2f6d", "azul": "#3a6bff", "placa_nome": "caixa", "vinheta": "persiana", "numeros_estilo": "tabela", "acabamento": "brilho", "espaco": 0.03}],
 		["jornal", "Jornal", {"fundo": "#e9e5da", "placa": "#f7f4ec", "texto": "#1b1a17", "letra": "fina", "vidro": 0.97, "assina": "propria", "casa": "#b3122a", "destaque": "#a8791c", "alerta": "#b3122a", "espaco": 0.04,
-			"placa_nome": "papel", "vinheta": "cortina", "vinheta_cor": "clara", "round": "inteiro", "nome_mostra": ["cartel", "pais", "idade"]}],
-		["blocos", "Blocos", {"placar": "blocos", "letra": "larga", "nomes": "sigla", "bandeira": true, "placa_nome": "fita", "vinheta": "blocos", "round": "conta", "numeros_estilo": "barras", "vidro": 1.0}],
+			"placa_nome": "papel", "vinheta": "cortina", "vinheta_cor": "clara", "round": "inteiro", "nome_mostra": ["pais", "cartel", "idade"], "papeleta": "lista"}],
+		["blocos", "Blocos", {"placar": "blocos", "letra": "larga", "nomes": "sigla", "bandeira": "sempre", "acabamento": "chapado", "placa_nome": "fita", "vinheta": "blocos", "round": "conta", "numeros_estilo": "tabela", "vidro": 1.0}],
 		["ouro", "Noite de cinturão", {"placar": "medalha", "corte": "redondo", "letra": "manchete", "fundo": "#0c0a06", "placa": "#17130a", "texto": "#f8efd9", "destaque": "#e9bd55", "assina": "propria", "casa": "#e9bd55", "espaco": 0.05,
 			"placa_nome": "caixa", "nome_lado": "meio", "posicao": true, "vinheta": "iris", "numeros": ["golpes", "knockdowns", "quedas", "controle"]}],
-		["sem_caixa", "Sem caixa", {"placar": "fio", "placa_nome": "contorno", "vinheta": "seco", "selo_forca": 0.4, "numeros_estilo": "barras", "vidro": 0.62}],
+		["sem_caixa", "Sem caixa", {"placar": "fio", "placa_nome": "contorno", "vinheta": "seco", "selo_forca": 0.4, "numeros_estilo": "limpo", "entra": "acende", "vidro": 0.62}],
 		["retratos", "Cara a cara", {"placar": "retratos", "letra": "forte", "corte": "chanfro", "posicao": true, "placa_nome": "caixa", "vinheta": "riscos", "numeros_estilo": "coluna",
 			"numeros": ["golpes", "precisao", "cabeca", "corpo", "pernas", "quedas", "controle"], "numeros_tempo": 6.0}],
 		["tempo", "Só o tempo", {"placar": "relogio", "altura": "alto", "lado": "direita", "corte": "redondo", "selo": "nada", "round": "tracos", "placa_nome": "limpo", "numeros": [], "vinheta": "seco"}],
 		["praia", "Verão", {"corte": "redondo", "letra": "aberta", "caixa": "normal", "fundo": "#0b4f5c", "placa": "#0f6f7d", "texto": "#fff8ea", "destaque": "#ffd25a", "assina": "propria", "casa": "#ff9a3c", "vermelho": "#f2545b", "azul": "#2b6fd6",
-			"vidro": 0.92, "placa_nome": "caixa", "vinheta": "iris", "vinheta_cor": "casa", "bandeira": true, "nome_mostra": ["apelido", "cidade"]}],
+			"vidro": 0.92, "placa_nome": "caixa", "vinheta": "iris", "vinheta_cor": "casa", "bandeira": "sempre", "nome_mostra": ["apelido", "cidade"]}],
 		["fita", "Fita de locadora", {"placar": "andares", "altura": "baixo", "lado": "esquerda", "letra": "tecnica", "espaco": 0.06, "fundo": "#0a0a0a", "placa": "#141414", "texto": "#e9f2c8", "destaque": "#f0d44a", "vidro": 0.55,
-			"relogio": "sobe", "placa_nome": "contorno", "vinheta": "persiana", "replay": "DE NOVO", "selo": "canal", "canal": "FITA 04", "quando": "sempre", "ao_vivo": true}],
+			"relogio": "sobe", "placa_nome": "contorno", "vinheta": "persiana", "replay": "DE NOVO", "selo": "canal", "canal": "FITA 04", "quando": "sempre", "ao_vivo": true, "acabamento": "chapado", "entra": "direto", "numeros_estilo": "limpo"}],
 		["ginasio", "Ginásio", {"placar": "andares", "altura": "alto", "lado": "direita", "letra": "aberta", "caixa": "normal", "fundo": "#f2f2ee", "placa": "#ffffff", "texto": "#17202c", "vidro": 1.0, "assina": "propria", "casa": "#1f8a4c",
-			"destaque": "#a87a12", "alerta": "#c22f2f", "placa_nome": "papel", "vinheta": "cortina", "vinheta_cor": "casa", "round": "conta", "nome_mostra": ["equipe", "cidade"], "selo": "nada"}],
+			"destaque": "#a87a12", "alerta": "#c22f2f", "placa_nome": "papel", "vinheta": "cortina", "vinheta_cor": "casa", "round": "conta", "nome_mostra": ["equipe", "cidade"], "selo": "nada", "papeleta": "lista", "entra": "desliza"}],
 		["telao", "Telão", {"placar": "pontas", "altura": "alto", "tamanho": 1.42, "letra": "cartaz", "placa_nome": "cartaz", "nome_lado": "meio", "vinheta": "blocos", "vinheta_cor": "casa", "assina": "propria", "casa": "#e2231a",
-			"numeros_estilo": "barras", "legenda_tam": 1.35, "legenda_caixa": true, "replay_estilo": "tarja"}],
+			"numeros_estilo": "tabela", "legenda_tam": 1.35, "legenda_caixa": true, "replay_estilo": "tarja"}],
 		["samba", "Festa", {"placar": "blocos", "corte": "inclinado", "letra": "cartaz", "inclina": 0.1, "fundo": "#0c3b22", "placa": "#14532d", "texto": "#fdf6d8", "destaque": "#ffd000", "assina": "propria", "casa": "#ffd000", "vermelho": "#d7263d", "azul": "#1b4de4",
-			"placa_nome": "fita", "nome_mostra": ["apelido", "cartel"], "vinheta": "riscos", "vinheta_cor": "casa", "replay": "OLHA AÍ", "replay_estilo": "moldura"}],
+			"acabamento": "brilho", "placa_nome": "fita", "nome_mostra": ["apelido", "cartel"], "vinheta": "riscos", "vinheta_cor": "casa", "replay": "OLHA AÍ", "replay_estilo": "moldura"}],
 	]
 
 
@@ -201,7 +214,7 @@ static func dress(tv: RefCounted, s: TvSkin) -> void:
 
 # --- Miniaturas ----------------------------------------------------------------------------------
 
-const SAMPLE := {"a": "SILVA", "b": "ROCHA", "r": 2, "clock": "3:07", "rounds": 3, "dur": 300, "accent": Color("#D20A0A"), "nats": ["BRA", "USA"], "ranks": ["C", "3"],
+const SAMPLE := {"a": "SILVA", "b": "ROCHA", "r": 2, "clock": "3:07", "rounds": 3, "dur": 300, "accent": Color("#D20A0A"), "na": "BRA", "nb": "USA", "ranks": ["C", "3"],
 	"full": ["Davi Silva", "Caio Rocha"], "faces": [null, null], "gas": [0.85, 0.6], "burst": [0.7, 0.9]}
 static var _tiles := {}
 
@@ -259,6 +272,14 @@ static func tile(v: Variant, k: String) -> Texture2D:
 			var whole := Rect2(24, 44, 152, 40)
 			s.slice(pen, whole, Rect2(24, 44, 76, 40), 1.1, Color("#f1f0ec"))
 			s.slice(pen, whole, Rect2(100, 44, 76, 40), 1.1, Color("#8b8f99"))
+		"acabamento":
+			var s := TvSkin.of({"acabamento": v, "fundo": "#0e1014"})
+			s.slice(pen, Rect2(24, 34, 152, 60), Rect2(24, 34, 152, 60), 1.4, Color("#c23b36"))
+		"numeros_estilo":
+			view = Vector2(560, 358)
+			_ground(pen, view)
+			var s := TvSkin.of({"numeros_estilo": v, "fundo": "#0e1014"})
+			Boards.stats(pen, view.x, view.y, ["SILVA", "ROCHA"], [["GOLPES", "23", "14", 23, 14], ["QUEDAS", "1", "0", 1, 0], ["CONTROLE", "1:12", "0:20", 72, 20]], "ROUND 1", Vector2(1, 0), 0.0, [], s, 1.2 if v != "faixa" else 0.78)
 		"letra", "numero":
 			var s := TvSkin.of({"letra": "jogo" if v == "igual" else v, "fundo": "#0e1014"})
 			if k == "letra":
@@ -269,8 +290,8 @@ static func tile(v: Variant, k: String) -> Texture2D:
 			view = Vector2(440, 282)
 			_ground(pen, view)
 			var s := TvSkin.of({"placa_nome": v, "fundo": "#0e1014"})
-			Boards.lower(pen, view.x, view.y, 1.0, UIColors.CORNER_RED, "Davi Silva", "12–3   ·   Brasil", false, 0.0, "#3", s, 1.0)
+			Boards.lower(pen, view.x, view.y, Vector2(1, 0), UIColors.CORNER_RED, "Davi Silva", "Brasil   ·   12–3", false, 0.0, "#3", "BRA", Color.TRANSPARENT, s, 1.0)
 		_:
 			return null
-	_tiles[key] = pen.image(view, Vector2i(200, 128) * 2 if k in ["placar", "placa_nome"] else Vector2i(200, 128))
+	_tiles[key] = pen.image(view, Vector2i(200, 128) * 2 if view.x > 200.0 else Vector2i(200, 128))
 	return _tiles[key]

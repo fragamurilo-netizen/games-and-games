@@ -3,21 +3,26 @@ extends RefCounted
 ## entra um de cada vez, por poucos segundos, sempre na mesma letra e no mesmo lugar, e sai.
 ## Serve às duas vistas, ao controle de jogo e ao boxe. Só lê o palco: não guarda estado e não gasta sorteio.
 ## `AppSettings.tv_full` devolve o pacote completo (placas, abas de números e papeleta da cabine).
-## Cores, letras e modelos vêm de `TvSkin.now()`: a transmissão do jogo ou o pacote da Oficina em uso. Os modelos que não
-## são os do jogo estão em TvBoards.
-const Ink := preload("res://scripts/ui/fight2d/broadcast_score.gd")
+## Aqui mora o desenho da transmissão do jogo. Com um pacote da Oficina no ar (`TvSkin.now().own`) cada gráfico passa a vez
+## para TvBoards, que o desenha com as cores, a letra e o modelo do pacote.
 const Boards := preload("res://scripts/ui/fight2d/tv_boards.gd")
-const H := TvSkin.HEAVY
-const M := TvSkin.MID
-const N := TvSkin.NUM
-const GOLD := TvSkin.GOLD
+const Ink := preload("res://scripts/ui/fight2d/tv_ink.gd")
+const Runs := preload("res://scripts/ui/fight2d/broadcast_score.gd")
+const NIGHT := Color(0.022, 0.025, 0.031)
+const PLATE := Color(0.052, 0.057, 0.068)
+const SNOW := Color(0.965, 0.97, 0.98)
+const GOLD := Color("#E7BE62")
+const LATE := Color("#FF6A5C")
 ## Distância da borda, fração da altura: a mesma área segura de um televisor.
 const SAFE := 0.045
 ## Segundos de cada coisa no ar.
 const NAME_S := 4.2
-const STATS_S := 4.4
-const FINISH_S := 4.0
+const STATS_S := 5.0
+const FINISH_S := 4.4
 const MARK_S := 5.0
+## Na volta de cada round o placar abre com as bandeiras e o nome do round. Depois fica só o que a luta precisa.
+const FLAGS_S := 5.2
+const ROUND_S := 4.2
 
 
 static func corner(i: int) -> Color:
@@ -37,36 +42,47 @@ static func unit(w: float, h: float) -> float:
 
 ## Espaço que o placar ocupa embaixo, do pé da tela até o topo dele, com uma folga.
 static func foot(w: float, h: float) -> float:
-	return h * SAFE + (0.0 if TvSkin.now().high_up else _tall() + 12.0) * unit(w, h)
+	var s := TvSkin.now()
+	if s.own:
+		return h * SAFE + (0.0 if s.high_up else float(Boards.TALL[s.board]) * s.size + 12.0) * unit(w, h)
+	return h * SAFE + 50.0 * unit(w, h)
 
 
 ## O mesmo, no alto, quando o placar sobe para dar o pé da tela aos dedos.
 static func head(w: float, h: float) -> float:
-	return h * SAFE * 0.6 + (_tall() + 10.0) * unit(w, h)
-
-
-## A altura do placar em uso, em unidades.
-static func _tall() -> float:
 	var s := TvSkin.now()
-	return float(Boards.TALL[s.board]) * s.size
+	if s.own:
+		return h * SAFE * 0.6 + (float(Boards.TALL[s.board if s.board != "pontas" else "barra"]) * s.size + 10.0) * unit(w, h)
+	return h * SAFE * 0.6 + 48.0 * unit(w, h)
+
+
+static func _line(ci: CanvasItem, font: Font, at: Vector2, words: String, px: int, ink: Color) -> void:
+	ci.draw_string(font, at.round(), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+
+
+static func _mid(ci: CanvasItem, font: Font, box: Rect2, words: String, px: int, ink: Color) -> void:
+	var wide := UfcTv.tw(font, words, px)
+	_line(ci, font, Vector2(box.get_center().x - wide * 0.5, box.get_center().y + px * 0.35), words, px, ink)
 
 
 # --- Placar -------------------------------------------------------------------------------
 
 ## `d`: {a, b, r, clock, title, gas: [0..1, 0..1], burst: [0..1, 0..1], mine, late}. Sem `gas` some a linha de fôlego,
-## que é coisa de quem está lutando ou no córner. `top`: no alto, para o toque ter o pé da tela inteiro. Um pacote lê
-## ainda full, nats, ranks, faces, rounds e dur (ver `card`).
-static func score(ci: Object, w: float, h: float, d: Dictionary, k: float = 1.0, top: bool = false, inset: Vector2 = Vector2.ZERO) -> Rect2:
+## que é coisa de quem está lutando ou no córner. `rounds` acende um traço por round. Com `age` (segundos desde a volta do
+## round) o placar abre do relógio para fora e mostra por um instante as bandeiras (`na`, `nb`) e o nome do round.
+## `top`: no alto, para o toque ter o pé da tela inteiro.
+static func score(ci: CanvasItem, w: float, h: float, d: Dictionary, k: float = 1.0, top: bool = false, inset: Vector2 = Vector2.ZERO) -> Rect2:
 	var u := unit(w, h)
 	var s := TvSkin.now()
 	if s.own:
 		return Boards.score(ci, w, h, d, s, u * s.size, k, top, inset)
 	var high := 38.0 * u
 	var names := [String(d.get("a", "")).to_upper(), String(d.get("b", "")).to_upper()]
+	var font := UfcTv.heavy()
 	var px := roundi(23.0 * u)
 	var cell := 86.0 * u
 	for i in 2:
-		cell = maxf(cell, s.wide(H, names[i], px) + 30.0 * u)
+		cell = maxf(cell, UfcTv.tw(font, names[i], px) + 30.0 * u)
 	cell = minf(cell, 184.0 * u)
 	var hub := 114.0 * u
 	var tick := 5.0 * u
@@ -75,51 +91,127 @@ static func score(ci: Object, w: float, h: float, d: Dictionary, k: float = 1.0,
 	var box := Rect2(at, Vector2(wide, high))
 	if k <= 0.0:
 		return box
-	at.y += (1.0 - k) * 14.0 * u * (-1.0 if top else 1.0)
+	var age := 99.0 if AppSettings.reduce_motion and float(d.get("age", 99.0)) > FLAGS_S else float(d.get("age", 99.0))
+	var still := AppSettings.reduce_motion
+	var hub_k := 1.0 if still else Ink.part(age / 0.40, 0.0, 1.0)
+	var cell_k := 1.0 if still else Ink.part((age - 0.14) / 0.50, 0.0, 1.0)
+	var name_k := 1.0 if still else clampf((age - 0.28) / 0.52, 0.0, 1.0)
+	var flag_k := 0.0
+	var tab_k := 0.0
+	if age < FLAGS_S:
+		flag_k = 1.0 if still else Ink.part((age - 0.66) / 0.5, 0.0, 1.0) * (1.0 - Ink.part((age - FLAGS_S + 0.45) / 0.45, 0.0, 1.0))
+	if age < ROUND_S:
+		tab_k = 1.0 if still else Ink.part((age - 0.50) / 0.42, 0.0, 1.0) * (1.0 - Ink.part((age - ROUND_S + 0.38) / 0.38, 0.0, 1.0))
 	var gas: Array = d.get("gas", [])
 	var burst: Array = d.get("burst", [])
 	var mine := int(d.get("mine", -1))
+	var title := bool(d.get("title", false))
+	var accent := GOLD if title else Color(d.get("accent", SNOW))
+	var mid := Rect2(at.x + tick + cell + hub * 0.5 * (1.0 - hub_k), at.y, hub * hub_k, high)
+	var open := (cell + tick) * cell_k
+	var flag_w := high * 1.5 * flag_k if w > cell * 2.0 + hub + high * 3.4 else 0.0
+	Ink.drop(ci, Rect2(at.x + tick + cell - open - flag_w, at.y, hub + (open + flag_w) * 2.0, high), u, k * minf(hub_k, 1.0))
+	if tab_k > 0.0:
+		_round_tab(ci, Rect2(at.x + tick + cell, at.y, hub, high), d, u, tab_k, k, top, accent)
 	for i in 2:
-		var x := at.x if i == 0 else at.x + tick + cell + hub
-		var pane := Rect2(x + (tick if i == 0 else 0.0), at.y, cell, high)
-		ci.draw_rect(pane, Color(s.plate, 0.88 * k))
-		ci.draw_rect(Rect2(x if i == 0 else x + cell, at.y, tick, high), Color(corner(i), k))
-		var size := s.fit(H, names[i], px, cell - 18.0 * u)
-		var body := Rect2(pane.position, Vector2(cell, high - (5.0 * u if not gas.is_empty() else 0.0)))
-		s.centre(ci, H, body, names[i], size, Color(s.snow, k * (1.0 if mine < 0 or mine == i else 0.74)))
+		if open < 1.0:
+			break
+		# O canto corre para fora a partir do relógio: a chapa abre, o nome acende e a bandeira sai de trás.
+		var x0 := at.x + tick + cell - open if i == 0 else at.x + tick + cell + hub
+		var pane := Rect2(x0 + (tick if i == 0 else 0.0), at.y, maxf(0.0, open - tick), high)
+		Ink.plate(ci, pane, Color(PLATE, 0.93 * k))
+		var glow := Rect2(pane.position.x if i == 0 else pane.end.x - pane.size.x * 0.62, at.y, pane.size.x * 0.62, high)
+		Ink.tint(ci, glow, Color(corner(i), 0.40 * k), i == 1)
+		if flag_w > 1.0:
+			Ink.flag(ci, String(d.get("na" if i == 0 else "nb", "")), Rect2(x0 - flag_w if i == 0 else x0 + open, at.y, flag_w, high), k)
+		Ink.block(ci, Rect2(x0 if i == 0 else x0 + open - tick, at.y, tick, high), Color(corner(i), k))
+		var size := UfcTv.fit(font, names[i], px, cell - 18.0 * u)
+		var rest := Rect2(at.x + tick if i == 0 else at.x + tick + cell + hub, at.y, cell, high - (5.0 * u if not gas.is_empty() else 0.0))
+		var wide_n := UfcTv.tw(font, names[i], size)
+		Ink.write(ci, font, Vector2(rest.get_center().x - wide_n * 0.5, rest.get_center().y + size * 0.35), names[i], size,
+			Color(SNOW, k * (1.0 if mine < 0 or mine == i else 0.74)), name_k, 0.0, i == 0)
 		if gas.size() != 2:
 			continue
 		# O fôlego esvazia na direção do relógio. O trecho claro é o que dá para gastar agora.
-		var track := Rect2(pane.position.x, at.y + high - 4.5 * u, cell, 4.5 * u)
-		ci.draw_rect(track, Color(1, 1, 1, 0.12 * k))
+		var track := Rect2(pane.position.x, at.y + high - 4.5 * u, pane.size.x, 4.5 * u)
+		ci.draw_rect(track, Color(0, 0, 0, 0.42 * k))
+		ci.draw_rect(track, Color(1, 1, 1, 0.10 * k))
 		var left := clampf(float(gas[i]), 0.0, 1.0)
-		var tint := s.late if left < 0.2 else (s.gold if left < 0.36 else corner(i))
+		var tint := LATE if left < 0.2 else (GOLD if left < 0.36 else corner(i))
 		_bar(ci, track, left, i == 0, Color(tint.darkened(0.25), k))
 		if burst.size() == 2:
 			_bar(ci, track, left * clampf(float(burst[i]), 0.0, 1.0), i == 0, Color(tint.lightened(0.24), k))
 		else:
 			_bar(ci, track, left, i == 0, Color(tint, k))
-	var mid := Rect2(at.x + tick + cell, at.y, hub, high)
-	ci.draw_rect(mid, Color(s.night, 0.96 * k))
-	var title := bool(d.get("title", false))
-	ci.draw_rect(Rect2(mid.position, Vector2(hub, 2.0 * u)), Color(s.gold if title else Color(d.get("accent", s.snow)), k))
+	_hub(ci, mid, Rect2(at.x + tick + cell, at.y, hub, high), d, u, k, hub_k, accent, title)
+	if not still:
+		Ink.gleam(ci, box, (age - 0.55) / 0.75, 0.16 * k)
+	return box
+
+
+## O relógio. Uma altura só, mais escuro que os nomes, com um traço por round no pé: aceso o que já foi, cheio o de agora.
+static func _hub(ci: CanvasItem, mid: Rect2, full: Rect2, d: Dictionary, u: float, k: float, hub_k: float, accent: Color, title: bool) -> void:
+	Ink.plate(ci, mid, Color(NIGHT, 0.97 * k), 0.0)
 	var clock := String(d.get("clock", ""))
-	var round_tag := "R%d" % maxi(1, int(d.get("r", 1)))
+	var secs := UfcTv._secs(clock)
+	var late := secs > 0 and secs <= 10
+	if late:
+		# Os dez segundos finais: a caixa do relógio fica vermelha, como na mesa do cronometrista.
+		Ink.block(ci, mid, Color(Color("#B4231B"), 0.96 * k))
+	ci.draw_rect(Rect2(mid.position, Vector2(mid.size.x, 2.0 * u)), Color(LATE if late else accent, k))
+	if hub_k < 0.6:
+		return
+	var show := k * smoothstep(0.6, 1.0, hub_k)
+	var total := int(d.get("rounds", 0))
+	var now := maxi(1, int(d.get("r", 1)))
+	var pips := total >= 2 and total <= 12
+	var round_tag := "R%d" % now
+	var font := UfcTv.heavy()
 	var small := roundi(17.0 * u)
 	var big := roundi(25.0 * u)
 	var gap := 9.0 * u
 	# O relógio reserva sempre a mesma largura: o placar não treme a cada segundo.
-	var clock_w := s.wide(N, "0:00" if clock.length() <= 4 else "00:00", big)
-	var tag_w := s.wide(H, round_tag, small)
-	var x0 := mid.get_center().x - (tag_w + gap + clock_w) * 0.5
-	s.write(ci, H, Vector2(x0, mid.get_center().y + small * 0.36 + u), round_tag, small, Color(s.gold if title else Color(0.7, 0.73, 0.78), k))
-	var secs := UfcTv._secs(clock)
-	var ink := s.late if secs > 0 and secs <= 10 else s.snow
-	s.write(ci, N, Vector2(x0 + tag_w + gap, mid.get_center().y + big * 0.35 + u), clock, big, Color(ink, k))
-	return box
+	var clock_w := UfcTv.tw(UfcTv.num(), "0:00" if clock.length() <= 4 else "00:00", big)
+	var tag_w := UfcTv.tw(font, round_tag, small)
+	var x0 := full.get_center().x - (tag_w + gap + clock_w) * 0.5
+	var y := full.get_center().y + (-1.0 if pips else 1.0) * u
+	_line(ci, font, Vector2(x0, y + small * 0.36), round_tag, small, Color(SNOW if late else (GOLD if title else Color(0.7, 0.73, 0.78)), show * (0.82 if late else 1.0)))
+	_line(ci, UfcTv.num(), Vector2(x0 + tag_w + gap, y + big * 0.35), clock, big, Color(SNOW, show))
+	if not pips:
+		return
+	var dash := minf(11.0 * u, (full.size.x - 24.0 * u) / total - 2.5 * u)
+	var step := dash + 2.5 * u
+	var px0 := full.get_center().x - (step * total - 2.5 * u) * 0.5
+	for n in total:
+		var ink := Color(1, 1, 1, 0.20) if n + 1 > now else (Color(accent if title else SNOW, 1.0) if n + 1 == now else Color(0.62, 0.65, 0.70, 0.85))
+		ci.draw_rect(Rect2(px0 + step * n, full.end.y - 5.0 * u, dash, 2.4 * u), Color(ink, ink.a * show))
 
 
-static func _bar(ci: Object, track: Rect2, value: float, from_right: bool, ink: Color) -> void:
+## A aba do round: sai de trás do relógio na volta do round e se recolhe.
+static func _round_tab(ci: CanvasItem, hub: Rect2, d: Dictionary, u: float, open: float, k: float, top: bool, accent: Color) -> void:
+	var words := String(d.get("label", ""))
+	if words.is_empty():
+		words = I18n.t("ROUND %d") % maxi(1, int(d.get("r", 1)))
+	var high := 23.0 * u
+	var px := roundi(15.0 * u)
+	var gap := 0.9 * u
+	var wide := maxf(hub.size.x, Ink.wide(Ink.BOLD, words, px, gap) + 26.0 * u)
+	var y := hub.end.y - high * (1.0 - open) if top else hub.position.y - high * open
+	var box := Rect2(hub.get_center().x - wide * 0.5, y, wide, high)
+	# Só o pedaço que já passou da borda do relógio aparece.
+	var seen := box
+	if top:
+		seen.position.y = hub.end.y
+		seen.size.y = high * open
+	else:
+		seen.size.y = high * open
+	Ink.plate(ci, seen, Color(accent if accent.get_luminance() > 0.16 else accent.lightened(0.08), 0.98 * k))
+	if open > 0.72:
+		var ink := NIGHT if accent.get_luminance() > 0.42 else SNOW
+		Ink.center(ci, Ink.BOLD, box, words, px, Color(ink, k * smoothstep(0.72, 1.0, open)), 1.0, gap)
+
+
+static func _bar(ci: CanvasItem, track: Rect2, value: float, from_right: bool, ink: Color) -> void:
 	var r := track
 	r.size.x *= value
 	if from_right:
@@ -127,82 +219,106 @@ static func _bar(ci: Object, track: Rect2, value: float, from_right: bool, ink: 
 	ci.draw_rect(r, ink)
 
 
-## Acabou antes do gongo: o placar vira o aviso, por poucos segundos, no mesmo lugar.
-static func finish(ci: Object, w: float, h: float, side: int, name: String, how: String, k: float, lift: float = 0.0) -> void:
-	if k <= 0.0 or side not in [0, 1]:
+## Acabou antes do gongo: o placar vira o aviso, por poucos segundos, no mesmo lugar. A cor de quem venceu varre a chapa.
+static func finish(ci: CanvasItem, w: float, h: float, side: int, name: String, how: String, k: Vector2, lift: float = 0.0, when: String = "") -> void:
+	if k.x <= 0.0 or k.y >= 1.0 or side not in [0, 1]:
 		return
 	var u := unit(w, h)
-	var s := TvSkin.now()
-	if s.own:
-		Boards.finish(ci, w, h, side, name, how, k, lift, s, u * s.size)
+	if TvSkin.now().own:
+		Boards.finish(ci, w, h, side, name, how, k, lift, when, TvSkin.now(), u * TvSkin.now().size)
 		return
-	var high := 38.0 * u
-	var px := roundi(23.0 * u)
+	var high := 44.0 * u
+	var px := roundi(28.0 * u)
+	var small := roundi(19.0 * u)
 	var a := name.to_upper()
 	var b := how.to_upper()
-	var left := minf(s.wide(H, a, px) + 32.0 * u, 230.0 * u)
-	var right := s.wide(H, b, px) + 32.0 * u
-	var at := Vector2((w - left - right) * 0.5, h - h * SAFE - lift - high + (1.0 - k) * 14.0 * u)
-	ci.draw_rect(Rect2(at, Vector2(left, high)), Color(corner(side), k))
-	ci.draw_rect(Rect2(at + Vector2(left, 0), Vector2(right, high)), Color(s.night, 0.95 * k))
-	s.centre(ci, H, Rect2(at, Vector2(left, high)), a, s.fit(H, a, px, left - 20.0 * u), Color(1, 1, 1, k))
-	s.centre(ci, H, Rect2(at + Vector2(left, 0), Vector2(right, high)), b, px, Color(s.snow, k))
+	var left := minf(Ink.wide(Ink.BOLD, a, px) + 40.0 * u, 268.0 * u)
+	var tail := Ink.wide(UfcTv.num(), when, small) + 18.0 * u if when != "" else 0.0
+	var right := Ink.wide(Ink.BOLD, b, px) + 36.0 * u + tail
+	var fit := minf(1.0, w * 0.95 / (left + right))
+	left *= fit
+	right *= fit
+	px = roundi(px * fit)
+	small = roundi(small * fit)
+	var fade := 1.0 - k.y
+	var at := Vector2((w - left - right) * 0.5, h - h * SAFE - lift - high + 3.0 * u)
+	var first := Ink.part(k.x, 0.0, 0.45)
+	var second := Ink.part(k.x, 0.28, 0.85)
+	Ink.drop(ci, Rect2(at, Vector2(left * first + right * second, high)), u, fade)
+	Ink.plate(ci, Rect2(at + Vector2(left, 0), Vector2(right * second, high)), Color(NIGHT, 0.96 * fade))
+	Ink.block(ci, Rect2(at, Vector2(left * first, high)), Color(corner(side), fade))
+	var room := left - 22.0 * u
+	var fs := Ink.fit(Ink.BOLD, a, px, room)
+	Ink.center(ci, Ink.BOLD, Rect2(at, Vector2(left, high)), a, fs, Color(1, 1, 1, fade), clampf((k.x - 0.16) / 0.5, 0.0, 1.0))
+	var body := Rect2(at + Vector2(left, 0), Vector2(right - tail * fit, high))
+	Ink.center(ci, Ink.BOLD, body, b, px, Color(SNOW, fade), clampf((k.x - 0.42) / 0.5, 0.0, 1.0))
+	if when != "":
+		Ink.write(ci, UfcTv.num(), Vector2(body.end.x - 4.0 * u, at.y + high * 0.5 + small * 0.35), when, small, Color(0.72, 0.75, 0.80, fade), clampf((k.x - 0.6) / 0.4, 0.0, 1.0))
+	Ink.gleam(ci, Rect2(at, Vector2(left + right, high)), (k.x - 0.5) / 0.5, 0.22 * fade)
 
 
 # --- Nome embaixo -------------------------------------------------------------------------
 
-## Nome e uma linha, sem caixa: um escurecido suave no pé do quadro dá leitura sem tapar a imagem.
-static func lower(ci: Object, w: float, h: float, k: float, tint: Color, name: String, line: String, right: bool = false, lift: float = 0.0, kicker: String = "") -> void:
-	if k <= 0.0 or name.is_empty():
+## Nome e uma linha, sem caixa: um escurecido suave no canto de baixo dá leitura sem tapar a imagem. A barra na cor do canto
+## sobe, a etiqueta abre, o nome acende letra por letra. `k` é (abertura, saída). `nation` põe a bandeira na linha.
+static func lower(ci: CanvasItem, w: float, h: float, k: Vector2, tint: Color, name: String, line: String, right: bool = false, lift: float = 0.0, kicker: String = "", nation: String = "", badge: Color = Color.TRANSPARENT) -> void:
+	if k.x <= 0.0 or k.y >= 1.0 or name.is_empty():
 		return
 	var u := unit(w, h)
-	var s := TvSkin.now()
-	if s.own:
-		Boards.lower(ci, w, h, k, tint, name, line, right, lift, kicker, s, u)
+	if TvSkin.now().own:
+		Boards.lower(ci, w, h, k, tint, name, line, right, lift, kicker, nation, badge, TvSkin.now(), u)
 		return
-	name = name.to_upper()
-	var room := w * (0.52 if w > h else 0.88)
-	var px := s.fit(H, name, roundi(50.0 * u), room)
+	var font := Ink.BOLD
+	var fade := 1.0 - k.y
+	var room := w * (0.52 if w > h else 0.86)
+	var px := Ink.fit(font, name, roundi(56.0 * u), room)
 	var small := roundi(22.0 * u)
-	line = Ink.fit_text(UfcTv.mid(), line, small, room).text
+	var flag_w := small * 1.62 if Ink.has_flag(nation) else 0.0
+	line = Runs.fit_text(UfcTv.mid(), line, small, room - flag_w).text
 	var base := h - h * SAFE - lift - 6.0 * u
-	var tall := px * 0.86 + (small * 1.42 if line != "" else 0.0) + (small * 1.3 if kicker != "" else 0.0)
-	_shade(ci, w, h, base - tall - 54.0 * u, right, 0.74 * k)
-	var slide := (1.0 - k) * 22.0 * u * (1.0 if right else -1.0)
-	if AppSettings.reduce_motion:
-		slide = 0.0
+	var chip := roundi(17.0 * u)
+	var chip_h := chip * 1.24
+	var tall := px * 0.80 + (small * 1.50 if line != "" else 0.0) + (chip_h + 9.0 * u if kicker != "" else 0.0)
+	var far := w * (0.66 if w > h else 1.12)
+	var up := tall + 130.0 * u
+	Ink.veil(ci, Rect2(w - far if right else 0.0, h - up - lift * 0.5 - h * SAFE, far, up + lift * 0.5 + h * SAFE), right, 0.86 * minf(1.0, k.x * 2.2) * fade)
+	# Na saída tudo recua para trás da barra.
+	var slide := 0.0 if AppSettings.reduce_motion else k.y * k.y * 26.0 * u * (1.0 if right else -1.0)
 	var edge := w * 0.05
 	var x := (w - edge if right else edge) + slide
-	var bar := Rect2(x - (5.0 * u if right else 0.0), base - tall, 5.0 * u, tall + 3.0 * u)
-	ci.draw_rect(bar, Color(tint, k))
+	var grow := Ink.part(k.x, 0.0, 0.42)
+	var bar := Rect2(x - (5.0 * u if right else 0.0), base - tall * grow, 5.0 * u, (tall + 3.0 * u) * grow)
+	Ink.block(ci, bar, Color(tint, fade))
 	var y := base - tall
-	for row: Array in [[kicker, M, roundi(small * 0.92), 1.3 * small, tint.lightened(0.42)], [name, H, px, px * 0.86, s.snow], [line, M, small, small * 1.42, Color(0.84, 0.86, 0.9)]]:
-		if String(row[0]).is_empty():
-			continue
-		y += float(row[3])
-		var wide := s.wide(row[1], row[0], row[2])
-		var tx := x - 15.0 * u - wide if right else x + 15.0 * u
-		s.write(ci, row[1], Vector2(tx, y), row[0], row[2], Color(row[4], k))
-
-
-## Escurecido do canto de baixo, da borda para dentro. Duas faixas bastam e não pesam no celular.
-static func _shade(ci: Object, w: float, h: float, top: float, right: bool, a: float) -> void:
-	var deep := Color(0.0, 0.0, 0.0, a)
-	var none := Color(0.0, 0.0, 0.0, 0.0)
-	var far := w * (0.62 if w > h else 1.0)
-	var x0 := w if right else 0.0
-	var x1 := w - far if right else far
-	var mid := lerpf(top, h, 0.42)
-	ci.draw_polygon(PackedVector2Array([Vector2(x0, top), Vector2(x1, top), Vector2(x1, mid), Vector2(x0, mid)]),
-		PackedColorArray([none, none, none, Color(deep, a * 0.62)]))
-	ci.draw_polygon(PackedVector2Array([Vector2(x0, mid), Vector2(x1, mid), Vector2(x1, h), Vector2(x0, h)]),
-		PackedColorArray([Color(deep, a * 0.62), none, none, deep]))
+	var tx := x - 17.0 * u if right else x + 17.0 * u
+	if kicker != "":
+		# Posição no ranking em claro, campeão em dourado. Quem vence leva a cor do próprio canto.
+		var back := badge if badge.a > 0.0 else (SNOW if kicker[0] == "#" else GOLD)
+		Ink.chip(ci, Vector2(tx, y), kicker, chip, Color(back, fade), Color(NIGHT if back.get_luminance() > 0.36 else SNOW, fade), clampf((k.x - 0.16) / 0.5, 0.0, 1.0), right)
+		y += chip_h + 9.0 * u
+	y += px * 0.74
+	var wide := Ink.wide(font, name, px)
+	var nx := tx - wide if right else tx
+	var lit := clampf((k.x - 0.20) / 0.62, 0.0, 1.0)
+	Ink.write(ci, font, Vector2(nx, y + 2.0 * u), name, px, Color(0, 0, 0, 0.34 * fade), lit, 0.0, right)
+	Ink.write(ci, font, Vector2(nx, y), name, px, Color(SNOW, fade), lit, 0.0, right)
+	if line == "":
+		return
+	y += px * 0.06 + small * 1.38
+	var last := clampf((k.x - 0.42) / 0.55, 0.0, 1.0)
+	var lw := Ink.wide(UfcTv.mid(), line, small)
+	var lx := tx - lw - flag_w if right else tx
+	if flag_w > 0.0:
+		var flag := Vector2(small * 1.30, small * 0.87)
+		Ink.flag(ci, nation, Rect2(Vector2(lx, y - small * 0.80), flag), fade * smoothstep(0.1, 0.6, last))
+		lx += flag_w
+	Ink.write(ci, UfcTv.mid(), Vector2(lx, y), line, small, Color(0.86, 0.88, 0.92, fade), last, 0.0, right)
 
 
 # --- Legenda ------------------------------------------------------------------------------
 
 ## Fala de quem não tem voz gravada, como a legenda de um programa: branca, no pé, sem caixa.
-static func subtitle(ci: Object, w: float, h: float, words: String, who: String, tint: Color, k: float, lift: float = 0.0) -> void:
+static func subtitle(ci: CanvasItem, w: float, h: float, words: String, who: String, tint: Color, k: float, lift: float = 0.0) -> void:
 	if k <= 0.0 or words.is_empty():
 		return
 	var u := unit(w, h)
@@ -214,23 +330,21 @@ static func subtitle(ci: Object, w: float, h: float, words: String, who: String,
 	while lines.size() > 2 and px > 12:
 		px -= 1
 		lines = fold(font, words, px, room)
+	if s.own:
+		Boards.subtitle(ci, w, h, lines, font, px, who, tint, k, lift, s, u)
+		return
 	var gap := px * 1.24
 	var y := h - h * SAFE - lift - (lines.size() - 1) * gap - px * 0.3
-	if bool(s.pick("legenda_caixa", false)):
-		var wide := 0.0
-		for line in lines:
-			wide = maxf(wide, UfcTv.tw(font, line, px))
-		var top := y - px * (1.95 if who != "" else 1.02)
-		s.pane(ci, Rect2((w - wide) * 0.5 - px * 0.7, top, wide + px * 1.4, y + (lines.size() - 1) * gap + px * 0.42 - top), u, Color(0.0, 0.0, 0.0, 0.72 * k))
 	if who != "":
 		var tag := roundi(px * 0.72)
-		var at := Vector2((w - s.wide(M, who, tag)) * 0.5, y - px * 1.16)
-		s.outline(ci, M, at, who, tag, maxi(3, roundi(4.0 * u)), Color(0, 0, 0, 0.72 * k))
-		s.write(ci, M, at, who, tag, Color(tint.lightened(0.5), k))
+		var tw := UfcTv.tw(UfcTv.mid(), who, tag)
+		var at := Vector2((w - tw) * 0.5, y - px * 1.16)
+		ci.draw_string_outline(UfcTv.mid(), at.round(), who, HORIZONTAL_ALIGNMENT_LEFT, -1, tag, maxi(3, roundi(4.0 * u)), Color(0, 0, 0, 0.72 * k))
+		_line(ci, UfcTv.mid(), at, who, tag, Color(tint.lightened(0.5), k))
 	for line in lines:
-		var at := Vector2((w - UfcTv.tw(font, line, px)) * 0.5, y).round()
-		ci.draw_string_outline(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(4, roundi(6.0 * u)), Color(0, 0, 0, 0.66 * k))
-		ci.draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1, 1, 1, k))
+		var at := Vector2((w - UfcTv.tw(font, line, px)) * 0.5, y)
+		ci.draw_string_outline(font, at.round(), line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(4, roundi(6.0 * u)), Color(0, 0, 0, 0.66 * k))
+		_line(ci, font, at, line, px, Color(1, 1, 1, k))
 		y += gap
 
 
@@ -274,102 +388,158 @@ static func speech(caption: String) -> PackedStringArray:
 
 # --- Intervalo, cartões e reprise ------------------------------------------------------------
 
-## Os três números que explicam o round, numa faixa baixa: o meio do quadro continua do córner.
-static func round_stats(ci: Object, w: float, h: float, names: Array, rows: Array, round_no: int, k: float, lift: float = 0.0) -> void:
-	if k <= 0.0 or rows.is_empty():
+## Os três números que explicam o round, numa faixa baixa: o meio do quadro continua do córner. Embaixo de cada um, a barra
+## mostra de relance para quem pendeu.
+static func round_stats(ci: CanvasItem, w: float, h: float, names: Array, rows: Array, round_no: int, k: Vector2, lift: float = 0.0, nations: Array = []) -> void:
+	if k.x <= 0.0 or k.y >= 1.0 or rows.is_empty():
 		return
 	var u := unit(w, h)
 	var s := TvSkin.now()
-	var tall := w < h
-	var head_text := I18n.t("ROUND %d") % round_no
-	if String(s.pick("oferece", "")) != "":
-		head_text += "   ·   " + s.say(String(s.pick("oferece", "")))
-	var style := String(s.pick("numeros_estilo", "faixa"))
-	if style == "coluna" and not tall:
-		Boards.column(ci, w, h, names, rows, head_text, k, lift, s, u)
-		return
-	var split := style == "barras"
-	# Em pé, ou com mais números do que a faixa aguenta, eles ficam um embaixo do outro.
-	tall = tall or rows.size() > 4
-	var high := 34.0 * u
-	var wide := minf(w * 0.92, (620.0 if not tall else 430.0) * u * (1.0 if rows.size() < 4 or tall else 1.26))
-	var body := high * (1.24 if not tall else float(rows.size()) * 0.9) * (1.26 if split else 1.0)
-	var at := Vector2((w - wide) * 0.5, h - h * SAFE - lift - high - body + (1.0 - k) * 12.0 * u)
-	var whole := Rect2(at, Vector2(wide, high + body))
-	s.slice(ci, whole, Rect2(at, Vector2(wide, high)), u, Color(s.night, 0.94 * k))
-	s.slice(ci, whole, Rect2(at + Vector2(0, high), Vector2(wide, body)), u, Color(s.plate, (0.88 if not s.own else maxf(0.6, s.glass)) * k))
-	var px := roundi(22.0 * u)
-	for i in 2:
-		s.slice(ci, whole, Rect2(at.x if i == 0 else at.x + wide - 5.0 * u, at.y, 5.0 * u, high + body), u, Color(corner(i), k))
-		var name := s.say(String(names[i]))
-		var size := s.fit(H, name, px, wide * (0.34 if head_text.length() < 12 else 0.26))
-		var x := at.x + 17.0 * u if i == 0 else at.x + wide - 17.0 * u - s.wide(H, name, size)
-		s.write(ci, H, Vector2(x, at.y + high * 0.5 + size * 0.35), name, size, Color(s.ink(s.night), k))
-	s.centre(ci, M, Rect2(at, Vector2(wide, high)), head_text, s.fit(M, head_text, roundi(18.0 * u), wide * 0.42), Color(s.faint(s.night, Color(0.72, 0.75, 0.8)), k))
-	var pen := Rect2(at + Vector2(0, high), Vector2(wide, body))
-	for n in rows.size():
-		var cell := Rect2(pen.position + Vector2(wide * n / rows.size(), 0), Vector2(wide / rows.size(), body)) if not tall \
-			else Rect2(pen.position + Vector2(0, body * n / rows.size()), Vector2(wide, body / rows.size()))
-		if split:
-			Boards.bars(ci, cell, rows[n], s, u, k, s.plate)
-		else:
-			_stat(ci, cell, rows[n], u, k)
-
-
-static func _stat(ci: Object, cell: Rect2, row: Array, u: float, k: float) -> void:
-	var s := TvSkin.now()
-	var big := roundi(27.0 * u)
-	var small := roundi(15.0 * u)
-	var label := I18n.t(String(row[0]))
 	if s.own:
-		label = s.say(label)
-	var lw := s.wide(M, label, small)
+		var by := String(s.pick("oferece", ""))
+		Boards.stats(ci, w, h, names, rows, s.say(I18n.t("ROUND %d") % round_no + ("   ·   " + by if by != "" else "")), k, lift, nations, s, u)
+		return
+	var tall := w < h
+	var head := 36.0 * u
+	var wide := minf(w * 0.92, (726.0 if not tall else 424.0) * u)
+	var body := 56.0 * u if not tall else 46.0 * u * rows.size() + 8.0 * u
+	var fade := 1.0 - k.y
+	var at := Vector2((w - wide) * 0.5, h - h * SAFE - lift - head - body)
+	var open := Ink.part(k.x, 0.0, 0.42)
+	var fall := Ink.part(k.x, 0.22, 0.62)
+	var strip := Rect2(at.x + wide * 0.5 * (1.0 - open), at.y, wide * open, head)
+	var pen := Rect2(at + Vector2(0, head), Vector2(wide, body * fall))
+	Ink.drop(ci, Rect2(strip.position, Vector2(strip.size.x, head + pen.size.y)), u, fade)
+	Ink.plate(ci, pen, Color(PLATE, 0.93 * fade), 0.0)
+	Ink.plate(ci, strip, Color(NIGHT, 0.97 * fade))
+	var font := UfcTv.heavy()
+	var px := roundi(23.0 * u)
+	var lit := clampf((k.x - 0.24) / 0.5, 0.0, 1.0)
+	for i in 2:
+		var tick := 5.0 * u
+		var ink := corner(i)
+		Ink.tint(ci, Rect2(strip.position.x if i == 0 else strip.end.x - strip.size.x * 0.26, strip.position.y, strip.size.x * 0.26, head), Color(ink, 0.44 * fade), i == 1)
+		Ink.block(ci, Rect2(strip.position.x if i == 0 else strip.end.x - tick, at.y, tick, head + pen.size.y), Color(ink, fade))
+		var nation := String(nations[i]) if nations.size() == 2 else ""
+		var flag := Vector2(head * 0.50 * 1.5, head * 0.50) if Ink.has_flag(nation) and not tall else Vector2.ZERO
+		var gap := 9.0 * u if flag.x > 0.0 else 0.0
+		var name := String(names[i]).to_upper()
+		var size := UfcTv.fit(font, name, px, wide * 0.34 - flag.x)
+		var x := at.x + 17.0 * u if i == 0 else at.x + wide - 17.0 * u - flag.x
+		if flag.x > 0.0:
+			Ink.flag(ci, nation, Rect2(Vector2(x, at.y + (head - flag.y) * 0.5), flag), fade * smoothstep(0.35, 0.7, k.x))
+		var nx := x + flag.x + gap if i == 0 else x - gap - UfcTv.tw(font, name, size)
+		Ink.write(ci, font, Vector2(nx, at.y + head * 0.5 + size * 0.35), name, size, Color(SNOW, fade), lit, 0.0, i == 1)
+	Ink.center(ci, UfcTv.heavy(), Rect2(at, Vector2(wide, head)), I18n.t("ROUND %d") % round_no, roundi(18.0 * u), Color(0.74, 0.77, 0.82, fade), lit, 0.9 * u)
+	Ink.gleam(ci, Rect2(at, Vector2(wide, head)), (k.x - 0.45) / 0.55, 0.15 * fade)
+	if fall < 0.5:
+		return
+	for n in rows.size():
+		var cell := Rect2(at + Vector2(wide * n / rows.size(), head), Vector2(wide / rows.size(), body)) if not tall \
+			else Rect2(at + Vector2(0, head + 4.0 * u + 46.0 * u * n), Vector2(wide, 46.0 * u))
+		_stat(ci, cell, rows[n], u, clampf((k.x - 0.46 - 0.07 * n) / 0.40, 0.0, 1.0), fade)
+		if n > 0 and not tall:
+			ci.draw_rect(Rect2(cell.position.x, cell.position.y + 10.0 * u, maxf(1.0, u), body - 20.0 * u), Color(1, 1, 1, 0.09 * fade))
+
+
+static func _stat(ci: CanvasItem, cell: Rect2, row: Array, u: float, k: float, fade: float) -> void:
+	if k <= 0.0:
+		return
+	var num := UfcTv.num()
+	var big := roundi(29.0 * u)
+	var small := roundi(16.0 * u)
+	var inner := cell.grow_individual(-20.0 * u, 0, -20.0 * u, 0)
+	var y := cell.position.y + cell.size.y * 0.5 - 5.0 * u
+	Ink.center(ci, UfcTv.mid(), Rect2(inner.position.x, y - small * 0.5, inner.size.x, small), I18n.t(String(row[0])), small, Color(0.74, 0.77, 0.82, fade), k, 0.7 * u)
+	var va := float(row[3])
+	var vb := float(row[4])
 	var a := String(row[1])
 	var b := String(row[2])
-	if s.own:
-		# Com mais colunas, ou outra letra, o trio encolhe junto em vez de invadir a coluna vizinha.
-		var need := lw + maxf(s.wide(N, a, big), s.wide(N, b, big)) * 2.0 + 40.0 * u
-		if need > cell.size.x:
-			big = roundi(big * cell.size.x / need)
-			small = roundi(small * cell.size.x / need)
-			lw = s.wide(M, label, small)
-	var spread := maxf(lw * 0.5 + 12.0 * u, 34.0 * u)
-	var c := cell.get_center()
-	s.write(ci, M, Vector2(c.x - lw * 0.5, c.y + small * 0.36), label, small, Color(s.faint(s.plate, Color(0.72, 0.75, 0.8)), k))
-	s.write(ci, N, Vector2(c.x - spread - s.wide(N, a, big), c.y + big * 0.35), a, big, Color(s.ink(s.plate), k * (1.0 if float(row[3]) >= float(row[4]) else 0.55)))
-	s.write(ci, N, Vector2(c.x + spread, c.y + big * 0.35), b, big, Color(s.ink(s.plate), k * (1.0 if float(row[4]) >= float(row[3]) else 0.55)))
+	_line(ci, num, Vector2(inner.position.x, y + big * 0.35), a, big, Color(SNOW, fade * k * (1.0 if va >= vb else 0.55)))
+	_line(ci, num, Vector2(inner.end.x - UfcTv.tw(num, b, big), y + big * 0.35), b, big, Color(SNOW, fade * k * (1.0 if vb >= va else 0.55)))
+	# A barra: cada canto empurra a sua cor até onde o round foi dele.
+	var line := Rect2(inner.position.x, y + 19.0 * u, inner.size.x, 3.6 * u)
+	ci.draw_rect(line, Color(1, 1, 1, 0.10 * fade))
+	if va + vb <= 0.0:
+		return
+	var run := Ink.part(k, 0.15, 1.0)
+	var cut := clampf(va / (va + vb), 0.0, 1.0)
+	var gap := 1.5 * u if va > 0.0 and vb > 0.0 else 0.0
+	var wa := maxf(0.0, line.size.x * cut - gap) * run
+	var wb := maxf(0.0, line.size.x * (1.0 - cut) - gap) * run
+	ci.draw_rect(Rect2(line.position, Vector2(wa, line.size.y)), Color(corner(0).lightened(0.10), fade))
+	ci.draw_rect(Rect2(line.end.x - wb, line.position.y, wb, line.size.y), Color(corner(1).lightened(0.16), fade))
 
 
-## Os cartões, um por vez, só com os números: quem levou é o locutor que diz.
-static func cards(ci: Object, w: float, h: float, list: Array, shown: int, k: float, lift: float = 0.0, whose := false) -> void:
-	if k <= 0.0 or list.is_empty():
+## Os cartões. `ages` são os segundos desde que o locutor leu cada um: a nota entra quando ele termina, e só os números, que
+## quem levou é ele que diz. `whose` (decisão que não é unânime) acende embaixo a cor de quem ficou com aquele cartão.
+static func cards(ci: CanvasItem, w: float, h: float, list: Array, ages: Array, out: float, lift: float = 0.0, whose := false) -> void:
+	if out >= 1.0 or list.is_empty():
 		return
 	var u := unit(w, h)
-	var s := TvSkin.now()
+	if TvSkin.now().own:
+		Boards.cards(ci, w, h, list, ages, out, lift, whose, TvSkin.now(), u)
+		return
 	var n := list.size()
-	var cell := minf(138.0 * u, w * 0.94 / n)
-	var gap := 8.0 * u
-	var high := 74.0 * u
+	var gap := 7.0 * u
+	var cell := minf(152.0 * u, (w * 0.94 - gap * (n - 1)) / n)
+	var head := 25.0 * u
+	var high := 86.0 * u
 	var x := (w - cell * n - gap * (n - 1)) * 0.5
 	var y := h - h * SAFE - lift - high
-	for i in mini(shown, n):
-		var box := Rect2(x + (cell + gap) * i, y, cell, high)
-		s.pane(ci, box, u, Color(s.night, 0.92 * k))
-		var who := s.say(String(list[i][0]))
-		var px := s.fit(M, who, roundi(15.0 * u), cell - (12.0 if s.cut == "reto" else 26.0) * u)
-		s.centre(ci, M, Rect2(box.position + Vector2(0, 4.0 * u), Vector2(cell, 20.0 * u)), who, px, Color(s.faint(s.night, Color(0.72, 0.75, 0.8)), k))
+	var fade := 1.0 - out
+	for i in mini(ages.size(), n):
+		var age := float(ages[i])
+		if age <= 0.0:
+			continue
+		var k := 1.0 if AppSettings.reduce_motion else clampf(age / 0.60, 0.0, 1.0)
+		var open := Ink.part(k, 0.0, 0.7)
+		var box := Rect2(x + (cell + gap) * i, y + (1.0 - open) * 20.0 * u, cell, high)
+		var a := fade * clampf(k * 3.2, 0.0, 1.0)
+		Ink.drop(ci, box, u, a)
+		Ink.plate(ci, Rect2(box.position + Vector2(0, head), Vector2(cell, high - head)), Color(NIGHT, 0.95 * a), 0.0)
+		Ink.plate(ci, Rect2(box.position, Vector2(cell, head)), Color(PLATE.lightened(0.05), 0.97 * a))
+		var who := String(list[i][0]).to_upper()
+		var px := Ink.fit(UfcTv.mid(), who, roundi(15.5 * u), cell - 14.0 * u, 0.5 * u)
+		Ink.center(ci, UfcTv.mid(), Rect2(box.position, Vector2(cell, head)), who, px, Color(0.80, 0.83, 0.88, a), 1.0, 0.5 * u)
 		var hi := maxi(int(list[i][1]), int(list[i][2]))
 		var lo := mini(int(list[i][1]), int(list[i][2]))
-		if whose and hi != lo:
-			# O canto já foi dito em voz alta: a linha em cima lembra de quem é o cartão.
-			s.slice(ci, box, Rect2(x + (cell + gap) * i, y, cell, 4.0 * u), u, Color(corner(0 if int(list[i][1]) == hi else 1), k))
-		s.centre(ci, N, Rect2(box.position + Vector2(0, 22.0 * u), Vector2(cell, high - 24.0 * u)), "%d–%d" % [hi, lo], s.fit(N, "%d–%d" % [hi, lo], roundi(37.0 * u), cell - 14.0 * u), Color(s.ink(s.night), k))
+		if whose:
+			# O canto já foi dito em voz alta: a linha embaixo lembra de quem é o cartão.
+			var line := Rect2(box.position.x, box.end.y - 4.0 * u, cell, 4.0 * u)
+			if hi == lo:
+				ci.draw_rect(line, Color(0.6, 0.63, 0.68, a * 0.7))
+			else:
+				var ink := corner(0 if int(list[i][1]) == hi else 1)
+				Ink.four(ci, Rect2(box.position.x, box.end.y - 30.0 * u, cell, 26.0 * u), Color(ink, 0.0), Color(ink, 0.0), Color(ink, 0.34 * a), Color(ink, 0.34 * a))
+				ci.draw_rect(line, Color(ink, a))
+		Ink.center(ci, UfcTv.num(), Rect2(box.position + Vector2(0, head), Vector2(cell, high - head - 2.0 * u)), "%d–%d" % [hi, lo], roundi(41.0 * u), Color(SNOW, a), clampf((k - 0.2) / 0.7, 0.0, 1.0))
+		Ink.gleam(ci, box, (age - 0.25) / 0.6, 0.15 * fade)
 
 
-## Reprise: a palavra no alto e, embaixo, de quem foi e o que foi. Nada mais.
+## Por quantos segundos o nome e o golpe ficam na reprise. Depois disso a imagem do detalhe passa limpa.
+const REPLAY_NAME := 2.7
+
+
+## A palavra REPLAY no alto, com o fio na cor da casa. `k` abre a etiqueta.
+static func tag(ci: CanvasItem, w: float, h: float, inset: Vector2, accent: Color, k: float, busy := Rect2()) -> void:
+	var u := unit(w, h)
+	if TvSkin.now().own:
+		Boards.tag(ci, w, h, inset, accent, k, TvSkin.now(), u, busy)
+		return
+	var at := inset + Vector2(w * 0.05 * (1.0 if w > h else 0.8), h * SAFE * (1.0 if w > h else 0.6))
+	var px := roundi(20.0 * u)
+	var bar := 5.0 * u
+	var wide := Ink.wide(Ink.BOLD, I18n.t("REPLAY"), px, px * 0.045) + px * 0.72
+	Ink.drop(ci, Rect2(at, Vector2((bar + wide) * Ink.part(k, 0.0, 0.8), px * 1.24)), u, 0.8)
+	Ink.block(ci, Rect2(at, Vector2(bar, px * 1.24)), accent)
+	Ink.chip(ci, at + Vector2(bar, 0), I18n.t("REPLAY"), px, Color(SNOW, 0.96), NIGHT, k)
+
+
+## Reprise: a palavra no alto e, só no começo de cada lance, de quem foi e o que foi. Nada mais.
 static func replay(stage: FightStage2D, ci: CanvasItem, w: float, h: float, inset: Vector2 = Vector2.ZERO) -> void:
-	var k := 1.0 if AppSettings.reduce_motion else smoothstep(0.10, 0.42, float(stage.replay.get("shown", 1.0)))
-	replay_tag(ci, w, h, inset)
+	var shown := float(stage.replay.get("shown", 1.0))
+	tag(ci, w, h, inset, _accent(stage), 1.0 if AppSettings.reduce_motion else clampf(shown / 0.4, 0.0, 1.0))
 	var beat: Dictionary = stage.replay_info().get("beat", {})
 	var side := ReplayGraphics.star(beat) if not beat.is_empty() else -1
 	if side not in [0, 1]:
@@ -379,38 +549,42 @@ static func replay(stage: FightStage2D, ci: CanvasItem, w: float, h: float, inse
 		what = I18n.t(String(Styles.sub(String(beat.sub)).get("name", "")))
 	if beat.has("t") and beat.has("r"):
 		what += "   ·   R%d  %s" % [int(beat.r), Fmt.clock(FightEngine.ROUND_S - float(beat.t))]
-	lower(ci, w, h, k, corner(side), stage.replay_name(side), what, false, stage.theater_foot)
+	var who := stage.replay_name(side)
+	lower(ci, w, h, Ink.span(shown, 0.12, REPLAY_NAME + 0.26, 0.5), corner(side), who.to_upper() if TvSkin.now().capital else who, what, false, stage.theater_foot)
 
 
-## A palavra da reprise, com o modelo do pacote: etiqueta, moldura em volta da imagem ou tarja no alto.
-static func replay_tag(ci: Object, w: float, h: float, inset: Vector2 = Vector2.ZERO) -> void:
+# --- A luta que vem -----------------------------------------------------------------------------
+
+## O título da luta sobre a arena aberta, antes do primeiro atleta: qual é, a categoria e quantos rounds.
+static func bout(ci: CanvasItem, w: float, h: float, k: Vector2, accent: Color, event: String, slot: String, line: String, mark: Texture2D = null, lift: float = 0.0) -> void:
+	if k.x <= 0.0 or k.y >= 1.0 or slot.is_empty():
+		return
 	var u := unit(w, h)
-	var s := TvSkin.now()
-	var word := I18n.t("REPLAY")
-	if String(s.pick("replay", "")) != "":
-		word = s.say(String(s.d.replay))
-	var px := roundi(19.0 * u)
-	var at := inset + Vector2(w * 0.05 * (1.0 if w > h else 0.8), h * SAFE * (1.0 if w > h else 0.6))
-	var by := s.say(String(s.pick("oferece", "")))
-	match String(s.pick("replay_estilo", "etiqueta")):
-		"moldura":
-			var line := 6.0 * u
-			for r: Rect2 in [Rect2(0, 0, w, line), Rect2(0, h - line, w, line), Rect2(0, 0, line, h), Rect2(w - line, 0, line, h)]:
-				ci.draw_rect(r, s.house if s.has_house else s.snow)
-			at += Vector2(0.0, line * 0.5)
-		"tarja":
-			var high := 34.0 * u
-			var bar := Rect2(0, maxf(inset.y, h * SAFE * 0.5), w, high)
-			var ground := s.house if s.has_house else s.night
-			ci.draw_rect(bar, Color(ground, 0.94))
-			s.centre(ci, H, bar, word + ("   ·   " + by if by != "" else ""), roundi(21.0 * u), s.ink(ground))
-			return
-	var box := Rect2(at, Vector2(s.wide(H, word, px) + (18.0 if s.cut == "reto" else 28.0) * u, px * 1.44))
-	s.pane(ci, box, u, Color(s.snow, 0.94))
-	s.centre(ci, H, box, word, px, s.night if not s.own else s.ink(s.snow))
-	if by != "":
-		s.outline(ci, M, Vector2(box.end.x + 10.0 * u, box.get_center().y + px * 0.28), by, roundi(px * 0.82), maxi(3, roundi(4.0 * u)), Color(0, 0, 0, 0.55))
-		s.write(ci, M, Vector2(box.end.x + 10.0 * u, box.get_center().y + px * 0.28), by, roundi(px * 0.82), Color(1, 1, 1, 0.92))
+	if TvSkin.now().own:
+		Boards.bout(ci, w, h, k, accent, event, slot, line, mark, lift, TvSkin.now(), u)
+		return
+	var fade := 1.0 - k.y
+	var wide := w > h
+	var px := Ink.fit(Ink.BOLD, slot, roundi((78.0 if wide else 62.0) * u), w * 0.86)
+	var small := Ink.fit(UfcTv.heavy(), line, roundi(25.0 * u), w * 0.86, 1.6 * u)
+	var mid := Vector2(w * 0.5, h * (0.82 if wide else 0.78) - lift)
+	var all := Ink.wide(Ink.BOLD, slot, px)
+	# Meia-luz atrás da letra, sem borda: a arena continua inteira atrás dela.
+	for right in 2:
+		Ink.veil(ci, Rect2(0.0 if right == 1 else w * 0.5, mid.y - px * 1.9, w * 0.5, h - mid.y + px * 1.9), right == 1, 0.72 * minf(1.0, k.x * 2.0) * fade)
+	if mark != null:
+		var high := 30.0 * u
+		OrgMarks.draw_centered(ci, mark, Vector2(mid.x, mid.y - px * 0.92 - high * 0.5), high, Color(1, 1, 1, fade * smoothstep(0.05, 0.5, k.x)))
+	elif event != "":
+		var tiny := Ink.fit(UfcTv.heavy(), event, roundi(21.0 * u), w * 0.86, 2.4 * u)
+		Ink.write(ci, UfcTv.heavy(), Vector2(mid.x - Ink.wide(UfcTv.heavy(), event, tiny, 2.4 * u) * 0.5, mid.y - px * 0.92), event, tiny, Color(0.84, 0.86, 0.90, fade), clampf(k.x / 0.5, 0.0, 1.0), 2.4 * u)
+	var at := Vector2(mid.x - all * 0.5, mid.y)
+	var lit := clampf((k.x - 0.10) / 0.62, 0.0, 1.0)
+	Ink.write(ci, Ink.BOLD, at + Vector2(0, 3.0 * u), slot, px, Color(0, 0, 0, 0.4 * fade), lit)
+	Ink.write(ci, Ink.BOLD, at, slot, px, Color(SNOW, fade), lit)
+	var run := Ink.part(k.x, 0.18, 0.80) * all * (1.0 - k.y)
+	Ink.block(ci, Rect2(mid.x - run * 0.5, mid.y + 15.0 * u, run, 4.0 * u), Color(accent, fade))
+	Ink.write(ci, UfcTv.heavy(), Vector2(mid.x - Ink.wide(UfcTv.heavy(), line, small, 1.6 * u) * 0.5, mid.y + 19.0 * u + small * 1.28), line, small, Color(SNOW, 0.94 * fade), clampf((k.x - 0.38) / 0.6, 0.0, 1.0), 1.6 * u)
 
 
 # --- Vinheta --------------------------------------------------------------------------------
@@ -419,81 +593,77 @@ static func replay_tag(ci: Object, w: float, h: float, inset: Vector2 = Vector2.
 ## direita. Fundo quase preto, a cor da casa só no fio das bordas e a marca parada no centro. `k` vai de 0 a 1.
 static func wipe(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
 	var s := tune(stage)
-	var kind := String(s.pick("vinheta", "lamina"))
-	if kind == "seco":
+	if s.own:
+		var own := TvPackage.seal(s)
+		Boards.sweep(ci, w, h, k, _accent(stage), own if own != null else stage._package_logo(), stage.logo, stage.wipe_text, s)
 		return
-	var tint: Color = s.house if s.has_house else (stage._org if stage._ufc() else stage._broadcast.stripe)
-	var ground: Color = {"casa": tint, "clara": TvSkin.SNOW}.get(s.pick("vinheta_cor", "escura"), s.night)
-	if s.own and absf(TvSkin._light(tint) - TvSkin._light(ground)) < 0.12:
-		tint = s.ink(ground)
-	if kind != "lamina":
-		Boards.wipe(ci, w, h, k, kind, ground, tint, s)
-		_wipe_mark(stage, ci, w, h, Boards.mark_on(k), lerpf(1.10, 1.0, smoothstep(0.30, 0.62, k)), tint, ground)
-		return
+	sweep(ci, w, h, k, _accent(stage), stage._package_logo(), stage.logo, stage.wipe_text)
+
+
+static func sweep(ci: CanvasItem, w: float, h: float, k: float, tint: Color, tex: Texture2D, house: String, words: String) -> void:
 	var slant := h * 0.20
 	var far := w + slant * 2.0
 	var lead := lerpf(-slant - w * 0.08, far, smoothstep(0.0, 1.0, clampf(k / 0.47, 0.0, 1.0)))
 	var tail := lerpf(-slant - w * 0.08, far, smoothstep(0.0, 1.0, clampf((k - 0.53) / 0.47, 0.0, 1.0)))
 	if lead <= tail:
 		return
-	_blade(ci, tail, lead, slant, h, Color(ground, 1.0))
-	# Três chapas mais claras correm por dentro, cada uma no seu passo: dá metal à lâmina sem foto nem brilho.
-	for i in 3:
-		var at := lerpf(tail, lead, fposmod(0.18 + 0.31 * i + k * (0.20 + 0.07 * i), 1.0))
-		_blade(ci, maxf(tail, at), minf(lead, at + w * (0.10 + 0.05 * i)), slant, h, Color(Color.WHITE if TvSkin._light(ground) < 0.6 else Color.BLACK, 0.030 + 0.012 * i))
+	# Sombra da lâmina sobre a imagem, dos dois lados.
+	for edge: Array in [[lead, 1.0], [tail, -1.0]]:
+		var reach: float = float(edge[0]) + float(edge[1]) * w * 0.07
+		_shade_blade(ci, edge[0], reach, slant, h, 0.55)
+	_blade(ci, tail, lead, slant, h, Color(NIGHT, 1.0))
+	# Chapas mais claras correm por dentro, cada uma no seu passo, com a borda da frente acesa: dá metal à lâmina.
+	for i in 4:
+		var at := lerpf(tail, lead, fposmod(0.10 + 0.24 * i + k * (0.18 + 0.06 * i), 1.0))
+		var body := w * (0.09 + 0.045 * i)
+		_ramp_blade(ci, maxf(tail, at - body), minf(lead, at), slant, h, Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.060 + 0.012 * i))
 	var thick := maxf(5.0, w * 0.014)
 	for edge: Array in [[lead, -1.0], [tail, 1.0]]:
 		var x: float = edge[0]
 		var inward: float = edge[1]
 		_blade(ci, minf(x, x + inward * thick), maxf(x, x + inward * thick), slant, h, tint)
 		var fine := x + inward * thick * 1.9
-		_blade(ci, minf(fine, fine + inward * thick * 0.28), maxf(fine, fine + inward * thick * 0.28), slant, h, Color(s.ink(ground), 0.85))
+		_blade(ci, minf(fine, fine + inward * thick * 0.28), maxf(fine, fine + inward * thick * 0.28), slant, h, Color(SNOW, 0.85))
 	# A marca só aparece com a chapa inteira atrás dela.
-	var mid := w * 0.5
-	var half := _mark_box(stage, w, h).x * 0.5 + slant * 0.25
-	var show := smoothstep(mid + half, mid + half + w * 0.16, lead) * (1.0 - smoothstep(mid - half - w * 0.16, mid - half, tail))
-	_wipe_mark(stage, ci, w, h, show, lerpf(1.10, 1.0, smoothstep(0.30, 0.62, k)), tint, ground)
-
-
-## Tamanho da marca no meio da vinheta.
-static func _mark_box(stage: FightStage2D, w: float, h: float) -> Vector2:
-	var tex := _wipe_logo(stage)
+	var mid := Vector2(w, h) * 0.5
 	var high := minf(h * 0.19, w * 0.26)
 	var wide := high * (OrgMarks.aspect(tex) if tex != null else 3.0)
 	if wide > w * 0.62:
 		high *= w * 0.62 / wide
 		wide = w * 0.62
-	return Vector2(wide, high)
-
-
-static func _wipe_logo(stage: FightStage2D) -> Texture2D:
-	var own := TvPackage.seal(TvSkin.now())
-	return own if own != null else stage._package_logo()
-
-
-static func _wipe_mark(stage: FightStage2D, ci: CanvasItem, w: float, h: float, show: float, size: float, tint: Color, ground: Color) -> void:
+	var half := wide * 0.5 + slant * 0.25
+	var show := smoothstep(mid.x + half, mid.x + half + w * 0.16, lead) * (1.0 - smoothstep(mid.x - half - w * 0.16, mid.x - half, tail))
 	if show <= 0.0:
 		return
-	var s := TvSkin.now()
-	var tex := _wipe_logo(stage)
-	var extent := _mark_box(stage, w, h) * size
-	var box := Rect2(Vector2(w, h) * 0.5 - extent * 0.5, extent)
-	var words := stage.wipe_text
-	var ink := s.ink(ground)
-	if bool(s.pick("vinheta_marca", true)):
-		if tex != null and not (s.own and TvSkin._light(ground) > 0.6 and TvPackage.seal(s) == null):
-			ci.draw_texture_rect(tex, box, false, Color(1, 1, 1, show))
-		else:
-			# A marca branca da casa some num fundo claro: ali vale o nome escrito.
-			var title := s.say(stage.logo)
-			s.centre(ci, H, box, title, s.fit(H, title, roundi(extent.y / size * 0.62), w * 0.62), Color(ink, show))
+	var size := lerpf(1.10, 1.0, smoothstep(0.30, 0.62, k))
+	var box := Rect2(mid - Vector2(wide, high) * 0.5 * size, Vector2(wide, high) * size)
+	if tex != null:
+		ci.draw_texture_rect(tex, box, false, Color(1, 1, 1, show))
+	else:
+		var px := Ink.fit(Ink.BOLD, house.to_upper(), roundi(high * 0.62), w * 0.62)
+		_mid(ci, Ink.BOLD, box, house.to_upper(), px, Color(SNOW, show))
 	if words != "":
 		var u := unit(w, h)
-		var px := roundi(19.0 * u)
-		s.centre(ci, H, Rect2(0, box.end.y + 8.0 * u, w, px * 1.4), I18n.t(words).to_upper(), px, Color(tint.lightened(0.35) if TvSkin._light(ground) < 0.5 else ink, show))
+		var px := roundi(21.0 * u)
+		Ink.center(ci, Ink.BOLD, Rect2(0, box.end.y + 8.0 * u, w, px * 1.4), I18n.t(words).to_upper(), px, Color(tint.lightened(0.35), show), 1.0, 1.8 * u)
 
 
-static func _blade(ci: Object, from: float, to: float, slant: float, h: float, ink: Color) -> void:
+## Chapa inclinada com degradê de um lado para o outro.
+static func _ramp_blade(ci: CanvasItem, from: float, to: float, slant: float, h: float, a: Color, b: Color) -> void:
+	if to - from < 0.5:
+		return
+	ci.draw_polygon(PackedVector2Array([Vector2(from + slant * 0.5, 0), Vector2(to + slant * 0.5, 0), Vector2(to - slant * 0.5, h), Vector2(from - slant * 0.5, h)]),
+		PackedColorArray([a, b, b, a]))
+
+
+static func _shade_blade(ci: CanvasItem, edge: float, far: float, slant: float, h: float, a: float) -> void:
+	if far > edge:
+		_ramp_blade(ci, edge, far, slant, h, Color(0, 0, 0, a), Color(0, 0, 0, 0))
+	else:
+		_ramp_blade(ci, far, edge, slant, h, Color(0, 0, 0, 0), Color(0, 0, 0, a))
+
+
+static func _blade(ci: CanvasItem, from: float, to: float, slant: float, h: float, ink: Color) -> void:
 	if to - from < 0.5:
 		return
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(from + slant * 0.5, 0), Vector2(to + slant * 0.5, 0), Vector2(to - slant * 0.5, h), Vector2(from - slant * 0.5, h)]), ink)
@@ -505,6 +675,13 @@ static func _window(t: float, from: float, to: float, ease_s: float = 0.32) -> f
 	if t <= from or t >= to:
 		return 0.0
 	return 1.0 if AppSettings.reduce_motion else smoothstep(from, from + ease_s, t) * (1.0 - smoothstep(to - ease_s, to, t))
+
+
+## A cor da casa, para o fio do placar, a etiqueta do replay e a vinheta.
+static func _accent(stage: FightStage2D) -> Color:
+	if TvSkin.now().has_house:
+		return TvSkin.now().house
+	return stage._org if stage._ufc() else stage._broadcast.stripe
 
 
 ## Um gráfico por vez, na ordem em que a noite acontece.
@@ -523,7 +700,7 @@ static func draw(stage: FightStage2D, ci: CanvasItem, w: float, h: float) -> voi
 	if stage._walk_on():
 		_walk(stage, ci, w, h, lift)
 	elif stage._loc_on():
-		lower(ci, w, h, _window(stage._loc_t, 0.2, 3.0), TvSkin.now().gold, _staff("locutor", stage.program.host), I18n.t("Locutor oficial"), false, lift)
+		lower(ci, w, h, Ink.span(stage._loc_t, 0.2, 3.0), TvSkin.now().gold, _staff("locutor", stage.program.host), I18n.t("Locutor oficial"), false, lift)
 	elif stage._intro_p() >= 0.0:
 		_intro(stage, ci, w, h, lift)
 	elif stage._corner_on():
@@ -533,47 +710,36 @@ static func draw(stage: FightStage2D, ci: CanvasItem, w: float, h: float) -> voi
 	_speech(stage, ci, w, h, lift)
 
 
+## Onde o placar do pacote foi desenhado neste quadro: a marca da casa e a palavra da reprise não caem em cima dele.
+static var _board := Rect2()
+
+
 static func _live(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
-	var k := 1.0 if AppSettings.reduce_motion else smoothstep(0.0, 0.4, stage.score_age)
+	var s := TvSkin.now()
+	_board = Rect2()
 	# Com o jogador na lona a tela é só a contagem e o equilíbrio dele.
 	if (stage.theater_score or not stage.theater) and not stage._act.has("rise"):
-		var s := TvSkin.now()
-		_board = score(ci, w, h, frame(stage), k, false, Vector2(stage.theater_inset.x if s.own else 0.0, stage.theater_inset.y if s.high_up else lift))
-	else:
-		_board = Rect2()
+		_board = score(ci, w, h, frame(stage), 1.0, false, Vector2(stage.theater_inset.x if s.own else 0.0, stage.theater_inset.y if s.high_up else lift))
 	if stage._act.has("count") and stage._boxing_count() >= 1.0:
 		stage._draw_boxing_count(w)
 		return
 	if stage.archive_clip:
-		replay_mark(ci, w, h, stage.theater_inset)
+		tag(ci, w, h, stage.theater_inset, _accent(stage), 1.0, _board)
 	else:
-		_mark(stage, ci, w, h, 1.0 if TvSkin.now().pick("quando", "volta") == "sempre" else _window(stage.score_age, 0.5, MARK_S, 0.5))
+		_mark(stage, ci, w, h, 1.0 if s.pick("quando", "volta") == "sempre" else _window(stage.score_age, 0.5, MARK_S, 0.5))
 	# Ponto tirado, médico e advertência mudam a luta: ficam, em uma linha, enquanto valem.
 	if stage._caption_t > 0.0 and stage._cap_rule and stage._caption != "":
-		subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), TvSkin.now().gold, clampf(stage._caption_t * 3.0, 0.0, 1.0), lift + (62.0 if not TvSkin.now().own else (16.0 if TvSkin.now().high_up else _tall() + 24.0)) * unit(w, h))
-
-
-## Onde o placar foi desenhado neste quadro: a marca da casa não cai em cima dele.
-static var _board := Rect2()
-
-
-static func replay_mark(ci: CanvasItem, w: float, h: float, inset: Vector2) -> void:
-	var u := unit(w, h)
-	var s := TvSkin.now()
-	var px := roundi(17.0 * u)
-	var word := I18n.t("REPLAY")
-	if String(s.pick("replay", "")) != "":
-		word = s.say(String(s.d.replay))
-	var at := inset + Vector2(w * 0.05, h * SAFE + px)
-	if _board.grow(8.0 * u).has_point(at):
-		at.y = _board.end.y + 10.0 * u + px
-	ci.draw_string_outline(s.font(H, px), at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, s._true(H, px), 4, Color(0, 0, 0, 0.5))
-	s.write(ci, H, at, word, px, Color(1, 1, 1, 0.8))
+		subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), s.gold, clampf(stage._caption_t * 3.0, 0.0, 1.0), lift + (62.0 if not s.own else (foot(w, h) - h * SAFE) / unit(w, h) + 12.0) * unit(w, h))
 
 
 static func frame(stage: FightStage2D) -> Dictionary:
 	var d := {"a": stage.bug.get("a", ""), "b": stage.bug.get("b", ""), "r": stage.bug.get("r", 1), "clock": stage.bug.get("clock", ""),
-		"title": bool(stage.bout_info.get("title", false)), "accent": stage._broadcast.stripe if not stage._ufc() else UfcTv.RED}
+		"title": bool(stage.bout_info.get("title", false)), "accent": stage._broadcast.stripe if not stage._ufc() else UfcTv.RED,
+		"rounds": int(stage.bout_info.get("rounds", stage.bug.get("rounds", 0))), "na": stage._nat(0), "nb": stage._nat(1)}
+	if not stage.archive_clip:
+		d["age"] = stage.score_age
+		if int(d.rounds) >= 3 and int(d.r) == int(d.rounds):
+			d["label"] = I18n.t("ÚLTIMO ROUND")
 	if stage.theater_gas and not stage.archive_clip:
 		d["gas"] = [stage.stamina[0], stage.stamina[1]]
 	if TvSkin.now().own:
@@ -581,12 +747,12 @@ static func frame(stage: FightStage2D) -> Dictionary:
 	return d
 
 
-## O que só um pacote mostra: nome inteiro, país, posição, rosto, quantos rounds e quanto dura cada um.
+## O que só um pacote mostra: nome inteiro, posição, rosto e quanto dura o round.
 static func card(stage: FightStage2D) -> Dictionary:
-	var out := {"full": ["", ""], "nats": ["", ""], "ranks": ["", ""], "rounds": int(stage.bug.get("rounds", 0)), "dur": int(stage.bug.get("duration", 300)), "painter": stage._flagp}
+	var out := {"full": ["", ""], "ranks": ["", ""], "rounds": int(stage.bout_info.get("rounds", stage.bug.get("rounds", 0))), "dur": int(stage.bug.get("duration", 300)),
+		"na": stage._nat(0), "nb": stage._nat(1)}
 	for i in 2:
 		out.full[i] = named(stage, i) if stage._info.size() == 2 else ""
-		out.nats[i] = stage._nat(i)
 		out.ranks[i] = stage._rank_tag(i)
 		# O placar chega em caixa alta: o sobrenome como se escreve vem do atleta, quando é o mesmo nome.
 		if not TvSkin.now().capital and stage._fgt.size() == 2:
@@ -599,15 +765,32 @@ static func card(stage: FightStage2D) -> Dictionary:
 	return out
 
 
+## O nome como a placa pede: o palco guarda tudo em caixa alta.
+static func named(stage: FightStage2D, i: int) -> String:
+	var up := String((stage._info[i] as Dictionary).name).to_upper()
+	if TvSkin.now().capital or stage._fgt.size() != 2:
+		return up
+	var f: Fighter = stage._fgt[i]
+	for n: String in [f.display_name(), f.short_name(), f.ring_name()]:
+		if n.to_upper() == up:
+			return n
+	return up
+
+
+## Quem trabalha na noite: o nome do pacote ou o de sempre.
 static func _staff(role: String, usual: String) -> String:
 	var own := String(TvSkin.now().pick(role, ""))
-	return own if own != "" else usual
+	if own != "":
+		usual = own
+	return usual.to_upper() if TvSkin.now().capital else usual
 
 
 ## A marca da casa aparece na volta de cada round e sai, como o selo de um canal.
 static func _mark(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
-	if TvSkin.now().own:
-		seal(ci, w, h, k, stage._tv_mark(), stage._tv_name, stage.direct_side() >= 0, stage.theater_inset)
+	var s := TvSkin.now()
+	if s.own:
+		var channel := String(s.pick("canal", ""))
+		Boards.seal(ci, w, h, k, stage._tv_mark(), channel if channel != "" else stage._tv_name, stage.direct_side() >= 0, stage.theater_inset, _board, s, unit(w, h))
 		return
 	var tex := stage._tv_mark()
 	if tex == null or k <= 0.0:
@@ -621,70 +804,23 @@ static func _mark(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: fl
 	ci.draw_texture_rect(tex, Rect2(at, Vector2(wide, high)), false, Color(1, 1, 1, 0.62 * k))
 
 
-## O selo de um pacote: a marca da casa, o nome do canal ou uma imagem, no canto escolhido. `busy`: com alguém no controle
-## o lado direito é dos botões.
-static func seal(ci: Object, w: float, h: float, k: float, house: Texture2D, channel: String, busy: bool, inset: Vector2) -> Rect2:
-	var s := TvSkin.now()
-	var kind := String(s.pick("selo", "marca"))
-	if k <= 0.0 or kind == "nada":
-		return Rect2()
-	var u := unit(w, h)
-	var a := k * float(s.pick("selo_forca", 0.62))
-	var tex := TvPackage.seal(s) if kind == "imagem" else (house if kind == "marca" else null)
-	if kind == "imagem" and tex == null:
-		tex = house
-	var high := 24.0 * u * float(s.pick("selo_tam", 1.0))
-	var px := roundi(high * 0.86)
-	var words := s.say(channel)
-	if tex == null and (kind != "canal" or words == ""):
-		return Rect2()
-	var size := Vector2(s.wide(H, words, px) + (0.0 if s.cut == "reto" else 4.0 * u), high)
-	if tex != null:
-		size.x = minf(high * OrgMarks.aspect(tex), 150.0 * u * float(s.pick("selo_tam", 1.0)))
-		size.y = size.x / OrgMarks.aspect(tex)
-	var live := bool(s.pick("ao_vivo", false))
-	var tag := I18n.t("AO VIVO")
-	var small := roundi(13.0 * u)
-	var tag_size := Vector2(s.wide(H, tag, small) + 26.0 * u, 20.0 * u) if live else Vector2.ZERO
-	var all := Vector2(maxf(size.x, tag_size.x), size.y + (tag_size.y + 6.0 * u if live else 0.0))
-	var where := String(s.pick("canto", "alto_d"))
-	var right := where.ends_with("_d") and not busy
-	var low := where.begins_with("baixo")
-	var at := Vector2(w * 0.95 - all.x if right else w * 0.05 + inset.x, h - h * SAFE - all.y if low else h * SAFE + inset.y)
-	if Rect2(at, all).grow(6.0 * u).intersects(_board):
-		at.y = _board.position.y - all.y - 10.0 * u if low else _board.end.y + 10.0 * u
-	var x := at.x + all.x - size.x if right else at.x
-	if tex != null:
-		ci.draw_texture_rect(tex, Rect2(x, at.y, size.x, size.y), false, Color(1, 1, 1, a))
-	else:
-		s.outline(ci, H, Vector2(x, at.y + size.y * 0.5 + px * 0.35), words, px, maxi(3, roundi(4.0 * u)), Color(0, 0, 0, 0.4 * a))
-		s.write(ci, H, Vector2(x, at.y + size.y * 0.5 + px * 0.35), words, px, Color(s.snow, a))
-	if live:
-		var box := Rect2(Vector2(at.x + all.x - tag_size.x if right else at.x, at.y + size.y + 6.0 * u), tag_size)
-		s.pane(ci, box, u, Color(s.night, 0.8 * k))
-		ci.draw_circle(box.position + Vector2(11.0 * u, box.size.y * 0.5), 3.4 * u, Color("#FF4A40", k), true, -1.0, true)
-		s.write(ci, H, box.position + Vector2(19.0 * u, box.size.y * 0.5 + small * 0.35), tag, small, Color(s.ink(s.night), k))
-	return Rect2(at, all)
-
-
 static func _rank(stage: FightStage2D, i: int) -> String:
 	if not bool(TvSkin.now().pick("nome_rank", true)):
 		return ""
-	var tag := stage._rank_tag(i)
-	if tag in ["C", "IC"]:
+	var tag_now := stage._rank_tag(i)
+	if tag_now in ["C", "IC"]:
 		var fem := bool((stage._info[i] as Dictionary).get("fem", false))
-		if tag == "IC":
+		if tag_now == "IC":
 			return I18n.t("CAMPEÃ INTERINA") if fem else I18n.t("CAMPEÃO INTERINO")
 		return I18n.t("CAMPEÃ") if fem else I18n.t("CAMPEÃO")
-	return "#" + tag if tag != "" else ""
+	return "#" + tag_now if tag_now != "" else ""
 
 
 ## Cartel, país e ranking: o que o público quer saber de quem está entrando.
 static func person(stage: FightStage2D, i: int) -> String:
 	var parts := PackedStringArray()
 	if stage._fgt.size() == 2:
-		var f: Fighter = stage._fgt[i]
-		for what: String in TvSkin.now().pick("nome_mostra", ["cartel", "pais"]):
+		for what: String in TvSkin.now().pick("nome_mostra", ["pais", "cartel"]):
 			var words := about(stage, i, what)
 			if words != "":
 				parts.append(words)
@@ -721,52 +857,59 @@ static func about(stage: FightStage2D, i: int, what: String) -> String:
 	return ""
 
 
-## O nome como a placa pede: o palco guarda tudo em caixa alta.
-static func named(stage: FightStage2D, i: int) -> String:
-	var up := String((stage._info[i] as Dictionary).name)
-	if TvSkin.now().capital or stage._fgt.size() != 2:
-		return up
-	var f: Fighter = stage._fgt[i]
-	for n: String in [f.display_name(), f.short_name(), f.ring_name()]:
-		if n.to_upper() == up.to_upper():
-			return n
-	return up
+## Que luta é esta: o lugar dela na noite, a categoria e os rounds.
+static func headline(stage: FightStage2D) -> PackedStringArray:
+	var info := stage.bout_info
+	var slot := I18n.t(String(info.get("slot", ""))).to_upper()
+	if bool(info.get("title", false)):
+		slot = I18n.t("DISPUTA DE CINTURÃO")
+	var parts := PackedStringArray()
+	var div := I18n.t(String(info.get("div", ""))).to_upper()
+	if div != "":
+		parts.append(div)
+	var rounds := int(info.get("rounds", 0))
+	if rounds > 0:
+		parts.append(I18n.t("%d ROUNDS") % rounds)
+	return PackedStringArray([slot, "   ·   ".join(parts)])
 
 
 static func _walk(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
 	var t := stage._wk.local_t()
 	var i := stage._wk.who()
-	lower(ci, w, h, _window(t, stage._wk.name_at(), stage._wk.name_at() + float(TvSkin.now().pick("nome_tempo", NAME_S))), corner(i), named(stage, i),
-		person(stage, i), false, lift, _rank(stage, i))
+	if stage._wk.opening():
+		var words := headline(stage)
+		bout(ci, w, h, Ink.span(stage._wk.house, 0.30, stage._wk.house_s - 0.04, 0.9, 0.3), TvSkin.now().gold if bool(stage.bout_info.get("title", false)) else _accent(stage),
+			String(stage.bout_info.get("event", "")).to_upper(), words[0], words[1], null, lift)
+		return
+	lower(ci, w, h, Ink.span(t, stage._wk.name_at(), stage._wk.name_at() + float(TvSkin.now().pick("nome_tempo", NAME_S))), corner(i), named(stage, i),
+		person(stage, i), false, lift, _rank(stage, i), stage._nat(i))
 
 
 static func _intro(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
 	var p := stage._intro_p()
 	for i in 2:
 		var a0 := 0.02 if FightStage2D._slot(i) == 0 else 0.24
-		lower(ci, w, h, _window(p, a0, a0 + 0.17, 0.02), corner(i), named(stage, i), person(stage, i), i == 1, lift, _rank(stage, i))
-	if not stage.boxing:
+		lower(ci, w, h, Ink.span(p, a0, a0 + 0.17, 0.034, 0.014), corner(i), named(stage, i), person(stage, i), i == 1, lift, _rank(stage, i), stage._nat(i))
+	if not stage.boxed():
 		# O nome dele entra quando ele está sozinho no quadro; sem esse plano, na encarada.
 		var at := Vector2(0.445, 0.496) if stage.tv_opens() and bool(stage._act.full) else Vector2(0.72, 0.84)
-		lower(ci, w, h, _window(p, at.x, at.y, 0.008 if stage.tv_opens() else 0.02), TvSkin.now().gold, _staff("arbitro", stage.program.referee), I18n.t("Árbitro"), false, lift)
+		lower(ci, w, h, Ink.span(p, at.x, at.y, 0.018 if stage.tv_opens() else 0.03, 0.008), TvSkin.now().snow, _staff("arbitro", stage.program.referee), I18n.t("Árbitro"), false, lift)
 
 
 static func _corner(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
 	if stage._medical_side >= 0:
 		return
 	var t := stage._bt - 0.8 - stage._girl_span()
-	var k := _window(t, 0.25, float(TvSkin.now().pick("numeros_tempo", STATS_S)))
-	if k > 0.0:
-		round_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, k, lift)
+	round_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, Ink.span(t, 0.25, 0.25 + float(TvSkin.now().pick("numeros_tempo", STATS_S)), 0.9), lift, [stage._nat(0), stage._nat(1)])
 
 
 ## Golpes certos, quedas e controle. Um knockdown toma o lugar do controle: é ele que decide o round.
 static func three(stage: FightStage2D) -> Array:
 	var s: Array = stage._stat
 	if TvSkin.now().own:
-		return figures(s, stage._rs_eng, stage.boxing, TvSkin.now().pick("numeros", []))
+		return figures(s, stage._rs_eng, stage.boxed(), TvSkin.now().pick("numeros", []))
 	var rows := [["GOLPES", str(int(s[0].g)), str(int(s[1].g)), int(s[0].g), int(s[1].g)]]
-	if not stage.boxing:
+	if not stage.boxed():
 		rows.append(["QUEDAS", str(int(s[0].q)), str(int(s[1].q)), int(s[0].q), int(s[1].q)])
 	if int(s[0].kd) + int(s[1].kd) > 0:
 		rows.append(["KNOCKDOWNS", str(int(s[0].kd)), str(int(s[1].kd)), int(s[0].kd), int(s[1].kd)])
@@ -778,33 +921,32 @@ static func three(stage: FightStage2D) -> Array:
 	return rows
 
 
-## Os números que um pacote escolheu, na ordem da ficha: [nome, de um, do outro, valor, valor].
-static func figures(s: Array, engine: Array, boxing: bool, want: Array) -> Array:
+## Os números que o pacote pediu, na ordem dele.
+static func figures(stat: Array, engine: Array, boxing: bool, want: Array) -> Array:
 	var rows := []
-	for key: String in want:
-		match key:
+	for what: String in want:
+		match what:
 			"golpes":
-				rows.append(["GOLPES", str(int(s[0].g)), str(int(s[1].g)), int(s[0].g), int(s[1].g)])
+				rows.append(["GOLPES", str(int(stat[0].g)), str(int(stat[1].g)), int(stat[0].g), int(stat[1].g)])
 			"precisao":
 				var hit := [0, 0]
 				for i in 2:
-					hit[i] = roundi(100.0 * int(s[i].g) / maxi(1, int(s[i].a)))
+					hit[i] = roundi(100.0 * float(stat[i].g) / maxf(1.0, float(stat[i].get("a", 0))))
 				rows.append(["PRECISÃO", "%d%%" % hit[0], "%d%%" % hit[1], hit[0], hit[1]])
 			"cabeca", "corpo", "pernas":
-				if key == "pernas" and boxing:
-					continue
-				var k: String = {"cabeca": "h", "corpo": "c", "pernas": "p"}[key]
-				rows.append([{"cabeca": "CABEÇA", "corpo": "CORPO", "pernas": "PERNAS"}[key], str(int(s[0][k])), str(int(s[1][k])), int(s[0][k]), int(s[1][k])])
+				var key: String = {"cabeca": "h", "corpo": "c", "pernas": "p"}[what]
+				if what != "pernas" or not boxing:
+					rows.append([{"cabeca": "CABEÇA", "corpo": "CORPO", "pernas": "PERNAS"}[what], str(int(stat[0].get(key, 0))), str(int(stat[1].get(key, 0))), int(stat[0].get(key, 0)), int(stat[1].get(key, 0))])
 			"knockdowns":
-				rows.append(["KNOCKDOWNS", str(int(s[0].kd)), str(int(s[1].kd)), int(s[0].kd), int(s[1].kd)])
+				rows.append(["KNOCKDOWNS", str(int(stat[0].kd)), str(int(stat[1].kd)), int(stat[0].kd), int(stat[1].kd)])
 			"quedas":
 				if not boxing:
-					rows.append(["QUEDAS", str(int(s[0].q)), str(int(s[1].q)), int(s[0].q), int(s[1].q)])
+					rows.append(["QUEDAS", str(int(stat[0].q)), str(int(stat[1].q)), int(stat[0].q), int(stat[1].q)])
 			"finalizacoes":
 				if not boxing:
-					rows.append(["TENT. FINAL.", str(int(s[0].get("sub", 0))), str(int(s[1].get("sub", 0))), int(s[0].get("sub", 0)), int(s[1].get("sub", 0))])
+					rows.append(["FINALIZAÇÕES", str(int(stat[0].get("sub", 0))), str(int(stat[1].get("sub", 0))), int(stat[0].get("sub", 0)), int(stat[1].get("sub", 0))])
 			"controle":
-				if not boxing and engine.size() == 2:
+				if engine.size() == 2 and not boxing:
 					var a := float(engine[0].get("ctrl", 0.0))
 					var b := float(engine[1].get("ctrl", 0.0))
 					rows.append(["CONTROLE", Fmt.elapsed(a), Fmt.elapsed(b), a, b])
@@ -819,7 +961,9 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 	var how: String = {"KO": "NOCAUTE", "TKO": "NOCAUTE TÉCNICO", "FIN": "FINALIZAÇÃO", "FINT": "FINALIZAÇÃO", "medical": "NOCAUTE TÉCNICO"}.get(stage._method, "")
 	if stage._ann < 0.0:
 		if how != "" and stage._winner >= 0:
-			finish(ci, w, h, stage._winner, String(stage._short_names()[stage._winner]), I18n.t(how), _window(stage._end_t, 0.9, 0.9 + FINISH_S), lift)
+			var clock := String(stage.bug.get("clock", ""))
+			finish(ci, w, h, stage._winner, String(stage._short_names()[stage._winner]), I18n.t(how), Ink.span(stage._end_t, 0.9, 0.9 + FINISH_S, 0.85), lift,
+				"R%d  %s" % [maxi(1, int(stage.bug.get("r", 1))), clock] if clock != "" else "")
 		return
 	if not stage._ann_on or stage.result_info.is_empty():
 		return
@@ -829,22 +973,31 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 		if stage.verdict_on():
 			# Cada nota entra quando o locutor termina de ler, e a papeleta some quando o braço sobe.
 			var at := stage.verdict_time()
-			var read: Array = (stage._verdict.cards as Array).filter(func(t: float) -> bool: return at >= t)
-			if not read.is_empty():
-				cards(ci, w, h, list, read.size(), _window(at, float(read[0]), float(stage._verdict.call) + 0.5), lift, not FightStage2D.RingVoice.unanimous(list, side_of(stage)))
+			var read: Array = stage._verdict.cards
+			var ages := []
+			for n in read.size():
+				# Três notas iguais são lidas de uma vez: entram em escadinha.
+				ages.append(at - float(read[n]) - (0.10 * n if float(read[n]) == float(read[0]) else 0.0))
+			if not ages.is_empty():
+				cards(ci, w, h, list, ages, Ink.span(at, float(read[0]), float(stage._verdict.call) + 0.5).y, lift, not FightStage2D.RingVoice.unanimous(list, side_of(stage)))
 		else:
-			cards(ci, w, h, list, clampi(int((stage._ann - 0.35) / 0.6) + 1, 0, list.size()), _window(stage._ann, 0.0, 2.8), lift)
-	var side := int(info.get("side", -1))
+			cards(ci, w, h, list, range(list.size()).map(func(n: int) -> float: return stage._ann - 0.35 - 0.6 * n + 0.6), Ink.span(stage._ann, 0.0, 2.8).y if stage._ann > 0.0 else 1.0, lift)
+	var side := side_of(stage)
 	var line := String(info.get("method", ""))
 	if String(info.get("when", "")) != "":
 		line += "   ·   " + String(info.when)
 	var title := I18n.t(String(info.get("caption", ""))).trim_suffix("!")
-	if title.is_empty() and side < 0:
-		title = I18n.t("EMPATE")
+	var name := String(info.get("name", "")).to_upper()
+	if side >= 0 and not TvSkin.now().capital and name == String((stage._info[side] as Dictionary).name).to_upper():
+		name = named(stage, side)
+	if side < 0:
+		name = title if title != "" else I18n.t("EMPATE")
+		title = ""
+	elif title.is_empty():
+		title = I18n.t("VENCEDORA") if bool((stage._info[side] as Dictionary).get("fem", false)) else I18n.t("VENCEDOR")
 	var until := minf(6.9, FightStage2D.GESTURE_AT + 0.42) if stage._signature > 0 or stage._party > 0.0 else 6.9
-	var s := TvSkin.now()
-	lower(ci, w, h, _window(stage._ann, 2.75, until), s.gold if stage._ann_belt else (corner(side) if side >= 0 else s.snow),
-		String(info.get("name", "")), line, side == 1, lift, title)
+	var ink := TvSkin.now().gold if stage._ann_belt else (corner(side) if side >= 0 else TvSkin.now().snow)
+	lower(ci, w, h, Ink.span(stage._ann, 2.75, until), ink, name, line, side == 1, lift, title, "", ink)
 
 
 ## Locutor sem gravação, técnico no córner e entrevista. Avisos de lance e a caminhada ficam com a narração.

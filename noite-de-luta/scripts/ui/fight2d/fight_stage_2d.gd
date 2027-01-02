@@ -1612,6 +1612,12 @@ var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
 ## tomada e a volta ao vivo.
 const WIPE_S := 0.55
+
+
+## A duração da vinheta: a do jogo ou a do pacote de transmissão. O corte seco não gasta tempo.
+func wipe_s() -> float:
+	var s := TvPackage.skin(_look.get("real", {}))
+	return 0.05 if s.pick("vinheta", "") == "seco" else float(s.pick("vinheta_tempo", WIPE_S))
 ## Melhores momentos (intervalo e antes da decisão): pontuação mínima do lance (um golpe na
 ## cabeça com 30% de dano; o knockdown vale 10), segundos antes e depois do contato e a
 ## velocidade da tomada. Na 3.22 a tomada ficou quase no ritmo da luta: a câmera lenta funda
@@ -3234,7 +3240,7 @@ func _start(b: Dictionary) -> void:
 				_act["pre"] = LOC_S if production >= 1 else 0.0
 				if tv_cuts():
 					# Na transmissão com cortes vale o relógio dela: a ficha dos dois abre e cada trecho tem os seus segundos.
-					_act["full"] = bool(bout_info.get("title", false)) or String(bout_info.get("slot", "")) in ["", "Luta principal", "Co-principal"]
+					_act["full"] = marquee()
 					_act["tv"] = Opening.write(self, bool(_act.full))
 					_act["line"] = 0
 					_act["pre"] = Opening.CARD + float(_act.tv.host)
@@ -3618,13 +3624,7 @@ func _process(delta: float) -> void:
 			_act = {}
 			_focus = -1
 			if was_ko and not archive_clip and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
-				_replayed = true
-				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
-				# Do ângulo aberto para o detalhe do contato, a volta em torno da imagem parada e a vista de cima.
-				var shots := ReplayPlan.submission(at, _rec_clock, _last_fin if int(_last_fin.get("side", -1)) == _winner else {"type": "fin", "side": _winner, "lock": true, "pos": "chao"}, spatial_view) if _method == "FIN" \
-					else ReplayPlan.knockout(_ko_hit_at(at), at, _rec_clock, _stop_time(), _ko_beat(), spatial_view)
-				_start_replay(_hist.duplicate(), shots, {"finish": true})
-				_caption_t = 0.0
+				roll_finish()
 	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
 	# cortaria a passada dos dois.
 	while _act.is_empty() and _queue.size() > 0 and _runs_on(_queue[0]):
@@ -4610,6 +4610,25 @@ func finish_capture() -> void:
 		_capture_frame = {}
 
 
+## Luta de cinturão, principal ou co-principal: a transmissão gasta mais tempo com ela.
+func marquee() -> bool:
+	return bool(bout_info.get("title", false)) or String(bout_info.get("slot", "")) in ["", "Luta principal", "Co-principal"]
+
+
+## A reprise do fim, uma vez por luta (ver `replay_plan.gd`).
+func roll_finish() -> void:
+	_replayed = true
+	var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
+	var shots: Array
+	if _method == "FIN":
+		var hold: Dictionary = _last_fin if int(_last_fin.get("side", -1)) == _winner else {"type": "fin", "side": _winner, "lock": true, "pos": "chao"}
+		shots = ReplayPlan.submission(at, _rec_clock, hold, spatial_view, marquee())
+	else:
+		shots = ReplayPlan.knockout(_ko_hit_at(at), at, _rec_clock, _stop_time(), _ko_beat(), spatial_view, marquee())
+	_start_replay(_hist.duplicate(), shots, {"finish": true})
+	_caption_t = 0.0
+
+
 ## Começa um replay: `wins` são as tomadas, [de, até, velocidade] no relógio da gravação.
 ## `extra`: "hl" (melhor momento do intervalo) e "snap" (o quadro ao vivo para voltar no fim).
 func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
@@ -4634,8 +4653,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 	replay.merge(extra)
 	if not AppSettings.reduce_motion:
 		# A faixa entra por cima do ao vivo; o replay começa quando ela cobre a tela.
-		_wipe = WIPE_S
-		replay["hold"] = WIPE_S * 0.5
+		_wipe = wipe_s()
+		replay["hold"] = wipe_s() * 0.5
 		replay["pend"] = "start"
 
 
@@ -4954,8 +4973,8 @@ func _play_replay(delta: float) -> void:
 			return
 		elif not AppSettings.reduce_motion and not cut_short:
 			# A vinheta cobre a troca de tomada (e a volta ao vivo): o corte sai embaixo dela.
-			_wipe = WIPE_S
-			replay["hold"] = WIPE_S * 0.5
+			_wipe = wipe_s()
+			replay["hold"] = wipe_s() * 0.5
 			replay["pend"] = "next" if more else "end"
 		elif more:
 			_next_take()
@@ -15413,8 +15432,8 @@ func _draw_boxing_count(w: float) -> void:
 ## tela da esquerda para a direita e cobre o corte (para o replay, entre as tomadas e de volta ao
 ## vivo), como a vinheta de replay da TV.
 func _draw_wipe(w: float, h: float) -> void:
-	var k := 1.0 - _wipe / WIPE_S
-	if not AppSettings.tv_full:
+	var k := clampf(1.0 - _wipe / wipe_s(), 0.0, 1.0)
+	if not AppSettings.tv_full or TvPackage.skin(_look.get("real", {})).own:
 		EssentialTV.wipe(self, _ci, w, h, k)
 		return
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)

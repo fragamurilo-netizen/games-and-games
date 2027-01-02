@@ -532,8 +532,10 @@ func _corner(c: VBoxContainer) -> void:
 			_plan_controls(controls)
 		_automation(controls)
 	var actions := UIKit.hbox(10)
-	var next := UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
-	if _mode != "replay":
+	var next: Button
+	if _mode == "replay":
+		next = UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
+	else:
 		# Lutar é a escolha da frente. Assistir continua a um toque, round a round.
 		next = UIKit.button(I18n.t("Lutar o R%d") % (_engine.round_no+1),"PrimaryButton",_fight_round,"glove")
 		next.name = "Lutar"
@@ -817,8 +819,8 @@ func _show_ring(c: VBoxContainer) -> void:
 	_stage.setup_boxing(_world,_f[0],_f[1],"title" if staked else String(_row.get("stage","title" if _row.title else "ranked")))
 	_stage.boxing_card(_row,_champion(),_holders())
 	_stage.event_shown.connect(_on_event_shown)
-	BroadcastBooth.attach(_stage, [_f[0].short_name(), _f[1].short_name()], _f[0].is_female(), {"title": bool(_row.get("title", false)) or staked,
-		"styles": ["trocacao", "trocacao"], "reach": absi(_f[0].reach_cm - _f[1].reach_cm) >= 11})
+	BroadcastBooth.attach(_stage, [_f[0].short_name(), _f[1].short_name()], _f[0].is_female(),
+		BroadcastBooth.ring_brief(_world, _f[0], _f[1], bool(_row.get("title", false)) or staked, _mode != "replay"))
 	_display = _stage
 	if AppSettings.fight_view == "octagon3d":
 		var view := FightView3D.new()

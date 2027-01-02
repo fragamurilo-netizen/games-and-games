@@ -215,11 +215,44 @@ func wide() -> bool:
 	return _who >= 0 and _now in ["costas", "fora"]
 
 
+## A casa por cima, antes do primeiro atleta: a jaula acesa e vazia no meio da plateia, e a grua que desce até ela.
+func _stage_house(who: int) -> void:
+	_now = "casa"
+	_t = v.brain._wk.house
+	v._scene = "entrada"
+	for fig: Dictionary in v._figs:
+		fig.root.visible = false
+	if not v._ref_fig.is_empty():
+		v._ref_fig.root.visible = false
+	put_away()
+	floor_y = 0.0
+	_hear(1.0)
+	_room.visible = false
+	v._aisle.haze = 1.0
+	v._subjects = [v._figs[who]]
+	_house(1.0)
+	v.cues.celebrate(1.0, Vector3.ZERO, 0.8)
+
+
+## A grua começa no alto da arquibancada, do lado da passarela, e desce. A jaula fica na metade de cima do quadro: embaixo,
+## na plateia escura, entra o título da luta.
+func _lens_house(dt: float, cut: bool) -> void:
+	var tall := aspect() < 0.8
+	var from := Vector3(-46.0, 38.0, 58.0) if not tall else Vector3(-26.0, 58.0, 74.0)
+	var to := Vector3(-26.0, 28.0, 48.0) if not tall else Vector3(-15.0, 48.0, 64.0)
+	var k := clampf(_t / v.brain._wk.house_s, 0.0, 1.0)
+	v._cam.fov = 48.0 if not tall else 58.0
+	place(from.lerp(to, k * (1.6 - 0.6 * k)), Vector3(0.0, -8.0, 0.0), 40.0, dt, cut)
+
+
 func stage(data: Dictionary, who: int, lt: float) -> void:
 	if who != _who or lt < clock - 0.5:
 		_begin(data, who)
 	_data = data
 	clock = lt
+	if v.brain._wk.opening():
+		_stage_house(who)
+		return
 	_now = shot_at(lt)
 	_t = lt - starts(_now)
 	v._scene = "entrada" if lt < Walkout.WALK_S else "chegada"
@@ -796,6 +829,9 @@ func lens(dt: float, cut: bool) -> void:
 	if _now != _last:
 		_last = _now
 		cut = true
+	if _now == "casa":
+		_lens_house(dt, cut)
+		return
 	var hero: Dictionary = v._subjects[0]
 	var p := Steady.points(hero)
 	if p.size() != P.COUNT:

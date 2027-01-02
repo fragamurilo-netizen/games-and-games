@@ -31,12 +31,47 @@ func draw_colored_polygon(pts: PackedVector2Array, c: Color) -> void:
 		body += '<polygon points="%s" %s/>' % [_points(pts), _ink(c)]
 
 
-## Um polígono com uma cor por ponta vira o tom médio dele: a miniatura não precisa do degradê.
+## Um polígono com uma cor por ponta: o degradê corre no sentido em que a cor muda, de cima para baixo ou de lado.
 func draw_polygon(pts: PackedVector2Array, colors: PackedColorArray) -> void:
-	var sum := Color(0, 0, 0, 0)
-	for c in colors:
-		sum += c
-	draw_colored_polygon(pts, sum / maxf(1.0, colors.size()))
+	if pts.size() < 3 or colors.is_empty():
+		return
+	var at := [0, 0, 0, 0]
+	for i in pts.size():
+		at[0] = i if pts[i].y < pts[at[0]].y else at[0]
+		at[1] = i if pts[i].y > pts[at[1]].y else at[1]
+		at[2] = i if pts[i].x < pts[at[2]].x else at[2]
+		at[3] = i if pts[i].x > pts[at[3]].x else at[3]
+	var tone := func(i: int) -> Color: return colors[mini(i, colors.size() - 1)]
+	var down := _apart(tone.call(at[0]), tone.call(at[1]))
+	var side := _apart(tone.call(at[2]), tone.call(at[3]))
+	if maxf(down, side) < 0.02:
+		draw_colored_polygon(pts, tone.call(0))
+		return
+	var a: int = at[0] if down >= side else at[2]
+	var b: int = at[1] if down >= side else at[3]
+	var from := Vector2(0.0, pts[a].y) if down >= side else Vector2(pts[a].x, 0.0)
+	var to := Vector2(0.0, pts[b].y) if down >= side else Vector2(pts[b].x, 0.0)
+	_ramps += 1
+	body += '<defs><linearGradient id="g%d" gradientUnits="userSpaceOnUse" x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f">' % [_ramps, from.x, from.y, to.x, to.y]
+	for it: Array in [[0, a], [1, b]]:
+		var c: Color = tone.call(it[1])
+		body += '<stop offset="%d" stop-color="#%s" stop-opacity="%.3f"/>' % [it[0], c.to_html(false), c.a]
+	body += '</linearGradient></defs><polygon points="%s" fill="url(#g%d)"/>' % [_points(pts), _ramps]
+
+
+var _ramps := 0
+
+
+static func _apart(a: Color, b: Color) -> float:
+	return maxf(maxf(absf(a.r - b.r), absf(a.g - b.g)), maxf(absf(a.b - b.b), absf(a.a - b.a)))
+
+
+func draw_polyline_colors(_pts: PackedVector2Array, _c: PackedColorArray, _width := 1.0, _aa := false) -> void:
+	pass # alisa a borda na tela; o SVG já é liso
+
+
+func draw_style_box(_box: StyleBox, _r: Rect2) -> void:
+	pass
 
 
 func draw_polyline(_pts: PackedVector2Array, _c: Color, _width := 1.0, _aa := false) -> void:
