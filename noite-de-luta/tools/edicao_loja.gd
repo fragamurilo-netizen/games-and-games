@@ -27,7 +27,10 @@ const REMOVE := ["data/mods/mundo_real.json",
 	"assets/ui/menu/FONTES.md",
 	"assets/audio/voz/cabine/reais_pt.bin", "assets/audio/voz/cabine/reais_en.bin", "assets/audio/voz/cabine/reais_es.bin",
 	"assets/audio/voz/cabine/reais_pt.json", "assets/audio/voz/cabine/reais_en.json", "assets/audio/voz/cabine/reais_es.json",
-	"tools/audio/locucao/nomes_reais.txt"]
+	"tools/audio/locucao/nomes_reais.txt",
+	# Os três cinturões que lembram peças de verdade; as casas da loja usam os outros dezoito.
+	"data/modelagem/cinturoes/legado.bin", "data/modelagem/cinturoes/pesado.bin", "data/modelagem/cinturoes/real.bin",
+	"pc/cinturoes/legado.bin", "pc/cinturoes/pesado.bin", "pc/cinturoes/real.bin", "tools/cinturoes/legado.py"]
 ## Campos que descrevem a pessoa ou apontam para a página dela.
 const PRIVATE := ["bio", "fonte", "fontes", "fonte_eventos", "source", "sources", "site", "url", "espn", "path", "ufc", "cidade_natal", "sherdog", "wiki",
 	"evidence", "publisher", "espelho", "ufcstats_url", "_doc", "curiosidade", "elenco"]

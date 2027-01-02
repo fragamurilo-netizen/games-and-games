@@ -35,7 +35,7 @@ func refresh() -> void:
 		links.add_child(button)
 	c.add_child(links)
 	if current != "":
-		c.add_child(_division(w,current))
+		c.add_child(_division(w, current, true))
 		return
 	if UILayout.columns_for(content_width(), 2) <= 1:
 		# No celular (uma coluna) as três primeiras categorias saem na hora e o resto chega nos
@@ -48,11 +48,13 @@ func refresh() -> void:
 	columnize(c, 2, 2)
 
 
-func _division(w: GameWorld, div: String) -> Control:
+## `alone`: só esta categoria na tela, com o cinturão em 3D na vitrine.
+func _division(w: GameWorld, div: String, alone := false) -> Control:
 	# 3.36: cada categoria abre com o nome em letra de seção e o limite de peso; o campeão vem numa
 	# faixa preta com o rosto e o cinturão no ombro (a mesma dos Rankings); embaixo, num cartão só,
 	# o interino, os cinturões continentais e a linhagem em linhas curtas com o ano na frente.
-	var box := UIKit.vbox(UITokens.S2)
+	var page := UIKit.vbox(UITokens.S2)
+	var box: BoxContainer = page
 	# 3.44: o mesmo título de seção do resto do jogo (a barrinha vermelha à esquerda saiu).
 	var head := UIKit.section_header(Matchmaker.division_title(div), "Histórico ›", UIManager.push.bind("history",{"tab":"campeoes","div":div}))
 	var kg := UIKit.label(Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0))), "Caps")
@@ -63,9 +65,23 @@ func _division(w: GameWorld, div: String) -> Control:
 	var champ := w.fighter(int(w.champions.get(div, -1)))
 	var runs := History.reigns(w, div)
 	var it := Titles.interim_of(w, div)
+	# Tela larga com uma categoria só: o cinturão de um lado, o campeão e a linhagem do outro.
+	var side := box
+	if alone and _wide():
+		var pair := UIKit.hbox(UITokens.S3)
+		box.add_child(pair)
+		box = pair
+		side = UIKit.vbox(UITokens.S2)
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if champ == null:
-		box.add_child(_vacant(w, div))
-	else:
+		box.add_child(_vacant(w, div, alone))
+	elif alone:
+		box.add_child(_stage(BeltStage.make(OrgLook.top(w), _case_height(), {"info": {"name": champ.last if champ.last != "" else champ.first,
+			"nation": champ.nation, "division": Matchmaker.division_name(div), "wins": champ.title_defenses}})))
+	if side != box:
+		(box.get_child(0) as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		box.add_child(side)
+	if champ != null:
 		var note := ""
 		var b := w.bout(champ.bout_id)
 		if b != null and b.status == "marcada" and b.title:
@@ -88,7 +104,7 @@ func _division(w: GameWorld, div: String) -> Control:
 		var label := "Campeã" if champ.is_female() else "Campeão"
 		if count > 1:
 			label += "  ·  %dº reinado" % count
-		box.add_child(ChampionBand.make(w, champ, label + since, func(): UIManager.push("fighter", {"id": cid}), note))
+		side.add_child(ChampionBand.make(w, champ, label + since, func(): UIManager.push("fighter", {"id": cid}), note))
 	var card := UIKit.card("Card", UITokens.S1)
 	var used := false
 	if champ != null and it != null:
@@ -146,8 +162,10 @@ func _division(w: GameWorld, div: String) -> Control:
 				card.add_child(UIKit.tap_row(row, func(): UIManager.push("fighter", {"id": cfid})))
 			used = true
 	if used:
-		box.add_child(UIKit.card_panel(card))
-	return box
+		side.add_child(UIKit.card_panel(card))
+	if side.get_child_count() == 0:
+		side.queue_free()
+	return page
 
 
 ## Uma linha da linhagem: o ano grande em cinza na frente, o nome e como ganhou o cinturão.
@@ -188,21 +206,21 @@ func _lineage_row(w: GameWorld, h: Dictionary, reign: Dictionary) -> Control:
 	return UIKit.tap_row(row, func(): if w.fighter(hid) != null: UIManager.push("fighter", {"id": hid}))
 
 
+func _wide() -> bool:
+	return content_width() >= 900.0
+
+
+func _case_height() -> float:
+	return clampf(content_width() * (.33 if _wide() else .56), 210.0, 440.0)
+
+
 ## Cinturão vago: o cinturão no palco escuro, apagado, com o aviso em dourado.
-func _vacant(w: GameWorld, div: String) -> Control:
-	var photo := UfcArt.belt() if w.plays_ufc() else null
+func _vacant(w: GameWorld, div: String, alone := false) -> Control:
 	var v := UIKit.vbox(6)
-	if photo != null:
-		var shown := TextureRect.new()
-		shown.texture = photo
-		shown.custom_minimum_size = Vector2(0, 110)
-		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		shown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		shown.modulate = Color(1, 1, 1, 0.55)
-		v.add_child(shown)
+	if alone:
+		v.add_child(BeltStage.make(OrgLook.top(w), _case_height(), {"vacant": true, "info": {"division": Matchmaker.division_name(div)}}))
 	else:
-		var belt := BeltArt.make(OrgLook.top(w), 170.0, true)
+		var belt := BeltArt.make(OrgLook.top(w), 300.0, true)
 		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(belt)
 	var l := UIKit.label("Cinturão vago", "Section")
@@ -231,8 +249,6 @@ func _stage(art: Control) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 12
 	sb.corner_radius_top_right = 0
 	sb.corner_detail = 1
 	sb.anti_aliasing = true
@@ -241,5 +257,11 @@ func _stage(art: Control) -> PanelContainer:
 	var raster := Art.layer(ChampionBand.GOLD_ART, Color(1, 1, 1, 0.45))
 	if raster != null:
 		p.add_child(raster)
-	p.add_child(art)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if art is BeltStage:
+		p.add_child(art)
+		return p
+	# A margem é do conteúdo: o fundo vai até a borda do palco.
+	var pad := UIKit.margin(art, 0, 14, 0, 12)
+	p.add_child(pad)
 	return p
