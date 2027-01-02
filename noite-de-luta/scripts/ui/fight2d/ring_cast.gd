@@ -112,7 +112,7 @@ static func ensure(who: Dictionary, w: GameWorld, then := Callable()) -> bool:
 
 
 const LOOSE := {"lado": 30.0, "nuca": 33.0, "frente": 28.0, "de": 0.0, "volume": 2.2, "volume_lado": 1.6, "risca": 0.0, "franja": "", "camadas": 0.4, "onda": 0.0,
-	"solta": 0.35, "orelha": false}
+	"solta": 0.35, "orelha": false, "alto": 0.95}
 
 
 ## O boneco dela, ainda sem uniforme. Sem o retrato (aparelho sem vídeo, modo desenhado) vale o rosto da ficha.

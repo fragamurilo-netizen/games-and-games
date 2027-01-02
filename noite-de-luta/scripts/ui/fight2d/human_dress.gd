@@ -394,7 +394,9 @@ func head_fields(m: ShaderMaterial) -> void:
 				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
 	if _veiled(f):
 		m.set_shader_parameter("under_locks", 1.0)
-		m.set_shader_parameter("lock_root", lock_tones(r, portrait)[0])
+		var tones := lock_tones(r, portrait)
+		# Com a risca no meio o alto da cabeça é a raiz pintada: na cor da ponta escura ele virava uma mancha preta.
+		m.set_shader_parameter("lock_root", (tones[0] as Color).lerp(tones[1], 0.9).lightened(0.05) if r.outfit == "ring" else tones[0])
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
@@ -692,7 +694,11 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 	_pigments(m, kind == HumanStrands.Kind.BEARD)
 	if kind == HumanStrands.Kind.HAIR and portrait.has("cabelo") and int(r.hair_shape.get("dz", 0)) == 0:
 		m.set_shader_parameter("tint", thread(portrait.cabelo, portrait.get("fio_claro", portrait.cabelo)))
-	if portrait.has("puro") and kind != HumanStrands.Kind.BROW:
+	var dyed: Array = (r.face.get("corte", {}) as Dictionary).get("cor", [])
+	if kind == HumanStrands.Kind.HAIR and dyed.size() > 1:
+		# O fio curto do alto tem a cor das mechas que nascem ao lado dele.
+		m.set_shader_parameter("tint", thread(Color(String(dyed[0])).lerp(Color(String(dyed[1])), 0.6), Color(String(dyed[1]))))
+	elif portrait.has("puro") and kind != HumanStrands.Kind.BROW:
 		var beard := kind == HumanStrands.Kind.BEARD
 		var mean := "barba" if beard else "cabelo"
 		if portrait.has(mean) and (beard or int(r.hair_shape.get("dz", 0)) == 0):

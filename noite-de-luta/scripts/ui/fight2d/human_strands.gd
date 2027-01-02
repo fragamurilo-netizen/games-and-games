@@ -144,7 +144,11 @@ static func wanted(r: Rig2D, kind: Kind) -> bool:
 	if kind == Kind.BEARD:
 		return r.beard_kind != HairShape.BD_NONE
 	if kind == Kind.BROW:
-		return true
+		# Na moça da placa a sobrancelha é a da maquiagem, lisa: o fio solto saía espetado entre os olhos.
+		return r.outfit != "ring"
+	if r.outfit == "ring" and r.face.has("corte"):
+		# As mechas compridas cobrem o alto: o fio curto entre elas parecia cabelo raspado na risca.
+		return false
 	# Duas ou três tranças de mulher só puxam o cabelo para trás (`HumanDress.head_fields`): o couro não fica à mostra.
 	return not r.bald and not r.hair_shape.is_empty() and int(HumanLocks.shape(r).get("rows", 0)) < (5 if r.fem else 1)
 

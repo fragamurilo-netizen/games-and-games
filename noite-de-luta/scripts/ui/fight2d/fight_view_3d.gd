@@ -2316,12 +2316,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		resolve = 0.16
 	if r.outfit == "ring":
 		# Ela sorri para a plateia: nada da respiração e da tensão de quem luta.
-		opening = 0.10 * float(r.pose.get("show_wave", 0.0))
-		grit = 0.0
+		# Os dentes de cima aparecem, e no aceno a boca abre um pouco mais.
+		opening = 0.04 + 0.14 * float(r.pose.get("show_wave", 0.0))
+		grit = 0.84 + 0.05 * sin(_t * 0.9 + r.staff_phase)
 		strain = 0.0
 		recoil = 0.0
 		resolve = 0.0
-		r.smirk = 0.62
+		r.smirk = 0.56
 	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*.23+.40*strain+.56*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
 	if absf(_t - float(f.get("worn_at", -9.0))) > 0.12:
 		# Numa cena de gente gravada quem balança o cabelo é `Actor.wear`, com a cabeça no lugar final.
