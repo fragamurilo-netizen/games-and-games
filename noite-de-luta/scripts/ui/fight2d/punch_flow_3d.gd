@@ -212,6 +212,10 @@ var _calm: Array[float] = [0.0, 0.0]
 var _worn: Array[int] = [-1, -1]
 
 
+## Este atleta tem quem receba o corpo no fim do soco (`stand_3d.gd`): a volta à guarda não é mais desta camada.
+var solo: Array[bool] = [false, false]
+
+
 func clear() -> void:
 	_now = [null, null]
 	_draft = [null, null]
@@ -418,7 +422,8 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal: PackedVect
 		if not calm:
 			_return(b, 0.15 if swing and int(cue.side) == i or b.t < 0.06 else 0.20)
 	_advance(i, b, brain, now, _step)
-	if b.leave >= 0.0 and b.leave >= b.left:
+	if b.leave >= 0.0 and (solo[i] or b.leave >= b.left):
+		# Com a base em pé mandando (`stand_3d.gd`), o corpo é dela assim que a mão volta: ela continua da pose que está na tela.
 		_now[i] = null
 		return {}
 	var m := Flow.build_of(r, f.body, goal, u)

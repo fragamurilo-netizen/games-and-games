@@ -164,6 +164,18 @@ func follow_mat(from: Vector2, to: Vector2) -> void:
 			b.was[n] = b.was[n].rotated(Vector3.UP, spin)
 
 
+## Com a base em pé mandando (`stand_3d.gd`), quem anda é ela: o empurrão que levaria a bacia e os pés sai daqui e vira passo lá.
+## Devolve a velocidade da base e a de cada pé (direito e esquerdo), e quanto cada um já tinha andado, em U.
+func shed(i: int) -> Array[Vector3]:
+	var b := _now[i]
+	var out: Array[Vector3] = [b.v[BASE], b.v[SOLE], b.v[SOLE + 1], b.x[BASE], b.x[SOLE], b.x[SOLE + 1]]
+	for n: int in [BASE, SOLE, SOLE + 1]:
+		b.v[n] = Vector3.ZERO
+		b.x[n] = Vector3.ZERO
+	b.lift = [0.0, 0.0]
+	return out
+
+
 ## O corpo do atleta `i` neste quadro. `given` é o que o golpe de corpo inteiro devolveu (vazio na guarda), `goal` a pose sem
 ## ele, `line` para onde sobem a bacia e o peito nela e a respiração. Devolve `given` intacto quando nada o move.
 func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, foe: Dictionary, given: Dictionary, goal: PackedVector3Array, line: Array, u: float,

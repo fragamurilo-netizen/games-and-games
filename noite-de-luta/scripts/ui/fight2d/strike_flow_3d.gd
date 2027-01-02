@@ -314,6 +314,12 @@ var _clock := -1.0
 var _step := 0.0
 
 
+## Este atleta tem quem receba o corpo no fim do chute (`stand_3d.gd`), e a guarda parada dele no lugar que a luta pede: é para ela
+## que o quadril e as mãos voltam.
+var solo: Array[bool] = [false, false]
+var homes: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+
+
 func clear() -> void:
 	_now = [null, null]
 
@@ -363,6 +369,11 @@ func striker() -> Vector2:
 func way_of(i: int) -> Vector3:
 	var b := _now[i]
 	return b.way if b != null and b.guard == "" and b.leave < 0.0 and absf(b.t) < 0.10 else Vector3.ZERO
+
+
+## Defesa só de tronco e braços (tampar, aparar): a bacia e os pés continuam de quem os tinha.
+func light(i: int) -> bool:
+	return _now[i] != null and _now[i].guard != "" and _now[i].stand < 0
 
 
 ## Os pés que esta camada está devolvendo para a passada (ponta direita e esquerda), ou vazio.
@@ -460,7 +471,8 @@ func over(i: int, brain: FightStage2D, r: Rig2D, body: Human3D, goal: PackedVect
 	if b == null:
 		return {}
 	_advance(b, brain, cue, _step)
-	if b.w <= 0.0 and b.leave >= 0.0:
+	if b.leave >= 0.0 and (b.w <= 0.0 or solo[i] and b.stand >= 0):
+		# Com a base em pé mandando (`stand_3d.gd`), a perna pisou e o corpo é dela: ela continua da pose que está na tela.
 		_now[i] = null
 		return {}
 	if b.trail != Vector3.ZERO:
@@ -1109,7 +1121,8 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	# O quadril vai além do apoio o que falta para alcançar. Na volta ele já procura o lugar onde a luta tem este atleta.
 	var carry := b.push * smoothstep(-0.26, -0.03, tau) * (1.0 - smoothstep(0.06, 0.34, tau))
 	var land := b.lands()
-	var away := _flat(goal[HIP] - at[HIP]).limit_length(0.62 * m.leg)
+	var keep := homes[i] if solo[i] and homes[i].size() == LooseBody.COUNT else goal
+	var away := _flat(keep[HIP] - at[HIP]).limit_length(0.62 * m.leg)
 	var near := _flat(ball - at[HIP])
 	away = near + (away - near).limit_length(0.52 * m.leg)
 	b.away = b.away.lerp(away, 1.0 - exp(-b.dt * 14.0)) if b.away.is_finite() else away
@@ -1155,7 +1168,7 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	_sink(out, toes, soles, m, b.stand)
 	for n in 2:
 		_stand_on(out, n, toes[n], soles[n], m)
-	_arms(b, m, goal, out, spin, tau)
+	_arms(b, m, keep, out, spin, tau)
 	var rib := LooseBody._basis(out[NECK] - out[HIP], out[SH] - out[SH + 1]).transposed()
 	for n in 2:
 		Biomech.socket(rib, out, n, b.w)

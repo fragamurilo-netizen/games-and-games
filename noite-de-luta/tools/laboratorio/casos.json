@@ -1,0 +1,7 @@
+[
+ {"nome":"tras","a":"gen:boxe","b":"gen:wrestling","modo":"jogo","rival":false,"s":9,"roteiro":[[0,0,0],[0.6,-1,0],[2.6,0,0],[3.2,1,0],[5.0,0,0]]},
+ {"nome":"lado","a":"gen:boxe","b":"gen:wrestling","modo":"jogo","rival":false,"s":9,"roteiro":[[0,0,0],[0.5,0,1],[2.5,0,0],[3.0,0,-1],[5.0,0,0]]},
+ {"nome":"jogo1","a":"gen:muay_thai","b":"gen:boxe","modo":"jogo","rival":true,"s":40,"semente":7,"roteiro":[[0,1,0],[1.5,0,0,"jab"],[2.1,0,0,"direto"],[3.0,-1,0],[4.2,0,1],[5.2,0,0,"chute_baixo"],[6.5,1,0],[7.2,0,0,"gancho"],[8.0,-1,0,"esquiva"],[9.0,0,-1],[10.2,0,0,"chute_alto"],[11.5,-1,0],[13.0,1,0],[14.0,0,0,"direto"],[14.6,0,0,"chute_baixo"],[16.0,0,1],[17.5,1,0,"jab"],[18.2,0,0,"chute_corpo"],[20.0,-1,1],[22.0,1,-1],[23.0,0,0,"uppercut"],[24.0,-1,0],[26.0,1,0],[27.0,0,0,"queda"],[30.0,0,0,"passar"],[33.0,0,0,"levantar"],[36.0,1,0]]},
+ {"nome":"cpu1","a":"gen:boxe","b":"gen:muay_thai","modo":"cpu","s":60,"semente":11},
+ {"nome":"cpu2","a":"gen:wrestling","b":"gen:bjj","modo":"cpu","s":90,"semente":3}
+]

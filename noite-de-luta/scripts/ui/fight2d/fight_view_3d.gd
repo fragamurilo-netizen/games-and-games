@@ -2439,12 +2439,16 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 	if i < 0 or i > 1:
 		return {}
 	var out := {}
+	# Quem manda no corpo neste quadro.
+	var by := "desenho"
 	if brain.in_replay():
 		_loose[i] = null
 		_rising[i] = null
 		_blow.drop(i)
 		_fist.drop(i)
 		_reel.drop(i)
+		_base.stand.drop(i)
+		_base.seam.drop(i)
 		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 4:
 			var take: PackedVector3Array = brain.capture_tape[i][4]
 			if take.size() > LooseBody.COUNT:
@@ -2501,12 +2505,17 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			_loose[i] = body
 		body.follow(goal, clock)
 		out = {"points": LooseBody.blend(goal, body.points, smoothstep(0.0, 0.92, fall)), "roll": body.roll * fall}
+		by = "solto"
 	else:
 		_loose[i] = null
 		out = _get_up(f, r, i, goal, plain, u)
+		if not out.is_empty():
+			by = "levanta"
 		if out.is_empty() and not (_rest[i] as Array).is_empty() and not _floor.busy:
 			out = {"points": goal, "roll": 0.0}
+			by = "fim"
 		if out.is_empty() and _floor.busy:
+			by = "chao"
 			var w := smoothstep(0.0, 1.0, _floor.weight)
 			var held: Array = _floor.spine[i]
 			var seen: Array = f.get("spots", [])
@@ -2516,18 +2525,31 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w), "touch": _floor.touch(i)}
 			if tied and _floor.weight <= 0.0:
 				out = _tied(f, i, goal, u, line)
+				by = "clinch"
 		elif out.is_empty() and tied:
 			out = _tied(f, i, goal, u, line)
+			by = "clinch"
 		elif out.is_empty() and not AppSettings.reduce_motion and paired_now():
 			var seen: Array = f.get("spots", [])
 			# A caminhada do canto manda sozinha até os pés estarem na guarda. Depois a sobra dela é a pose de onde o golpe sai.
 			var walk := _corner[i].drive(self, f, i, goal, line, u)
 			if _corner[i].on:
 				out = walk
+				by = "canto"
 				_blow.drop(i)
 				_fist.drop(i)
 				_reel.drop(i)
+			elif standing and OnFeet.loose(i, brain, r):
+				by = "base"
+				out = _base.drive(self, i, r, f, goal, line, u)
+				_base.hand_feet(self, i, r, f, out.points, u)
+				var up := _fist.lifted(i) if _fist.busy(i) else (_blow.lifted(i) if _blow.busy(i) else _base.stand.lifted(i))
+				var back := 0 if (r.rear() == "n") == (r.dir > 0.0) else 1
+				_capture.aloft(i, up[back], up[1 - back])
 			else:
+				by = "desenho"
+				_fist.solo[i] = false
+				_blow.solo[i] = false
 				if not walk.is_empty():
 					goal = walk.points
 				var slip := _slipped(i, r, goal, line, u)
@@ -2574,6 +2596,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		out = _shove.over(i, r, out, goal, [line[2], line[3], line[4]], _shown(1 - i), u)
 	if brain._ended and i == brain._winner and not AppSettings.reduce_motion:
 		out = _pounced(i, r, f, out, goal, u)
+	if standing and not AppSettings.reduce_motion and not r.boxing:
+		out = _base.join(self, i, r, f, out, goal, line, u, by)
 	_free[i] = out
 	f.ups = out.spine if out.has("spine") else [line[2], line[3]]
 	f.real = float(out.get("w", 0.0))
@@ -3516,6 +3540,7 @@ func _stage_cast() -> void:
 		_inertia.clear()
 		_felt.clear()
 		_reel.clear()
+		_base.clear()
 		_capture.clear()
 	elif not live and brain.capture_tape.size() == 2:
 		_inertia.play(brain.capture_tape)
@@ -3527,6 +3552,7 @@ func _stage_cast() -> void:
 		# Pularam um pedaço da luta: a câmera corta e os dois já aparecem no lugar novo.
 		_leaps = brain.leaps
 		_capture.clear()
+		_base.clear()
 		_inertia.clear()
 		_floor.clear()
 		_tie.clear()
@@ -3552,6 +3578,7 @@ func _stage_cast() -> void:
 		_blow.tick(brain._time, _dt)
 		_fist.tick(brain._time, _dt)
 		_reel.tick(brain._time, _dt)
+		_base.tick(brain._time, _dt)
 		_shove.tick(brain, _dt)
 		for i in 2:
 			_capture.sway[i] = _reel.base(i)
@@ -4019,6 +4046,10 @@ const PunchFlow := preload("res://scripts/ui/fight2d/punch_flow_3d.gd")
 var _fist := PunchFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
+## O corpo de quem está solto, em pé (`on_feet_3d.gd`). `standing` desliga a camada nas folhas de comparação.
+const OnFeet := preload("res://scripts/ui/fight2d/on_feet_3d.gd")
+var _base := OnFeet.new()
+var standing := true
 ## O quadro em que a reação acaba porque ele já bate ainda foi mirado com a sobra dela: é a sobra que vai para a fita.
 const STILL := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
@@ -5201,7 +5232,15 @@ func _turn_venue() -> void:
 	_blow.follow_mat(was, now)
 	_fist.follow_mat(was, now)
 	_reel.follow_mat(was, now)
+	_base.follow_mat(was, now)
 	for f: Dictionary in _figs:
+		for n in 2:
+			# As duas últimas poses da tela também: é delas que o próximo golpe e a próxima emenda partem.
+			if (f.get("spots", []) as Array).size() == 3:
+				var list: PackedVector3Array = (f.spots[n] as PackedVector3Array).duplicate()
+				for k in list.size():
+					list[k] = FightStage2D.on_mat(list[k], was, now)
+				f.spots[n] = list
 		for pin: Variant in (f.get("steady", {}) as Dictionary).get("pins", []):
 			pin.follow_mat(was, now)
 	if _ref_steps._set:
