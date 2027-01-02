@@ -5,6 +5,7 @@ extends BaseScreen
 ## Números, as técnicas e as médias. O atleta da equipe tem ainda o Treino. Daqui saem o desafio e a contratação.
 
 const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
+const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
 const WeeklyReviewKit := preload("res://scripts/ui/components/weekly_review_kit.gd")
 const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
@@ -189,6 +190,9 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 				UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
 				return
 			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id})])
+	for part: Array in [["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
+		["movimento", "Guarda e passada", "Base, mãos, passos e manias"], ["noite", "Entrada e comemoração", "Música, roupa, gesto no canto e festa"]]:
+		rows.append([part[1], part[2], WhoSheet.edit.bind(part[0], f, w)])
 	var v := UIKit.vbox(0)
 	v.custom_minimum_size.x = 540
 	v.add_child(UIKit.label(f.display_name(), "Title", true))
@@ -892,6 +896,7 @@ func _night_card(f: Fighter) -> Control:
 		card.add_child(r)
 	card.add_child(UIKit.gap(UITokens.S1))
 	card.add_child(UIKit.button("Trocar música", "InkButton", _swap.bind(SongPicker.open.bind(f, refresh))))
+	card.add_child(UIKit.button("Entrada e comemoração", "GhostButton", _swap.bind(WhoSheet.edit.bind("noite", f, world()))))
 	return UIKit.card_panel(card)
 
 

@@ -74,7 +74,7 @@ static var _missed := {}
 ## O retrato deste atleta serve para o boneco? Quem o jogador editou, a reprise com visual antigo e o
 ## modo de retrato desenhado seguem a ficha.
 static func allowed(f: Fighter, w: GameWorld) -> bool:
-	if f == null or w == null or not f.replay_look.is_empty() or f.look.has("bx_div"):
+	if f == null or w == null or not f.replay_look.is_empty() or f.look.has("bx_div") or int(f.look.get("rosto", 0)) == FaceDesign.DRAWN:
 		return false
 	if RealPhotos.real_identity(f, w):
 		return RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty()

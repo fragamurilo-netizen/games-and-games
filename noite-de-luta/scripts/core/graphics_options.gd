@@ -149,7 +149,9 @@ static func read(cfg: ConfigFile) -> void:
 	for phone: bool in SECTION:
 		var got := {}
 		for key: String in TABLE:
-			var v: Variant = cfg.get_value(SECTION[phone], key, null)
+			if not cfg.has_section_key(SECTION[phone], key):
+				continue
+			var v: Variant = cfg.get_value(SECTION[phone], key)
 			if v is int and (TABLE[key][3] as Array).any(func(o: Array) -> bool: return int(o[0]) == v):
 				got[key] = v
 		_mine[phone] = got

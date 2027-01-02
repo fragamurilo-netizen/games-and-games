@@ -13,6 +13,7 @@ cd /tmp/loja && godot --headless --import # exporte o app a partir desta pasta
 * `--com-rostos` mantém os rostos baseados em atletas reais. Fica desligado porque nome trocado não dá direito de usar a aparência de alguém.
 * Blocos entre `# edicao_loja: inicio` e `# edicao_loja: fim` são tabelas só do mundo real e viram tabelas vazias.
 * O gerador só altera a cópia. A pasta de saída precisa ficar fora do projeto.
+* Os elencos prontos da Luta rápida (`data/world/elencos_*.bin`) não são copiados, porque guardam o nome de origem de cada atleta. `tools/edicao_loja_aab.sh` monta os da própria cópia com `tools/elencos.gd -- --gravar` antes de exportar.
 
 ## O que muda no jogo
 

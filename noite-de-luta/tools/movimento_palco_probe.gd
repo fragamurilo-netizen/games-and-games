@@ -153,7 +153,7 @@ func _measure(w: GameWorld, fa: Fighter, seconds: float) -> Dictionary:
 		var feet := p[TO + lead] - p[TO + rear]
 		sum.comp += absf(feet.dot(front)) / u
 		sum.larg += absf(feet.dot(side)) / u
-		sum.altura += p[HIP].y / u / rig.height_k
+		sum.altura += p[HIP].y / u / (rig.thigh_length + rig.shin_length)
 		sum.dist += (q[HIP] - p[HIP]).length() / u
 		if last_hip < INF:
 			sum.quica += absf(p[HIP].y - last_hip) / u * 60.0

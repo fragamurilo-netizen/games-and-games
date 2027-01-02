@@ -395,7 +395,8 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("hair_b", Vector4(0.0 if drawn_back or (r.fem and tied) else float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
 		if rows == 0 and not drawn_back and bool(hs.get("strands", false)):
 			rows = 9
-		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
+		# Cabelo liso com onda medida na foto fica abaixo de meio; o cacho é 1.
+		m.set_shader_parameter("hair_c", Vector4(1.0 if bool(hs.get("curly", false)) else 0.45 * clampf(float(hs.get("wave", 0.0)), 0.0, 1.0), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
 	var p := r.beard_recipe
 	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
@@ -469,6 +470,9 @@ func _strands(m: ShaderMaterial, hs: Dictionary, g: Vector4) -> void:
 	elif int(hs.get("flow", -1)) == 0 or float(hs.get("lift", 0.0)) > 0.0:
 		from = Vector3(0.98, 0.10, 0.05 * g.x)
 		twist = 0.0
+	elif not bool(hs.get("curly", false)) and hs.has("sweep"):
+		# O fio sai do redemoinho e vai para o lado em que a franja cai na foto.
+		from.z -= 0.85 * float(hs.sweep)
 	from = from.normalized()
 	m.set_shader_parameter("swept", float(from.x > 0.5))
 	m.set_shader_parameter("strand_from", Vector4(from.x, from.y, from.z, twist))
@@ -1023,6 +1027,10 @@ func cloth() -> ShaderMaterial:
 	var stripe := 1.0 if r.kit_stripe else 0.0
 	var rough := 0.62
 	var shine := 0.32
+	if r.outfit in ["ref", "polo", "walk", "suit"]:
+		# Sarja, piquê, algodão e lã espalham a luz. Com o brilho do calção a calça do árbitro parecia de couro.
+		rough = 0.90 if r.outfit != "suit" else 0.80
+		shine = 0.09 if r.outfit != "suit" else 0.14
 	if r.outfit == "":
 		var weave := Wardrobe.weave(r.kit_fabric)
 		# Preservar a faixa especular do cetim de boxe. A trama técnica
@@ -1099,7 +1107,7 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("art_seed", float(absi(hash([r.kit_label, r.shorts, r.trim, r.face.get("seed", 0)])) % 97) / 97.0)
 	var slots := _sponsors(m, main, trim, stripe) if r.outfit == "" and not r.boxing else 0
 	# Com a marca na lateral inteira, o desenho da coxa sai: os dois juntos viravam um borrão.
-	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 else null
+	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 and r.kit_own.is_empty() else null
 	if print != null:
 		m.set_shader_parameter("print_map", print)
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
@@ -1117,6 +1125,8 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("chest_on", 1.0)
 		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))
 	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
+	if r.outfit == "" and not r.kit_own.is_empty():
+		ShortsDesign.on_cloth(m, r, cut)
 	return m
 
 

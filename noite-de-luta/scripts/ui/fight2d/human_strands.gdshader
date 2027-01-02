@@ -162,9 +162,11 @@ void vertex() {
 			curl_a = vec3(lock.y * 6.283 + luck.z * .9);
 			hold = .80;
 		} else {
-			radius = .012 * loose;
-			turns = .6 + .5 * luck.x;
-			curl_a = vec3(luck.z * 6.283);
+			// `hair_c.x` abaixo de meio é a onda do cabelo liso, medida na foto: a mecha inteira faz o mesmo S.
+			float wave = min(hair_c.x * 2.2, 1.) * long_k;
+			radius = .012 * loose + wave * mix(.020, .038, lock.x) * smoothstep(.05, .20, len);
+			turns = mix(.6 + .5 * luck.x, clamp(len * mix(4.2, 2.8, lock.x), .4, 1.7), wave);
+			curl_a = vec3(mix(luck.z * 6.283, lock.y * 6.283 + luck.z * 1.1, wave));
 		}
 		// Na beira o fio é penugem: fino, curto e fora de ordem. É o que tira a cara de peruca.
 		float rim = 1. - smoothstep(.02, .30, edge_at);
@@ -179,6 +181,12 @@ void vertex() {
 		vec3 athwart = normalize(cross(nn, way) + vec3(1e-4));
 		rise *= mix(1., .60, drape);
 		lie += (way * .42 + athwart * (1.15 * tuft + .35 * small) + vec3(0., -.30, 0.) * bangs) * drape;
+		// O fio comprido acompanha a volta do crânio e cai com o próprio peso. Sem isto a franja saía reta para a frente, como aba de boné.
+		float heavy = smoothstep(.10, .30, len) * drape;
+		lie -= nn * min(1.1, 1.9 * len) * heavy;
+		lie += vec3(0., -1., 0.) * heavy * (.25 + .75 * (1. - clamp(nn.y, 0., 1.))) * min(1.2, 3.2 * len);
+		// Subir e deitar não pode esticar o fio: a ponta fica à distância do comprimento dele.
+		len *= mix(1., min(1., 1.12 / max(length(rise + lie), .01)), heavy);
 		if (tie.w > .5) {
 			// Cabelo preso: o fio sai rente ao couro, estica até o elástico e acompanha a volta do crânio. O volume é
 			// só a pilha de fios, e perto da testa sobra uma penugem que não alcançou o rabo.

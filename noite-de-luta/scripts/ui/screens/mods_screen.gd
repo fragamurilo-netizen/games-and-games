@@ -1,7 +1,7 @@
 extends BaseScreen
-## Mods em três abas. Explorar baixa (o pacote oficial inteiro, um da lista, um link ou um arquivo);
-## Instalados liga, ordena, mostra o que cada pacote muda e procura atualização; Criar monta um
-## pacote dentro do jogo. O download segue se o jogador sair da tela.
+## Mods em três abas. Comunidade lista o que há no mod.io e baixa com um toque (ou de um link e de um
+## arquivo); Instalados liga, ordena, mostra o que cada pacote muda e procura atualização; Criar monta
+## um pacote dentro do jogo. O download segue se o jogador sair da tela.
 
 const FILES := ["*.cagemod, *.zip ; CagePulse"]
 var _bar: ProgressBar
@@ -57,13 +57,12 @@ func refresh() -> void:
 	_was_busy = ModPacks.busy
 	set_process(ModPacks.busy)
 	c.add_child(UIKit.gap(UITokens.S1))
-	if ModPacks.busy:
-		c.add_child(_progress())
-		return
-	sections([["explorar", "Explorar"], ["instalados", "Instalados"], ["criar", "Criar"]], _tab, func(key: String):
+	sections([["explorar", "Comunidade"], ["instalados", "Instalados"], ["criar", "Criar"]], _tab, func(key: String):
 		_tab = key
 		_notice = ""
 		refresh())
+	if ModPacks.busy:
+		c.add_child(_progress())
 	if _notice != "":
 		c.add_child(UIKit.colored(I18n.t(_notice), UIColors.RED if ModPacks.error != "" else UIColors.GREEN, "Small", true))
 	if not Edition.store and (AppSettings.world_real if world() == null else not MirrorWorld.is_mirror(world())):
@@ -80,6 +79,16 @@ func refresh() -> void:
 # --- Explorar -----------------------------------------------------------------------------------
 
 func _explore(c: VBoxContainer) -> void:
+	var shelf := ModioShelf.new()
+	shelf.width = content_width()
+	shelf.chosen.connect(_mod)
+	shelf.landed.connect(_picked)
+	c.add_child(shelf)
+	if ModioHub.on() and ModioHub.problem == "":
+		c.add_child(UIKit.section_header("Link ou arquivo"))
+		c.add_child(_by_link())
+		return
+	c.add_child(UIKit.section_header("Sem o mod.io"))
 	c.add_child(_official())
 	var rows: Array = ModPacks.catalogs.get(ModPacks.OFFICIAL, [])
 	if rows.is_empty():
@@ -97,6 +106,58 @@ func _explore(c: VBoxContainer) -> void:
 		c.add_child(UIKit.menu_group(list))
 	c.add_child(UIKit.section_header("Pacote de outra pessoa"))
 	c.add_child(_by_link())
+
+
+## A folha de um mod: capa, quem fez, o que traz, e o botão que baixa, atualiza ou abre o que já está aqui.
+func _mod(row: Dictionary) -> void:
+	var state := ModioHub.state_of(row)
+	var v := UIKit.vbox(10)
+	v.add_child(ModioShelf.cover(row, minf(content_width(), 760.0)))
+	v.add_child(ModRow._plain(row.nome, "H2"))
+	var bits := PackedStringArray([row.autor])
+	for text: String in [_mb(row.arquivo.tamanho), Fmt.plural(row.baixados, "download", "downloads") if row.baixados > 0 else "",
+		I18n.t("%d%% gostaram") % row.gostaram if row.votos >= 5 else ""]:
+		if text != "":
+			bits.append(text)
+	v.add_child(ModRow._plain("  ·  ".join(bits), "Meta"))
+	if not row.etiquetas.is_empty():
+		v.add_child(ModRow._plain("  ·  ".join(PackedStringArray(row.etiquetas)), "Meta"))
+	for text: String in [row.resumo, row.texto if row.texto != row.resumo else "", row.arquivo.novidades if state == "novo" else ""]:
+		if text != "":
+			var l := ModRow._plain(text, "Body")
+			l.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+	if state == "instalado":
+		v.add_child(UIKit.button("Abrir em Instalados", "PrimaryButton", func():
+			UIManager.close_modal()
+			_details(ModioHub.pack_of(row))))
+	else:
+		var go := UIKit.button("Baixar e instalar" if state == "" else "Atualizar", "PrimaryButton", func():
+			UIManager.close_modal()
+			_fetch_mod(row), "down")
+		go.disabled = ModPacks.busy
+		v.add_child(go)
+	var foot := UIKit.hbox(10)
+	for item: Array in [["Ver no mod.io", ModioHub.open_page.bind(row.pagina)], ["Denunciar", ModioHub.report.bind(row)]]:
+		var b := UIKit.button(item[0], "GhostButton", item[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(b)
+	v.add_child(foot)
+	v.add_child(UIKit.button("Voltar", "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+
+
+func _fetch_mod(row: Dictionary) -> void:
+	if ModPacks.busy:
+		return
+	_notice = ""
+	_settle(ModioHub.install.bind(get_tree(), row))
+	refresh()
+
+
+static func _mb(bytes: int) -> String:
+	return "%.1f MB" % (bytes / 1048576.0) if bytes >= 104858 else "%d KB" % maxi(1, roundi(bytes / 1024.0))
 
 
 func _official() -> Control:
@@ -138,12 +199,10 @@ func _offer(row: Dictionary) -> void:
 
 func _progress() -> Control:
 	var v := UIKit.card()
-	v.add_child(UIKit.label("Baixando", "H2"))
 	_count = UIKit.label("", "Body", true)
 	v.add_child(_count)
 	_bar = UIKit.bar(0, 1, UIColors.D_ACCENT, 14)
 	v.add_child(_bar)
-	v.add_child(UIKit.label("Pode sair desta tela. O download continua com o jogo aberto.", "Small", true))
 	v.add_child(UIKit.button("Parar", "GhostButton", ModPacks.cancel))
 	_paint()
 	return UIKit.card_panel(v)
@@ -193,8 +252,18 @@ func _start(link: String, only: Array = []) -> void:
 ## Não depende da tela: quem sai e volta encontra o andamento ou o resultado.
 ## Sem link, procura versão nova de tudo o que está instalado.
 static func _transfer(tree: SceneTree, link: String, only: Array = []) -> void:
+	_settle(_update_all.bind(tree) if link == "" else ModPacks.download.bind(tree, link, only))
+
+
+static func _update_all(tree: SceneTree) -> String:
+	var fail := await ModPacks.update_all(tree)
+	return fail if fail != "" else await ModioHub.update_all(tree)
+
+
+## Espera o trabalho acabar e conta como foi, onde o jogador estiver.
+static func _settle(work: Callable) -> void:
 	var before := ModPacks.signature()
-	var fail := await ModPacks.update_all(tree) if link == "" else await ModPacks.download(tree, link, only)
+	var fail: String = await work.call()
 	_notice = fail if fail != "" else ("Tudo instalado." if ModPacks.signature() != before else "Você já tem a versão mais nova.")
 	if ModPacks.signature() != before:
 		reopen()
@@ -278,7 +347,7 @@ func _installed(c: VBoxContainer) -> void:
 		c.add_child(UIKit.menu_group(rows))
 		if packs.size() > 1:
 			c.add_child(UIKit.label("Quando dois pacotes mexem no mesmo nome, vale o que está mais acima.", "Small", true))
-		if packs.any(func(p: Dictionary) -> bool: return p.origem != ""):
+		if packs.any(func(p: Dictionary) -> bool: return p.origem != "" or ModioHub.mod_of(p) > 0):
 			c.add_child(UIKit.button("Procurar atualizações", "GhostButton", _start.bind(""), "down"))
 		if packs.size() > 1:
 			var any := ModPacks.active()

@@ -4,7 +4,7 @@ extends RefCounted
 const Coach := preload("res://scripts/systems/coaching.gd")
 const TEACHING := {"striking":"trocacao", "wrestling":"wrestling", "jiujitsu":"jiujitsu", "fisico":"fisico"}
 const TYPES := ["midia","aula","vitoria"]
-const ACTIVITIES := ["livre","midia","aula","fisio"]
+const ACTIVITIES := ["livre","familia","midia","aula","fisio"]
 const WEEKS := 6
 
 

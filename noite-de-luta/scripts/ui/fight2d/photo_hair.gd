@@ -51,7 +51,7 @@ static func cut(f: Fighter) -> String:
 	return String(who.get("visto", who.get("corte", "")))
 
 
-## Alto, lado e franja medidos na foto (`tools/retratos_hd/22_cabelo.py`), em raios da cabeça. Vazio: não há medida.
+## Alto, lado, franja, onda e pente medidos na foto (`tools/retratos_hd/22_cabelo.py`). Vazio: não há medida.
 static func seen_size(f: Fighter) -> Array:
 	return person(f).get("pelo", [])
 
@@ -110,11 +110,13 @@ static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictio
 		var coil := int(face.get("texture", 0)) >= 3
 		out.curly = coil
 		out.fiber = 3 if coil else mini(int(shape.get("fiber", 0)), 1)
-	if size.size() == 3:
+	if size.size() >= 3:
 		# Medido nesta pessoa: a altura, o volume dos lados e a franja são os da foto, não os de um corte médio.
 		out.top = float(size[0]) / maxf(0.5, float(face.get("hair_volume", 1.0)) if not bool(out.buzz) else 1.0)
 		out.side = float(size[1]) / maxf(0.5, float(face.get("hair_volume", 1.0)) if not bool(out.buzz) else 1.0)
 		out.front = float(size[2]) * 0.8
+		out.wave = float(size[3]) if size.size() > 3 and not bool(out.get("curly", false)) else 0.0
+		out.sweep = float(size[4]) if size.size() > 4 else 0.0
 		# Lado rente é degradê alto; lado cheio não tem degradê nenhum.
 		out.fd = 2 if float(size[1]) < 0.022 else (1 if float(size[1]) < 0.045 else 0)
 		return out

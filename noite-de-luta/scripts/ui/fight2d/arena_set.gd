@@ -125,6 +125,7 @@ static func canvas_material(level: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scripts/ui/fight2d/canvas_3d.gdshader")
 	m.set_shader_parameter("detail", 1.0 if level > 0 else 0.0)
+	m.set_shader_parameter("marks", PcAssets.take("imagem/lona.png", "res://assets/arena/lona.png"))
 	return m
 
 

@@ -4,8 +4,12 @@ extends Node
 
 const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
+	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
+	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
+	"place": "res://scripts/ui/screens/place_screen.gd",
+	"promo": "res://scripts/ui/screens/promo_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
@@ -53,6 +57,7 @@ const SCREENS := {
 	"mods": "res://scripts/ui/screens/mods_screen.gd",
 	"mod_editor": "res://scripts/ui/screens/mod_editor_screen.gd",
 	"mod_guide": "res://scripts/ui/screens/mod_guide_screen.gd",
+	"workshop": "res://scripts/ui/screens/workshop_screen.gd",
 	"full_career": "res://scripts/ui/screens/full_career_screen.gd",
 	"credits": "res://scripts/ui/screens/credits_screen.gd",
 	"laboratorio": "res://scripts/ui/screens/lab_screen.gd",
@@ -96,7 +101,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -107,12 +112,12 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
-		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete_camp",
+		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
 		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
 		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
 		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
-		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
+		"offer": "athlete_phone", "offer_set": "athlete_phone", "world_editor": "career_editor"},
 }
 
 var main: Node = null # scripts/ui/main.gd
@@ -162,6 +167,14 @@ func _warm_step() -> void:
 	_warm = ResourceLoader.load_threaded_get(WARMUP)
 	_warm_state = 2
 	get_tree().process_frame.disconnect(_warm_step)
+	read_rosters()
+
+
+## Com as telas compiladas e o menu na frente, os elencos da Luta rápida são lidos do disco em segundo
+## plano: a seleção de lutador abre sem espera.
+func read_rosters() -> void:
+	if _warm_state == 2 and not GameManager.has_career():
+		load("res://scripts/systems/exhibition_roster.gd").warm(get_tree())
 
 
 ## Espera, com os quadros correndo (o aviso girando), o aquecimento ter compilado as telas.
@@ -208,7 +221,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 
@@ -232,7 +245,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real == "campaign":
+	if real in ["campaign", "place"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -279,7 +292,7 @@ func _veil(name: String, params: Dictionary) -> Control:
 	var names := _corner_names(params)
 	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
 	if names.is_empty():
-		v.add_child(PosterLabel.make(I18n.t("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono"), px / 2, UIColors.D_TEXT, 104.0))
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name == "place" else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
 	else:
 		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
 		var mid := UIKit.hbox(18)

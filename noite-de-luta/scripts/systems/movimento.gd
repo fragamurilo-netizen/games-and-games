@@ -48,7 +48,10 @@ const ALTURA_F := [[0.0, -0.92], [0.5, -0.72], [1.0, -0.42], [1.5, -0.20], [2.0,
 const ALTURA_T := [[0.0, -0.80], [1.0, -0.32], [1.5, -0.15], [2.0, 0.01], [2.5, 0.08], [3.0, 0.17]]
 const LONGE_F := [[0.0, 0.0], [0.5, 0.11], [1.0, 0.26], [1.5, 0.42], [2.0, 0.60], [2.4, 0.86]]
 const LONGE_T := [[0.0, 0.22], [1.0, 0.12], [2.0, 0.04], [3.0, -0.02]]
-const PERFIL := [[0.0, -14.0], [0.5, -8.0], [1.0, -1.0], [1.5, 4.0], [2.0, 10.0], [2.5, 16.0], [3.0, 23.0]]
+## Quanto a linha dos ombros fica virada para o outro: 0 é o peito de frente, 42 graus é de lado.
+const PERFIL := [[0.0, -2.0], [0.5, 5.0], [1.0, 12.0], [1.5, 19.0], [2.0, 27.0], [2.5, 34.0], [3.0, 42.0]]
+## Cada gravação de guarda já traz o ombro virado, em graus (média do ciclo): a guarda só gira o que falta.
+const GIRO := {"boxe_a": 19.0, "boxe_b": 8.9, "boxe_c": 20.8, "solto_a": 6.9, "solto_b": -11.4, "firme_a": 25.8, "firme_b": 37.8, "baixo_a": 11.3, "baixo_b": -2.9}
 const TRONCO := [[0.0, -6.0], [0.5, -4.0], [1.0, -1.0], [1.5, 1.5], [2.0, 3.0], [2.5, 5.0], [3.0, 7.0]]
 ## Base em pernas (comprimento), largura pelo perfil e altura do quadril, como em `BASES` de capture_layer.gd.
 const COMPRIDA := [[0.0, 0.55], [1.0, 0.66], [2.0, 0.83]]
@@ -184,10 +187,10 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 		out["lead"] = lead
 		out["rear"] = rear
 		out["lean"] = lerpf(float(school.lean), _curve(TRONCO, m.tronco), k)
-		out["blade"] = lerpf(float(school.blade), _curve(PERFIL, m.perfil), k)
 		out["speed"] = lerpf(float(school.speed), 0.76 + 0.18 * float(m.cadencia) + 0.10 * float(m.quica), k)
 		if k >= 1.0 and not school.has("whole"):
 			out["idle"] = _clips(m)
+		out["blade"] = lerpf(float(school.blade), clampf(_curve(PERFIL, m.perfil) - giro(out.idle), -24.0, 30.0), k)
 	var bases: Dictionary = tables.get("BASES", {})
 	var base: Vector4 = bases.get(family, bases.get("mma", Vector4(0.66, 0.33, 0.958, 0.896)))
 	# A régua é a mesma para todos; a escola já pôs a parte dela na tabela de bases.
@@ -196,7 +199,8 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 	out["width"] = clampf(lerpf(1.0, _curve(LARGA, m.perfil) / base.y, full), 0.80, 1.20)
 	out["height"] = clampf(lerpf(1.0, _curve(QUADRIL, m.altura) / base.w, full), 0.95, 1.03)
 	out["bounce"] = clampf(0.10 + 0.92 * float(m.quica), 0.20, 1.90)
-	out["loose"] = clampf(1.25 - 0.22 * (float(m.mao_f) + float(m.mao_t) - 2.0), 0.45, 1.30)
+	# A mão desce longe do outro; a guarda alta quase não solta, e a que já é baixa não tem para onde descer.
+	out["loose"] = clampf(1.22 - 0.20 * (float(m.mao_f) + float(m.mao_t) - 2.0), 0.42, 1.05)
 	out["side"] = float(m.lado)
 	out["switch"] = trocas_por_minuto(m)
 	var tastes: Dictionary = tables.get("TASTE", {})
@@ -205,18 +209,31 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 	return out
 
 
+## Quanto as gravações desta guarda já viram o ombro, em graus.
+static func giro(idle: Array) -> float:
+	var sum := 0.0
+	for c: String in idle:
+		sum += float(GIRO.get(c, 10.0)) / idle.size()
+	return sum
+
+
 ## Graus que `manner.hands` tira (mão baixa) ou põe (guarda alta): mão baixa de hábito não volta sozinha para o queixo.
 static func _hands(m: Dictionary) -> float:
 	return clampf((float(m.mao_f) + float(m.mao_t) - 3.6) * 8.0, -18.0, 5.0)
 
 
-## As gravações que mais parecem com ele entre as quatro famílias de guarda.
+## As gravações que mais parecem com ele entre as quatro famílias de guarda. Quem luta de lado usa as que já viram o ombro.
 static func _clips(m: Dictionary) -> Array:
 	var closed := float(m.mao_f) >= 1.8
+	var side_on := float(m.perfil) >= 2.2
 	if float(m.tronco) >= 2.4:
 		return ["boxe_b", "baixo_b"] if closed else ["baixo_b", "solto_b"]
 	if float(m.quica) >= 1.4:
+		if side_on:
+			return ["solto_a", "boxe_c"]
 		return ["boxe_c", "solto_b"] if closed else ["solto_a", "solto_b"]
+	if side_on:
+		return ["firme_b", "boxe_a"] if closed else ["firme_b", "solto_a"]
 	if float(m.passada) >= 1.4:
 		return ["boxe_c", "solto_a"] if closed else ["solto_a", "boxe_c"]
 	if float(m.cadencia) <= 0.7:
@@ -268,3 +285,41 @@ static func no_boneco(r: Rig2D, f: Fighter) -> void:
 			r.manner["habit"] = m.mania
 		elif String(r.manner.habit) in ["mao_baixa", "pendulo", "aponta"]:
 			r.manner["habit"] = ""
+
+
+# --- Entre um golpe e outro, na luta assistida ---------------------------------------------------------------------
+# O palco (`FightStage2D`) pergunta aqui quem roda, para que lado, quem entra e sai e quem troca de base. Nada disto
+# muda o resultado: o motor já decidiu o que acontece, isto é o caminho entre um lance e o outro.
+
+static func _no(r: Rig2D, field: String, common: float) -> float:
+	var m: Dictionary = r.manner.get("mov", {})
+	return float(m.get(field, common))
+
+
+## Chance de ser quem está sob pressão a rodar (72% sem perfil): quem anda mais de lado roda mais.
+static func roda(quiet: Rig2D, mover: Rig2D) -> float:
+	return clampf(0.72 + 0.15 * (_no(quiet, "gira", 1.0) - _no(mover, "gira", 1.0)), 0.30, 0.94)
+
+
+## Para que lado a dupla gira quando é ele quem anda: 1 é a direita dele, -1 a esquerda. Sem lado conhecido fica `way`.
+static func lado(r: Rig2D, way: float, luck: float) -> float:
+	var side := _no(r, "lado", 0.0)
+	if absf(side) < 0.1:
+		return way
+	return signf(side) if luck < 0.5 + 0.38 * absf(side) else -signf(side)
+
+
+## As idas e voltas de um passo só: pausa entre uma e outra, chance de ser do atleta A, chance de ser para fora e chance de
+## ser com ameaça de queda. `base` traz os valores sem perfil, na mesma ordem.
+static func ida_e_volta(a: Rig2D, b: Rig2D, who: int, base: Vector4) -> Vector4:
+	var ma: Dictionary = a.manner.get("mov", {})
+	var mb: Dictionary = b.manner.get("mov", {})
+	if ma.is_empty() or mb.is_empty():
+		return base
+	var busy := 0.25 * (float(ma.finta) + float(mb.finta)) * 0.5 + 0.35 * (float(ma.cadencia) + float(mb.cadencia)) * 0.5
+	var out := Vector4(base.x * clampf(1.62 - 0.9 * busy, 0.70, 1.30), clampf(base.y + 0.09 * (float(ma.vai) - float(mb.vai)), 0.12, 0.88), base.z, base.w)
+	var m := ma if who == 0 else mb
+	out.z = clampf(base.z + 0.10 * float(m.dist) - 0.05 * float(m.vai), 0.08, 0.45)
+	if int(m.fonte) > 0:
+		out.w = clampf(0.05 + 0.55 * float((m.fintas as Dictionary).get("niv", 0.0)) + 0.15 * float((m.entra as Dictionary).get("niv", 0.0)), 0.05, 0.75)
+	return out
