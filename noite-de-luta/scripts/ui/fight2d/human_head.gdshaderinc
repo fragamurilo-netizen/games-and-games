@@ -16,7 +16,9 @@ uniform vec4 tie : source_color, color_conversion_disabled = vec4(0.); // ponto 
 uniform vec4 hair_d : source_color, color_conversion_disabled = vec4(8.03, 0., 0., 0.); // linha da testa, entradas, coroa rala
 uniform sampler2D fur_map : hint_default_black, filter_linear_mipmap, repeat_disable; // barba (r) e cabelo (g) medidos na foto
 uniform float furred = 0.;
+#ifndef SEM_CASCA // a pele não levanta fio: sem esta textura cabe a do sorteio, e a placa do celular só lê 16
 uniform sampler2D hair_rim : hint_default_black, filter_linear, repeat_disable; // altura do cabelo em volta do crânio, lida no retrato
+#endif
 uniform float rimmed = 0.;
 uniform float under_locks = 0.; // as mechas soltas dão o volume: a casca fica rente
 uniform sampler2D face_map : hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele e cabelo medidos na foto, abertos em volta do rosto
@@ -120,16 +122,7 @@ float hh(vec3 p) {
 	return fract((p.x + p.y) * p.z);
 }
 
-float hn(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3. - 2. * f);
-	vec4 a = vec4(hh(i), hh(i + vec3(1., 0., 0.)), hh(i + vec3(0., 1., 0.)), hh(i + vec3(1., 1., 0.)));
-	vec4 b = vec4(hh(i + vec3(0., 0., 1.)), hh(i + vec3(1., 0., 1.)), hh(i + vec3(0., 1., 1.)), hh(i + vec3(1.)));
-	vec4 c = mix(a, b, f.z);
-	vec2 d = mix(c.xz, c.yw, f.x);
-	return mix(d.x, d.y, f.y);
-}
+#include "ruido.gdshaderinc"
 
 // Mechas de um a três centímetros, compridas no sentido do fio, que se veem no plano aberto. O fio fino some ali, e sem
 // elas o cabelo vira massa de modelar. Em volta de 1.
@@ -261,6 +254,7 @@ float hair_length_at(vec3 p, float edge_at) {
 	// O alto cresce para cima; quase nada da altura vai para os lados.
 	float len = mix(hair_a.y, mix(hair_a.x, hair_a.y, .55 * smoothstep(.30, .62, abs(p.z))), crown);
 	len *= mix(1., .55 + .9 * smoothstep(.4, 1.25, p.x), hair_a.w * crown);
+#ifndef SEM_CASCA
 	if (rimmed > .0) {
 		// O contorno do retrato vale no alto e nos lados; a nuca segue o corte.
 		float around = clamp(atan(p.z, p.y - 7.35) / 4.8 + .5, 0., 1.);
@@ -271,6 +265,7 @@ float hair_length_at(vec3 p, float edge_at) {
 		float low = mix(smoothstep(7.35, 7.70, p.y), smoothstep(6.75, 7.25, p.y), smoothstep(.10, .50, p.x));
 		len = mix(len, mine, rimmed * low);
 	}
+#endif
 	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.12, 8.16, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));
 	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, crown));
 	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36 - .087 * scalp_growth.x));
@@ -288,7 +283,7 @@ float hair_length(vec3 p) {
 }
 
 float beard_cover(vec3 p, float ear) {
-	if (beard_c.x <= .0 || p.y > 7.45 || p.x < .45) return 0.;
+	if (beard_c.x <= .0 || p.y > 7.45 || p.y < 5.4 || p.x < .45) return 0.;
 	float z = abs(p.z);
 	float n = hn(p * 8. + beard_growth.z * 13.) - .5;
 	// Linha da bochecha: desce da costeleta até o canto da boca.

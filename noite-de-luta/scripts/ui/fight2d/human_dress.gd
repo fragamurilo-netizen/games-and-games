@@ -18,6 +18,9 @@ const STRANDS := preload("res://assets/corpo3d/fios.png")
 const CURLS := preload("res://assets/corpo3d/cachos.png")
 const FOLDS_SHADE := preload("res://assets/corpo3d/dobras_sombra.png")
 
+## O sorteio que pele, cabelo e pano leem (ruido.gdshaderinc). Vale para todo material desses shaders, sem cada um pedir.
+const NOISE := preload("res://assets/corpo3d/ruido.png")
+
 ## Folga extra sobre o molde justo (dm) e abertura lateral, em fração da coxa.
 ## O comprimento vem de Wardrobe.block, compartilhado com o uniforme 2D.
 const CUTS := {
@@ -38,6 +41,11 @@ var portrait := {}
 var scan_gain := GAIN
 static var _maps := {}
 static var _ink_cache := {}
+
+
+static func _static_init() -> void:
+	for shader: Shader in [SKIN, HAIR, CLOTH, HumanStrands.SHADER, preload("res://scripts/ui/fight2d/walk_hat.gdshader")]:
+		shader.set_default_texture_parameter(&"noise_map", NOISE)
 
 
 func _init(b: Human3D, rig: Rig2D) -> void:
