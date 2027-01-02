@@ -55,6 +55,10 @@ var _eye := Vector3.ZERO
 var _aim := Vector3.ZERO
 
 
+## Luva de boxe nos aparelhos de mão; quem chuta aparador usa a luva aberta.
+var padded := true
+
+
 ## Chamado no fim do `_setup` de cada aparelho.
 func _arm(legs := true, slips := false, extras := true) -> void:
 	buttons = []
@@ -70,7 +74,7 @@ func _arm(legs := true, slips := false, extras := true) -> void:
 	add_child(hands)
 	hands.struck.connect(_want)
 	hands.dodged.connect(_slip)
-	hero.gloves(true)
+	hero.gloves(true, padded)
 	hero.perform("guarda")
 	hero.gaze = Vector3.INF
 	study = ctx.get("study", {})
