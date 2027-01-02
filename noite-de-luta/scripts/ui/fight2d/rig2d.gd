@@ -596,6 +596,8 @@ var glove_panel := Color.TRANSPARENT
 var glove_trim := Color.TRANSPARENT
 ## Capacete do amador e do sparring.
 var headgear := false
+## Coquilha por cima do calção, só no treino e no sparring.
+var guard_out := false
 
 
 ## Quanto cabelo sobra embaixo do capacete, de 0 a 1.
@@ -616,6 +618,7 @@ func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 	var kg := float(DataDB.division(f.division).get("limit_kg", 70.0))
 	glove_strap = bout != "pro"
 	headgear = bout != "pro"
+	guard_out = bout == "treino"
 	match bout:
 		"amador": glove_oz = 10 if kg <= 64.0 else 12
 		"treino": glove_oz = 14 if kg <= 70.0 else 16

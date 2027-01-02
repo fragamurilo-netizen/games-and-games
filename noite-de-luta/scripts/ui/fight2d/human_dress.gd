@@ -1213,7 +1213,7 @@ func glove() -> ShaderMaterial:
 
 
 ## A luva nasce da própria mão: dedos de fora, almofada nos nós e tira no punho.
-func mitts(src: Array, d: HumanData) -> Array:
+func mitts(src: Array, d: HumanData, pads := true) -> Array:
 	var c0: PackedFloat32Array = src[Mesh.ARRAY_CUSTOM0]
 	var v0: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
@@ -1321,7 +1321,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 	out[Mesh.ARRAY_WEIGHTS] = ws
 	out[Mesh.ARRAY_INDEX] = tri
 	out[Mesh.ARRAY_TEX_UV] = edge
-	MmaGlove.pads(body, out)
+	if pads:
+		MmaGlove.pads(body, out)
 	return out
 
 

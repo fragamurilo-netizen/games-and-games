@@ -935,6 +935,8 @@ func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 				hair_mats.append(strands.materials[i])
 	if r.headgear and not staff:
 		preload("res://scripts/ui/fight2d/boxing_headgear_3d.gd").wear(self, r)
+	if r.boxing and not staff:
+		preload("res://scripts/ui/fight2d/boxing_guard_3d.gd").wear(self, r, r.guard_out)
 	if not staff and r.outfit != "walk" and not r.boxing and (r.gloved or not clad):
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()

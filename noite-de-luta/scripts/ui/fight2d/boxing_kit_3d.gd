@@ -27,11 +27,26 @@ var bones := PackedInt32Array()
 var weights := PackedFloat32Array()
 
 
+## Só as luvas de treino, com tira, para quem bate saco, pera e manopla com a roupa da academia.
+func bag_gloves(body: Human3D, r: Rig2D, oz := 16) -> MeshInstance3D:
+	for side in 2:
+		_glove(body, side, clampf(r.hand_size, 0.94, 1.05) * float(OUNCES[oz]), true)
+	var mi := _mesh(body, r)
+	mi.name = "Luvas de treino"
+	return mi
+
+
 func fit(body: Human3D, r: Rig2D) -> ShaderMaterial:
 	for side in 2:
 		_boot(body, side)
 		# Desde a 4.40 o pugilista também entra de luva calçada.
 		_glove(body, side, clampf(r.hand_size / 1.13, 0.94, 1.05) * float(OUNCES.get(r.glove_oz, 1.0)), r.glove_strap)
+	var mi := _mesh(body, r)
+	mi.name = "Boxe"
+	return mi.material_override
+
+
+func _mesh(body: Human3D, r: Rig2D) -> MeshInstance3D:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = points
@@ -60,8 +75,7 @@ func fit(body: Human3D, r: Rig2D) -> ShaderMaterial:
 	mat.set_shader_parameter("boot", r.boxing_boot)
 	mat.set_shader_parameter("trim", r.piping_color())
 	mat.set_shader_parameter("laces", Color("#ECEAE0") if r.boxing_boot.get_luminance() < 0.4 else Color("#343947"))
-	body._instance(gear, mat).name = "Boxe"
-	return mat
+	return body._instance(gear, mat)
 
 
 func _boot(body: Human3D, s: int) -> void:

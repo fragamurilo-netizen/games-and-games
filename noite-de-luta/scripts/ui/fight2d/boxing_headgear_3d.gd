@@ -118,6 +118,29 @@ func _sheet(rows: Array, heights: Array, box: Rect2, ring: bool, flip := false) 
 			_ix.append_array(PackedInt32Array([id, id + w, id + 1, id + 1, id + w, id + w + 1] if flip else [id, id + 1, id + w, id + 1, id + w + 1, id + w]))
 
 
+## As folhas montadas até aqui, presas a um osso só.
+func arrays(bone: int) -> Array:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = _v
+	arr[Mesh.ARRAY_NORMAL] = _n
+	arr[Mesh.ARRAY_TANGENT] = _t
+	arr[Mesh.ARRAY_TEX_UV] = _uv
+	var tags := PackedVector2Array()
+	tags.resize(_v.size())
+	tags.fill(Vector2(GLOVE, -1.0))
+	arr[Mesh.ARRAY_TEX_UV2] = tags
+	arr[Mesh.ARRAY_INDEX] = _ix
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for i in _v.size():
+		bones.append_array(PackedInt32Array([bone, 0, 0, 0]))
+		weights.append_array(PackedFloat32Array([1, 0, 0, 0]))
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	return arr
+
+
 func _make(body: Human3D, r: Rig2D) -> MeshInstance3D:
 	_measure(body)
 	var fine := Quality.of("corpo") >= Quality.HIGH
@@ -175,24 +198,7 @@ func _make(body: Human3D, r: Rig2D) -> MeshInstance3D:
 			row.append(_c + at * (_reach(a, tilt) + float(e[1]) * _u) + Vector3(-float(e[0]) * _u, 0, 0))
 		rows.append(row)
 	_sheet(rows, [0.0, 0.05, 0.95, 1.0], box, false, true)
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = _v
-	arr[Mesh.ARRAY_NORMAL] = _n
-	arr[Mesh.ARRAY_TANGENT] = _t
-	arr[Mesh.ARRAY_TEX_UV] = _uv
-	var tags := PackedVector2Array()
-	tags.resize(_v.size())
-	tags.fill(Vector2(GLOVE, -1.0))
-	arr[Mesh.ARRAY_TEX_UV2] = tags
-	arr[Mesh.ARRAY_INDEX] = _ix
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	for i in _v.size():
-		bones.append_array(PackedInt32Array([Human3D.B_HEAD, 0, 0, 0]))
-		weights.append_array(PackedFloat32Array([1, 0, 0, 0]))
-	arr[Mesh.ARRAY_BONES] = bones
-	arr[Mesh.ARRAY_WEIGHTS] = weights
+	var arr := arrays(Human3D.B_HEAD)
 	var gear := ArrayMesh.new()
 	gear.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var m := ShaderMaterial.new()
