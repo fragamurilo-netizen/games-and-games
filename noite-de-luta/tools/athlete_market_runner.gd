@@ -68,7 +68,7 @@ func _manager_flow(w: GameWorld) -> void:
 	GameManager.start_career(w)
 	await _show(w, free)
 	_fit("mercado do Empresário")
-	_check(_said("Mercado na carreira") and _said("Em alta") and _said("Potencial estimado")
+	_check(_said("No mercado") and _said("Em alta") and _said("Potencial estimado")
 		and _said("Pode propor contrato de representação"), "A interface mostra a origem dos sinais e papel do Empresário")
 	if not _check(_pick_rng(w, free, true), "Seed descartável de aceite") or not await _tap("Fazer proposta"):
 		return
@@ -99,6 +99,8 @@ func _manager_flow(w: GameWorld) -> void:
 	if not await _tap("Cancelar"):
 		return
 	_check(w.is_user_fighter(free) and match_bout.status == "marcada", "Cancelar modal não muda contrato ou luta")
+	if not await _tap("Contrato"):
+		return
 	var snap := Signing.exit_snapshot(w, free)
 	var stale := snap.duplicate(true)
 	stale.bout = -1

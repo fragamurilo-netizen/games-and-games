@@ -41,6 +41,12 @@ As composições (notas, ritmos e arranjos) são originais, escritas em `tools/a
 | `flash_*` | Baqueta e clave do FluidR3_GM |
 | `resvala_*`, `contato_couro_*`, `contato_apoio_*`, `vento_*`, `sopro_*`, `grade_*`, `passo_*`, `bate` | Síntese própria (`tools/gera_sons_mma.py`) |
 
+Na 4.63 entraram, também por síntese ou mistura feitas neste repositório e sem som de fora:
+
+- `ar_dentro_*`, `ar_fora_*` e `arrasto_*`, por `tools/audio/gera_respiro.py`;
+- `zunido` e `coracao`, por `tools/audio/gera_tontura.py`;
+- as tomadas novas de cada golpe (por exemplo `golpe_jab_7` a `golpe_jab_14`), por `tools/audio/mistura_golpes.py`, feitas só com as tomadas que já existiam.
+
 ## Interface (`efeitos/`, menos as vinhetas)
 
 Não mudou na 4.25. É síntese própria (`tools/gera_sons_mma.py --so=ui`).

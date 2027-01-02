@@ -70,5 +70,11 @@ void fragment() {
 	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047 + .062*wrinkles + .18*marks, .26, .81);
 	SPECULAR = rail ? .47 : .36;
 	NORMAL_MAP = vec3(.5 + grain*.055 + .042*wrinkles, .5 + .02*crease - band*.054 + marks*.063, 1.);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// No PC as caixas de luz compridas já se refletem no vinil: o véu a mais deixava o preto cinza e o azul lavado.
+	ALBEDO *= .72;
+	SPECULAR *= .50;
+	EMISSION *= .45;
+#endif
 	COR_SAIDA_LUZ
 }

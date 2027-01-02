@@ -146,7 +146,7 @@ func _line(w: GameWorld, f: Fighter) -> void:
 		strip._gui_input(tap)
 		await _frames(2)
 		var first: Dictionary = strip.rows[0]
-		_check(_find("StripPick").find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == String(first.name)), "Tocar na primeira barra mostra a primeira luta")
+		_check(_find("StripPick").find_children("*", "Control", true, false).any(func(l: Control) -> bool: return l is PosterLabel and (l as PosterLabel).text == String(first.name)), "Tocar na primeira barra mostra a primeira luta")
 	var years := func() -> Array:
 		return UIManager.current().content().find_children("Year*", "VBoxContainer", true, false).map(func(n: Node) -> int: return int(String(n.name).trim_prefix("Year")))
 	var a: Array = years.call()

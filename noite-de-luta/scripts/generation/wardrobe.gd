@@ -550,14 +550,20 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		if not lk.has("sh_t") and main.get_luminance() < 0.23 and accent.get_luminance() < 0.23:
 			accent = Color("#E2C47A")
 	var stroke := clampi(int(lk.get("sh_thread",1)),0,2)
-	return {"color":main, "trim":accent, "cut":cut, "thread":thread, "width":[0.65,1.0,1.82][stroke],
+	var kit := {"color":main, "trim":accent, "cut":cut, "thread":thread, "width":[0.65,1.0,1.82][stroke],
 		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title,
 		"label":KitLabel.text_of(f) if show_name else ""}
+	# Calção feito na Oficina: vale no lugar do conjunto, menos o que a roupa de boxe não deixa trocar.
+	var own := ShortsDesign.of(f.look)
+	return ShortsDesign.dress(own, kit, w, f) if not own.is_empty() else kit
 
 
 ## A cor da roupa de apresentação também acompanha a entrada. A versão de
 ## título tem prioridade enquanto o atleta não escolher o conjunto pessoal.
 static func walk_colors(w: GameWorld, f: Fighter, rig: Rig2D) -> Array[Color]:
+	var own := NightDesign.cloth(f)
+	if not own.is_empty():
+		return own
 	var team := w.team(f.team_id) if w != null and f.team_id >= 0 else null
 	var shirt := team.color1 if team != null else rig.shorts.darkened(0.2)
 	var trim := team.color2 if team != null else rig.corner

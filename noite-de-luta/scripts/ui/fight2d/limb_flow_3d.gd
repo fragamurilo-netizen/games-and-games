@@ -8,6 +8,8 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const HAND := 820.0
 ## Na troca de golpes a defesa pode ser mais brusca: a luva tem de chegar antes do soco.
 const HAND_TRADE := 3200.0
+## O braço que uma canela atropela vai na velocidade dela.
+const HAND_SHOVED := 12000.0
 const LEG := 900.0
 ## Distância máxima, em cabeças, entre o alvo e o que vai para a tela. Passou disso, a pose é outra cena.
 const LOST := 4.2
@@ -31,7 +33,7 @@ static func chase(was: Vector3, pace: Vector3, want: Vector3, aim_pace: Vector3,
 ## `at` traz ombro, cotovelo e punho (0 a 5) e quadril, joelho, tornozelo e ponta (6 a 13), no mundo. Devolve quais membros
 ## saíram do lugar, em bits. `memo` guarda o quadro anterior.
 static func step(memo: Dictionary, at: PackedVector3Array, lengths: PackedFloat32Array, u: float, dt: float, tick: int,
-		motion: Motion, dir: float, legs: bool) -> int:
+		motion: Motion, dir: float, legs: bool, shoved := 0) -> int:
 	var fresh := int(memo.get("tick", -9)) != tick - 1 or dt <= 0.0 or dt > 0.05
 	var was: PackedVector3Array = memo.get("at", PackedVector3Array())
 	var pace: PackedVector3Array = memo.get("pace", PackedVector3Array())
@@ -59,7 +61,7 @@ static func step(memo: Dictionary, at: PackedVector3Array, lengths: PackedFloat3
 			if int(memo.get("struck", 0)) & (1 << part):
 				# A luva ainda vinha depressa do golpe: herdar essa velocidade fazia a mão passar da guarda e voltar.
 				continue
-			var most := (lerpf(HAND, HAND_TRADE, trade) if arm else LEG) * u
+			var most := (HAND_SHOVED if shoved & (1 << part) else (lerpf(HAND, HAND_TRADE, trade) if arm else LEG)) * u
 			# A mão é medida a partir do ombro; o pé, a partir da lona.
 			var hold := at[b] - was[b] if arm else Vector3.ZERO
 			var drift := (raw[b] - was[b]) / dt if arm else Vector3.ZERO

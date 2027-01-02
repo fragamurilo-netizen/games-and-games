@@ -70,6 +70,13 @@ var _duck_db := 0.0
 const VOICE_DUCK := 5.5
 var _voice_on := false
 var _voice_db := 0.0
+## Quanto o atleta da pessoa está tonto agora, e quanto o palco pede.
+var _daze := 0.0
+var _daze_want := 0.0
+var _daze_hold := 0.0
+var _muffle: Array[AudioEffectLowPassFilter] = []
+var _ear: AudioStreamPlayer
+var _heart: AudioStreamPlayer
 ## Música: dois tocadores para cruzar uma faixa na outra.
 var _mus: Array[AudioStreamPlayer] = []
 var _mus_cur := 0
@@ -90,6 +97,7 @@ func _ready() -> void:
 	_bus(&"Torcida", &"Master")
 	_bus(&"Locucao", &"Master")
 	_bus(&"Musica", &"Master")
+	_bus(&"Cabeca", &"Master")
 	_ringside_buses()
 	_arena_bus()
 	_stand_buses()
@@ -120,6 +128,16 @@ func _ready() -> void:
 		m.volume_db = -80.0
 		add_child(m)
 		_mus.append(m)
+	for bus: StringName in [&"SFX", &"Torcida"]:
+		var at := AudioServer.get_bus_index(bus)
+		var filter := AudioEffectLowPassFilter.new()
+		filter.cutoff_hz = 20000.0
+		filter.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(at, filter, 0)
+		AudioServer.set_bus_effect_enabled(at, 0, false)
+		_muffle.append(filter)
+	_ear = _loop_player(&"Cabeca")
+	_heart = _loop_player(&"Cabeca")
 	apply_volumes()
 
 
@@ -157,6 +175,7 @@ func apply_volumes() -> void:
 	var mus := linear_to_db(maxf(0.01, AppSettings.music_volume / 100.0)) if AppSettings.music else -80.0
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"SFX"), sfx)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Torcida"), sfx)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Cabeca"), sfx)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Musica"), mus)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Locucao"), linear_to_db(maxf(0.01, AppSettings.booth_volume / 100.0)) if AppSettings.sound else -80.0)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Musica"), not AppSettings.music)
@@ -284,12 +303,12 @@ func _ring_bus(sound: String, beat: Dictionary) -> StringName:
 	if beat.is_empty() or sound in ["sino_round", "sino_fim", "batida_10s", "applause"]:
 		return &"SFX"
 	var side := int(beat.get("side", -1))
-	if sound == "passo":
+	if sound in ["passo", "arrasto"]:
 		side = int(beat.get("mover", side))
 	if side in [0, 1] and beat.has("audio_x0") and beat.has("audio_x1"):
 		# No contracampo muda o lado visível. O ar parte da boca de
 		# quem golpeia e o som do contato sai da posição do adversário.
-		var source := side if sound in ["sopro_f", "sopro_m", "passo", "vento"] else 1 - side
+		var source := side if sound in ["sopro_f", "sopro_m", "passo", "arrasto", "vento"] or sound.begins_with("ar_") else 1 - side
 		var x := float(beat.audio_x0 if source == 0 else beat.audio_x1)
 		return RINGSIDE[clampi(2 + roundi(x * 2.76), 0, 4)]
 	var offset := clampf(float(beat.get("space", 0.0)), -1.0, 1.0) * 1.62
@@ -298,7 +317,7 @@ func _ring_bus(sound: String, beat: Dictionary) -> StringName:
 		var distance := clampi(int(beat.get("dist", 1)), 0, 2)
 		var spread := 1.02 - 0.24 * distance if wide else 0.20
 		var direction := 1.0 if side == 0 else -1.0
-		if sound in ["sopro_f", "sopro_m", "passo"]:
+		if sound in ["sopro_f", "sopro_m", "passo", "arrasto"] or sound.begins_with("ar_"):
 			direction *= -1.0
 		offset += spread * direction
 	return RINGSIDE[clampi(2 + roundi(offset), 0, 4)]
@@ -354,6 +373,10 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 			var kind := String(beat.get("gk", beat.get("k", "")))
 			var arc := kind.begins_with("gancho") or kind.begins_with("upper") or kind == "overhand"
 			pitch *= lerpf(1.075, 0.946, strike) + speed * 0.087 - (0.036 if arc else 0.0)
+			# A luva de boxe é maior e mais macia: bate mais grave e não estala na pele.
+			var big := bool(beat.get("big_glove", false))
+			if big:
+				pitch *= 0.925
 			volume_db += 3.4 * (q - 0.87) + 1.8 * (strike - 0.72)
 			volume_db += close * 1.52
 			_focus_contact(1.9 * strike)
@@ -365,7 +388,7 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 				_surge = maxf(_surge, smoothstep(0.35, 0.97, _combination) * 0.43)
 				_sense_finish()
 			mat = sound == "gnp" or beat.get("pos", "") == "chao"
-			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean" and sound != "golpe_jab" and strike > SNAP_AT:
+			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean" and sound != "golpe_jab" and strike > SNAP_AT and not big:
 				# Uma batida limpa tem uma frente curta de pele. A área
 				# maior de contato de canela e pé amplia o estalo.
 				detail = "contato_pele"
@@ -401,7 +424,10 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 		"sopro_f", "sopro_m":
 			volume_db += 1.4 + 3.4 * close
 			pitch *= lerpf(1.045, 0.912, clampf(inverse_lerp(-13.0, -9.0, volume_db), 0.0, 1.0))
-		"passo":
+		"ar_dentro_m", "ar_dentro_f", "ar_fora_m", "ar_fora_f":
+			# De perto a boca aberta se ouve; no plano aberto a arena cobre.
+			volume_db += 5.0 * close
+		"passo", "arrasto":
 			if beat.get("move", "") == "cortar":
 				volume_db += 1.7
 				pitch *= 0.95
@@ -493,7 +519,11 @@ func crowd_stop(fade_s: float = 1.2) -> void:
 	_release = maxf(0.001, fade_s)
 	_duck_db = 0.0
 	_crowd_target = 0.0
+	_daze_want = 0.0
 	if fade_s <= 0.0:
+		_daze = 0.0
+		for bus: StringName in [&"SFX", &"Torcida"]:
+			AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(bus), 0, false)
 		_crowd_envelope = 0.0
 		_crowd_level = 0.0
 		_quiet_arena()
@@ -509,6 +539,8 @@ func _quiet_arena() -> void:
 		p.stop()
 	for p in _reflections:
 		p.stop()
+	_ear.stop()
+	_heart.stop()
 
 
 ## Quanto a torcida está empolgada agora (0 a 1). Ela sobe depressa e desce devagar.
@@ -644,10 +676,11 @@ func _process(delta: float) -> void:
 	var target := maxf(_surge, _crowd_target)
 	var up := target > _crowd_level
 	_crowd_level = move_toward(_crowd_level, target, delta * (1.8 if up else 0.35))
-	if not _crowd_on and _crowd_envelope <= 0.001:
+	if not _crowd_on and _crowd_envelope <= 0.001 and _daze <= 0.0:
 		_quiet_arena()
 		set_process(false)
 		return
+	_dizzy(delta)
 	_duck_db *= exp(-delta / 0.056)
 	_voice_db = move_toward(_voice_db, VOICE_DUCK if _voice_on else 0.0, delta * (30.0 if _voice_on else 9.0))
 	_mix_crowd()
@@ -655,6 +688,38 @@ func _process(delta: float) -> void:
 
 func voice_over(on: bool) -> void:
 	_voice_on = on
+
+
+## O atleta que a pessoa comanda foi sacudido: a arena fica longe e abafada, o ouvido zune e o coração bate alto.
+## Quem chama repete a cada quadro; parou de chamar, o som volta aos poucos. A narração continua limpa.
+func daze(k: float) -> void:
+	if _crowd_on and AppSettings.sound:
+		_daze_want = maxf(_daze_want, clampf(k, 0.0, 1.0))
+		_daze_hold = 0.12
+
+
+func _dizzy(delta: float) -> void:
+	_daze_hold -= delta
+	if _daze_hold <= 0.0:
+		_daze_want = 0.0
+	var was := _daze
+	_daze = move_toward(_daze, _daze_want, delta * (7.0 if _daze_want > _daze else 0.42))
+	if _daze <= 0.0 and was <= 0.0:
+		return
+	if was < 0.45 and _daze >= 0.45:
+		_ear.stream = _pick("zunido")
+		_ear.volume_db = -17.0
+		_ear.play()
+	if _daze > 0.2 and not _heart.playing:
+		_heart.stream = _pick("coracao")
+		_heart.play()
+	_heart.volume_db = lerpf(-34.0, -9.0, smoothstep(0.1, 0.8, _daze))
+	_heart.pitch_scale = lerpf(0.92, 1.12, _daze)
+	# Em escala de oitava: metade do caminho já tira o brilho, o fim deixa só o grave.
+	var cut := 20000.0 * pow(620.0 / 20000.0, smoothstep(0.0, 1.0, _daze))
+	for i in _muffle.size():
+		_muffle[i].cutoff_hz = cut * (1.0 if i == 0 else 0.8)
+		AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index([&"SFX", &"Torcida"][i]), 0, _daze > 0.01)
 
 
 ## Abre espaço para o ataque no ruído de fundo da arena, sem baixar o grito de reação.
@@ -667,7 +732,7 @@ func _focus_contact(db: float) -> void:
 
 func _mix_crowd() -> void:
 	# Calma sempre por baixo. A viva entra com a empolgação.
-	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db - _voice_db
+	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db - _voice_db - 4.0 * _daze
 	var size_k := smoothstep(0.5, 1.18, _crowd_size)
 	var energy := smoothstep(0.24 - 0.14 * size_k, 1.0, _crowd_level)
 	# A quente só entra no topo e toma o lugar de parte da viva: a arena de pé.

@@ -162,9 +162,11 @@ void vertex() {
 			curl_a = vec3(lock.y * 6.283 + luck.z * .9);
 			hold = .80;
 		} else {
-			radius = .012 * loose;
-			turns = .6 + .5 * luck.x;
-			curl_a = vec3(luck.z * 6.283);
+			// `hair_c.x` abaixo de meio é a onda do cabelo liso, medida na foto: a mecha inteira faz o mesmo S.
+			float wave = min(hair_c.x * 2.2, 1.) * long_k;
+			radius = .012 * loose + wave * mix(.020, .038, lock.x) * smoothstep(.05, .20, len);
+			turns = mix(.6 + .5 * luck.x, clamp(len * mix(4.2, 2.8, lock.x), .4, 1.7), wave);
+			curl_a = vec3(mix(luck.z * 6.283, lock.y * 6.283 + luck.z * 1.1, wave));
 		}
 		// Na beira o fio é penugem: fino, curto e fora de ordem. É o que tira a cara de peruca.
 		float rim = 1. - smoothstep(.02, .30, edge_at);
@@ -179,6 +181,12 @@ void vertex() {
 		vec3 athwart = normalize(cross(nn, way) + vec3(1e-4));
 		rise *= mix(1., .60, drape);
 		lie += (way * .42 + athwart * (1.15 * tuft + .35 * small) + vec3(0., -.30, 0.) * bangs) * drape;
+		// O fio comprido acompanha a volta do crânio e cai com o próprio peso. Sem isto a franja saía reta para a frente, como aba de boné.
+		float heavy = smoothstep(.10, .30, len) * drape;
+		lie -= nn * min(1.1, 1.9 * len) * heavy;
+		lie += vec3(0., -1., 0.) * heavy * (.25 + .75 * (1. - clamp(nn.y, 0., 1.))) * min(1.2, 3.2 * len);
+		// Subir e deitar não pode esticar o fio: a ponta fica à distância do comprimento dele.
+		len *= mix(1., min(1., 1.12 / max(length(rise + lie), .01)), heavy);
 		if (tie.w > .5) {
 			// Cabelo preso: o fio sai rente ao couro, estica até o elástico e acompanha a volta do crânio. O volume é
 			// só a pilha de fios, e perto da testa sobra uma penugem que não alcançou o rabo.
@@ -263,6 +271,9 @@ void vertex() {
 	// Na raiz chega pouca luz; a ponta e a mecha mais alta recebem tudo.
 	float shade_k = mix(.74 + .36 * s, (.44 + .66 * smoothstep(.02, .95, s)) * (.84 + .32 * lock.x), body);
 	deep = mix(shade_k, 1., .6 * rare);
+	// Entre uma mecha e outra a luz não entra: o fio da beira da mecha é o fundo do sulco.
+	float gap = smoothstep(.006, .034, length(rb.xyz - nn * dot(rb.xyz, nn)));
+	deep *= 1. - .46 * gap * body * (1. - .5 * s) * (kind == 0 ? 1. : .5);
 	if (kind == 2) deep = .84 + .2 * s;
 	grain = luck.z;
 	float lum = dot(pig, vec3(.3, .6, .1));
@@ -303,6 +314,9 @@ void light() {
 	float a2 = dot(t2, h);
 	float tl = dot(t, LIGHT);
 	float wrap = kind == 1 ? clamp(dot(NORMAL, LIGHT) * .56 + .44, 0., 1.) : clamp(dot(NORMAL, LIGHT) * .70 + .30, 0., 1.);
+	// O fio escuro engole a luz que entra nele; o claro espalha. Sem isto o cabelo preto saía cinza debaixo do refletor.
+	float pale = smoothstep(.012, .16, dot(ALBEDO, vec3(.3, .6, .1)));
+	wrap *= mix(.34, 1., pale);
 	DIFFUSE_LIGHT += wrap * mix(.72, 1.12, sqrt(max(0., 1. - tl * tl))) * .92 * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		DIFFUSE_LIGHT += vec3(.69, .79, .88) * (kind == 1 ? .20 : .047) * LIGHT_COLOR / PI;

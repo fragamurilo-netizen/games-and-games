@@ -8,6 +8,8 @@ const Bracket := preload("res://scripts/ui/components/bracket_view.gd")
 const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 const Page := preload("res://scripts/ui/components/front_page.gd")
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
+const Night := preload("res://scripts/systems/fight_night.gd")
+const ModeArt := preload("res://scripts/ui/modes/mode_art.gd")
 const GOLD := Color("#FFCF4A")
 
 var _run: Cup
@@ -25,6 +27,7 @@ var _org := "ufc"
 var _show := Show.plan()
 var _mine: Fighter
 var _watch := false
+var _one_night := false
 
 
 func setup(p: Dictionary) -> void:
@@ -118,7 +121,7 @@ func _begin() -> void:
 	if field.size() < _count():
 		UIManager.toast(I18n.t("Faltam atletas nesta categoria. Escolha outra organização ou uma chave menor."))
 		return
-	_run = Cup.create(_format, field, null if _watch else _mine, _show, randi())
+	_run = Cup.create(_format, field, null if _watch else _mine, _show, randi(), _one_night, Cup.reserves(_org, _division, field) if _one_night else [])
 	Sfx.play("sign", -4.0)
 	_after()
 	refresh()
@@ -142,12 +145,16 @@ func _refresh_setup(c: VBoxContainer) -> void:
 	rules.add_child(UIKit.segment([["gp", "Grand Prix"], ["temporada", "Temporada"]], _format, func(key: String):
 		_format = key
 		refresh()))
-	var about := "Mata-mata até a final pelo cinturão. Quem perde está fora." if _format == "gp" \
+	var about := ("Tudo na mesma noite. O dano de uma luta vai para a próxima." if _one_night
+		else "Mata-mata até a final pelo cinturão. Quem perde está fora.") if _format == "gp" \
 		else "Seis atletas, todos contra todos. Vitória vale 3 pontos e definir a luta cedo dá até 3 de bônus. Os dois melhores fazem a final."
 	rules.add_child(UIKit.label(I18n.t(about), "Small", true))
 	if _format == "gp":
 		rules.add_child(UIKit.setting(I18n.t("Atletas"), UIKit.segment([["4", "4"], ["8", "8"], ["16", "16"]], str(_size), func(key: String):
 			_size = int(key)
+			refresh())))
+		rules.add_child(UIKit.setting(I18n.t("Lutas"), UIKit.segment([["0", "Em etapas"], ["1", "Numa noite"]], "1" if _one_night else "0", func(key: String):
+			_one_night = key == "1"
 			refresh())))
 	rules.add_child(UIKit.setting(I18n.t("Categoria"), PickSheet.button(Matchmaker.division_short(_division), func():
 		PickSheet.divisions("", _division, func(div: String):
@@ -225,7 +232,7 @@ func _open_history() -> void:
 	var v := UIKit.vbox(UITokens.S1)
 	v.add_child(UIKit.section_header(I18n.t("Campeões anteriores")))
 	for row: Dictionary in Cup.history():
-		var kind := I18n.t("Temporada") if row.format == "temporada" else "Grand Prix  %d" % int(row.size)
+		var kind := I18n.t("Temporada") if row.format == "temporada" else "Grand Prix  %d" % int(row.size) + (I18n.t("  numa noite") if row.get("night", false) else "")
 		var line := "%s   ·   %s   ·   %s" % [row.comp, Matchmaker.division_short(row.division), kind]
 		v.add_child(UIKit.kv(row.name + ("  ★" if row.mine else ""), line))
 	v.add_child(UIKit.button(I18n.t("Voltar"), "GhostButton", UIManager.close_modal))
@@ -331,6 +338,8 @@ func _duel(parent: VBoxContainer) -> void:
 	parent.add_child(Page.heading(_run.stage_name(_run.stage()), I18n.t("Comparar"), func():
 		preload("res://scripts/ui/components/athlete_compare.gd").open([_run.fighter(red), _run.fighter(blue)])))
 	parent.add_child(FightKit.faceoff(world, _run.fighter(red), _run.fighter(blue), (clampi(roundi(UILayout.viewport.y * 0.25), 150, 330) if UILayout.viewport.y > 640.0 else 118) if UILayout.is_landscape() else 190, true, false, false, true))
+	if _run.one_night() and not done:
+		_bodies(parent, red, blue)
 	parent.add_child(UIKit.label("%s   ·   %s" % [Show.comp_name(_run.state.show.comp), Show.arena_line(_run.state.show.arena)], "Meta", true))
 	if done:
 		parent.add_child(UIKit.fit_font(UIKit.colored(_result(m), GOLD, "Section"), UITokens.F_CAPTION))
@@ -356,6 +365,19 @@ func _duel(parent: VBoxContainer) -> void:
 		go = UIKit.button(I18n.t("Entrar na luta" if mine and _side == "0" else "Assistir à luta"), "PrimaryButton", _enter)
 	go.name = "PCDefault"
 	footer().add_child(go)
+
+
+## Numa noite só: como cada um chega à luta, e quem o médico tirou.
+func _bodies(parent: VBoxContainer, red: int, blue: int) -> void:
+	var line := UIKit.hbox(UITokens.S5)
+	for i: int in [red, blue]:
+		line.add_child(ModeArt.wear_bar(Night.wear_of(_run.body(i))))
+	parent.add_child(line)
+	for swap: Array in _run.swaps(_run.stage()):
+		if int(swap[1]) in [red, blue]:
+			var note := UIKit.colored(I18n.t("%s não passou pelo médico. %s entra no lugar.") % [_run.fighter(swap[0]).short_name(), _run.fighter(swap[1]).short_name()], GOLD, "Small", true)
+			note.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			parent.add_child(note)
 
 
 func _others() -> Array:

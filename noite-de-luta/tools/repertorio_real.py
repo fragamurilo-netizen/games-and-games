@@ -510,6 +510,7 @@ def main(folder, write):
 		"td", "td_prec", "td_def", "sub", "ctrl", "ctrl_sofre", "rev", "coracao", "queixo"]
 	P = {k: pct_table([m[k] for m in ms.values()]) for k in keys}
 	rep = {}
+	old = json.loads((WORLD / "repertorio_real.json").read_text(encoding="utf8"))
 	changes = Counter()
 	for uid, m in sorted(ms.items()):
 		c = data[tott[uid]]
@@ -520,6 +521,8 @@ def main(folder, write):
 		if golpes:
 			entry["sig"] = golpes[0]
 			entry["gol"] = golpes
+		if "k" in old.get(uid, {}):  # os hábitos round a round são de tools/conduta_real.py
+			entry["k"] = old[uid]["k"]
 		rep[uid] = entry
 		if not write:
 			continue

@@ -17,15 +17,13 @@ var drill := "maos"
 var hard := false
 var choose_tab: Callable
 var _round := 1
-var _routes: HBoxContainer
-var _title: Label
 
 
 func setup(world: GameWorld, select: Callable) -> void:
 	w = world
 	people = w.user_fighters()
 	choose_tab = select
-	add_theme_constant_override(&"separation", 0)
+	add_theme_constant_override(&"separation", UITokens.S2)
 	room.setup(w, people)
 	room.arrived.connect(_arrived)
 	room.addressed.connect(_speak)
@@ -54,13 +52,14 @@ func _pair(parent: Control, first: Button, second: Button) -> void:
 func _name(text: String, sub: String) -> VBoxContainer:
 	var names := UIKit.vbox(2)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.add_child(UIKit.fit_font(UIKit.label(text, "Section"), 20))
+	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	names.add_child(NamePlate.of(text, 27 if AppSettings.only_3d() else 31))
 	names.add_child(UIKit.fit_font(UIKit.label(sub, "Small"), 17))
 	return names
 
 
 func _condition(f: Fighter) -> String:
-	return I18n.t("%s · Condição %d%%") % [Matchmaker.division_title(f.division), roundi(f.condition)]
+	return I18n.t("%s · Condição %d%%") % [Matchmaker.division_short(f.division), roundi(f.condition)]
 
 
 func _athlete(f: Fighter, detail: String, cb: Callable = Callable()) -> HBoxContainer:
@@ -90,12 +89,11 @@ func _home() -> void:
 	var locations := []
 	for i in FloorView.AREAS.size():
 		locations.append([str(i), I18n.t(FloorView.AREAS[i])])
-	_routes = UIKit.tabs(locations, str(room.area), _walk)
-	panel.add_child(_routes)
-	var card := UIKit.card("Card", 11)
+	panel.add_child(UIKit.segment(locations, str(room.area), _walk))
+	var card := UIKit.vbox(10)
+	panel.add_child(card)
 	if room.area == FloorView.CLASSROOM:
 		_classroom(card)
-		panel.add_child(UIKit.card_panel(card))
 		return
 	var mine := w.is_user_fighter(a)
 	card.add_child(_athlete(a, _condition(a) if mine else I18n.t("Turma local · demonstração"),
@@ -108,21 +106,24 @@ func _home() -> void:
 		_pair(card, _button(I18n.t("Conversar"), _speak), _button(caption, _review if done else _setup_session, true))
 		if n > 0 and not done:
 			card.add_child(_button(I18n.t("Resumo do round %d") % n, _review))
-		else:
-			var action := [I18n.t("Sequências no saco"), I18n.t("Manoplas"), I18n.t("Agachamento"), I18n.t("Descanso")]
-			card.add_child(UIKit.label(I18n.t("%s · Toque no chão para andar.") % (action[room.area] if paused == "" else paused), "Small", true))
+		elif paused != "":
+			card.add_child(DuelSheet.warn(I18n.t("%s, sem sparring") % paused))
 	elif people.is_empty():
-		card.add_child(UIKit.label(I18n.t("Toque no chão para andar. Contrate o primeiro atleta para conversar e fazer sparring."), "Small", true))
-		card.add_child(_button(I18n.t("Ir ao Mercado"), func(): UIManager.switch_area("market"), true))
+		card.add_child(_button(I18n.t("Contratar o primeiro atleta"), func(): UIManager.switch_area("market"), true))
 	else:
-		card.add_child(UIKit.label(I18n.t("Chame alguém da equipe para esta área."), "Small", true))
 		card.add_child(_button(I18n.t("Chamar atleta"), _picker, true))
-	panel.add_child(UIKit.card_panel(card))
 
 
 func _sheet(title: String) -> VBoxContainer:
-	var v := UIKit.vbox(14)
-	v.add_child(UIKit.label(title, "Section", true))
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.label(title, "Title", true))
+	return v
+
+
+func _stack(rows: Array) -> Control:
+	var v := UIKit.vbox(0)
+	for r: Control in rows:
+		v.add_child(r)
 	return v
 
 
@@ -134,8 +135,7 @@ func _picker() -> void:
 	for f: Fighter in people:
 		var lock := Session.blocked(w, f)
 		rows.append(FightKit.fighter_row(w, f, _seat.bind(f), _condition(f) if lock == "" else lock))
-	v.add_child(UIKit.menu_group(rows))
-	v.add_child(_button(I18n.t("Voltar"), UIManager.close_modal))
+	v.add_child(_stack(rows))
 	UIManager.show_modal(v, true)
 
 
@@ -186,8 +186,8 @@ func _speak() -> void:
 	else:
 		var rows := []
 		for opt: Dictionary in Morale.talk_options(w, a):
-			rows.append(UIKit.menu_row("user", I18n.t(opt.title), I18n.t(opt.desc), _answer.bind(a, opt.key)))
-		v.add_child(UIKit.menu_group(rows))
+			rows.append(ProgrammeLine.say(I18n.t(opt.title), "", _answer.bind(a, opt.key), I18n.t(opt.desc)))
+		v.add_child(_stack(rows))
 	_pair(v, _button(I18n.t("Ficha"), _profile), _button(I18n.t("Treino individual"), _train))
 	UIManager.show_modal(v, true)
 
@@ -253,8 +253,7 @@ func _partners() -> void:
 	for b: Fighter in options:
 		var note := _condition(b) if b.id != Session.GUEST else I18n.t("Convidado · %s por round") % Fmt.money(Session.FEE)
 		rows.append(FightKit.fighter_row(w, b, _switch.bind(b), note))
-	v.add_child(UIKit.menu_group(rows))
-	v.add_child(_button(I18n.t("Voltar"), UIManager.close_modal))
+	v.add_child(_stack(rows))
 	UIManager.show_modal(v, true)
 
 
@@ -277,23 +276,22 @@ func _set_load(key: String) -> void:
 func _plan() -> void:
 	room.prepare(a, partner)
 	UIKit.clear(panel)
-	var v := UIKit.card("Card", 8)
+	var v := UIKit.vbox(10)
 	var detail := I18n.t("Convidado · %s por round") % Fmt.money(Session.FEE) if partner.id == Session.GUEST else I18n.t("Equipe · %d%% de condição") % roundi(partner.condition)
 	v.add_child(_athlete(partner, detail, _partners if options.size() > 1 else Callable()))
-	v.add_child(UIKit.label(I18n.t("Plano de %s · round %d/2 · 45 s") % [a.short_name(), _round], "Caps", true))
-	v.add_child(UIKit.tabs([["maos", Session.title("maos")], ["defesa", Session.title("defesa")], ["queda", Session.title("queda")]], drill, _set_drill))
-	v.add_child(UIKit.tabs([["leve", I18n.t("Técnico")], ["forte", I18n.t("Forte")]], "forte" if hard else "leve", _set_load))
+	v.add_child(UIKit.segment([["maos", Session.title("maos")], ["defesa", Session.title("defesa")], ["queda", Session.title("queda")]], drill, _set_drill))
+	v.add_child(UIKit.segment([["leve", I18n.t("Técnico")], ["forte", I18n.t("Forte")]], "forte" if hard else "leve", _set_load))
 	var lock := Session.reason(w, a, partner, hard)
-	var note := I18n.t("%s · −%d de condição por atleta. Se houver interrupção, −1 extra e fim do treino.") % [I18n.t(Fighter.ATTR_NAMES[drill]), Session.load_points(hard)]
-	if hard:
-		note = I18n.t("Progresso +28%. ") + note
-	if not Coach.can_gain(a, drill):
-		note = I18n.t("Habilidade no teto. ") + note
-	v.add_child(UIKit.colored(lock if lock != "" else note, UIColors.ORANGE if lock != "" else UIColors.MUTED, "Small", true))
-	var start := _button(I18n.t("Iniciar round"), _start.bind(_round), true)
+	var gain := I18n.t("No teto") if not Coach.can_gain(a, drill) else ("+28%" if hard else I18n.t("Normal"))
+	v.add_child(DuelSheet.facts([
+		[I18n.t(Fighter.ATTR_NAMES[drill]), gain],
+		[I18n.t("Condição de cada um"), "−%d" % Session.load_points(hard)]]))
+	if lock != "":
+		v.add_child(DuelSheet.warn(lock))
+	var start := _button(I18n.t("Iniciar round %d") % _round, _start.bind(_round), true)
 	start.disabled = lock != ""
 	_pair(v, _button(I18n.t("Voltar"), _home), start)
-	panel.add_child(UIKit.card_panel(v))
+	panel.add_child(v)
 
 
 func _start(expected: int) -> void:
@@ -309,13 +307,13 @@ func _start(expected: int) -> void:
 	room.play_round(a, partner, result.beats)
 	Sfx.play("sino_round", -10.0)
 	UIKit.clear(panel)
-	var v := UIKit.card("Card", 10)
-	v.add_child(UIKit.fit_font(UIKit.label("%s  vs  %s" % [a.short_name(), partner.short_name()], "Section"), 20))
-	v.add_child(UIKit.label(I18n.t("Sparring · round %d/2 · %s") % [expected, Session.title(drill)], "Caps", true))
+	var v := UIKit.vbox(10)
+	v.add_child(NamePlate.of("%s vs %s" % [a.short_name(), partner.short_name()], 34))
+	v.add_child(UIKit.label(I18n.t("Round %d de 2, %s") % [expected, Session.title(drill).to_lower()], "Small", true))
 	var toggle := _button(I18n.t("Pausar"), Callable())
 	toggle.pressed.connect(_pause.bind(toggle))
 	_pair(v, toggle, _button(I18n.t("Ver resumo"), room.finish_round, true))
-	panel.add_child(UIKit.card_panel(v))
+	panel.add_child(v)
 
 
 func _pause(toggle: Button) -> void:
@@ -330,13 +328,13 @@ func _review() -> void:
 		_home()
 		return
 	UIKit.clear(panel)
-	var v := UIKit.card("Card", 9)
-	v.add_child(UIKit.fit_font(UIKit.label(I18n.t("R%d · %s vs %s") % [int(d.n), a.short_name(), String(d.get("with", ""))], "Section"), 20))
-	v.add_child(UIKit.label(I18n.t("Golpes %d × %d    /    Quedas %d × %d") % [int(d.hits), int(d.taken), int(d.td), int(d.td_opp)], "Body", true))
-	var gain := I18n.t("%s · +%s%% de um ponto") % [I18n.t(Fighter.ATTR_NAMES[d.skill]), Fmt.dec(float(d.gain) * 100, 1)]
-	if d.up:
-		gain = I18n.t("%s subiu para %d") % [I18n.t(Fighter.ATTR_NAMES[d.skill]), int(a.a(d.skill))]
-	v.add_child(UIKit.label(gain + I18n.t(" · Condição −%d") % int(d.fatigue), "Small", true))
+	var v := UIKit.vbox(10)
+	v.add_child(NamePlate.of(I18n.t("Round %d contra %s") % [int(d.n), String(d.get("with", ""))], 32))
+	v.add_child(DuelSheet.facts([
+		[I18n.t("Golpes"), "%d × %d" % [int(d.hits), int(d.taken)]],
+		[I18n.t("Quedas"), "%d × %d" % [int(d.td), int(d.td_opp)]],
+		[I18n.t(Fighter.ATTR_NAMES[d.skill]), I18n.t("Subiu para %d") % int(a.a(d.skill)) if d.up else I18n.t("+%s%% de um ponto") % Fmt.dec(float(d.gain) * 100, 1), UIColors.GREEN],
+		[I18n.t("Condição"), "−%d" % int(d.fatigue)]]))
 	var tip := I18n.t("Aproveite o próximo round para mudar a distância.")
 	if d.stop:
 		tip = I18n.t("O treinador interrompeu o contato por segurança. Retome na próxima semana.")
@@ -352,7 +350,7 @@ func _review() -> void:
 		_pair(v, back, _button(I18n.t("2º round"), _setup_session, true))
 	else:
 		v.add_child(back)
-	panel.add_child(UIKit.card_panel(v))
+	panel.add_child(v)
 
 
 func visit(key: String, fid: int) -> void:
@@ -413,8 +411,7 @@ func _pick_teacher() -> void:
 				UIManager.close_modal()
 				room.change_instructor(s)
 				_home()))
-	if not rows.is_empty():
-		v.add_child(UIKit.menu_group(rows))
+	v.add_child(_stack(rows))
 	v.add_child(_button(I18n.t("Ver comissão"), func():
 		UIManager.close_modal()
 		choose_tab.call("staff")))

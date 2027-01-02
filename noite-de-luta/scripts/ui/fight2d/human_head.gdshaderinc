@@ -27,7 +27,7 @@ uniform vec3 root_gain : source_color, color_conversion_disabled = vec3(.78, .78
 uniform vec3 root_lift : source_color, color_conversion_disabled = vec3(.016, .045, .072);
 uniform vec3 root_scale : source_color, color_conversion_disabled = vec3(1.); // da cor da foto para a cor certa do fio
 uniform vec3 root_c : source_color, color_conversion_disabled = vec3(.09, .06, .045); // cor pronta do fio junto da raiz
-uniform float whole_fur = 0.; // a barba inteira segue o retrato, inclusive fora do rosto visto
+uniform float whole_fur = 0.; // 1: a barba inteira segue o retrato, inclusive fora do rosto visto; 2: o mapa já vem completo até a orelha
 uniform float partial_beard = 0.;
 uniform vec4 beard_a : source_color, color_conversion_disabled = vec4(0.); // bochecha, costeleta, mandíbula, queixo
 uniform vec4 beard_b : source_color, color_conversion_disabled = vec4(0.); // bigode, mosca, pescoço, comprimento
@@ -184,6 +184,8 @@ float hair_edge(vec3 p) {
 	if (hair_a.x > .07 && hair_c.x + hair_c.y + soft_line + tie.w < .5 && p.x > .5) {
 		jag = (.24 * (hn(vec3(p.z * 8.5 + scalp_growth.z * 7., p.y * 1.6, 3.)) - .5) + .10 * (hn(vec3(p.z * 23., p.y * 3., scalp_growth.w * 5.)) - .5))
 			* smoothstep(.62, 1., p.x) * smoothstep(7.5, 7.75, p.y);
+		// Fio curto não faz mecha: a beira anda milímetros, não um dente de serra.
+		jag *= mix(.22, 1., smoothstep(.12, .40, hair_a.x));
 	}
 	// Nela e no cabelo preso a beira é fina: pontas de um milímetro, não mechas.
 	jag += .085 * max(soft_line, tie.w) * (hn(vec3(p.z * 19. + scalp_growth.z * 5., p.y * 2., 9.)) - .5) * smoothstep(.55, .9, p.x);
@@ -316,16 +318,21 @@ float beard_cover(vec3 p, float ear) {
 		vec2 uv = face_uv(p);
 		// Atrás do que a foto vê, a costeleta continua com a densidade da borda.
 		float seen = 1. - smoothstep(.17, .26, abs(uv.x - .5));
-		float mine = max(seen, whole_fur) * smoothstep(6.05, 6.2, p.y) * furred;
+		float mine = max(seen, min(whole_fur, 1.)) * smoothstep(6.05, 6.2, p.y) * furred;
 		float dense = textureLod(fur_map, vec2(clamp(uv.x, .30, .70), uv.y), 3.5).r;
 		float card = mix(1., smoothstep(.02, .30, k), partial_beard);
 		// Barba cheia fecha embaixo do osso da mandíbula. A foto de frente só vê esse trecho de quina e
 		// media pele ali, o que separava a costeleta do queixo.
 		float shut = k * smoothstep(.06, .10, beard_b.w) * smoothstep(.3, .6, min(beard_a.y, beard_a.z)) * (1. - partial_beard)
-			* smoothstep(.30, .46, z) * smoothstep(6.98, 6.66, p.y) * (1. - whole_fur);
+			* smoothstep(.30, .46, z) * smoothstep(6.98, 6.66, p.y) * (1. - min(whole_fur, 1.));
 		k = mix(k, card * mix(min(k, smoothstep(.15, .5, dense)), texture(fur_map, uv).r, seen) * step(1.02 - .5 * step(.2, z), p.x), mine);
 		k = max(k, shut);
-		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), whole_fur);
+		// Mapa completo (human_likeness.gd): já traz a costeleta e o lado da mandíbula que a foto de frente não vê.
+		if (whole_fur > 1.5) {
+			float own = texture(fur_map, uv).r;
+			k = smoothstep(.06, .62, own + .30 * n * smoothstep(.02, .30, own)) * step(.46, p.x);
+		}
+		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), min(whole_fur, 1.));
 	}
 	k *= 1. - beard_c.y * (1. - furred) * smoothstep(.42, .7, hn(p * 4.3 + 7.));
 	return clamp(k, 0., 1.) * beard_c.x;

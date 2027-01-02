@@ -284,6 +284,12 @@ const UFC_VENUES := {
 	"Abu Dhabi": "Etihad Arena", "Sydney": "Qudos Bank Arena", "Toronto": "Scotiabank Arena",
 	"São Paulo": "Ginásio do Ibirapuera", "Rio de Janeiro": "Farmasi Arena",
 	"Cidade do México": "Arena CDMX", "Montreal": "Centre Bell", "Singapura": "Singapore Indoor Stadium",
+	"Salt Lake City": "Delta Center", "Filadélfia": "Xfinity Mobile Arena", "Seattle": "Climate Pledge Arena", "Nashville": "Bridgestone Arena",
+	"Kansas City": "T-Mobile Center", "San Antonio": "Frost Bank Center", "Atlanta": "State Farm Arena", "Austin": "Moody Center",
+	"Sacramento": "Golden 1 Center", "Oklahoma City": "Paycom Center", "Louisville": "KFC Yum! Center", "Charlotte": "Spectrum Center",
+	"Jacksonville": "VyStar Veterans Memorial Arena", "Los Angeles": "Crypto.com Arena", "Vancouver": "Rogers Arena", "Winnipeg": "Canada Life Centre",
+	"Perth": "RAC Arena", "Macau": "Galaxy Arena", "Baku": "Crystal Hall", "Doha": "ABHA Arena", "Belgrado": "Belgrade Arena",
+	"Xangai": "Shanghai Indoor Stadium", "Riad": "anb Arena",
 }
 
 
@@ -892,6 +898,8 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 static func month(w: GameWorld) -> void:
 	if not ready(w):
 		return
+	if not w.event_counters.has("_ufc_enxuto"):
+		w.event_counters["_ufc_enxuto"] = w.week
 	if not w.is_president():
 		_call_elite(w)
 	if expanded(w):
@@ -1168,6 +1176,8 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 		return false
 	var best: Fighter = null
 	var best_d := 9999.0
+	# Parte dos substitutos é estreante: alguém do circuito que topa a chance da vida com poucos dias de aviso.
+	var novato := expanded(w) and not b.main_event and w.rank_of(stay) > 15 and absi(hash([w.seed, b.id, out_id, "novato"])) % 100 < 45
 	for f: Fighter in w.in_division(b.division):
 		if expanded(w) and (f.id == out_id or Leagues.signed(f) or Rival.signed(f) or Reality.busy(f)):
 			continue
@@ -1178,7 +1188,10 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 		var r := w.rank_of(f)
 		if r < 0 or r == 0:
 			continue
-		var d := absf(f.level() - stay.level()) + (0.0 if on_roster(w, f) else 3.0)
+		# Quem aceita em poucas semanas quase nunca é o melhor nome livre, e quem ainda quer descansar diz não.
+		var d := absf(f.level() - (stay.level() - 3.0)) + (5.0 if on_roster(w, f) == novato else 0.0)
+		if not w.is_user_fighter(f):
+			d += clampf(Ritmo.falta(w, f, ev.week) * 0.5, 0.0, 6.0)
 		if expanded(w):
 			if not f.injury.is_empty() or w.is_interim(f):
 				continue
@@ -1199,14 +1212,12 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 			"show": float(p["show"]), "win": float(p["win"]), "expires": w.week + 1, "kind": "proposta", "substituto": true})
 		return false
 	b.status = "marcada"
-	b.weigh = {}
-	b.press = {}
 	if b.a == out_id:
 		b.a = best.id
 	else:
 		b.b = best.id
 	best.bout_id = b.id
-	b.short_notice = best.id
+	SemanaLuta.troca(b, best.id)
 	b.purse_a = Matchmaker.purse(w, w.fighter(b.a), 2, false)
 	b.purse_b = Matchmaker.purse(w, w.fighter(b.b), 2, false)
 	var mine := w.is_user_fighter(stay)
@@ -1259,7 +1270,21 @@ static func exit_record(w: GameWorld, f: Fighter, cause: String) -> void:
 static func openings(w: GameWorld, div: String) -> int:
 	if not expanded(w) or not has_division(w, div):
 		return 0
-	return maxi(0, int(w.event_counters.get("_ufc_slots_" + div, 0)) - roster(w, div).size())
+	return maxi(0, seats(w, div) - roster(w, div).size())
+
+
+## Tamanho do elenco que a organização mantém. A lista oficial da largada traz gente que não luta mais: no UFC de verdade uns
+## 600 a 640 atletas lutam por ano, e com 685 cada um lutava 1,4 vez em vez de 1,7. Quem sai deixa de ser reposto até sobrar
+## `ENXUTO`, em três anos, a partir da primeira semana desta regra (saves antigos também). O presidente cuida do dele.
+const ENXUTO := 0.86
+const ENXUTO_SEMANAS := 156.0
+
+
+static func seats(w: GameWorld, div: String) -> int:
+	var full := int(w.event_counters.get("_ufc_slots_" + div, target(div) if not expanded(w) else 0))
+	if not Houses.active(w) or w.is_president() or not w.event_counters.has("_ufc_enxuto"):
+		return full
+	return roundi(full * lerpf(1.0, ENXUTO, clampf((w.week - int(w.event_counters["_ufc_enxuto"])) / ENXUTO_SEMANAS, 0.0, 1.0)))
 
 
 ## Um retorno exige atividade depois da saída, inclusive quando a passagem anterior foi breve.
@@ -1400,7 +1425,10 @@ static func prospect_score(w: GameWorld, f: Fighter, form: Dictionary = {}) -> f
 	var wins := int(f.record.w)
 	var defeats := int(f.record.l)
 	var idle := w.week - f.last_fight_week
-	var score := f.level() * 0.60 + minf(wins, 10) * 1.2 + 12.0 * wins / maxi(1, wins + defeats)
+	# Quem chega ao UFC tem de 7 a 14 lutas, e um em cada três chega invicto: a partir da oitava vitória, mais cartel não
+	# soma, e quem já passou de dez lutas deixa de ser novidade.
+	var score := f.level() * 0.60 + minf(wins, 8) * 1.4 + 12.0 * wins / maxi(1, wins + defeats)
+	score += (3.0 if defeats == 0 and wins >= 5 else 0.0) - 0.9 * clampf(float(wins + defeats - 10), 0.0, 14.0)
 	score += float(form.score) * 4.0 + clampi(f.streak, -2, 5) * 2.0
 	score += (15.0 if _holds_cont_belt(w, f) else 0.0) + (3.0 if w.age_of(f) <= 26 else 0.0)
 	score -= maxf(0.0, float(idle - 26) / 3.0) + maxi(0, w.age_of(f) - 33)
@@ -1483,7 +1511,7 @@ static func _call_elite(w: GameWorld) -> void:
 	for d: Dictionary in divisions(w):
 		var div := String(d.id)
 		var levels: Array = roster(w, div).map(func(x: Fighter) -> int: return x.level())
-		if levels.size() < 12 or levels.size() >= int(w.event_counters.get("_ufc_slots_" + div, target(div))) + ELITE_ROOM:
+		if levels.size() < 12 or levels.size() >= seats(w, div) + ELITE_ROOM:
 			continue
 		levels.sort()
 		var bar := int(levels[levels.size() - 10])
@@ -1557,12 +1585,15 @@ static func contract_review(w: GameWorld, f: Fighter, form: Dictionary) -> Dicti
 	risk -= 20 if former else 0
 	risk -= 10 if f.popularity >= 75.0 else 0
 	if fringe:
-		risk += (30 if expired else 26) + clampi((w.age_of(f) - 34) * 4, 0, 24)
+		risk += (30 if expired else 26) + clampi(roundi((w.age_of(f) - 34) * 1.2), -8, 8)
+	# No UFC, duas derrotas seguidas tiram um em cada três, três tiram metade e cinco, seis em cada dez: quem topa luta em cima
+	# da hora, vende ingresso ou briga bem fica. A conta acima tirava metade na segunda.
+	risk -= 15 if losses == 2 else (22 if losses == 3 else (6 if losses == 4 else 0))
 	# Uma sequência muito longa pesa mesmo com adversários de ponta.
 	# Um bom retrospecto recente, por outro lado, evita perder o contrato
 	# só por duas derrotas no fim de uma passagem vitoriosa.
 	if losses >= 5:
-		risk = maxi(risk, 80 if losses == 5 else 100)
+		risk = clampi(risk, 42, 58) if losses == 5 else maxi(risk, 78)
 	elif losses <= 3 and (top or former or form.tests >= 2) and form.misses < 2:
 		risk = 0
 	elif losses == 2 and form.wins >= 2 and form.misses == 0 and not (fringe and expired):

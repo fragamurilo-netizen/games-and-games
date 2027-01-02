@@ -167,7 +167,6 @@ static func _holder(w: GameWorld, code: String, div: String, f: Fighter, is_inte
 	if next != null and not is_interim:
 		copy.add_child(_text("%s · %s" % [_versus(w, next), GameWorld.fight_date_text(next.week, false)], accent, 20, 680.0))
 	row.add_child(copy)
-	row.add_child(UIKit.icon_rect("forward", 22, Color(ink, 0.5)))
 	return row
 
 

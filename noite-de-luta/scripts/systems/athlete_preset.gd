@@ -1,6 +1,7 @@
 extends RefCounted
 ## Um modelo guarda só regulagens do editor. Não transporta a chave do atleta,
 ## fotos, histórico, contratos, lesões ou a semente que o motor usa na carreira.
+## `oficina` é opcional: os golpes, a guarda e a entrada que o jogador escreveu para ele.
 const Edit := preload("res://scripts/systems/career_edit.gd")
 const FORMAT := "CagePulse/atleta/1"
 const DIRECTORY := "user://modelos_atletas"
@@ -11,6 +12,7 @@ const GROUPS := {
 	"estilo": ["base", "base2", "stance", "trait_a", "trait_b"],
 	"atributos": Fighter.ATTRS,
 	"perfil": ["first", "last", "nickname", "nation", "city", "age"],
+	"oficina": [],
 }
 
 
@@ -32,8 +34,12 @@ static func capture(w: GameWorld, f: Fighter) -> Dictionary:
 	for axis: String in VisualIdentity.DETAILS:
 		look["an_" + axis] = dna[axis]
 	look.erase("sh_saved")
-	return {"formato": FORMAT, "nome": f.display_name().left(84), "sexo": f.sex,
+	var p := {"formato": FORMAT, "nome": f.display_name().left(84), "sexo": f.sex,
 		"visual": RosterLook._controls(look), "ficha": fields}
+	var card := Workshop.clean_parts(Workshop.card_of(f))
+	if not card.is_empty():
+		p["oficina"] = card
+	return p
 
 
 static func decode(text: String) -> Dictionary:
@@ -43,7 +49,7 @@ static func decode(text: String) -> Dictionary:
 	if json.parse(text) != OK or not json.data is Dictionary:
 		return {}
 	var p: Dictionary = json.data
-	if p.size() != 5 or not p.has_all(["formato", "nome", "sexo", "visual", "ficha"]):
+	if p.size() != (6 if p.has("oficina") else 5) or not p.has_all(["formato", "nome", "sexo", "visual", "ficha"]):
 		return {}
 	if not p.formato is String or not p.sexo is String or not p.nome is String:
 		return {}
@@ -78,6 +84,14 @@ static func decode(text: String) -> Dictionary:
 		return {}
 	if fields.has("trait_a") and (fields.trait_a == fields.trait_b or Persona._clashes(fields.trait_a, [fields.trait_b])):
 		return {}
+	if p.has("oficina"):
+		# Um golpe ou uma guarda que esta versão não conhece fica de fora; o resto do modelo vale.
+		p.oficina = Workshop.clean_parts(p.oficina)
+		for kind: String in p.oficina.keys():
+			if not kind in Workshop.CARD:
+				p.oficina.erase(kind)
+		if p.oficina.is_empty():
+			p.erase("oficina")
 	p.visual = look
 	p.ficha = fields
 	return p
@@ -95,6 +109,8 @@ static func prepare(w: GameWorld, edit: Dictionary, actor: Fighter, p: Dictionar
 	if check.error != "":
 		return {"error": check.error}
 	var result := {"error": "", "draft": copy.draft}
+	if "oficina" in groups and p.has("oficina"):
+		result.oficina = (p.oficina as Dictionary).duplicate(true)
 	if "visual" in groups:
 		if p.sexo != actor.sex:
 			return {"error": I18n.t("O visual usa outro tipo de corpo. Desmarque a aparência para usar os outros ajustes.")}

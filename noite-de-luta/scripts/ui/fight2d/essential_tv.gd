@@ -757,7 +757,7 @@ static func _intro(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift
 	for i in 2:
 		var a0 := 0.02 if FightStage2D._slot(i) == 0 else 0.24
 		lower(ci, w, h, Ink.span(p, a0, a0 + 0.17, 0.034, 0.014), corner(i), String((stage._info[i] as Dictionary).name).to_upper(), person(stage, i), i == 1, lift, _rank(stage, i), stage._nat(i))
-	if not stage.boxing:
+	if not stage.boxed():
 		# O nome dele entra quando ele está sozinho no quadro; sem esse plano, na encarada.
 		var at := Vector2(0.445, 0.496) if stage.tv_opens() and bool(stage._act.full) else Vector2(0.72, 0.84)
 		lower(ci, w, h, Ink.span(p, at.x, at.y, 0.018 if stage.tv_opens() else 0.03, 0.008), SNOW, stage.program.referee.to_upper(), I18n.t("Árbitro"), false, lift)
@@ -774,7 +774,7 @@ static func _corner(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lif
 static func three(stage: FightStage2D) -> Array:
 	var s: Array = stage._stat
 	var rows := [["GOLPES", str(int(s[0].g)), str(int(s[1].g)), int(s[0].g), int(s[1].g)]]
-	if not stage.boxing:
+	if not stage.boxed():
 		rows.append(["QUEDAS", str(int(s[0].q)), str(int(s[1].q)), int(s[0].q), int(s[1].q)])
 	if int(s[0].kd) + int(s[1].kd) > 0:
 		rows.append(["KNOCKDOWNS", str(int(s[0].kd)), str(int(s[1].kd)), int(s[0].kd), int(s[1].kd)])

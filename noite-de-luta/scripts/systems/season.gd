@@ -386,7 +386,8 @@ static func on_release(w: GameWorld, f: Fighter) -> void:
 ## Fim de cada semana (`Career.advance_week`), antes da caixa de entrada.
 static func week(w: GameWorld) -> void:
 	ensure(w)
-	if w.support.is_empty():
+	# A carreira de atleta não tem termômetro, mas outros sistemas guardam anotações aqui.
+	if not w.support.has("v"):
 		return
 	var s := w.support
 	# Mandato encerrado e ninguém decidiu (o jogo andou sozinho): o mandato novo começa.

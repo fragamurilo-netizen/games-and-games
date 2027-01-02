@@ -198,7 +198,9 @@ void vertex() {
 		float life = mix(.22, .70, b.y) * (.7 + .5 * burst_heft);
 		fade = (1. - smoothstep(life * .25, life, t)) * smoothstep(0., .02, t) / (1. + 5.5 * t);
 		gone = gone || t >= life;
-		half_w = .16 + .18 * c.w + (.42 + .40 * burst_heft) * (1. - exp(-7. * t));
+		half_w = (.16 + .18 * c.w + (.42 + .40 * burst_heft) * (1. - exp(-7. * t))) * (1. + .75 * burst_flat);
+		// O corpo que cai empurra o ar para os lados: o pó corre rente à lona antes de subir.
+		at = mix(at, vec3(mix(burst_touch.xz, at.xz, 1.9), .10 + .34 * half_w + .30 * (at.y - burst_touch.y)).xzy, burst_flat);
 	}
 
 	vec3 seat = (VIEW_MATRIX * vec4(at, 1.)).xyz;
@@ -211,7 +213,10 @@ void vertex() {
 	light_k *= .86;
 	tone = vec3(.90, .955, 1.) * clamp(light_k, .35, 2.6) * burst_glow;
 	float red_k = step(fract(a.z * 13.7 + c.x), burst_red);
-	tone = mix(tone, vec3(.56, .040, .045) * (.55 + .45 * light_k), red_k);
+	// Sangue de verdade é escuro: só a borda fina contra a luz fica vermelha viva.
+	tone = mix(tone, vec3(.33, .017, .021) * (.50 + .42 * min(light_k, 1.7)), red_k);
+	// Da lona sobe pó com a água: mais quente e menos brilhante do que a névoa.
+	tone = mix(tone, vec3(.80, .76, .69) * (.55 + .45 * light_k), burst_flat * step(1.5, sort) * (1. - red_k));
 
 	if (gone) {
 		VERTEX = vec3(0., 0., 10.);

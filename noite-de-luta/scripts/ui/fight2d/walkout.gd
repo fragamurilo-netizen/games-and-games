@@ -113,6 +113,8 @@ func _init(stage: FightStage2D) -> void:
 		if stage.spatial_view:
 			r.tee_print = TeeArt.texture.callv(st._tee_words(i))
 		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
+		r.tee_cap = (c["shirt"] as Color).darkened(0.15)
+		r.tee_cap_brim = c["trim"]
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
 		r.trim = c["trim"]
@@ -229,7 +231,7 @@ func tick(dt: float) -> void:
 	if seg == 1:
 		# Quem entrou primeiro já espera no canto, de roupa de luta.
 		_undress(int(order[0]))
-	if arrive_t() >= 0.0 and (lt >= STRIP_AT or not on_tv()) and not st.boxing:
+	if arrive_t() >= 0.0 and (lt >= STRIP_AT or not on_tv()) and not st.boxed():
 		# No MMA a camisa fica com o córner antes da escada; o pugilista sobe de roupão.
 		_undress(i)
 	_arrive_cues(seg, i)
@@ -307,12 +309,12 @@ func _cast_of(i: int) -> Dictionary:
 	var colors := Wardrobe.walk_colors(w, f, rig)
 	var shirt := colors[0]
 	var trim := colors[1]
-	if st._org_key == "ufc" and not f.look.has("kit_color"):
+	if st._org_key == "ufc" and not f.look.has("kit_color") and NightDesign.cloth(f).is_empty():
 		# No UFC a camisa de entrada é a preta da casa, com o dourado só para o campeão.
 		shirt = Color("#141519")
 		trim = Color("#C9A24A") if rig.kit_title else Color("#E4E6EA")
-	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
-	if st.boxing:
+	var chosen := NightDesign.top(f)
+	if st.boxed():
 		# O pugilista vem de roupão curto de cetim nas cores do calção, de capuz quando entra fechado.
 		top = 3 if ent in ["capuz", "concentrado", "intimidador", "respira", "oracao"] else 2
 		shirt = rig.shorts
@@ -760,7 +762,7 @@ func _frame(w: float, h: float) -> void:
 	if c["ent"] == "bandeira":
 		_cam -= 0.88 * track
 	var accent: Color = st._look.get("accent", st._org)
-	var side := Color("#ff3349") if who() == 0 else Color("#318dff")
+	var side := NightDesign.light(c["f"], Color("#ff3349") if who() == 0 else Color("#318dff"))
 	_lamp = side.lerp(st._org.lerp(accent, 0.22), 0.24).lightened(0.09)
 	if bool(c["champ"]):
 		_lamp = _lamp.lerp(Color("#ffcf6a"), 0.83)

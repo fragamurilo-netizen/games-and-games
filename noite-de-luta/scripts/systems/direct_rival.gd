@@ -16,6 +16,7 @@ var exit_arc := 0.0
 var distance_change := 0.0
 var just_feinted := false
 var drew_sprawl := false
+var _replied := ""
 
 
 ## Conferir a defesa no contato. Depois de uma pausa longa, a primeira
@@ -27,6 +28,11 @@ func observe(defense: String, now := 0.0) -> void:
 	_low = minf(1.0, _low * 0.63 * keep + (0.55 if defense == "guarda_baixa" else 0.0))
 	_shown = defense
 	_defense_at = now
+
+
+## A defesa que o jogador acabou de mostrar. Depois de um instante já não vale como leitura.
+func last_seen(now: float) -> String:
+	return _shown if _defense_at >= 0.0 and now >= _defense_at and now - _defense_at < 1.5 else ""
 
 
 ## Um jab e um direto seguidos são duas entradas pela mesma linha.
@@ -86,6 +92,11 @@ func _read(e: FightEngine, i: int) -> float:
 	return seen * memory * (0.68 if _repeats == 2 else 1.0) * e._savvy(i) * e._support(i)
 
 
+## Já viu a mesma entrada vezes bastantes para esperar a próxima?
+func reads(e: FightEngine, i: int) -> float:
+	return e._savvy(i) * e._support(i) if _repeats >= 3 and _pattern != Pattern.OTHER else 0.0
+
+
 ## Quem estuda gira e mede de novo. Quem combina se mantém perto, mas
 ## precisa fincar os pés para o próximo golpe. Não recuar contra a grade.
 func recover(e: FightEngine, i: int, rest: float, delay: float) -> void:
@@ -122,6 +133,8 @@ func answer(e: FightEngine, i: int, repeated: float, roll: float) -> String:
 	var chance := (0.22 + 0.28 * e._tr(i, "counter") + 0.23 * repeated) * e._support(i)
 	if e.plans[i].contra == 1:
 		chance += 0.13
+	if e.play_rules:
+		chance *= e._pilot._rhythm.trap()
 	if e.dist > 0 and e.plans[i].jogo > 0:
 		var grip := maxf(e._tr(i, "throws"), e._tr(i, "plum"))
 		var drive := e._tr(i, "chain")
@@ -135,12 +148,28 @@ func answer(e: FightEngine, i: int, repeated: float, roll: float) -> String:
 			options = e._secondary[i]
 		if options.size() > e.dist:
 			var kind := String(options[e.dist])
+			if e.play_rules:
+				kind = _vary(e, i, kind)
 			if kind in e.ELBOWS and not e.rules.get("elbows", true):
 				return "soco_curto"
 			if kind.begins_with("chute") and float(e.s[i].legs) > 0.72:
 				return "jab"
 			return kind
 	return ""
+
+
+## A escola dá uma resposta por distância. Repetir sempre a mesma faria o rival virar botão: o que
+## entrou pelo vazio também sugere a mão, e a de agora nunca é a da vez passada.
+func _vary(e: FightEngine, i: int, own: String) -> String:
+	var bag: Array[String] = [own]
+	match _pattern:
+		Pattern.STRAIGHT: bag.append_array(["gancho_tras", "direto", "gancho_figado"] if e.dist > 0 else ["direto_passo", "jab_passo"])
+		Pattern.SWING: bag.append_array(["direto", "uppercut", "jab"] if e.dist > 0 else ["direto_passo", "jab"])
+		Pattern.KICK: bag.append_array(["direto", "gancho_tras"] if e.dist > 0 else ["direto_passo", "superman"])
+		_: bag.append_array(["direto", "gancho"] if e.dist > 0 else ["jab_passo", "direto_passo"])
+	bag = bag.filter(func(k: String) -> bool: return k != _replied and e.POOL[e.dist].has(k))
+	_replied = own if bag.is_empty() else bag[e.rng.randi_range(0, bag.size() - 1)]
+	return _replied
 
 
 ## A finta já mostrou a reação do outro. Sem ela, esperar duas
@@ -179,6 +208,9 @@ func setup_attack(e: FightEngine, i: int, roll: float) -> String:
 	var bait := 0.07 + 0.05 * e._savvy(i) + 0.23 * slips * fresh + 0.05 * e._tr(i, "counter")
 	if not e.adjustments.is_empty() and int(e.plans[i].alvo) != 2:
 		bait += e.adjustments[i].probe_rate(e.dist) * e._support(i)
+	if e.play_rules:
+		# Aqui a finta abre a série inteira, não mais um golpe em cada dois.
+		bait *= 1.9
 	if not just_feinted and e._late_risk[i] < 0.5 and roll < bait:
 		return "finta"
 	return ""
@@ -207,7 +239,8 @@ func punish(e: FightEngine, i: int, roll: float, drift: float) -> String:
 	if e.dist > 0 and absf(drift) > 0.28 and roll < drive * 0.40:
 		if e.dist == 2 and e._tr(i, "plum") > 0.45:
 			return "clinch"
-		return "gancho" if (drift > 0.0) == ((e._stance(i) == 1) == (i == 1)) else "gancho_tras"
+		# O gancho espera quem caminha para o lado da mão que o solta.
+		return "gancho" if (drift > 0.0) == ((e._stance(i) == 1) == (i == 0)) else "gancho_tras"
 	# Reservar parte das decisões para uma resposta ao que já aconteceu.
 	# O sorteio vem do piloto. A leitura não ganha outra chance de acertar.
 	var chance := _read(e, i) * (0.40 + 0.13 * e._tr(i, "counter"))

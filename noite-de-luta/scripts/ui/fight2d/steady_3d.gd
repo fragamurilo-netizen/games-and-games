@@ -271,12 +271,15 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		f.erase("steady")
 		f.shown = raw
 		return false
+	# Golpe de corpo inteiro gravado: aquela pose já tem o peso, a torção e os apoios de um corpo de verdade. O que se corrige
+	# aqui sai do caminho na medida em que ela entra, e volta do mesmo jeito.
+	var real := clampf(float(f.get("real", 0.0)), 0.0, 1.0)
 	# --- Meia-volta: o palco vira o atleta de frente para trás num quadro só (o vencedor, depois do nocaute em pé).
 	# A pose nova vale inteira, mas aparece girada de volta e desfaz o giro em `TURN_S`, em torno da bacia.
 	var spin := 0.0
 	var spin_t := 0.0
 	var swapped := false
-	if not fresh and st.has("dir"):
+	if not fresh and st.has("dir") and real < 0.5:
 		spin = float(st.get("spin", 0.0))
 		spin_t = float(st.get("spin_t", 0.0)) + dt
 		if signf(float(st.dir)) != signf(rig.dir) and _stands(raw, u) and _stands(st.raw, u):
@@ -785,6 +788,20 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			_back_kick(rig,motion,out,angle,u,heel_target)
 		_spin_base(rig,motion,f.shown,out,angle,dt,u)
 		_spin_return(rig,motion,f.shown,out,angle,dt,u)
+	if real > 0.0:
+		for n in LooseBody.COUNT:
+			out[n] = out[n].lerp(raw[n], real)
+		for s in 2:
+			feet[s] = (feet[s] as Vector3).slerp(raw[AN + s].direction_to(raw[TO + s]), real).normalized() if feet[s] != Vector3.ZERO else feet[s]
+		qp_s = qp_s.slerp(qp, real)
+		qc_s = qc_s.slerp(qc, real)
+		if real > 0.98:
+			qp_keep = qp
+			hips = Quaternion.IDENTITY
+			lean = Vector3.ZERO
+			load = Vector3.ZERO
+			for k in KEYS.size():
+				off[k] = Vector3.ZERO
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
 	if inside_kick:
 		f.steady.inside_kick = true

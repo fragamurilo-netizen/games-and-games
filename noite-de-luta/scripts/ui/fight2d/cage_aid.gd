@@ -38,7 +38,7 @@ static func called(method: String, kind: int, how: String) -> bool:
 
 
 func tick(st: FightStage2D, dt: float) -> void:
-	if not st._ended or st._winner < 0 or st.boxing or AppSettings.reduce_motion or not called(st._method, st._ko_kind, st._fin_how):
+	if not st._ended or st._winner < 0 or st.boxed() or AppSettings.reduce_motion or not called(st._method, st._ko_kind, st._fin_how):
 		if on:
 			reset()
 		return

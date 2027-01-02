@@ -7,7 +7,7 @@ const BLOOD_LIMIT := 110
 const FLOOR_LIMIT := 96
 ## A marca na lona é desenhada pouco maior do que é, para continuar legível no celular. A gota no ar tem
 ## o tamanho real e nunca fica menor que um pixel. A trajetória e o pouso continuam os da luta.
-const DROP_SIZE := .50
+const DROP_SIZE := .35 # a maior gota tem uns 5 mm; o volume do sangue vem da névoa (sweat_burst.gdshader)
 const MARK_SIZE := 1.12
 var _level := Quality.PERFORMANCE
 var _air := SweatBurst.new()
@@ -172,7 +172,7 @@ func _blood(e: Dictionary, index: int) -> int:
 		if p.y >= origin.y:
 			continue
 		var mass := 0.85 if drip else clampf((1.9-drag)/1.12,0.0,1.0)
-		var exposure := 0.0 if AppSettings.reduce_motion else 0.0036 + 0.0016 * mass
+		var exposure := 0.0 if AppSettings.reduce_motion else 0.0070 + 0.0020 * mass
 		var before := maxf(0.0, t - exposure)
 		var tail := FightStage2D._flight(velocity,before,drag)
 		var head := origin + Vector3(p.x,-p.y,0)
@@ -180,7 +180,7 @@ func _blood(e: Dictionary, index: int) -> int:
 		if not drip:
 			head.z = -FightStage2D._spray_depth(e,i,p.x,t)
 			back.z = -FightStage2D._spray_depth(e,i,tail.x,before)
-		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE * (1.0 + 0.7 * float(e.get("heft",0.0)))
+		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE * (1.0 + 0.35 * float(e.get("heft",0.0)))
 		# O centro ponderado segue a trajetória. O fio é curto quando a gota
 		# perde velocidade perto do ápice, e segue a tangente na descida.
 		var ink := Color("#A00F18").lerp(Color("#6A060D"), mass)

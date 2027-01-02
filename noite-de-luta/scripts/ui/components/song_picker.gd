@@ -4,6 +4,8 @@ extends VBoxContainer
 ## original. Vale para o atleta em todas as carreiras.
 
 var _f: Fighter
+## Sem atleta (a noite da Oficina): a música da vez, e `done` recebe a escolhida.
+var _now: Array = []
 var _done: Callable
 var _edit: LineEdit
 var _rows: VBoxContainer
@@ -12,8 +14,18 @@ var _want := {}
 
 
 static func open(f: Fighter, done: Callable) -> void:
+	_show(f, [], done)
+
+
+## Escolhe uma música sem gravar nada: `done` recebe [música, artista, faixa, bpm], ou [] para deixar a do atleta.
+static func ask(now: Array, done: Callable) -> void:
+	_show(null, now, done)
+
+
+static func _show(f: Fighter, now: Array, done: Callable) -> void:
 	var s := SongPicker.new()
 	s._f = f
+	s._now = now
 	s._done = done
 	s.custom_minimum_size.x = 540
 	s.add_theme_constant_override(&"separation", UITokens.S3)
@@ -23,9 +35,12 @@ static func open(f: Fighter, done: Callable) -> void:
 
 func _build() -> void:
 	UIKit.clear(self)
-	var now: Dictionary = Signature.night(_f)["music"]
 	add_child(UIKit.label("Música de entrada", "Section"))
-	add_child(_row([now["song"], now["artist"], now["id"], now["bpm"], now["file"]], false))
+	if _f != null:
+		var now: Dictionary = Signature.night(_f)["music"]
+		add_child(_row([now["song"], now["artist"], now["id"], now["bpm"], now["file"]], false))
+	elif not _now.is_empty():
+		add_child(_row(_now, false))
 	var bar := UIKit.hbox(UITokens.S2)
 	_edit = LineEdit.new()
 	_edit.placeholder_text = I18n.t("Música ou artista")
@@ -41,8 +56,12 @@ func _build() -> void:
 	add_child(_note)
 	_rows = UIKit.vbox(UITokens.S2)
 	add_child(_rows)
+	if _f == null:
+		if not _now.is_empty():
+			add_child(UIKit.button("Deixar a do atleta", "", func(): _apply([])))
+		return
 	add_child(UIKit.button("Usar MP3 do aparelho", "", _open_file))
-	if EntranceMusic.chosen(_f):
+	if EntranceMusic.chosen(_f) or NightDesign.of(_f).has("musica"):
 		add_child(UIKit.button("Voltar à música original", "", func(): _apply([])))
 
 
@@ -108,6 +127,11 @@ func _exit_tree() -> void:
 
 
 func _apply(item: Array) -> void:
+	if _f == null:
+		UIManager.close_modal()
+		_done.call(item.slice(0, 4))
+		return
+	NightDesign.forget(_f, "musica")
 	EntranceMusic.choose(_f, item)
 	_finish()
 
@@ -119,6 +143,7 @@ func _finish() -> void:
 
 
 func _picked(path: String) -> void:
+	NightDesign.forget(_f, "musica")
 	var err := EntranceMusic.import_file(_f, path)
 	if err == "":
 		_finish()

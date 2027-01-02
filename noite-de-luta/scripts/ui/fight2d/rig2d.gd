@@ -62,6 +62,8 @@ var tee_cloth := Color("#17181C")
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0
+## Calção desenhado na Oficina (ShortsDesign), inteiro. Vazio para quem usa o conjunto do jogo.
+var kit_own := {}
 var kit_cut := "medio":
 	set(value):
 		_cut_index = maxi(0, Wardrobe.CUT_IDS.find(value))
@@ -329,6 +331,8 @@ var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 ## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
 var capture_style := {}
+## Qual gravação este atleta usa em cada golpe (`StrikeFlow.options`). Sem a chave do golpe a escolha é pelo corpo dele.
+var strike_takes := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
@@ -452,8 +456,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 				r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
 		var label := PhotoHair.cut(f)
 		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
-		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown))
-	if r.tie == 0:
+		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown), PhotoHair.seen_size(f))
+	if r.face.has("real_key") and HumanPortrait.allowed(f, w) and HumanLikeness.has(r.face.real_key):
+		HumanLikeness.groom(r, r.face.real_key, f.is_female())
+	elif r.tie == 0:
 		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
@@ -527,6 +533,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)
 	r.kit_brands = preload("res://scripts/ui/fight2d/kit_brands.gd").of(w, f)
 	r.glove = r._gear_color(f,"sh_glove",r.glove)
+	r.kit_own = kit.get("own", {})
+	if not r.kit_own.is_empty():
+		ShortsDesign.on_rig(r)
 	r.guard = guard_of(f)
 	# A guarda do atleta por cima da guarda da escola (OwnStyle), também no mundo fictício e na loja.
 	r.capture_style = OwnStyle.guard(f, r.family())
@@ -539,11 +548,19 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		+ (FightSkills.rating(f, "jab") - FightSkills.rating(f, "grade")) / 38.0, -1.0, 1.0)
 	r.manner["level_change"] = clampf((FightSkills.rating(f, "entrada") - f.a("chutes")) / 32.0, -1.0, 1.0)
 	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
+	# Passo, ritmo, distância e manias de cada um (4.63).
+	Movimento.no_boneco(r, f)
+	MovesDesign.on_rig(r, f)
+	var mood := NightDesign.mood(f)
+	if mood != "":
+		r.manner["cele"] = mood
 	r.pose = r.stance()
 	return r
 
 
 func piping_color() -> Color:
+	if not kit_own.is_empty():
+		return Color(String(kit_own.linha))
 	match kit_piping:
 		1: return trim
 		2: return Color("#F6ECD6")

@@ -6,6 +6,7 @@ extends RefCounted
 ## Paga o fundo de treino e, se faltar, o bolso. Sem nenhum dos dois, a academia cobra em aula e,
 ## no fim, fecha a porta. Tudo em `w.athlete`; carreira de antes desta regra não tem dívida.
 const House := preload("res://scripts/systems/house_money.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
 
 const PARTS := 8
 const STRIKES := 3
@@ -119,10 +120,17 @@ static func _out(w: GameWorld, f: Fighter) -> void:
 
 
 static func tickets(w: GameWorld, b: Bout, f: Fighter) -> float:
-	return snappedf(House.gate(w, b, f) * TICKET_SHARE, 10.0) if bool(w.athlete.get("dues", false)) else 0.0
+	# Quem ajudou a vender a luta vende mais ingresso na própria torcida.
+	var push := 1.0 + clampf(float(b.promo.get("v", 0.0)) * 0.04, 0.0, 0.6)
+	return snappedf(House.gate(w, b, f) * TICKET_SHARE * push, 10.0) if bool(w.athlete.get("dues", false)) else 0.0
 
 
 static func on_bout(w: GameWorld, b: Bout, f: Fighter) -> void:
+	if f.id == int(w.athlete.get("id", -1)):
+		preload("res://scripts/systems/athlete_manager.gd").on_bout(w, b, f)
+		var thanks := Promo.bonus(b, f)
+		if thanks > 0.0:
+			w.user_team().add_money(w.week, "Bônus de divulgação", thanks)
 	var value := tickets(w, b, f)
 	if value > 0.0:
 		w.user_team().add_money(w.week, "Ingressos vendidos à torcida", value)
