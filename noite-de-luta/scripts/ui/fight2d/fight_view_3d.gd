@@ -2138,8 +2138,6 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if pool.visible:
 			pool.project_pose(loose.get("points", spots), Uh, f.root.transform.basis, f.root.transform.origin)
 			f.shadow.modulate.a *= .17
-	var depth := 0.92 * Uh * (0.88 + 0.12 * r.chest_k)
-	var chest_c := neck - up * Uh * 0.6
 	if f.has("mic"):
 		var hand: Vector3 = f.fa_hand
 		var mouth := head + fw * 0.46 * Uh - up * 0.26 * Uh
