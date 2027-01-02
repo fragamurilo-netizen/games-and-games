@@ -62,7 +62,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 21
+const VERSION := 22
 const MAPS := ["mapa", "pelo", "cor_fios", "fino"]
 const STUDIO_PX := 640
 

@@ -16,20 +16,22 @@ static func mark(id: String) -> Dictionary:
 		"c3":pack.get("cor", row[7]), "mc":"c3", "ink":"#FFFFFF", "r1":row[1], "r2":"MMA"}
 
 
-static func texture(id: String, variant := "cor") -> Texture2D:
+## `draft`: a marca que está sendo montada na Oficina.
+static func texture(id: String, variant := "cor", draft := {}) -> Texture2D:
 	if not MirrorBrands.BRANDS.has(id):
 		return null
 	var own := ModPacks.logo(id)
 	if own != null:
 		return own
 	var mono := variant == "branco"
-	if id not in ["ufc", "pfl", "one", "rizin"] or ModPacks.league(id).has("sigla"):
-		return PromoMarks.texture(mark(id), 184, mono)
-	var key := id + "|" + variant
+	var m: Dictionary = draft if not draft.is_empty() else mark(id)
+	if id not in ["ufc", "pfl", "one", "rizin"] or m.s != MirrorBrands.BRANDS[id][2]:
+		return PromoMarks.texture(m, 184, mono)
+	var key := "|".join([id, variant, m.c1, m.c2])
 	if _cache.has(key):
 		return _cache[key]
-	var ink := String(mark(id).c1) if variant == "cor" else "#FFFFFF"
-	var accent := "#FFFFFF" if mono else String(mark(id).c2)
+	var ink := String(m.c1) if variant == "cor" else "#FFFFFF"
+	var accent := "#FFFFFF" if mono else String(m.c2)
 	var shape := ""
 	var height := 100
 	match id:

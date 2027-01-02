@@ -215,8 +215,11 @@ func _run() -> void:
 	_axis(JOY_AXIS_LEFT_X, toward)
 	_run_for(0.07)
 	_axis(JOY_AXIS_LEFT_X, 0.0)
-	_run_for(0.34)
-	var stepped := e.direct_range - before
+	# O passo é de quem tocou: o rival que mede a distância cede terreno logo depois, e isso não é do comando.
+	var stepped := 0.0
+	for k in 10:
+		_run_for(0.034)
+		stepped = maxf(stepped, e.direct_range - before)
 	_check(stepped > 0.10, "Toque seco dá um passo: %.2f" % stepped)
 	_stand(0)
 	before = e.direct_range

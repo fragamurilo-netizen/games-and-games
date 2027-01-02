@@ -36,7 +36,11 @@ func _find(text: String) -> Button:
 	for n: Node in get_tree().root.find_children("*", "Button", true, false):
 		var b := n as Button
 		# O botão principal escreve o texto em maiúsculas (UIKit.button).
-		if b.text.to_lower() == text.to_lower() and b.is_visible_in_tree() and not b.disabled:
+		# Linha impressa se acha pelo nome ou pelo que está escrito na outra ponta; a tecla vermelha, pelo nome inteiro.
+		var said: Array = [b.text, b.accessibility_name]
+		if b is ProgrammeLine:
+			said.append_array([(b as ProgrammeLine).title, (b as ProgrammeLine).value])
+		if b.is_visible_in_tree() and not b.disabled and said.any(func(it: String) -> bool: return it.to_lower() == text.to_lower()):
 			found = b
 	return found
 
@@ -55,25 +59,17 @@ func _tap(text: String) -> bool:
 	return true
 
 
-## Toque numa linha (retrato e nome): o botão transparente por cima do cartão que tem o texto.
-func _tap_row(label_text: String) -> bool:
-	for n: Node in get_tree().root.find_children("*", "Label", true, false):
-		var l := n as Label
-		if not l.text.to_lower().contains(label_text.to_lower()) or not l.is_visible_in_tree():
-			continue
-		# UIKit.tap_row: o cartão guarda o botão numa camada por cima (cartão → camada → botão).
-		var p: Node = l
-		while p != null:
-			for ch in p.get_children():
-				for bt in ch.get_children():
-					if bt is Button and (bt as Button).has_meta("row_overlay") and (bt as Button).is_visible_in_tree():
-						_taps += 1
-						(bt as Button).pressed.emit()
-						await _frames(14)
-						_screens.append(_screen())
-						return true
-			p = p.get_parent()
-	print("[toques]   sem a linha \"%s\" na tela %s" % [label_text, _screen()])
+## Toque na linha de um atleta: o botão por cima dela diz o nome.
+func _tap_row(who: String) -> bool:
+	for n: Node in UIManager.current().find_children("*", "Button", true, false):
+		var b := n as Button
+		if b.is_visible_in_tree() and b.accessibility_name.to_lower().contains(who.to_lower()):
+			_taps += 1
+			b.pressed.emit()
+			await _frames(14)
+			_screens.append(_screen())
+			return true
+	print("[toques]   sem a linha \"%s\" na tela %s" % [who, _screen()])
 	return false
 
 

@@ -31,99 +31,37 @@ func setup(w: GameWorld, reload: Callable, goal: String = "", eid: int = -1) -> 
 	_build()
 
 
-static func shortcut(w: GameWorld, cb: Callable, active: bool) -> Control:
-	var goals := Season.items(w)
-	var done := 0
-	for item: Dictionary in goals:
-		if Season.progress(w, item).ok:
-			done += 1
-	var head := UIKit.hbox(UITokens.S2)
-	head.add_child(UIKit.icon_rect("chart", 30, UIColors.ACCENT))
-	var name_l := UIKit.fit_font(UIKit.label(I18n.t("Temporada %d") % w.year(), "Section"), UITokens.F_SMALL)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(name_l)
-	var value := I18n.t("%d/%d metas") % [done, goals.size()] if not goals.is_empty() else Season.meter_short(w)
-	head.add_child(UIKit.label(value, "Meta"))
-	head.add_child(UIKit.icon_rect("up" if active else "down", 24, UIColors.ACCENT))
-	var box := UIKit.vbox(UITokens.S1)
-	box.add_child(head)
-	if not goals.is_empty():
-		var bars := UIKit.hbox(UITokens.S1)
-		for g: Dictionary in goals:
-			var p := Season.progress(w, g)
-			var bar := UIKit.bar(float(p.frac), 1.0, UIColors.GREEN if p.ok else UIColors.ACCENT, 6)
-			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			bars.add_child(bar)
-		box.add_child(bars)
-	var row := UIKit.tap_row(UIKit.margin(box, 12, 6, 12, 6), cb)
-	row.custom_minimum_size.y = UITokens.H_BUTTON
-	row.find_child("Tap", true, false).accessibility_name = I18n.t("Decisões da temporada")
-	return row
-
-
 func _build() -> void:
 	UIKit.clear(self)
 	if Scenarios.active(_w):
 		_challenge()
-	var panel := UIKit.card("Card", UITokens.S2)
-	add_child(UIKit.card_panel(panel))
-	if not _goals.is_empty():
-		_objective(panel)
-	var meter := Season.value_of(_w)
-	panel.add_child(UIKit.kv(Season.meter_name(_w), "%d / 100" % roundi(meter), UIColors.GREEN if meter >= 60 else UIColors.ORANGE))
-	var reasons := Season.reasons(_w, 1)
-	if not reasons.is_empty():
-		var last: Array = reasons.front()
-		panel.add_child(UIKit.label("%+.1f  ·  %s" % [float(last[1]), last[2]], "Small", true))
+	for g: Dictionary in _goals:
+		add_child(SeasonKit.goal_row(_w, g, false, false))
 	var offer := _opportunity()
 	if offer != null:
-		panel.add_child(offer)
+		add_child(offer)
 	if not _w.is_president() or _event != null:
 		_budget()
-	add_child(UIKit.button(I18n.t("Todas as metas"), "GhostButton", UIManager.push.bind("season"), "trophy"))
+	add_child(UIKit.button(I18n.t("Todas as metas") if not _goals.is_empty() else I18n.t("Abrir a temporada"), "GhostButton", UIManager.push.bind("season")))
 
 
+## O cenário que a carreira escolheu: a frase dele, o tempo que já foi e o próximo passo.
 func _challenge() -> void:
-	var panel := UIKit.card("Card", UITokens.S2)
-	add_child(UIKit.card_panel(panel))
 	var id := Scenarios.id_of(_w)
-	var status := Scenarios.state(_w)
-	var title := String(Scenarios.info(id).get("name", ""))
-	panel.add_child(UIKit.eyebrow(title, UIColors.GOLD if status == "ok" else UIColors.ACCENT))
-	panel.add_child(UIKit.label(Scenarios.line(_w), "Small", true))
-	if status != "":
+	add_child(UIKit.label(String(Scenarios.info(id).get("name", "")), "H2", true))
+	add_child(UIKit.label(Scenarios.line(_w), "", true))
+	if Scenarios.state(_w) != "":
 		return
 	var start := int(_w.scenario.get("start", _w.week))
 	var duration := maxi(1, int(_w.scenario.get("due", _w.week)) - start)
-	panel.add_child(UIKit.bar(Scenarios.weeks_left(_w), duration, UIColors.ACCENT, 6))
+	add_child(UIKit.meter(100.0 * float(duration - Scenarios.weeks_left(_w)) / float(duration)))
 	var step := Scenarios.checkpoint(_w)
 	if id == "promessa":
 		var f := _w.fighter(int(_w.scenario.get("fid", -1)))
 		if f != null and not f.retired:
-			panel.add_child(UIKit.menu_row("glove", f.display_name(), step, UIManager.push.bind("fighter", {"id": f.id})))
+			add_child(ProgrammeLine.say(f.display_name(), "", UIManager.push.bind("fighter", {"id": f.id}), step))
 			return
-	panel.add_child(UIKit.label(step, "Meta", true))
-
-
-func _objective(panel: VBoxContainer) -> void:
-	var goal: Dictionary = _goals[_selected]
-	var p := Season.progress(_w, goal)
-	var labels := []
-	for i in _goals.size():
-		labels.append([str(i), I18n.t("Meta %d") % (i + 1)])
-	panel.add_child(UIKit.segment(labels, str(_selected), func(key: String):
-		_selected = int(key)
-		_build()))
-	panel.add_child(UIKit.label(String(goal.t), "H3", true))
-	var progress := String(p.text)
-	if p.hold:
-		progress += "  ·  " + I18n.t("Até o fim do ano")
-	panel.add_child(UIKit.label(progress, "Small", true))
-	panel.add_child(UIKit.bar(p.frac, 1.0, UIColors.GREEN if p.ok else UIColors.ACCENT, 9))
-	if p.final:
-		panel.add_child(UIKit.colored(I18n.t("Bônus recebido"), UIColors.GREEN, "Meta"))
-	else:
-		panel.add_child(UIKit.label(Season.reward_text(_w, goal), "Small", true))
+	add_child(UIKit.label(step, "Small", true))
 
 
 func _opportunity() -> Control:
@@ -147,13 +85,13 @@ func _opportunity() -> Control:
 					info = I18n.t("Interesse  ·  %d / 70") % roundi(pr.draw)
 			elif room <= 0:
 				continue
-			return UIKit.menu_row("card", ev.name, info, UIManager.push.bind("org_event", {"id": ev.id}))
-		return UIKit.menu_row("list", I18n.t("Agenda da liga"), _w.league_name(), UIManager.switch_area.bind("events"))
+			return ProgrammeLine.say(ev.name, "", UIManager.push.bind("org_event", {"id": ev.id}), info)
+		return ProgrammeLine.say(I18n.t("Agenda da liga"), "", UIManager.switch_area.bind("events"), _w.league_name())
 	var mine := _w.user_fighters()
 	if key == "cash":
-		return UIKit.menu_row("money", I18n.t("Negócios"), I18n.t("Caixa  ·  %s") % Fmt.money(_w.user_team().balance), UIManager.push.bind("business"))
+		return ProgrammeLine.say(I18n.t("Negócios"), "", UIManager.push.bind("business"), I18n.t("Caixa  ·  %s") % Fmt.money(_w.user_team().balance))
 	if key == "roster" or mine.is_empty():
-		return UIKit.menu_row("users", I18n.t("Buscar reforços"), I18n.t("Na equipe  ·  %d") % mine.size(), UIManager.switch_area.bind("market"))
+		return ProgrammeLine.say(I18n.t("Buscar reforços"), "", UIManager.switch_area.bind("market"), I18n.t("Na equipe  ·  %d") % mine.size())
 	var best: Dictionary = {}
 	for o: Dictionary in _w.offers:
 		if int(o.expires) < _w.week or _w.fighter(o.fighter) == null or _w.fighter(o.opp) == null or _w.event(o.event) == null:
@@ -166,17 +104,16 @@ func _opportunity() -> Control:
 		var siblings := OfferRead.siblings(_w, best)
 		if siblings.size() > 1:
 			var label := "%s  ·  %s" % [_w.fighter(best.fighter).short_name(), Fmt.plural(siblings.size(), "proposta", "propostas")]
-			return UIKit.menu_row("mail", label, info, UIManager.push.bind("offer_set", {"set": best["set"]}))
-		return UIKit.menu_row("mail", title, info, UIManager.push.bind("offer", {"id": best.id}))
+			return ProgrammeLine.say(label, "", UIManager.push.bind("offer_set", {"set": best["set"]}), info)
+		return ProgrammeLine.say(title, "", UIManager.push.bind("offer", {"id": best.id}), info)
 	var focus: Fighter = mine.front()
 	for f: Fighter in mine:
 		if f.bout_id >= 0 and (focus.bout_id < 0 or f.condition < focus.condition):
 			focus = f
 	if Matchmaker.bookable(_w, focus) and focus.challenge_lock <= _w.week:
-		return UIKit.menu_row("glove", focus.display_name(), I18n.t("Escolher um adversário"),
-			UIManager.push.bind("rankings", {"challenger": focus.id, "div": focus.division}))
+		return ProgrammeLine.say(focus.display_name(), "", UIManager.push.bind("rankings", {"challenger": focus.id, "div": focus.division}), I18n.t("Escolher um adversário"))
 	var hint := I18n.t("Treino  ·  Condição %d%%") % roundi(focus.condition)
-	return UIKit.menu_row("glove", focus.display_name(), hint, UIManager.push.bind("fighter", {"id": focus.id, "tab": "treino"}))
+	return ProgrammeLine.say(focus.display_name(), "", UIManager.push.bind("fighter", {"id": focus.id, "tab": "treino"}), hint)
 
 
 ## Se duas propostas expirarem juntas, dá destaque à oportunidade
@@ -219,34 +156,29 @@ static func options(w: GameWorld, ev: FightEvent) -> Array:
 	return out
 
 
+## O preço que mexe no caixa: o ingresso da noite escolhida ou a mensalidade. Nada vale até apertar a fita.
 func _budget() -> void:
-	var box := UIKit.card("Card", UITokens.S2)
-	add_child(UIKit.card_panel(box))
 	var org := _w.is_president()
 	if org:
-		var pick := UIKit.hbox(UITokens.S1)
-		pick.add_child(UIKit.icon_button("back", _move.bind(-1), I18n.t("Evento anterior")))
-		var title := UIKit.fit_font(UIKit.label(_event.name, "Section"), UITokens.F_CAPTION)
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		pick.add_child(title)
-		pick.add_child(UIKit.icon_button("forward", _move.bind(1), I18n.t("Próximo evento")))
-		box.add_child(pick)
-		box.add_child(UIKit.label("%s  ·  %s" % [_event.city, GameWorld.fight_date_text(_event.week, true, _event.weekday())], "Meta"))
+		var nights := _events.map(func(ev: FightEvent) -> Array: return [ev.id, ev.name])
+		add_child(OptionRow.pick(I18n.t("Noite"), nights, _event.id, func(id: int):
+			_event = _w.event(id)
+			_build.call_deferred(), "%s, %s" % [_event.city, GameWorld.fight_date_text(_event.week, false, _event.weekday())]))
 	_previews = options(_w, _event)
 	_choice = _current()
-	var labels := []
+	var names := []
 	for i in _previews.size():
-		labels.append([str(i), _previews[i].name])
-	box.add_child(UIKit.section_header(I18n.t("Ingressos") if org else I18n.t("Mensalidade de MMA")))
-	var price_bar := UIKit.segment(labels, str(_choice), func(key: String):
-		_choice = int(key)
-		_compare())
-	price_bar.name = "Prices"
-	box.add_child(price_bar)
+		names.append([i, I18n.t(String(_previews[i].name))])
+	var price := OptionRow.pick(I18n.t("Ingressos") if org else I18n.t("Mensalidade"), names, _choice, pick_price)
+	price.name = "Prices"
+	add_child(price)
 	_preview = UIKit.vbox(UITokens.S2)
-	box.add_child(_preview)
+	add_child(_preview)
+	_compare()
+
+
+func pick_price(index: int) -> void:
+	_choice = index
 	_compare()
 
 
@@ -259,41 +191,21 @@ func _move(delta: int) -> void:
 	_build()
 
 
+## O que muda com a faixa escolhida: a gente, o dinheiro e, se for outra, a fita que confirma.
 func _compare() -> void:
 	UIKit.clear(_preview)
 	var org := _w.is_president()
-	var before: Dictionary = _previews[_current()]
 	var p: Dictionary = _previews[_choice]
-	var diff := float(p.net) - float(before.net)
-	var title := I18n.t("Público previsto") if org else I18n.t("Alunos")
+	var facts: Array = [[I18n.t("Público previsto") if org else I18n.t("Alunos"), "%s / %s" % [Fmt.thousands(p.count), Fmt.thousands(p.capacity)]]]
 	if org:
-		title += "  ·  " + Fmt.money(p.price)
-	_preview.add_child(UIKit.kv(title, "%s / %s" % [Fmt.thousands(p.count), Fmt.thousands(p.capacity)]))
-	_preview.add_child(UIKit.bar(p.count, p.capacity, UIColors.ACCENT, 8))
-	if org:
-		var rep := Venue.fill_rep(_event, p.count)
-		if not is_zero_approx(rep):
-			_preview.add_child(UIKit.colored(I18n.t("Prestígio pela ocupação  ·  %+.2f") % rep, UIColors.GREEN if rep > 0 else UIColors.ORANGE, "Small"))
-	else:
-		var net := float(p.net)
-		var cash := _w.user_team().balance + net * 4.0
-		_preview.add_child(UIKit.kv(I18n.t("Caixa em 4 semanas*"), Fmt.money(cash), UIColors.RED if cash < 0 else UIColors.TEXT))
-	_preview.add_child(UIKit.kv(I18n.t("Bilheteria") if org else I18n.t("Receita semanal"), Fmt.money(p.revenue)))
-	_preview.add_child(UIKit.kv(I18n.t("Resultado estimado") if org else I18n.t("Saldo fixo semanal"), Fmt.money(p.net), UIColors.RED if p.net < 0 else UIColors.GREEN))
-	if _choice != _current():
-		var delta := ("+" if diff > 0.0 else "") + Fmt.money(diff)
-		var change := int(p.count) - int(before.count)
-		var people := I18n.t("Mesmo público") if org else I18n.t("Mesma turma")
-		if change != 0:
-			people = ("+" if change > 0 else "−") + Fmt.plural(absi(change), "pessoa", "pessoas")
-		var text := I18n.t("%s  ·  %s sobre o atual") % [people, delta]
-		_preview.add_child(UIKit.label(text, "Small", true))
-		var apply := UIKit.button(I18n.t("Aplicar preço") if org else I18n.t("Aplicar mensalidade"), "PrimaryButton", _apply)
-		_preview.add_child(apply)
-	else:
-		_preview.add_child(UIKit.colored(I18n.t("Faixa atual"), UIColors.MUTED, "Caps"))
-	if not org:
-		_preview.add_child(UIKit.label(I18n.t("*Só o saldo fixo de hoje, sem lutas nem juros."), "Meta", true))
+		facts.push_front([I18n.t("Ingresso médio"), Fmt.money(p.price)])
+	facts.append([I18n.t("Resultado estimado") if org else I18n.t("Saldo por semana"), Fmt.money(p.net), UIColors.RED if p.net < 0 else UIColors.TEXT])
+	_preview.add_child(DuelSheet.facts(facts))
+	if _choice == _current():
+		return
+	var diff := float(p.net) - float((_previews[_current()] as Dictionary).net)
+	var gain := ("+" if diff > 0.0 else "") + Fmt.money(diff)
+	_preview.add_child(UIKit.button(I18n.t("Mudar o preço (%s)") % gain, "PrimaryButton", _apply))
 
 
 static func apply_price(w: GameWorld, ev: FightEvent, index: int) -> String:

@@ -1086,7 +1086,9 @@ static func _speech(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lif
 	var u := unit(w, h)
 	if said[1].is_empty():
 		if stage._cap_rule:
-			subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), TvSkin.now().gold, k, lift)
+			# No fim da luta a placa do resultado ocupa o pé da tela: o recado do médico fica um andar acima.
+			var board := stage._ended and stage._ann < 0.0 and stage._winner >= 0
+			subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), TvSkin.now().gold, k, lift + (62.0 * u if board else 0.0))
 		return
 	var up := lift
 	if stage._intro_p() >= 0.0 or stage._walk_on() or stage._loc_on():

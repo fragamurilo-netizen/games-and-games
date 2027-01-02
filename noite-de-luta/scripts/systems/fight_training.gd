@@ -447,4 +447,4 @@ func report(e: FightEngine, finished: bool, rounds: int, seconds: float, marks: 
 		"control_s": [control[0], control[1]], "best_combo": best_combo, "marks": marks,
 		"goals": goals.map(func(g: Dictionary) -> Dictionary: return {"k": g.k, "n": g.n, "t": g.t, "at": goal_at(g), "ok": goal_met(g)}),
 		"by": by.duplicate(), "taken": taken.duplicate(), "level_end": e.level, "points": points,
-		"calls": [coach.done, coach.asked], "best_streak": coach.best, "knockout": e.finished}
+		"calls": [coach.done, coach.asked], "best_streak": coach.best, "knockout": e.finished, "winner": int(e.result.get("winner", -1)) if e.finished else -1}

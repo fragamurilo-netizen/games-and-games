@@ -417,7 +417,7 @@ func _initialize() -> void:
 			clock = 0.0
 		elif ended and not st._ann_on and st._ended and clock > 1.0 and st.idle():
 			# Como na tela da luta: o anúncio só é pedido depois do lance e da reprise.
-			st.result_info = {"side": 0, "name": fa.last, "method": st._method, "round": 1, "secs": 73}
+			st.result_info = {"side": 0, "name": fa.last, "method": "Nocaute técnico" if st._method in ["TKO", "medical"] else st._method, "round": 1, "secs": 73}
 			st.announce(_has("cinturao"), "E O NOVO CAMPEÃO!" if _has("cinturao") else "")
 		if _has("diario") and guard % 15 == 0 and clock >= 0.0:
 			print("%5.2f ato=%s %.2f cena=%s fita=%d/%s visivel=%s ann=%.2f replay=%d" % [clock, st._act.get("type", "-"), float(st._act.get("p", 0.0)), view._scene, st._hist.size(), st._replayed, st.is_visible_in_tree(), st._ann, st.replay.size()], " dist=%.1f fov=%.0f on=%s plano=%s" % [view._cam_pos.distance_to(view._cam_look), view._cam.fov, view._tv.on, view._tv.finish.shot()])

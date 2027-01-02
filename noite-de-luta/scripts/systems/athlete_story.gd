@@ -17,6 +17,8 @@ const Day := preload("res://scripts/systems/gym_day.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Talk := preload("res://scripts/systems/athlete_talk.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
+const TurnBook := preload("res://scripts/systems/athlete_turn_book.gd")
 const CHAT := 60
 const WAIT := 2
 ## Quem aparece por causa de uma história: [cargo masculino, cargo feminino, chance de ser mulher, nome fixo].
@@ -438,6 +440,8 @@ static func holds(w: GameWorld, f: Fighter, key: String) -> bool:
 			return b == null and bool(w.athlete.get("caiu", false))
 	if key in Novice.KEYS or key.begins_with("orig_"):
 		return Novice.holds(w, f, key)
+	if key.begins_with("tn_"):
+		return bool(Turns.holds(w, f, key))
 	var small: Variant = Small.holds(w, f, key)
 	return true if small == null else bool(small)
 
@@ -453,6 +457,8 @@ static func home_tier(w: GameWorld) -> int:
 
 
 static func _fits(w: GameWorld, f: Fighter, id: String, st: Dictionary) -> Dictionary:
+	if bool(st.get("sai", false)):
+		return {}
 	if People.real(w, f) and not bool(st.get("real", false)):
 		return {}
 	if w.week - int(w.athlete.get("start", 0)) < int(st.get("min", 0)):
@@ -683,7 +689,7 @@ static func _start(w: GameWorld, f: Fighter) -> void:
 		return
 	var pool := {}
 	var cast := {}
-	for shelf: Dictionary in [Book.STORIES, Novice.STORIES] if Am.on(w) else [Book.STORIES]:
+	for shelf: Dictionary in [Book.STORIES, Novice.STORIES] if Am.on(w) else [Book.STORIES, TurnBook.STORIES]:
 		for id: String in shelf:
 			var st: Dictionary = shelf[id]
 			var p := _fits(w, f, id, st)
@@ -717,6 +723,8 @@ static func launch(w: GameWorld, f: Fighter, id: String, cast := {}) -> Dictiona
 	var fio := {"n": n, "id": id, "s": "a", "p": int(p.id), "wk": w.week, "ask": -1}
 	if Novice.STORIES.has(id):
 		fio["x"] = {"camp": Novice.cup_name(w, f, id)}
+	elif TurnBook.STORIES.has(id):
+		fio["x"] = {"liga": Promotions.top_name()}
 	elif id == "dt_ausente_filho":
 		fio["x"] = {"anos": str(Small.turns(w, p))}
 	threads(w).append(fio)
@@ -725,7 +733,7 @@ static func launch(w: GameWorld, f: Fighter, id: String, cast := {}) -> Dictiona
 
 
 static func tale(id: String) -> Dictionary:
-	for shelf: Dictionary in [Book.STORIES, CampBook.STORIES, Novice.STORIES, Small.STORIES]:
+	for shelf: Dictionary in [Book.STORIES, CampBook.STORIES, Novice.STORIES, Small.STORIES, TurnBook.STORIES]:
 		if shelf.has(id):
 			return shelf[id]
 	return {}
@@ -938,6 +946,15 @@ static func _apply(w: GameWorld, f: Fighter, p: Dictionary, fio: Dictionary, fx:
 				else:
 					fio["mudo"] = true
 					say(w, f, p, "Acabaram de fechar com outro nome. Fica de olho no telefone.")
+			"adeus":
+				Turns.announce(w, f)
+			"revanche":
+				if int(p.get("fid", -1)) >= 0:
+					Turns.want(w, int(p.fid))
+			"abre":
+				Turns.state(w)["abre"] = String(v)
+			"rumo":
+				w.athlete["rumo"] = String(v)
 			"demite":
 				Manager.fire(w, f, true)
 			"merc":

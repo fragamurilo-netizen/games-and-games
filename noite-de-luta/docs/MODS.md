@@ -8,15 +8,18 @@ O jogo pessoal abre no mundo real. Em **Opções → Mundo** a escolha vale para
 
 Abra **Mods** no menu inicial, em **Opções → Mods** ou no menu da carreira. São três abas.
 
-* **Explorar.** **Baixar tudo** instala o pacote oficial num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou. **Escolher um por um** mostra a lista do catálogo com autor, tamanho e o que já está instalado. **Pacote de outra pessoa** recebe um link (de um `.cagemod`, um `.zip` ou um catálogo; Google Drive, Dropbox e GitHub viram link direto) ou um arquivo do aparelho. No PC dá para soltar o arquivo em cima da janela.
-* **Instalados.** Liga, desliga, remove e atualiza. Quando dois pacotes mexem no mesmo nome, vale o que está mais acima: **Subir** e **Descer** mudam a ordem, e a ficha do pacote diz quantos nomes ele tem em comum com os outros. **Ver o que muda** mostra antes e depois.
+* **Comunidade.** Lista com capa, busca e etiquetas do que as pessoas publicaram no mod.io; tocar num deles abre a folha e **Baixar e instalar** põe no jogo (`ModioHub`, `ModioShelf`). A chave do jogo no mod.io só lê e fica em `data/mods/modio.json`. Sem o mod.io, **Baixar tudo** instala o pacote oficial num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou. **Escolher um por um** mostra a lista do catálogo com autor, tamanho e o que já está instalado. **Link ou arquivo** recebe um link (de um `.cagemod`, um `.zip` ou um catálogo; Google Drive, Dropbox e GitHub viram link direto) ou arquivos do aparelho. No PC dá para soltar arquivos ou uma pasta em cima da janela.
+* **A prévia.** O que vem de arquivo passa por `ModGate`, que reconhece pacote, `.zip` sem manifesto, pasta, fotos e planilhas soltas, criação da Oficina (arquivo ou código), coleção de atletas e mistura de tudo. `ModArrival` mostra capa, autor, primeiras fotos e uma chave para cada parte (nomes, fotos, aparência, medidas, academias, ligas, criações). Nada entra antes de **Instalar**. Se o mesmo pacote já está em Criar, o novo entra ao lado, com outro id.
+* **Instalados.** Liga, desliga, remove e atualiza. Quando dois pacotes mexem no mesmo nome, vale o que está mais acima: **Subir** e **Descer** mudam a ordem, e a ficha do pacote diz quantos nomes ele tem em comum com os outros. **Ver o que muda** mostra antes e depois. A folha do pacote liga e desliga cada parte dele, e **Editar uma cópia** abre no editor um pacote de outra pessoa sem tocar no original.
 * **Criar.** Monta um pacote no próprio jogo, sem computador. **Como criar um mod** (`mod_guide_screen.gd`) ensina passo a passo as três partes: no jogo, no computador e como compartilhar. O botão também aparece no editor enquanto o pacote está vazio.
 
 A mudança vale na hora, também para a carreira aberta. Desligar ou remover devolve nomes, cores e visual do jogo. Um atleta que o jogador redesenhou depois fica como ele deixou. Um pacote só leva dados e imagens: nenhum código é executado, e as fotos escolhidas à mão continuam na frente. Os pacotes ficam em `user://mods/pacotes`.
 
 ### Montar um pacote no jogo
 
-Em **Criar → Criar pacote**, toque num atleta, academia ou liga e mude o que quiser: nome, apelido, sigla, lema, canal, cores, foto ou escudo. Com uma carreira aberta, **Usar o visual desta carreira** leva rosto, corpo, cabelo, tatuagens e roupa do atleta. O mesmo caminho existe na ficha dele, em **Editar → Levar ao meu pacote**.
+Em **Criar → Criar pacote**, toque num atleta, academia ou liga e mude o que quiser: nome, apelido, sigla, lema, canal, cores, foto ou escudo. Com uma carreira aberta, **Usar o visual desta carreira** leva rosto, corpo, cabelo, tatuagens e roupa do atleta. Com o pacote ligado, **Editar tudo nele** abre a edição completa do atleta e **Palco, regras e transmissão** a da liga; o que se muda lá fica no pacote.
+
+A aba **Criações** guarda peças da Oficina (calções, rostos, filtros, câmeras, transmissão e as outras) para quem instalar usar onde quiser. **Capa e dados** troca a imagem da lista, cortada em 16 por 9. Soltar fotos, planilhas ou criações na janela põe cada uma no lugar.
 
 **Em lote** resolve muita coisa de uma vez:
 
@@ -24,7 +27,7 @@ Em **Criar → Criar pacote**, toque num atleta, academia ou liga e mude o que q
 * **Várias imagens de uma vez**, cada arquivo com o nome de quem aparece.
 * **Salvar planilha** e **Abrir planilha**, para preencher no Excel ou no Google.
 
-O que o jogo não reconhece aparece numa lista no fim. **Exportar para compartilhar** grava o `.cagemod` para mandar a outra pessoa.
+O que o jogo não reconhece aparece numa lista no fim. **Conferir e mandar** diz o que falta (capa, resumo, imagem pequena, nome repetido) e oferece **Salvar arquivo**, que grava o `.cagemod`, ou **Publicar no mod.io**, que grava um `.zip`, copia o texto da página e abre o jogo no mod.io. O envio é feito pelo jogador, com a conta dele.
 
 ### Montar um pacote no computador
 

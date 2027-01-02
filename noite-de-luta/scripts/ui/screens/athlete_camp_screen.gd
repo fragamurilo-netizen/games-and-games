@@ -1,6 +1,7 @@
 extends BaseScreen
 ## O quadro do técnico. De segunda a sábado, duas sessões por dia, e o domingo de folga. Mexer numa fita mostra na hora
 ## onde a forma cai na noite da luta, o que o corpo ganha e o que a balança faz. Quem não mexe segue o que ele escreveu.
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Turn := preload("res://scripts/ui/athlete_week.gd")
 const Rt := preload("res://scripts/systems/athlete_camp.gd")
@@ -393,6 +394,10 @@ func _lines() -> Control:
 	var gym := Day.left(_w, _f)
 	if not _from_gym() and not AppSettings.no_rigs:
 		v.add_child(ProgrammeLine.make(I18n.t("Ir para a academia"), Fmt.plural(gym, "treino", "treinos") if gym > 0 else "", UIManager.push.bind("place", {"id": "academia"})))
+	if Day.blocked(_w, _f, "sparring") == "":
+		v.add_child(ProgrammeLine.make(I18n.t("Fazer sparring"), "", UIManager.push.bind("athlete_spar")))
+	if _bout != null and _cup.is_empty() and Turns.pull_block(_w, _f) == "":
+		v.add_child(ProgrammeLine.make(I18n.t("Sair da luta"), "", UIManager.push.bind("athlete_turn", {"parte": "sair"})))
 	v.add_child(ProgrammeLine.make(I18n.t("Equipe, aulas e academia"), "", UIManager.push.bind("athlete_office", {"tab": "staff"})))
 	return v
 

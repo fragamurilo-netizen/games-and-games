@@ -13,6 +13,7 @@ const LINK_BUFFER := 0.32
 const Rival := preload("res://scripts/systems/direct_rival.gd")
 const Rhythm := preload("res://scripts/systems/rival_rhythm.gd")
 const Level := preload("res://scripts/systems/fight_level.gd")
+const CageWork := preload("res://scripts/systems/cage_work.gd")
 const OPEN_TIME := 0.60
 ## Tempo de a dupla chegar à lona depois de uma queda que entrou.
 const FALL := 1.25
@@ -124,6 +125,8 @@ var _rival := Rival.new()
 var _rhythm := Rhythm.new()
 var _paced := -1
 var _grapple := preload("res://scripts/systems/direct_grapple.gd").new()
+## Quem prende e quem está preso na grade (`cage_work.gd`).
+var _wall := CageWork.new()
 const Footwork := preload("res://scripts/systems/direct_footwork.gd")
 var _step := Footwork.new()
 var _queued_axis := Vector2.ZERO
@@ -322,6 +325,9 @@ func opening(e: FightEngine, kind: String) -> float:
 	if e.pos != "solto":
 		if kind == "finalizar" and _grip[side] < 1.0:
 			return 0.0
+		if _wall.on and _wall.boss != side and kind in ["soltar", "dominar"]:
+			# Preso na grade, a saída acende quando o quadril já está livre.
+			return _wall.exit(e, side, kind)
 		return _grapple.opening(e, side, kind)
 	var command := kind
 	kind = Striking.family(command)
@@ -546,10 +552,13 @@ func tick(e: FightEngine, dt: float) -> void:
 		"clinch":
 			e._balance_clinch(dt)
 			_grapple.clinch_tick(e, side, _axis.y, guard, dt)
+			_wall.tick(e, side, _axis, dt)
 			var owner := e.tie_owner
 			if e.cage:
-				e.round_stats.back()[owner].ctrl += dt * 0.5
-				e.s[owner].total.ctrl += dt * 0.5
+				# Encostar não é controlar: o tempo conta conforme o peso que está em cima.
+				var held := dt * (0.5 if not _wall.on else 0.22 + 0.46 * float(_wall.press))
+				e.round_stats.back()[owner].ctrl += held
+				e.s[owner].total.ctrl += held
 			elif owner == side and _axis.x > 0.0:
 				e.space = clampf(e.space + e._edge(side, _axis.x * dt * 0.23), -1.0, 1.0)
 				e.cage = not e.ring and absf(e.space) > 0.83
@@ -1385,9 +1394,15 @@ func _choose(e: FightEngine, i: int) -> String:
 	var wrestle := float(e.TD_INTENT[p.jogo]) * e._shot_window(i, _link[i] > 0.0) * e._shot_bias(i)
 	wrestle *= 1.0 - 0.80 * shot_read(e, i, _link[i] > 0.0)
 	if e.pos == "clinch":
+		if _wall.on and (e.t >= _grapple.until or _grapple.setup in ["esgrima", "testa"]):
+			var on_fence := _wall.choice(e, i, roll)
+			if on_fence != "":
+				return on_fence
 		var tie_action := _grapple.choice(e, i, roll, _grip[i])
 		if tie_action != "":
 			return tie_action
+		if _wall.on:
+			return e._clinch_pick(i, e.tie_owner, e._grip(e.tie_owner))
 		if i != e.tie_owner and roll < 0.34:
 			return "dominar"
 		if p.jogo < 2 and p.distancia < 2 and roll < 0.42:
@@ -1599,6 +1614,8 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 		if e.pos == "clinch" and (_grapple.ready(e, i, "esgrima") or (a == "trip" and _grapple.ready(e, i, "perna"))):
 			linked = true
 		e._takedown(i, e.pos == "clinch", 0, linked, "" if a == "queda" else a)
+		if e.pos == "clinch":
+			_wall.stuffed(i)
 		if old_pos == "clinch":
 			_grapple.reset()
 		if opponent == side and guard == "sprawl":
@@ -1638,6 +1655,8 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 		lock = 0.64
 	elif a in ["esgrima", "nuca"]:
 		var won := _grapple.pummel(e, i) if a == "esgrima" else _grapple.collar(e, i)
+		if a == "esgrima":
+			_wall.pummeled(i, won)
 		if i == side:
 			if a == "nuca":
 				_note(I18n.t("Puxou a nuca") if won else I18n.t("Nuca protegida"))
@@ -1650,7 +1669,8 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 		duration = 0.74 if a == "esgrima" else 0.81
 		lock = 0.33
 	elif a in ["dominar", "soltar"]:
-		_tie(e, i, a)
+		if not _wall.act(e, side, i, a):
+			_tie(e, i, a)
 		duration = 1.06
 		lock = 0.66
 	else:
@@ -1679,6 +1699,7 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 			hit = e._clinch_hit(i, a, int(_combo[i]))
 			if e.boxe == null:
 				_grapple.after_short(e, i, a, hit)
+				_wall.struck(i, a, hit)
 			if a == "soco_curto":
 				duration = 0.46
 			elif a == "joelhada_puxada":
@@ -1884,6 +1905,7 @@ func at_ease() -> bool:
 func reset_position(e: FightEngine) -> void:
 	_cancel()
 	_grapple.clear_tie()
+	_wall.clear()
 	_opening = ""
 	_rival = Rival.new()
 	_striking = Striking.new()

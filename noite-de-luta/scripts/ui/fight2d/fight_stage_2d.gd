@@ -4598,7 +4598,7 @@ func _near_contact() -> bool:
 
 func _record(dt: float) -> void:
 	_rec_clock += dt
-	if spatial_view and _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and fin_clock() > 2.3):
+	if _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and fin_clock() > 2.3):
 		# A reprise mostra o golpe, a queda e a parada. A festa que vem depois não empurra o começo do lance para fora da fita.
 		return
 	var fr := _frame(dt)
@@ -6181,6 +6181,8 @@ func _animate(dt: float) -> void:
 	_duel.tick(dt, standing)
 	if direct_side() < 0:
 		_advance_roam(dt, standing)
+	else:
+		_advance_fence(dt)
 	_center_mix = 1.0 - exp(-(9.0 if direct_side() >= 0 else 1.21) * dt)
 	if measuring and direct_side() >= 0:
 		_center_mix = 1.0 - exp(-17.0 * dt)
@@ -9230,6 +9232,15 @@ func _base(s: Dictionary) -> Array:
 ## Passo de quem mede a distância, em U (positivo = para a frente): cada escola no seu jeito (o
 ## boxeador quica para dentro e para fora, karateca e taekwondista dão o bote de longe, o tailandês
 ## anda para a frente devagar). Muda de lugar num passo curto e espera; cansado, mexe menos.
+## Luta jogada na grade: quem está preso sai de lado e a dupla abre no mesmo sentido (`cage_work.gd`).
+func _advance_fence(dt: float) -> void:
+	var fence: Dictionary = _direct.get("wall", {}) if String(st.pos) == "clinch" else {}
+	var opened := 0.0
+	if not fence.is_empty() and spatial_view and not AppSettings.reduce_motion:
+		opened = float(fence.slide) * TIE_TURN * (1.0 if int(fence.by) == 1 else -1.0)
+	_tie_turn = lerpf(_tie_turn, opened, 1.0 - exp(-5.0 * dt))
+
+
 ## Passeio da dupla pelo octógono. Cada trecho dura de 1,6 a 3,6 s: quem
 ## pressiona (o `mover` do motor) empurra o outro alguns passos para trás;
 ## às vezes quem recua devolve a pressão ou a dupla volta para o meio,
