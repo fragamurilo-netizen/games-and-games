@@ -284,7 +284,7 @@ void vertex() {
 	pig = mix(pig, tips.rgb * (.8 + .4 * luck.y), tips.a * smoothstep(.3, .8, s));
 	float skin_k = (1. - smoothstep(.25, .95, cover)) * (1. - smoothstep(.06, .24, len));
 	pig = mix(pig, root_tone.rgb, (kind == 1 ? .34 : .40) * skin_k * (1. - .6 * s));
-	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, .55);
+	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, brow_photo > 1.5 ? .82 : .55);
 	// O pelo escuro guarda um resto de castanho: preto puro vira um buraco na barba.
 	if (kind == 1) pig += (1. - smoothstep(.056, .14, lum)) * vec3(.036, .025, .022) * (.5 + .7 * luck.y);
 	pigment = pig;

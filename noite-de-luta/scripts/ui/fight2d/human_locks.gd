@@ -267,8 +267,15 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 		if high > peak:
 			peak = high
 			part = (0.5 - (x + 0.5) / fringe.size()) * 3.5
+	if peak < 7.86:
+		# A testa inteira debaixo da franja: o cabelo não se parte no meio, vem do lado em que a franja é mais curta e atravessa.
+		var half_n := fringe.size() / 2
+		var lean := 0.0
+		for x in range(half_n - 9, half_n):
+			lean += fringe[x] - fringe[fringe.size() - 1 - x]
+		part = 0.46 if lean >= 0.0 else -0.46
 	for layer in 3:
-		var n := int([40, 34, 26][layer] if _compact else ([96, 84, 64][layer] if _ultra else [72, 62, 48][layer]))
+		var n := int([40, 34, 26][layer] if _compact else ([130, 116, 92][layer] if _ultra else [96, 84, 66][layer]))
 		for i in n:
 			var az := (i + rng.randf_range(-0.4, 0.4)) / n * TAU - PI
 			var seed_v := rng.randf()
@@ -308,7 +315,9 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 			for j in rows:
 				var v := float(j) / (rows - 1)
 				# No alto a mecha anda pelo ângulo, para cobrir o crânio por igual; solta, desce pela altura.
-				var share_top := 0.52 if free else 1.0
+				# A parte solta fica com a fração dela no caminho: com metade para todas, a franja que acaba na altura do olho
+				# corria deitada até o fim.
+				var share_top := clampf(1.3 * start / (1.3 * start + (centre.y - low) / maxf(0.2, top - centre.y)), 0.42, 0.96) if free else 1.0
 				var y: float
 				if v < share_top and free:
 					y = centre.y + sin(start * (1.0 - v / share_top)) * (top - centre.y) / sin(start)
@@ -338,13 +347,15 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 					# Solta: cai reta e fecha para o pescoço.
 					var drop := clampf((centre.y - y) / 0.75, 0.0, 1.0)
 					at -= out * ((0.10 + 0.12 * absf(out.z)) * drop * drop + 0.03 * seed_v * drop)
+					# A ponta repicada vira para fora.
+					at += out * 0.11 * maxf(0.0, seed_v - 0.35) * smoothstep(0.80, 1.0, v) * (0.4 + 0.3 * layer)
 				var ripple := (0.030 if curls else 0.009) * sin(wave + v * (15.0 if curls else 5.0)) * smoothstep(0.15, 0.6, v)
 				at += Vector3(-out.z, 0.0, out.x) * ripple * 1.5 + out * ripple * 0.5
 				path.append(at)
 			var side := Vector3(-sin(az + sweep), 0.0, cos(az + sweep))
 			var face := Vector3(cos(az + sweep), 0.25, sin(az + sweep)).normalized()
-			var half := lerpf(0.040, 0.024, layer * 0.5) * (1.5 if _compact else 1.0)
-			_ribbon(path, side, face, half * rng.randf_range(0.8, 1.15), seed_v, 0.50 + 0.22 * layer, 0.80)
+			var half := lerpf(0.034, 0.018, layer * 0.5) * (1.7 if _compact else 1.0)
+			_ribbon(path, side, face, half * rng.randf_range(0.8, 1.15), seed_v, 0.50 + 0.22 * layer, 0.72)
 
 
 ## Espessura do cabelo (dm) naquela direção, pelo contorno da foto. Na nuca e na testa a foto não mostra

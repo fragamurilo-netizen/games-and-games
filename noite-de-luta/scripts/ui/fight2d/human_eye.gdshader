@@ -30,7 +30,7 @@ void fragment() {
 	// Cantos da esclera sob as pálpebras. O contraste cai nas
 	// extremidades sem fechar o olhar com uma borda preta.
 	float corner = smoothstep(.077, .149, abs(d.z));
-	vec3 white = vec3(.60, .582, .556) * (1. - .25 * smoothstep(.57, 1., r));
+	vec3 white = vec3(.515, .485, .455) * (1. - .25 * smoothstep(.57, 1., r));
 	white *= 1. - corner * vec3(.20, .30, .29);
 	float vessel = pow(abs(sin(a * 9. + phase + 5. * sin(r * 7. + a * 3.))), 22.) * smoothstep(.55, 1.1, r);
 	vessel *= 1. - smoothstep(.003, .021, length(fwidth(d.yz)));

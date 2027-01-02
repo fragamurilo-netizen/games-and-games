@@ -25,7 +25,7 @@ const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 ## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
 const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
 ## Íris, da preta à azul, na ordem do bloco `iris`.
-const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#553D20"), Color("#56563A"), Color("#5E7D93"), Color("#68757C")]
+const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#50503A"), Color("#5E7D93"), Color("#68757C")]
 ## Barba, na ordem do bloco `barba_tipo`: tipo, bigode, mosca, queixo, mandíbula e comprimento. Onde ela nasce sai do mapa.
 const BEARDS := [
 	[HairShape.BD_NONE, 0, 0.0, 0.0, 0.0, 0.0], [HairShape.BD_STUBBLE, 1, 1.0, 1.0, 1.0, 0.0], [HairShape.BD_MUSTACHE, 3, 0.0, 0.0, 0.0, 0.04],
@@ -335,7 +335,7 @@ static func colors(row: int) -> Dictionary:
 	if out.has("cabelo") and not shaved:
 		# Cabelo tingido (rosa, azul, verde) não diz a cor da barba.
 		var h: Color = out.cabelo
-		from = h if h.s < 0.14 or (h.h < 0.14 and h.s < 0.72) else Color(0.25, 0.18, 0.14)
+		from = h if h.s < 0.14 or h.v < 0.26 or (h.h < 0.14 and h.s < 0.72) else Color(0.25, 0.18, 0.14)
 	if kind < 5 or not out.has("barba"):
 		if shaved and out.has("barba") and lum > 0.22:
 			# Ruivo e loiro de cabeça raspada: o matiz da barba medida vale, a claridade é a do fio.
@@ -367,8 +367,7 @@ static func _fibre_tint(row: int) -> Vector3:
 	var skin := _tone(row)
 	var t := Vector3(log(maxf(c.r, 0.004) / skin.x), log(maxf(c.g, 0.004) / skin.y), log(maxf(c.b, 0.004) / skin.z))
 	var y := t.x * 0.2126 + t.y * 0.7152 + t.z * 0.0722
-	# A luz do teto é fria e pesa mais no escuro: pintado neutro, o pelo parecia azulado.
-	return ((t - Vector3.ONE * y) * 0.5).clamp(Vector3.ONE * -0.28, Vector3.ONE * 0.28) + Vector3(0.05, -0.10, -0.26)
+	return ((t - Vector3.ONE * y) * 0.6).clamp(Vector3.ONE * -0.30, Vector3.ONE * 0.30)
 
 
 ## Tom da pele do atleta, linear.
@@ -409,6 +408,13 @@ static func draw(sheet: Dictionary, then: Callable) -> void:
 		mat.set_shader_parameter("rings", sheet.contornos)
 		mat.set_shader_parameter("fibre_tint", sheet.matiz)
 		mat.set_shader_parameter("ruler", sheet.regua)
+		var c := Color(sheet.tom.x, sheet.tom.y, sheet.tom.z).linear_to_srgb()
+		var lit := HumanDress.skin_seen(c)
+		mat.set_shader_parameter("seen_top", HumanDress.SEEN_TOP)
+		mat.set_shader_parameter("seen_force", HumanDress.SEEN_FORCE)
+		mat.set_shader_parameter("seen_curve", HumanDress.SEEN_CURVE)
+		mat.set_shader_parameter("seen_rest", HumanDress.SEEN_REST)
+		mat.set_shader_parameter("seen_gain", Vector3(lit.r / maxf(c.r, 0.02), lit.g / maxf(c.g, 0.02), lit.b / maxf(c.b, 0.02)))
 		mat.set_shader_parameter("fur", float(half))
 		var item := MeshInstance2D.new()
 		item.mesh = mesh

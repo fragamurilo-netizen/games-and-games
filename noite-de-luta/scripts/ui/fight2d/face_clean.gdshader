@@ -19,6 +19,13 @@ uniform vec2 size = vec2(448., 640.);
 uniform vec2 rings[72];
 uniform vec3 fibre_tint = vec3(0.); // matiz da barba e da sobrancelha deste atleta em relação à pele, em logaritmo
 uniform vec3 ruler = vec3(256., 215., 66.); // meio das pupilas e distância entre elas, em pontos da foto
+// Como a jaula devolve cada claridade (`HumanDress.SEEN_*`) e o ganho que a pele já aplica no mapa inteiro. O lábio, a
+// sobrancelha e a pinta saem daqui na cor que, debaixo daquela luz, aparece igual à da foto.
+uniform vec3 seen_top = vec3(1.);
+uniform vec3 seen_force = vec3(1.);
+uniform vec3 seen_curve = vec3(1.);
+uniform vec3 seen_rest = vec3(0.);
+uniform vec3 seen_gain = vec3(0.);
 varying vec2 at;
 varying float front;
 
@@ -66,6 +73,17 @@ vec3 clean(vec3 seen, vec3 skin_light, vec3 shine, float share, vec3 low) {
 	vec3 hue = clamp(rho / max(l, .02), .55, 1.6);
 	hue = 1. + (hue - 1.) * smoothstep(.58, .95, share) * smoothstep(.05, .35, l);
 	return log(clamp(hue * l, .012, 3.)) - low;
+}
+
+// `veil` é quanto do reflexo frio da pele chega a este ponto: no fio quase nada.
+vec3 under_arena(vec3 c, float veil) {
+	float y = dot(c, vec3(.3, .6, .1));
+	vec3 want = mix(vec3(y), c, .95) * .94;
+	vec3 left = max(-log(max(1. - want / seen_top, vec3(.02))) - seen_rest * veil, vec3(.002));
+	vec3 own = pow(left / seen_force, 1. / seen_curve);
+	own.g = max(own.g, own.r * .46);
+	own.b = max(own.b, own.r * .27);
+	return own / seen_gain;
 }
 
 float spot(vec2 p, vec2 size_) {
@@ -123,47 +141,65 @@ void fragment() {
 	vec3 lo_soft = clean(soft, skin_light, shine, share, low);
 	vec3 lo_mild = clean(mild, skin_light, shine, share, low);
 	float soft_l = dot(lo_soft, EYE_Y);
-	fine_l -= soft_l;
+	// Ao lado do contraluz a média larga já traz o clarão dele: medido contra ela, o ponto limpo parecia uma mancha escura,
+	// e sobrava um remendo cinza na beira da bochecha.
+	fine_l -= min(soft_l, .05);
+	float over = smoothstep(.06, .24, soft_l);
 	// Cova da bochecha, sulco do nariz e órbita são volume, e a luz da arena os desenha de novo no boneco. Na pele, a mancha
 	// larga fica leve; no pelo e no lábio ela é a cor de verdade.
 	float trust = smoothstep(.60, .95, share);
 	float bag = mark.b * smoothstep(.0, .06, eye) * (1. - brow);
-	float dark_most = mix(.15, .24, bag);
-	float flat_l = soft_l < 0. ? -dark_most * tanh(-soft_l * .60 / dark_most) : .10 * tanh(soft_l * .45 / .10);
-	flat_l *= trust;
+	float middle = smoothstep(.15, .10, side) * smoothstep(.28, .36, at.y);
+	float dark_most = mix(mix(.26, .30, bag), .80, middle);
+	float light_most = mix(.12, .22, middle);
+	float flat_l = soft_l < 0. ? -dark_most * tanh(-soft_l * mix(.80, 1., middle) / dark_most) : light_most * tanh(soft_l * mix(.5, .8, middle) / light_most);
+	// De lado chega menos luz na jaula e a mesma diferença aparece mais: ali fica a metade.
+	float aside = mix(1., .50, smoothstep(.10, .17, side));
+	flat_l *= trust * aside;
 	float fibre = clamp(max(brow, facial), 0., 1.);
-	float wide_l = mix(flat_l, min(soft_l, .02), fibre);
-	wide_l = mix(wide_l, clamp(soft_l * .8, -.52, .04), lips);
+	float wide_l = mix(flat_l, min(soft_l, .02) * mix(.12, 1., trust), fibre);
+	wide_l = mix(wide_l, clamp(soft_l * .66, -.36, .05), lips);
 	// Poro e mancha pequena pela metade; pinta, cicatriz e tatuagem de rosto inteiras.
-	float grain = fine_l < 0. ? -.46 * tanh(-fine_l / .46) * mix(.50, 1., smoothstep(.14, .50, -fine_l)) : .12 * tanh(fine_l * .6 / .12);
-	grain = mix(grain * mix(.22, 1., trust), clamp(fine_l, -1.1, .32) * mix(.45, 1., trust), fibre);
+	float grain = fine_l < 0. ? -.70 * tanh(-fine_l / .70) * mix(mix(.50, 1., middle), 1., smoothstep(.14, .50, -fine_l)) : .12 * tanh(fine_l * .6 / .12);
+	grain = mix(grain * mix(.10, 1., trust) * mix(aside, 1., smoothstep(.20, .45, -fine_l)) * (1. - .8 * over), clamp(fine_l, -1.1, .32) * mix(.15, 1., trust), fibre);
 	grain = mix(grain, clamp(fine_l, -.30, .18), lips);
 	// A linha dos cílios desenha o olho, mas sem virar lápis.
 	grain = mix(grain, max(grain, -.40), smoothstep(.10, .02, eye));
 	float ll = wide_l + grain;
 	// Narina e risco da boca: o boneco tem os dois em relevo. Pintados de preto, viravam tinta.
-	ll = max(ll, mix(-4., -.30, smoothstep(.10, .55, nostril) * (1. - .8 * facial)));
+	ll = max(ll, mix(-4., -1.1, smoothstep(.10, .55, nostril) * (1. - .8 * facial)));
 	// Da cor fica o corado e o queimado de sol. O roxo e o amarelo são resto da luz do estúdio.
 	vec3 tint = mix(lo_soft, lo_mild, max(lips, .6 * fibre));
 	tint -= dot(tint, EYE_Y);
-	tint *= smoothstep(.60, .92, share);
+	tint *= smoothstep(.60, .92, share) * (1. - over);
 	float warm = .5 * (tint.g + tint.b);
 	float odd = clamp(.5 * (tint.b - tint.g) * mix(.25, .90, lips), -.06, .09);
 	tint = vec3(tint.r, warm - odd, warm + odd) * mix(.62, .90, lips);
 	tint *= 1. - .7 * bag;
 	// O brilho do estúdio apaga o rosado do lábio; metade dele volta.
-	tint = mix(tint, tint * 1.1 + vec3(.060, -.060, -.010), lips);
+	tint = mix(tint, tint * .95 + vec3(.030, -.030, .0), lips);
 	// O fio tem a cor dele: na foto pequena o vermelho da pele vazava entre os pelos.
 	tint = mix(tint, fibre_tint, fibre * smoothstep(-.20, -.85, ll));
 	// Raiz do cabelo na testa: a sombra fica leve, para não desenhar um risco.
 	float root = smoothstep(.02, .18, hair) * step(at.y, .38);
 	ll = mix(ll, max(ll, -.10), root);
 	vec3 rgb = exp(ll + clamp(tint, -.5, .5));
-	// Nem a íris nem o branco do olho pintam a pálpebra. A borda dela olha para o teto: clara, virava um risco laranja.
-	rgb = mix(rgb, vec3(.40, .29, .27), max(smoothstep(.02, .40, mark.r), smoothstep(.045, .005, eye)));
+	// Nem a íris nem o branco do olho pintam a pálpebra.
+	rgb = mix(rgb, vec3(.56, .44, .42), smoothstep(.012, -.020, eye));
 	float sure = smoothstep(.16, .50, front) * smoothstep(.90, .99, solid);
 	sure *= 1. - smoothstep(.06, .42, hair) * (1. - smoothstep(.33, .37, at.y) * smoothstep(.20, .16, side));
 	sure *= 1. - .65 * smoothstep(.28, .33, side);
-	COLOR = vec4(to_screen(clamp(mix(vec3(1.), rgb, sure) * pigment, 0., 1.)), sure);
+	vec3 shown = to_screen(clamp(mix(vec3(1.), rgb, sure) * pigment, 0., 1.));
+	if (seen_gain.r > 0.) {
+		vec3 plain = to_screen(pigment);
+		float whole = max(dot(plain, vec3(.3, .6, .1)), .01);
+		float y = max(dot(shown, vec3(.3, .6, .1)), .004);
+		float ink = smoothstep(.30, .62, 1. - y / whole);
+		vec3 fibre_c = under_arena(shown, mix(.15, .30, facial));
+		// Na pele só a claridade passa pela conta. Canal por canal, a parte um pouco mais escura da bochecha saía verde.
+		float k = pow(max(-log(max(1. - y * .94 / seen_top.g, .02)) - seen_rest.g, .002) / max(-log(max(1. - whole * .94 / seen_top.g, .02)) - seen_rest.g, .002), 1. / seen_curve.g);
+		shown = clamp(mix(shown * min(k * whole / y, 1.5), fibre_c, max(ink, .8 * facial * smoothstep(.10, .34, 1. - y / whole))), 0., 1.);
+	}
+	COLOR = vec4(shown, sure);
 	if (fur > .5) COLOR = vec4(hair * step(.001, front), front, solid, 1.);
 }

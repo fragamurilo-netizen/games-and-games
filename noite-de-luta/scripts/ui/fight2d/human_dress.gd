@@ -130,6 +130,12 @@ const SEEN_REST := Vector3(0.247, 0.250, 0.250)
 ## O tom de material que aparece na luta com a cor `c`, a da pele na foto oficial. A televisão mostra a pele um pouco
 ## mais escura e menos viva que o estúdio.
 func _skin_seen(c: Color) -> Color:
+	var out := skin_seen(c)
+	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
+	return out
+
+
+static func skin_seen(c: Color) -> Color:
 	var y := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
 	var out := Color.BLACK
 	for i in 3:
@@ -138,7 +144,6 @@ func _skin_seen(c: Color) -> Color:
 	# Na pele mais escura a conta deixaria o azul perto de zero, e a sombra viraria laranja.
 	out.g = maxf(out.g, out.r * 0.52)
 	out.b = maxf(out.b, out.r * 0.36)
-	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
 	return out
 
 
@@ -642,7 +647,7 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 		if portrait.has(mean) and (beard or int(r.hair_shape.get("dz", 0)) == 0):
 			# O pelo solto pega mais luz que a raiz: com a mesma cor a barba escura parecia grisalha.
 			var seen: Color = portrait[mean]
-			var fair := lerpf(0.66, 0.80, smoothstep(0.16, 0.30, seen.r * 0.3 + seen.g * 0.6 + seen.b * 0.1)) if beard else 1.0
+			var fair := 0.66 if beard else 1.0
 			if not beard:
 				# A média da foto inclui o vão escuro entre as mechas; o fio em si é mais claro.
 				seen = seen.lerp(portrait.fio_claro, 0.45)
@@ -654,7 +659,7 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 		m.set_shader_parameter("tips", Color(0, 0, 0, 0))
 		if scan.has("mapa"):
 			m.set_shader_parameter("face_map", scan.mapa)
-			m.set_shader_parameter("brow_photo", 1.0)
+			m.set_shader_parameter("brow_photo", 2.0 if portrait.has("puro") else 1.0)
 			var seen: Color = portrait.get("tom", scan.tom)
 			m.set_shader_parameter("photo_skin", seen.r * 0.3 + seen.g * 0.6 + seen.b * 0.1)
 			m.set_shader_parameter("root_gain", scan_gain)
