@@ -43,7 +43,7 @@ static func of_name(name: String) -> Dictionary:
 		return {}
 	var original := MirrorBrands.real_name(name) if MirrorWorld.active() else name
 	var source: Dictionary = (doc().get("orgs", {}) as Dictionary).get(original, {})
-	return MirrorBrands.sheet(source) if MirrorWorld.active() else source
+	return MirrorBrands.sheet(source) if MirrorWorld.active() else LeagueSheet.worn(source)
 
 
 ## Nome da organização pelo código do elenco (vida.liga_real): o campo "elenco" da ficha ou, sem
@@ -62,6 +62,9 @@ static func name_of_roster(code: String) -> String:
 ## Ficha de uma identidade (Promotions.identity, ident_of_name, circuit_ident). O UFC fica com a
 ## identidade própria do jogo: daqui ele só leva o menu e a estrutura.
 static func of(ident: Dictionary) -> Dictionary:
+	# A casa que está sendo montada na Oficina traz a ficha dela.
+	if ident.has("sheet"):
+		return ident.sheet
 	if not active() or ident.is_empty():
 		return {}
 	var key := String(ident.get("key", ""))
@@ -78,7 +81,7 @@ static func has(ident: Dictionary) -> bool:
 
 static func color(e: Dictionary, k: String, fallback: Color = Color.BLACK) -> Color:
 	# Destaques extraídos das artes novas. A ficha esportiva e o espelho ficam intactos.
-	if k == "destaque" and not e.get("mirror", false):
+	if k == "destaque" and not e.get("mirror", false) and not "destaque" in e.get("propria", []):
 		match String(e.get("id", "")):
 			"cagedsteel": return Color("#FD5100")
 			"fen": return Color("#E42320")
@@ -90,15 +93,20 @@ static func color(e: Dictionary, k: String, fallback: Color = Color.BLACK) -> Co
 
 ## As cores da casa na identidade: c1 = destaque do site, c2 = o painel escuro. O UFC não muda.
 static func dress(ident: Dictionary) -> Dictionary:
-	if ident.is_empty() or (ident.get("key") == "ufc" and not MirrorWorld.active()):
+	if ident.is_empty():
 		return ident
 	var e := of(ident)
+	if ident.get("key") == "ufc" and not MirrorWorld.active():
+		for it: Array in [["destaque", "c1"], ["painel", "c2"]]:
+			if it[0] in e.get("propria", []):
+				ident[it[1]] = color(e, it[0])
+		return ident
 	if e.is_empty():
 		return ident
 	ident["c1"] = color(e, "destaque", ident.get("c1", Color.RED))
 	ident["c2"] = color(e, "painel", ident.get("c2", Color.BLACK))
 	ident["real"] = String(e.get("id", ""))
-	if e.get("mirror", false):
+	if e.get("mirror", false) and not e.has("rascunho"):
 		ident["name"] = e.alias
 		ident["logo"] = e.sigla
 		ident["mirror"] = true
@@ -110,6 +118,8 @@ static func dress(ident: Dictionary) -> Dictionary:
 ## Marca desenhada (PromoMarks) das promoções reais que ainda não têm logo: palavra nas cores
 ## do site, sem o símbolo inventado.
 static func mark_dict(e: Dictionary, mk: Dictionary) -> Dictionary:
+	if e.has("marca"):
+		return e.marca
 	if e.get("mirror", false):
 		return MirrorMarks.mark(e.id)
 	var out := mk.duplicate()
@@ -171,6 +181,8 @@ static func _logo_id(e: Dictionary) -> String:
 
 static func has_logo(e: Dictionary) -> bool:
 	var id := String(e.get("id", ""))
+	if LeagueSheet.crest(e) != null:
+		return true
 	if e.get("mirror", false):
 		return MirrorBrands.BRANDS.has(id)
 	if id == "ufc":
@@ -186,8 +198,11 @@ static func has_logo(e: Dictionary) -> bool:
 static func logo(e: Dictionary, variant: String = "cor") -> Texture2D:
 	if not has_logo(e):
 		return null
+	var own := LeagueSheet.crest(e, variant == "branco")
+	if own != null:
+		return own
 	if e.get("mirror", false):
-		return MirrorMarks.texture(e.id, variant)
+		return MirrorMarks.texture(e.id, variant, e.get("marca", {}))
 	var id := String(e.get("id", ""))
 	if id in LETTERING.IDS:
 		var key := "lettering|" + id + "|" + ("cor" if variant == "escuro" else variant)
@@ -228,7 +243,7 @@ static func _paper(e: Dictionary) -> Array:
 
 
 static func canvas_logo(e: Dictionary) -> Array:
-	if e.get("mirror", false):
+	if e.get("mirror", false) or LeagueSheet.crest(e) != null:
 		return [logo(e, "cor"), Color(1, 1, 1, 0.85)]
 	var pair := _paper(e)
 	pair[1] = Color(pair[1], 0.85)
@@ -240,14 +255,14 @@ static func logo_on(e: Dictionary, bg: Color) -> Array:
 		return []
 	if bg.get_luminance() < 0.5:
 		return [logo(e, "escuro"), Color.WHITE]
-	if e.get("mirror", false):
+	if e.get("mirror", false) or LeagueSheet.crest(e) != null:
 		return [logo(e, "cor"), Color.WHITE]
 	return _paper(e)
 
 
 ## O ícone quadrado (quando o site tem um), senão o logo.
 static func icon(e: Dictionary) -> Texture2D:
-	if e.get("mirror", false):
+	if e.get("mirror", false) or LeagueSheet.crest(e) != null:
 		return logo(e)
 	var ic := String(e.get("icone", "fightstar_icone" if e.get("id") == "fightstar" else ""))
 	if ic != "" and ResourceLoader.exists(LOGO_DIR + ic + ".png"):
@@ -369,7 +384,7 @@ static func _title_of(w: GameWorld, ev: FightEvent, with_main: bool) -> String:
 	var ufc := ev.tier == 2 and series.begins_with("UFC ") and Promotions.org_key(w, ev) == "ufc"
 	if not ufc and not active():
 		return ev.name
-	var e := {} if ufc else of(Promotions.identity(w, ev))
+	var e := of_name("UFC") if ufc and active() else ({} if ufc else of(Promotions.identity(w, ev)))
 	if not ufc and (e.is_empty() or e.get("historica", false)):
 		return ev.name
 	var id := "ufc" if ufc else String(e.get("id", ""))
@@ -378,6 +393,9 @@ static func _title_of(w: GameWorld, ev: FightEvent, with_main: bool) -> String:
 		return ev.name
 	var base := event_title(e, ev.name, ev.city)
 	var main := main_line(w, ev) if with_main else ""
+	# O formato que o jogador escreveu vale do jeito que está.
+	if "evento" in e.get("propria", []):
+		return event_title(e, ev.name, ev.city).strip_edges().trim_suffix(":") + (": " + main if main != "" else "")
 	match id:
 		"ufc":
 			main = main.replace(" vs ", " vs. ")
@@ -507,7 +525,10 @@ static func number_of(name: String) -> int:
 static func pick_city(name: String, seed_v: int) -> Array:
 	if MirrorWorld.active():
 		name = MirrorBrands.real_name(name)
-	var list: Array = ((doc().get("orgs", {}) as Dictionary).get(name, {}) as Dictionary).get("cidades", [])
+	var source: Dictionary = (doc().get("orgs", {}) as Dictionary).get(name, {})
+	var list: Array = LeagueSheet.towns(LeagueSheet.of(String(source.get("id", "")), MirrorWorld.active())) if not source.is_empty() else []
+	if list.is_empty():
+		list = source.get("cidades", [])
 	if list.is_empty():
 		return []
 	var r := RandomNumberGenerator.new()
@@ -532,8 +553,9 @@ static func apply_rules(r: Dictionary, e: Dictionary) -> Dictionary:
 	var stage := String(rg.get("palco", "octogono"))
 	r["cage"] = stage != "ringue"
 	r["circle"] = stage == "circular" and bool(r.get("circle", true))
-	if stage == "circular" and not bool(r.get("cage", true)):
-		r["circle"] = false
+	if "palco" in e.get("propria", []):
+		r["circle"] = stage == "circular"
+	r["propria"] = "chute_chao" in e.get("propria", []) or "ponto_peso" in e.get("propria", [])
 	r["stage"] = stage
 	r["elbows"] = bool(rg.get("cotovelos", true))
 	r["ground_knees"] = bool(rg.get("joelho_chao", false))
@@ -548,6 +570,8 @@ static func apply_rules(r: Dictionary, e: Dictionary) -> Dictionary:
 	# Decisão obrigatória em qualquer luta (DEEP): juiz nunca dá empate.
 	r["forced"] = bool(rg.get("decisao_obrigatoria", false))
 	r["rounds"] = rg.get("rounds", [3, 5])
+	# O jogador escreveu os rounds desta casa: valem também nas lutas da temporada (PFL e ONE).
+	r["rounds_own"] = ["rounds", "rounds_titulo", "rounds_principal"].any(func(k: String) -> bool: return k in e.get("propria", []))
 	r["extra"] = rg.get("extra", [])
 	r["real"] = String(e.get("id", ""))
 	return r
@@ -584,9 +608,9 @@ static func rule_lines(r: Dictionary) -> Array:
 ## jogo) seguem o formato da temporada. 0: sem regulamento real, fica o que o jogo marcou.
 static func rounds_for(r: Dictionary, b: Bout) -> int:
 	var rounds: Array = r.get("rounds", [])
-	if String(r.get("real", "")) == "" or rounds.is_empty() or b.lg != "":
+	if String(r.get("real", "")) == "" or rounds.is_empty() or b.lg != "" and not r.get("rounds_own", false):
 		return 0
-	if b.title or b.interim or b.bmf or b.belt != "":
+	if b.title or b.interim or b.bmf or b.belt != "" or b.lg in ["zen:t", "vfl:f"]:
 		return int(rounds[1]) if rounds.size() >= 2 else int(rounds[0])
 	if b.main_event and rounds.size() >= 3:
 		return int(rounds[2])

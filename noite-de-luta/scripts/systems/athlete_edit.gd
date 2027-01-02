@@ -596,6 +596,10 @@ static func _pack(part: String) -> String:
 
 ## Mexe no pacote sem a carreira achar que ele mudou por fora: ela já recebe a mesma mudança aqui.
 func _in_step(work: Callable) -> String:
+	return in_step(world, work)
+
+
+static func in_step(world: GameWorld, work: Callable) -> String:
 	var mods: Dictionary = world.lore.get("mods", {})
 	var level := String(mods.get("sig", "")) == ModPacks.signature()
 	var out: String = work.call()

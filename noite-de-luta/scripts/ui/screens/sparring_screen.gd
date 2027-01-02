@@ -406,7 +406,7 @@ func _open_card(last: bool, record: Array) -> void:
 	foot.add_child(_go)
 	if not last or not _p.done.is_valid():
 		foot.add_child(UIKit.button(I18n.t("Sair"), "", _finish))
-	elif not _e.finished:
+	elif not _e.finished and not bool(_p.get("one", false)):
 		foot.add_child(UIKit.button(I18n.t("Mais um round"), "", _again))
 	add_child(_card)
 	var fit := func():

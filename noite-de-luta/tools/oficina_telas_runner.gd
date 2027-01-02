@@ -55,6 +55,16 @@ func _cena_comunidade() -> void:
 
 
 ## Quadros com a luta do palco desenhando: o palco entra alguns quadros depois da tela.
+## Espera sem desenhar: só os últimos quadros contam para a foto (precisa de --fixed-fps).
+func _still(n := 40) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in n:
+		if i == n - 6:
+			RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+
+
 func _live(n := 40) -> void:
 	for i in n:
 		await get_tree().process_frame
@@ -265,6 +275,147 @@ func _career() -> Fighter:
 	w.tut = {"on": false, "tips_on": false, "skipped": true}
 	GameManager.world = w
 	return w.fighter((w.bouts.values()[0] as Bout).a)
+
+
+## O editor de competições aberto pela página de uma liga: um estilo pronto, um nome novo e a liga trocada na carreira.
+## `--casa=ksw`, `--real`, `--grupos=Marca/Regras`.
+func _cena_competicao() -> void:
+	RealWorld.pending = true
+	MirrorWorld.pending = not ("--real" in OS.get_cmdline_user_args())
+	GameManager.world = Career.new_career("Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
+	GameManager.world.tut = {"on": false, "tips_on": false, "skipped": true}
+	RealWorld.activate(true, not ("--real" in OS.get_cmdline_user_args()))
+	var id := _arg("casa", "ksw")
+	var fict := LeagueSheet.mirror()
+	var route := ""
+	for it: Array in LeagueSheet.houses(fict):
+		if it[0] == id:
+			route = it[1]
+	UIManager.goto("menu")
+	UIManager.push("competicao", {"series": route, "tab": "casa"})
+	await _frames(20)
+	await _shot("liga_antes")
+	var line := UIManager.current().find_child("EditarLiga", true, false)
+	_check(line != null, "a página da liga tem Editar a liga")
+	if line == null:
+		return
+	load("res://scripts/ui/workshop/who_sheet.gd").edit_league(id)
+	await _still(20)
+	var s: BaseScreen = UIManager.current()
+	_check(s.screen_name == "workshop" and s._stage is StudioLeague, "abre a Oficina com a liga")
+	await _shot("liga_marca_0")
+	var towns: int = s._draft.cidades.size()
+	s._borrow()
+	await _still(10)
+	await _shot("liga_estilos")
+	s._choose("jogo:" + _arg("estilo", "neon"))
+	s._bring_in("")
+	_check(s._draft.nome != "" and s._draft.cidades.size() == towns, "o estilo pronto não apaga o nome nem as cidades")
+	s._change("nome", "Furacão FC")
+	s._change("sigla", "FFC")
+	s._change("lema", "Ninguém dorme")
+	s._change("palco", "hexagono")
+	s._change("rounds", 2)
+	s._change("evento", "Furacão {n}: {cidade}")
+	var only := _arg("grupos", "")
+	for group: String in DesignSpec.groups(Workshop.fields("competicao"), s._draft):
+		if only != "" and group not in only.split("/"):
+			continue
+		s._turn_to(group)
+		await _still(90 if group in ["Regras", "Transmissão"] else 40)
+		await _shot("liga_%s" % group.to_lower().validate_filename())
+	s._stage.show_scene("regras")
+	await _still(6)
+	await _shot("liga_quadro_regras")
+	s._save()
+	await _frames(20)
+	_check(String(I18n.in_world(route)) in ["Furacão FC", "FFC"], "a liga troca de nome na carreira: " + I18n.in_world(route))
+	await _shot("liga_depois")
+
+
+## Um pacote montado com criações, capa e fotos: a prévia antes de instalar, as chaves das partes, a cópia editável,
+## o editor com a aba de criações, a conferência e o caminho até o mod.io.
+func _cena_pacotes() -> void:
+	_career()
+	var dir := OS.get_user_data_dir() + "/prova_telas/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var id := ModBuilder.create("Liga do Farol", "fulana")
+	ModBuilder.describe(id, {"nome": "Liga do Farol", "autor": "fulana", "resumo": "Nomes, fotos, calções e a transmissão da Liga do Farol.", "licenca": "Livre para usar"})
+	var people := ModTable.roster("atletas", null)
+	for i in 5:
+		ModBuilder.edit(id, "atletas", people[i].nome, {"nome": ["Tadeu Montanha", "Raul Quintela", "Ivo Barreto", "Lino Prado", "Caio Serra"][i], "apelido": "Farol"})
+		var photo := MenuShots.photo(MenuShots.KEYS[i % MenuShots.KEYS.size()]).get_image()
+		photo.decompress()
+		ModBuilder.set_image(id, "atletas", people[i].nome, photo.get_region(Rect2i(photo.get_width() / 3, 0, photo.get_height() * 3 / 4, photo.get_height())))
+	ModBuilder.edit(id, "ligas", "VANTA", {"nome": "Liga Farol", "sigla": "LF"})
+	for it: Array in [["calcao", 2, "Calção do Farol"], ["filtro", 3, "Neblina"], ["transmissao", 2, "Farol TV"]]:
+		ModBuilder.add_creation(id, it[0], it[2], Workshop.presets(it[0])[it[1]].dados)
+	UIManager.goto("menu")
+	UIManager.push("mod_editor", {"id": id})
+	await _frames(6)
+	var page := UIManager.current()
+	page._ship()
+	await _shot("pacote_falta_capa")
+	_check(UIManager._modals.back().find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text.to_lower() == "arrumar capa e dados"), "sem capa, o botão leva à capa")
+	UIManager.close_all_modals()
+	var cover := MenuShots.photo(MenuShots.KEYS[1]).get_image()
+	cover.decompress()
+	page._use_cover(cover)
+	await _shot("pacote_dados")
+	UIManager.close_all_modals()
+	page._ship()
+	await _shot("pacote_conferir")
+	UIManager.close_all_modals()
+	page._part = "criacoes"
+	page.refresh()
+	await _shot("pacote_criacoes")
+	page._creation("calcao", ModBuilder.get_pack(id).criacoes.calcao.keys()[0])
+	await _shot("pacote_criacao")
+	UIManager.close_all_modals()
+	page._bring()
+	await _shot("pacote_trazer")
+	UIManager.close_all_modals()
+	page._part = "ligas"
+	page.refresh()
+	page._card("VANTA")
+	await _shot("pacote_liga")
+	UIManager.close_all_modals()
+	_check(ModBuilder.export(id, dir + "farol.cagemod") == "", "exporta")
+	page._publish(dir + "farol.zip")
+	await _shot("pacote_modio")
+	UIManager.close_all_modals()
+	ModPacks.remove(id)
+	UIManager.goto("menu")
+
+	# Agora do lado de quem recebe.
+	UIManager.push("mods", {"file": dir + "farol.cagemod"})
+	await _frames(10)
+	_check(not UIManager._modals.is_empty() and ModPacks.library().is_empty(), "abrir o arquivo mostra a prévia sem instalar")
+	await _shot("chegada")
+	var keys := UIManager._modals.back().find_child("Parte_fotos", true, false) as OptionRow
+	keys.nudge(1)
+	await _frames(4)
+	await _tap("Instalar")
+	await _frames(10)
+	var got := ModPacks.installed(id)
+	_check(not got.is_empty() and got.fora == ["fotos"], "instala sem as fotos %s" % [got.get("fora")])
+	await _shot("instalados")
+	UIManager.current()._details(got)
+	await _shot("instalado_folha")
+	UIManager.close_all_modals()
+	UIManager.current()._changes(got)
+	await _shot("instalado_muda")
+	UIManager.close_all_modals()
+	var loose := []
+	for it: Array in [["camera", 2], ["rosto", 1]]:
+		var row: Dictionary = Workshop.presets(it[0])[it[1]]
+		Workshop._write(dir + it[0] + ".json", Workshop.parcel(it[0], {"nome": row.nome, "autor": "", "dados": row.dados}))
+		loose.append(dir + it[0] + ".json")
+	UIManager.current()._dropped(PackedStringArray(loose + [dir + "farol.cagemod", dir + "nada.pdf"]))
+	await _shot("chegada_varios")
+	await _tap("Trazer para o jogo")
+	await _frames(6)
+	_check(Workshop.mine("camera").size() == 1 and Workshop.mine("rosto").size() == 1, "as criações soltas ficaram na Oficina")
 
 
 ## A edição rápida: escrever o nome, trocar a foto, mexer nas abas, passar para o próximo e desfazer.

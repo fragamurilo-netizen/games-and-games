@@ -33,6 +33,8 @@ const WorldIndex := preload("res://scripts/systems/world_editor_index.gd")
 
 static var _packs: Array = []
 static var _loaded := false
+## Os pacotes estão sendo lidos agora: o que se perguntar no meio não pode ficar guardado pela metade.
+static var _reading := false
 static var _book := {}
 static var _bases := {}
 static var _gym_bases := {}
@@ -126,6 +128,7 @@ static func set_part(id: String, part: String, on: bool) -> void:
 static func library() -> Array:
 	if not _loaded:
 		_loaded = true
+		_reading = true
 		_packs = []
 		WorkshopImages._packed.clear()
 		var state := _state()
@@ -141,6 +144,8 @@ static func library() -> Array:
 					if FileAccess.file_exists(file):
 						WorkshopImages._packed[image] = file
 				_packs.append(m)
+		_reading = false
+		I18n._signage.clear()
 	return _packs
 
 
@@ -244,7 +249,9 @@ static func refresh() -> void:
 	I18n._signage.clear()
 	MirrorMarks._cache.clear()
 	MirrorBrands._sheets.clear()
+	LeagueSheet.forget()
 	OrgLook._cache.clear()
+	BeltDesigns._cache.clear()
 	preload("res://scripts/generation/scout_catalog.gd")._rows.clear()
 	RealPhotos.forget_files()
 	WorkshopImages.forget()
@@ -369,6 +376,8 @@ static func _texture(path: String) -> Texture2D:
 
 ## O nome das ligas troca só na tela. O save e as regras continuam com o nome do jogo.
 static func sign(text: String) -> String:
+	if _reading:
+		return text
 	if _sign_re == null:
 		_signs = {}
 		for id: String in book().ligas:
@@ -376,7 +385,8 @@ static func sign(text: String) -> String:
 			var from: Array = MirrorBrands.BRANDS[id]
 			if row.has("nome"):
 				_signs[MirrorBrands._BROADCAST.get(id, [from[1]])[0]] = row.nome
-				if from[1] != from[2]:
+				# A casa que se chama pela sigla (VANTA, KIBA) só ganha o nome inteiro quando a sigla não mudou também.
+				if from[1] != from[2] or not row.has("sigla"):
 					_signs[from[1]] = row.nome
 			if row.has("sigla"):
 				_signs[from[2]] = row.sigla
@@ -917,7 +927,7 @@ static func _look_inside(path: String, title := "") -> Dictionary:
 	return {"erro": "", "zip": zip, "raiz": root, "dados": m, "sobras": lost}
 
 
-## O que o jogador vê antes de instalar: {erro, dados, capa, sobras, tamanho}.
+## O que o jogador vê antes de instalar: {erro, raiz, dados, capa, sobras, tamanho}.
 static func peek(path: String, title := "") -> Dictionary:
 	var seen := _look_inside(path, title)
 	if seen.erro != "":
@@ -928,7 +938,7 @@ static func peek(path: String, title := "") -> Dictionary:
 	if m.has("capa") and zip.file_exists(seen.raiz + String(m.capa)):
 		front = _image(zip.read_file(seen.raiz + String(m.capa)), 960)
 	zip.close()
-	return {"erro": "", "dados": m, "capa": front, "sobras": seen.sobras, "tamanho": FileAccess.open(path, FileAccess.READ).get_length()}
+	return {"erro": "", "raiz": seen.raiz, "dados": m, "capa": front, "sobras": seen.sobras, "tamanho": FileAccess.open(path, FileAccess.READ).get_length()}
 
 
 ## Instala um .cagemod ou um .zip comum. O manifesto pode estar dentro de uma pasta, e um zip sem

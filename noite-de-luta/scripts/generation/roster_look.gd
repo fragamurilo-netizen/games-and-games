@@ -142,6 +142,8 @@ static func _controls(source: Dictionary) -> Dictionary:
 
 static func write(row: Dictionary, f: Fighter) -> void:
 	var look := _controls(f.look)
+	# Foto salva ou retrato desenhado é escolha deste aparelho: não viaja com o elenco.
+	look.erase("drawn_portrait")
 	look["semente"] = int(look.get("semente", f.face_seed))
 	look["base_visual"] = int(look.get("base_visual", f.eth))
 	var dna := VisualIdentity.resolve(look.semente, f.look)

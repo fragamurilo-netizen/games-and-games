@@ -171,6 +171,8 @@ static func dress(id: String, name: String, kind: String, data: Dictionary) -> b
 
 ## Põe uma criação da Oficina no pacote, para quem instalar usar onde quiser. Devolve o id dela ou "".
 static func add_creation(id: String, kind: String, title: String, data: Dictionary) -> String:
+	if kind == "competicao":
+		data = LeagueSheet.portable(id, data)
 	var p := get_pack(id)
 	if p.is_empty():
 		return ""
@@ -190,6 +192,15 @@ static func add_creation(id: String, kind: String, title: String, data: Dictiona
 	rows[key] = {"nome": title, "dados": Workshop.clean(kind, data)}
 	_hold_images(p)
 	return key if _save(p) else ""
+
+
+## A criação de um arquivo ou código, com as imagens dela, direto no pacote.
+static func take_creations(id: String, list: Array) -> int:
+	var n := 0
+	for got: Dictionary in list:
+		if add_creation(id, got.tipo, got.nome, got.dados) != "":
+			n += 1
+	return n
 
 
 static func drop_creation(id: String, kind: String, key: String) -> void:

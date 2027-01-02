@@ -188,17 +188,22 @@ const _BROADCAST := {
 }
 
 
+## A ficha da casa com o que os pacotes e o jogador mudaram nela.
 static func sheet(source: Dictionary) -> Dictionary:
 	var id := String(source.get("id", ""))
 	if not BRANDS.has(id):
 		return source
-	if _sheets.has(id):
-		return _sheets[id]
+	if not _sheets.has(id):
+		_sheets[id] = LeagueSheet.dress(plain_sheet(source, ModPacks.league(id)), LeagueSheet.of(id, true))
+	return _sheets[id]
+
+
+static func plain_sheet(source: Dictionary, own := {}) -> Dictionary:
+	var id := String(source.get("id", ""))
 	var e := source.duplicate(true)
 	var row: Array = BRANDS[id]
 	var name := String(row[1])
 	var sigla := short(id)
-	var own := ModPacks.league(id)
 	var panel := String(own.get("painel", row[6]))
 	var accent := String(own.get("cor", row[7]))
 	var format := String(row[8])
@@ -246,5 +251,4 @@ static func sheet(source: Dictionary) -> Dictionary:
 		e.lema = own.lema
 	if own.has("canal"):
 		e.canal = own.canal
-	_sheets[id] = e
 	return e
