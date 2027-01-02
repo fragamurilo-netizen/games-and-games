@@ -73,10 +73,10 @@ func begin(who: Dictionary) -> void:
 	p.reach = int(who.get("reach", p.reach))
 	p.peak = 29.0
 	p.skill = float(o.skill)
-	for i in Pug.KEYS.size():
-		var key := Pug.KEYS[i]
-		p.off[i] = w.rng.randfn(4.5 if key in FOCUS[p.style] else 0.0, 1.6) + float(o.up.get(key, 0))
-	p.level_out()
+	var noise: Array = who.get("noise", [])
+	while noise.size() < Pug.KEYS.size():
+		noise.append(w.rng.randfn())
+	p.off = sketch(origin, p.style, noise)
 	p.level0 = p.skill
 	p.role = Pug.STAR
 	p.house = -1
@@ -118,6 +118,18 @@ func begin(who: Dictionary) -> void:
 	else:
 		_turn_pro()
 	note("inicio", {"cidade": p.city}, 3)
+
+
+## O que a origem e o estilo fazem com cada atributo de quem está nascendo. `noise` é o acaso, um número por atributo:
+## a tela de criação usa o mesmo, para mostrar os números que vão valer.
+static func sketch(from: String, style: String, noise: Array) -> PackedFloat32Array:
+	var p := Pug.new()
+	p.off.resize(Pug.KEYS.size())
+	for i in Pug.KEYS.size():
+		var key := Pug.KEYS[i]
+		p.off[i] = (4.5 if key in FOCUS[style] else 0.0) + float(noise[i]) * 1.6 + float(ORIGINS[from].up.get(key, 0))
+	p.level_out()
+	return p.off
 
 
 func _person(fem_one: bool, nation: String = "") -> Dictionary:
