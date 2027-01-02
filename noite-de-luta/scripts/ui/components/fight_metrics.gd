@@ -41,8 +41,8 @@ static func slots(n: int, total: int) -> Control:
 	return rail
 
 
-static func date(week: int) -> Control:
-	var d := GameWorld.date_of(week, 5)
+static func date(week: int, weekday: int = 5) -> Control:
+	var d := GameWorld.date_of(week, weekday)
 	var v := UIKit.vbox(0)
 	v.custom_minimum_size.x = 58
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER

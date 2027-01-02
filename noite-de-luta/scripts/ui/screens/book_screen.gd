@@ -497,7 +497,7 @@ func _print() -> void:
 	var fb := w.fighter(_b)
 	var seats := [I18n.t("Quem entra?") if fa == null else "", I18n.t("Contra quem?")] if fb == null else []
 	var p := FightPoster.of_pair(w, fa, fb, RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), _tagline(w, ev, fa, fb), OrgLook.of_event(w, ev), false, seats)
-	p.date = GameWorld.fight_date_text(ev.week, false)
+	p.date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
 	p.place = ev.city
 	HubKit.sized(p, true)
 	if UILayout.side_by_side():

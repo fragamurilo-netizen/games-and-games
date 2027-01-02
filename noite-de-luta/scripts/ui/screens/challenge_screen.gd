@@ -58,7 +58,7 @@ func _poster(w: GameWorld, mine: Fighter, target: Fighter, belt: bool, interim: 
 	var look_ := OrgLook.of_event(w, ev) if ev != null else OrgLook.of(OrgLook.top_ident(w))
 	var p := FightPoster.of_pair(w, mine, target, RealOrgs.title_of(w, ev, false).get_slice(" · ", 0) if ev != null else I18n.t("Desafio"), low, look_)
 	if ev != null:
-		p.date = GameWorld.fight_date_text(ev.week, false)
+		p.date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
 		p.place = ev.city
 	return HubKit.sized(p, true).meet()
 

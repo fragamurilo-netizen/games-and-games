@@ -183,15 +183,20 @@ const INK_GIRTH := {"delt": 36.0, "sleeve": 34.0, "forearm": 27.0, "thigh": 57.0
 
 ## Pinta as peças de tatuagem no mapa do corpo: tronco na largura toda, os dois braços e as duas pernas lado
 ## a lado. A gravura (`InkPlate`) entra no tamanho real; o traço calculado cobre o que não tem gravura.
-static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
+## `fit`: parte da altura da folha que é destas faixas; abaixo dela ficam cabeça, mãos e pés (`InkSkin`).
+static func paint_ink(image: Image, r: Rig2D, pieces: Array, fit := 1.0) -> bool:
 	var painted := false
 	var dark := clampf(float(r.face.get("skin_i",3.0))/9.0,0.0,1.0)
 	var w := image.get_width()
-	var h := image.get_height()
+	var h := roundi(image.get_height() * fit)
 	var strips := {}
 	for pc: Dictionary in pieces:
 		var zone := String(pc.z)
-		if r.fem and zone in ["pec","chest","sternum","back"]:
+		# A peça do catálogo diz o lugar em centímetros; as antigas seguem o encaixe de cada zona.
+		var free := pc.has("cm")
+		if r.fem and zone in (["pec", "chest", "sternum"] if free else ["pec", "chest", "sternum", "back"]):
+			continue
+		if free and zone in InkSkin.ZONES:
 			continue
 		if not INK_ZONES.has(zone):
 			continue
@@ -238,17 +243,24 @@ static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
 			if loop:
 				var round_cm := float(INK_GIRTH[zone])
 				cm = Vector2(round_cm, round_cm * art.get_height() / art.get_width())
-				# O desenho principal da manga fica no terço da frente da chapa; levá-lo para fora do braço.
-				at.x = turn * (0.5 + 0.167 + (-0.16 if mirror else 0.16))
+				if free:
+					# A faixa do catálogo fecha a volta; o tamanho pedido só muda a altura dela.
+					cm.y *= float(pc.cm) / float(pc.get("own", pc.cm))
+				else:
+					# O desenho principal da manga fica no terço da frente da chapa; levá-lo para fora do braço.
+					at.x = turn * (0.5 + 0.167 + (-0.16 if mirror else 0.16))
 			var clear := strip.get_region(Rect2i(0, roundi(float(band[0]) * h), strip.get_width(), roundi((float(band[1]) - float(band[0])) * h)))
 			at.y -= roundi(float(band[0]) * h)
+			var step := Vector2(float(pc.get("x", 0.0)), float(pc.get("y", 0.0))) * px
+			var vary := bool(pc.get("flip", false)) if free else sx < 0.0
 			if trunk:
 				clear.rotate_180()
-				at = Vector2(clear.get_size()) - at
-				InkPlate.press(clear, pc, at, cm * px, false, sx < 0.0, dark)
+				at = Vector2(clear.get_size()) - at + step
+				InkPlate.press(clear, pc, at, cm * px, false, vary, dark)
 				clear.rotate_180()
 			else:
-				InkPlate.press(clear, pc, at, cm * px, mirror, sx < 0.0, dark)
+				at += step * Vector2(-1.0 if mirror else 1.0, 1.0)
+				InkPlate.press(clear, pc, at, cm * px, mirror, vary, dark)
 			strip.blit_rect(clear, Rect2i(Vector2i.ZERO, clear.get_size()), Vector2i(0, roundi(float(band[0]) * h)))
 			painted = true
 			continue
@@ -281,4 +293,13 @@ static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
 		else:
 			image.blit_rect(strip, rect, Vector2i(0, rect.position.y))
 			image.blit_rect(strip, Rect2i(0, rect.position.y, half, rect.size.y), Vector2i(w - half, rect.position.y))
+	# Cabeça, pescoço, mão e pé não abrem numa faixa: a peça é assentada na curva, por cima do que já está na folha.
+	for pc: Dictionary in pieces:
+		if not pc.has("cm") or String(pc.z) not in InkSkin.ZONES or (fit == 1.0 and String(pc.z) in InkSkin.EXTRA):
+			continue
+		var plate := InkPlate.image(InkPlate.plate_of(pc), 1)
+		if plate != null:
+			var spot := InkSkin.anchor(String(pc.z), float(pc.get("sx", 1.0)), float(pc.get("x", 0.0)), float(pc.get("y", 0.0)))
+			InkSkin.press(image, plate, InkPlate.ink_of(pc, dark), spot, InkPlate.size_cm(pc, plate), float(pc.get("angle", 0.0)), bool(pc.get("flip", false)), fit)
+			painted = true
 	return painted

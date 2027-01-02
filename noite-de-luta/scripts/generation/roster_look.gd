@@ -78,6 +78,11 @@ static func _controls(source: Dictionary) -> Dictionary:
 			if not ink.is_empty():
 				out[k] = ink
 			continue
+		if k == "tinta":
+			var flash := InkCatalog.clean(v)
+			if not flash.is_empty():
+				out[k] = flash
+			continue
 		if k == "fxf":
 			# Só multiplicadores faciais previstos pelo ajuste de foto.
 			if v is Dictionary and PhotoModel.ready():

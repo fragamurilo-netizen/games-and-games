@@ -100,6 +100,40 @@ Prova: `tools/rival_ritmo_probe.gd -- --teto`. Martelar o botão não compensa: 
 
 Provas: `boxe_jogo_probe`, `boxe_motor_probe`, `design_shots --runner=boxe_jogado_runner --parte=exibicao|carreira|medico`.
 
+## Esquiva no boxe
+
+Na luta de boxe jogada não há sorteio de esquiva. Cada cabeça tem lugar, velocidade e freio (`boxing_slip.gd`, `Pilot._heads`), e a luva acha o rosto ou passa no vazio pelo quanto a cabeça saiu de onde o outro a viu. Vale para os dois lados. O MMA e as lutas simuladas não passam por aqui (`FightEngine.ducking()`).
+
+| Soco | O que tira do caminho | O que piora |
+|---|---|---|
+| Jab e direto | Sair para qualquer lado, baixar ou puxar além do alcance | Ficar parado fora do lugar: o braço já vai para lá |
+| Gancho | Passar por baixo. Sair no sentido do soco tira a força | Ir ao encontro dele: as velocidades se somam |
+| Uppercut | Puxar para trás ou sair do meio | Baixar em cima dele |
+| No corpo | Distância | O tronco acompanha menos da metade do que a cabeça anda |
+
+A cabeça leva 0,23 s do meio ao lado. Saída cedo demais é corrigida, tardia leva de raspão. O soco do ringue viaja 1,5 vez mais devagar que o do MMA para caber essa decisão. Quem erra tomba para a frente (`over`), e a mão do lado da saída volta com mais força. Um minuto balançando sem parar custa perto de 5% do fôlego.
+
+Medida, 60 socos do rival por linha, com a distância presa (`esquiva_boxe_probe`):
+
+| Soco | Parado | Saiu cedo | Na hora | Tarde |
+|---|---|---|---|---|
+| Direto, saída de lado | 30 entram | 27 | 5 | 31 |
+| Gancho, por baixo | 29 | 33 | 5 | 29 |
+| Uppercut, para trás | 28 | 28 | 4 | 27 |
+
+O rival tem o mesmo corpo e não lê botão. Ele espera o soco que costuma vir depois do anterior, aprende a sequência repetida, reage só ao que já saiu, cai na finta (`sell`) e fica desconfiado depois de ser pego na volta (`wary`). Quem balança sempre no mesmo compasso é lido (`Head.beat`), e quem sai sempre para o mesmo lado recebe o soco que mora lá (`hunt`).
+
+Comandos: L2 e o analógico esquerdo soltam a cabeça, com as mãos livres. R1 e um empurrão dão a saída curta, que volta sozinha. Girar sem soltar leva a cabeça com a guarda no alto. No toque, Guarda e o direcional. Fora da linha o soco volta no rosto, por baixo vai na costela.
+
+Para quem desenha:
+
+- `direct_state().heads`: as duas cabeças em metros de um atleta de 1,78 m a partir da guarda parada. x na direção do outro, y para a esquerda do próprio corpo, z para baixo. Contínuo.
+- `direct_state().over`: o tombo atrás do soco que não achou nada, de 0 a 1.
+- Lance `golpe`: `def` (`slip`, `roll`, `lean`, `back` ou a mão que parou), `duck` ([x, y, z] da cabeça de quem defende quando a luva chega), `gap` (metros entre a luva e o rosto) e, só no soco de quem joga, `due` (segundos até a luva chegar).
+- `motion_cue` leva `heads` e `over` para a reprise.
+
+Provas: `esquiva_boxe_probe`, `boxe_jogo_probe`.
+
 ## Feridas
 
 `scripts/systems/fight_wounds.gd` é o rosto e o corpo de um atleta. `fight_hurt.gd` liga esse rosto ao motor (`e.hurt`), só na luta jogada. A simulação do mundo continua com a conta antiga e a impressão não mudou.

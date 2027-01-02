@@ -1,7 +1,7 @@
 extends Node
 ## Fotos de telas escolhidas, em segundos: abre carreiras já salvas em vez de criar o mundo a cada vez.
 ## Use pastas XDG descartáveis. Uma vez, para gravar as três carreiras (espaços 1, 2 e 3):
-##   godot --headless … --runner=fotos_runner --preparar
+##   godot --headless … --runner=fotos_runner --preparar [--mundo=real|espelho] [--semanas=12]
 ## Depois, quantas vezes quiser, copiando essa pasta:
 ##   --runner=fotos_runner --papel=empresario|presidente|atleta|nenhum --out=PASTA --telas=LISTA
 ## Cada item da LISTA (separados por vírgula): `nome`, `area.nome` (troca a aba), com opções coladas:
@@ -255,8 +255,16 @@ func _value(v: String) -> Variant:
 	return int(v) if v.is_valid_int() else v
 
 
-## As três carreiras de sempre, cada uma no seu espaço.
+## As três carreiras de sempre, cada uma no seu espaço. No mundo real a presidência é a do UFC; no espelho, a da VANTA.
 func _prepare() -> void:
+	var world := ""
+	var weeks := 3
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--mundo="):
+			world = a.substr(8)
+		elif a.begins_with("--semanas="):
+			weeks = int(a.substr(10))
+	_dress(world)
 	var w := Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
 	var y := w.year()
 	var m := w.month()
@@ -278,22 +286,39 @@ func _prepare() -> void:
 		if w.offers.size() > 1 and guard > 2:
 			Matchmaker.accept_offer(w, w.offers[0])
 		Career.advance_week(w)
+	for i in range(guard, weeks):
+		Career.advance_week(w)
 	GameManager.save_now()
 	GameManager.close_career()
-	var p := Org.new_career("Liga Global de Combate", "LGC", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], 2027)
+	_dress(world)
+	var p: GameWorld
+	if world == "":
+		p = Org.new_career("Liga Global de Combate", "LGC", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], 2027)
+	else:
+		var top := "UFC" if world == "real" else "VANTA"
+		p = Org.new_career(top, top, "USA", Color("#D20A0A" if world == "real" else "#18D9D0"), Color("#0B0B0D" if world == "real" else "#07172F"),
+			Org.UFC_FUNDS[1], 2027, "Las Vegas", "UFC APEX" if world == "real" else "VANTA Forum", true, true)
 	GameManager.use_slot(2)
 	GameManager.start_career(p)
-	for i in 3:
+	for i in weeks:
 		Career.advance_week(p)
 	GameManager.save_now()
 	GameManager.close_career()
+	_dress(world)
 	var a := WorldGenerator.generate(2027)
 	if AthleteCareer.begin(a, (free.call(a) as Array)[3]):
 		GameManager.use_slot(3)
 		GameManager.start_career(a)
-		for i in 3:
+		for i in weeks:
 			Career.advance_week(a)
 		GameManager.save_now()
 		GameManager.close_career()
 	print("carreiras prontas")
 	get_tree().quit()
+
+
+## O próximo mundo gerado: o inventado, o de verdade ou o espelho (nomes da loja sobre os dados de verdade).
+func _dress(world: String) -> void:
+	if world != "":
+		MirrorWorld.pending = world == "espelho"
+		RealWorld.pending = true

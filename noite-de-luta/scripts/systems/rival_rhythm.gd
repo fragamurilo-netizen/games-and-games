@@ -198,6 +198,8 @@ func _pace(e: FightEngine, i: int) -> float:
 	rate *= (0.62 + 0.38 * float(me.st)) * (1.0 - 0.45 * float(me.rock)) * (1.0 - 0.20 * float(me.effort)) * (1.0 - 0.18 * float(me.winded) - 0.06 * float(me.sting))
 	# A ameaça de queda é o que esfria a mão de quem troca.
 	rate *= 1.0 - 0.34 * clampf(e._tr(1 - i, "chain") * 0.6 + float(e._level_threat[1 - i]) * 0.5, 0.0, 1.0)
+	if e.ducking():
+		rate *= 1.0 - 0.42 * float(e._pilot._heads.wary[i])
 	# Quem viu o outro balançar não espera o relógio. Uns partem para fechar, outros conferem antes.
 	return rate + 2.6 * float(e.s[1 - i].rock) * float(conduct.faro)
 
@@ -282,6 +284,8 @@ func place(e: FightEngine, i: int, goal: float) -> float:
 		"trocar": return float(WORK[1])
 		"recuar": return -1.7
 	if phase == Phase.ENTRA:
+		if e.ducking():
+			return minf(2.0, float(WORK[at]) + e._pilot._heads.lure(e, i) / (e._pilot._step.metres(0.0) - e._pilot._step.metres(1.0)))
 		return float(WORK[at])
 	if int(e.plans[i].jogo) == 2 and int(e.plans[i].distancia) < 2:
 		# Quem vai às pernas também mede de fora: a entrada precisa de um passo para ganhar força.
@@ -473,9 +477,14 @@ func reaches(e: FightEngine, i: int, kind: String, tell_time := 0.30) -> bool:
 	if not e.STRIKES.has(base):
 		return e.direct_range > (-0.5 if kind == "finta" else 0.5)
 	var time := tell_time + Striking.flight(kind)
+	if e.ducking():
+		time = maxf(time, Striking.voyage(e, i, kind))
 	# Quem recua costuma continuar recuando. O próprio passo encurta quando a mão sai.
 	var closing := (clampf(e._pilot._velocity.x, -1.3, 0.5) + 0.55 * maxf(0.0, e._pilot._chase_speed)) * e._pilot._step.gait(e.direct_range)
-	return e._pilot._striking._margin(e, i, kind, e.STRIKES[base].zone) + 0.34 * clampf(closing, -2.2, 1.1) * time > 0.015
+	var room := e._pilot._striking._margin(e, i, kind, e.STRIKES[base].zone)
+	if e.ducking() and e.STRIKES[base].zone == "head":
+		room -= e._pilot._heads.lure(e, i)
+	return room + 0.34 * clampf(closing, -2.2, 1.1) * time > 0.015
 
 
 ## O próximo golpe da série, já no alcance e no alvo que a defesa deixou aberto.
@@ -494,6 +503,10 @@ func next(e: FightEngine, i: int) -> String:
 func _turn(e: FightEngine, i: int, kind: String) -> String:
 	if step == 0:
 		return kind
+	if e.ducking():
+		var found := e._pilot._heads.retarget(e, i, kind)
+		if found != kind:
+			return found
 	var seen: String = e._pilot._rival.last_seen(e.t)
 	var read := e._savvy(i) * e._support(i)
 	if seen.is_empty() or e.rng.randf() > 0.20 + 0.62 * read:
@@ -549,6 +562,8 @@ func _want(e: FightEngine, i: int) -> float:
 	var body: Dictionary = e.s[i]
 	var n := 1.50 + 0.45 * float(e.plans[i].combinacoes) + 0.55 * (habit("volume", 1.0) - 1.0) + 0.35 * e._tr(i, "blitz") + 0.30 * e._tr(i, "volume")
 	n += 0.7 * e._late_risk[i] + 2.4 * float(e.s[1 - i].rock) * float(conduct.faro) + float(Level.SERIES[e.level])
+	if e.ducking():
+		n -= 0.9 * float(e._pilot._heads.wary[i])
 	# De costas para a grade o outro não tem para onde recuar.
 	n += 0.5 * smoothstep(0.55, 0.95, e._edge(i, e.space))
 	return n - 1.7 * (1.0 - float(body.st)) * (1.0 - float(body.st)) - 1.2 * float(body.winded) - 2.0 * float(body.rock)
@@ -591,6 +606,9 @@ func _plan(e: FightEngine, i: int) -> void:
 	var low := float(conduct.perna) * float(LOW_BY_ROUND[clampi(e.round_no - 1, 0, 4)])
 	var zone := {"head": 1.0, "body": _share("body", float(conduct.corpo)) * (1.0 + 0.9 * rival.high * savvy + 0.5 * float(foe.body) * savvy + 0.5 * (1.0 - float(foe.st)) * savvy),
 		"legs": _share("legs", low) * (1.0 + 1.1 * float(foe.legs) * savvy) * (1.0 - 0.6 * e._pilot._striking.checked())}
+	if e.ducking():
+		# Cabeça que não para se pega pelo tronco, que não tem para onde ir.
+		zone.body *= 1.0 + 0.9 * float(e._pilot._heads.restless[1 - i]) * savvy
 	var focus: String = ["", "head", "body", "legs"][clampi(int(e.plans[i].alvo), 0, 3)]
 	if zone.has(focus):
 		zone[focus] *= 1.55

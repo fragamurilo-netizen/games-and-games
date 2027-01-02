@@ -97,7 +97,7 @@ func _print(w: GameWorld, ev: FightEvent, compact: bool) -> FightPoster:
 		torn = Vector4(0, 3, 0, 4)
 	if ev != null:
 		look = OrgLook.of_event(w, ev)
-		date = GameWorld.fight_date_text(ev.week, false)
+		date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
 		place = ev.city
 		title = RealOrgs.title_of(w, ev, false).get_slice(" · ", 0)
 		if compact:

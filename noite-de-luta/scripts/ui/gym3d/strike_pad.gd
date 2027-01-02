@@ -38,6 +38,11 @@ var ask := "" ## golpe pedido agora: o botão e o modificador acendem
 var legs := true ## treino só de mãos esconde os chutes
 var slips := false ## mostra o botão de sair da linha
 var extras := true ## L1 e L2 valem neste treino
+## O golpe que ele está aprendendo: o membro, o gesto e o nome. Sai com técnica + para a frente, como na luta.
+var own_limb := ""
+var own_move := ""
+var own_name := ""
+var fresh := false ## o último aperto foi esse golpe
 var way := Vector2.ZERO
 var _held := {}
 var _dirs := {}
@@ -85,7 +90,13 @@ func toward() -> Vector2:
 	return Vector2(way.x * ahead, way.y)
 
 
+func _mine(button: String, to: Vector2, technique: bool, low: bool) -> bool:
+	return own_limb != "" and PadMoves.limb(int(LIMBS[button]), stance) == own_limb and PadMoves.intent(to, technique, low, false) == "tecnico_frente"
+
+
 func move_of(button: String, to: Vector2, technique: bool, low: bool) -> String:
+	if _mine(button, to, technique, low):
+		return own_move
 	var limb := PadMoves.limb(int(LIMBS[button]), stance)
 	return String(MAP[limb][PadMoves.intent(to, technique, low, false)])
 
@@ -94,10 +105,22 @@ func now(button: String) -> String:
 	return move_of(button, toward(), _held.has("l1") and extras, _held.has("l2") and extras)
 
 
+## O nome do golpe que sai agora deste botão.
+func title(button: String, brief := false) -> String:
+	if _mine(button, toward(), _held.has("l1") and extras, _held.has("l2") and extras):
+		return own_name
+	var move := now(button)
+	return I18n.t(String(SHORT.get(move, NAMES[move]) if brief else NAMES[move]))
+
+
 ## Como pedir um golpe neste aparelho: [modificador ou "", direção ou "", botão].
 func recipe(move: String) -> Array:
 	if move == "esquiva":
 		return ["", "", "r1"]
+	if move == "arma":
+		for button: String in BUTTONS:
+			if PadMoves.limb(int(LIMBS[button]), stance) == own_limb:
+				return ["l1", "frente", button]
 	for button: String in BUTTONS:
 		for plan: Array in [["", ""], ["", "frente"], ["", "tras"], ["l2", ""], ["l2", "frente"], ["l1", ""], ["", "lado"]]:
 			var to: Vector2 = {"": Vector2.ZERO, "frente": Vector2.RIGHT, "tras": Vector2.LEFT, "lado": Vector2.UP}[plan[1]]
@@ -117,6 +140,7 @@ func _press(key: String) -> void:
 	if not LIMBS.has(key) or (not legs and PadMoves.is_leg(int(LIMBS[key]))):
 		return
 	_lit[key] = 0.14
+	fresh = _mine(key, toward(), _held.has("l1") and extras, _held.has("l2") and extras)
 	struck.emit(now(key))
 
 
@@ -374,7 +398,7 @@ func _draw_touch(u: float) -> void:
 			"r1":
 				text = I18n.t("Esquiva")
 			_:
-				text = I18n.t(String(SHORT.get(now(key), NAMES[now(key)])))
+				text = title(key, true)
 		_wrap(text.to_upper(), at, r, roundi((20 if LIMBS.has(key) else 18) * u), Color.WHITE)
 
 
@@ -423,7 +447,7 @@ func _draw_keys() -> void:
 			"r1":
 				text = I18n.t("Esquiva")
 			_:
-				text = I18n.t(NAMES[now(key)])
+				text = title(key)
 		var room := w - cw - 22 * s
 		var px := UfcTv.fit(_mid, text, roundi(19 * s), room)
 		draw_string(_mid, Vector2(r.position.x + cw + 15 * s, r.get_center().y + px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, room, px, Color.WHITE)
@@ -460,7 +484,7 @@ func cue(on: CanvasItem, move: String, c: Vector2, h: float, tint: Color) -> voi
 	var widths: Array = []
 	var total := 0.0
 	for part: String in parts:
-		var w := h * 0.8
+		var w := h * (0.8 if part == "seta" or not LIMBS.has(part) else 1.0)
 		if part != "seta" and not touch:
 			w = PadIcons.width(part, h) if pad else maxf(h, _mid.get_string_size(String(KEY_NAMES[part]), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(h * 0.64)).x + h * 0.4)
 		widths.append(w)

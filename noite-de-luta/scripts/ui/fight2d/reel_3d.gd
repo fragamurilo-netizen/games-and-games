@@ -121,6 +121,21 @@ func base(i: int) -> Vector3:
 	return _now[i].x[BASE]
 
 
+## Quem bate se firma: do tranco que ainda balançava o corpo fica só a parte `left` (1 deixa tudo). O golpe sai de um corpo inteiro.
+func brace(i: int, left: float) -> void:
+	var b := _now[i]
+	if not b.live or left >= 1.0:
+		return
+	for n in PARTS:
+		b.x[n] *= left
+		b.v[n] *= left
+		b.aim[n] *= left
+		b.held[n] *= left
+	for n in 2:
+		b.lift[n] *= left
+		b.was[n] *= left
+
+
 func hurry(i: int) -> float:
 	return clampf(_now[i].v[BASE].length() * 0.5, 0.0, 1.0)
 
@@ -159,9 +174,10 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, foe: Dictionary,
 			and bool(brain._act.get("hit", false)) and float(cue.p) >= float(cue.at):
 		b.act = brain._act_n
 		if int(cue.side) == 1 - i:
+			var rocking := b.live
 			_take(i, b, brain, cue, r, f, foe, given.points if given.has("points") else goal, u, flow)
-			# No quadro do contato a pele ainda está onde a luva a encontrou.
-			return given
+			# No quadro do contato a pele ainda está onde a luva a encontrou. Na combinação, onde o golpe de antes a tinha deixado.
+			return _shape(i, b, r, f, given, goal, line, u, flow) if rocking else given
 	if not b.live:
 		return given
 	_advance(b, r, _step)

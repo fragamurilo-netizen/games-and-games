@@ -457,11 +457,11 @@ static func options_line(live: Dictionary) -> Dictionary:
 
 
 ## A lista de golpes, aberta na posição em que a luta parou.
-static func moves_line(tab: int, gamepad: bool) -> Dictionary:
+static func moves_line(tab: int, gamepad: bool, first := "") -> Dictionary:
 	var tabs: Array = []
-	for i in ControlGuide.PAGES.size():
+	for i: int in ControlGuide.chapters(first):
 		tabs.append([str(i), ControlGuide.PAGES[i][0]])
-	return {"title": I18n.t("Golpes"), "tabs": tabs, "tab": str(tab),
+	return {"title": I18n.t("Golpes"), "tabs": tabs, "tab": str(tab) if first == "" else String(tabs[0][0]),
 		"page": func(_menu: PauseMenu, key: String) -> Control: return ControlGuide.page(int(key), gamepad)}
 
 

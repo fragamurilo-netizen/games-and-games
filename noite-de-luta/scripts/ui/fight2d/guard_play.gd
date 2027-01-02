@@ -123,7 +123,8 @@ func sit(i: int, gesture: Array) -> Vector3:
 ## agenda, e quem viu a ameaça do outro responde um instante depois.
 func _choose(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
 	var kind := String(cue.get("type", ""))
-	var open: bool = kind in ["", "move", "pausa", "estudo"] and String(cue.get("pos", "")) == "solto"
+	# `quiet`: ele está no meio de um soco de `punch_flow_3d.gd`, e a guarda só espera a mão voltar.
+	var open: bool = kind in ["", "move", "pausa", "estudo"] and String(cue.get("pos", "")) == "solto" and not cue.has("quiet")
 	_calm[i] = move_toward(float(_calm[i]), 1.0 if open else 0.0, dt * (1.5 if open else 9.0))
 	if kind == "finta":
 		var p := clampf(float(cue.p), 0.0, 1.0)
@@ -137,7 +138,7 @@ func _choose(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: flo
 		return [REAGE, clampf((p - 0.22) / 0.78, 0.0, 1.0), 0.5, 1.0 if bool(cue.get("ok", false)) else 0.35]
 	# O atleta controlado nunca finge um ataque por conta própria.
 	# O rival também não deve reagir a uma finta que não aconteceu.
-	if boxing_or_done(r) or not cue.has("rhythm") or foe == null or int(cue.get("player", -1)) == i:
+	if boxing_or_done(r) or not cue.has("rhythm") or foe == null or int(cue.get("player", -1)) == i or cue.has("quiet"):
 		return [NADA, 0.0, 0.0, 0.0]
 	if cue.has("player"):
 		var tell: Vector3 = cue.tell

@@ -429,7 +429,7 @@ func _short(p: Dictionary) -> void:
 		refresh()
 		return
 	var ev: FightEvent = slot.ev
-	UIManager.confirm(I18n.t("Lutar em cima da hora?"), "%s  ·  %s" % [(slot.opp as Fighter).display_name(), GameWorld.fight_date_text(ev.week)], I18n.t("Aceitar"), func() -> void:
+	UIManager.confirm(I18n.t("Lutar em cima da hora?"), "%s  ·  %s" % [(slot.opp as Fighter).display_name(), GameWorld.fight_date_text(ev.week, true, ev.weekday())], I18n.t("Aceitar"), func() -> void:
 		var before := (p.get("chat", []) as Array).size()
 		Story.say(_w, _f, p, "Tem luta em cima da hora? Eu topo.", true)
 		if Manager.short_notice(_w, _f):

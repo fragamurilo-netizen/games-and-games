@@ -9,6 +9,7 @@ const Creation := preload("res://scripts/ui/screens/new_career_screen.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Origin := preload("res://scripts/systems/athlete_origin.gd")
 const Turn := preload("res://scripts/ui/athlete_week.gd")
+const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 const M := ArenaBowl.METER
 var out_dir := "user://vida"
 var failures := 0
@@ -108,6 +109,8 @@ func _ready() -> void:
 			await _faces()
 		"treino":
 			await _drill(arg("treino", "saco"))
+		"golpes":
+			await _moves()
 		"celular":
 			await _phone()
 		"celular_am":
@@ -1470,12 +1473,91 @@ func _faces() -> void:
 
 
 ## Um aparelho só, do começo à nota: `--cena=treino --treino=saco --fotos=3,12,30,38`.
+## `--golpe=chute_corpo` põe um golpe em treino; com `--pronto`, faltando um dia para ficar no ponto.
+func _put_study(w: GameWorld, f: Fighter) -> void:
+	var k := arg("golpe", "")
+	if k == "":
+		return
+	Arms.offers(w, f)
+	(Arms.state(w, f).know as Dictionary).erase(k)
+	Arms.take(w, f, {"k": k, "r": "tecnico", "n": String(Day.coach(w).name)})
+	Arms.studying(w, f)["x"] = 97.0 if "--pronto" in OS.get_cmdline_user_args() else 38.0
+
+
+## A página dos golpes: o arsenal, quem ensina, a folha de trocar e o golpe que acabou de ficar pronto.
+func _moves() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	for k: String in ["chute_corpo", "direto"]:
+		if Arms.edge(w, f, k) > 0.0:
+			Arms.state(w, f).know[k]["ko"] = 2
+	_put_study(w, f)
+	if arg("parte", "") == "novo":
+		await _new_move(w, f)
+		return
+	UIManager.push("athlete_moves")
+	var s := UIManager.current()
+	await _stage_ready(s)
+	for slot: String in arg("lugares", "mf,pt,queda,fin").split(","):
+		s._pick_slot(slot)
+		await _spin(s, float(arg("tempo", "0.75")) if slot in Arms.LIMBS else 2.6)
+		await shot("01-" + slot)
+	if not Arms.studying(w, f).is_empty():
+		s._pick_study()
+		await _spin(s, 0.8)
+		await shot("02-treino")
+	s._learn()
+	await _spin(s, 0.8)
+	for i in mini(int(arg("ofertas", "4")), s._rows.size()):
+		s._pick_offer(i)
+		await _spin(s, 0.75)
+		print("oferta ", s._rows[i].title, " | ", s._rows[i].under, " | ", s._rows[i].when)
+		await shot("03-oferta-%d" % (i + 1))
+	s.editor_back()
+	for slot: String in Arms.SLOTS:
+		print(slot, " ", Arms.known(w, f, slot).map(func(k: String) -> String: return "%s %d" % [k, roundi(Arms.edge(w, f, k))]))
+		if Arms.known(w, f, slot).size() > 1:
+			s._open_slot(slot)
+			await frames(6)
+			await shot("04-trocar")
+			UIManager.close_modal()
+			break
+
+
+func _new_move(w: GameWorld, f: Fighter) -> void:
+	var got := arg("novo", "chute_alto")
+	Arms.state(w, f).know[got] = {"x": 14.0, "w": w.week, "r": "tecnico", "n": String(Day.coach(w).name)}
+	UIManager.push("athlete_moves", {"novo": got})
+	var s := UIManager.current()
+	await _stage_ready(s)
+	await _spin(s, float(arg("tempo", "0.75")))
+	await shot("05-novo")
+
+
+## Espera os rostos e a montagem da cena do golpe.
+func _stage_ready(s: Control) -> void:
+	var t0 := Time.get_ticks_msec()
+	await frames(4)
+	while s._stage != null and s._stage._shown != s._stage.scene and Time.get_ticks_msec() - t0 < 15000:
+		await get_tree().process_frame
+
+
+func _spin(s: Control, seconds: float) -> void:
+	await frames(2)
+	if s._stage == null:
+		return
+	for i in roundi(seconds / 0.034):
+		s._stage._process(0.034)
+	await get_tree().process_frame
+
+
 func _drill(id: String) -> void:
+	_put_study(GameManager.world, Mode.selected(GameManager.world))
 	UIManager.push("place")
 	var s := UIManager.current()
 	s._pad.touch = not "--pc" in OS.get_cmdline_user_args()
 	await run(3.0)
-	var spot: Dictionary = s._spot(arg("lugar", String({"manopla": "tatame", "sprawl": "tatame"}.get(id, id))))
+	var spot: Dictionary = s._spot(arg("lugar", String({"manopla": "tatame", "sprawl": "tatame", "chutes": "tatame"}.get(id, id))))
 	s._view.put_hero(s._view.hero, spot.at, ((spot.mark as Vector2) - (spot.at as Vector2)).angle())
 	s._try_drill(id, spot)
 	check(s._mode == "treino", "Treino aberto: " + id)
@@ -1486,7 +1568,15 @@ func _drill(id: String) -> void:
 	await run(2.2)
 	await shot(id + "-nota")
 	if s._result != null:
-		print("pontos ", s._result.points, "  quadro ", s._result.board, "  partes ", s._result.parts, "  ganhos ", s._result.gains)
+		print("pontos ", s._result.points, "  quadro ", s._result.board, "  partes ", s._result.parts, "  ganhos ", s._result.gains, "  golpe ", s._result.study, "  nota ", s._result.note)
+		if bool(s._result.study.get("now", 0.0) >= 100.0):
+			s._result.closed.emit()
+			await frames(6)
+			var page := UIManager.current()
+			if check(page.screen_name == "athlete_moves", "Golpe novo abre a página"):
+				await _stage_ready(page)
+				await _spin(page, 0.75)
+				await shot(id + "-golpe-novo")
 
 
 ## Joga o treino aberto do jeito mais simples que pontua, para percorrer a tela inteira.

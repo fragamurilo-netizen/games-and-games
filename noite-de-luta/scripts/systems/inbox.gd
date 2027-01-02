@@ -223,6 +223,13 @@ static func _manager(w: GameWorld) -> Array:
 		out.append(_c("noite:%d" % b.id, "luta", _org_of(ev), "Noite de luta: %s vs %s" % [f.short_name(), o.short_name()],
 			"%s, em %s. Monte o plano de luta e vá para o corner." % [ev.name if ev != null else "Evento", ev.city if ev != null else ""],
 			[f.id, o.id], "fight_plan", {"bout": b.id}, 100))
+	# Contender Series: os nomes saem todos juntos, depois da última luta da noite.
+	var verdict := ContenderSeries.para_ver(w)
+	if verdict != null:
+		var mine_in: Array = mine.filter(func(f: Fighter) -> bool: return Card.bouts(w, verdict).any(func(b: Bout) -> bool: return b.has(f.id)))
+		out.append(_c("contender:%d" % verdict.id, "contrato", _org_of(verdict), "Quem leva contrato?",
+			I18n.t("Acabou a última luta %s. %s esperam ouvir o nome." if mine_in.size() > 1 else "Acabou a última luta %s. %s espera ouvir o nome.") % [Pauta.at(verdict.name), Pauta.list(mine_in.map(func(f: Fighter) -> String: return f.short_name()))],
+			mine_in.map(func(f: Fighter) -> int: return f.id), "contender", {"id": verdict.id}, 97))
 	var with_offer := {}
 	var sets_done := {}
 	for o: Dictionary in w.offers:
@@ -438,8 +445,13 @@ static func _president(w: GameWorld) -> Array:
 		var lst := Org.event_bouts(w, night)
 		var done := lst.filter(func(b: Bout) -> bool: return b.status == "feita").size()
 		out.append(_c("noite:%d" % night.id, "noite", "Operações", "Noite de luta: %s" % night.name,
-			"%s, em %s. %d de %d lutas feitas." % [GameWorld.fight_date_text(night.week, false), night.city, done, lst.size()], [], "night", {"id": night.id},
+			"%s, em %s. %d de %d lutas feitas." % [GameWorld.fight_date_text(night.week, false, night.weekday()), night.city, done, lst.size()], [], "night", {"id": night.id},
 			94 if not urgent.is_empty() else 100))
+	# Contender Series: o presidente carimba os contratos da noite. Sem resposta até a semana virar, vale a lista do matchmaker.
+	var series := ContenderSeries.pendente(w)
+	if series != null:
+		out.append(_c("contender:%d" % series.id, "contrato", "Matchmaker", I18n.t("%s: quem fica?") % series.name,
+			"Cinco lutas, e ninguém ali tem contrato. Carimbe os seus nomes até o fim da semana ou vale a lista que eu deixei pronta.", [], "contender", {"id": series.id}, 97))
 	if TVDeal.pending(w):
 		var left := TVDeal.weeks_left(w)
 		out.append(_c("tv:%d" % int(w.tv.get("until", 0)), "tv", String(TVDeal.partner_of(w).get("name", "TV")),

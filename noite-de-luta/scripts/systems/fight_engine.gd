@@ -594,6 +594,12 @@ var _lock_sim := 1.0
 ## parelha. Na vida real a diferença de força quase não muda como a luta acaba (24 mil lutas, 16% a 20% de finalizações), e sem
 ## isto as finalizações do mundo subiam ano a ano, conforme os níveis se espalhavam.
 const MISMATCH := 0.5
+## Noite de vitrine (Contender Series): ninguém tem contrato, e só quem acaba a luta sai seguro dele. Nas 149 lutas das temporadas
+## 8, 9 e 10 foram 53% de nocautes, 15% de finalizações e 32% de decisões, com 64%, 25% e 12% dos fins em cada round. Golpe e procura
+## da finalização, e o risco de cada round, só na luta simulada.
+const VITRINE := Vector2(1.42, 1.06)
+const VITRINE_ROUND := [1.5, 1.0, 0.8]
+var _vitrine := false
 var _mass_recovery := 0.0
 ## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
 ## dos lutadores gerados): o meio-pesado nocauteia quase tanto quanto o pesado (45% contra 47% no
@@ -893,9 +899,31 @@ func direct_control_edge() -> float:
 	return 0.0
 
 
+## Luta de boxe jogada, em pé: a cabeça anda com os pés plantados e o soco precisa achá-la (`boxing_slip.gd`).
+func ducking() -> bool:
+	return boxe != null and play_rules and _pilot != null and pos == "solto"
+
+
+## A cabeça de quem joga está fora do eixo, indo ou voltando.
+func direct_evading() -> bool:
+	return ducking() and _pilot._heads.evading(control_side)
+
+
 func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
+	var state := _direct_state()
+	if ducking():
+		# Metros de cada cabeça a partir da guarda parada: x na direção do outro, y para a esquerda do próprio corpo, z para
+		# baixo. `over` é o quanto cada um tombou atrás de um soco que não achou nada.
+		state["heads"] = _pilot._heads.shown(_pilot.accumulator)
+		state["over"] = _pilot._heads.over
+		state["lean"] = _pilot._heads.posture(control_side)
+		state["weave"] = 0.0
+	return state
+
+
+func _direct_state() -> Dictionary:
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds, "incoming": _pilot.incoming(), "weave": _pilot._step.weave(self),
 		"lean": _pilot._step.posture(self),
 		"floor_turn": _pilot._step.floor_turn, "floor_a": _pilot._step.athlete[0], "floor_b": _pilot._step.athlete[1],
@@ -1214,6 +1242,10 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_sub_volume *= lerpf(rough.y, 1.0, known)
 	_lock_sim = lerpf(rough.z, 1.0, known)
 	_sub_volume *= 1.0 - MISMATCH * smoothstep(3.0, 17.0, absf(fa.level() - fb.level()))
+	_vitrine = bool(opts.get("vitrine", false))
+	if _vitrine:
+		_hit_sim *= VITRINE.x
+		_sub_volume *= VITRINE.y
 	_tie_volume = TIE_VOLUME * (1.25 if women else 1.0)
 	_tank_sim = TANK * TANK_FIVE if rounds > 3 else TANK
 	_shot_sim = SHOT_SIM * (0.74 if women else 1.0)
@@ -3243,13 +3275,18 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 			return "block" if zone == "head" else "cover"
 		if direct_guard == "guarda_baixa" and zone == "body":
 			return "cover"
-		if direct_guard == "esquiva" and zone == "head":
+		if direct_guard == "esquiva" and zone == "head" and not ducking():
 			if _pilot._step.path == Pilot.Footwork.PULL:
 				return "lean"
 			if _pilot._step.path == Pilot.Footwork.WEAVE and Pilot.Footwork.arc(kind):
 				return "roll"
 			return "roll" if kind.begins_with("gancho") else "slip"
 	var early := _commitment if zone == _anticipated else 0.0
+	if ducking():
+		# A cabeça não saiu da frente: foram as luvas. A reta se desvia, o resto morre no antebraço.
+		if zone == "body":
+			return "cover"
+		return "parry" if roll > 0.56 - 0.22 * early and Pilot.Footwork.straight(kind) else "block"
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)
 	if zone == "legs":
 		var check_skill := maxf(_tr(d, "low_kicks"), _tr(d, "plum"))
@@ -3423,8 +3460,10 @@ func _odds(att: int, kind: String, sp: Dictionary, zone: String, idx: int, count
 	elif skill == "chutes" and pos != "clinch":
 		technique = _skill(att, "chute")
 	var off := technique * 0.55 + _at(att, "velocidade") * 0.2 + _at(att, "qi") * 0.1 + 15.0
-	var dfn := (_skill(d, "esquiva") if skill == "maos" else _at(d, "defesa")) * 0.6 + _at(d, "movimentacao") * 0.25 + _at(d, "velocidade") * 0.15
-	if String(sp["skill"]) == "maos":
+	# Na luta de boxe jogada a cabeça sai do lugar de verdade. Aqui só restam as luvas.
+	var sways := skill == "maos" and not ducking()
+	var dfn := (_skill(d, "esquiva") if sways else _at(d, "defesa")) * 0.6 + _at(d, "movimentacao") * 0.25 + _at(d, "velocidade") * 0.15
+	if sways:
 		dfn += 7.0 * _tr(d, "head_movement")
 	var acc := float(sp["acc"]) - 0.04 + _cal(_aim, 0.0) + (off - dfn) / 210.0
 	if kind in SPINNING:
@@ -3482,6 +3521,10 @@ func _foresee(att: int, kind: String, zone: String, idx: int, counter: bool, rol
 	var d := 1 - att
 	var short: bool = _pilot != null and _pilot._striking.short_of_target(self, att, kind, zone)
 	var wide: bool = _pilot != null and _pilot._striking.passed(self, att, kind)
+	if ducking():
+		_met = _pilot._heads.foresee(self, att, kind, zone, _pilot._flight, _pilot._winds)
+		short = _met.def == "back"
+		wide = wide or _met.def != ""
 	var sp := _sheet(kind)
 	var known := int((s[d]["seen"] as Dictionary).get(kind, 0))
 	var acc := 0.0 if short or wide else _odds(att, kind, sp, zone, idx, counter, known, dist, true)
@@ -3489,12 +3532,36 @@ func _foresee(att: int, kind: String, zone: String, idx: int, counter: bool, rol
 		var quality := _contact_quality(att, acc, roll, String(sp["skill"]) == "chutes")
 		if _pilot != null and pos == "solto":
 			quality = minf(quality, _pilot._striking.quality_limit(self, att, kind, zone))
-		return {"hit": true, "def": "", "quality": quality}
+		return _glimpse({"hit": true, "def": "", "quality": quality})
 	var before := _seen_kick
 	_seen_kick = known
 	var defense := "back" if short else ("slip" if wide else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc)))
+	if not _met.is_empty() and _met.def != "":
+		defense = _met.def
 	_seen_kick = before
-	return {"hit": false, "def": defense, "quality": 0.0}
+	return _glimpse({"hit": false, "def": defense, "quality": 0.0})
+
+
+## O que a cabeça de quem defende fez com o soco em curso (`boxing_slip.gd`). Vazio fora da luta de boxe jogada.
+var _met := {}
+
+
+func _glimpse(data: Dictionary) -> Dictionary:
+	_ducked(data)
+	_met = {}
+	return data
+
+
+## Onde a cabeça está quando a luva chega e a que distância do rosto ela passa, em metros. `due` são os segundos até a luva
+## de quem joga chegar: o golpe dele é resolvido no aperto. É o que o desenho e a reprise precisam.
+func _ducked(data: Dictionary) -> void:
+	if _met.is_empty():
+		return
+	var at: Vector3 = _met.at
+	data["duck"] = [snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01)]
+	data["gap"] = snappedf(float(_met.gap), 0.01)
+	if _met.has("due"):
+		data["due"] = snappedf(float(_met.due), 0.01)
 
 
 ## O golpe do rival que já viajou traz o sorteio tirado na saída (`roll`) e o número do voo (`id`).
@@ -3537,11 +3604,16 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		exertion *= 1.0 + 0.85 * smoothstep(0.25, 0.85, float(s[att].effort))
 	_spend(att, exertion)
 	var skill: String = sp["skill"]
+	if ducking():
+		_met = _pilot._heads.meet(self, att, kind, zone, _cast)
 	var acc := _odds(att, kind, sp, zone, idx, counter, seen_n, zone_dist if zone_dist >= 0 else dist)
 	# O mesmo alcance rege acerto, estatística, desgaste e animação.
 	# Sair da distância vale antes de qualquer resposta com contato.
 	var passed := _pilot != null and _pilot._striking.passed(self, att, kind)
 	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind, zone)
+	if not _met.is_empty():
+		missed_range = _met.def == "back"
+		passed = passed or _met.def != ""
 	if _pilot == null and pos == "solto":
 		_window_m = _strike_window(att, kind, skill, zone, dist if zone_dist < 0 else zone_dist, idx, counter)
 		missed_range = _window_m.x < _window_m.y
@@ -3563,7 +3635,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# esquiva do boxeador abre o contragolpe).
 		var defense := "back" if missed_range else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
 		if passed and not missed_range:
-			defense = "slip"
+			defense = "slip" if _met.is_empty() or _met.def == "" else String(_met.def)
 		_last_defense = defense
 		if not adjustments.is_empty() and pos == "solto":
 			adjustments[d].defend(defense)
@@ -3603,6 +3675,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 				data.chk = checked
 			if withdrew:
 				data.merge({"step_back": true, "move": movement, "mover": mover, "angle": angle_edge})
+			_ducked(data)
 			_beat("golpe", att, data)
 		if boxe != null:
 			boxe.tally(self, att, kind, zone, false, defense, counter)
@@ -3660,6 +3733,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	dmg *= _transfer(att, kind, counter)
 	if _pilot != null and pos == "solto":
 		dmg *= _pilot._striking.transfer(self, att, kind, zone)
+	if not _met.is_empty():
+		dmg *= float(_met.force)
 	# No modo Jogo quem emenda golpe sem respirar bate cada vez mais leve: a sequência infinita não compensa.
 	dmg *= 1.0 - (0.44 if play_rules and _pilot != null else 0.14) * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
@@ -4063,7 +4138,8 @@ const HEAD_SOFT := 0.45
 
 
 func _round_danger() -> float:
-	return float((ROUND_DANGER if _by_ufc() else ROUND_DANGER_PLAYED)[clampi(round_no - 1, 0, 4)]) * _estudo()
+	var show := float(VITRINE_ROUND[clampi(round_no - 1, 0, 2)]) if _vitrine and _by_ufc() else 1.0
+	return float((ROUND_DANGER if _by_ufc() else ROUND_DANGER_PLAYED)[clampi(round_no - 1, 0, 4)]) * _estudo() * show
 
 
 ## Os primeiros segundos são de estudo. Em 6.495 lutas do UFC, o risco de nocaute é de 1,2 por cento nos primeiros 30 s e de

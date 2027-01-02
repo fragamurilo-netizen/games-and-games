@@ -107,7 +107,14 @@ static func _conta(w: GameWorld, f: Fighter) -> Array:
 static func volta(w: GameWorld, f: Fighter) -> int:
 	if f == null or f.last_fight_week <= -900:
 		return w.week
+	# Quem assina no Contender Series já sai de lá com a noite da estreia combinada.
+	if _estreia(f) >= 0:
+		return _estreia(f)
 	return int(_conta(w, f)[1])
+
+
+static func _estreia(f: Fighter) -> int:
+	return int(f.promo.get("deb", -1)) if f.last_fight_week <= int(f.promo.get("s", -1)) else -1
 
 
 ## Quantas semanas falta para a data que ele quer, olhando a noite `wk`. Negativo: já passou da hora.
@@ -198,6 +205,8 @@ static func casas(w: GameWorld) -> Dictionary:
 ## Quanto esta noite chama o atleta, em semanas de fila: quem é do país passa na frente; quem tem card em casa logo depois
 ## prefere esperar por ele. No UFC, seis em cada dez lutadores de um card no Brasil são brasileiros.
 static func chamado(f: Fighter, ev: FightEvent, homes: Dictionary) -> float:
+	if _estreia(f) == ev.week:
+		return 30.0
 	if f.nation == ev.nation and ev.nation != "USA":
 		return 34.0
 	for wk: int in homes.get(f.nation, []):
@@ -307,11 +316,13 @@ static func _tira(m: Dictionary, table: Dictionary, k: float) -> void:
 ## UFC mudam antes da noite. A liga procura um substituto (Promotions.replace) e, se não acha, tira a luta. Fica de fora quem é da
 ## equipe do jogador e quem luta contra ela; no papel de presidente as baixas são imprevistos da noite (FightWeek).
 static func saidas(w: GameWorld) -> void:
-	if w.is_president():
+	if w.is_president() and not ContenderSeries.manda(w):
 		return
+	var series := Promotions.expanded(w)
 	for wk in range(w.week, w.week + 9):
 		for ev: FightEvent in Calendar.events_in_week(w, wk):
-			if ev.tier != 2 or ev.done or ev.closed:
+			# Nas noites da liga, as baixas de quem preside são os imprevistos da semana da luta (FightWeek).
+			if ev.done or ev.closed or not (ev.kind == "dwcs" and series or ev.tier == 2 and not w.is_president()):
 				continue
 			for bid: int in ev.bouts.duplicate():
 				var b := w.bout(bid)
@@ -332,7 +343,7 @@ static func _sai(w: GameWorld, ev: FightEvent, b: Bout, f: Fighter) -> bool:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, f.id, w.week, "sai da luta"])
 	var cut := WeightPlan.cut_for(f, b.division)
-	var p := SAIDA * clampf(1.0 + 0.03 * float(w.age_of(f) - 30), 0.75, 1.5) * (0.5 if b.title else 1.0)
+	var p := SAIDA * clampf(1.0 + 0.03 * float(w.age_of(f) - 30), 0.75, 1.5) * (0.5 if b.title else (0.2 if ev.kind == "dwcs" else 1.0)) # Ninguém larga fácil a noite que decide a vida.
 	if r.randf() >= p:
 		return false
 	var left := ev.week - w.week

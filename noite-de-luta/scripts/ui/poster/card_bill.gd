@@ -194,5 +194,5 @@ class Row extends TapedButton:
 		PosterLabel.print_line(self, middle, _mid.to_upper(), mid_px, tone, 92.0, HORIZONTAL_ALIGNMENT_CENTER)
 		if big:
 			# O meio usa o que os cartéis deixaram livre dos dois lados.
-			var room := maxf(150.0, size.x - (pad + ends + 12.0) * 2.0)
+			var room := maxf(96.0, size.x - (pad + ends + 12.0) * 2.0)
 			write(_under, Rect2((size.x - room) * 0.5, size.y * 0.66, room, 20.0), 17, 700.0, Color(tone, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 86.0)
