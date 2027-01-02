@@ -888,7 +888,7 @@ func shorts_cut() -> Vector4:
 	var length := clampf(r.kit_length, 0.82, 1.12)
 	var ease := clampf(r.kit_fit, 0.65, 1.30)
 	if r.boxing:
-		return Vector4(minf(0.95, 0.88 * length), 0.28 * ease, 0.0, -0.33)
+		return Vector4(minf(1.02, 0.96 * length), 0.40 * ease, 0.0, -0.33)
 	var kit: Vector2 = CUTS.get(r.kit_cut, CUTS.medio)
 	var block := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem)
 	var hem := clampf(block.x * 0.68 * length, 0.30, 0.95)
@@ -1082,8 +1082,8 @@ func cloth() -> ShaderMaterial:
 		var weave := Wardrobe.weave(r.kit_fabric)
 		# Preservar a faixa especular do cetim de boxe. A trama técnica
 		# de MMA espalha a luz, inclusive nas áreas impressas.
-		rough = lerpf(0.70, 0.34, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
-		shine = lerpf(0.29, 0.51, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
+		rough = lerpf(0.72, 0.46, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
+		shine = lerpf(0.24, 0.40, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
 		m.set_shader_parameter("fight_kit", true)
 		m.set_shader_parameter("cloth_type", r.kit_fabric)
 		m.set_shader_parameter("textile", weave)

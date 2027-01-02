@@ -639,6 +639,9 @@ func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 		kit_stripe = true
 	if not f.look.has("sh_thread"):
 		kit_width = 1.22
+	# Calção de boxe é liso, com faixa de lado e cós largo. Desenho na coxa só se a pessoa escolheu.
+	if not f.look.has("sh_print"):
+		kit_pattern = 0
 
 
 ## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda
