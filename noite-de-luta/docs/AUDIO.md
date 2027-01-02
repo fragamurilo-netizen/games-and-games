@@ -65,6 +65,12 @@ python3 tools/audio/gera_coro.py --modelos=PASTA --guarda=/tmp/gente.npy   # `--
 
 - **Três laços de 48 s**: `torcida_calma`, `torcida_viva` e `torcida_quente`. `_mix_crowd` cruza os três pelo nível que o palco pede em `Sfx.crowd`. A quente entra acima de 0,62 e toma metade do lugar da viva.
 - **Reações**: `uuuh` 7 tomadas, `grito` 7, `explode` 5, `aplauso` 4, `vaia` 4, `suspense` 3, gente solta 14. Cada uma é uma tomada inteira de arena com o ataque alinhado e outra gravação por trás. `grava()` mantém a sonoridade (LUFS) dos arquivos antigos, então a mistura não mudou.
+- **A casa responde à luta** (`scripts/ui/fight2d/crowd_mood.gd`, o `mood` do palco). Pedido do dono (02/01/2027): "a torcida tem que reagir de acordo com a luta, se tá ruim, vaiam, se tá boa comemora, ou se acontece algo se agita mais".
+  - Parada: depois de 32 s sem nada que preste (26 s com um amarrando o outro) vem um resmungo, e a vaia cresce a cada 13 s. Três vaias e a casa descansa 70 s. Quem agir de verdade ouve o alívio.
+  - Boa: a ação recente (`heat`) segura o burburinho alto entre um golpe e outro, e a troca franca levanta a casa. O atleta da casa ganha um grito a cada golpe bom.
+  - Susto: cambaleio, finalização que encaixa ou aperta e chute que passa raspando agitam na hora. Se quem balançou é o da casa, sai "uuuh" em vez de grito.
+  - Cada round tem uma nota (pontos de ação por minuto): abaixo de 3,6 vaia, acima de 9 a casa de pé, no meio palmas. Na decisão, a leitura do resultado ouve a média.
+  - Prova: `tools/humor_torcida_probe.gd`. Com `-- --medir=16` joga 16 lutas do motor em cerca de 20 s e conta o que a casa fez, para afinar os limites.
 - **"Uh, vai morrer!"** (`torcida_morrer`, 3 tomadas): `FightStage2D._home_chant` pede e `AudioManager.death_chant` canta. Só em evento no Brasil (`house_nation()`), com alguém cambaleando, com um por cima há mais de 9 s, acuado no fim do round ou na abertura de um brasileiro contra alguém de fora. A casa não canta contra brasileiro. Um coro por vez, com 45 a 80 s de descanso, e o nocaute cala. Prova: `tools/coro_torcida_probe.gd`.
 - **Vida própria** (`_stand_life`), sem o palco pedir:
   - `torcida_voz`: alguém grita, assobia ou bate palma, de um lado ou do outro (`TorcidaE`, `TorcidaD`). Quanto mais quente a luta, mais vezes.
@@ -76,7 +82,8 @@ Cuidados da geração:
 
 - **Laço sem momento que se destaque.** `nivela` e `amansa` seguram o grito isolado, e a geração escreve o `salto` (quanto o trecho mais alto passa do típico). Um grito mais alto voltaria igual a cada 48 s. Hoje: 0,6 a 1,2 dB.
 - **Grave que não é torcida** (pancada na tabela, surdo, caixa do ginásio) sai em `CORTA`.
-- **No coro, a palavra vem de trinta vozes juntas perto do microfone.** Com todas espalhadas no tempo sobrava só o ritmo: a transcrição automática ouvia "cu-mer-zan-te". Agora ouve "vai morrer".
+- **No coro, a palavra vem de 26 vozes juntas perto do microfone (`PUXA`), e o "rr" de todas cai na mesma hora (`erres`).** Com cada voz no seu tempo, uma tapava o "rr" da outra: sobrava o ritmo, e a transcrição automática ouvia "tudo bem".
+- **O "ê" de "morrer" não pode soar "i".** O dono ouviu "morir" (02/01/2027). Três causas: o "r" final no texto fazia a voz sintética fechar a vogal, a nota aguda cobria o primeiro formante e o realce de grito subia de 1 a 4 kHz. Agora o texto é "morrê", a boca abre no fim (`ABRE`, `BOCA`) e só entra a voz cuja vogal medida é "ê" (`E_F1`, `E_F2`), além das brasileiras (`NATIVAS`). Confira as três tomadas com uma transcrição antes de trocar.
 
 O palco não mudou: `FightStage2D` chama os mesmos nomes de som de antes.
 

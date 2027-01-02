@@ -133,6 +133,8 @@ func stage() -> void:
 				verdict.begin()
 			"separa":
 				release.begin()
+	if on in ["", "espera", "festa"]:
+		release.come_to()
 	match on:
 		"festa", "festa_final", "equipe":
 			finish.play()
