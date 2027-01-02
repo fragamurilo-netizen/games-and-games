@@ -1266,9 +1266,9 @@ static func _settle(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Ve
 	return sunk
 
 
-## A que distância do centro da cabeça passa o braço que errou.
+## A que distância do centro da cabeça passa o braço que errou: o raio dela mais meia luva.
 static func _room(r: Rig2D, foe_u: float) -> float:
-	return (0.663 if r.boxing else 0.56) * 1.07 * foe_u
+	return (0.73 if r.boxing else 0.69) * foe_u
 
 
 ## O soco que errou sai para `target`, mas a cabeça já foi para `head`: ele passa rente, pelo lado que escolheu, ou fica curto
@@ -1323,7 +1323,17 @@ func _clear(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, out: PackedVecto
 	b.swerve += (need - b.swerve) * (1.0 - exp(-dt * (130.0 if need > b.swerve else 16.0)))
 	if b.swerve < 0.002 * m.u:
 		return
-	var goal := wr + a * b.swerve * clampf(sh.distance_to(wr) / maxf(0.01, sh.distance_to(close)), 1.0, 1.6)
-	var arm := Motion.solve(sh, el, goal, el - (sh + wr) * 0.5, m.upper, m.fore, 0.1, 1.0)
-	out[EL + s] = arm[0]
-	out[WR + s] = arm[1]
+	var swerve := b.swerve
+	for n in 3:
+		# O braço gira no ombro: o ponto que passa rente anda menos que a mão.
+		var goal := wr + a * swerve * clampf(sh.distance_to(wr) / maxf(0.01, sh.distance_to(close)), 1.0, 1.6)
+		var arm := Motion.solve(sh, el, goal, el - (sh + wr) * 0.5, m.upper, m.fore, 0.1, 1.0)
+		el = arm[0]
+		wr = arm[1]
+		line = el.direction_to(wr)
+		close = Geometry3D.get_closest_point_to_segment(head, el, wr + line * Strike._padding(r, "n" if (s == 0) == (r.dir > 0.0) else "f", m.u))
+		swerve = room - close.distance_to(head)
+		if b.swerve < need * 0.9 or swerve < 0.01 * m.u:
+			break
+	out[EL + s] = el
+	out[WR + s] = wr

@@ -718,7 +718,8 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 	var k := String(cue.get("k", ""))
 	if b.kind == "frontal":
 		if zone == "head":
-			return {"a": p[NECK], "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
+			# No rosto, e não na garganta.
+			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
 		return {"a": p[HIP].lerp(p[NECK], 0.30), "b": p[HIP].lerp(p[NECK], 0.72), "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, TRUNK)}
 	if zone in ["leg", "legs"]:
 		if guard == "check" and not bool(cue.get("hit", false)):
