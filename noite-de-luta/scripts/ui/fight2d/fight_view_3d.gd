@@ -1404,6 +1404,17 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
 	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)) + lerpf(float(cap.get("hip_z", 0.0)), float(cap.get("neck_z", 0.0)), 0.42))
+	if motion != null and not is_ref and not r.boxing and walk.is_empty() and motion.upright > 0.0:
+		# Em guarda o peito fica à frente da bacia, e andando para trás também: o tronco da gravação de boxe ficava a prumo ou caía
+		# para trás em alguns atletas.
+		var ahead := Motion.forward(neck - hip, r.dir) * motion.calm()
+		if ahead > 0.0:
+			neck.x += ahead * r.dir
+			sh.x += ahead * r.dir
+			waist_pt.x += ahead * r.dir * 0.34
+			for key: String in ["neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
+				j[key].x += ahead * r.dir
+			j.waist.x += ahead * r.dir * 0.34
 	if motion != null and pair.has("aim") and (held > 0.001 or motion.part == "e"):
 		var fist := 0 if (motion.strike_side == "n") == (r.dir > 0.0) else 1
 		# A cotovelada entra com o tronco também fora da gravação: sem isso a ponta do cotovelo para antes do rosto.

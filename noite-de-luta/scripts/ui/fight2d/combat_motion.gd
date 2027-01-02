@@ -1121,6 +1121,25 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 	return setup_arc*effort*(0.267 if rising else (0.163 if hook else 0.098))
 
 
+## Inclinação do tronco para o adversário de que quem está em guarda não passa para trás, em graus, e em quantos graus ela chega.
+const LEAN := 5.0
+const LEAN_SOFT := 5.0
+
+
+## Quanto o pescoço precisa avançar para o tronco `line` (da bacia ao pescoço) não ficar a prumo nem cair para trás.
+static func forward(line: Vector3, dir: float) -> float:
+	var pitch := rad_to_deg(atan2(line.x * dir, line.y))
+	var over := pitch - LEAN
+	var want := LEAN + 0.5 * (over + sqrt(over * over + LEAN_SOFT * LEAN_SOFT))
+	return line.y * (tan(deg_to_rad(want)) - tan(deg_to_rad(pitch))) if line.y > 0.0 and pitch > -40.0 else 0.0
+
+
+## 1 em guarda, com as mãos no lugar ou fechadas, sem bater, esquivar nem levar golpe.
+func calm() -> float:
+	var busy := maxf(maxf(windup, travel), maxf(recoil, maxf(reaction, evade_cover)))
+	return upright * (1.0 - smoothstep(0.0, 0.5, busy))
+
+
 ## A guarda espacial usa os mesmos perfis e o compasso da passagem
 ## lateral. A mão da frente mede a distância, a outra protege o queixo.
 ## No contato a trajetória do golpe e do bloqueio assume o controle.
