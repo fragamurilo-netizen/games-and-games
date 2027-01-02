@@ -91,7 +91,8 @@ func _run() -> void:
 	if await _tap("CagePulse TV"):
 		_check(UIManager.current().world() == night._world, "Reprise do arquivo restaurado")
 		await _frames(8)
-		await _tap("Voltar ao resultado")
+		UIManager.back()
+		await _frames(8)
 	UIManager.back()
 	await _frames(5)
 	await _tap("Nova noite")

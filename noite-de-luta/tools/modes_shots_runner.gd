@@ -33,18 +33,14 @@ func _run() -> void:
 		Tutorial.skip(w)
 		UIManager.goto("hub")
 		await _frames(17)
-		var hub = UIManager.current()
+		HubKit.desk(w, func() -> void: pass)
+		await _frames(30)
+		# Depois de a folha abrir: o que as fichas guardam de quem aparece (a fama) já está pronto.
 		var rng := w.rng.state
 		var before := JSON.stringify(w.to_dict()).sha256_text()
-		hub._toggle_desk()
-		await _frames(6)
 		var name := "presidente" if president else "empresario"
 		var desk: Desk
-		for child in hub.content().get_children():
-			if child is Desk:
-				desk = child
-		if desk == null:
-			desk = _locate(hub)
+		desk = _locate(UIManager._modals.back())
 		if desk == null or desk._previews.is_empty():
 			push_error("Sem painel")
 			get_tree().quit(1)
@@ -58,7 +54,6 @@ func _run() -> void:
 			btn.pressed.emit()
 		_check(desk._choice == desk._previews.size() - 1, "Seleção visual da faixa")
 		await _frames(8)
-		hub.scroll().scroll_vertical += int(desk.global_position.y - hub.scroll().global_position.y)
 		await _shot(name)
 		_check(before == JSON.stringify(w.to_dict()).sha256_text() and w.rng.state == rng, "Prévia alterou a carreira")
 		_check(Desk.apply_price(w, ev, -1) != "", "Preço inválido")
