@@ -18,8 +18,9 @@ void fragment() {
 	vec4 ink = tint;
 	if (has_art) ink *= texture(art, UV);
 	vec3 used = texture(marks, (mat2(vec2(marks_at.x, marks_at.y), vec2(-marks_at.y, marks_at.x)) * ground) / 40. + .5).rgb;
-	ALBEDO = ink.rgb * (.94 + .12 * used.b);
-	ALPHA = ink.a * (1. - .46 * used.r - .16 * used.g);
+	ALBEDO = ink.rgb * (.74 + .12 * used.b);
+	// O PC mistura em luz linear: a mesma transparência do celular deixava o azul-marinho virar azul-claro.
+	ALPHA = 1. - pow(1. - clamp(ink.a * (1. - .30 * used.r - .10 * used.g), 0., 1.), 2.2);
 	ROUGHNESS = .88;
 	SPECULAR = .02;
 	COR_SAIDA
