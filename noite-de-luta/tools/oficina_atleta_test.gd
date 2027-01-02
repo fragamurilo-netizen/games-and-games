@@ -334,6 +334,21 @@ static func _near(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.004
 
 
+## O mesmo corpo. O arquivo do save guarda o decimal por extenso e pode mudar o último dígito de um número.
+static func _same_body(a: Dictionary, b: Dictionary) -> bool:
+	if a.size() != b.size():
+		return false
+	for k: Variant in a:
+		if not b.has(k):
+			return false
+		if a[k] is float and b[k] is float:
+			if absf(a[k] - b[k]) > 1e-9:
+				return false
+		elif a[k] != b[k]:
+			return false
+	return true
+
+
 ## O rosto de um no corpo do outro.
 func _looks_elsewhere() -> void:
 	var people := _people(24)
@@ -362,5 +377,5 @@ func _looks_elsewhere() -> void:
 		var y := FaceGen.features(to.face_seed, to.eth, 28, to.look)
 		for k: String in BONES:
 			check(x[k] == y[k], "%s: %s (%s, %s)" % [words, k, x[k], y[k]])
-		check((b.anatomy as Dictionary) == body and w0 == [to.height_cm, to.reach_cm, to.natural_kg], words + ": o corpo é o de quem recebeu")
+		check(_same_body(b.anatomy, body) and w0 == [to.height_cm, to.reach_cm, to.natural_kg], words + ": o corpo é o de quem recebeu")
 		check(_near(a.skin, b.skin), words + ": a pele veio junto")
