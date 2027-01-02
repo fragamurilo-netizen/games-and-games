@@ -745,7 +745,8 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 		if k.begins_with("chute_panturrilha"):
 			return {"a": p[KN + front].lerp(p[AN + front], 0.62), "b": p[KN + front].lerp(p[AN + front], 0.22), "lo": 0.66, "hi": 1.06, "flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_SHIN)])}
 		return {"a": p[KN + front].lerp(p[HP + front], 0.14), "b": p[KN + front].lerp(p[HP + front], 0.62), "lo": 0.58, "hi": 1.04,
-			"flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_THIGH), Body3D.side_bone(front, Body3D.P_SHIN)])}
+			"flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_THIGH), Body3D.side_bone(front, Body3D.P_SHIN)]),
+			"stop": _flesh(foe, LEGS + [Body3D.B_PELVIS])}
 	if zone in ["head", "body"] and guard in ["block", "cover", "shell", "guard"] and not bool(cue.get("hit", false)):
 		var s := _near_arm(b, p)
 		var arm := [_bone(p[EL + s], p[WR + s].lerp(p[EL + s], -0.35), Apart.volumes_of(foe).arm[3] * 1.05)]

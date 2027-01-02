@@ -368,7 +368,7 @@ func _fit_fist(s: int) -> void:
 	var sign_z := 1.0 if s == 0 else -1.0
 	for f in 5:
 		var parent := Basis.IDENTITY
-		var fan := ([0.0, -0.03, -0.01, 0.02, 0.06][f] as float) * sign_z
+		var fan := ([0.0, -0.03, -0.01, 0.02, 0.03][f] as float) * sign_z
 		var angle := 0.0
 		for q in 3:
 			var id := B_FING + s*15 + f*3 + q
