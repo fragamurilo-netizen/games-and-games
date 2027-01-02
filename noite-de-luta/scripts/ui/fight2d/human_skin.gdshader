@@ -765,11 +765,16 @@ void fragment() {
 		// Barba e sobrancelha da foto chegam como mancha, porque o mapa tem um milímetro por ponto. A mancha volta quase toda
 		// para a cor da pele, e quem desenha o pelo, fio a fio e no mesmo lugar, é a conta mais embaixo.
 		float darker = 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(dot(bare, vec3(.3, .6, .1)), .01);
+		if (pure_map > .5) {
+			// O recorte do mapa (um milímetro por ponto) virava beira rasgada no pelo. A densidade vem do borrão dele.
+			vec3 wide_map = textureLod(face_map, fuv, 2.2).rgb * scan_gain / max(tone.rgb, vec3(.004));
+			darker = mix(darker, 1. - dot(wide_map, vec3(.3, .6, .1)), mix(.55, .85, beardy));
+		}
 		// A zona da barba é larga e lisa: dentro dela o borrão sai inteiro, também nas falhas entre um tufo e outro.
 		float fur_zone = furred > .0 ? smoothstep(.02, .14, textureLod(fur_map, fuv, 4.).r) * step(.001, beard_c.x) : 0.;
 		float chin_k = (1. - lid_skin) * (1. - mouth) * smoothstep(6.92, 6.82, tp.y) * max(smoothstep(.0, .06, beard + .5 * partial_beard * furred), fur_zone)
 			* max(smoothstep(6.20, 6.30, tp.y + .05 * hn(tp * 14.) + .5 * clamp(tp.x - 1.05, -.2, .2)), smoothstep(.30, .70, beard)); // a sombra do queixo na foto não é pelo: ela pintava uma faixa na garganta
-		seen_beard = smoothstep(.12, .56, darker) * chin_k;
+		seen_beard = mix(smoothstep(.12, .56, darker), smoothstep(.10, .80, darker), min(pure_map, 1.)) * chin_k;
 		blurred = chin_k;
 		map.rgb = mix(map.rgb, bare * .97, max(.95 * seen_beard, .88 * chin_k));
 		// Na sobrancelha o escuro do retrato fica, com a cor do fio do atleta no lugar do roxo e do verde da compressão.
@@ -1165,11 +1170,14 @@ void fragment() {
 		// Bigode é ralo perto do nariz e no canto da boca: fechado como a barba, virava uma tarja.
 		float lip_hair = smoothstep(6.62, 6.72, tp.y) * smoothstep(1.10, 1.30, tp.x);
 		float beard_fill = clamp(max(beard, .84 * seen_beard) * thick * (1. - .30 * lip_hair), 0., 1.);
-		float whisker = mix(furry.a, grit, .38);
-		float grown = mix(beard_fill, smoothstep(whisker - .15, whisker + .15, beard_fill * 1.04), .88 * near * (1. - smoothstep(.020, .050, px)));
+		// Barba curta é ponto e risco de um milímetro sobre uma sombra macia: com o corte duro da comprida ela virava borrão de tinta.
+		float cropped = 1. - smoothstep(.08, .19, beard_b.w);
+		float whisker = mix(furry.a, mix(grit, .5 * hn(tp * vec3(96., 52., 96.)) + .5 * hn(tp * vec3(171., 88., 171.) + 3.), cropped), mix(.38, .62, cropped));
+		float bite = mix(.15, .30, cropped);
+		float grown = mix(beard_fill, smoothstep(whisker - bite, whisker + bite, beard_fill * 1.04), mix(.88, .74, cropped) * near * (1. - smoothstep(.020, .050, px)));
 		// Barba clara: cada pelo tem a sua cor.
 		if (beard_off * near > 0.) beard_root *= mix(1., .72 + .95 * hn(tp * vec3(70., 30., 70.) + 9.), beard_off * near);
-		base = mix(base, beard_root * (.26 + .86 * furry.r), (1. - .22 * scan) * grown);
+		base = mix(base, beard_root * (mix(.26, .50, cropped) + mix(.86, .62, cropped) * furry.r), (1. - .22 * scan) * grown);
 	}
 	if (body_look.z > .02 && COLOR.r < .5) {
 		float chest = spot(vec2(tp.z, tp.y - 4.35), vec2(1.0, .75)) + .75 * spot(vec2(tp.z, tp.y - 2.6), vec2(.16, 1.3));
