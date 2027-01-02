@@ -764,6 +764,8 @@ func _pause_lines() -> Array:
 	var live := _state == "round" and _exam == null
 	var playing := _pad != null
 	var out: Array = [{"title": I18n.t("Continuar")}]
+	if _stage_holder != null and _exam == null:
+		out.append_array(ReplayDeck.lines(_stage, _fight_picture))
 	if playing and _pad is PlayPad:
 		out.append(PauseMenu.moves_line(ControlGuide.page_for(_e.pos, _e._submission != null), ControlGuide.gamepad_shown()))
 	if live and _stage_holder != null:
@@ -2130,7 +2132,8 @@ func _process(delta: float) -> void:
 	if _suspended:
 		return
 	if _state == "recap":
-		_update_recap()
+		if not _recap_pause:
+			_update_recap()
 		return
 	if _state == "corner" and is_instance_valid(_next_button) and not _paused and not UIManager.has_modal():
 		_tick_next(delta)

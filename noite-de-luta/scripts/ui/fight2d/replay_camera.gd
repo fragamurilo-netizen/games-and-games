@@ -104,6 +104,9 @@ func aim(figs: Array, stage: FightStage2D, cut: bool, delta: float, aspect: floa
 	else:
 		# Num quadro em pé a largura manda: cabem a cabeça de quem recebe e o ombro de quem bate.
 		dist = maxf(dist, 2.6 * h / (2.0 * tv * aspect))
+		if aspect < 0.9 and shot == "impacto":
+			# E quem vem de longe, na joelhada e no chute, entra com o corpo: a lente abre até ele, sem passar de uma vez e meia.
+			dist = minf(maxf(dist, (absf((hitter.frame_hip - point).dot(right)) + 0.9 * h) / (tv * aspect)), dist * 1.5)
 	var ease := 1.0 if cut else 1.0 - exp(-(9.0 if shot == "giro" else 5.5) * delta)
 	look = look.lerp(point, ease)
 	_dist = dist if cut or _dist <= 0.0 else lerpf(_dist, dist, ease)

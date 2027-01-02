@@ -1618,6 +1618,8 @@ var _canvas_step := 0.0
 ## Replay do nocaute: últimos quadros gravados e o replay em andamento.
 var _hist: Array = []
 var replay: Dictionary = {}
+## Tudo o que a pausa pode rever: o replay controlado e os melhores momentos.
+var tape := FightTape.new()
 ## A central já é uma repetição. Não repete cada KO em mais dois ângulos.
 var archive_clip := false
 ## Fotos e chamadas do portal não disparam o som ou a vibração do combate.
@@ -1860,6 +1862,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_fx.clear()
 	_trail.clear()
 	_hist.clear()
+	tape.clear()
 	_history_seconds = 0.0
 	_rec_clock = 0.0
 	_record_tick = 0.0
@@ -4659,6 +4662,7 @@ func _record(dt: float) -> void:
 		return
 	var fr := _frame(dt)
 	_hist.append(fr)
+	tape.push(self, fr)
 	if spatial_view:
 		_capture_frame = fr
 	_history_seconds += dt
@@ -14365,7 +14369,10 @@ func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pi
 	if not _audible() or float(_snd_ch.get(chan, 0.0)) > 0.0 or _queue.size() > 5:
 		return false
 	_snd_ch[chan] = gap
-	Sfx.fight(sound, db, pitch, _audio_beat())
+	var beat := _audio_beat()
+	Sfx.fight(sound, db, pitch, beat)
+	if chan in ["hit", "lona"] and replay.is_empty():
+		tape.hear(sound, db, beat)
 	return true
 
 
@@ -15961,6 +15968,8 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
+		return
+	if replay.has("deck"):
 		return
 	if not TvSkin.complete():
 		EssentialTV.draw(self, _ci, w, h)

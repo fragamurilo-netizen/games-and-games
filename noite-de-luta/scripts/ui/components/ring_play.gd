@@ -308,11 +308,12 @@ func pause_menu() -> void:
 	if _held or UIManager.has_modal() or _phase == "" and _hands == null and _exam == null:
 		return
 	hold(true)
-	var lines: Array = [{"title": I18n.t("Continuar")},
-		PauseMenu.moves_line(0, ControlGuide.gamepad_shown(), "Boxe"),
+	var lines: Array = [{"title": I18n.t("Continuar")}]
+	lines.append_array(ReplayDeck.lines(stage, func() -> Control: return view))
+	lines.append_array([PauseMenu.moves_line(0, ControlGuide.gamepad_shown(), "Boxe"),
 		PauseMenu.options_line({"fight": true, "playing": true, "changed": func(what: String):
 			if what == "graficos" and view is FightView3D:
-				(view as FightView3D).retune()})]
+				(view as FightView3D).retune()})])
 	if _phase != "" and _hands == null:
 		lines.append_array([{"title": I18n.t("Assistir o resto do round"), "go": _give.bind(true)},
 			{"title": I18n.t("Simular o resto do round"), "go": _give.bind(false)}])

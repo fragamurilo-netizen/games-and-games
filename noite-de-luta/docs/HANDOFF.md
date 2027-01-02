@@ -53,6 +53,17 @@ Sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subira
 - Luta simulada e assistida não mudaram. Prova: `rival_mente_probe`.
 - Para repetir as provas do CI fora dele, use `CAGEPULSE_ATLETAS=referencia`. Sem ela, várias provas de corpo e passo falham à toa.
 
+
+### Replay e melhores momentos na pausa
+
+Branch `claude/project-thread-ddyjrl`, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Comandos e como funciona](REPLAY_PAUSA.md).
+
+- Duas linhas novas na pausa do MMA, do boxe e do treino. O replay tem velocidade, quadro a quadro, nove câmeras e câmera livre; os melhores momentos passam sozinhos.
+- Quem grava é `FightTape`, no `_record` do palco. Campo novo no quadro de gravação precisa ser dado simples, nunca objeto.
+- Corrigido: pular a entrada na vista geral da arena deixava a grade na frente da câmera a luta inteira.
+- Duas provas novas na automação: `replay-pausa` e `replay-pausa-boxe`.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ### Modo atleta (frente 9)
 
 - Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).

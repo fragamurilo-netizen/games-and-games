@@ -494,9 +494,10 @@ func _pause_menu() -> void:
 	if _held or UIManager.has_modal() or _phase not in ["luta", "bateu"]:
 		return
 	_hold(true)
+	var lines: Array = [{"title": I18n.t("Continuar")}]
+	lines.append_array(ReplayDeck.lines(_stage, func() -> Control: return _view))
 	PauseMenu.open({"stage": func() -> Control: return _view, "head": "%s  %s" % [I18n.t("%dº round") % _e.round_no, Fmt.clock(maxf(0.0, _e.round_s - _clock))],
-		"lines": [{"title": I18n.t("Continuar")},
-			PauseMenu.moves_line(ControlGuide.page_for(_e.pos, _e._submission != null), ControlGuide.gamepad_shown()),
+		"lines": lines + [PauseMenu.moves_line(ControlGuide.page_for(_e.pos, _e._submission != null), ControlGuide.gamepad_shown()),
 			PauseMenu.options_line({"fight": true, "playing": true, "fixed_level": true, "changed": func(what: String):
 				if what == "graficos" and _view is FightView3D:
 					(_view as FightView3D).retune()}),
