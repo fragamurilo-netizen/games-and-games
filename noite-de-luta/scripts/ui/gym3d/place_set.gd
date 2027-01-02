@@ -2,7 +2,7 @@ extends Node3D
 ## Oficina dos lugares por onde o atleta anda. Cada lugar descreve paredes, aparelhos e lâmpadas em METROS; aqui isso
 ## vira poucos lotes de desenho, com a luz e a sombra de contato assadas na montagem. Nada disso mexe no mundo.
 const M := 4.08
-enum { PAINT, RUBBER, MAT, WOOD, BRICK, CONCRETE, METAL, LEATHER, GLOW, CLOTH, WALL, SHEET_ROOF, VINYL }
+enum { PAINT, RUBBER, MAT, WOOD, BRICK, CONCRETE, METAL, LEATHER, GLOW, CLOTH, WALL, SHEET_ROOF, VINYL, TILE }
 const SURFACE := preload("res://scripts/ui/gym3d/place_surface.gdshader")
 
 ## Largura (X), altura e profundidade (Z) do salão, com o meio do piso na origem.

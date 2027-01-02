@@ -34,6 +34,9 @@ var smile := 0.0
 var tired := 0.0
 ## Ponto do mundo que ele olha; INF segue a pose.
 var gaze := Vector3.INF
+## Cena dirigida: anda com esta velocidade (unidades por segundo) e ninguém mais manda no olhar dele.
+var will := Vector2.ZERO
+var lead := false
 var head := Vector3.ZERO
 var chest_at := Vector3.ZERO
 var hands := [Vector3.ZERO, Vector3.ZERO]
@@ -50,18 +53,32 @@ var _shade: MeshInstance3D
 var _skip := 0
 
 
-## Atleta da carreira. `wear`: "luta" (calção e luvas), "treino" (camisa da academia), "casa" (roupa de rua).
+## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia),
+## "casa" (roupa de rua).
 func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F25"), accent := Color("#D20A0A"), print := "") -> void:
 	fid = f.id
 	label = f.display_name()
 	rig = Studio._studio_rig(null, f, -1)
 	_tall = clampf(f.height_cm / 179.0, 0.86, 1.14)
-	if wear != "luta":
+	if wear not in ["luta", "balanca"]:
 		rig.outfit = "walk"
 		rig.walk_top = 2 if wear == "treino" else 1
 		rig.shirt = tint
 		rig.trim = accent
 		rig.walk_name = print
+	_mount(parent)
+	if wear == "balanca" and body.glove_mat != null:
+		for piece in body.skel.get_children():
+			if piece is MeshInstance3D and (piece as MeshInstance3D).material_override == body.glove_mat:
+				(piece as MeshInstance3D).visible = false
+
+
+## Quem já tem corpo e roupa prontos (o dirigente da casa).
+func staff(parent: Node3D, own: Rig2D, who: String, tall := 1.78) -> void:
+	label = who
+	rig = own
+	_tall = clampf(tall / 1.79, 0.86, 1.12)
+	rig.height_k = 1.0
 	_mount(parent)
 
 
@@ -118,6 +135,12 @@ func _ground_shade() -> void:
 	_shade.material_override = mat
 	_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(_shade)
+
+
+## Vira no lugar, sem dar passo.
+func turn_to(face: float, delta: float, rate := 5.0) -> void:
+	yaw = lerp_angle(yaw, face, 1.0 - exp(-delta * rate))
+	place(at, yaw)
 
 
 func place(spot: Vector2, face: float) -> void:

@@ -153,6 +153,13 @@ void fragment() {
 		col *= mix(.78, 1., h) * (.94 + .10 * cn(p * 5.) + .05 * ch(floor(p / .6)));
 		rough = .28 + .12 * broad;
 		spec = .55;
+	} else if (m == 13) { // azulejo: placa de um palmo, brilhante, rejunte claro
+		vec2 q = p / .20;
+		vec2 tile = abs(fract(q) - .5) * .20;
+		h = smoothstep(.001, .004 + px, .10 - max(tile.x, tile.y));
+		col = mix(second.rgb, col * (.95 + .08 * ch(floor(q))), h);
+		rough = .16 + .05 * broad;
+		spec = .75;
 	} else {
 		col *= .96 + .07 * broad;
 	}

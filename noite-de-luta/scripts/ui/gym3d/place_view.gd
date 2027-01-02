@@ -36,6 +36,9 @@ var _surface: TextureRect
 var _lens: ShaderMaterial
 var _env: Environment
 var _sun: DirectionalLight3D
+var _fill: DirectionalLight3D
+var _rims: Array = []
+var _burst: DirectionalLight3D
 var _mark := Vector3.ZERO
 var _since_look := 9.0
 var _elapsed := 0.0
@@ -110,8 +113,59 @@ func _lights() -> void:
 	cam.environment = _env
 	_sun = _lamp(Vector3(2.6, 6.2, 3.4), Color("#FFEAD2"), 1.18)
 	Studio.key_light(_sun, quality.level, 60.0)
-	_lamp(Vector3(-3.4, 2.2, 2.0), Color("#C4D3EA"), 0.44)
-	_lamp(Vector3(-1.2, 3.4, -4.2), Color("#D9E6F8"), 0.95)
+	_fill = _lamp(Vector3(-3.4, 2.2, 2.0), Color("#C4D3EA"), 0.44)
+	_rims = [_lamp(Vector3(-1.2, 3.4, -4.2), Color("#D9E6F8"), 0.95)]
+
+
+## Luz de cena sobre quem está no palco, no estúdio ou no banheiro. O cenário tem as próprias lâmpadas; isto é só o corpo.
+## `left`/`right`: recorte de cada lado, na cor do canto.
+func mood(kind: String, left := Color.WHITE, right := Color.WHITE) -> void:
+	while _rims.size() < 2:
+		_rims.append(_lamp(Vector3(1.2, 3.4, -4.2), Color.WHITE, 0.0))
+	match kind:
+		"palco":
+			_env.ambient_light_energy = 0.24
+			_sun.light_color = Color("#FFF3E4")
+			_aim(_sun, Vector3(0.9, 4.6, 4.4), 1.42)
+			_fill.light_color = Color("#C9D6EE")
+			_aim(_fill, Vector3(-2.6, 1.2, 3.4), 0.34)
+			_rims[0].light_color = left.lerp(Color.WHITE, 0.45)
+			_rims[1].light_color = right.lerp(Color.WHITE, 0.45)
+			_aim(_rims[0], Vector3(-3.6, 2.8, -2.8), 1.25)
+			_aim(_rims[1], Vector3(3.6, 2.8, -2.8), 1.25)
+		"estudio":
+			_env.ambient_light_energy = 0.20
+			_sun.light_color = Color("#FFF8EF")
+			_aim(_sun, Vector3(-2.4, 2.7, 2.2), 1.35)
+			_fill.light_color = Color("#DCE6F6")
+			_aim(_fill, Vector3(3.0, 1.4, 2.4), 0.36)
+			_rims[0].light_color = left.lerp(Color.WHITE, 0.40)
+			_rims[1].light_color = right.lerp(Color.WHITE, 0.40)
+			_aim(_rims[0], Vector3(-3.0, 2.2, -2.6), 1.05)
+			_aim(_rims[1], Vector3(3.0, 2.2, -2.6), 1.35)
+		"quarto":
+			_env.ambient_light_energy = 0.20
+			_sun.light_color = Color("#FFE3BE")
+			_aim(_sun, Vector3(2.4, 4.2, 1.6), 1.12)
+			_fill.light_color = Color("#B9C8DA")
+			_aim(_fill, Vector3(-2.4, 1.5, 2.6), 0.24)
+			_rims[0].light_color = Color("#CFE0EA")
+			_aim(_rims[0], Vector3(-2.2, 2.4, -3.0), 0.60)
+			_rims[1].light_energy = 0.0
+
+
+func _aim(l: DirectionalLight3D, from: Vector3, power: float) -> void:
+	l.light_energy = power
+	l.look_at_from_position(from, Vector3.ZERO)
+
+
+## Flash de fotógrafo: clareia quem está na frente por um instante.
+func pop(power := 1.0) -> void:
+	if AppSettings.reduce_motion:
+		return
+	if _burst == null:
+		_burst = _lamp(Vector3(-0.8, 1.7, 4.0), Color("#F2F6FF"), 0.0)
+	_burst.light_energy = maxf(_burst.light_energy, 1.9 * power)
 
 
 func _lamp(from: Vector3, tint: Color, power: float) -> DirectionalLight3D:
@@ -218,6 +272,9 @@ func _step(delta: float) -> void:
 		return
 	var go := Vector2.ZERO
 	var push := drive.limit_length(1.0)
+	if hero.lead:
+		hero.tick(delta, hero.will)
+		return
 	if not busy and push.length() > 0.12:
 		halt()
 		var ahead := Vector2(cos(yaw), sin(yaw))
@@ -380,6 +437,8 @@ func _process(delta: float) -> void:
 		return
 	var step := minf(0.08, _elapsed)
 	_elapsed = 0.0
+	if _burst != null and _burst.light_energy > 0.0:
+		_burst.light_energy = maxf(0.0, _burst.light_energy * exp(-step * 11.0) - 0.01)
 	_step(step)
 	_crowd(step)
 	_camera(step)
@@ -402,6 +461,9 @@ func _crowd(delta: float) -> void:
 	_probe += 1
 	for i in people.size():
 		var b := people[i]
+		if b.lead:
+			b.tick(delta, b.will)
+			continue
 		var gap := b.at.distance_to(hero.at) / M
 		b.act_data["debt"] = float(b.act_data.get("debt", 0.0)) + delta
 		# Quem está longe ou fora do quadro se mexe em menos quadros.

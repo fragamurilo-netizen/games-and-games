@@ -87,6 +87,32 @@ static func pose(w: RefCounted) -> Dictionary:
 			return _speech(r, u, w.clock, w.wait, float(w.talk))
 		"celular":
 			return _phone(r, u, w.clock, w.wait)
+		"encara":
+			return _stare(r, u, w.clock, t, d)
+		"muque":
+			return _flex(r, u, w.clock, t, d)
+		"plateia":
+			return _raise(r, u, w.clock, t)
+		"orelha":
+			return _listen(r, u, w.clock, t)
+		"aponta":
+			return _point(r, u, w.clock, t, d)
+		"quieto":
+			return _hush(r, u, w.clock, t)
+		"aperto":
+			return _shake(r, u, w.clock, t, d)
+		"empurra":
+			return _shove(r, u, w.clock, t)
+		"cambaleia":
+			return _reel(r, u, w.clock, t)
+		"mesa":
+			return _table(r, u, w.clock, t, d, float(w.talk))
+		"banho":
+			return _bath(r, u, w.clock, d)
+		"toalha":
+			return _towel(r, u, w.clock, d)
+		"anota":
+			return _watch(r, u, w.clock, w.wait)
 	return Cena3D.stand(r, u, w.clock, w.wait)
 
 
@@ -541,17 +567,33 @@ static func _sprawl(r: Rig2D, u: float, k: float, clock: float) -> Dictionary:
 	return p
 
 
-static func _folded(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+## Espera com os pés no lugar: o balanço do corpo é o gravado, sem o passinho de quem troca de perna.
+static func _planted(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
 	var p := Cena3D.stand(r, u, clock, pick)
+	var leg := Gait.legs(r, u)
+	var mid := ((p.nl[1] as Vector3) + (p.fl[1] as Vector3)) * 0.5
+	var off := (p.hip as Vector3) - mid
+	var hip := Vector3(clampf(off.x * 0.3, -0.14 * u, 0.14 * u), 0.12 * u + leg * 0.972, clampf(off.z * 0.5, -0.16 * u, 0.16 * u))
+	var q := _base(r, u, hip, 0.0, _stand_feet(r, u, 0.155, 0.05 if pick % 2 == 0 else -0.05))
+	p.hip = hip
+	p.nl = q.nl
+	p.fl = q.fl
+	return p
+
+
+static func _folded(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+	var p := _planted(r, u, clock, pick)
 	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
 	var b: Basis = p.chest
-	p.aims = [[neck + b * (Vector3(0.98, -1.02, -0.62) * u), 1.0, Vector3(0.3, -0.7, 0.8)], [neck + b * (Vector3(1.08, -0.86, 0.66) * u), 1.0, Vector3(0.3, -0.7, -0.8)]]
-	p.open = [0.35, 0.35]
+	# Um antebraço por cima do outro, cada mão no braço oposto.
+	p.aims = [[neck + b * (Vector3(0.86, -1.10, -0.70) * u), 1.0, Vector3(0.2, -0.75, 0.9)], [neck + b * (Vector3(0.74, -1.20, 0.72) * u), 1.0, Vector3(0.2, -0.75, -0.9)]]
+	p.dorsal = [b * Vector3(1.0, 0.35, -0.2), b * Vector3(1.0, 0.2, 0.2)]
+	p.open = [0.45, 0.30]
 	return p
 
 
 static func _akimbo(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
-	var p := Cena3D.stand(r, u, clock, pick)
+	var p := _planted(r, u, clock, pick)
 	var hip: Vector3 = p.hip
 	var b: Basis = p.pelvis
 	p.aims = [[hip + b * (Vector3(0.34, 0.62, 0.98) * u), 1.0, Vector3(-0.35, 0.1, 1.0)], [hip + b * (Vector3(0.34, 0.62, -0.98) * u), 1.0, Vector3(-0.35, 0.1, -1.0)]]
@@ -560,7 +602,7 @@ static func _akimbo(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
 
 
 static func _speech(r: Rig2D, u: float, clock: float, pick: int, talk: float) -> Dictionary:
-	var p := Cena3D.stand(r, u, clock, pick)
+	var p := _planted(r, u, clock, pick)
 	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
 	var b: Basis = p.chest
 	var wave := smoothstep(-0.2, 0.7, sin(clock * 1.15)) * talk
@@ -571,10 +613,239 @@ static func _speech(r: Rig2D, u: float, clock: float, pick: int, talk: float) ->
 
 
 static func _phone(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
-	var p := Cena3D.stand(r, u, clock, pick)
+	var p := _planted(r, u, clock, pick)
 	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
 	var b: Basis = p.chest
 	p.aims = [[neck + b * (Vector3(1.22, -0.92, 0.10) * u), 1.0], null]
 	p.look = (b.x + Vector3(0, -0.85, 0)).normalized()
 	p.open = [0.30, 0.5]
+	return p
+
+
+# --- Palco, mesa e balança --------------------------------------------------------------------
+
+## Leva um braço da posição em que está para ombro e antebraço novos.
+static func _swing(p: Dictionary, s: int, upper: Vector3, fore: Vector3, w: float) -> void:
+	var key := "na" if s == 0 else "fa"
+	var bones: Array = p[key]
+	p[key] = [Capture._toward((bones[0] as Vector3).normalized(), upper.normalized(), w), Capture._toward((bones[1] as Vector3).normalized(), fore.normalized(), w)]
+
+
+## Em pé para ser visto: peito aberto, um pé meio passo à frente, braços soltos ao lado do corpo.
+static func _proud(r: Rig2D, u: float, clock: float, lean := 0.0, ahead := 0.05, wide := 0.14) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var breath := sin(clock * 1.7 + float(r.manner.get("phase", 0.0)) * 6.0)
+	var hip := Vector3((0.02 + 0.5 * lean) * u, 0.12 * u + leg * 0.976, 0.05 * sin(clock * 0.8) * u)
+	var p := _base(r, u, hip, lean + 0.010 * breath, _stand_feet(r, u, wide, ahead))
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p["na" if s == 0 else "fa"] = [Vector3(0.03, -1.0, 0.30 * flank).normalized(), Vector3(0.36, -0.93, 0.02 * flank).normalized()]
+	p.open = [0.14, 0.14]
+	p.shrug = 0.025 * breath
+	return p
+
+
+## Nariz com nariz. `lean`: quanto o corpo entra no espaço do outro; `fists`: mãos fechadas subindo.
+static func _stare(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
+	var lean := float(d.get("lean", 0.05))
+	var p := _proud(r, u, clock, lean, 0.09)
+	var up := float(d.get("fists", 0.0)) * smoothstep(0.0, 0.4, t)
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		_swing(p, s, Vector3(0.25, -0.95, 0.34 * flank), Vector3(0.80, 0.42, -0.10 * flank), up)
+	p.open = [0.10, 0.10] if up < 0.3 else [0.0, 0.0]
+	p.look = Vector3(1.0, -0.04, 0.0).normalized()
+	p.crown = Vector3.UP
+	return p
+
+
+## Muque. `kind`: 0 os dois braços, 1 fechado para a frente, 2 punho no alto.
+static func _flex(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
+	var kind := int(d.get("kind", 0))
+	var w := smoothstep(0.0, 0.34, t) * (1.0 - float(d.get("drop", 0.0)))
+	var p := _proud(r, u, clock, [-0.05, 0.20, -0.03][kind] * w, 0.07, 0.17)
+	var shake := 0.012 * sin(clock * 31.0) * w
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		match kind:
+			0:
+				_swing(p, s, Vector3(0.14, 0.24 + shake, 1.0 * flank), Vector3(0.20, 0.92, -0.46 * flank), w)
+			1:
+				_swing(p, s, Vector3(0.46, -0.70 + shake, 0.66 * flank), Vector3(0.52, -0.34, -0.78 * flank), w)
+			2:
+				if s == 0:
+					_swing(p, s, Vector3(0.10, 1.0, 0.24), Vector3(0.10, 1.0, 0.02 + shake), w)
+				else:
+					_swing(p, s, Vector3(-0.25, -0.72, -0.72), Vector3(0.60, -0.45, 0.62), w)
+	p.open = [0.0, 0.0]
+	p.strain = 0.75 * w if kind != 2 else 0.35 * w
+	p.shrug = (0.10 if kind == 1 else 0.02) * w
+	return p
+
+
+## Pede barulho: as duas mãos sobem de palma para cima.
+static func _raise(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var p := _proud(r, u, clock, -0.03, 0.06, 0.17)
+	var w := smoothstep(0.0, 0.25, t)
+	var c := 0.5 - 0.5 * cos(t * 5.2)
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		_swing(p, s, Vector3(0.34, -0.50, 0.80 * flank).lerp(Vector3(0.16, 0.46, 0.92 * flank), c), Vector3(0.62, 0.30, 0.62 * flank).lerp(Vector3(0.14, 0.95, 0.34 * flank), c), w)
+	p.open = [0.95, 0.95]
+	p.dorsal = [Vector3(0.2, -1.0, 0.0).normalized(), Vector3(0.2, -1.0, 0.0).normalized()] if c < 0.6 else [null, null]
+	return p
+
+
+## Mão em concha no ouvido: cadê o barulho?
+static func _listen(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var p := _proud(r, u, clock, 0.07, 0.06, 0.16)
+	var w := smoothstep(0.0, 0.30, t)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[neck + Vector3(0.20, 0.44, 0.84) * u, w, Vector3(0.2, -0.9, 1.0)], null]
+	_swing(p, 1, Vector3(-0.25, -0.72, -0.72), Vector3(0.60, -0.45, 0.62), w)
+	p.look = Vector3(1.0, 0.05, -0.42 * w).normalized()
+	p.open = [0.75, 0.25]
+	p.dorsal = [Vector3(-0.5, 0.1, 1.0).normalized(), null]
+	return p
+
+
+## Braço esticado para a frente. `up` levanta a mira.
+static func _point(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
+	var p := _proud(r, u, clock, 0.06, 0.10)
+	var w := smoothstep(0.0, 0.22, t)
+	var jab := 0.10 * maxf(0.0, sin(t * 8.0)) * (1.0 - smoothstep(0.9, 1.5, t))
+	_swing(p, 0, Vector3(1.0, -0.02 + float(d.get("up", 0.0)) - jab, -0.06), Vector3(1.0, 0.06 + float(d.get("up", 0.0)), -0.12), w)
+	p.open = [0.16, 0.12]
+	return p
+
+
+## Dedo na boca: silêncio.
+static func _hush(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var p := _proud(r, u, clock, 0.03, 0.06)
+	var w := smoothstep(0.0, 0.32, t)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[neck + Vector3(0.96, -0.10, 0.10) * u, w, Vector3(0.45, -1.0, 0.7)], null]
+	p.open = [0.18, 0.14]
+	p.dorsal = [Vector3(0.9, 0.0, 0.45).normalized(), null]
+	return p
+
+
+## Mão direita oferecida. `met`: o outro aceitou e as mãos sobem e descem juntas.
+static func _shake(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
+	var p := _proud(r, u, clock, 0.07, 0.08)
+	var w := smoothstep(0.0, 0.42, t) * (1.0 - float(d.get("drop", 0.0)))
+	var pump := 0.10 * sin(t * 9.0) * float(d.get("met", 0.0))
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[neck + Vector3(float(d.get("reach", 1.55)), -1.18 + pump, 0.02) * u, w], null]
+	p.open = [0.55, 0.14]
+	p.dorsal = [Vector3(0.1, 0.25, 1.0).normalized(), null]
+	return p
+
+
+## Empurrão de duas mãos no peito.
+static func _shove(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var ext := smoothstep(0.02, 0.16, t) * (1.0 - smoothstep(0.30, 0.75, t))
+	var p := _proud(r, u, clock, 0.06 + 0.24 * ext, 0.14)
+	var w := smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.55, 0.95, t))
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = []
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p.aims.append([neck + Vector3(0.80, -0.55, 0.52 * flank).lerp(Vector3(1.92, -0.50, 0.40 * flank), ext) * u, w, Vector3(0.1, -0.8, 0.9 * flank)])
+	p.open = [0.85, 0.85]
+	p.strain = 0.6 * ext
+	return p
+
+
+## Quem foi empurrado: o tronco vai para trás e os braços abrem para achar o equilíbrio.
+static func _reel(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var k := smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.30, 1.0, t))
+	var p := _proud(r, u, clock, -0.30 * k, -0.10 * k + 0.05, 0.16)
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		_swing(p, s, Vector3(0.50, -0.35, 0.85 * flank), Vector3(0.90, 0.35, 0.25 * flank), k)
+	p.open = [0.8, 0.8]
+	return p
+
+
+## Sentado à mesa da coletiva: antebraços no tampo, microfone na mão direita quando fala. `slam`: segundos desde o tapa na
+## mesa. `rise`: 0 sentado, 1 de pé com as mãos na mesa.
+static func _table(r: Rig2D, u: float, clock: float, t: float, d: Dictionary, talk: float) -> Dictionary:
+	var up := float(d.get("rise", 0.0))
+	var mic := float(d.get("mic", 0.0))
+	var top := float(d.get("top", 3.08)) * u
+	var seat := _sit(r, u, clock, {"seat": float(d.get("seat", 1.86)), "lean": 0.14 + 0.10 * mic + 0.03 * sin(clock * 0.9)})
+	var ahead := r.thigh_length * u
+	var p := seat
+	if up > 0.0:
+		var stand := _proud(r, u, clock, 0.42)
+		stand.hip = (stand.hip as Vector3) + Vector3(ahead * 0.55, 0, 0)
+		for key: String in ["nl", "fl"]:
+			var step: Array = stand[key]
+			step[1] = (step[1] as Vector3) + Vector3(ahead * 0.55, 0, 0)
+			step[2] = (step[2] as Vector3) + Vector3(ahead * 0.55, 0, 0)
+		p = Cena3D.step(seat, stand, smoothstep(0.0, 1.0, up), u) if up < 1.0 else stand
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	var slam := float(d.get("slam", 9.0))
+	var lift := smoothstep(0.0, 0.10, slam) * (1.0 - smoothstep(0.10, 0.17, slam)) if slam < 0.3 else 0.0
+	var beat := talk * (0.5 + 0.5 * sin(clock * 3.1)) * smoothstep(-0.3, 0.5, sin(clock * 0.9))
+	var edge := ahead * lerpf(1.0, 1.35, up)
+	var right := Vector3(edge + 0.55 * u, top + 0.16 * u, 0.62 * u)
+	var left := Vector3(edge + (0.45 + 0.35 * beat) * u, top + (0.16 + 0.95 * beat + 1.5 * lift) * u, (-0.66 - 0.25 * beat) * u)
+	var mouth := neck + Vector3(0.94, -0.34, 0.20) * u
+	p.aims = [[right.lerp(mouth, smoothstep(0.0, 1.0, mic)), 1.0, Vector3(0.1, -1.0, 0.9).lerp(Vector3(0.3, -1.0, 0.8), mic)], [left, 1.0, Vector3(0.0, -0.8, -1.0)]]
+	p.open = [lerpf(0.30, 0.06, mic), lerpf(0.30, 0.85, maxf(beat, lift))]
+	p.look = Vector3(1.0, 0.0, 0.0)
+	return p
+
+
+## Na banheira: costas no encosto, pernas esticadas, braços na borda. `dip` afunda até o queixo; `limp` é quem está apagando.
+static func _bath(r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var dip := float(d.get("dip", 0.0))
+	var limp := float(d.get("limp", 0.0))
+	var deep := float(d.get("floor", 0.55)) * u
+	var heave := sin(clock * lerpf(2.0, 5.0, dip)) * 0.022
+	# Afundar é escorregar: o quadril vai para a frente, as costas deitam e os joelhos sobem para fora da água.
+	var hip := Vector3(lerpf(0.10, 1.55, dip) * u, deep + 0.42 * u, 0)
+	var heel := leg * 0.92
+	var feet := [Vector3(heel, deep + 0.40 * u, 0.11 * leg), Vector3(heel - 0.20 * u, deep + 0.40 * u, -0.11 * leg)]
+	var p := _base(r, u, hip, lerpf(-0.50, -1.12, dip) + heave, feet)
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p["nl" if s == 0 else "fl"] = [Vector3(1.0, 0.42 + 0.10 * s, 0.14 * flank).normalized(), feet[s], (feet[s] as Vector3) + Vector3(0.14, 0.52, 0.08 * flank) * u]
+	p.pelvis = Basis(Vector3.BACK, lerpf(0.75, 1.15, dip))
+	var neck: Vector3 = hip + (p.spine as Vector3) * r.torso_length * u
+	var rim := float(d.get("rim", 2.38)) * u
+	p.aims = []
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p.aims.append([Vector3(neck.x + 2.05 * u, rim + 0.14 * u, 1.40 * flank * u).lerp(Vector3(neck.x + 1.6 * u, deep + 0.8 * u, 0.62 * flank * u), limp), 1.0, Vector3(-0.2, -0.3, 1.0 * flank)])
+	p.open = [lerpf(0.55, 0.15, dip), lerpf(0.55, 0.15, dip)]
+	p.dorsal = [Vector3.UP, Vector3.UP] if limp < 0.5 else [null, null]
+	p.look = Vector3(1.0, lerpf(0.05, 0.62, dip), 0.0).lerp(Vector3(0.7, -0.55, 0.45), limp).normalized()
+	p.crown = Vector3.UP.lerp(p.spine, 0.55)
+	p.strain = 0.55 * dip * (1.0 - limp)
+	return p
+
+
+## Sentado, toalha na nuca e cotovelos nos joelhos: a espera de quem ainda precisa suar.
+static func _towel(r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary:
+	var p := _sit(r, u, clock, {"seat": float(d.get("seat", 1.86)), "lean": 0.62 + 0.03 * sin(clock * 1.4)})
+	var ahead := r.thigh_length * u
+	var hip: Vector3 = p.hip
+	p.aims = [[Vector3(ahead * 1.18, hip.y + 0.42 * u, 0.16 * u), 1.0, Vector3(0.1, -0.6, 0.9)], [Vector3(ahead * 1.18, hip.y + 0.42 * u, -0.16 * u), 1.0, Vector3(0.1, -0.6, -0.9)]]
+	p.look = Vector3(0.8, -0.8, 0.0).normalized()
+	p.open = [0.3, 0.3]
+	return p
+
+
+## Prancheta ou cronômetro na mão esquerda, olhando de tempos em tempos.
+static func _watch(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+	var p := _planted(r, u, clock, pick)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	var b: Basis = p.chest
+	p.aims = [[neck + b * (Vector3(0.95, -1.30, 0.22) * u), 1.0], [neck + b * (Vector3(1.10, -1.42, -0.34) * u), 1.0]]
+	p.look = (b.x + Vector3(0, -0.75 * smoothstep(-0.2, 0.4, sin(clock * 0.8)), 0)).normalized()
+	p.open = [0.2, 0.35]
 	return p

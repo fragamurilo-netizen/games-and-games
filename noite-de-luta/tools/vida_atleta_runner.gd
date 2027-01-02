@@ -38,7 +38,7 @@ func shot(label: String) -> void:
 	if DisplayServer.get_name() == "headless" or only != "" and not Array(only.split(",")).any(func(k: String) -> bool: return label.begins_with(k)):
 		return
 	RenderingServer.render_loop_enabled = true
-	await frames(2)
+	await frames(1)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out_dir.path_join(label + ".png"))
 	RenderingServer.render_loop_enabled = false
@@ -54,7 +54,7 @@ func run(seconds: float, until := Callable()) -> void:
 		screen._process(0.034)
 		if screen._view != null:
 			screen._view._process(0.034)
-		if screen._talk.visible:
+		if "_talk" in screen and screen._talk.visible:
 			screen._talk._process(0.034)
 		if until.is_valid() and bool(until.call()):
 			break
@@ -100,6 +100,10 @@ func _ready() -> void:
 			await _phone()
 		"camp":
 			await _camp()
+		"promo":
+			await _promo()
+		"poses":
+			await _poses()
 		"nada":
 			pass
 	print("fotos ", photos, " falhas ", failures)
@@ -181,6 +185,133 @@ func _phone() -> void:
 			await frames(4)
 			check(f.bout_id >= 0, "Luta assinada pelo celular")
 			await shot("10-assinada")
+
+
+## Uma luta de verdade na semana dela, do tamanho pedido (`--n=0..3`).
+func _book_fight() -> Bout:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	if f.bout_id < 0:
+		for o: Dictionary in Mode.offers(w, f) + Matchmaker._offer_set(w, f):
+			if o not in w.offers:
+				w.offers.append(o)
+			if Matchmaker.accept_offer(w, o) == "":
+				break
+	var b := Camp.bout_of(w, f)
+	if b == null:
+		return null
+	var ev := w.event(b.event_id)
+	var n := int(arg("n", "-1"))
+	if n >= 0:
+		ev.tier = 2 if n >= 2 else n
+		b.main_event = n == 3
+		b.title = false
+	return b
+
+
+## Folha das poses de palco, de frente e de três quartos, para conferir mão, punho e rosto.
+func _poses() -> void:
+	const View := preload("res://scripts/ui/gym3d/place_view.gd")
+	const Stage := preload("res://scripts/ui/fightweek/week_stage.gd")
+	const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	var img := Image.create(8, 4, false, Image.FORMAT_RGB8)
+	img.fill(Color("#23303C"))
+	var tex := ImageTexture.create_from_image(img)
+	var hotel := "--hotel" in OS.get_cmdline_user_args()
+	var hold := Control.new()
+	hold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().root.add_child(hold)
+	var v := View.new()
+	hold.add_child(v)
+	var st := Stage.new()
+	v.build(func(place: Node3D) -> void: st.build(place, "quarto" if hotel else "palco", {"n": 1, "left": Color("#B3202A"), "right": Color("#2356B8"), "led": tex, "logo": null, "seed": 3}))
+	v.mood("quarto" if hotel else "palco", Color("#B3202A"), Color("#2356B8"))
+	v.busy = true
+	var b := Body.new()
+	b.athlete(v.room, f, arg("roupa", "balanca"))
+	b.lead = true
+	v.put_hero(b, Vector2(0, 0), PI * 0.5)
+	v.near_ok = [b]
+	var list: Array = [["encara", {}, 1.0], ["encara", {"fists": 1.0}, 1.0], ["muque", {"kind": 0}, 1.0], ["muque", {"kind": 1}, 1.0], ["muque", {"kind": 2}, 1.0], ["plateia", {}, 0.6], ["orelha", {}, 1.0],
+		["aponta", {}, 1.0], ["quieto", {}, 1.0], ["aperto", {"met": 1.0}, 1.0], ["empurra", {}, 0.22], ["cambaleia", {}, 0.22], ["mesa", {"mic": 1.0}, 1.0], ["mesa", {"rise": 1.0}, 1.0], ["anota", {}, 1.0], ["cruza", {}, 1.0]]
+	if hotel:
+		list = [["banho", {"floor": 0.55, "rim": 2.38}, 1.0], ["banho", {"floor": 0.55, "rim": 2.38, "dip": 1.0}, 1.0], ["banho", {"floor": 0.55, "rim": 2.38, "limp": 1.0}, 1.0], ["toalha", {"seat": 1.86}, 1.0]]
+	for i in list.size():
+		var q: Array = list[i]
+		if hotel:
+			var spot: Vector2 = st.spots.cadeira if q[0] == "toalha" else st.spots.banho
+			b.place(spot * M, PI if q[0] == "toalha" else 0.0)
+		b.perform(String(q[0]), (q[1] as Dictionary).duplicate())
+		b._from = {}
+		b._blend = 1.0
+		b.act_t = float(q[2]) - 0.034
+		b.tick(0.034)
+		b.tick(0.0)
+		for side in 2:
+			var turn: float = b.yaw + [0.12, 0.95][side]
+			var at := b.at / M
+			var look := Vector3(at.x, 0.92 if not hotel else 0.75, at.y) * M
+			v.shot(look + Vector3(cos(turn), 0.16 if not hotel else 0.5, sin(turn)) * (3.3 if not hotel else 2.4) * M, look, 36.0, true)
+			for j in 2:
+				st.step(0.034)
+				v._process(0.034)
+			await shot("%02d-%s-%d" % [i, q[0], side])
+
+
+## A semana da luta jogada: `--passo=coletiva --n=2 --fotos=1,4,8`. O robô responde certo; `--mal` responde errado.
+func _promo() -> void:
+	const Promo := preload("res://scripts/systems/athlete_promo.gd")
+	const Rt := preload("res://scripts/systems/athlete_camp.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	var b := _book_fight()
+	if not check(b != null, "Luta marcada"):
+		return
+	var step := arg("passo", "coletiva")
+	Camp.ensure(w, f)
+	if step not in ["anuncio", "bastidores"]:
+		w.week = b.week
+	if step == "corte":
+		Rt.state(w, f)["kg"] = Rt.limit(w, f) * 1.045
+	elif step != "anuncio":
+		Rt.state(w, f)["kg"] = Rt.limit(w, f) - 0.2
+	print("luta ", f.short_name(), " x ", w.fighter(b.other(f.id)).short_name(), " tamanho ", Promo.size_of(w, b), " agenda ", Promo.agenda(w, f).map(func(a: Dictionary) -> String: return String(a.k)))
+	var start := Time.get_ticks_msec()
+	UIManager.push("promo", {"step": step})
+	var s := UIManager.current()
+	if not check(s.screen_name == "promo", "Tela da promoção"):
+		return
+	while s._act == null and Time.get_ticks_msec() - start < 30000:
+		await get_tree().process_frame
+		s._process(0.034)
+	if not check(s._act != null, "Cena montada em %d ms" % (Time.get_ticks_msec() - start)):
+		return
+	var a: Control = s._act
+	a.touch = not "--pc" in OS.get_cmdline_user_args()
+	var bad := "--mal" in OS.get_cmdline_user_args()
+	var times: Array = Array(arg("fotos", "1.5,4,9").split(",")).map(func(t: String) -> float: return float(t))
+	var t := 0.0
+	var taken := 0
+	while s._card == null and t < 120.0:
+		t += 0.034
+		if is_instance_valid(a) and a.has_method(&"bot"):
+			a.bot(t, bad)
+		s._process(0.034)
+		s._view._process(0.034)
+		if taken < times.size() and t > float(times[taken]):
+			taken += 1
+			await shot("%s-%02d" % [step, taken])
+	check(s._card != null, "Cena fechada em %.0f s" % t)
+	if s._card == null:
+		return
+	for i in 60:
+		s._process(0.034)
+		s._view._process(0.034)
+	await shot(step + "-cartao")
+	print("cartao ", s._card.head, " | ", s._card.news, " | ", s._card.rows, " | marca ", s._card.mark, " | proximo ", s._card.next_name)
 
 
 ## O quadro do técnico: sem luta, no meio do camp, trocando uma sessão e com o corpo cobrando.
