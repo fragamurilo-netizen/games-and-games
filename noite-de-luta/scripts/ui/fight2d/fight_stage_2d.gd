@@ -7040,6 +7040,9 @@ func _spring(i: int, target: Dictionary, dt: float, fast: bool, limp: float = 0.
 
 ## Solavanco: soma velocidade nas juntas (o golpe que entra, o bloqueio que treme).
 func _jolt(i: int, amounts: Dictionary) -> void:
+	if spatial_view and not AppSettings.reduce_motion and String(st.get("pos", "")) == "solto" and String(_act.get("type", "")) == "golpe":
+		# Em volume, de pé e solto, quem mostra a pancada é o corpo de `reel_3d.gd`.
+		return
 	var v: Dictionary = _pv[i]
 	for k: String in amounts:
 		v[k] = float(v.get(k, 0.0)) + float(amounts[k])

@@ -354,6 +354,22 @@ func ram(i: int) -> Vector2:
 	return Vector2(b.swing, smoothstep(0.5, 1.0, b.w) * smoothstep(-0.12, -0.05, b.t) * (1.0 - smoothstep(0.12, 0.28, b.t)))
 
 
+## Quem está com um golpe desta camada perto do contato, ou -1. O outro é posto em pose antes dele, para a perna achar o corpo
+## onde ele está neste quadro.
+func striker() -> int:
+	for i in 2:
+		var b := _now[i]
+		if b != null and b.guard == "" and b.leave < 0.0 and b.t > -0.25 and b.t < 0.42:
+			return i
+	return -1
+
+
+## Para onde a perna do atleta `i` ia quando encostou, no mundo. Zero quando o golpe dele não é desta camada.
+func way_of(i: int) -> Vector3:
+	var b := _now[i]
+	return b.way if b != null and b.guard == "" and b.leave < 0.0 and absf(b.t) < 0.10 else Vector3.ZERO
+
+
 ## Os pés que esta camada está devolvendo para a passada (ponta direita e esquerda), ou vazio.
 func feet_back(i: int) -> Array[Vector3]:
 	var none: Array[Vector3] = []
