@@ -3,6 +3,8 @@ extends BaseScreen
 ## defesa e a linhagem. Com a tela deitada e no computador a vitrine fica parada à esquerda e troca com quem está em foco.
 
 const GAP := 12
+## O título simbólico do mais duro da casa (Bmf), que não é de categoria.
+const BMF := "bmf"
 
 var _head: VBoxContainer
 var _belt: BeltStage
@@ -28,10 +30,14 @@ func refresh() -> void:
 	var filters := [["", "Todas"]]
 	for d: Dictionary in divs:
 		filters.append([d.id, Matchmaker.division_short(d.id)])
+	if _has_bmf(w):
+		filters.append([BMF, "BMF"])
 	var now := String(params.get("division", ""))
 	sections(filters, now, _pick)
 	if now == "":
 		_wall(w, divs)
+	elif now == BMF:
+		_bmf(w)
 	else:
 		_division(w, now)
 
@@ -99,8 +105,7 @@ func _case(w: GameWorld, div: String) -> Control:
 		want = {"info": {"name": champ.last if champ.last != "" else champ.first, "nation": champ.nation, "division": Matchmaker.division_name(div), "wins": champ.title_defenses}}
 	if _head == null:
 		_head = UIKit.vbox(0)
-		var wide := UILayout.side_by_side()
-		_belt = BeltStage.make(OrgLook.top(w), clampf(UILayout.viewport.y * 0.46, 200.0, 560.0) if wide else content_width() * 0.54, want)
+		_belt = BeltStage.make(OrgLook.top(w), _case_height(), want)
 		_head.add_child(_belt)
 	else:
 		_belt.change(OrgLook.top(w), want)
@@ -109,6 +114,10 @@ func _case(w: GameWorld, div: String) -> Control:
 			n.queue_free()
 	_head.add_child(_plate(w, div, champ))
 	return _head
+
+
+func _case_height() -> float:
+	return clampf(UILayout.viewport.y * 0.46, 200.0, 560.0) if UILayout.side_by_side() else content_width() * 0.54
 
 
 ## A etiqueta da vitrine: quem é o dono, há quanto tempo e com quantas defesas.
@@ -152,6 +161,39 @@ func _division(w: GameWorld, div: String) -> void:
 	page.add_child(_index(div))
 
 
+# --- O título do mais duro ---------------------------------------------------------------
+
+static func _has_bmf(w: GameWorld) -> bool:
+	return w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w))
+
+
+func _bmf(w: GameWorld) -> void:
+	var f := Bmf.holder(w)
+	var v := UIKit.vbox(0)
+	var want := {"kind": "duro", "vacant": true, "info": {}}
+	var since := int(w.bmf.get("since", 0))
+	var plate: Control = PaperStrip.make(I18n.t("Título vago"), ["BMF", ""], [I18n.t("A liga junta dois nomes populares para a disputa"), "", ""], OrgLook.top(w))
+	if f != null:
+		want = {"kind": "duro", "info": {"name": f.last if f.last != "" else f.first, "nation": f.nation}}
+		plate = PaperStrip.make(f.first if f.family_first else f.last, ["BMF", Matchmaker.division_short(f.division)],
+			[f.record_text(), "", I18n.t("Desde %d") % int(GameWorld.date_of(since)["year"]) if since != 0 else ""], OrgLook.top(w)).open(UIManager.push.bind("fighter", {"id": f.id}))
+	v.add_child(BeltStage.make(OrgLook.top(w), _case_height(), want))
+	v.add_child(plate)
+	var page := beside(v, 1.05)
+	page.add_child(UIKit.label("O título do lutador mais duro. Não é de categoria nem mexe no ranking: vale em lutas de cinco rounds escolhidas pelo espetáculo.", "", true))
+	var b := Bmf.booked(w)
+	var ticket := FightTicket.of_bout(w, b, I18n.t("Vale o título BMF")) if b != null else null
+	if ticket != null:
+		page.add_child(ticket.open(UIManager.push.bind("event", {"id": b.event_id})))
+	var list := UIKit.vbox(0)
+	for x: Array in Bmf.lineage(w):
+		var who := w.fighter(int(x[1]))
+		list.add_child(_past(w, who, String(x[2]), [GameWorld.week_short(int(x[0])), String(x[4])], String(x[3])))
+	if list.get_child_count() > 0:
+		page.add_child(UIKit.section_header("Linhagem"))
+		page.add_child(list)
+
+
 func _stake(w: GameWorld, b: Bout, champ: Fighter) -> String:
 	var it := Titles.interim_of(w, b.division)
 	if champ == null:
@@ -175,20 +217,23 @@ func _lineage(w: GameWorld, div: String, page: VBoxContainer) -> void:
 
 
 func _reign(w: GameWorld, h: Dictionary, reign: Dictionary) -> Control:
-	var who := w.fighter(int(h.get("id", -1)))
+	# Como terminou, quando não foi numa luta (aposentou, subiu de peso), conta mais que como começou.
+	var how := String(h.get("fim", ""))
+	how = I18n.t(how) if how != "" and h.has("fim_w") else String(h.get("how", ""))
+	return _past(w, w.fighter(int(h.get("id", -1))), String(h.get("name", "")), [GameWorld.week_short(int(h["week"])) if h.has("week") else "",
+		History.reign_duration(w, reign), Fmt.plural(int(reign.def), "defesa", "defesas") if int(reign.def) > 0 else ""], how)
+
+
+## Um dono do cinturão: o retrato, o nome, quando e por quanto tempo, e como.
+func _past(w: GameWorld, who: Fighter, name_: String, bits: Array, how: String) -> Control:
 	var row := UIKit.hbox(UITokens.S2)
 	row.add_child(FightKit.portrait(w, who, 74) if who != null else BeltArt.plate(OrgLook.top(w), 74.0))
 	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var plate := NamePlate.of(who.display_name() if who != null else String(h.get("name", "")), 25 if AppSettings.only_3d() else 29)
+	var plate := NamePlate.of(who.display_name() if who != null else name_, 25 if AppSettings.only_3d() else 29)
 	v.add_child(plate)
-	var span := History.reign_duration(w, reign)
-	var bits: Array = [GameWorld.week_short(int(h["week"])) if h.has("week") else "", span, Fmt.plural(int(reign.def), "defesa", "defesas") if int(reign.def) > 0 else ""]
 	v.add_child(UIKit.label(" · ".join(bits.filter(func(x: String) -> bool: return x != "")), "Small", true))
-	# Como terminou, quando não foi numa luta (aposentou, subiu de peso), conta mais que como começou.
-	var how := String(h.get("fim", ""))
-	how = I18n.t(how) if how != "" and h.has("fim_w") else String(h.get("how", ""))
 	if how != "":
 		v.add_child(UIKit.label(SeasonKit.cap(how), "Small", true))
 	row.add_child(v)

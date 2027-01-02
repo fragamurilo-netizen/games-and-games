@@ -16,6 +16,8 @@ var b: Fighter
 var look := {}
 ## Linhas impressas: data no alto, lugar, e o pé (categoria, cinturão).
 var date := ""
+## A luta já aconteceu.
+var over := false
 var place := ""
 var foot := ""
 var title := ""
@@ -51,6 +53,7 @@ static func of_bout(w: GameWorld, bout: Bout, ev: FightEvent, compact := false) 
 			p.b = other
 		p.foot = _foot(bout.title, bout.interim, bout.division)
 		if bout.status == "feita" and p.a != null and p.b != null:
+			p.over = true
 			p.won = [p.a.id, p.b.id].find(int(bout.result.get("winner_id", -1)))
 			p.foot = " · ".join([I18n.t("Cinturão") if bout.title else "", RosterKit._middle_text(w, bout, p.a, p.b)].filter(func(x: String) -> bool: return x != ""))
 	return p._print(w, ev, compact)
@@ -93,6 +96,9 @@ func _print(w: GameWorld, ev: FightEvent, compact: bool) -> FightPoster:
 		title = RealOrgs.title_of(w, ev, false).get_slice(" · ", 0)
 		if compact:
 			title = _short(title, look)
+			# Na parede, depois da noite, o pé diz como acabou em vez da data.
+			if over:
+				date = foot
 	_make()
 	return self
 

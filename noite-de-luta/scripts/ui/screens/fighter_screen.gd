@@ -496,7 +496,7 @@ func _belts(w: GameWorld, f: Fighter) -> Array:
 		out.append(ProgrammeLine.make(text, now if now.length() <= 20 else "", UIManager.push.bind("history", {"tab": "campeoes", "div": f.division}), ChampBelt.GOLD if gold else Color(0, 0, 0, 0)))
 	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
 	if pfp > 0:
-		out.append(ProgrammeLine.make(I18n.t("Peso por peso"), "#%d" % pfp, UIManager.push.bind("rankings", {"div": "P4P"})))
+		out.append(ProgrammeLine.make(I18n.t("Peso por peso"), "#%d" % pfp, UIManager.push.bind("rankings", {"div": "p4p", "sex": f.sex})))
 	for award: Dictionary in w.hall:
 		if int(award.get("id", -1)) == f.id:
 			var honor := ProgrammeLine.make(I18n.t("Hall da Fama"), str(int(award.year)), UIManager.push.bind("legacy", {"tab": "hall"}), ChampBelt.GOLD)

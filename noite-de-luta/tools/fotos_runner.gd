@@ -93,6 +93,12 @@ func _take(whole: String) -> void:
 	while Portraits.pending() > 0 and guard < 1200:
 		await get_tree().process_frame
 		guard += 1
+	# A vitrine do cinturão lê a peça em segundo plano e imprime a gravação num SubViewport.
+	guard = 0
+	while guard < 600 and get_tree().get_nodes_in_group(BeltStage.SIDE).any(func(s: Node) -> bool: return s.is_visible_in_tree() and (s._belt == null or s._belt.ink.texture == null)):
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		guard += 1
 	RenderingServer.render_loop_enabled = false
 	await _frames(40)
 	RenderingServer.render_loop_enabled = true

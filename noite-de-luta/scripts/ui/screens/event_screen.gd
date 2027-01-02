@@ -3,13 +3,11 @@ extends BaseScreen
 ## linhas do programa (encarada, horários, interesse do público, liga). Tocar numa luta abre a folha dela: por que
 ## ela vende, o que favorece cada um e o caminho até os dois.
 
-const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 const UfcCard := preload("res://scripts/ui/ufc_card.gd")
 const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
 const Diary := preload("res://scripts/ui/card_diary_kit.gd")
 const Tournament := preload("res://scripts/ui/tournament_path_kit.gd")
-const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 const Report := preload("res://scripts/systems/post_fight_report.gd")
 const FaceoffFilm := preload("res://scripts/ui/faceoff/faceoff_film.gd")
@@ -155,63 +153,15 @@ func _old_card(w: GameWorld, ev: FightEvent) -> Control:
 
 
 func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
-	var fa := w.fighter(b.a)
-	var fb := w.fighter(b.b)
-	var v := UIKit.vbox(UITokens.S3)
-	v.custom_minimum_size.x = minf(560.0, maxf(0.0, get_viewport_rect().size.x - 80.0))
-	var poster := FightPoster.of_bout(w, b, ev)
-	poster.custom_minimum_size.y = 430
-	for tap: Button in poster.meet().find_children("Tap*", "Button", false, false):
-		tap.pressed.connect(UIManager.close_modal)
-	v.add_child(poster)
-	if b.status == "feita" and (b.result.has("post_fight") or b.result.has("career_impact")):
-		v.add_child(preload("res://scripts/ui/post_fight_kit.gd").build(w, b))
-	if b.status == "marcada":
-		v.add_child(DuelSheet.facts(_facts(w, ev, b)))
-		EventKit.add_journeys(v, w, b)
-		v.add_child(ReadKit.matchup(w, b))
-	elif not Tournament.Path.valid(b) and Cycle.Impact.applies(w, ev, b):
-		v.add_child(Cycle.impact_rows(w, b))
-	v.add_child(HubKit.index(_sheet_lines(w, ev, b)))
-	UIManager.show_modal(v, true)
+	BoutSheet.open(w, ev, b, _facts(w, ev, b), _sheet_lines(w, ev, b))
 
 
 func _facts(w: GameWorld, ev: FightEvent, b: Bout) -> Array:
-	var fa := w.fighter(b.a)
-	var fb := w.fighter(b.b)
-	var price := Combate.odds(fa, fb)
-	return [[I18n.t("Lugar no card"), I18n.t("%s · %d rounds") % [I18n.t(Card.slot_name(Card.air_slot(w, ev, b))), b.rounds]],
-		[I18n.t("Favorito nas apostas"), "%s %s" % [(fa if price >= 0.5 else fb).short_name(), RosterKit.american_odds(maxf(price, 1.0 - price))]],
-		[I18n.t("Entre os dois"), I18n.t(EventKit.rematch_text(w, b))]]
+	return BoutSheet.facts(w, ev, b)
 
 
 func _sheet_lines(w: GameWorld, ev: FightEvent, b: Bout) -> Array:
-	var fa := w.fighter(b.a)
-	var fb := w.fighter(b.b)
-	var lines: Array = []
-	if not b.reel.is_empty():
-		lines.append(ProgrammeLine.make("CagePulse TV", "", _leave.bind("replay", {"bout": b.id})))
-	if Tournament.Path.valid(b) and b.status == "feita":
-		lines.append(ProgrammeLine.make(I18n.t("Ver consequências"), "", Tournament.show_result.bind(w, ev, b)))
-	elif Tournament.can_prepare(w, ev, b):
-		lines.append(ProgrammeLine.make(I18n.t("Preparar a luta"), "", Tournament.open_plan.bind(b)))
-	elif Cycle.openable(w, ev, b) and not w.is_president():
-		lines.append(ProgrammeLine.make(I18n.t("Preparar a luta"), "", Cycle.prepare.bind(w, ev, b)))
-	if b.status == "marcada":
-		lines.append(DuelSheet.hype_line(Hype.bout(w, b)))
-		lines.append(DuelSheet.compare_line(w, fa, fb, b))
-	if b.weigh.get("kg", []).size() == 2 or (b.week == w.week and b.status == "marcada" and not FightWeek.has_incident(w, b.id)):
-		lines.append(ProgrammeLine.make(I18n.t("Pesagem"), I18n.t("Falar na encarada") if ScaleKit.Desk.eligible(w, b) else "", ScaleKit.show.bind(w, b, refresh)))
-	if b.result.has("damage"):
-		lines.append(ProgrammeLine.make(I18n.t("Mapa de danos"), "", func(): DamageMap.show_report(w, b, b.result["damage"])))
-	for f: Fighter in [fa, fb]:
-		lines.append(ProgrammeLine.make(f.short_name(), "%s · %s" % [w.rank_text(f), f.record_text()], _leave.bind("fighter", {"id": f.id})))
-	return lines
-
-
-static func _leave(screen: String, to: Dictionary) -> void:
-	UIManager.close_modal()
-	UIManager.push(screen, to)
+	return BoutSheet.lines(w, ev, b, refresh)
 
 
 ## Horário, transmissão, regras da casa e a fase da competição.

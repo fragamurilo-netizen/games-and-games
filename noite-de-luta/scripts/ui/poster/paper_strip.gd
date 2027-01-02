@@ -70,7 +70,8 @@ func _print() -> void:
 	_line(Rect2(pad, h * 0.10, room * (1.0 if over[1] == "" else 0.6), line), over[0], line * 1.12, FightPoster.INK, 92.0)
 	_line(Rect2(pad + room * 0.5, h * 0.10, room * 0.5, line), over[1], line * 1.0, second, 84.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	# Com a tela larga a palavra não vira faixa: para onde a letra mais larga acaba.
-	_line(Rect2(pad, h * 0.26, room, h * 0.46), headline, h * (0.56 if _accented(headline) else 0.62), FightPoster.INK, 118.0)
+	var accent := _accented(headline)
+	_line(Rect2(pad, h * (0.29 if accent else 0.26), room, h * 0.46), headline, h * (0.52 if accent else 0.62), FightPoster.INK, 118.0)
 	var alone: bool = foot[1] == "" and foot[2] == ""
 	_line(Rect2(pad, h * 0.75, room * (1.0 if alone else 0.45), line), foot[0], line * 1.04, FightPoster.INK, 80.0)
 	_line(Rect2(pad + room * 0.32, h * 0.75, room * 0.36, line), foot[1], line * 1.04, second, 76.0, HORIZONTAL_ALIGNMENT_CENTER)

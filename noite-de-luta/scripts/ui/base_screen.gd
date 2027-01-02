@@ -294,14 +294,20 @@ func sections(items: Array, selected: String, cb: Callable, parent: Container = 
 
 ## Abas de largura cheia; se os nomes não cabem lado a lado, a faixa rola.
 func _section_tabs() -> Control:
-	var font := get_theme_font(&"font", &"TabButton")
 	var px := get_theme_font_size(&"font_size", &"TabButton")
-	var need := 0.0
-	for it: Array in _strip_items:
-		need += font.get_string_size(I18n.t(String(it[1])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 26.0
-	if need > content_width():
-		return UIKit.scroll_tabs(_strip_items, _strip_key, pick_section)
-	return UIKit.tabs(_strip_items, _strip_key, pick_section)
+	# Quase cabendo, a letra estreita um pouco antes de a faixa passar a rolar.
+	for font: Font in [get_theme_font(&"font", &"TabButton"), Fonts.cut(600, 62)]:
+		var wide: Array = _strip_items.map(func(it: Array) -> float:
+			return font.get_string_size(I18n.t(String(it[1])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 26.0)
+		if wide.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) > content_width():
+			continue
+		var strip := UIKit.tabs(_strip_items, _strip_key, pick_section)
+		var all := strip.find_children("*", "Button", true, false)
+		for i in mini(all.size(), wide.size()):
+			all[i].add_theme_font_override(&"font", font)
+			all[i].size_flags_stretch_ratio = wide[i]
+		return strip
+	return UIKit.scroll_tabs(_strip_items, _strip_key, pick_section)
 
 
 func _section_index(key: String) -> int:
