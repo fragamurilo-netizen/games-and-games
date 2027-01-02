@@ -146,7 +146,8 @@ func cast() -> void:
 	look.palms = Vector2(0.3, 0.3)
 	var glance := (_out * 1.1 + _ahead * lerpf(0.95, 0.30, smoothstep(CLOSER - 0.3, CLOSER + 0.5, t)) + Vector3.UP * 0.05).normalized()
 	watch(look, look.p[P.HEAD] + glance * 20.0, 0.9)
-	look.mood = PackedFloat32Array([0.05, 0.02 + 0.04 * wave, 0.0, 0.0, 0.0, 0.62 + 0.12 * wave])
+	# Sorriso de foto: canto da boca erguido com os dentes de cima à mostra.
+	look.mood = PackedFloat32Array([0.0, 0.03 + 0.10 * wave, 0.84, 0.0, 0.0, 0.56 + 0.10 * wave])
 	wear(fig, look)
 	_head = look.p[P.HEAD]
 	_sign(fig, mid, Basis(right, up, face), u)

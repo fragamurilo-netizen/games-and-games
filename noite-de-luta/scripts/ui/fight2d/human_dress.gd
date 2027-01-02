@@ -1099,6 +1099,10 @@ func cloth() -> ShaderMaterial:
 		# Sarja, piquê, algodão e lã espalham a luz. Com o brilho do calção a calça do árbitro parecia de couro.
 		rough = 0.90 if r.outfit != "suit" else 0.80
 		shine = 0.09 if r.outfit != "suit" else 0.14
+	elif r.outfit == "ring":
+		# Malha de algodão com elastano: fosca. Brilhando, o conjunto parecia de couro.
+		rough = 0.84
+		shine = 0.13
 	if r.outfit == "":
 		var weave := Wardrobe.weave(r.kit_fabric)
 		# Preservar a faixa especular do cetim de boxe. A trama técnica

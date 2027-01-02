@@ -681,6 +681,12 @@ void fragment() {
 					float inner = .719 + .162 * z * z;
 					float outer = .846 - .235 * smoothstep(.99,1.63,z);
 					float strut = .179 + .039 * smoothstep(.75,.94,y);
+					if (promo) {
+						// Uniforme de evento: decote em V curto e alça mais fina que a do top de luta.
+						inner = .700 + .255 * z;
+						outer = mix(2., outer, step(.897, z));
+						strut = .118 + .030 * smoothstep(.75,.94,y);
+					}
 					border = abs(z - .897 - .12 * drape_out) - strut;
 					neckline = min(inner,outer);
 					strap = 1. - smoothstep(-.024,.024,border);
