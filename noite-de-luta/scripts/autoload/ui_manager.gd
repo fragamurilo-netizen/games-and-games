@@ -162,6 +162,14 @@ func _warm_step() -> void:
 	_warm = ResourceLoader.load_threaded_get(WARMUP)
 	_warm_state = 2
 	get_tree().process_frame.disconnect(_warm_step)
+	read_rosters()
+
+
+## Com as telas compiladas e o menu na frente, os elencos da Luta rápida são lidos do disco em segundo
+## plano: a seleção de lutador abre sem espera.
+func read_rosters() -> void:
+	if _warm_state == 2 and not GameManager.has_career():
+		load("res://scripts/systems/exhibition_roster.gd").warm(get_tree())
 
 
 ## Espera, com os quadros correndo (o aviso girando), o aquecimento ter compilado as telas.

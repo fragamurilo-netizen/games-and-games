@@ -336,6 +336,7 @@ func on_show() -> void:
 	# As lutas fora da carreira trocam os nomes das ligas pelos do mundo escolhido em Opções.
 	if GameManager.world != null:
 		RealWorld.sync(GameManager.world)
+	UIManager.read_rosters()
 	if _desktop:
 		refresh()
 		return
