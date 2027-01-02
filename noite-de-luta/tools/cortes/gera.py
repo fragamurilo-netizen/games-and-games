@@ -205,6 +205,16 @@ def receita_barba(b):
         "pt": round(float(b.get("falhas", 0.)), 2),
         "tx": 0 if longo <= 1.6 else 1,
     }
+    # Bigode ou costeleta sozinhos, ou bem mais compridos que o resto: o fio é cheio ali e ralo no resto do rosto.
+    so_ele = max(big, cost if boch == 0 and mand == 0 else 0.)
+    if so_ele >= 3 and so_ele >= longo * 3:
+        p["op"], p["tx"] = .92, 1
+        ralo = round(perto(.16 + .12 * longo, 0., .5), 2)
+        for k, mm in (("sd", cost), ("jw", mand), ("cn", queixo)):
+            if 0 < mm < so_ele:
+                p[k] = ralo
+        if 0 < mosca < 3:
+            p["so"] = ralo
     if boch > 0:
         p["cl"] = 1.0
     if longo >= 14:

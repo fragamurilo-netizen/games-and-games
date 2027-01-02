@@ -146,8 +146,8 @@ static func like_portrait(shape: Dictionary, cut: Dictionary, face: Dictionary) 
 	var bounce: float = {"str": 0.06, "wavy": 0.091, "curl": 0.112, "coil": 0.093}[tx]
 	var tp := (float(cut.get("tp", 0.08)) + 0.07) * (0.85 + vol * 0.3)
 	tp += 0.72 * bounce * (1.0 - smoothstep(0.18, 0.355, tp)) * (0.48 + vol * 0.74)
-	# O desenho do boneco ainda aumenta o alto em cerca de 15%.
-	out.top = maxf(float(shape.top), tp * 0.86)
+	# O desenho do boneco ainda aumenta o alto em cerca de 15%. Quem tem medida de barbeiro já traz a altura certa.
+	out.top = float(shape.top) * (0.88 + vol * 0.24) if cut.has("real") else maxf(float(shape.top), tp * 0.86)
 	out.fiber = {"str": 0, "wavy": 1, "curl": 2, "coil": 3}[tx]
 	if tx in ["curl", "coil"]:
 		out.curly = true
@@ -295,6 +295,11 @@ static func of(style: int) -> Dictionary:
 		s["front"] = 0.0
 		s["back"] = 0.1
 	_from_portrait(style, s)
+	# Corte com medida de barbeiro: a altura é a do pente, em raios da cabeça (11,5 cm).
+	var ruler: Dictionary = PortraitView.STYLE_P[style].get("real", {}) if style >= 0 and style < PortraitView.STYLE_P.size() else {}
+	if not ruler.is_empty() and not bool(s.bald) and int(s.bun) == BUN_NONE and float(s.top) > 0.07:
+		s.top = clampf(float(ruler.get("volume", 1.5)) / 11.5, 0.03, 0.56)
+		s.side = minf(float(s.side), clampf(float(ruler.get("volume_lado", minf(1.2, float(ruler.get("lado", 1.0))))) / 11.5, 0.015, 0.34)) if not String(PortraitView.STYLE_P[style].get("bk", "")).begins_with("afro") else float(s.side)
 	# Laterais raspadas ou em degradê: o cabelo fica só no alto.
 	if _has(n, ["degradê", "fade", "undercut", "navalhad", "sidecut", "edgar"]) and float(s["side"]) > 0.0:
 		s["side"] = maxf(0.015, float(s["side"]) * 0.28)
@@ -400,9 +405,117 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 			s.back = 1.0 if int(s.rows) <= 2 and float(p.get("tl", 1.0)) > 0.0 else 0.0
 	elif int(s.bun) != BUN_NONE:
 		s.strands = false
+	# Corte em medida de barbeiro: o comprimento que cai atrás vem dos centímetros, não do nome.
+	var fall := barber(style)
+	if not fall.is_empty() and int(s.bun) == BUN_NONE and not bool(s.strands) and int(s.rows) == 0:
+		s.back = clampf(maxf(float(fall.nuca), float(fall.lado) * 0.9) / 26.0, 0.2, 1.3)
 	s["flat"] = _has(n, ["flat top", "high top"])
 	s["dz"] = int(p.get("dz", 0))
 	s["dc"] = Color(String(p.get("dc", "#E4D6AE")))
+
+
+## Cabelo que cai: quantos centímetros na lateral, na nuca e na frente, onde a mecha solta começa em volta da cabeça
+## (`de`, em radianos a partir do nariz: 0 a cabeça toda, 1,2 atrás da orelha, 2 só a nuca) e quanto ele arma.
+## Vale o que o catálogo diz em `real`; o corte antigo entra pela família dele. {} para cabelo curto, preso ou trançado.
+static func barber(style: int) -> Dictionary:
+	if style < 0 or style >= PortraitView.STYLE_P.size():
+		return {}
+	var p: Dictionary = PortraitView.STYLE_P[style]
+	var bk := String(p.get("bk", ""))
+	if p.is_empty() or p.has("bn") or p.get("tx", "") in ["dots", "braid", "braid_zig", "locs", "waves"] or String(p.get("fr", "")) in ["braid_locks", "dutch"] \
+			or bk in ["bun", "bun_low", "knot", "pony", "puff", "puffs2", "braids", "dreads", "dread_bun", "afro", "afro_curl"]:
+		return {}
+	var m: Dictionary = p.get("real", {})
+	var out := {"lado": 0.0, "nuca": 0.0, "frente": 0.0, "de": 0.0, "volume": 1.8, "volume_lado": 1.2, "risca": 0.0, "franja": "", "camadas": 0.0, "onda": 0.0, "solta": 0.3, "orelha": false}
+	if m.is_empty():
+		var wavy: float = {"wavy": 42.0, "curl": 18.0, "coil": 10.0}.get(String(p.get("tx", "")), 0.0)
+		out.onda = wavy
+		out.volume = 1.0 + 8.0 * float(p.get("tp", 0.1))
+		match bk:
+			"long", "curly_long":
+				out.merge({"lado": 28.0, "nuca": 30.0, "frente": 24.0}, true)
+			"long_short":
+				out.merge({"lado": 16.0, "nuca": 13.0, "frente": 15.0}, true)
+			"mullet":
+				out.merge({"lado": 2.0, "nuca": 13.0, "de": 1.9}, true)
+			"rattail":
+				out.merge({"lado": 1.0, "nuca": 12.0, "de": 2.86}, true)
+			_:
+				var sb := float(p.get("sb", 0.0))
+				if sb < 0.12:
+					return {}
+				out.merge({"lado": 5.0 + 20.0 * sb, "nuca": 4.0 + 22.0 * sb, "frente": 8.0 + 14.0 * sb, "de": 1.2 if int(p.get("fl", -1)) == 0 else 0.0}, true)
+		if String(p.get("fr", "")) in ["fringe", "crop", "edgar", "curl_fringe"]:
+			out.franja = "cheia"
+			out.frente = 7.5
+		elif String(p.get("fr", "")) in ["part", "side_fringe", "side_fringe_long"]:
+			out.risca = 0.16
+		return out
+	var top: Array = m.get("alto", [6.0, 6.0, 6.0])
+	out.lado = float(m.get("lado", 1.0))
+	out.nuca = float(m.get("nuca", 1.0))
+	out.frente = float((m.get("franja", {}) as Dictionary).get("cm", top[0]))
+	out.volume = float(m.get("volume", 1.8))
+	out.volume_lado = float(m.get("volume_lado", 1.0))
+	out.onda = float(m.get("cacho", 0.0))
+	out.solta = float(m.get("desalinho", 0.3))
+	out.orelha = m.get("orelha", "") == "atras"
+	var steps: Array = m.get("camadas", [])
+	out.camadas = float(steps[-1]) - float(steps[0]) if steps.size() > 1 else 0.0
+	var bangs := String((m.get("franja", {}) as Dictionary).get("tipo", ""))
+	out.franja = "" if bangs in ["", "cortina"] else ("lateral" if bangs == "lateral" else "cheia")
+	out.risca = {"esquerda": 0.16, "direita": -0.16}.get(String((m.get("risca", {}) as Dictionary).get("lado", "")), 0.0)
+	if bool(m.get("mullet", false)):
+		out.de = 2.86 if bk == "rattail" else (2.45 if bool(m.get("crista", false)) else 1.9)
+		return out if out.nuca >= 5.0 else {}
+	if out.lado < 7.0 and bangs == "cortina" and float(top[0]) >= 9.0:
+		# Cortina com a lateral rente: a mecha é a do alto, que se abre no meio e cai por cima do degradê.
+		out.lado = float(top[1])
+		out.nuca = (0.095 * float(top[2]) - 1.05) / 0.098
+		return out
+	if out.lado < 7.0:
+		return {}
+	if String(m.get("sentido", "")) == "tras":
+		if out.lado >= 14.0:
+			# Comprido para trás: a cabeça inteira coberta, com a mecha da frente passando por trás da orelha.
+			out.orelha = true
+		else:
+			# Penteado para trás: o alto é o fio curto de sempre, e a mecha comprida sai de trás da orelha.
+			out.de = 1.2
+	return out
+
+
+## Trança solta, twist e dread: comprimento (cm), grossura (mm) e se nasce só no alto (lateral raspada). {} para os outros.
+static func cords(style: int) -> Dictionary:
+	if style < 0 or style >= PortraitView.STYLE_P.size():
+		return {}
+	var p: Dictionary = PortraitView.STYLE_P[style]
+	var bk := String(p.get("bk", ""))
+	if p.is_empty() or bk in ["bun", "bun_low", "knot", "pony", "puff", "puffs2", "dread_bun"] or int(p.get("sp", 0)) == 4:
+		return {}
+	var top_only := int(p.get("fd", 0)) >= 2
+	var m: Dictionary = p.get("real", {})
+	if not m.is_empty():
+		var b: Dictionary = m.get("tranca", {})
+		if b.is_empty():
+			if not bool(m.get("locs", false)):
+				return {}
+			var tall: Array = m.get("alto", [10.0])
+			return {"cm": maxf(float(tall[0]), float(m.get("nuca", 0.0))), "mm": maxf(8.0, float(m.get("mecha", 9.0))), "alto": top_only, "tras": m.get("sentido", "") == "tras", "em_pe": m.get("sentido", "") == "cima"}
+		if int(b.get("fileiras", 0)) > 0 or String(b.get("presa", "")) != "solta":
+			return {}
+		return {"cm": float(b.cm), "mm": float(b.mm), "alto": top_only, "tras": m.get("sentido", "") == "tras", "em_pe": m.get("sentido", "") == "cima"}
+	var fr := String(p.get("fr", ""))
+	var tp := float(p.get("tp", 0.15))
+	if bk == "dreads":
+		return {"cm": 34.0 * float(p.get("lk", 1.0)), "mm": 11.0, "alto": top_only, "tras": false, "em_pe": false}
+	if bk == "braids":
+		return {"cm": 30.0 * float(p.get("lk", 1.0)), "mm": 7.0, "alto": top_only, "tras": false, "em_pe": false}
+	if fr == "braid_locks":
+		return {"cm": 20.0 * float(p.get("lk", 1.0)) + 4.0, "mm": 10.0, "alto": top_only, "tras": false, "em_pe": false}
+	if fr in ["locs_top", "twists"]:
+		return {"cm": 30.0 * tp + (4.0 if fr == "locs_top" else 2.0), "mm": 11.0 if fr == "locs_top" else 8.0, "alto": top_only, "tras": false, "em_pe": tp < 0.18}
+	return {}
 
 
 ## 1.48.0: o boneco usa as mesmas medidas do penteado do retrato (`PortraitView.STYLE_P`): volume

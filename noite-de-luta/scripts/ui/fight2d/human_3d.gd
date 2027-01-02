@@ -152,6 +152,16 @@ func _make(r: Rig2D, parent: Node) -> void:
 		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
 	elif r.outfit == "ring":
 		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
+	else:
+		var style := int(r.face.get("style", 1))
+		var free := not r.bald and (r.tie == 0 or not r.outfit in ["", "walk"])
+		var fall := HairShape.barber(style) if free else {}
+		var cords := HairShape.cords(style) if free else {}
+		r.face.erase("solto")
+		if not fall.is_empty():
+			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
+		elif not cords.is_empty():
+			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
 	shape_joints = j
 	_hinge_weights(d)
 	_skeleton(parent, d)
