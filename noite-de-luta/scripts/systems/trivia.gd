@@ -50,7 +50,7 @@ static func written(w: GameWorld, f: Fighter) -> Array:
 	if _doc.is_empty():
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
 		_doc = raw if raw is Dictionary else {"atletas": {}}
-	var it: Dictionary = (_doc["atletas"] as Dictionary).get(RealPhotos.slug(f.first, f.last), {})
+	var it: Dictionary = (_doc["atletas"] as Dictionary).get(RealPhotos.slug_of(f), {})
 	# O nascimento evita que um homônimo receba a história de outro.
 	if it.is_empty() or int(it.get("nasc", f.birth_year)) != f.birth_year:
 		return []

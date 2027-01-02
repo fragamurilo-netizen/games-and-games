@@ -42,7 +42,9 @@ func _tap(text: String, scope: Node = null) -> bool:
 	if scope == null:
 		scope = UIManager.current() if UIManager._modals.is_empty() else UIManager._modals.back()
 	for b: Button in scope.find_children("*", "Button", true, false):
-		if b.is_visible_in_tree() and not b.disabled and (b.text.to_lower() == text.to_lower() or b.accessibility_name.to_lower() == text.to_lower()):
+		# Linha de programa, de ajuste e de menu se acham pelo nome impresso, sem o valor ao lado.
+		var line := String(b.get(&"title")).to_lower() if b is TapedButton and &"title" in b else ""
+		if b.is_visible_in_tree() and not b.disabled and text.to_lower() in [b.text.to_lower(), b.accessibility_name.to_lower(), line]:
 			b.pressed.emit()
 			await _frames(6)
 			await get_tree().create_timer(0.25).timeout

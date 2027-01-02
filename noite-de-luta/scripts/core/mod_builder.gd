@@ -73,6 +73,16 @@ static func current() -> String:
 	return last
 
 
+## O pacote ligado em que a página do atleta escreve. O que o jogador desligou continua desligado.
+static func working() -> String:
+	var p := get_pack(last)
+	if not p.is_empty() and p.ativo:
+		return last
+	var on := mine().filter(func(q: Dictionary) -> bool: return q.ativo)
+	last = String(on[-1].id) if not on.is_empty() else create(I18n.t("Meu pacote"), I18n.t("Eu"))
+	return last
+
+
 static func _save(p: Dictionary) -> bool:
 	p.edicao = int(p.edicao) + 1
 	dirty = true
@@ -113,6 +123,8 @@ static func edit(id: String, part: String, name: String, values: Dictionary) -> 
 			if key != name and String(p[part][key].get("nome", "")).to_lower() == String(row.nome).to_lower():
 				return "Este nome já está em uso neste pacote."
 	var before: Dictionary = p[part].get(name, {})
+	if before.has("sem_apelido") and not values.has("sem_apelido") and not row.has("apelido"):
+		row["sem_apelido"] = true
 	for key: String in [ModPacks.IMAGES[part]] + KEPT:
 		if before.has(key):
 			row[key] = before[key]
@@ -278,7 +290,7 @@ static func _put(p: Dictionary, part: String, name: String, row: Dictionary) -> 
 		p[part].erase(name)
 	else:
 		p[part][name] = row
-	return "" if _save(p) else "Não foi possível gravar. Confira o espaço livre."
+	return "" if _save(p) else ModPacks.NO_ROOM
 
 
 static func clear(id: String, part: String, name: String) -> void:
@@ -290,8 +302,14 @@ static func clear(id: String, part: String, name: String) -> void:
 	_save(p)
 
 
-## Foto do atleta ou escudo da academia e da liga. `null` tira a imagem.
-static func set_image(id: String, part: String, name: String, img: Image) -> String:
+## A foto do atleta já no retrato: o rosto vira a régua, ou vale o quadro escolhido à mão.
+static func set_portrait(id: String, name: String, img: Image, frame := Rect2i()) -> String:
+	return set_image(id, "atletas", name, img, func(file: String) -> bool: return RealPhotos._save_path(file, img, frame, {}, null) == "")
+
+
+## Foto do atleta ou escudo da academia e da liga. `null` tira a imagem. `write` grava o arquivo no lugar da cópia
+## reduzida.
+static func set_image(id: String, part: String, name: String, img: Image, write := Callable()) -> String:
 	var p := get_pack(id)
 	if p.is_empty():
 		return "O pacote não existe mais."
@@ -302,18 +320,60 @@ static func set_image(id: String, part: String, name: String, img: Image) -> Str
 	if img == null:
 		row.erase(key)
 	else:
-		var big := maxi(img.get_width(), img.get_height())
-		if big > 640:
-			img = img.duplicate()
-			img.resize(maxi(1, img.get_width() * 640 / big), maxi(1, img.get_height() * 640 / big), Image.INTERPOLATE_LANCZOS)
 		# Nome novo a cada troca: os retratos guardados na memória são achados pelo caminho.
 		var path := "%s/%s-%d-%d.png" % [part, RealPhotos.slug(name, ""), int(p.revisao), int(p.edicao) + 1]
-		if img.save_png(folder + ModPacks._file_of(part, path)) != OK:
-			return "Não foi possível gravar. Confira o espaço livre."
+		var file := folder + ModPacks._file_of(part, path)
+		if not (write.call(file) if write.is_valid() else _shrunk(img).save_png(file) == OK):
+			return ModPacks.NO_ROOM
 		row[key] = path
 	if old != "" and old != String(row.get(key, "")):
-		DirAccess.remove_absolute(folder + ModPacks._file_of(part, old))
+		_drop_file(folder + ModPacks._file_of(part, old))
 	return _put(p, part, name, row)
+
+
+static func _shrunk(img: Image) -> Image:
+	var big := maxi(img.get_width(), img.get_height())
+	if big > 640:
+		img = img.duplicate()
+		img.resize(maxi(1, img.get_width() * 640 / big), maxi(1, img.get_height() * 640 / big), Image.INTERPOLATE_LANCZOS)
+	return img
+
+
+## O que acompanha a foto na pasta: o padrão em que ela está e o recorte feito à mão.
+const MARKS := ["", ".std", ".crop"]
+
+
+static func _drop_file(file: String) -> void:
+	for mark: String in MARKS:
+		if FileAccess.file_exists(file + mark):
+			DirAccess.remove_absolute(file + mark)
+
+
+## A linha inteira, com os arquivos da imagem, para desfazer uma mudança. {} quando o pacote não existe.
+static func line(id: String, part: String, name: String) -> Dictionary:
+	var p := get_pack(id)
+	if p.is_empty():
+		return {}
+	var files := {}
+	var file := image_path(p, part, name)
+	for mark: String in MARKS:
+		if file != "" and FileAccess.file_exists(file + mark):
+			files[file + mark] = FileAccess.get_file_as_bytes(file + mark)
+	return {"id": id, "parte": part, "nome": name, "linha": (p[part].get(name, {}) as Dictionary).duplicate(true), "arquivos": files}
+
+
+static func put_line(was: Dictionary) -> void:
+	var p := get_pack(String(was.get("id", "")))
+	if p.is_empty():
+		return
+	var now := image_path(p, was.parte, was.nome)
+	if now != "" and not (was.arquivos as Dictionary).has(now):
+		_drop_file(now)
+	for file: String in was.arquivos:
+		var f := FileAccess.open(file, FileAccess.WRITE)
+		if f != null:
+			f.store_buffer(was.arquivos[file])
+	_put(p, was.parte, was.nome, (was.linha as Dictionary).duplicate(true))
 
 
 ## Onde está a imagem de uma linha, para a prévia do editor. "" quando não tem.
@@ -386,7 +446,7 @@ static func export(id: String, path: String) -> String:
 	var temp := ModPacks.ROOT + "saindo.part"
 	var zip := ZIPPacker.new()
 	if zip.open(temp) != OK:
-		return "Não foi possível gravar. Confira o espaço livre."
+		return ModPacks.NO_ROOM
 	var ok := zip.start_file(ModPacks.MANIFEST) == OK and zip.write_file(JSON.stringify(m, " ").to_utf8_buffer()) == OK and zip.close_file() == OK
 	for part: String in ModPacks.IMAGES:
 		for name: String in m[part]:
@@ -413,7 +473,7 @@ static func export(id: String, path: String) -> String:
 		p.edicao = 0
 		dirty = true
 		ModPacks._write_manifest(ModPacks.ROOT + id, p)
-	return "" if ok else "Não foi possível gravar. Confira o espaço livre."
+	return "" if ok else ModPacks.NO_ROOM
 
 
 ## Põe no jogo o que foi editado. Devolve verdadeiro quando algum nome pode ter mudado.

@@ -3,6 +3,8 @@ extends SceneTree
 ## e perfil. As fotos ficam fora do projeto.
 ## xvfb-run -a -s "-screen 0 1700x1700x24" godot --audio-driver Dummy --path . --resolution 400x400 --script res://tools/semelhanca_sheet.gd -- \
 ##   --fotos=PASTA --out=/tmp/s.png --nomes=alex-pereira,... [--cell=400] [--qualidade=2] [--luz=arena|estudio] [--antes] [--sem-foto] [--suor=0]
+##   [--tons] [--fios]: como a luz devolve a cor da pele e a do fio (as contas de HumanDress saem daqui)
+##   [--giros=0,0.7,1.45] [--ponto=0.62,7.25,0 --perto=2.5]: as vistas, e um ponto do molde visto de perto no lugar do rosto
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 
 var side := 400
@@ -73,7 +75,9 @@ func _initialize() -> void:
 		cam = Camera3D.new()
 		root.add_child(cam)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	var turns := [0.0, 0.7, 1.45]
+	var turns := Array(_arg("giros", "0,0.7,1.45").split_floats(","))
+	var spot := _arg("ponto", "0.62,7.25,0").split_floats(",")
+	var closer := float(_arg("perto", "0"))
 	var sheet := Image.create((turns.size() + 1) * side, side * people.size(), false, Image.FORMAT_RGB8)
 	for i in people.size():
 		var f := people[i]
@@ -90,7 +94,8 @@ func _initialize() -> void:
 			holder.rotation.y = -PI * 0.5 + 0.35
 		var t0 := Time.get_ticks_msec()
 		var body := Human3D.make(rig, holder)
-		Studio._stand(body, rig, HumanLocks.make(rig, holder))
+		var locks := HumanLocks.make(rig, holder)
+		Studio._stand(body, rig, locks)
 		body.damage([], 0)
 		print(key, " corpo ", Time.get_ticks_msec() - t0, " ms, corte ", rig.face.get("style"), " barba ", rig.beard_kind, " careca ", rig.bald)
 		await process_frame
@@ -129,15 +134,15 @@ func _initialize() -> void:
 		bg.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(bg, Rect2i(0, 0, side, side), Vector2i(0, side * i))
 		for k in turns.size():
-			if k == 0:
+			if turns[k] == 0.0 and closer == 0.0:
 				cam.look_at_from_position(mid + ray * HumanPortrait.CAMERA * body.unit, mid, up_axis)
 				cam.set_frustum(near * side / focal, Vector2(side * 0.5 - want.x, want.y - side * 0.5) * near / focal, near, 60.0 if stage == root else 500.0)
 			else:
 				var axis: Vector3 = (pose.basis * Vector3.UP).normalized()
-				var core: Vector3 = pose * (Vector3(0.62, 7.25, 0.0) * body.unit - rest)
+				var core: Vector3 = pose * (Vector3(spot[0], spot[1], spot[2]) * body.unit - rest)
 				var ahead: Vector3 = (pose.basis * Vector3.RIGHT).normalized()
 				cam.look_at_from_position(core + ahead.rotated(axis, turns[k]) * HumanPortrait.CAMERA * body.unit, core, axis)
-				cam.set_perspective(rad_to_deg(2.0 * atan(side * 0.58 / focal)), near, 60.0 if stage == root else 500.0)
+				cam.set_perspective(rad_to_deg(2.0 * atan(side * 0.58 / focal / maxf(1.0, closer))), near, 60.0 if stage == root else 500.0)
 			RenderingServer.render_loop_enabled = true
 			for n in 3 if k == 0 else 2:
 				await RenderingServer.frame_post_draw
@@ -147,6 +152,8 @@ func _initialize() -> void:
 			sheet.blit_rect(img, Rect2i(0, 0, side, side), Vector2i(side * (k + 1), side * i))
 			if k == 0 and "--tons" in OS.get_cmdline_user_args():
 				await _tones(key, body, pack, want, iod)
+			if k == 1 and "--fios" in OS.get_cmdline_user_args():
+				await _hairs(key, body, locks)
 		holder.queue_free()
 		await process_frame
 	sheet.save_png(_arg("out", "/tmp/semelhanca.png"))
@@ -185,6 +192,53 @@ func _tones(key: String, body: Human3D, pack: Dictionary, want: Vector2, iod: fl
 			print("TOM %s %.4f %.4f %.4f -> %.4f %.4f %.4f" % [key, t.r, t.g, t.b, mid.x, mid.y, mid.z])
 	mat.set_shader_parameter("tone", was)
 	mat.set_shader_parameter("scan_gain", gain)
+
+
+## Como a luz devolve cada cor de fio: a média dos pontos da imagem cobertos por cabelo, e a dos cobertos por barba.
+## 0 cabelo, 1 barba, 3 mecha solta ou trança.
+func _hairs(key: String, body: Human3D, locks: HumanLocks) -> void:
+	for kind: int in [HumanStrands.Kind.HAIR, HumanStrands.Kind.BEARD, 3]:
+		var at := body.strands._kinds.find(kind) if body.strands != null else -1
+		var mat: ShaderMaterial = body.strands.materials[at] if at >= 0 else null
+		if kind == 3 and locks != null:
+			mat = (locks.loose if locks.loose != null else locks.knots[0]).material_override
+		if kind != 3 and body.strands == null:
+			# Nos perfis mais leves quem aparece são as camadas.
+			for m: ShaderMaterial in body.hair_mats:
+				if bool(m.get_shader_parameter("beard")) == (kind == HumanStrands.Kind.BEARD):
+					mat = m
+		if mat == null:
+			continue
+		var root_key := "beard_tint" if kind == HumanStrands.Kind.BEARD else ("hair_tint" if kind == HumanStrands.Kind.HAIR else "")
+		var mask := PackedInt32Array()
+		var ends: Array[PackedByteArray] = []
+		for c: Color in [Color.BLACK, Color(0.9, 0.9, 0.9)]:
+			ends.append((await _dyed(body, mat, root_key, c)).get_data())
+		for i in range(0, ends[0].size(), 3):
+			if ends[1][i + 1] - ends[0][i + 1] > 70:
+				mask.append(i)
+		for l: float in [0.03, 0.08, 0.15, 0.25, 0.40, 0.62]:
+			for warm: float in [0.0, 0.4, 0.8]:
+				var t := Color(l * (1.0 + 0.30 * warm), l * (1.0 - 0.06 * warm), l * (1.0 - 0.60 * warm))
+				var b := (await _dyed(body, mat, root_key, t)).get_data()
+				var sum := Vector3.ZERO
+				for i in mask:
+					sum += Vector3(b[i], b[i + 1], b[i + 2])
+				sum /= maxf(1.0, mask.size()) * 255.0
+				print("FIO %s %d %.4f %.4f %.4f -> %.4f %.4f %.4f n %d" % [key, kind, t.r, t.g, t.b, sum.x, sum.y, sum.z, mask.size()])
+
+
+func _dyed(body: Human3D, mat: ShaderMaterial, root_key: String, c: Color) -> Image:
+	mat.set_shader_parameter("tint", c)
+	if root_key != "":
+		body.surface.set_shader_parameter(root_key, c)
+	RenderingServer.render_loop_enabled = true
+	for n in 2:
+		await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	var img := root.get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	return img
 
 
 ## A leitura do rosto como o jogo faz. `--antes` força a de antes da 4.63.

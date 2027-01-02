@@ -43,7 +43,7 @@ static func compare(w: GameWorld, me: Fighter, opp: Fighter, b: Bout = null) -> 
 
 
 static func compare_line(w: GameWorld, me: Fighter, opp: Fighter, b: Bout = null) -> Control:
-	return ProgrammeLine.make(I18n.t("Comparar os dois"), "", compare.bind(w, me, opp, b))
+	return ProgrammeLine.make(I18n.t("Comparar os dois"), I18n.t("Atributos"), compare.bind(w, me, opp, b))
 
 
 ## O interesse do público na luta, com os motivos numa folha.

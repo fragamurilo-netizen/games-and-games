@@ -1,8 +1,8 @@
 extends "res://scripts/ui/modes/mode_screen.gd"
-## Reinado: escolher o campeão, escolher cada desafiante e a data, lutar e ver até onde o cinturão vai.
+## Reinado: o campeão no cartaz, três desafiantes na folha ao lado, cada um com a data dele. Lutar cedo demais é entrar
+## com o corpo da última luta.
 const Reign := preload("res://scripts/systems/reign_run.gd")
 const Night := preload("res://scripts/systems/fight_night.gd")
-const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 
 var _run: Reign
 var _pick := 0
@@ -54,6 +54,12 @@ func refresh() -> void:
 		_throne(c)
 
 
+func _tall(poster: Control, wide: float, upright: float) -> Control:
+	poster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	poster.custom_minimum_size.y = clampf(UILayout.viewport.y * wide, 320.0, 760.0) if HubKit.wide() else clampf(UILayout.viewport.y * upright, 440.0, 660.0)
+	return poster
+
+
 # --- Começo --------------------------------------------------------------------------------------
 
 func _holder() -> Fighter:
@@ -67,38 +73,44 @@ func _holder() -> Fighter:
 
 
 func _front(c: VBoxContainer) -> void:
-	var cols := _columns(c, 0.52)
 	var f := _holder()
-	var world := Roster.world()
-	_podium(cols[0], world, f)
-	var line := UIKit.hbox(UITokens.S1)
-	line.add_child(PickSheet.button(Matchmaker.division_short(_division), func():
-		PickSheet.divisions("", _division, func(div: String):
-			_division = div
-			_champ = null
-			if Roster.fighters(_org, div).size() < 4:
-				_org = "ufc"
-			refresh()), false, "Categoria"))
-	line.add_child(PickSheet.button(Roster.org_name(_org), func():
-		var items := []
-		for code: String in Roster.orgs(_division):
-			if code != Roster.FREE and Roster.fighters(code, _division).size() >= 6:
-				items.append([code, Roster.org_name(code)])
-		PickSheet.open("Organização", items, _org, func(code: String):
-			_org = code
-			_champ = null
-			refresh()), false, "Organização"))
-	cols[0].add_child(line)
-	cols[0].add_child(UIKit.button(I18n.t("Escolher outro campeão"), "GhostButton", _choose))
-	_record_book(cols[1], _division, {})
-	_main_button(I18n.t("Começar reinado"), func():
-		_run = Reign.create(f, _org, randi())
-		_keep()
-		_just = false
-		_pick = 0
-		Sfx.play("sign", -4.0)
-		refresh()
-		scroll().scroll_vertical = 0)
+	var poster := AthletePoster.of_prize(Roster.world(), f, I18n.t("Campeão" if f.sex == "m" else "Campeã"), "%s · %s" % [Roster.org_name(_org), Matchmaker.division_short(_division)])
+	var rows := OptionList.new()
+	rows.add(OptionRow.go(I18n.t("Peso"), _open_weights, "", Matchmaker.division_short(_division)))
+	rows.add(OptionRow.go(I18n.t("Organização"), _open_orgs, "", Roster.org_name(_org)))
+	rows.add(OptionRow.go(I18n.t("Campeão" if f.sex == "m" else "Campeã"), _choose, "", f.short_name()))
+	HubKit.arrange(c, [[HubKit.LOOK, _tall(poster, 0.68, 0.46)], [HubKit.ACT, rows], [HubKit.ACT, _record_book(_division, {})]])
+	_answer([[I18n.t("Começar reinado"), "PrimaryButton", _begin.bind(f)]])
+
+
+func _open_weights() -> void:
+	PickSheet.divisions("", _division, func(div: String):
+		_division = div
+		_champ = null
+		if Roster.fighters(_org, div).size() < 4:
+			_org = "ufc"
+		refresh())
+
+
+func _open_orgs() -> void:
+	var items := []
+	for code: String in Roster.orgs(_division):
+		if code != Roster.FREE and Roster.fighters(code, _division).size() >= 6:
+			items.append([code, Roster.org_name(code)])
+	PickSheet.open("Organização", items, _org, func(code: String):
+		_org = code
+		_champ = null
+		refresh())
+
+
+func _begin(f: Fighter) -> void:
+	_run = Reign.create(f, _org, randi())
+	_keep()
+	_just = false
+	_pick = 0
+	Sfx.play("sign", -4.0)
+	refresh()
+	scroll().scroll_vertical = 0
 
 
 func _choose() -> void:
@@ -110,60 +122,22 @@ func _choose() -> void:
 		UIManager.back()})
 
 
-## O campeão de corpo inteiro, com a luz dourada das telas de título.
-func _podium(parent: VBoxContainer, world: GameWorld, f: Fighter) -> void:
-	var stage := Control.new()
-	stage.custom_minimum_size.y = clampf(UILayout.viewport.y * (0.34 if UILayout.is_landscape() else 0.40), 220.0, 520.0) if UILayout.viewport.y > 640.0 else 170.0
-	stage.clip_contents = true
-	stage.draw.connect(func():
-		var s := stage.size
-		stage.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]),
-			PackedColorArray([Color("#4A3710"), Color("#4A3710"), Color("#0D0E11"), Color("#0D0E11")]))
-		for i in 7:
-			Ringside.slash(stage, s.x * (0.10 + i * 0.16), 0, 26, s.y, Color(GOLD, 0.07)))
-	var figure := Figure.new(0)
-	figure.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	figure.offset_bottom = 40
-	stage.add_child(figure)
-	figure.show_athlete(world, f, true)
-	parent.add_child(stage)
-	var tag := Kit.fitted(f.display_name().to_upper(), 44, GOLD)
-	tag.add_theme_font_override(&"font", Fonts.display())
-	parent.add_child(tag)
-
-
-## Os maiores reinados da categoria. O seu entra na lista, em dourado.
-func _record_book(parent: VBoxContainer, div: String, mine: Dictionary) -> void:
-	parent.add_child(Page.heading(I18n.t("Maiores reinados") + "  ·  " + Matchmaker.division_short(div)))
-	var rows := Reign.longest(div)
+## Os maiores reinados da categoria. O desta corrida leva o traço.
+func _record_book(div: String, mine: Dictionary) -> Control:
+	var rows := Reign.longest(div, 8 if HubKit.wide() else 6)
 	if rows.is_empty():
-		parent.add_child(UIKit.label(I18n.t("Ninguém defendeu este cinturão ainda."), "Small", true))
-		return
-	var font := Fonts.condensed(700)
-	var small := Fonts.ui(560, 92)
-	var step := 46.0
-	var board := Control.new()
-	board.custom_minimum_size.y = rows.size() * step
-	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.draw.connect(func():
-		var wide := board.size.x
-		for i in rows.size():
-			var row: Dictionary = rows[i]
-			var y := i * step
-			var own: bool = row.mine
-			var now: bool = own and not mine.is_empty() and row.from == mine.from and row.defs == mine.defs and row.name == mine.name
-			board.draw_rect(Rect2(0, y, wide, step - 4), Color("#3B2F12") if own else Art.ROW)
-			if now:
-				board.draw_rect(Rect2(0, y, 5, step - 4), GOLD)
-			# Empatados dividem a posição.
-			var at := i
-			while at > 0 and int(rows[at - 1].defs) == int(row.defs):
-				at -= 1
-			board.draw_string(font, Vector2(14, y + 30), str(at + 1), 0, 30, 22, UIColors.D_DIM)
-			board.draw_string(font, Vector2(48, y + 30), row.name, 0, wide - 200, 23, GOLD if own else Color.WHITE)
-			board.draw_string(small, Vector2(wide - 146, y + 29), str(int(row.from[0])), HORIZONTAL_ALIGNMENT_RIGHT, 60, 18, UIColors.D_DIM)
-			board.draw_string(font, Vector2(wide - 74, y + 31), str(int(row.defs)), HORIZONTAL_ALIGNMENT_RIGHT, 58, 27, GOLD if own else Color.WHITE))
-	parent.add_child(board)
+		return null
+	var lines := []
+	var places := []
+	var at := -1
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		# Empatados dividem a posição.
+		places.append(places[i - 1] if i > 0 and int(rows[i - 1].defs) == int(row.defs) else i + 1)
+		lines.append([row.name, str(int(row.from[0])), str(int(row.defs))])
+		if row.mine and not mine.is_empty() and row.from == mine.from and row.defs == mine.defs and row.name == mine.name:
+			at = i
+	return PaperSheet.of(PaperTable.make(I18n.t("Maiores reinados"), [I18n.t("Desde"), I18n.t("Defesas")], lines).places(places).marks(at))
 
 
 # --- Entre uma defesa e outra --------------------------------------------------------------------
@@ -172,81 +146,83 @@ func _throne(c: VBoxContainer) -> void:
 	var cast := _run.gallery()
 	var world: GameWorld = cast[0]
 	var people: Array = cast[1]
-	_pick = clampi(_pick, 0, _run.state.offers.size() - 1)
-	var cols := _columns(c, 0.54)
-	var left := cols[0]
-	var right := cols[1]
-	var now := _run.date()
-	left.add_child(Page.heading("%s  ·  %s" % [Roster.org_name(_run.state.org), Matchmaker.division_short(_run.state.div)], I18n.t("Deixar o cinturão"), _ask_leave))
+	var offers: Array = _run.state.offers
+	_pick = clampi(_pick, 0, offers.size() - 1)
+	var foe: Fighter = people[1 + _pick]
+	var offer: Dictionary = offers[_pick]
+	var day := _run.date(int(offer.weeks))
+	var w := _run.card_for(_pick)
+	var ev: FightEvent = w.events.values()[0]
+	var poster := FightPoster.of_pair(world, people[0], foe, I18n.t("%dª defesa") % (int(_run.state.defs) + 1), I18n.t("Cinturão") + " · " + Matchmaker.division_short(_run.state.div), OrgLook.of_event(w, ev))
+	poster.date = Fmt.month_year(day.month, day.year)
+	poster.place = I18n.t(ev.city)
+	poster.open(Compare.open.bind([people[0], foe]))
+	var line := UIKit.vbox(0)
+	line.add_child(UIKit.margin(PosterLabel.make(I18n.t("Próximo desafiante"), 27, UIColors.L_RED, 96.0), 0, 0, 0, 6))
+	for n in offers.size():
+		var rival := Contender.new().of(world, people[1 + n], String(offers[n].tag), int(offers[n].weeks), 1.0 - Night.wear_of(_run.body_at(int(offers[n].weeks))))
+		rival.chosen = n == _pick
+		rival.pressed.connect(_take.bind(n))
+		line.add_child(rival)
+	var rows := OptionList.new()
+	rows.add(_camera())
+	var facts: Array = []
 	if _just and not _run.state.log.is_empty():
-		left.add_child(UIKit.fit_font(UIKit.colored(_line(_run.state.log[-1]), GOLD, "Section"), UITokens.F_CAPTION))
-	var me: Fighter = people[0]
-	left.add_child(FightKit.faceoff(world, me, people[1 + _pick], _face_px(), true, false, true, true))
-	var score := UIKit.hbox(UITokens.S4)
-	var count := UIKit.vbox(0)
-	count.add_child(Kit.line(str(int(_run.state.defs)), 62, GOLD))
-	(count.get_child(0) as Label).add_theme_font_override(&"font", Fonts.display())
-	count.add_child(UIKit.label(I18n.t("defesa") if int(_run.state.defs) == 1 else I18n.t("defesas"), "Meta"))
-	score.add_child(count)
-	var body := UIKit.vbox(UITokens.S1)
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	body.add_child(UIKit.kv(I18n.t("%s, %d anos") % [Fmt.month_year(now.month, now.year), _run.age()], ""))
-	body.add_child(UIKit.label(I18n.t("Corpo"), "Meta"))
-	body.add_child(Art.wear_bar(Night.wear_of(_run.state.body)))
-	score.add_child(body)
-	left.add_child(score)
-	right.add_child(Page.heading(I18n.t("Quem é o próximo?")))
-	for n in _run.state.offers.size():
-		right.add_child(_challenger(world, people[1 + n], n))
-	if _run.state.log.size() > 1 or (_run.state.log.size() == 1 and not _just):
-		right.add_child(Page.heading(I18n.t("As defesas")))
-		var log: Array = _run.state.log.slice(-5)
-		log.reverse()
-		for row: Dictionary in log:
-			right.add_child(_plain(_line(row), "Small"))
-	right.add_child(UIKit.setting(I18n.t("Câmera"), ViewChoice.segment(_view, func(key: String): _view = key)))
-	_main_button(I18n.t("Defender contra %s") % (people[1 + _pick] as Fighter).short_name(), func():
-		_just = false
-		_fight(_run.card_for(_pick), []))
+		facts.append([I18n.t("Última defesa"), _line(_run.state.log[-1])])
+	facts.append([I18n.t("Defesas"), str(int(_run.state.defs))])
+	facts.append([I18n.t("Idade"), I18n.t("%d anos") % _run.age()])
+	var lines: Array = []
+	if not _run.state.log.is_empty():
+		lines.append(ProgrammeLine.make(I18n.t("As defesas"), str(_run.state.log.size()), _open_log))
+	lines.append(ProgrammeLine.make(I18n.t("Maiores reinados"), I18n.t("%s lugar") % Fmt.ordinal(_run.place()) if int(_run.state.defs) > 0 else "", _open_hall))
+	lines.append(ProgrammeLine.make(I18n.t("Deixar o cinturão"), "", _ask_leave))
+	HubKit.arrange(c, [[HubKit.LOOK, _tall(poster, 0.66, 0.40)], [HubKit.ACT, PaperSheet.of(line)], [HubKit.ACT, DuelSheet.facts(facts)], [HubKit.ACT, rows], [HubKit.ACT, HubKit.index(lines)]])
+	_answer([[I18n.t("Defender o cinturão"), "PrimaryButton", _defend]])
+
+
+func _take(n: int) -> void:
+	if _pick == n:
+		return
+	Sfx.click()
+	_pick = n
+	var at := scroll().scroll_vertical
+	refresh()
+	scroll().set_deferred(&"scroll_vertical", at)
+
+
+func _defend() -> void:
+	_just = false
+	_fight(_run.card_for(_pick), [])
 
 
 func _line(row: Dictionary) -> String:
 	var how := String(row.how)
-	var clock := "" if Bout.full_time({"method": row.method, "detail": row.how, "round": row.round, "time": row.time}) else "   R%d  %s" % [int(row.round), Fmt.elapsed(row.time)]
-	return "%s   ·   %s%s" % [row.foe, how.left(1).to_upper() + how.substr(1), clock]
+	var clock := "" if Bout.full_time({"method": row.method, "detail": row.how, "round": row.round, "time": row.time}) else ", R%d %s" % [int(row.round), Fmt.elapsed(row.time)]
+	return "%s, %s%s" % [row.foe, how.left(1).to_lower() + how.substr(1), clock]
 
 
-## Um desafiante: quem é, de onde vem, quando pode e como o corpo do campeão chega lá.
-func _challenger(world: GameWorld, f: Fighter, n: int) -> Control:
-	var offer: Dictionary = _run.state.offers[n]
-	var row := UIKit.hbox(UITokens.S3)
-	row.add_child(FightKit.portrait(world, f, 92))
-	var text := UIKit.vbox(2)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var name_of := Kit.fitted(f.display_name(), 29)
-	text.add_child(name_of)
-	text.add_child(_plain("%s   ·   %s" % [offer.tag, f.record_text()], "Meta", false))
-	var when := UIKit.hbox(UITokens.S2)
-	var day := _run.date(int(offer.weeks))
-	var wait := UIKit.label("%s, %s" % [Fmt.plural(int(offer.weeks), "semana", "semanas"), Fmt.month_year(day.month, day.year)], "Small")
-	wait.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	when.add_child(wait)
-	when.add_child(Art.wear_bar(Night.wear_of(_run.body_at(int(offer.weeks)))))
-	text.add_child(when)
-	row.add_child(text)
-	var tap := UIKit.tap_row(UIKit.margin(row, UITokens.S2, UITokens.S1, UITokens.S2, UITokens.S1), func():
-		if _pick != n:
-			_pick = n
-			var at := scroll().scroll_vertical
-			refresh()
-			scroll().set_deferred(&"scroll_vertical", at), "RowPanel", true)
-	UIKit.set_row_selected(tap, n == _pick)
-	if n == _pick:
-		tap.draw.connect(func(): tap.draw_rect(Rect2(0, 0, 5, tap.size.y), UIColors.L_RED))
-	(tap.find_child("Tap", true, false) as Button).accessibility_name = f.display_name()
-	return tap
+func _log_table() -> Control:
+	var rows := []
+	for row: Dictionary in _run.state.log:
+		var how := String(row.how)
+		rows.append([row.foe, how.left(1).to_upper() + how.substr(1)])
+	return PaperTable.make(I18n.t("As defesas"), [""], rows)
+
+
+func _open_log() -> void:
+	var v := UIKit.vbox(0)
+	v.custom_minimum_size.x = 620
+	v.add_child(UIKit.label(I18n.t("As defesas"), "Title"))
+	for row: Dictionary in _run.state.log:
+		v.add_child(ProgrammeLine.say(row.foe, _line(row).trim_prefix(row.foe + ", "), Callable()))
+	UIManager.show_modal(v, true)
+
+
+func _open_hall() -> void:
+	var v := UIKit.vbox(0)
+	v.custom_minimum_size.x = 620
+	v.add_child(_record_book(_run.state.div, {}))
+	UIManager.show_modal(v, true)
 
 
 func _ask_leave() -> void:
@@ -260,7 +236,6 @@ func _ask_leave() -> void:
 # --- Fim -----------------------------------------------------------------------------------------
 
 func _ending(c: VBoxContainer) -> void:
-	var cols := _columns(c, 0.52)
 	var state: Dictionary = _run.state
 	var me := _run.me()
 	var world := Roster.world()
@@ -268,22 +243,75 @@ func _ending(c: VBoxContainer) -> void:
 		var cast := _run.gallery()
 		world = cast[0]
 		me = cast[1][0]
-	var title := Kit.fitted((I18n.t("Campeão até o fim" if me.sex == "m" else "Campeã até o fim") if state.over == "parou" else I18n.t("Fim do reinado")).to_upper(), 52, GOLD if state.over == "parou" else Color.WHITE)
-	title.add_theme_font_override(&"font", Fonts.display())
-	cols[0].add_child(title)
-	_podium(cols[0], world, me)
 	var now := _run.date()
-	var line := "%s   ·   %s a %s" % [Fmt.plural(int(state.defs), "defesa", "defesas"), Fmt.month_year(int(state.since[1]), int(state.since[0])), Fmt.month_year(now.month, now.year)]
-	cols[0].add_child(_plain(line, "H3"))
+	var what := I18n.t("Campeão até o fim" if me.sex == "m" else "Campeã até o fim") if state.over == "parou" else I18n.t("Fim do reinado")
+	var poster := AthletePoster.of_prize(world, me, what, Fmt.plural(int(state.defs), "defesa", "defesas"))
+	var facts: Array = [[I18n.t("De"), Fmt.month_year(int(state.since[1]), int(state.since[0]))], [I18n.t("Até"), Fmt.month_year(now.month, now.year)]]
 	if int(state.defs) > 0:
-		cols[0].add_child(UIKit.label(I18n.t("%s maior reinado da categoria") % Fmt.ordinal(_run.place()), "Body", true))
+		facts.append([I18n.t("Entre os maiores"), I18n.t("%s lugar") % Fmt.ordinal(_run.place())])
 	if state.over == "perdeu":
-		cols[0].add_child(_plain(I18n.t("Perdeu para %s") % _line(state.log[-1]), "Small"))
-	_record_book(cols[1], state.div, {"name": me.display_name(), "from": [state.since[0], state.since[1]], "defs": state.defs})
-	_main_button(I18n.t("Novo reinado"), func():
+		facts.append([I18n.t("Perdeu para"), _line(state.log[-1])])
+	var parts: Array = [[HubKit.LOOK, _tall(poster, 0.68, 0.48)], [HubKit.ACT, DuelSheet.facts(facts)],
+		[HubKit.ACT, _record_book(state.div, {"name": me.display_name(), "from": [state.since[0], state.since[1]], "defs": state.defs})]]
+	if not state.log.is_empty():
+		parts.append([HubKit.ACT, HubKit.index([ProgrammeLine.make(I18n.t("As defesas"), str(state.log.size()), _open_log)])])
+	HubKit.arrange(c, parts)
+	_answer([[I18n.t("Novo reinado"), "PrimaryButton", func():
 		Reign.forget()
 		_run = null
 		_champ = null
 		_just = false
 		refresh()
-		scroll().scroll_vertical = 0)
+		scroll().scroll_vertical = 0]])
+
+
+## Um desafiante na folha: quem é, de onde vem, quando pode e como o corpo do campeão chega lá.
+class Contender extends TapedButton:
+	const TALL := 88.0
+	var _name := ""
+	var _under := ""
+	var _when := ""
+	var _body := 1.0
+	var _face: Portrait
+
+	func of(w: GameWorld, f: Fighter, tag: String, weeks: int, body: float) -> Contender:
+		_name = f.short_name().to_upper()
+		_under = "%s · %s" % [tag, f.record_text()] if tag != "" else f.record_text()
+		_when = Fmt.plural(weeks, "semana", "semanas")
+		_body = body
+		custom_minimum_size.y = TALL
+		accessibility_name = f.display_name()
+		accessibility_description = "%s, %s, %s" % [_under, _when, I18n.t("corpo em %d%%") % roundi(body * 100.0)]
+		_face = Portrait.new()
+		_face.cutout = true
+		_face.inked = true
+		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_face.setup(Portraits.spec_of(w, f), 128)
+		_face.custom_minimum_size = Vector2.ZERO
+		_face.size = Vector2(TALL, TALL) * 0.94
+		add_child(_face)
+		resized.connect(func(): _face.position = Vector2(4, size.y - _face.size.y))
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		return self
+
+	func _draw() -> void:
+		if size.x < 80.0:
+			return
+		var on := _stuck() > 0.0
+		if on or is_hovered():
+			var tape := Color("#CBC2AE") if not on else (UIColors.L_RED if has_focus(true) or is_pressed() else FightPoster.INK)
+			TapeBox.paint(get_canvas_item(), Rect2(Vector2(-6, 2), size - Vector2(-12, 4)), tape, 5.0, 0.0, 0.0, on, Vector2.ZERO, _grow if on else 1.0)
+		else:
+			draw_rect(Rect2(0, size.y - 1.0, size.x, 1.0), Color(FightPoster.INK, 0.22))
+		var ink := Color.WHITE if on else FightPoster.INK
+		var x := _face.size.x + 14.0
+		var side := 148.0
+		var room := size.x - x - side - 14.0
+		PosterLabel.print_line(self, Rect2(x, 14, room, 36), _name, 36, ink, 104.0)
+		write(_under, Rect2(x, 56, room, 20), 18, 640.0, Color(ink, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
+		var end := size.x - side - 4.0
+		write(_when, Rect2(end, 14, side, 26), 22, 800.0, ink, HORIZONTAL_ALIGNMENT_RIGHT, 92.0)
+		write(I18n.t("Corpo %d%%") % roundi(_body * 100.0), Rect2(end, 42, side, 18), 17, 640.0, Color(ink, 0.75), HORIZONTAL_ALIGNMENT_RIGHT, 90.0)
+		draw_rect(Rect2(end, 66, side, 7), Color(ink, 0.22))
+		draw_rect(Rect2(end, 66, side * _body, 7), ink if _body >= 0.7 or on else UIColors.L_RED)

@@ -1497,6 +1497,10 @@ const DART_GAP := Vector2(1.7, 3.6)
 var _dart := {}
 var _dart_n := 0
 var _dart_wait := 0.8
+## Troca de base na luta assistida (`_advance_switch`): quem está na base trocada, quanto falta e quantas já foram.
+var _switched := [false, false]
+var _switch_wait := [0.0, 0.0]
+var _switch_n := [0, 0]
 var _fw_hold := [0.0, 0.0]
 var _roam_v := 0.0
 var _roam_goal := 0.0
@@ -1617,6 +1621,12 @@ var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
 ## tomada e a volta ao vivo.
 const WIPE_S := 0.55
+
+
+## A duração da vinheta: a do jogo ou a do pacote de transmissão. O corte seco não gasta tempo.
+func wipe_s() -> float:
+	var s := TvPackage.skin(_look.get("real", {}))
+	return 0.05 if s.pick("vinheta", "") == "seco" else float(s.pick("vinheta_tempo", WIPE_S))
 ## Melhores momentos (intervalo e antes da decisão): pontuação mínima do lance (um golpe na
 ## cabeça com 30% de dano; o knockdown vale 10), segundos antes e depois do contato e a
 ## velocidade da tomada. Na 3.22 a tomada ficou quase no ritmo da luta: a câmera lenta funda
@@ -1830,6 +1840,10 @@ var _plan_len := 4.0
 
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
+	_tv_world = w
+	if _tv_faces != null:
+		_tv_faces.queue_free()
+		_tv_faces = null
 	# Uma nova dupla pode aproveitar o palco. Nem o piso, nem o replay, nem
 	# a fração de uma gota pertencem à próxima luta.
 	stains.clear()
@@ -1912,6 +1926,8 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_tape = []
 	_scale_kg = []
 	_fgt = [fa, fb]
+	_switched = [false, false]
+	_switch_n = [0, 0]
 	_duel.configure(rigs, _fgt)
 	for i in 2:
 		var traits := Persona.profile(_fgt[i])
@@ -2123,6 +2139,7 @@ func apply_identity(ident: Dictionary) -> void:
 	_venue_colors(ident)
 	_look = OrgLook.of(ident)
 	_broadcast.configure(_look)
+	EssentialTV.tune(self)
 	_brand = null
 	_brand_w = null
 	_brand_tv = null
@@ -2288,7 +2305,7 @@ func _southpaw(i: int) -> bool:
 		return int(_direct.stances[i]) == 1
 	if i == direct_side():
 		return int(_direct.stance) == 1
-	return (_fgt[i] as Fighter).southpaw
+	return (_fgt[i] as Fighter).southpaw != _switched[i]
 
 
 func _follow_direct(dt: float, measuring: bool, covering := false) -> void:
@@ -4687,8 +4704,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 	replay.merge(extra)
 	if not AppSettings.reduce_motion:
 		# A faixa entra por cima do ao vivo; o replay começa quando ela cobre a tela.
-		_wipe = WIPE_S
-		replay["hold"] = WIPE_S * 0.5
+		_wipe = wipe_s()
+		replay["hold"] = wipe_s() * 0.5
 		replay["pend"] = "start"
 
 
@@ -5007,8 +5024,8 @@ func _play_replay(delta: float) -> void:
 			return
 		elif not AppSettings.reduce_motion and not cut_short:
 			# A vinheta cobre a troca de tomada (e a volta ao vivo): o corte sai embaixo dela.
-			_wipe = WIPE_S
-			replay["hold"] = WIPE_S * 0.5
+			_wipe = wipe_s()
+			replay["hold"] = wipe_s() * 0.5
 			replay["pend"] = "next" if more else "end"
 		elif more:
 			_next_take()
@@ -5974,6 +5991,7 @@ func _animate(dt: float) -> void:
 		_center_mix = 1.0 - exp(-17.0 * dt)
 	_range_beat = Vector2.ZERO if direct_side() >= 0 else _measure_range()
 	_advance_dart(dt, measuring)
+	_advance_switch(dt, measuring)
 	if _drives_clinch():
 		_center_mix = 1.0 - exp(-5.0 * dt)
 	var old_turn := mat_turn
@@ -9121,7 +9139,7 @@ func _advance_circle(dt: float, standing: bool) -> void:
 		way = Movimento.lado(rigs[who], way, _hash01(_circle_n, 251))
 		var size := _hash01(_circle_n, 233)
 		var legs := clampf(float(_duel.mobility[who]), 0.4, 1.05) * (1.0 - 0.45 * float(_strain[who]))
-		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
+		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w * Movimento.ritmo_da_roda(rigs[who]), lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
 		_circle_pivot = float((rigs[1 - who] as Rig2D).px)
 		_circle_left = lerpf(1.2, 3.4, _hash01(_circle_n, 241))
 	var goal := _circle_goal * free * (1.0 - 0.9 * wall) * _arrived() if open else Vector2.ZERO
@@ -9220,6 +9238,29 @@ func _advance_dart(dt: float, measuring: bool) -> void:
 	var low := _hash01(_dart_n, 43) < own.w
 	var size: float = lerpf(0.8, 1.35, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
 	_dart = {"side": who, "t": 0.0, "out": out, "low": low, "size": size, "roll": _hash01(_dart_n, 53)}
+
+
+## Troca de base na luta assistida (4.63): quem alterna de verdade alterna solto e fora da distância, no ritmo dele
+## (`Movimento.ate_trocar`). Os pés ficam onde estão: muda qual deles é o da frente, e o passo seguinte arruma a base
+## (`CaptureLayer._stand`), como na troca de quem joga.
+func _advance_switch(dt: float, measuring: bool) -> void:
+	if boxing or ring or archive_clip or not spatial_view or direct_side() >= 0 or not _live_cam():
+		return
+	var calm: bool = measuring and not AppSettings.reduce_motion and _dart.is_empty() and _eng < 0.10 and maxf(float(rock[0]), float(rock[1])) < 0.10
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var salt := 261 + i + absi((_fgt[1 - i] as Fighter).face_seed) % 997
+		if _switch_n[i] == 0:
+			_switch_n[i] = 1
+			_switch_wait[i] = Movimento.ate_trocar(r, false, _hash01(0, salt))
+		if String(st.pos) == "solto":
+			_switch_wait[i] -= dt
+		if calm and _switch_wait[i] <= 0.0:
+			_switched[i] = not _switched[i]
+			_switch_wait[i] = Movimento.ate_trocar(r, _switched[i], _hash01(_switch_n[i], salt))
+			_switch_n[i] += 1
+		# A repetição de um lance devolve a base daquele instante: ao vivo vale a de agora.
+		r.southpaw = _southpaw(i) != spatial_view
 
 
 ## Quanto a ida e volta desloca o atleta, em U à frente dele.
@@ -9972,7 +10013,7 @@ func _animate_promoter(dt: float) -> void:
 func _tee_words(i: int) -> Array:
 	var f: Fighter = _fgt[i]
 	var name := f.nickname if f.nickname != "" and f.nickname.length() < 13 else f.last
-	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.first, f.last, "camiseta"]))]
+	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.root_name()[0], f.root_name()[1], "camiseta"]))]
 
 
 ## Veste a camiseta e o boné que a equipe entrega antes da leitura do resultado.
@@ -10227,7 +10268,7 @@ func _pick_victory() -> void:
 		return
 	var f: Fighter = _fgt[_winner]
 	var wr: Rig2D = rigs[_winner]
-	var seed_v := hash([f.face_seed, f.first, f.last, "vitória"])
+	var seed_v := hash([f.face_seed, f.root_name()[0], f.root_name()[1], "vitória"])
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
 	_signature = int(f.look.get("victory", 0)) if NightDesign.party(f) == "" else 0
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
@@ -11631,6 +11672,13 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 	var retreat: bool = b.get("move", "") in ["recuar", "sair"]
 	var style := (rigs[lead] as Rig2D).family()
 	var v := posmod(n / 2 + int(float((rigs[lead] as Rig2D).manner.phase) * 5.0), 3)
+	# A finta de joelho sobe em cima de um apoio parado. De quem está andando o pé de trás ficava para trás e o corpo
+	# afundava na passada: andando, a ameaça é da mão ou do passo.
+	if not _act.has("apoio"):
+		# O passo de lado pesa pouco: quem roda devagar em volta do outro ainda tem um pé inteiro no chão.
+		_act["apoio"] = absf(float(_stride_speed[lead])) + 0.3 * absf(float(_side_speed[lead])) < 0.7
+	if not bool(_act.apoio) and style in ["thai", "kyokushin", "karate", "tkd", "kick"]:
+		v = {"thai": maxi(v, 1), "kyokushin": maxi(v, 1), "karate": 2 if v == 1 else v, "tkd": 2, "kick": 0}[style]
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var pe: Dictionary = poses[i]
@@ -15452,8 +15500,9 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 	_air = target
 	_ci = target
 	_U = minf(frame.y / 9.6, frame.x / 12.5)
+	EssentialTV.tune(self)
 	_draw_graphics(frame.x, frame.y, interval)
-	if AppSettings.tv_full:
+	if TvSkin.complete():
 		BoothGfx.draw(self, _ci, frame.x, frame.y)
 	_U = unit
 	_ci = previous
@@ -15463,7 +15512,7 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
 		return
-	if not AppSettings.tv_full:
+	if not TvSkin.complete():
 		EssentialTV.draw(self, _ci, w, h)
 		return
 	if on_tape():
@@ -15528,8 +15577,8 @@ func _draw_boxing_count(w: float) -> void:
 ## tela da esquerda para a direita e cobre o corte (para o replay, entre as tomadas e de volta ao
 ## vivo), como a vinheta de replay da TV.
 func _draw_wipe(w: float, h: float) -> void:
-	var k := 1.0 - _wipe / WIPE_S
-	if not AppSettings.tv_full:
+	var k := clampf(1.0 - _wipe / wipe_s(), 0.0, 1.0)
+	if not TvSkin.complete():
 		EssentialTV.wipe(self, _ci, w, h, k)
 		return
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
@@ -15645,7 +15694,7 @@ func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO, fo
 
 ## O placar largo ocupa o rodapé e a câmera abre espaço para ele. O enxuto cabe numa linha e não pede nada.
 func _low_bug() -> bool:
-	return not bug.is_empty() and not theater and AppSettings.tv_full
+	return not bug.is_empty() and not theater and TvSkin.complete()
 
 
 ## Nomes, relógio e fôlego em duas linhas, no alto à esquerda.
@@ -15963,6 +16012,21 @@ func _wrap_caption(font: Font, text: String, fs: int, maxw: float) -> PackedStri
 ## Noite do UFC licenciado (logo oficial): transmissão no estilo da casa, preta e vermelha.
 func _ufc() -> bool:
 	return _mark_w != null
+
+
+## Os rostos do placar com retratos. Só um pacote de transmissão pede; chegam quando ficam prontos.
+var _tv_faces: Node
+var _tv_world: GameWorld
+
+func tv_faces() -> Array:
+	if _fgt.size() != 2 or not is_inside_tree():
+		return [null, null]
+	if _tv_faces == null:
+		# Carregado na hora: quem roda o palco sem a interface não compila os retratos.
+		_tv_faces = (load("res://scripts/ui/fight2d/tv_faces.gd") as GDScript).new()
+		_tv_faces.call(&"ask", _fgt, _tv_world)
+		add_child(_tv_faces)
+	return _tv_faces.get(&"shown")
 
 
 ## A marca branca da casa para os gráficos de TV: o logo oficial, a marca da promoção ou o

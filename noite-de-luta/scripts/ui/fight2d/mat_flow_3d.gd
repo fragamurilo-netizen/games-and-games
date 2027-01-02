@@ -81,6 +81,7 @@ func _drop_flow() -> void:
 	_node = -1
 	_seen.clear()
 	_seized = false
+	_since = INF
 
 
 ## A dupla está numa pose da gravação, andando ou parada.
@@ -266,9 +267,13 @@ func _drift(dt: float, type: String) -> void:
 	if _take != null:
 		var rate := _rate if _take_t < _take.mat else _tail
 		_take_t += dt * (rate if _take_t < 0.0 else _take.pace(_take_t, rate / _force) * _force if _take_t < _take.mat else _take.pace(_take_t, rate))
+		if _take_act == _act_n:
+			_since = (_take_t - _take.mat) / maxf(rate, 0.1)
 		if _take_t >= _take.length():
 			_rest_here()
-	elif _u >= 1.0:
+	elif is_finite(_since):
+		_since += dt
+	if _take == null and _u >= 1.0:
 		_hold -= dt
 		if not _walled and type in QUIET:
 			# Parados, os dois voltam devagar para onde a transmissão os espera.
@@ -302,10 +307,93 @@ func _aim(sheet: Dictionary, nudge: Array) -> Array:
 		else:
 			for i in 2:
 				out[i] = (_was[i] as Stance).toward(out[i], w, _build[i].u)
+	_catch_self(out)
 	_track(out)
 	if _seized:
 		_squeeze(out)
 	return out
+
+
+## Quem derruba cai por cima com peso: uma das mãos vai à lona ao lado do outro, e é ela que segura o tombo.
+var _palm_down := -1
+## Segundos desde que as costas do outro bateram na lona, negativos antes disso.
+var _since := INF
+
+
+func _catch_self(out: Array) -> void:
+	var load := smoothstep(-0.20, -0.03, _since) * (1.0 - smoothstep(0.24, 0.55, _since))
+	if load <= 0.0:
+		_palm_down = -1
+		return
+	var b: Stance = out[_top]
+	var m := _build[_top]
+	var p := _trunk(_top, b)
+	# O joelho mais baixo termina de chegar ao chão, e a bacia desce o que faltar para isso.
+	var k := 0 if (p[HP] + b.knee[0]).y < (p[HP + 1] + b.knee[1]).y else 1
+	var high := (p[HP + k] + b.knee[k]).y
+	if high < 1.1 * m.u:
+		var fall := clampf(high - m.kneecap + 0.10 * m.u, 0.0, 0.40 * m.u) * load
+		b.hip.y -= fall
+		b.foot[k].y = maxf(b.foot[k].y - fall, 0.0)
+		p = _trunk(_top, b)
+	var foe := _trunk(1 - _top, out[1 - _top])
+	var flat := Vector3(1, 0, 1)
+	var side: Array[Vector3] = []
+	for s in 2:
+		var near := Geometry3D.get_closest_point_to_segment(p[SH + s] * flat, foe[HIP] * flat, foe[HEAD] * flat)
+		var off := p[SH + s] * flat - near
+		side.append(off if off.length() > 0.1 * m.u else (p[SH + s] - p[SH + 1 - s]) * flat * 0.2)
+	if _palm_down < 0:
+		# A que já está mais baixa e mais para fora do outro corpo.
+		var cost := [0.0, 0.0]
+		for s in 2:
+			cost[s] = (b.hand[s].y - 0.6 * side[s].length()) / m.u
+		_palm_down = 0 if float(cost[0]) < float(cost[1]) else 1
+	var s := _palm_down
+	var from := p[SH + s]
+	var spot := from * flat + side[s].normalized() * maxf(0.10 * m.u, 1.05 * m.u - side[s].length()) + Vector3.UP * 0.16 * m.u
+	var arm := (m.arm[0] + m.arm[1]) * 0.97
+	var drop := from.y - spot.y
+	# Ainda alto demais para a mão chegar: ela desce na direção da lona e encosta quando o ombro deixar.
+	var room := sqrt(maxf(0.0, arm * arm - drop * drop))
+	var run := (spot - from) * flat
+	spot = from * flat + run.limit_length(room) + Vector3.UP * maxf(spot.y, from.y - arm)
+	b.hand[s] = b.hand[s].lerp(spot, load)
+	b.elbow[s] = b.elbow[s].lerp((b.hand[s] - from) * 0.5 + side[s].normalized() * 0.35 * m.u, load)
+	b.open[s] = lerpf(b.open[s], 0.95, load)
+
+
+## A separação dos corpos ergue quem está por cima. O joelho e a mão de apoio dele descem de volta para a lona.
+func _replant(bodies: Array) -> void:
+	# Só na chegada à lona: depois quem encaixa as pernas é a posição.
+	var near := smoothstep(-0.30, -0.15, _since) * (1.0 - smoothstep(0.45, 0.80, _since))
+	if not flowing() or near <= 0.0:
+		return
+	for i in 2:
+		var b: Stance = bodies[i]
+		var m := _build[i]
+		var p: PackedVector3Array = shown[i]
+		for s in 2:
+			var high := p[KN + s].y - m.kneecap
+			var load := near * b.kneel[s] * (1.0 - smoothstep(0.5, 1.1, high / m.u))
+			if high <= 0.0 or load <= 0.0 or p[HP + s].y > m.kneecap + m.leg[0]:
+				continue
+			var knee := _on_mat(p[HP + s], p[KN + s], m.leg[0], p[KN + s].y - high * load)
+			var ankle := _on_mat(knee, p[AN + s] + knee - p[KN + s], m.leg[1], maxf(0.105 * m.u, p[AN + s].y - high * load))
+			p[TO + s] = _on_mat(ankle, p[TO + s] + ankle - p[AN + s], 0.55 * m.u, maxf(0.0, p[TO + s].y - high * load))
+			p[KN + s] = knee
+			p[AN + s] = ankle
+		if i == _top and _palm_down >= 0:
+			var s := _palm_down
+			var load := smoothstep(-0.10, 0.0, _since) * (1.0 - smoothstep(0.20, 0.45, _since))
+			var low := 0.16 * m.u
+			if load > 0.0 and p[WR + s].y > low and p[WR + s].y < 1.2 * m.u:
+				var spot := p[WR + s]
+				spot.y = lerpf(spot.y, low, load)
+				var got := _bend(p[SH + s], spot, (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5) + (spot - p[SH + s]) * 0.5, m.arm[0], m.arm[1], LooseBody.RADIUS[EL] * m.u)
+				p[EL + s] = got[0]
+				p[WR + s] = got[1]
+		shown[i] = p
 
 
 ## Onde a dupla está e para que lado: o quadril e a cabeça de quem está por baixo. É por aqui que a pose da transmissão
@@ -968,6 +1056,7 @@ func _enter() -> bool:
 ## A tela empurra os dois de volta, e a gravação continua dali.
 func _fit_panels(apothem: float, segments: int) -> void:
 	var was: Vector3 = (shown[0] as PackedVector3Array)[HIP]
-	super(apothem, segments)
+	# Um dedo de folga: o freio das juntas, que vem depois, ainda leva o pé um pouco adiante.
+	super(apothem - (0.06 if flowing() else 0.0), segments)
 	if flowing():
 		_spot.origin += ((shown[0] as PackedVector3Array)[HIP] - was) * Vector3(1, 0, 1)

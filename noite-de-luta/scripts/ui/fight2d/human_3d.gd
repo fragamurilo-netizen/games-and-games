@@ -53,6 +53,8 @@ var head_mesh: MeshInstance3D
 var crown := {}
 ## Expressão de repouso lida no retrato (x olho, y testa, z sorriso).
 var calm := Vector3.ZERO
+## A abertura do olho já é a do retrato da pessoa.
+var eye_read := false
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
@@ -143,9 +145,14 @@ func _make(r: Rig2D, parent: Node) -> void:
 		# Árbitro, médico, técnico: o mesmo porte medido pela altura e pelo peso, sem a escultura de atleta.
 		HumanFrame.fit(r, d, p, j)
 	if shown.has("pontos"):
-		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)))
+		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)),
+				# Os retratos delas são de cabeça reta (a orelha fica na altura da sobrancelha ao nariz). Lidos como queixo
+				# erguido 5 graus, o rosto voltava com a sobrancelha e o olho subindo para fora: cara de brava em toda mulher.
+				0.0 if r.fem and not shown.has("puro") else NAN)
 	if measured.is_empty() and not shown.has("pontos"):
 		HumanFrame.fit_head(r, d, p, j)
+	HumanFrame.full_head(r, d, p, j)
+	HumanFit.seat_eyes(d, p, j)
 	_place(r, d, p, j)
 	shape_pos = p
 	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
@@ -157,6 +164,7 @@ func _make(r: Rig2D, parent: Node) -> void:
 	_skeleton(parent, d)
 	_meshes(r, d, p)
 	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
+	eye_read = shown.has("pontos")
 	if calm != Vector3.ZERO:
 		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
@@ -474,7 +482,10 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 		nn[i] = ns[q]
 		cs[i] = tags[q]
 		if not shade.is_empty():
-			cs[i].a = shade[q]
+			# No meio da coxa e do braço o raso entre dois músculos não fecha o céu: os triângulos grandes dali contavam
+			# a curva suave como dobra, e aparecia uma mancha escura de sujeira no lado da coxa.
+			var long_k := maxf(tags[q].r, tags[q].g) * (smoothstep(-3.35, -2.95, d.pos[q].y) if tags[q].g > tags[q].r else 1.0)
+			cs[i].a = shade[q] * (1.0 - 0.80 * long_k)
 		var t := i * 4
 		var q4 := q * 4
 		if coat:
@@ -832,7 +843,8 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var lashes := ShaderMaterial.new()
 		lash_mat = lashes
 		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
-		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
+		# Ruiva e loira também têm o cílio escuro perto do olho; nelas ainda entra o rímel.
+		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#1C1311"), .92 if r.fem else .80))
 		lashes.set_shader_parameter("fullness", float(r.fem))
 		_layer(face, _surface(d, "lash", p, ns), _shapes(d, "lash", ns))
 		face.surface_set_material(3, lashes)
@@ -936,6 +948,12 @@ var _skinned: Array[MeshInstance3D] = []
 
 func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose(i, Transform3D(basis, origin))
+
+
+## Da rótula à junta do tornozelo desta malha. `Rig2D.shin_length` vai até a sola. As poses paradas apoiam a perna no
+## tornozelo; com a canela inteira a perna saía 7 cm comprida na pesagem, na encarada e na ficha.
+func shank(side: int) -> float:
+	return float(rest_len[side_bone(side, P_SHIN)])
 
 
 func pose_limb(bone: int, a: Vector3, b: Vector3, front: Vector3, thick: float = 1.0) -> void:
@@ -1299,7 +1317,8 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))
 	if rig.fem:
 		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
-		var lid := 0.13 * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
+		# Com o retrato a abertura já é a da pessoa, e fechar de novo dava cara de sono.
+		var lid := (0.02 if eye_read else 0.13) * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
 		blink = maxf(blink, lid)
 		injured = maxf(injured, lid)
 	# Abertura e careta erguem o lábio no mesmo molde. Somar os dois
@@ -1321,7 +1340,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	# Quem está lutando arregala um pouco: a pálpebra sobe e a íris aparece inteira sob a sobrancelha.
-	var follow := _sight * 1.43 + (0.0 if rig.ko or rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
+	var follow := _sight * 1.43 + (0.0 if rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
 	var lids := Vector2.ZERO
 	for side in 2:
 		var index := 0 if side == 0 else 6

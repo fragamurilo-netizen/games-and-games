@@ -94,7 +94,7 @@ func point(k: String, item: int) -> void:
 
 
 func _base() -> Fighter:
-	return Fighter.from_dict((_who if _who != null else sample(scene)).to_dict())
+	return Workshop.double_of(_who if _who != null else sample(scene))
 
 
 func _draft() -> Fighter:

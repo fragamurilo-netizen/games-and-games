@@ -1,14 +1,11 @@
 extends BaseScreen
-## Modo Arcade: escolhe o lutador, sobe a torre e enfrenta o chefe. A tela mostra a torre, a luta do
-## andar, os pontos, a contagem para continuar e o placar.
+## Arcade: escolhe o lutador, sobe a torre e enfrenta o chefe. A torre é um card impresso, com o rival da vez no cartaz ao
+## lado, a contagem para continuar e o placar.
 const Arcade := preload("res://scripts/systems/arcade_run.gd")
 const Roster := preload("res://scripts/systems/exhibition_roster.gd")
 const Show := preload("res://scripts/systems/exhibition_show.gd")
 const Tower := preload("res://scripts/ui/components/arcade_tower.gd")
-const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
-const Page := preload("res://scripts/ui/components/front_page.gd")
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
-const GOLD := Color("#FFCF4A")
+const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
 const COUNT := 9
 
 var _run: Arcade
@@ -20,15 +17,14 @@ var _won := []
 var _left := COUNT
 var _timer: Timer
 var _digit: Label
-var _scroll_to := true
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = I18n.t("Arcade")
 	show_nav = false
-	max_content_width = 1480.0
-	_view = "octagon3d" if not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d" else "2d"
+	max_content_width = 1700.0
+	_view = ModeKit.view_now()
 	_timer = Timer.new()
 	_timer.wait_time = 1.0
 	_timer.timeout.connect(_tick)
@@ -48,7 +44,6 @@ func on_show() -> void:
 			_save()
 			if _run.cleared():
 				Sfx.play("title", -4.0)
-	_scroll_to = true
 	refresh()
 
 
@@ -92,7 +87,7 @@ func _quit() -> void:
 
 
 func _ask_quit() -> void:
-	UIManager.confirm(I18n.t("Desistir da torre?"), I18n.t("Os pontos desta corrida vão para o placar."), I18n.t("Desistir"), func():
+	UIManager.confirm(I18n.t("Desistir da torre?"), I18n.t("Os pontos vão para o placar."), I18n.t("Desistir"), func():
 		_run.give_up()
 		_save()
 		refresh())
@@ -136,201 +131,137 @@ func refresh() -> void:
 		_timer.stop()
 		_front(c)
 		return
+	# A última queda, sem ficha, encerra a corrida.
+	if _run.state.down and int(_run.state.credits) <= 0:
+		_run.give_up()
 	if _run.state.over:
 		_timer.stop()
 		_run.register()
-	var wide := UILayout.is_landscape()
-	var side := UIKit.vbox(UITokens.S2)
-	var tower_box := UIKit.vbox(UITokens.S1)
-	if wide:
-		var row := UIKit.hbox(UITokens.S5)
-		c.add_child(row)
-		for col: VBoxContainer in [tower_box, side]:
-			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(col)
-	else:
-		c.add_child(side)
-		c.add_child(tower_box)
-	var floors: int = _run.state.floors.size()
-	tower_box.add_child(Page.heading("%s  ·  %s" % [I18n.t("Torre"), I18n.t(Arcade.LEVELS[_run.state.level].name)]))
-	var step := 80.0
-	if wide:
-		step = clampf((UILayout.viewport.y - 270.0) / (floors + 0.35), 58.0, 92.0)
-	tower_box.add_child(Tower.new(_run, step))
-	_score(side)
-	if _run.state.over:
-		_ending(side)
+		_save()
+		_ending(c)
 	elif _run.state.down:
-		_countdown(side)
+		_countdown(c)
 	else:
-		_next(side)
+		_next(c)
 
 
-func _score(parent: VBoxContainer) -> void:
-	var row := UIKit.hbox(UITokens.S2)
-	for item: Array in [[Fmt.thousands(int(_run.state.score)), "Pontos"], ["%d / %d" % [mini(int(_run.state.floor) + 1, _run.state.floors.size()), _run.state.floors.size()], "Andar"], [str(int(_run.state.credits)), "Fichas"]]:
-		var v := UIKit.vbox(0)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(Kit.fitted(item[0], 40, GOLD))
-		v.add_child(UIKit.label(I18n.t(item[1]), "Meta"))
-		row.add_child(v)
-	parent.add_child(row)
-	if not _won.is_empty():
-		var card := UIKit.card("Card", 4)
-		var sum := 0
-		for part: Array in _won:
-			sum += part[1]
-			card.add_child(UIKit.kv(I18n.t(part[0]), "+" + Fmt.thousands(part[1])))
-		card.add_child(UIKit.separator())
-		card.add_child(UIKit.kv(I18n.t("Total do andar"), "+" + Fmt.thousands(sum), GOLD))
-		parent.add_child(UIKit.card_panel(card))
+func _tower() -> Control:
+	var tower := Tower.new(_run, UILayout.viewport.y - 250.0 if HubKit.wide() else 620.0)
+	tower.chosen.connect(func(i: int): Compare.open([_run.me(), _run.rival(i)]))
+	return PaperSheet.of(tower)
 
 
-func _next(parent: VBoxContainer) -> void:
+func _facts() -> Control:
+	var s := _run.state
+	return DuelSheet.facts([[I18n.t("Pontos"), Fmt.thousands(int(s.score))], [I18n.t("Fichas"), str(int(s.credits))], [I18n.t("Dificuldade"), I18n.t(Arcade.LEVELS[s.level].name)]])
+
+
+## A conta do andar que acabou de ser vencido.
+func _receipt() -> Control:
+	var rows := []
+	var sum := 0
+	for part: Array in _won:
+		sum += part[1]
+		rows.append([I18n.t(part[0]), "+" + Fmt.thousands(part[1])])
+	rows.append([I18n.t("Total"), "+" + Fmt.thousands(sum)])
+	return PaperSheet.of(PaperTable.make(I18n.t("Andar %d vencido") % int(_run.state.floor), [""], rows).bill())
+
+
+func _next(c: VBoxContainer) -> void:
 	var row := _run.floor_now()
-	var foe := _run.rival(int(_run.state.floor))
-	var boss: bool = row.rule == "chefe"
-	parent.add_child(Page.heading(I18n.t("Chefe final") if boss else I18n.t("Andar %d") % (int(_run.state.floor) + 1), I18n.t("Desistir"), _ask_quit))
-	parent.add_child(FightKit.faceoff(Roster.world(), _run.me(), foe, (clampi(roundi(UILayout.viewport.y * 0.26), 150, 330) if UILayout.viewport.y > 640.0 else 118) if UILayout.is_landscape() else 190, true, false, boss, true))
-	if row.rule != "":
-		var rule: Array = Arcade.RULES[row.rule]
-		parent.add_child(UIKit.colored(I18n.t(rule[0]), GOLD, "Section"))
-		parent.add_child(UIKit.label(I18n.t(rule[1]), "Small", true))
-	parent.add_child(UIKit.label("%s   ·   %s   ·   %s" % [Show.comp_name(row.show.comp), Show.arena_name(row.show.arena), I18n.t("%d rounds") % int(row.show.rounds) if int(row.show.rounds) > 1 else I18n.t("1 round")], "Meta", true))
-	parent.add_child(UIKit.setting(I18n.t("Câmera"), preload("res://scripts/ui/components/view_choice.gd").segment(_view, func(key: String): _view = key)))
-	var go := UIKit.button(I18n.t("Lutar"), "PrimaryButton", _enter)
-	go.name = "PCDefault"
-	footer().add_child(go)
+	var n := int(_run.state.floor) + 1
+	var foe := _run.rival(n - 1)
+	var w := Show.create(row.show, 1, 1)
+	var ev: FightEvent = w.events.values()[0]
+	var rule: Array = Arcade.RULES[row.rule]
+	var poster := FightPoster.of_pair(Roster.world(), _run.me(), foe, I18n.t("Chefe final") if row.rule == "chefe" else I18n.t("Andar %d") % n,
+		I18n.t("Round único") if int(row.show.rounds) == 1 else I18n.t("%d rounds") % int(row.show.rounds), OrgLook.of_event(w, ev))
+	poster.date = String(w.event_counters.get("_arena", ""))
+	poster.place = I18n.t(ev.city)
+	poster.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.42, 250.0, 460.0) if HubKit.wide() else clampf(UILayout.viewport.y * 0.40, 440.0, 560.0)
+	poster.open(func(): Compare.open([_run.me(), foe]))
+	var parts: Array = [[HubKit.ACT, poster]]
+	if row.rule not in ["", "chefe"]:
+		var twist := UIKit.vbox(0)
+		twist.add_child(UIKit.label(I18n.t(rule[0]), "H3"))
+		twist.add_child(UIKit.label(I18n.t(rule[1]), "", true))
+		parts.append([HubKit.ACT, twist])
+	if not _won.is_empty():
+		parts.append([HubKit.ACT, _receipt()])
+	var rows := OptionList.new()
+	rows.add(ModeKit.camera(_view, func(key: String): _view = key))
+	parts.append([HubKit.ACT, rows])
+	parts.append([HubKit.LOOK, _tower()])
+	parts.append([HubKit.ACT, _facts()])
+	parts.append([HubKit.ACT, HubKit.index([ProgrammeLine.make(I18n.t("Comparar"), foe.short_name(), func(): Compare.open([_run.me(), foe])),
+		ProgrammeLine.make(I18n.t("Desistir da torre"), "", _ask_quit)])])
+	HubKit.arrange(c, parts)
+	_answer([[I18n.t("Lutar"), "PrimaryButton", _enter]])
 
 
-func _countdown(parent: VBoxContainer) -> void:
+func _answer(list: Array) -> void:
+	DuelSheet.answers(footer(), list)
+	(footer().find_children("*", "Button", true, false)[-1] as Button).name = "PCDefault"
+
+
+func _countdown(c: VBoxContainer) -> void:
 	var last: Dictionary = _run.state.log[-1]
-	parent.add_child(Page.heading(I18n.t("Empate não sobe de andar") if last.draw else I18n.t("Você caiu")))
-	parent.add_child(UIKit.label("%s   ·   R%d  %s" % [last.method, int(last.round), Fmt.clock(last.time)], "Meta"))
-	if int(_run.state.credits) <= 0:
-		_run.give_up()
-		_run.register()
-		_save()
-		_ending(parent)
-		return
-	# Celular deitado: pergunta e contagem lado a lado, para os números não caírem fora da tela.
-	var short := UILayout.is_landscape() and UILayout.viewport.y <= 640.0
-	var ask := Kit.fitted(I18n.t("Continuar?").to_upper(), 54)
-	ask.add_theme_font_override(&"font", Fonts.display())
-	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var row: BoxContainer = UIKit.hbox(UITokens.S3) if short else parent
-	if short:
-		ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		parent.add_child(row)
-	row.add_child(ask)
+	var short := HubKit.wide() and UILayout.viewport.y <= 640.0
+	var sheet := UIKit.vbox(0)
+	var why := "%s · R%d %s" % [last.method, int(last.round), Fmt.clock(last.time)]
+	sheet.add_child(PosterLabel.make(I18n.t("Empate não sobe de andar") if last.draw else I18n.t("Você caiu"), 34, UIColors.L_RED, 96.0))
+	var ask := PosterLabel.make(I18n.t("Continuar?"), 84 if short else 128, FightPoster.INK, 125.0)
+	sheet.add_child(ask)
 	_left = COUNT
-	_digit = Kit.line(str(_left), 104 if short else 190, GOLD)
-	_digit.add_theme_font_override(&"font", Fonts.display())
+	_digit = Label.new()
+	_digit.text = str(_left)
+	_digit.add_theme_font_override(&"font", Fonts.cut(900.0, 112.0))
+	_digit.add_theme_font_size_override(&"font_size", 190 if short else 320)
+	_digit.add_theme_color_override(&"font_color", UIColors.L_RED)
+	_digit.add_theme_constant_override(&"line_spacing", -40)
 	_digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_digit.custom_minimum_size = Vector2(120, 116) if short else Vector2(0, 210)
-	row.add_child(_digit)
-	var note := UIKit.label(I18n.t("Continuar gasta uma ficha e metade dos pontos."), "Small", true)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(note)
+	_digit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_digit.custom_minimum_size.y = 170.0 if short else 300.0
+	_digit.clip_text = true
+	sheet.add_child(_digit)
+	sheet.add_child(PosterLabel.make(why, 27, FightPoster.INK, 90.0))
+	var note := UIKit.label(I18n.t("Continuar gasta uma ficha e metade dos pontos."), "", true)
 	_timer.start()
-	parent.add_child(UIKit.button(I18n.t("Desistir"), "GhostButton", func():
+	HubKit.arrange(c, [[HubKit.ACT, PaperSheet.of(sheet)], [HubKit.ACT, note], [HubKit.ACT, _facts()], [HubKit.LOOK, _tower()]])
+	_answer([[I18n.t("Desistir"), "GhostButton", func():
 		_timer.stop()
 		_run.give_up()
 		_save()
-		refresh()))
-	var go := UIKit.button(I18n.t("Continuar") + "   (%d)" % int(_run.state.credits), "PrimaryButton", _continue)
-	go.name = "PCDefault"
-	footer().add_child(go)
+		refresh()], [I18n.t("Continuar"), "PrimaryButton", _continue]])
 
 
-func _ending(parent: VBoxContainer) -> void:
+func _ending(c: VBoxContainer) -> void:
 	var won := _run.cleared()
 	var me := _run.me()
-	var title := Kit.fitted((I18n.t("Campeão do Arcade" if me.sex == "m" else "Campeã do Arcade") if won else I18n.t("Fim de jogo")).to_upper(), 58, GOLD if won else UIColors.TEXT)
-	title.add_theme_font_override(&"font", Fonts.display())
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(title)
-	if won:
-		var stage := Control.new()
-		stage.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.40, 230.0, 500.0) if UILayout.viewport.y > 640.0 else 180.0
-		stage.clip_contents = true
-		stage.draw.connect(func():
-			var s := stage.size
-			stage.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]),
-				PackedColorArray([Color("#4A3710"), Color("#4A3710"), Color("#0D0E11"), Color("#0D0E11")]))
-			for i in 7:
-				Ringside.slash(stage, s.x * (0.10 + i * 0.16), 0, 26, s.y, Color(GOLD, 0.07)))
-		var figure := Figure.new(0)
-		figure.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		figure.offset_bottom = 40
-		stage.add_child(figure)
-		figure.show_athlete(Roster.world(), me, true)
-		parent.add_child(stage)
-	var place := int(_run.state.get("place", 0))
-	var line := "%s   ·   %s" % [me.display_name(), I18n.t("%s pontos") % Fmt.thousands(int(_run.state.score))]
-	if place > 0:
-		line += "   ·   " + I18n.t("%s no placar") % Fmt.ordinal(place)
-	var l := UIKit.label(line, "Body", true)
-	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(l)
-	_board(parent)
-	var go := UIKit.button(I18n.t("Jogar de novo"), "PrimaryButton", _quit)
-	go.name = "PCDefault"
-	footer().add_child(go)
+	var what := I18n.t("Campeão do Arcade" if me.sex == "m" else "Campeã do Arcade") if won else I18n.t("Fim de jogo")
+	var why := I18n.t("%s pontos") % Fmt.thousands(int(_run.state.score))
+	var poster := AthletePoster.of_prize(Roster.world(), me, what, why)
+	poster.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.66, 380.0, 760.0) if HubKit.wide() else 640.0
+	HubKit.arrange(c, [[HubKit.LOOK, poster], [HubKit.ACT, _board()], [HubKit.ACT, DuelSheet.facts([[I18n.t("Andares"), "%d / %d" % [int(_run.state.floor), _run.state.floors.size()]],
+		[I18n.t("Lutas"), str(_run.state.log.size())], [I18n.t("Dificuldade"), I18n.t(Arcade.LEVELS[_run.state.level].name)]])]])
+	_answer([[I18n.t("Jogar de novo"), "PrimaryButton", _quit]])
 
 
-func _board(parent: VBoxContainer) -> void:
-	var rows := Arcade.scores()
-	parent.add_child(Page.heading(I18n.t("Placar")))
-	if rows.is_empty():
-		parent.add_child(UIKit.label(I18n.t("Ninguém subiu a torre ainda."), "Small", true))
-		return
-	for i in rows.size():
-		var r: Dictionary = rows[i]
-		var line := "%s   %s" % [Fmt.thousands(int(r.score)), I18n.t(Arcade.LEVELS[r.level].name)]
-		parent.add_child(UIKit.kv("%d.  %s" % [i + 1, r.name], line, GOLD if i == 0 else UIColors.TEXT))
+## As dez maiores pontuações; a desta corrida leva o traço.
+func _board() -> Control:
+	var rows := Arcade.scores().map(func(r: Dictionary) -> Array: return [r.name, I18n.t(Arcade.LEVELS[r.level].name), Fmt.thousands(int(r.score))])
+	return PaperSheet.of(PaperTable.make(I18n.t("Placar"), ["", I18n.t("Pontos")], rows).marks(int(_run.state.get("place", 0)) - 1 if _run != null else -1))
 
 
 func _front(c: VBoxContainer) -> void:
-	var wide := UILayout.is_landscape()
-	var left := UIKit.vbox(UITokens.S3)
-	var right := UIKit.vbox(UITokens.S1)
-	if wide:
-		var row := UIKit.hbox(UITokens.S5)
-		c.add_child(row)
-		for col: VBoxContainer in [left, right]:
-			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(col)
-	else:
-		c.add_child(left)
-		c.add_child(right)
-	var poster := Control.new()
-	poster.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.30, 190.0, 380.0)
-	poster.clip_contents = true
-	var art := Page.texture(6)
-	poster.draw.connect(func():
-		var s := poster.size
-		var full := art.get_size()
-		var crop := s / maxf(s.x / full.x, s.y / full.y)
-		poster.draw_texture_rect_region(art, Rect2(Vector2.ZERO, s), Rect2((full - crop) * Vector2(0.5, 0.5), crop))
-		var clear := Color("#0A0B0F00")
-		var dark := Color("#0A0B0FE6")
-		poster.draw_polygon(PackedVector2Array([Vector2(0, s.y * 0.25), Vector2(s.x, s.y * 0.25), s, Vector2(0, s.y)]), PackedColorArray([clear, clear, dark, dark]))
-		var font := Fonts.display()
-		var px := mini(92, int(s.y * 0.42))
-		poster.draw_string(font, Vector2(22, s.y - 26), I18n.t("Suba a torre").to_upper(), 0, s.x - 40, px, Color.WHITE))
-	left.add_child(poster)
-	left.add_child(UIKit.label(I18n.t("Um rival por andar, cada vez mais duro, até o campeão. Perdeu? Use uma ficha antes da contagem acabar."), "Body", true))
-	var items := []
-	for key: String in Arcade.LEVELS:
-		items.append([key, Arcade.LEVELS[key].name])
-	left.add_child(UIKit.setting(I18n.t("Dificuldade"), UIKit.segment(items, _level, func(key: String):
-		_level = key
-		refresh())))
 	var plan: Dictionary = Arcade.LEVELS[_level]
-	left.add_child(UIKit.label(I18n.t("%d andares, %d fichas") % [int(plan.floors), int(plan.credits)] if int(plan.credits) > 1 else I18n.t("%d andares, 1 ficha") % int(plan.floors), "Meta", true))
-	_board(right)
-	var go := UIKit.button(I18n.t("Escolher lutador"), "PrimaryButton", _pick)
-	go.name = "PCDefault"
-	footer().add_child(go)
+	var rows := OptionList.new()
+	rows.add(OptionRow.pick(I18n.t("Dificuldade"), Arcade.LEVELS.keys().map(func(key: String) -> Array: return [key, I18n.t(Arcade.LEVELS[key].name)]), _level, func(key: String):
+		_level = key
+		refresh.call_deferred()))
+	var parts: Array = [[HubKit.LOOK, ModeKit.cover(I18n.t("Suba a torre"), "arcade", 0.62 if HubKit.wide() else 0.46)], [HubKit.ACT, rows],
+		[HubKit.ACT, DuelSheet.facts([[I18n.t("Andares"), str(int(plan.floors))], [I18n.t("Fichas"), str(int(plan.credits))]])]]
+	if not Arcade.scores().is_empty():
+		parts.append([HubKit.ACT, _board()])
+	HubKit.arrange(c, parts)
+	_answer([[I18n.t("Escolher lutador"), "PrimaryButton", _pick]])

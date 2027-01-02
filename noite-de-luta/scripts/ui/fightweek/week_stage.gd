@@ -4,7 +4,7 @@ extends RefCounted
 ## evento, de 0 (ginásio do bairro) a 3 (luta principal da maior liga).
 const Place := preload("res://scripts/ui/gym3d/place_set.gd")
 const Crowd := preload("res://scripts/ui/fightweek/week_crowd.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 const LED := [Vector2(4.6, 2.3), Vector2(8.4, 3.2), Vector2(12.6, 4.1), Vector2(15.6, 5.0)]
 ## Piso da plateia abaixo do palco.
 const LOW := [0.0, -0.55, -0.95, -1.05]

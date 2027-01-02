@@ -143,7 +143,8 @@ static func wanted(r: Rig2D, kind: Kind) -> bool:
 		return r.beard_kind != HairShape.BD_NONE
 	if kind == Kind.BROW:
 		return true
-	return not r.bald and not r.hair_shape.is_empty() and int(HumanLocks.shape(r).get("rows", 0)) == 0
+	# Duas ou três tranças de mulher só puxam o cabelo para trás (`HumanDress.head_fields`): o couro não fica à mostra.
+	return not r.bald and not r.hair_shape.is_empty() and int(HumanLocks.shape(r).get("rows", 0)) < (5 if r.fem else 1)
 
 
 ## Monta os fios deste atleta. `scalp` são os arrays da cabeça; os primeiros vértices são os do molde.

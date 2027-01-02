@@ -24,8 +24,11 @@ static func open(w: GameWorld, ev: FightEvent, b: Bout, told: Array = [], steps:
 		v.add_child(DuelSheet.facts(told if not told.is_empty() else facts(w, ev, b)))
 		EventKit.add_journeys(v, w, b)
 		v.add_child(ReadKit.matchup(w, b))
-	elif not Tournament.Path.valid(b) and Cycle.Impact.applies(w, ev, b):
-		v.add_child(Cycle.impact_rows(w, b))
+	else:
+		if b.winner() < 0 and bool(b.result.get("overturned", false)):
+			v.add_child(DuelSheet.warn(I18n.t("Resultado anulado")))
+		if not Tournament.Path.valid(b) and Cycle.Impact.applies(w, ev, b):
+			v.add_child(Cycle.impact_rows(w, b))
 	v.add_child(HubKit.index(steps if not steps.is_empty() else lines(w, ev, b)))
 	UIManager.show_modal(v, true)
 
@@ -61,9 +64,10 @@ static func lines(w: GameWorld, ev: FightEvent, b: Bout, again := Callable()) ->
 		out.append(SemanaKit.line(w, b, again))
 	if b.result.has("damage"):
 		out.append(ProgrammeLine.make(I18n.t("Mapa de danos"), "", func(): DamageMap.show_report(w, b, b.result["damage"])))
+	out.append(Cycle.defense_line(w, b))
 	for f: Fighter in [fa, fb]:
 		out.append(ProgrammeLine.make(f.short_name(), "%s · %s" % [w.rank_text(f), f.record_text()], leave.bind("fighter", {"id": f.id})))
-	return out
+	return out.filter(func(l: Variant) -> bool: return l != null)
 
 
 static func leave(screen: String, to: Dictionary) -> void:

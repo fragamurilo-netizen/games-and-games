@@ -261,9 +261,9 @@ func tick(dt: float) -> void:
 		_cheer[seg] = true
 		st._crowd_react(String(c["crowd"]), -5.0 if String(c["crowd"]) != "aplauso" else -7.0)
 	# Vinheta da casa cobrindo o corte para o próximo (e para o locutor, no fim).
-	if not _wiped[seg] and lt > seg_s - FightStage2D.WIPE_S * 0.5:
+	if not _wiped[seg] and lt > seg_s - st.wipe_s() * 0.5:
 		_wiped[seg] = true
-		st._wipe = FightStage2D.WIPE_S
+		st._wipe = st.wipe_s()
 
 
 ## A casa reage quando ele entra no ringue e quando ergue o braço.

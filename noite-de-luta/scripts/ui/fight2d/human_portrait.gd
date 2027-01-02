@@ -83,7 +83,7 @@ static func allowed(f: Fighter, w: GameWorld) -> bool:
 
 ## Dá para ler agora? O atleta real precisa da foto no aparelho ou das medidas dele (`HumanLikeness`).
 static func usable(f: Fighter, w: GameWorld) -> bool:
-	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w) or HumanLikeness.has(RealPhotos.slug(f.first, f.last)))
+	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w) or HumanLikeness.has(RealPhotos.slug_of(f)))
 
 
 ## O pacote guardado não vale mais: a foto chegou ou saiu depois dele.
@@ -1500,6 +1500,22 @@ static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array,
 	var pk := pack(key)
 	if not pk.has("pescoco") or float(pk.get("queixo", 0.0)) < 0.5:
 		return
+	if pk.has("puro"):
+		# A foto oficial foi medida inteira: a malha é lida do mesmo jeito, e o pescoço anda até a silhueta bater.
+		var want := float(pk.pescoco)
+		var eye := spans(d, p)
+		var chin := eye.x - eye.y
+		for turn in 3:
+			var at := _neck_seen(d, p, chin)
+			var q := p.duplicate()
+			var k := j.duplicate()
+			var step := 0.5 if want > at else -0.5
+			d.morph(q, k, "neck-circ", step)
+			var gain := (_neck_seen(d, q, chin) - at) / step
+			if absf(want - at) < 0.008 or gain < 0.01:
+				break
+			d.morph(p, j, "neck-circ", clampf((want - at) / gain, -1.0, 1.0))
+		return
 	var goal: float = float(pk.pescoco) * clampf(span / float(pk.queixo), 0.9, 1.12)
 	var ids: PackedInt32Array = HumanFit.bands(d).neck
 	var now := 0.0
@@ -1510,6 +1526,31 @@ static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array,
 		return
 	# A lente e o trapézio da foto são outros: vai metade do caminho, com limite.
 	d.morph(p, j, "neck-circ", clampf((goal / now - 1.0) * 0.6 / slope, -0.8, 0.8))
+
+
+static var _nape := PackedInt32Array()
+
+
+## Meia largura do pescoço como a foto de frente a vê (dm), da altura do queixo a um dedo embaixo dele.
+static func _neck_seen(d: HumanData, p: PackedVector3Array, chin: float) -> float:
+	if _nape.is_empty():
+		var found := {}
+		for part: String in ["body", "head"]:
+			for q in d.tris[part]:
+				var v: int = d.rpos[q]
+				# Do trapézio para baixo é ombro: quem tem o trapézio alto não tem por isso o pescoço grosso.
+				if d.pos[v].y > 5.92 and d.pos[v].y < 6.75 and absf(d.pos[v].z) < 0.62 and d.pos[v].x < 1.2:
+					found[v] = true
+		_nape = PackedInt32Array(found.keys())
+	var rows := PackedFloat32Array()
+	rows.resize(3)
+	for v in _nape:
+		var q := p[v]
+		var row := roundi((q.y - chin + 0.12) / 0.06)
+		for r in range(maxi(0, row - 1), mini(3, row + 2)):
+			if absf(q.y - chin + 0.12 - r * 0.06) < 0.05:
+				rows[r] = maxf(rows[r], absf(q.z) * CAMERA / (CAMERA + 1.3 - q.x))
+	return (rows[0] + rows[1] + rows[2]) / 3.0
 
 
 # --- Cabelo --------------------------------------------------------------------------------------
@@ -1903,8 +1944,9 @@ static func _turn(v: PackedFloat64Array) -> Basis:
 	return Basis.IDENTITY if w.length() < 1e-9 else Basis(w.normalized(), w.length())
 
 
-## Giro, lente e posição da cabeça no retrato, pelos pontos de osso (Gauss-Newton).
-static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Array) -> PackedFloat64Array:
+## Giro, lente e posição da cabeça no retrato, pelos pontos de osso (Gauss-Newton). `level` segura a inclinação quando ela já
+## é conhecida: a conta confunde nariz curto e arrebitado com queixo erguido.
+static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Array, level := NAN) -> PackedFloat64Array:
 	var wide := absf(now[33].z - now[263].z) / maxf(0.1, goal[33].distance_to(goal[263]))
 	var v := PackedFloat64Array([0.0, 0.0, 0.0, CAMERA / maxf(0.1, wide), 0.0, 0.0])
 	for step in 8:
@@ -1936,6 +1978,9 @@ static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Ar
 		for c in 3:
 			a[c][c] += 0.10
 			b[c] -= 0.10 * v[c]
+		if not is_nan(level):
+			a[2][2] += 400.0
+			b[2] -= 400.0 * (v[2] - level)
 		var x6 := _solve(a, b)
 		for c in 6:
 			v[c] += x6[c]
@@ -1974,8 +2019,8 @@ static func _solve(a: Array, b: PackedFloat64Array) -> PackedFloat64Array:
 
 ## Leva a malha já pronta até os pontos do retrato, vistos pela câmera dele. As formas anteriores dão a profundidade;
 ## esta conta acerta a altura do queixo, a boca fechada, a sobrancelha e o contorno, que erravam até 9 mm.
-## `hair` é a altura do fio no alto da cabeça (dm).
-static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk: Dictionary, hair: float) -> void:
+## `hair` é a altura do fio no alto da cabeça (dm); `level`, a inclinação do retrato quando é conhecida.
+static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk: Dictionary, hair: float, level := NAN) -> void:
 	var goal: PackedVector2Array = pk.get("pontos", PackedVector2Array())
 	var m := HumanScan._load_mesh()
 	if m.is_empty() or goal.size() <= PUPILS[1]:
@@ -1987,7 +2032,7 @@ static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk
 	for turn_no in 2:
 		var now := HumanScan._on(m, p)
 		eye = (j[d.joint_id["l-eye"]] + j[d.joint_id["r-eye"]]) * 0.5
-		v = pose_in(now, eye, goal)
+		v = pose_in(now, eye, goal, level)
 		var turn := _turn(v)
 		var back := turn.inverse()
 		var left := PackedVector3Array()
@@ -2039,7 +2084,7 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 	if f == null:
 		return ""
 	if RealPhotos.eligible(f, w):
-		return RealPhotos.slug(f.first, f.last)
+		return RealPhotos.slug_of(f)
 	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
 	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
 	var face_look := f.look
@@ -2139,7 +2184,7 @@ const CASK_C := Vector3(0.42, 7.50, 0.0)
 ## `p` são os vértices do molde já no tamanho da luta e `origin` o osso da cabeça.
 static func cask(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, key: String) -> void:
 	var pk := pack(key)
-	if pk.has("franja") and pk.has("cor_fios"):
+	if pk.has("franja") and (pk.has("cor_fios") or pk.has("puro")):
 		pk["casco"] = cask_of(d, p, origin, unit)
 
 

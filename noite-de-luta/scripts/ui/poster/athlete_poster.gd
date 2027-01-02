@@ -20,6 +20,12 @@ var torn := Vector4(0, 7, 0, 9)
 var emblem: Control
 ## Cartaz pequeno de parede: só o que se ganhou, o sobrenome e uma linha no pé, em letra maior.
 var brief := false
+## O escolhido da parede: o nome leva a tira de fita embaixo.
+var picked := false:
+	set(v):
+		picked = v
+		if _type != null:
+			_type.queue_redraw()
 
 var _sheet: Control
 var _back: Control
@@ -213,7 +219,8 @@ func _worn(amount: float) -> ColorRect:
 func _place() -> void:
 	if _type == null or size.x < 8.0 or size.y < 8.0:
 		return
-	_unit = clampf(size.x / (400.0 if brief else 556.0), 0.5, 1.35)
+	# No cartaz baixo (celular deitado) a folha encolhe, para o rosto continuar sendo o assunto.
+	_unit = clampf(minf(size.x / (400.0 if brief else 556.0), size.y / (240.0 if brief else 460.0)), 0.5, 1.35)
 	var u := _unit
 	var low := (166.0 if over[0] != "" or over[1] != "" else 138.0) * u
 	_fold = roundf(size.y - low)
@@ -250,6 +257,9 @@ func _draw() -> void:
 
 
 func _draw_back() -> void:
+	if look.has("ropes"):
+		FightPoster.ropes(_back, Vector2(size.x, _fold), Color(_inks["on"], 0.18))
+		return
 	var tex := OrgLook.mark(look, 400, true) if look.has("ident") else null
 	if tex == null:
 		return
@@ -277,6 +287,8 @@ func _draw_type() -> void:
 	var accent := PaperStrip._accented(headline)
 	var tall := 92.0 if brief else 102.0
 	_line(Rect2(pad, y + (7.0 * u if accent else 0.0), room, 78.0 * u), headline, tall - 12.0 if accent else tall, FightPoster.INK, 118.0)
+	if picked:
+		TapeBox.paint(_type.get_canvas_item(), Rect2(pad - 4.0, y + 79.0 * u, room + 8.0, 9.0 * u), UIColors.L_RED, 3.0, 0.0, 0.0, false)
 	y += (86.0 if brief else 82.0) * u
 	var each := room * (0.36 if foot[1] != "" else (0.62 if foot[2] != "" else 1.0))
 	_line(Rect2(pad, y, each, 26.0 * u), foot[0], 27.0, FightPoster.INK, 78.0)

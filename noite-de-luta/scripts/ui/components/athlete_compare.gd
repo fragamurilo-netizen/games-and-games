@@ -1,6 +1,5 @@
 extends RefCounted
-## A comparação dos dois atletas numa folha: atributos frente a frente e envergadura.
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
+## A comparação dos dois atletas numa folha: a ficha e os atributos, frente a frente.
 const STATS := [
 	["Trocação", ["maos", "chutes", "potencia", "movimentacao"]],
 	["Clinch", ["clinch", "forca"]],
@@ -9,48 +8,34 @@ const STATS := [
 	["Finalização", ["finalizacao", "por_baixo"]],
 	["Defesa", ["defesa", "def_finalizacao"]],
 	["Fôlego", ["cardio"]]]
-const CORNERS := [Color("#FF4157"), Color("#58ABFF")]
 
 
 static func open(pair: Array) -> void:
-	var narrow := UILayout.viewport.x < 820
-	var v := UIKit.vbox(13)
-	v.set_meta(&"pc_wide", true)
-	v.custom_minimum_size.x = minf(840.0, UILayout.viewport.x - 128.0)
-	v.add_child(UIKit.section_header(I18n.t("Comparar atletas")))
-	var names := UIKit.hbox(24)
-	for i in 2:
-		var l := Kit.fitted((pair[i] as Fighter).short_name().to_upper(), 36, CORNERS[i])
-		if i == 1:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		names.add_child(l)
-	v.add_child(names)
-	for metric: Array in STATS:
-		var row := UIKit.hbox(6)
-		var title := Kit.line(I18n.t(metric[0]), 18 if narrow else 22, UIColors.TEXT, false)
-		title.custom_minimum_size.x = 174 if narrow else 218
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		for i in 2:
-			var value := roundi((pair[i] as Fighter).avg(metric[1]))
-			var label := Kit.line(str(value), 26, UIColors.TEXT)
-			label.custom_minimum_size.x = 40
-			var bar := Control.new()
-			bar.size_flags_horizontal = Kit.WIDE
-			bar.draw.connect(func():
-				var w := bar.size.x * clampf(value * 0.01, 0.0, 1.0)
-				var y := (bar.size.y - 10.0) * 0.5
-				bar.draw_rect(Rect2(0, y, bar.size.x, 10), Color(UIColors.MUTED, 0.24))
-				bar.draw_rect(Rect2(bar.size.x - w if i == 0 else 0.0, y, w, 10), CORNERS[i]))
-			if i == 0:
-				row.add_child(label)
-				row.add_child(bar)
-				row.add_child(title)
-			else:
-				row.add_child(bar)
-				row.add_child(label)
-		v.add_child(row)
-	var diff: int = pair[0].reach_cm - pair[1].reach_cm
-	var reach := I18n.t("Mesma envergadura.") if diff == 0 else I18n.t("%s tem %s a mais de alcance.") % [pair[0 if diff > 0 else 1].short_name(), Fmt.height(absi(diff))]
-	v.add_child(UIKit.label(reach, "Small", true))
-	v.add_child(Kit.button(I18n.t("Voltar"), UIManager.close_modal, "back", true))
-	UIManager.show_modal(v)
+	var a: Fighter = pair[0]
+	var b: Fighter = pair[1]
+	var v := UIKit.vbox(UITokens.S3)
+	v.custom_minimum_size.x = 600
+	v.add_child(table(a, b))
+	UIManager.show_modal(v, true)
+
+
+## `facts` é o quanto da ficha entra antes dos atributos: 2 é ela inteira, 1 só as medidas, 0 nada.
+static func table(a: Fighter, b: Fighter, facts := 2) -> Control:
+	var first := body(a, b) if facts == 2 else (body(a, b).slice(1, 3) if facts == 1 else [])
+	return DuelTable.make(a.short_name(), b.short_name(), first + skills(a, b))
+
+
+static func body(a: Fighter, b: Fighter) -> Array:
+	return [
+		[I18n.t("Cartel"), a.record_text(), b.record_text()],
+		[I18n.t("Altura"), Fmt.height(a.height_cm), Fmt.height(b.height_cm)],
+		[I18n.t("Envergadura"), "%d cm" % a.reach_cm, "%d cm" % b.reach_cm],
+		[I18n.t("Base"), a.stance_name(), b.stance_name()],
+	]
+
+
+static func skills(a: Fighter, b: Fighter) -> Array:
+	return STATS.map(func(m: Array) -> Array:
+		var x := roundi(a.avg(m[1]))
+		var y := roundi(b.avg(m[1]))
+		return [I18n.t(m[0]), str(x), str(y), x, y])

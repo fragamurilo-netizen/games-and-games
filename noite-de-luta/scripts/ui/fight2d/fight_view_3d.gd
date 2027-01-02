@@ -2029,6 +2029,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			if pair.has("aim"):
 				ShinContact.spatial(r,pair,ld.left(1),h0,stride)
 			ShinContact.flight(r,motion,ld.left(1),h0,stride)
+			if pair.has("aim"):
+				ShinContact.whip(r,pair,ld.left(1),h0,stride)
 			if float(pair.get("closure",0.0)) > 0.001:
 				Contact.guard(r,pair,near,h0,stride)
 			if pair.get("penetration", false):
@@ -2405,6 +2407,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 					out.stem = take[LooseBody.COUNT + 8]
 		f.erase("spots")
 		_free[i] = out
+		f.real = float(out.get("w", 0.0))
+		f.ram = Vector2(-1, 0)
 		return out
 	if not brain._ended or brain._method != "FIN" or _floor.live:
 		_rest[i] = []
@@ -2429,13 +2433,14 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			var now: PackedVector3Array = seen[0] if fresh else goal
 			var before: PackedVector3Array = seen[1] if fresh else goal
 			# O sentido do giro é o do tranco que a cabeça levou.
-			var luck := Vector2(brain._hash01(brain._act_n, 31 + i), brain._hash01(brain._act_n, 57 + i))
+			var key := brain._act_n + int(r.face.get("texture_seed", 7)) % 977
+			var luck := Vector2(brain._hash01(key, 31 + i), brain._hash01(key, 57 + i))
 			var spin := clampf(_twirl[i].x, -1.0, 1.0)
 			if absf(spin) < 0.12:
 				spin = (luck.x - 0.5) * 0.7
 			var pounce := brain._ended and brain._follow > 0
 			body.start(now, before, maxf(_dt, 0.008), goal, u, spin * (0.2 if pounce else 0.62), clampf(_twirl[i].y * 1.6, -1.0, 1.0), 0.0 if r.ko else 1.0, luck, clock, brain.bounds + 0.35,
-				brain.fall_manner(i, r) if r.ko else {})
+				_blown_how(i, r) if r.ko else {})
 			_loose[i] = body
 		body.follow(goal, clock)
 		out = {"points": LooseBody.blend(goal, body.points, smoothstep(0.0, 0.92, fall)), "roll": body.roll * fall}
@@ -2470,6 +2475,9 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				_blow.figs = _figs
 				out = _blow.over(i, brain, r, f.body, goal, seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
 				_hand_feet_back(i, r, f, u)
+				var up := _blow.lifted(i)
+				var back := 0 if (r.rear() == "n") == (r.dir > 0.0) else 1
+				_capture.aloft(i, up[back], up[1 - back])
 				if not r.ko and String(brain.st.get("pos", "solto")) == "solto":
 					out = _reel.over(i, brain, r, f, _figs[1 - i], out, goal, [line[2], line[3], line[4]], u, _blow)
 				else:
@@ -2489,6 +2497,27 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## O jeito de cair de quem apagou: o da transmissão, com a linha do golpe no mundo e os dados desta queda.
+func _blown_how(i: int, r: Rig2D) -> Dictionary:
+	var how := brain.fall_manner(i, r)
+	if not how.is_empty():
+		how.merge(_reel.blow(i))
+		var key := brain._act_n + int(r.face.get("texture_seed", 7)) % 977
+		how.dice = LooseBody.fresh(key, int(how.kind), [brain._hash01(key, 71 + i), brain._hash01(key, 89 + i), brain._hash01(key, 107 + i)])
+	return how
+
+
+## Quanto a cabeça, o peito e a bacia do atleta estavam fora da pose quando o outro mirou nele. Na reprise, o que a fita guardou.
+func _reeled(i: int) -> PackedVector3Array:
+	if not brain.in_replay():
+		_aimed[i] = PackedVector3Array([_reel.moved(i, 0), _reel.moved(i, 1), _reel.moved(i, 2)])
+	elif brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 9 and (brain.capture_tape[i][9] as PackedVector3Array).size() == 3:
+		return brain.capture_tape[i][9]
+	else:
+		return PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	return _aimed[i]
 
 
 ## Os dois atletas em cena, na luta.
@@ -2679,6 +2708,8 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var kn := p[LooseBody.KN + s]
 		var an := p[LooseBody.AN + s]
 		var toe := p[LooseBody.TO + s]
+		if loose.has("w"):
+			kn = _mesh_knee(body, r, s, h0, kn, an, toe, u)
 		var front := LooseBody._front(pelvis, (kn - h0).normalized())
 		var lhint := (kn - (h0 + an) * 0.5) * 2.5 + front * 0.9
 		if loose.has("w"):
@@ -2690,6 +2721,21 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		axes[s] = Rig2D.DrapeMotion.leg_axis(r.pose, ld, h0, kn)
 		f[ld + "_foot"] = toe.lerp(an, 0.38)
 	Rig2D.DrapeMotion.bind_panels(body.cloth_mat, r, u, axes[0], axes[1], chest.y)
+
+
+## O tornozelo da pose fica na sola e o da malha um palmo acima dela. De pé, o joelho vai para onde a coxa e a canela da malha
+## têm a proporção dos ossos do atleta, como faz `Motion.support_knee` na guarda: sem isso ele descia três centímetros na perna
+## quando um golpe de corpo inteiro começava.
+static func _mesh_knee(body: Human3D, r: Rig2D, s: int, hip: Vector3, knee: Vector3, heel: Vector3, toe: Vector3, u: float) -> Vector3:
+	var weight := (1.0 - smoothstep(0.058, 0.51, minf(heel.y, toe.y) / u)) * smoothstep(1.6, 2.4, hip.y / u)
+	if weight < 0.001:
+		return knee
+	var height := float(body.joint_pos["l-ankle" if s == 0 else "r-ankle"].y) - body.sole
+	var ankle := heel + Vector3.UP.slide(heel.direction_to(toe)).normalized() * height
+	var length := (r.thigh_length + r.shin_length) * u
+	var span := maxf(length - height, hip.distance_to(ankle) * 1.003)
+	var thigh := span * r.thigh_length * u / length
+	return Motion.solve(hip, knee, ankle, knee - hip.lerp(heel, 0.5), thigh, span - thigh, 0.12, weight)[0]
 
 
 ## Monta cada participante só na primeira aparição. Os atores usam as mesmas
@@ -2867,13 +2913,16 @@ func _pair_targets() -> Array:
 			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]), hurt, smoothstep(0.5, 0.97, rig.wince), brain.rigs[1 - i])
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
+		if not cap.is_empty():
+			cap.hw = (_figs[i].body as Human3D).hw
 		_recorded(rig, j, cap, motion, i, cue)
-		motion.ready(rig,brain.rigs[1-i],i,cue,j)
+		var settled := float(cap.get("firm", 0.0)) * float(cap.get("w", 0.0))
+		motion.ready(rig,brain.rigs[1-i],i,cue,j,settled)
 		if fade > 0.0:
 			var prior := Motion.new()
 			Motion.restore_exit(rig,carry,cue.previous,i,Vector3(0,0,1))
 			_recorded(rig, carry, cap.duplicate(), prior, i, cue.previous)
-			prior.ready(rig,brain.rigs[1-i],i,cue.previous,carry)
+			prior.ready(rig,brain.rigs[1-i],i,cue.previous,carry,settled)
 			Motion.bridge_joints(j,carry,fade)
 			motion.bridge_spatial(prior,fade)
 		z += motion.shift
@@ -2924,12 +2973,12 @@ func _pair_targets() -> Array:
 			for key: String in ["nl_kn", "fl_kn"]:
 				j[key] = (j[key] as Vector2) + away * 0.5
 			heads[i] = heads[i] + Vector3(away.x, -sink, 0.0)
-	if not brain.in_replay():
-		for i in 2:
-			# Quem mira acerta o corpo onde a pancada anterior o deixou.
-			heads[i] = heads[i] + _reel.moved(i, 0)
-			targets[i].own = (targets[i].own as Vector3) + _reel.moved(i, 1)
-			targets[i].pelvis = (targets[i].pelvis as Vector3) + _reel.moved(i, 2)
+	for i in 2:
+		# Quem mira acerta o corpo onde a pancada anterior o deixou.
+		var moved := _reeled(i)
+		heads[i] = heads[i] + moved[0]
+		targets[i].own = (targets[i].own as Vector3) + moved[1]
+		targets[i].pelvis = (targets[i].pelvis as Vector3) + moved[2]
 	var gap: Vector3 = heads[0]-heads[1]
 	var radius := 0.419*(float(targets[0].joints.U)+float(targets[1].joints.U))
 	var delta := sqrt(maxf(0.0,radius*radius-gap.x*gap.x-gap.y*gap.y))
@@ -3349,6 +3398,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(_felt.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
+		brain.capture_tape[i].append(_aimed[i] if paired and _reel.busy(i) else PackedVector3Array())
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
@@ -3727,6 +3777,7 @@ const StrikeFlow := preload("res://scripts/ui/fight2d/strike_flow_3d.gd")
 var _blow := StrikeFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
+var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 ## O tranco das molas antigas, que ainda vale no chão e no clinch, já com o que cabe a cada uma das duas.
 var _felt := HitInertia.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]

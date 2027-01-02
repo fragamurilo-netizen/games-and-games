@@ -461,7 +461,8 @@ func _sync_pinned() -> void:
 	if not is_instance_valid(_section_strip) or not _section_strip.is_visible_in_tree():
 		_drop_pinned()
 		return
-	var past := _scroll_node.scroll_vertical > _strip_top() + 4.0 and _scroll_node.scroll_vertical > 0
+	# Abas fora da rolagem já estão sempre à vista.
+	var past := _scroll_node.is_ancestor_of(_section_strip) and _scroll_node.scroll_vertical > _strip_top() + 4.0 and _scroll_node.scroll_vertical > 0
 	if past and (not is_instance_valid(_pinned) or _pinned_for != _pinned_sig()):
 		_build_pinned()
 	if is_instance_valid(_pinned):

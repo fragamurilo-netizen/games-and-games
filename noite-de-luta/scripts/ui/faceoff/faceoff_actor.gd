@@ -56,7 +56,7 @@ func act(q: Dictionary) -> void:
 	var walk := float(q.get("walk", 0.0))
 	var breath := float(q.get("breath", 0.0))
 	var sway := float(q.get("sway", 0.0))
-	var leg := r.thigh_length + r.shin_length
+	var leg := r.thigh_length + b.shank(0)
 	var stride := float(q.get("stride", 0.0)) / k
 	var pelvis := Basis(Vector3.UP, float(q.get("hip", 0.0))) * Basis(Vector3.RIGHT, -0.05 * sway)
 	var hip := Vector3(0.0, INF, 0.16 * sway)
@@ -97,7 +97,7 @@ func act(q: Dictionary) -> void:
 	for s in 2:
 		var side := 1.0 if s == 0 else -1.0
 		var origin := hip + pelvis.z * side * b.hw
-		var limb := Motion.solve(origin, origin, ankles[s], toes[s], r.thigh_length, r.shin_length, 0.0, 1.0)
+		var limb := Motion.solve(origin, origin, ankles[s], toes[s], r.thigh_length, b.shank(s), 0.0, 1.0)
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), origin, limb[0], toes[s])
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), limb[0], limb[1], toes[s])
 		_arm(q, s, side, neck, chest, swing * side, breath)

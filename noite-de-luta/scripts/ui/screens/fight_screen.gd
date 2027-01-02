@@ -525,7 +525,7 @@ func _sync_cinema() -> void:
 	_footer_node.visible = not on and _footer_box.get_child_count() > 0
 	if on and _pad == null:
 		_theater_buttons()
-		_theater.clear_foot(EssentialTV.foot(size.x, size.y) if AppSettings.tv_graphics() == 0 and _state in ["round", "recap"] else 0.0)
+		_theater.clear_foot(EssentialTV.foot(size.x, size.y) if AppSettings.theater_score and not TvSkin.complete() and _state in ["round", "recap"] else 0.0)
 	_size_stage()
 
 
@@ -594,6 +594,8 @@ func _theater_buttons() -> void:
 			_theater.extra.add_child(again)
 		_theater.extra.add_child(UIKit.button("Ver resultado", "PrimaryButton", _leave_cinema))
 		_theater.extra.visible = true
+		# Revanche e resultado aparecem com o fim da luta, somem durante a cerimônia e voltam quando ela acaba.
+		_theater.wake()
 		_show_over = false
 		set_process(true)
 
@@ -834,6 +836,8 @@ func _live_options() -> Dictionary:
 func _option_changed(what: String) -> void:
 	match what:
 		"placar":
+			if _stage != null:
+				EssentialTV.tune(_stage)
 			_sync_cinema()
 		"assistir":
 			_cinema_want = _opens_clean()
@@ -2314,13 +2318,16 @@ func _sync_caption(held: bool) -> void:
 		_caption.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.7))
 		_caption.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
 		add_child(_caption)
-	if line != _caption.text or _caption.get_meta(&"screen", Vector2.ZERO) != size:
+	# O tamanho e o fundo da legenda são do pacote de transmissão em uso.
+	var look := [size, TvSkin.now()]
+	if line != _caption.text or _caption.get_meta(&"screen", []) != look:
 		_caption.text = line
-		_caption.set_meta(&"screen", size)
+		_caption.set_meta(&"screen", look)
 		var u := EssentialTV.unit(size.x, size.y)
 		var room := size.x * (0.70 if size.x > size.y else 0.9)
 		var font := _caption.get_theme_font(&"font")
-		var px := roundi(25.0 * u)
+		var skin := TvSkin.now()
+		var px := roundi(25.0 * u * float(skin.pick("legenda_tam", 1.0)))
 		var rows := EssentialTV.fold(font, line, px, room)
 		while rows.size() > 2 and px > 13:
 			px -= 1
@@ -2330,7 +2337,21 @@ func _sync_caption(held: bool) -> void:
 			wide = maxf(wide, font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 		_caption.add_theme_font_size_override(&"font_size", px)
 		_caption.add_theme_constant_override(&"outline_size", maxi(4, roundi(6.0 * u)))
-		_caption.size = Vector2(minf(ceilf(wide) + 6.0, size.x), ceilf(font.get_height(px)) * rows.size())
+		var pad := Vector2(12.0, 4.0) * u if bool(skin.pick("legenda_caixa", false)) else Vector2.ZERO
+		_caption.size = Vector2(minf(ceilf(wide) + 6.0, size.x), ceilf(font.get_height(px)) * rows.size()) + pad * 2.0
+		if pad == Vector2.ZERO:
+			_caption.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+			_caption.add_theme_color_override(&"font_color", Color.WHITE)
+		else:
+			var back := StyleBoxFlat.new()
+			back.bg_color = Color(skin.night, 0.82)
+			back.content_margin_left = pad.x
+			back.content_margin_right = pad.x
+			back.content_margin_top = pad.y
+			back.content_margin_bottom = pad.y
+			_caption.add_theme_stylebox_override(&"normal", back)
+			_caption.add_theme_color_override(&"font_color", skin.ink(skin.night))
+			_caption.add_theme_constant_override(&"outline_size", 0)
 	var y := 0.0
 	if _pad == null:
 		y = size.y - EssentialTV.foot(size.x, size.y) - (_theater.calls_height() if _theater != null else 0.0) - _caption.size.y
@@ -3080,11 +3101,15 @@ func _show_result(fresh: bool = false) -> void:
 		var foot := footer()
 		UIKit.clear(foot)
 		var to_card := bool(params.get("return_to_card",false))
-		var continua := UIKit.button("Voltar ao card" if to_card else "Continuar", "PrimaryButton", func():
+		# Contender Series: o contrato só sai depois da última luta, com todo mundo junto (ContenderKit).
+		var verdict := fresh and me != null and not to_card and ContenderSeries.para_ver(w) == w.event(_b.event_id) and w.event(_b.event_id) != null
+		var continua := UIKit.button("Voltar ao card" if to_card else ("Quem leva contrato?" if verdict else "Continuar"), "PrimaryButton", func():
 			if to_card or me == null:
 				UIManager.back()
 			else:
-				UIManager.goto("hub"))
+				UIManager.goto("hub")
+				if verdict:
+					UIManager.push("event", {"id": _b.event_id}))
 		continua.custom_minimum_size.y = maxf(continua.custom_minimum_size.y, 84.0)
 		var buttons: Array[Button] = []
 		if series and not clinched:

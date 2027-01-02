@@ -72,6 +72,7 @@ func _ready() -> void:
 	tb.add_theme_constant_override(&"margin_left", 24)
 	tb.add_theme_constant_override(&"margin_right", 24)
 	add_child(TouchScroll.new())
+	add_child(FrameLog.new())
 	add_child(controller)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_shadow = _edge(Color(UIColors.BG, 0.9), Color(UIColors.BG, 0.0))

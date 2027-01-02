@@ -26,7 +26,7 @@ func _init(world: GameWorld, who: Fighter) -> void:
 	she = f.is_female()
 	o = "a" if she else "o"
 	ao = "ã" if she else "ão"
-	_seed = hash([f.id, f.face_seed, f.last])
+	_seed = hash([f.id, f.face_seed, f.root_name()[1]])
 
 
 ## A próxima variação da roda `key` para este atleta.

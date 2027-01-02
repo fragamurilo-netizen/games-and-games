@@ -125,6 +125,11 @@ static func put_on(kind: String, f: Fighter, data: Dictionary) -> void:
 	book(kind).call(&"put_on", f, data)
 
 
+## Uma cópia solta: to_dict entrega os dicionários do próprio atleta, e mexer neles seria mexer nele.
+static func double_of(f: Fighter) -> Fighter:
+	return Fighter.from_dict(f.to_dict().duplicate(true))
+
+
 ## O jogador já escreveu este pedaço do atleta?
 static func has_own(kind: String, f: Fighter) -> bool:
 	match kind:

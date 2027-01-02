@@ -1098,7 +1098,8 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 ## A guarda espacial usa os mesmos perfis e o compasso da passagem
 ## lateral. A mão da frente mede a distância, a outra protege o queixo.
 ## No contato a trajetória do golpe e do bloqueio assume o controle.
-func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) -> void:
+## `settled`: quanto a base já vem da gravação (`StanceActions.settled`).
+func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}, settled := 0.0) -> void:
 	if r.boxing or upright <= 0.001 or not r.grounded() or not cue.has("rhythm"):
 		return
 	survey = GuardRead.range_hand(r,other,cue,i)
@@ -1125,6 +1126,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	if j.is_empty():
 		return
 	var action := Gesture.new()
+	action.settled = settled
 	action.sample(r,other,cue,i,beat,read,idle)
 	if String(cue.type) != "golpe" or int(cue.side) == i or String(cue.code) == "":
 		face = action.expression

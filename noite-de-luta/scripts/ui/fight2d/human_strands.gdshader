@@ -116,11 +116,14 @@ void vertex() {
 			// O desenho é o da foto: nasce fio onde ela está mais escura que a testa.
 			// O mapa é aberto pelos pontos do rosto, então a sobrancelha cai sempre na mesma faixa: a têmpora escura fica fora.
 			vec2 uv = face_uv(p);
-			float here = dot(textureLod(face_map, uv, 1.).rgb, vec3(.3, .6, .1));
+			vec4 seen = textureLod(face_map, uv, 1.);
+			float here = dot(seen.rgb, vec3(.3, .6, .1));
 			float side = abs(uv.x - .5);
 			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
 			shade = smoothstep(.26, .54, 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
 				* smoothstep(.030, .044, side) * smoothstep(.172, .142, side);
+			// O fio acaba onde acaba o rosto da foto: passada a borda o mapa só tem a sombra do cabelo, e a ponta abria em garfo.
+			shade *= smoothstep(.45, .90, seen.a);
 			d = p.y - 7.50 - .05 * u;
 		}
 		float slit = (p.z > 0. ? brow_trim.x : brow_trim.y) * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
@@ -131,7 +134,7 @@ void vertex() {
 		dir = normalize(dir - nn * dot(dir, nn));
 		rise = normalize(dir + nn * .13 + (luck - .5) * .15);
 		lie = (dir - nn * .30) * .30;
-		len = .058 * (.62 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .5, cover);
+		len = .058 * (.62 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .5, cover) * mix(1., .66, smoothstep(.42, .60, abs(p.z)));
 		hold = .12;
 		fine = .80;
 	} else {
@@ -144,6 +147,10 @@ void vertex() {
 		// e cai sobre a pele, e é isso que desfaz a cara de capacete.
 		float brink = smoothstep(.55, .95, p.x) * smoothstep(7.60, 7.90, p.y) * (1. - tie.w);
 		len *= mix(1., mix(.62, 1., smoothstep(-.02, .09, edge_at)) / max(smoothstep(-.02, mix(.30, .42, soft_line), edge_at), .10), brink);
+		// O fio da costeleta puxado para trás atravessava a orelha: perto dela fica só a penugem pintada na pele.
+		float ear_side = soft_line * smoothstep(-.05, .15, p.x) * smoothstep(7.58, 7.44, p.y);
+		len *= mix(1., .30, ear_side * smoothstep(1.00, .84, p.x));
+		cover *= 1. - ear_side * smoothstep(.82, .74, p.x);
 		float long_k = smoothstep(.07, .30, len);
 		vec3 way = strand_flow(p);
 		float top = smoothstep(7.7, 8.2, p.y);
@@ -190,7 +197,7 @@ void vertex() {
 		if (tie.w > .5) {
 			// Cabelo preso: o fio sai rente ao couro, estica até o elástico e acompanha a volta do crânio. O volume é
 			// só a pilha de fios, e perto da testa sobra uma penugem que não alcançou o rabo.
-			float pile = clamp(len, .016, .085) * (.25 + .80 * luck.y);
+			float pile = clamp(len, .016, mix(.085, .19, rimmed)) * (.25 + .80 * luck.y);
 			float baby = (1. - smoothstep(.0, .14, edge_at)) * step(.84, luck.z);
 			len = mix(.27 + .09 * lock.x, .10, baby);
 			// O pente corre sobre uma esfera; a cabeça é mais comprida que ela, e sem assentar no couro o fio da nuca entrava no crânio.
@@ -284,7 +291,7 @@ void vertex() {
 	pig = mix(pig, tips.rgb * (.8 + .4 * luck.y), tips.a * smoothstep(.3, .8, s));
 	float skin_k = (1. - smoothstep(.25, .95, cover)) * (1. - smoothstep(.06, .24, len));
 	pig = mix(pig, root_tone.rgb, (kind == 1 ? .34 : .40) * skin_k * (1. - .6 * s));
-	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, .55);
+	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, brow_photo > 1.5 ? .82 : .55);
 	// O pelo escuro guarda um resto de castanho: preto puro vira um buraco na barba.
 	if (kind == 1) pig += (1. - smoothstep(.056, .14, lum)) * vec3(.036, .025, .022) * (.5 + .7 * luck.y);
 	pigment = pig;

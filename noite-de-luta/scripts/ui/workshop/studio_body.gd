@@ -1,6 +1,6 @@
 class_name StudioBody
 extends StudioStage
-## O atleta no estúdio, em guarda: calção e rosto. Arrastar de lado gira, a roda do mouse aproxima. Com uma
+## O atleta no estúdio, em guarda, para o calção (o rosto tem o dele, StudioFace). Arrastar de lado gira, a roda do mouse aproxima. Com uma
 ## camada do calção aberta (`hold`), arrastar leva a camada em vez de girar.
 
 ## Quanto a mão andou com uma camada aberta, em decímetros no pano.
@@ -22,6 +22,7 @@ var zoom := 1.0
 
 var _kind := ""
 var _data := {}
+var _box: SubViewportContainer
 var _view: SubViewport
 var _cam: Camera3D
 var _lamps: Node3D
@@ -61,15 +62,15 @@ func show_scene(key: String) -> void:
 
 
 func _ready() -> void:
-	var box := SubViewportContainer.new()
-	box.stretch = true
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_box = SubViewportContainer.new()
+	_box.stretch = true
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_box)
+	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view = SubViewport.new()
 	_view.own_world_3d = true
 	_view.handle_input_locally = false
-	box.add_child(_view)
+	_box.add_child(_view)
 	_cam = Camera3D.new()
 	_view.add_child(_cam)
 	_lamps = Studio.lighting(_view, _cam)
@@ -88,13 +89,14 @@ func wear(kind: String, data: Dictionary) -> void:
 
 func _draft() -> Fighter:
 	var f := _who if _who != null and scene == "" else sample(scene)
-	var out := Fighter.from_dict(f.to_dict())
-	match _kind:
-		"calcao":
-			out.look["calcao"] = ShortsDesign.clean(_data)
-		"rosto":
-			FaceDesign.put_on(out, _data)
+	var out := Workshop.double_of(f)
+	out.look["calcao"] = ShortsDesign.clean(_data)
 	return out
+
+
+## O que refaz a cabeça, e não só o pano.
+func _face_mark(_f: Fighter) -> int:
+	return 0
 
 
 ## Cor e desenho trocam só o pano; corte, comprimento e luva refazem o corpo, com a mão já parada.
@@ -102,12 +104,12 @@ func _dress(quick: bool) -> void:
 	var f := _draft()
 	var rig := Studio._studio_rig(_world, f)
 	var key := hash([f.id, f.sex, rig.kit_cut, rig.kit_length, rig.kit_fit, rig.kit_fabric, rig.glove, scene])
-	var face := hash(RealPhotos.model_look(f, _world)) if _kind == "rosto" else 0
+	var face := _face_mark(f)
 	if not is_instance_valid(_model) or key != _mesh_key and not quick or face != _face_key and not quick:
 		_build(f)
 	elif key != _mesh_key or face != _face_key:
 		_rig = rig
-		_rebuild = 0.16
+		_rebuild = 0.16 if face == _face_key else 0.3
 		return
 	else:
 		_rig = rig

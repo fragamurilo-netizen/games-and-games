@@ -195,7 +195,7 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 	if hype >= 0.0:
 		cap_row.add_child(EventKit.hype_tag(hype))
 	v.add_child(UIKit.margin(cap_row, 8, 8, 8, 0))
-	var wid := int(b.result.get("winner_id", -1)) if b.status == "feita" else -2
+	var wid := b.winner() if b.status == "feita" else -2
 	var row := UIKit.hbox(0)
 	for i in 2:
 		var f := fa if i == 0 else fb
@@ -291,12 +291,14 @@ static func _middle_text(w: GameWorld, b: Bout, fa: Fighter, fb: Fighter) -> Str
 	if b.status == "feita":
 		var m := String(b.result.get("method", ""))
 		var r := int(b.result.get("round", 0))
+		if bool(b.result.get("overturned", false)):
+			return I18n.t("Anulado")
 		if m in ["DEC", "EMP"]:
 			return I18n.t("Decisão") if m == "DEC" else I18n.t("Empate")
-		if m == "SR":
+		if m in ["SR", "NC"]:
 			return I18n.t("Sem resultado")
 		return "%s · R%d" % [m, r]
-	var p := Combate.odds(fa, fb)
+	var p := Combate.odds(fa, fb, w)
 	return "%s   %s   %s" % [american_odds(p), I18n.t("COTAÇÃO"), american_odds(1.0 - p)]
 
 

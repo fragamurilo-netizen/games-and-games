@@ -80,7 +80,7 @@ func _initialize() -> void:
 			_bend(b, r)
 			# A cabeça desenhada é maior que a da malha e responde por uns 2% do peso.
 			var kg := HumanFrame.kilos(r, d, b.shape_pos, b.H)
-			var delta := absf(kg / (0.98 * float(r.face.weight_kg)) - 1.0)
+			var delta := absf(kg / float(r.face.weight_kg) - 1.0)
 			mass += delta
 			worst = maxf(worst, delta)
 			var got := HumanFrame.read(r, d, b.shape_pos, b.shape_joints, b.H)

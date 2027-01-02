@@ -32,6 +32,7 @@ func _run() -> void:
 		for side in 2:
 			var figure := Figure.new(side)
 			figure.faceoff = true
+			figure.printed = true
 			figure.size = Vector2(300, 480)
 			add_child(figure)
 			for f: Fighter in list.slice(0, top):

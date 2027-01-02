@@ -154,7 +154,7 @@ static func event_card(w: GameWorld, ev: FightEvent, cb: Callable) -> PanelConta
 
 static func _event_body(w: GameWorld, ev: FightEvent, lst: Array, main: Bout, card: VBoxContainer) -> void:
 	var top := UIKit.hbox(6)
-	var day := UIKit.label(GameWorld.fight_date_text(ev.week).to_upper(), "Caps")
+	var day := UIKit.label(GameWorld.fight_date_text(ev.week, true, ev.weekday()).to_upper(), "Caps")
 	day.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	day.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -219,43 +219,35 @@ static func shop_lines(card: VBoxContainer, store: Dictionary, projected := fals
 	card.add_child(UIKit.kv("Taxa da arena", Fmt.money(-float(store.share)), UIColors.RED))
 
 
-static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContainer:
-	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.label(title, "Section"))
-	money_rows(card, r, ppv)
-	return UIKit.card_panel(card)
-
-
-## As contas de uma noite, linha por linha, com o resultado no pé.
-static func money_rows(card: Control, r: Dictionary, ppv: bool) -> void:
-	card.add_child(UIKit.kv("Público", "%s de %s lugares" % [Fmt.thousands(int(r.get("crowd", 0))), Fmt.thousands(int(r.get("capacity", 0)))]))
-	if r.has("ticket"):
-		card.add_child(UIKit.kv("Ingresso médio", Fmt.money(float(r["ticket"]))))
-	card.add_child(UIKit.kv("Bilheteria", Fmt.money(float(r.get("gate", 0.0))), UIColors.GREEN))
-	if ppv:
-		if bool(r.get("ppv_in_deal", false)):
-			card.add_child(UIKit.kv("Pay-per-view", "dentro do contrato de TV"))
-		else:
-			card.add_child(UIKit.kv("Pay-per-view (%s compras)" % Fmt.thousands(int(r.get("ppv_buys", 0))), Fmt.money(float(r.get("ppv", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Direitos de TV", Fmt.money(float(r.get("tv", 0.0))), UIColors.GREEN))
-	if float(r.get("tv_bonus", 0.0)) > 0.0:
-		card.add_child(UIKit.label("Inclui %s de bônus de audiência (noite acima de %d de hype)." % [Fmt.money(float(r["tv_bonus"])), int(TVDeal.BONUS_HYPE)], "Small", true))
-	elif float(r.get("tv_bonus", 0.0)) < 0.0:
-		card.add_child(UIKit.colored("A TV descontou %s: a noite ficou abaixo da meta de %d de hype." % [Fmt.money(-float(r["tv_bonus"])), int(TVDeal.FLOOR)], UIColors.RED, "Small", true))
-	if int(r.get("viewers", 0)) > 0:
-		card.add_child(UIKit.kv("Audiência", "%s mi de pessoas" % Fmt.dec(float(r["viewers"]) / 1000000.0, 1)))
-	card.add_child(UIKit.kv("Patrocínio", Fmt.money(float(r.get("sponsors", 0.0))), UIColors.GREEN))
+## As contas de uma noite em papel: o que entrou, o que saiu e a soma no pé. Embaixo, o público e a audiência.
+static func accounts(w: GameWorld, ev: FightEvent, r: Dictionary, title: String) -> Control:
+	var rows: Array = [[I18n.t("Bilheteria"), _sum(r.get("gate", 0.0))]]
+	if ev.ppv:
+		rows.append([I18n.t("Pay-per-view"), I18n.t("No contrato") if bool(r.get("ppv_in_deal", false)) else _sum(r.get("ppv", 0.0))])
+	rows.append([I18n.t("Direitos de TV"), _sum(r.get("tv", 0.0))])
+	rows.append([I18n.t("Patrocínio"), _sum(r.get("sponsors", 0.0))])
 	if float(r.get("host_fee", 0.0)) > 0.0:
-		card.add_child(UIKit.kv("Acordo de sede", Fmt.money(float(r.host_fee)), UIColors.GREEN))
+		rows.append([I18n.t("Acordo de sede"), _sum(r.host_fee)])
 	if r.has("retail"):
-		shop_lines(card, r.retail, r.has("bonuses"))
-	card.add_child(UIKit.kv("Bolsas", Fmt.money(-float(r.get("purses", 0.0))), UIColors.RED))
-	card.add_child(UIKit.kv("Produção e arena", Fmt.money(-float(r.get("production", 0.0))), UIColors.RED))
-	var bonus := float(r.get("bonus", r.get("bonuses", 0.0)))
-	card.add_child(UIKit.kv("Bônus da noite", Fmt.money(-bonus), UIColors.RED))
-	card.add_child(UIKit.separator())
-	var profit := float(r.get("profit", 0.0))
-	card.add_child(UIKit.kv("Resultado", Fmt.money(profit), UIColors.GREEN if profit >= 0.0 else UIColors.RED))
+		rows.append([I18n.t("Loja da arena"), _sum(r.retail.net)])
+	rows.append([I18n.t("Bolsas"), _sum(-float(r.get("purses", 0.0)))])
+	rows.append([I18n.t("Produção e arena"), _sum(-float(r.get("production", 0.0)))])
+	rows.append([I18n.t("Bônus da noite"), _sum(-float(r.get("bonus", r.get("bonuses", 0.0))))])
+	rows.append([I18n.t("Resultado"), _sum(r.get("profit", 0.0))])
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(PaperSheet.of(PaperTable.make(title, [""], rows, FightPoster.inks(OrgLook.of_event(w, ev))["second"]).bill()))
+	var extra := float(r.get("tv_bonus", 0.0))
+	v.add_child(DuelSheet.facts([
+		[I18n.t("Público"), I18n.t("%s de %s") % [Fmt.thousands(int(r.get("crowd", 0))), Fmt.thousands(int(r.get("capacity", 0)))]],
+		[I18n.t("Ingresso médio"), Fmt.money(float(r["ticket"])) if r.has("ticket") else ""],
+		[I18n.t("Compras do pay-per-view"), Fmt.thousands(int(r.get("ppv_buys", 0))) if ev.ppv and not bool(r.get("ppv_in_deal", false)) else ""],
+		[I18n.t("Audiência"), I18n.t("%s mi de pessoas") % Fmt.dec(float(r["viewers"]) / 1000000.0, 1) if int(r.get("viewers", 0)) > 0 else ""],
+		[I18n.t("Bônus de audiência") if extra > 0.0 else I18n.t("Desconto da TV"), Fmt.money(extra) if extra != 0.0 else "", UIColors.GREEN if extra > 0.0 else UIColors.RED]]))
+	return v
+
+
+static func _sum(v: Variant) -> String:
+	return Fmt.money(float(v))
 
 
 ## "Quem você acompanha": cada lutador seguido com a próxima luta ou o último resultado.

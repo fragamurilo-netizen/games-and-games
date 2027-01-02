@@ -1,6 +1,6 @@
 extends "res://scripts/ui/gym3d/drill.gd"
 ## Sprawl no apito: reação pura. O técnico apita, o quadril desce. Quem cai na finta perde a vez.
-const M := 4.08
+const M := ArenaBowl.METER
 const TURNS := 10
 
 var coach: RefCounted
