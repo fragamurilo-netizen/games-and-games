@@ -22,7 +22,7 @@ static func tem(w: GameWorld, b: Bout) -> bool:
 static func line(w: GameWorld, b: Bout, refresh: Callable = Callable()) -> ProgrammeLine:
 	var st := SemanaLuta.estado(w, b)
 	var done: Array = st["feitos"]
-	var now := String((done.back() as Dictionary)["nome"]) if not done.is_empty() else String({"calma": I18n.t("Pedir calma"), "vender": I18n.t("Vender a luta")}.get(st["tom"], ""))
+	var now := String((done.back() as Dictionary)["nome"]) if not done.is_empty() else _recado(w, b, String(st["tom"]))
 	return ProgrammeLine.make(I18n.t("Semana da luta"), now, abre.bind(w, b, refresh))
 
 
@@ -77,14 +77,25 @@ static func _cena(w: GameWorld, b: Bout, e: Dictionary) -> Control:
 	return h
 
 
+static func _recado(w: GameWorld, b: Bout, now: String) -> String:
+	match now:
+		"calma":
+			return I18n.t("Pedir calma")
+		"vender":
+			return I18n.t("Vender a luta")
+	if w.is_president():
+		return I18n.t("Livre")
+	var me := Press.mine(w, b)
+	return I18n.t("Do jeito dela") if me != null and me.is_female() else I18n.t("Do jeito dele")
+
+
 static func _tom(w: GameWorld, b: Bout, now: String, refresh: Callable) -> Control:
 	var v := UIKit.vbox(UITokens.S1)
 	var boss := w.is_president()
 	var me := Press.mine(w, b)
 	if not boss:
 		v.add_child(UIKit.colored(Persona.mic_advice(me), UIColors.MUTED, "Small", true))
-	var free := I18n.t("Livre") if boss else (I18n.t("Do jeito dela") if me.is_female() else I18n.t("Do jeito dele"))
-	v.add_child(UIKit.segment([["livre", free], ["calma", I18n.t("Pedir calma")], ["vender", I18n.t("Vender a luta")]], now if now != "" else "livre", func(k: String):
+	v.add_child(UIKit.segment([["livre", _recado(w, b, "")], ["calma", _recado(w, b, "calma")], ["vender", _recado(w, b, "vender")]], now if now != "" else "livre", func(k: String):
 		SemanaLuta.orienta(b, k)
 		GameManager.save_now()
 		refresh.call()))
