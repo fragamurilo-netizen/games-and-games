@@ -204,13 +204,14 @@ var _berth: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Altura do quadril na guarda no quadro anterior (em U; negativa quando ainda não há), a duração do quadro e quanto ela
 ## ficou acima ou abaixo da conta da base neste quadro.
-var _tall: Array[Array] = [[-1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]
+var _tall: Array[Array] = [[-1.0, 0.0, 0.0, 0.0], [-1.0, 0.0, 0.0, 0.0]]
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
 const STAND := 0.921
 ## Até onde essa perna pode esticar enquanto o quadril ainda não acompanhou a passada, e a pressa dele: fração da
 ## diferença que cobra por segundo e o máximo, em U por segundo.
 const STRIDE := 0.975
-const SETTLE_LEG := 5.0
+const SETTLE_LEG := [3.0, 12.0] ## Parado na guarda e andando: quem anda de verdade não pode ficar agachado à espera.
+const SETTLE_PACE := Vector2(0.25, 0.75) ## Em pernas por segundo.
 const SETTLE_LEG_MAX := 3.2
 ## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
 const REEL_BOW := 11.0 ## graus para a frente
@@ -1031,7 +1032,7 @@ func clear() -> void:
 		_slack[i] = 0.0
 		_load[i] = 0.0
 		_berth[i] = Vector3.INF
-		_tall[i] = [-1.0, 0.0, 0.0]
+		_tall[i] = [-1.0, 0.0, 0.0, 0.0]
 		_hunch[i] = 0.0
 		_gesture[i] = [0, 0.0, 0.0, 0.0]
 		play.reset(i)
@@ -1088,6 +1089,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	_reel_t[i] = now if cue.has("rhythm") else float(_reel_t[i]) + delta
 	_step[i] = maxf(dt, delta)
 	_tall[i][1] = float(_step[i])
+	_tall[i][3] = lerpf(float(_tall[i][3]), smoothstep(SETTLE_PACE.x, SETTLE_PACE.y, _walk[i]._speed.length()) if _walk[i].live() else 0.0, 1.0 - exp(-4.0 * float(_step[i])))
 	_w[i] = goal if _cold[i] else lerpf(float(_w[i]), goal, 1.0 - exp(-maxf(dt, delta * 0.2) * (9.0 if goal < float(_w[i]) else 5.0)))
 	var middle := (((j.nl_an as Vector2).x + (j.fl_an as Vector2).x) * 0.5 - (j.hip as Vector2).x) * r.dir / float(j.U)
 	middle = clampf(middle, -0.6, 0.6) * (1.0 - maxf((_strike[i] as Vector2).x, (_strike[i] as Vector2).y))
@@ -1380,9 +1382,10 @@ static func _eased(cap: Dictionary, goal: float, most: float, hold: float, felt:
 		var dt := float(tall[1])
 		var next := goal
 		if was > 0.0 and dt > 0.0:
-			var pull := (goal - was) * (1.0 - exp(-SETTLE_LEG * dt))
+			var going := float(tall[3])
+			var pull := (goal - was) * (1.0 - exp(-lerpf(SETTLE_LEG[0], SETTLE_LEG[1], going) * dt))
 			next = minf(was + clampf(pull, -SETTLE_LEG_MAX * u * dt, SETTLE_LEG_MAX * u * dt), maxf(goal, most))
-			next = lerpf(goal, next, clampf(hold * 2.0, 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
+			next = lerpf(goal, next, clampf(hold * lerpf(2.0, 1.3, going), 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
 		tall[0] = next / u
 		cap.rise = (next - goal) / u
 		tall[2] = cap.rise
