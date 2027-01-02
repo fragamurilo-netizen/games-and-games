@@ -35,6 +35,7 @@ const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
 const RangeResponse := preload("res://scripts/ui/fight2d/range_response.gd")
 const Acting := preload("res://scripts/ui/fight2d/fight_acting.gd")
 const CageAid := preload("res://scripts/ui/fight2d/cage_aid.gd")
+const CrowdMood := preload("res://scripts/ui/fight2d/crowd_mood.gd")
 const Victory := preload("res://scripts/ui/fight2d/victory_motion.gd")
 const CageJoy := preload("res://scripts/ui/fight2d/cage_joy.gd")
 const GloveTouch := preload("res://scripts/ui/fight2d/glove_touch.gd")
@@ -1370,6 +1371,8 @@ var _response := RangeResponse.new()
 ## O que cada um sente e mostra entre um golpe e outro (`fight_acting.gd`).
 var _acting := Acting.new()
 var aid := CageAid.new()
+## O humor da arquibancada: esquenta, entedia, vaia e comemora conforme a luta.
+var mood := CrowdMood.new(self)
 ## O roteiro da comemoração de quem venceu (`cage_joy.gd`).
 var joy := CageJoy.new()
 var _joys: Array = ["bracos", "olha"]
@@ -3532,7 +3535,7 @@ func _start(b: Dictionary) -> void:
 		"fim_round":
 			_say("FIM DO ROUND %d" % int(b.get("n", 1)), 1.3)
 			_sound("sino_fim", -6.0, "sino", 0.5)
-			_crowd_react("aplauso", -12.0)
+			mood.bell()
 		"medico":
 			_medical_side = int(b["side"])
 			if bool(b.get("eye", false)):
@@ -3569,6 +3572,8 @@ func _start(b: Dictionary) -> void:
 			_act["fall"] = _loose_body(1 - clampi(int(b["side"]), 0, 1), -1)
 		"fim":
 			_caption_for(b)
+			if _method in ["DEC", "EMP"]:
+				mood.bell()
 			if count > 0:
 				_caption_t = 0.0
 			_hype = 1.0
@@ -3597,6 +3602,7 @@ func _start(b: Dictionary) -> void:
 			if _method == "KO" and int(b["side"]) >= 0:
 				var out: Rig2D = rigs[1 - int(b["side"])]
 				out.ko = not b.get("counted", false)
+				_awake_out = out.ko and tv_scenes() and _stays_awake(b, style, out)
 				# O protetor normalmente fica preso. A exceção é estável no replay.
 				if float(b.get("shock", 0.0)) > 1.55 and _hash01(_act_n, out.face.hash()) < 0.19:
 					var jo := out.joints(0.0, 0.0, 1.0)
@@ -5501,6 +5507,31 @@ func mat_stop() -> bool:
 	return _ended and _method == "TKO" and _ko_kind != 4 and _fall.is_empty() and String(st.get("pos", "")) == "chao" and tv_scenes()
 
 
+## Nem todo nocaute apaga. Em muitos o atleta cai sem pernas mas de olho aberto: cobre o rosto, rola, leva a mão à cabeça
+## e ouve o árbitro. Aí não há médico debruçado nele. Quem apaga duro, ou leva pancada demais, apaga mesmo. Só imagem: o
+## resultado é o mesmo, e a conta é estável para a reprise e não gasta sorteio.
+var _awake_out := false
+
+
+func awake_ko() -> bool:
+	return _ended and _method == "KO" and _awake_out
+
+
+func _stays_awake(b: Dictionary, style: String, out: Rig2D) -> bool:
+	if b.has("awake"):
+		return bool(b.awake)
+	if _ko_kind not in [0, 1, 2] or style == "apaga":
+		return false
+	var odds: float = {1: 0.25, 2: 0.70}.get(_ko_kind, 0.58)
+	odds *= lerpf(1.15, 0.35, smoothstep(0.9, 1.7, float(b.get("shock", 1.0))))
+	return _hash01(_act_n + 7, out.face.hash() % 997) < odds
+
+
+## Alguém apagou ou se quebrou: o médico entra.
+func aid_called() -> bool:
+	return CageAid.called(_method, _ko_kind, _fin_how) and not awake_ko()
+
+
 ## Nocaute com golpes depois do apagão, com as cenas de TV: quem bate por cima só sai com as mãos do árbitro nele, um apoio
 ## de cada vez, e a comemoração começa de pé (`tv_release_3d.gd`).
 func top_stop() -> bool:
@@ -5519,11 +5550,13 @@ func fin_clock() -> float:
 ## Quando o árbitro dispara. Com golpes ainda entrando ele chega junto com o último, nem antes
 ## (ficaria parado olhando) nem muito depois.
 func _ref_leaves() -> float:
-	return maxf(REF_REACTS, _stop_time() - 0.95) if _follow > 0 or _hunt > 0 else REF_REACTS
+	return maxf(REF_REACTS, _stop_time() - (1.25 if top_stop() else 0.95)) if _follow > 0 or _hunt > 0 else REF_REACTS
 
 
 ## O X do árbitro: segundos desde que ele tomou o lugar entre os dois. Negativo enquanto ainda separa.
 const CROSS_END := 2.4
+## Nas cenas de TV os braços sobem, abrem e cruzam no ritmo de gente.
+const CROSS_CALM := 0.80
 var _cross_t := -1.0
 
 
@@ -5594,6 +5627,9 @@ func _ref_stops(dt: float) -> Dictionary:
 		# Quem venceu nem encostou no outro: não há quem separar, ele vai direto ao caído.
 		hold = beside
 		grab *= 0.35
+	if top_stop():
+		# As mãos são as da cena (`tv_release_3d.gd`), que só as leva quando ele já está descendo.
+		grab = 0.0
 	var out := {"x": lerpf(hold, beside, split), "face": toward}
 	if ref_mark.is_finite():
 		# Em volume, com os dois na lona, ele trabalha de uma marca só, ao lado deles.
@@ -5613,8 +5649,8 @@ func _ref_stops(dt: float) -> Dictionary:
 		"fa_s": 76.0, "fa_e": 20.0, "tw": 8.0}, true), grab)
 	# Os dois braços no alto, cruzados em X e abertos: acabou.
 	if _cross_t >= 0.0:
-		_cross_t += dt
-	elif _end_t > stop + (1.05 if ref_mark.is_finite() else 0.34) and absf(ref.px - float(out.x)) < 1.5:
+		_cross_t += dt * (CROSS_CALM if tv_scenes() else 1.0)
+	elif _end_t > stop + (2.55 if top_stop() else (1.05 if ref_mark.is_finite() else 0.34)) and absf(ref.px - float(out.x)) < 1.5:
 		_cross_t = 0.0
 	var cross := ref_cross()
 	if standing:
@@ -5627,7 +5663,7 @@ func _ref_stops(dt: float) -> Dictionary:
 			"na_s": 84.0 - 22.0 * low, "na_e": 60.0, "fa_s": 96.0, "fa_e": 66.0}, true), hug)
 	else:
 		if absf(ref.px - beside) < 1.1 and _cross_t >= CROSS_END - 0.1:
-			_ref_kneel = minf(1.0, _ref_kneel + dt * 3.0)
+			_ref_kneel = minf(1.0, _ref_kneel + dt * (1.0 if tv_scenes() else 3.0))
 		p = Rig2D.blend(p, REF_KNEEL, smoothstep(0.0, 1.0, _ref_kneel))
 	_signal_stop(p, cross)
 	out.pose = p
@@ -5771,7 +5807,7 @@ func _animate_ref(dt: float) -> void:
 				tx = ref_mark.x
 			if _cross_t >= 0.0:
 				# Com as cenas de TV o sinal tem o tempo dele; sem elas, acaba antes da reprise.
-				_cross_t += dt * (1.0 if tv_scenes() else 1.76)
+				_cross_t += dt * (CROSS_CALM if tv_scenes() else 1.76)
 			elif clock >= (1.62 if tv_scenes() and ref_mark.is_finite() else 0.69) and absf(ref.px - tx) < 1.65:
 				# Nas cenas de TV ele antes ajoelha, tira a pegada com as mãos e se levanta (`tv_release_3d.gd`).
 				_cross_t = 0.0
@@ -10476,6 +10512,8 @@ func _tick_announce(dt: float) -> void:
 	if before < 2.55 and _ann >= 2.55 and not _ann_said:
 		_ann_said = true
 		_hype = 1.0
+		if _method == "DEC":
+			mood.verdict()
 		if _verdict.is_empty() and _ann_belt and _ann_caption in ["E AINDA CAMPEÃO!", "E AINDA CAMPEÃ!"]:
 			ring_voice.speak(self, "defesa")
 		if _ann_caption != "" and (result_info.is_empty() or _info.size() < 2):
@@ -10968,7 +11006,7 @@ const LIVE_AID := 7.8
 const LIVE_TV := 8.9
 const LIVE_HURT := 4.4
 ## O que sair de cima de quem apagou leva, antes da festa.
-const RISES := 1.6
+const RISES := 3.9
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -10989,7 +11027,7 @@ func tv_opens() -> bool:
 
 
 func _live_after() -> float:
-	var hurt := CageAid.called(_method, _ko_kind, _fin_how)
+	var hurt := aid_called()
 	if tv_scenes():
 		# O lance corre na velocidade da luta; as cenas, no tempo de verdade.
 		return (LIVE_TV + (LIVE_HURT if hurt else 0.0) + (RISES if top_stop() else 0.0)) * minf(1.0, time_scale)
@@ -11003,7 +11041,7 @@ func live_left() -> float:
 
 ## O corte para o atendimento: os últimos segundos ao vivo antes da reprise.
 func tv_aid_on() -> bool:
-	return tv_scenes() and _ended and CageAid.called(_method, _ko_kind, _fin_how) and (_act.is_empty() or live_left() <= LIVE_HURT)
+	return tv_scenes() and _ended and aid_called() and (_act.is_empty() or live_left() <= LIVE_HURT)
 
 
 ## Quando a corrida (ou a saída andando) acaba e o primeiro ato começa.
@@ -14457,9 +14495,10 @@ func _tick_sound(delta: float) -> void:
 		for r: Rig2D in rigs:
 			r.steps_landed = 0
 	_daze_ears()
+	mood.tick(delta)
 	if _audible():
 		# A torcida acompanha a empolgação do palco (sobe no golpe grande, desce devagar).
-		Sfx.crowd(0.16 + 0.84 * _hype if not _between else 0.12 + 0.3 * _hype)
+		Sfx.crowd(mood.level(_hype) if not _between else 0.12 + 0.3 * _hype)
 		_home_chant(delta)
 
 

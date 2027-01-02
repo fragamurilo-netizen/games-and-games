@@ -207,7 +207,14 @@ static func corner_name(side: int) -> String:
 
 
 ## Uma variação que ainda não saiu nesta volta. Numa luta de mulheres, as frases no masculino ficam de fora.
+## O motor viu o atleta apagar de vez neste nocaute.
+var _out_cold := false
+
+
 func _take(key: String, takes: Array) -> Dictionary:
+	if key == "nocaute" and not _out_cold:
+		# A última tomada de cada língua diz que ele apagou: só serve quando o motor viu isso.
+		takes = takes.slice(0, -1)
 	var bag: Array = _bags.get(key, [])
 	if bag.is_empty():
 		for i in takes.size():
@@ -762,6 +769,7 @@ func _end(b: Dictionary) -> void:
 	elif how == "FIN":
 		say("dormiu" if String(b.get("how", "")) == "sleep" else "finaliza", side, 2.0)
 	elif how in ["KO", "TKO"]:
+		_out_cold = String(b.get("ko", "")) == "apaga"
 		say("nocaute" if how == "KO" else "tko", side, 2.0)
 	else:
 		say("decisao", -1, 3.0)
