@@ -182,7 +182,7 @@ const SETTLE_TALL := 0.940
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.027
+const RHYTHM_DIP := 0.038
 const RHYTHM_LEAN := 0.14
 ## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
 const CENTER := 0.050
@@ -210,7 +210,7 @@ const STAND := 0.921
 ## Até onde essa perna pode esticar enquanto o quadril ainda não acompanhou a passada, e a pressa dele: fração da
 ## diferença que cobra por segundo e o máximo, em U por segundo.
 const STRIDE := 0.975
-const SETTLE_LEG := 12.0
+const SETTLE_LEG := 5.0
 const SETTLE_LEG_MAX := 3.2
 ## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
 const REEL_BOW := 11.0 ## graus para a frente
@@ -1380,7 +1380,7 @@ static func _eased(cap: Dictionary, goal: float, most: float, hold: float, felt:
 		if was > 0.0 and dt > 0.0:
 			var pull := (goal - was) * (1.0 - exp(-SETTLE_LEG * dt))
 			next = minf(was + clampf(pull, -SETTLE_LEG_MAX * u * dt, SETTLE_LEG_MAX * u * dt), maxf(goal, most))
-			next = lerpf(goal, next, clampf(hold * 1.3, 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
+			next = lerpf(goal, next, clampf(hold * 2.0, 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
 		tall[0] = next / u
 		cap.rise = (next - goal) / u
 		tall[2] = cap.rise
