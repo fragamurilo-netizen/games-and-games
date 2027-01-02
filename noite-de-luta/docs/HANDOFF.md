@@ -30,6 +30,17 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 - O retrato lido ainda não entra numa luta que começa antes de ele ficar pronto: nela o corpo segue a ficha (`FightStage2D.setup`), e o cabelo pode mudar na luta seguinte. As telas de antes da luta já pedem a leitura.
 - Elencos prontos em `data/world/elencos_*.bin`: mudou o gerador ou o elenco, rode `tools/elencos.gd -- --gravar`. Os corpos do PC (`data/elenco3d`, fora do git) saem de `tools/assar_elenco.gd`.
 
+### A cabeça do rival
+
+Sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona e como medir](CABECA_DO_RIVAL.md).
+
+- O rival da luta jogada guarda a luta inteira: como quem joga responde, por onde começa, em que compasso e o que tenta no
+  chão. Antes esquecia tudo a cada clinch, queda e round.
+- Explora o vício de cada um, arma iscas, larga o que não rende e aperta no fim de round parelho. Variar desfaz a leitura.
+- O canto avisa quando você foi lido, e o próximo rival da carreira estuda a fita (`vida.fita`).
+- Luta simulada e assistida não mudaram. Prova: `rival_mente_probe`.
+- Para repetir as provas do CI fora dele, use `CAGEPULSE_ATLETAS=referencia`. Sem ela, várias provas de corpo e passo falham à toa.
+
 ### Modo atleta (frente 9)
 
 - Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).

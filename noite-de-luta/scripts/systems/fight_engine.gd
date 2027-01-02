@@ -805,6 +805,9 @@ var _submission: Submission
 var play_rules := false
 ## Nível do rival de quem está jogando (`fight_level.gd`). A simulação não consulta.
 var level := Level.NORMAL
+## O que o rival de quem joga já aprendeu, por lado (`rival_mind.gd`). Vale a luta inteira; o piloto nasce de novo a cada round.
+const Mind := preload("res://scripts/systems/rival_mind.gd")
+var minds := [null, null]
 var direct_duel: SubDuel:
 	get: return _submission.duel if _submission != null else null
 var direct_submission: String:
@@ -854,6 +857,16 @@ func set_control(side: int) -> void:
 			_pilot.come_out(self)
 	else:
 		_pilot.switch_to(side)
+
+
+## A cabeça de quem enfrenta o jogador. A primeira consulta abre a fita das lutas passadas dele.
+func mind(i: int) -> Mind:
+	if minds[i] == null:
+		minds[i] = Mind.new()
+		minds[i].off = spar != null or not play_rules
+		if not minds[i].off:
+			minds[i].study(f[1 - i], _savvy(i))
+	return minds[i]
 
 
 func direct_release() -> void:
@@ -1128,6 +1141,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# Permite reutilizar o motor sem levar cartões/ferimentos da luta anterior.
 	_pilot = null
 	_paused_pilot = null
+	minds = [null, null]
 	_submission = null
 	boxe = null
 	doctor = null
