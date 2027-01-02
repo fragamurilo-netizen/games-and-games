@@ -1030,6 +1030,14 @@ static func user_offers(w: GameWorld) -> void:
 		# Uma proposta comum (ou um lote) por vez: as próximas chegam quando esta sair da mesa.
 		if mine.any(func(o: Dictionary) -> bool: return not bool(o.get("title", false)) and not bool(o.get("interim", false)) and not bool(o.get("dwcs", false)) and String(o.get("belt", "")) == ""):
 			continue
+		# Modo atleta: quem assinou no Contender Series tem noite de estreia combinada, e só ela vem à mesa.
+		var debut := debut_week(w, f)
+		if debut >= 0:
+			if debut <= w.week + 9:
+				var d := debut_offer(w, f, debut)
+				if not d.is_empty():
+					w.offers.append(d)
+			continue
 		var first := first_for_team(f)
 		if w.rng.randf() > 0.38 + team.reputation / 350.0 and not first:
 			continue
@@ -1152,6 +1160,24 @@ static func _offer_dict(w: GameWorld, f: Fighter, opp: Fighter, ev: FightEvent, 
 		o["set"] = sid
 		o["path"] = path
 	return o
+
+
+## A semana da estreia combinada com o atleta do jogador (ContenderSeries.sign), enquanto ainda dá para marcar. -1: nada combinado.
+static func debut_week(w: GameWorld, f: Fighter) -> int:
+	if w.role != "atleta" or f.bout_id >= 0 or f.last_fight_week > int(f.promo.get("s", -1)):
+		return -1
+	var at := int(f.promo.get("deb", -1))
+	return at if at >= maxi(w.week + 3, free_from(w, f)) else -1
+
+
+static func debut_offer(w: GameWorld, f: Fighter, at: int) -> Dictionary:
+	for e: FightEvent in Calendar.events_in_week(w, at):
+		if e.tier != 2 or e.kind != "" or e.closed or not can_fight_on(w, f, e.week):
+			continue
+		var opp := _opp_for(w, f, e, 2)
+		if opp != null and slot_reason(w, e, f, opp) == "":
+			return _offer_dict(w, f, opp, e)
+	return {}
 
 
 ## Lote de propostas comuns: até três caminhos com adversários diferentes, cada um numa noite

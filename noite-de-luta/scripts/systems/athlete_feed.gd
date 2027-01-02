@@ -6,6 +6,7 @@ extends RefCounted
 ## Guarda em `w.athlete.rede`: {"log": [posts, o último no fim], "st": semanas seguidas, "best": recorde de curtidas,
 ## "mark": marca redonda já comemorada, "used": [legendas usadas], "talk": {conversa da semana}, "told": [conversas que já
 ## apareceram], "seen": semana em que ele abriu o perfil, "owe": {post que voltou depois da luta}}
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Book := preload("res://scripts/systems/athlete_feed_book.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
@@ -85,6 +86,12 @@ static func jab(w: GameWorld, f: Fighter) -> Dictionary:
 	return SemanaLuta.provocou(w, b, f) if b != null and Promo.open(w, f, b, "redes") else {}
 
 
+## A marca da publicidade desta semana, ou "".
+static func _brand(w: GameWorld) -> String:
+	var d := Brands.to_post(w)
+	return String(d.n) if not d.is_empty() else String((w.athlete.get("sponsor", {}) as Dictionary).get("brand", ""))
+
+
 static func _has(w: GameWorld, f: Fighter, k: String) -> bool:
 	match k:
 		"podio":
@@ -99,8 +106,10 @@ static func _has(w: GameWorld, f: Fighter, k: String) -> bool:
 		"casa":
 			return not People.real(w, f) and not People.kin(w).is_empty()
 		"marca":
-			if (w.athlete.get("sponsor", {}) as Dictionary).is_empty():
+			if _brand(w) == "":
 				return false
+			if not Brands.wants_post(w).is_empty():
+				return true
 			for p: Dictionary in state(w, f).log:
 				if String(p.k) == "marca" and w.week - int(p.w) < 5:
 					return false
@@ -142,7 +151,7 @@ static func choices(w: GameWorld, f: Fighter) -> Array:
 	var extra := ["marca", "provocar", "casa"].filter(func(k: String) -> bool: return _has(w, f, k))
 	if not extra.is_empty():
 		var asked := want(w, f)
-		var k: String = asked if asked in extra else String(_one(w, ["quarta", w.week], extra))
+		var k: String = "marca" if not Brands.wants_post(w).is_empty() and "marca" in extra else asked if asked in extra else String(_one(w, ["quarta", w.week], extra))
 		out.append({"k": k, "t": _caption(w, f, k, when)})
 	return out
 
@@ -165,7 +174,7 @@ static func words(w: GameWorld, f: Fighter, raw: String, row := {}) -> String:
 	if o == null:
 		o = target(w, f)
 	var out := I18n.t(raw)
-	out = out.replace("{opp}", o.short_name() if o != null else "").replace("{brand}", String(row.get("brand", (w.athlete.get("sponsor", {}) as Dictionary).get("brand", ""))))
+	out = out.replace("{opp}", o.short_name() if o != null else "").replace("{brand}", String(row.get("brand", _brand(w))))
 	out = out.replace("{old}", String(row.get("old", "")))
 	return Pedidos.gender(f, out)
 
@@ -217,7 +226,7 @@ static func publish(w: GameWorld, f: Fighter, i: int, photo := 0.0, path := "") 
 	if k == "podio":
 		row["pl"] = int(_cup(w).place)
 	if k == "marca":
-		row["brand"] = String((w.athlete.get("sponsor", {}) as Dictionary).get("brand", ""))
+		row["brand"] = _brand(w)
 	if path != "":
 		row["p"] = path
 	var rows: Array = []
@@ -254,6 +263,7 @@ static func publish(w: GameWorld, f: Fighter, i: int, photo := 0.0, path := "") 
 		row["re"] = String(said.reply)
 	row["cm"] = _crowd(w, f, k, g)
 	s.log.append(row)
+	Brands.posted(w, f, k, String(row.get("brand", "")))
 	while (s.log as Array).size() > KEEP:
 		var old: Dictionary = (s.log as Array).pop_front()
 		_drop(String(old.get("p", "")))

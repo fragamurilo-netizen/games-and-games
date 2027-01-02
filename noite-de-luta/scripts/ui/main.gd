@@ -15,6 +15,8 @@ var controller := preload("res://scripts/ui/controller_nav.gd").new()
 
 var _safe := Rect2()
 var _keyboard_up := false
+## Altura do teclado em pontos da janela, para os testes. -1: a do aparelho.
+static var keyboard_px := -1
 var _shadow: TextureRect
 var _fade: TextureRect
 var _night: ColorRect
@@ -196,9 +198,11 @@ func _process(delta: float) -> void:
 
 func _guard_layout(cur: BaseScreen) -> void:
 	var vp := get_viewport_rect().size
-	if not size.is_equal_approx(vp) or not position.is_zero_approx():
+	var lift := Vector2(0.0, -_covered(vp.y))
+	if not size.is_equal_approx(vp) or not position.is_equal_approx(lift):
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		safe_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		position = lift
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 		var up := DisplayServer.virtual_keyboard_get_height() > 0
 		if _keyboard_up and not up:
@@ -216,6 +220,25 @@ func _guard_layout(cur: BaseScreen) -> void:
 		cur.position.x = px
 	if not cur.scale.is_equal_approx(Vector2.ONE):
 		cur.scale = Vector2.ONE
+
+
+## Quanto a tela sobe para o campo em que se escreve ficar acima do teclado do celular.
+func _covered(tall: float) -> float:
+	var keys := float(keyboard_px)
+	if keys < 0.0:
+		keys = float(DisplayServer.virtual_keyboard_get_height()) if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0.0
+		# Há aparelho que já encolhe a janela: conta só o que o teclado ainda cobre.
+		keys -= maxf(0.0, DisplayServer.screen_get_size().y - DisplayServer.window_get_size().y) if keys > 0.0 else 0.0
+	if keys <= 0.0:
+		return 0.0
+	var field := get_viewport().gui_get_focus_owner()
+	if not (field is LineEdit or field is TextEdit) or not is_ancestor_of(field):
+		return 0.0
+	var free := tall * (1.0 - keys / maxf(1.0, DisplayServer.window_get_size().y))
+	var at := field.get_global_rect()
+	# Um texto alto mostra a linha do cursor, não o fim da caixa.
+	var low := at.end.y if field is LineEdit else minf(at.end.y, at.position.y + 120.0)
+	return maxf(0.0, low - position.y + 20.0 - free)
 
 
 func _relayout() -> void:

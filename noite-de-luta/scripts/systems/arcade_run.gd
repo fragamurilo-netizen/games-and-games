@@ -8,11 +8,11 @@ const Night := preload("res://scripts/systems/fight_night.gd")
 const Store := preload("res://scripts/systems/mode_file.gd")
 const FILE := "user://arcade_%s.sav"
 const SCORES := "user://arcade_placar_%s.sav"
-## Andares, fichas, ajuste do rival e multiplicador dos pontos.
+## Andares, fichas, nível do rival (`fight_level.gd`, sem mexer nos atributos) e multiplicador dos pontos.
 const LEVELS := {
-	"facil": {"name": "Fácil", "floors": 6, "credits": 5, "boost": -7.0, "k": 0.8},
-	"normal": {"name": "Normal", "floors": 8, "credits": 3, "boost": 0.0, "k": 1.0},
-	"dificil": {"name": "Difícil", "floors": 10, "credits": 1, "boost": 5.0, "k": 1.4},
+	"facil": {"name": "Fácil", "floors": 6, "credits": 5, "rival": 0, "k": 0.8},
+	"normal": {"name": "Normal", "floors": 8, "credits": 3, "rival": 2, "k": 1.0},
+	"dificil": {"name": "Difícil", "floors": 10, "credits": 1, "rival": 3, "k": 1.4},
 }
 ## Regra especial do andar. Vale por mexer na cópia do atleta ou nos rounds, nunca no motor.
 const RULES := {
@@ -153,7 +153,6 @@ func card_for() -> GameWorld:
 	var row := floor_now()
 	var mine := Fighter.from_dict((state.me as Dictionary).duplicate(true))
 	var foe := Fighter.from_dict((row.card as Dictionary).duplicate(true))
-	_shift(foe, Fighter.ATTRS, float(LEVELS[state.level].boost))
 	match String(row.rule):
 		"embalado": _shift(foe, ["maos", "chutes", "potencia", "velocidade"], 7.0)
 		"cansado": _shift(mine, ["cardio"], -14.0)

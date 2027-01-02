@@ -75,6 +75,7 @@ jobs:
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh boxe-jogo res://tools/boxe_jogo_probe.gd
           bash tools/ci_run.sh esquiva-boxe res://tools/esquiva_boxe_probe.gd
+          bash tools/ci_run.sh sparring res://tools/sparring_probe.gd
           bash tools/ci_run.sh canto-jogado res://tools/cutman_probe.gd
           bash tools/ci_run.sh medico-jogado res://tools/doctor_probe.gd
           bash tools/ci_run.sh feridas res://tools/wounds_probe.gd
@@ -470,6 +471,7 @@ jobs:
           bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner
           XDG_DATA_HOME="$RUNNER_TEMP/jogo" bash tools/ci_run.sh modo-jogo res://tools/design_shots.gd -- --runner=play_pad_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/sparring" bash tools/ci_run.sh sparring-tela res://tools/design_shots.gd -- --runner=sparring_runner
           XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
           XDG_DATA_HOME="$RUNNER_TEMP/filmes" bash tools/ci_run.sh filmes-da-semana res://tools/design_shots.gd -- --runner=promo_filme_runner --prova --cena=coletiva,pesagem,encarada
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd

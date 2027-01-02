@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Onde a carreira do atleta começa a cada semana: ele na academia (ao vivo no computador, na foto do último treino no
 ## celular), o técnico dizendo o que vê, o cartaz do que vem aí, quem escreveu e as portas da vida dele.
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
@@ -206,6 +207,8 @@ func _doors() -> Array:
 		var cash := _w.user_team().balance
 		var late: bool = not Mode.Money.debt(_w).is_empty() and int(Mode.Money.debt(_w).late) > 0
 		out.append([I18n.t("Escritório"), Fmt.money(cash), UIManager.push.bind("athlete_office"), UIColors.ink(UIColors.RED) if cash < 0.0 or late else Color(0, 0, 0, 0)])
+		var br := Brands.offers(_w).size()
+		out.append([I18n.t("Patrocínios"), Fmt.plural(br, "proposta", "propostas") if br > 0 else (I18n.t("%s/sem") % Fmt.money(Brands.weekly(_w)) if Brands.weekly(_w) > 0.0 else ""), UIManager.push.bind("athlete_brands")])
 	out.append([I18n.t("Notícias"), "", UIManager.push.bind("combate")])
 	out.append([I18n.t("Ligas"), "", UIManager.push.bind("competicao")])
 	out.append(["CagePulse TV", "", UIManager.push.bind("highlights")])

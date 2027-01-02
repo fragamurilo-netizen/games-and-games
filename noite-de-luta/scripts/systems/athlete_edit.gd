@@ -100,6 +100,23 @@ static func peers(w: GameWorld, f: Fighter) -> Array[int]:
 	return out
 
 
+## Fotos com o nome do atleta no nome do arquivo: {arquivo: atleta}. Vale o nome de agora e o do jogo.
+static func by_file(w: GameWorld, files: PackedStringArray) -> Dictionary:
+	var names := {}
+	for f: Fighter in w.fighters.values():
+		for name: String in [" ".join(f.root_name()), f.display_name()]:
+			var k := RealPhotos.slug(name, "")
+			if k != "" and (not names.has(k) or (names[k] as Fighter).retired):
+				names[k] = f
+	var out := {}
+	for file in files:
+		# "Nome Sobrenome (2).jpg" e "Nome_Sobrenome-1.png" também servem.
+		var k := RealPhotos.slug(RegEx.create_from_string("[\\s_-]*\\(?\\d+\\)?$").sub(file.get_file().get_basename(), "").replace("_", " ").replace("-", " "), "")
+		if names.has(k):
+			out[file] = names[k]
+	return out
+
+
 # --- Nome e apelido ----------------------------------------------------------------------------
 
 static func _tidy(text: String) -> String:

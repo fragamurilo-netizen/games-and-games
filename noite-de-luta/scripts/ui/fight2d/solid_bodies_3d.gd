@@ -181,20 +181,31 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	var ga: Array[Vector2] = girth[0] if grab < 0 else GIRTH
 	var gb: Array[Vector2] = girth[1] if grab < 0 else GIRTH
 	var pairs := _close(a, b, units)
-	var first := {}
+	# O que não muda de uma volta para a outra é resolvido uma vez só por par: é a conta mais pesada do chão e do clinch.
+	var first := PackedVector3Array()
+	var spare := PackedFloat64Array()
+	var bulk := PackedByteArray()
+	var flesh := units[0] + units[1]
+	var loose_hold := choke.x < 0 and grab < 0 and knee_in <= 0.0
 	for at in pairs:
 		var ca := CAPS[at / PARTS]
 		var cb := CAPS[at % PARTS]
 		var near := Geometry3D.get_closest_points_between_segments(sides[0][ca.x], sides[0][ca.y], sides[1][cb.x], sides[1][cb.y])
-		first[at] = near[0] - near[1]
+		first.append(near[0] - near[1])
+		var m := at / PARTS
+		var n := at % PARTS
+		spare.append((GRASP if m == 14 or m == 15 or n == 14 or n == 15 else FLESH) * flesh)
+		bulk.append(1 if GIVE[ca.x] + GIVE[ca.y] + GIVE[cb.x] + GIVE[cb.y] == 0.0 else 0)
+	var all_pairs := PackedInt32Array(range(pairs.size()))
 	var rolling := _orbit(sides, units, dt)
-	var busy := pairs
+	var busy := all_pairs
 	for turn in TURNS:
 		var clear_now := true
 		var whole := turn % SCAN == 0 or turn == TURNS - 1
 		if whole:
 			busy = PackedInt32Array()
-		for at in (pairs if whole else busy):
+		for row in (all_pairs if whole else busy):
+			var at := pairs[row]
 			var m := at / PARTS
 			var n := at % PARTS
 			var ca := CAPS[m]
@@ -203,14 +214,18 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var s := _along(near[0], a[ca.x], a[ca.y])
 			var t := _along(near[1], b[cb.x], b[cb.y])
 			var need := lerpf(ga[m].x, ga[m].y, s) * units[0] + lerpf(gb[n].x, gb[n].y, t) * units[1]
-			need -= (GRASP if m in [14, 15] or n in [14, 15] else FLESH) * (units[0] + units[1])
-			need *= _snug(m, n)
+			need -= spare[row]
+			if not loose_hold:
+				need *= _snug(m, n)
 			var away := near[0] - near[1]
 			var gap := away.length()
 			var dir := away / gap if gap > 0.0001 else Vector3.UP
-			var plain: Vector3 = first[at]
+			if gap > need * 1.25 and bulk[row] == 0 and away.dot(first[row]) >= 0.0 and not _way.has(at):
+				# Longe e do lado certo: nada a fazer, e é o caso da maioria.
+				continue
+			var plain := first[row]
 			var apart := plain.length()
-			if GIVE[ca.x] + GIVE[ca.y] + GIVE[cb.x] + GIVE[cb.y] == 0.0:
+			if bulk[row] == 1:
 				# Tronco com tronco: quem a ficha pôs por cima fica por cima.
 				if rolling:
 					dir = _line
@@ -230,7 +245,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 					dir = was
 					gap = side
 			if whole and gap < need * 1.12:
-				busy.append(at)
+				busy.append(row)
 			if gap >= need:
 				if gap > need * 1.25:
 					_way.erase(at)

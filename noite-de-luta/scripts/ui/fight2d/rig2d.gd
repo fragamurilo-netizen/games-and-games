@@ -162,6 +162,14 @@ var outfit := ""
 ## Na roupa da caminhada: 1 camiseta, 2 moletom (capuz caído nas costas), 3 moletom com o capuz na
 ## cabeça.
 var walk_top := 0
+
+
+
+## A peça de pano que a entrada pede em cima do calção (`shirt_3d.gd`): camiseta, moletom ou, no boxe, o roupão.
+func cloth_piece() -> String:
+	return "roupao" if boxing else ("moletom" if walk_top >= 2 else "")
+
+
 ## Passada: 1 é a base de luta (passos curtos e rápidos); maior dá o passo largo e calmo de quem
 ## anda (a ring girl desfilando).
 var step_k := 1.0
@@ -639,6 +647,9 @@ func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 		kit_stripe = true
 	if not f.look.has("sh_thread"):
 		kit_width = 1.22
+	# Calção de boxe é liso, com faixa de lado e cós largo. Desenho na coxa só se a pessoa escolheu.
+	if not f.look.has("sh_print"):
+		kit_pattern = 0
 
 
 ## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda
@@ -885,9 +896,10 @@ func dress_staff(job: String) -> void:
 	hand = skin
 	match job:
 		"arbitro":
+			# Preto de transmissão: camisa e calça quase iguais, com a luva azul-escura de vinil.
 			outfit = "ref"
-			shirt = Color("#2A2D36")
-			shorts = Color("#30333D")
+			shirt = Color("#191A1E")
+			shorts = Color("#17181C")
 			hand = Color("#5F7E95") if rng.randf() < 0.36 else Color("#5E7186")
 			trim = Color("#E4E6EF")
 		"medico":

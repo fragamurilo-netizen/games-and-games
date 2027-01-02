@@ -300,7 +300,7 @@ func _cast_of(i: int) -> Dictionary:
 		ent = chosen_entry
 		night["entrance"] = ent
 	# Quase todo mundo entra de camiseta; um em cada cinco vem de moletom.
-	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.20 else 2)
+	var top := 3 if ent == "capuz" else (2 if r.randf() < 0.20 else 1)
 	var rig: Rig2D = st.rigs[i]
 	var colors := st.team_colors(i)
 	var shirt := colors[0]

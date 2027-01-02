@@ -829,7 +829,8 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
 	var lively: int = _quality.pick("torcida")
-	var rows := mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
+	var gym := CanvasArt.alone(brain._ads)
+	var rows := 0 if gym else mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
 	# As filas mais perto são gente em 3D (CrowdPeople); as de trás continuam figuras.
 	var near: int = 0 if CrowdPeople.pack(_adv).is_empty() else FightQuality.CROWD_BODIES[lively]
 	var bodies: Array = []
@@ -849,7 +850,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 					lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.80, 1.12), CrowdPeople.Place.SEAT, row / 2])
 				continue
 			spots.append([Vector3(sin(a) * r, floor_y + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(ArenaBowl.CROWD.x, ArenaBowl.CROWD.y), far])
-	for place: Array in ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y):
+	for place: Array in ([] if gym else ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y)):
 		if near > 0:
 			bodies.append([place[0], float(place[1]) + PI, float(place[2]), 0.72 * seat_rng.randf_range(0.85, 1.08), CrowdPeople.Place.DESK, 0])
 		else:
@@ -1058,9 +1059,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
 	# outros cruzam as sombras das lâmpadas laterais. Desligadas, vale o desenho de antes.
 	var rich := AppSettings.mat_shadows
-	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref:
+	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich):
 		var pool := CanvasShadows.new()
-		if _adv and _quality.level >= FightQuality.HIGH:
+		if is_ref or _adv and _quality.level >= FightQuality.HIGH:
 			# Só o contato: é ele que assenta a sola na lona, embaixo das sombras abertas das caixas de luz.
 			pool.setup(false)
 		else:
@@ -3257,6 +3258,11 @@ func _present(i: int) -> Dictionary:
 	return {"walk": out, "acts": {"na": 0.0, "fa": 0.0}}
 
 
+## Árbitro refeito em quadros alternados, e o tempo que ele ainda não viveu.
+var _ref_skip := false
+var _ref_owed := 0.0
+
+
 func _stage_cast() -> void:
 	for fig: Dictionary in _cast.values():
 		fig.root.visible = false
@@ -3275,6 +3281,7 @@ func _stage_cast() -> void:
 	var check := brain.inspecting() if live else -1
 	_scene = "luta"
 	_subjects = _figs
+	var paired_up := _figs.size() == 2 and not brain._loc_on() and not corner
 	if not _ref_fig.is_empty():
 		_ref_fig.root.visible = not walk and not brain._loc_on() and not corner
 		if _ref_fig.root.visible:
@@ -3348,10 +3355,21 @@ func _stage_cast() -> void:
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()
-			_ref_on = true
 			_ref_turned = loose or _ref_cross.x > 0.0 or running
-			_pose_fighter(_ref_fig, -_ref_back)
-			_ref_on = false
+			# No celular o árbitro que só observa é refeito um quadro sim, outro não: ele anda devagar e fica atrás da dupla.
+			# Quando ele age (conta, separa, para a luta, examina) volta a ser refeito em todos.
+			_ref_skip = live and paired_up and not _snap and not _ref_skip and not brain._ended and not down and check < 0 and not rush \
+				and not brain.is_counting() and _ref_cross.x <= 0.0 and brain._intro_p() < 0.0 and FightQuality.of("corpo") <= FightQuality.BALANCED
+			if _ref_skip:
+				_ref_owed += _dt
+			else:
+				var beat := _dt
+				_dt += _ref_owed
+				_ref_owed = 0.0
+				_ref_on = true
+				_pose_fighter(_ref_fig, -_ref_back)
+				_ref_on = false
+				_dt = beat
 	if walk:
 		var who := brain._wk.who()
 		for pole: WalkoutFlag in _flags.values():
@@ -3478,7 +3496,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(_felt.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
-		brain.capture_tape[i].append(_aimed[i] if paired and _reel.busy(i) else PackedVector3Array())
+		brain.capture_tape[i].append(_aimed[i] if paired and _aimed[i] != PackedVector3Array(STILL) else PackedVector3Array())
 		brain.capture_tape[i].append(_hushed[i])
 	brain.finish_capture()
 	var intro := brain._intro_p()
@@ -3883,6 +3901,8 @@ const PunchFlow := preload("res://scripts/ui/fight2d/punch_flow_3d.gd")
 var _fist := PunchFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
+## O quadro em que a reação acaba porque ele já bate ainda foi mirado com a sobra dela: é a sobra que vai para a fita.
+const STILL := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 ## O tranco das molas antigas, que ainda vale no chão e no clinch, já com o que cabe a cada uma das duas.
 var _felt := HitInertia.new()

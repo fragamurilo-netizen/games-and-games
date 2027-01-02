@@ -888,7 +888,7 @@ func shorts_cut() -> Vector4:
 	var length := clampf(r.kit_length, 0.82, 1.12)
 	var ease := clampf(r.kit_fit, 0.65, 1.30)
 	if r.boxing:
-		return Vector4(minf(0.95, 0.88 * length), 0.28 * ease, 0.0, -0.33)
+		return Vector4(0.92 + (length - 1.0) * (0.25 if length > 1.0 else 0.66), 0.40 * ease, 0.0, -0.33)
 	var kit: Vector2 = CUTS.get(r.kit_cut, CUTS.medio)
 	var block := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem)
 	var hem := clampf(block.x * 0.68 * length, 0.30, 0.95)
@@ -1082,8 +1082,8 @@ func cloth() -> ShaderMaterial:
 		var weave := Wardrobe.weave(r.kit_fabric)
 		# Preservar a faixa especular do cetim de boxe. A trama técnica
 		# de MMA espalha a luz, inclusive nas áreas impressas.
-		rough = lerpf(0.70, 0.34, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
-		shine = lerpf(0.29, 0.51, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
+		rough = lerpf(0.72, 0.46, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
+		shine = lerpf(0.24, 0.40, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
 		m.set_shader_parameter("fight_kit", true)
 		m.set_shader_parameter("cloth_type", r.kit_fabric)
 		m.set_shader_parameter("textile", weave)
@@ -1106,10 +1106,11 @@ func cloth() -> ShaderMaterial:
 			stripe = 0.0
 			if r.duty in WalkHat3D.CREW:
 				# A camiseta da equipe é a do atleta: por fora da calça, com a barra no quadril.
-				cut.w = -0.03
+				# Com a de pano por cima, o cós volta para a cintura: a barra sobe quando ele ergue o braço.
+				cut.w = -0.03 if r.tee_look.is_empty() else -0.30
 				upper.z = 0.18
 			if r.duty in ["arbitro", "medico"]:
-				main = Color("#22242B") if r.duty == "arbitro" else r.shorts
+				main = Color("#121317") if r.duty == "arbitro" else r.shorts
 				m.set_shader_parameter("polo", 1.0)
 				m.set_shader_parameter("belted", 1.0)
 				m.set_shader_parameter("band_width", 0.082)
@@ -1134,7 +1135,7 @@ func cloth() -> ShaderMaterial:
 		"walk":
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
-			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.18, 0.0)
+			upper = Vector4(2.0, 0.62 if r.walk_top < 2 else 1.9, 0.18, 0.0)
 	if r.outfit == "" and cut.y > 0.1:
 		m.set_shader_parameter("folds_map", FOLDS)
 		m.set_shader_parameter("folds_shade", FOLDS_SHADE)

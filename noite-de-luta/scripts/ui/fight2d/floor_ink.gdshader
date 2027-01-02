@@ -37,6 +37,8 @@ void fragment() {
 	SPECULAR = .36;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	SPECULAR *= .42;
+	// Os refletores do PC somados passavam do branco: o símbolo do centro acendia como uma placa de luz.
+	ALBEDO *= mix(.80, .62, smoothstep(.50, .90, min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b))));
 #endif
 	COR_SAIDA
 }

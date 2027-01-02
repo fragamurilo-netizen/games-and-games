@@ -111,6 +111,10 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"golpes":
 			await _moves()
+		"marcas":
+			await _brands()
+		"escritorio":
+			await _office()
 		"trajetoria":
 			await _path()
 		"ranking":
@@ -1237,6 +1241,8 @@ func _contender() -> void:
 	for b: Bout in Cs.night(w, ev):
 		print("  ", w.fighter(b.a).short_name(), " x ", w.fighter(b.b).short_name(), " -> ", w.fighter(int(b.result.winner_id)).short_name() if int(b.result.winner_id) >= 0 else "-", " ", b.result.method, " ", b.result.contrato)
 	var start := Time.get_ticks_msec()
+	if "--papel" in OS.get_cmdline_user_args():
+		AppSettings.no_rigs = true
 	UIManager.push("contender_night")
 	var s := UIManager.current()
 	if not check(s.screen_name == "contender_night", "Tela da noite"):
@@ -1378,13 +1384,28 @@ func _poses() -> void:
 			await shot("%02d-%s-%d" % [i, q[0], side])
 
 
+## Luta do Contender Series daqui a três semanas: pesagem fechada na segunda e luta na terça.
+func _book_series() -> Bout:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	w.bouts.erase(f.bout_id)
+	f.bout_id = -1
+	f.promo = {}
+	Promotions.dwcs_event(w, w.week + 3)
+	var foe: Fighter = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and not c.retired)[0]
+	for e: FightEvent in Calendar.events_in_week(w, w.week + 3):
+		if e.kind == "dwcs":
+			return Matchmaker.make_bout(w, e, f, foe)
+	return null
+
+
 ## A semana da luta jogada: `--passo=coletiva --n=2 --fotos=1,4,8`. O robô responde certo; `--mal` responde errado.
 func _promo() -> void:
 	const Promo := preload("res://scripts/systems/athlete_promo.gd")
 	const Rt := preload("res://scripts/systems/athlete_camp.gd")
 	var w := GameManager.world
 	var f := Mode.selected(w)
-	var b := _book_fight()
+	var b := _book_series() if "--serie" in OS.get_cmdline_user_args() else _book_fight()
 	if not check(b != null, "Luta marcada"):
 		return
 	var step := arg("passo", "coletiva")
@@ -1722,6 +1743,101 @@ func _path() -> void:
 
 
 ## A página dos golpes: o arsenal, quem ensina, a folha de trocar e o golpe que acabou de ficar pronto.
+## Os patrocínios: três propostas na mesa, duas marcas costuradas, e depois a assinatura de uma terceira.
+func _brands() -> void:
+	const Brands := preload("res://scripts/systems/athlete_brands.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	if "--liga" not in OS.get_cmdline_user_args():
+		f.promo = {}
+	w.user_team().balance = 20000.0
+	var s := Brands.state(w)
+	for i in 5:
+		var o := Brands._make(w, f, Brands._dice(w, ["foto", i]), 0.3)
+		if not o.is_empty():
+			s.offers.append(o)
+	for place: String in ["lateral", "camisa"] if "--liga" not in OS.get_cmdline_user_args() else ["treino"]:
+		print("assina ", Brands.sign_deal(w, f, int(s.offers[0].id), place, "fixo"))
+	for d: Dictionary in s.deals:
+		d.got = float(d.wk) * 9.0
+	UIManager.push("athlete_brands")
+	var page := UIManager.current()
+	await _brand_turn(page)
+	await shot("01-lugares")
+	for place: String in arg("lugares", "lateral,tras,camisa").split(","):
+		page._pick(place)
+		await _brand_turn(page)
+		await shot("02-" + place)
+	if s.offers.is_empty():
+		return
+	page._open_offer(int(s.offers[0].id))
+	await _brand_turn(page)
+	await shot("03-proposta")
+	var at: String = page._place
+	page._pick("frente" if "--liga" not in OS.get_cmdline_user_args() else "redes")
+	await _brand_turn(page)
+	await shot("04-outro-lugar")
+	page._haggle()
+	print("pediu mais: ", page._said, " melhor lugar era ", at)
+	if page._mode == "proposta":
+		page._sign_now()
+	await _brand_turn(page, 0.25)
+	await shot("05-assinado")
+	check(s.deals.size() >= 2, "Contratos %s" % [s.deals.map(func(d: Dictionary) -> String: return "%s %s %s" % [d.n, d.at, d.wk])])
+	page._pick(String(s.deals[0].at))
+	page._open("contrato")
+	await _brand_turn(page)
+	await shot("06-contrato")
+
+
+## O escritório: dinheiro e agenda, a escolha da semana e as aulas.
+func _office() -> void:
+	const Brands := preload("res://scripts/systems/athlete_brands.gd")
+	const Program := preload("res://scripts/systems/athlete_program.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	f.promo = {}
+	w.user_team().balance = 8200.0
+	var s := Brands.state(w)
+	for i in 3:
+		var o := Brands._make(w, f, Brands._dice(w, ["foto", i]), 0.3)
+		o.ask = "presenca" if i == 0 else "posts"
+		s.offers.append(o)
+	Brands.sign_deal(w, f, int(s.offers[0].id), "lateral", "fixo")
+	s.deals[0].next = w.week + 4
+	_book_fight()
+	Program.schedule(w, w.week + 1, "fisio")
+	Program.schedule(w, w.week + 2, "familia")
+	await rest(0.3)
+	await shot("00-casa")
+	UIManager.push("athlete_office")
+	await rest(0.4)
+	await shot("01-agenda")
+	UIManager.current()._pick_week(4)
+	await rest(0.3)
+	await shot("02-semana")
+	UIManager.current()._change("staff")
+	await rest(0.3)
+	await shot("03-aulas")
+	var school: Dictionary = Program.schools(w)[0]
+	for k: String in preload("res://scripts/systems/coaching.gd").SKILLS[school.role]:
+		if Program.enroll(w, school, k, false) == "":
+			break
+	UIManager.current().refresh()
+	await rest(0.3)
+	await shot("04-em-aula")
+
+
+func _brand_turn(page: Control, seconds := 1.3) -> void:
+	var t := 0.0
+	while t < seconds:
+		t += 0.05
+		if page._stage != null:
+			page._stage._process(0.05)
+			page._stage._view._process(0.05)
+		await get_tree().process_frame
+
+
 func _moves() -> void:
 	var w := GameManager.world
 	var f := Mode.selected(w)
