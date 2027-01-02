@@ -996,7 +996,7 @@ static func _rival_for(w: GameWorld, code: String, f: Fighter, pool: Array) -> F
 		var gap := absf(f.rating - o.rating)
 		if gap > 230.0 or absf(f.level() - o.level()) > 17.0:
 			continue
-		var c := gap / 14.0 + absi(mine - lst.find(o.id)) * 0.8 + Matchmaker.form_cost(f, o) - Rivalry.pull(w, f, o) - Matchmaker.style_pull(f, o)
+		var c := Matchmaker.promessa_cost(w, f, o, gap / 14.0 + absi(mine - lst.find(o.id)) * 0.8) + Matchmaker.form_cost(f, o) - Rivalry.pull(w, f, o) - Matchmaker.style_pull(f, o)
 		if c < cost:
 			cost = c
 			best = o

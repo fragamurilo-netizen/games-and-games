@@ -9,7 +9,6 @@ static var opened := false
 static var _turn := -1
 
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
-const TV := preload("res://scripts/ui/components/menu_tv.gd")
 const ModesPath := "res://scripts/ui/modes/mode_cards.gd"
 
 ## Tamanho de cada linha do cartaz: a principal, as preliminares e a letra miúda.
@@ -80,7 +79,7 @@ func lines(save: Dictionary) -> Array[Dictionary]:
 	var print_ := func(key: String, title: String, go: Callable):
 		out.append({"key": key, "title": I18n.t(title), "art": "", "rank": Rank.PRINT, "go": go, "note": ""})
 	print_.call("opcoes", "Opções", UIManager.push.bind("settings"))
-	print_.call("assistir", "Assistir", UIManager.push.bind("menu", {"tv": true}))
+	print_.call("assistir", "Assistir", UIManager.push.bind("assistir"))
 	if not save.is_empty() or Promotions.licensed():
 		print_.call("atletas", "Atletas", _search_athletes)
 	if "workshop" in UIManager.SCREENS:
@@ -94,9 +93,6 @@ func lines(save: Dictionary) -> Array[Dictionary]:
 
 
 func refresh() -> void:
-	if params.get("tv", false):
-		_program()
-		return
 	var root := reset()
 	root.add_theme_constant_override(&"separation", 0)
 	_entries.clear()
@@ -301,30 +297,6 @@ func _masthead(over: Control, gutter: int) -> void:
 	var gear := UIKit.icon_button("gear", UIManager.push.bind("settings"), I18n.t("Opções"))
 	gear.name = "Opcoes"
 	row.add_child(gear)
-
-
-## Três lutas prontas para assistir, controlar ou comandar do córner.
-func _program() -> void:
-	var root := reset()
-	_entries.clear()
-	root.add_theme_constant_override("separation", 0)
-	var vertical := UILayout.viewport.x < 1000 or UILayout.viewport.x < UILayout.viewport.y
-	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.042)
-	var head := UIKit.hbox(8)
-	head.custom_minimum_size.y = 76
-	head.add_child(UIKit.icon_button("back", UIManager.back, I18n.t("Voltar")))
-	var title := PosterLabel.make(I18n.t("Assistir"), 46, UIColors.TEXT, 90.0)
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(title)
-	root.add_child(UIKit.margin(head, gutter - 12, 0, gutter, 0))
-	var station := TV.new().setup(vertical, int(params.get("program", 0)), func(i: int): params["program"] = i)
-	var margin := UIKit.margin(station, gutter, 6, gutter, 18)
-	margin.size_flags_vertical = Kit.WIDE
-	root.add_child(margin)
-	if _desktop:
-		var play := station.find_child("PCDefault", true, false) as Button
-		play.grab_focus.call_deferred()
-	_fit_height.call_deferred()
 
 
 func _exit_game() -> void:

@@ -49,8 +49,10 @@ const AIR_WORTH := 0.034
 ## O registro do cuidado: ferro no supercílio e na maçã, cotonete e vaselina nas quatro lesões, e o fôlego.
 const SIZE := 11
 
-## Onde cada lesão fica no rosto. A tela acerta o lado de cada uma pelo corpo do atleta.
+## Onde cada lesão fica no rosto e onde o ferro aperta. Com as feridas ponto por ponto (`fight_wounds.gd`) é o lugar de
+## verdade; sem elas a tela acerta só o lado, pelo corpo do atleta.
 var spots: Array[Vector2] = [Vector2(-0.46, 0.38), Vector2(-0.50, -0.10), Vector2(0.0, -0.23), Vector2(-0.15, -0.66)]
+var lumps: Array[Vector2] = [Vector2(-0.46, 0.38), Vector2(-0.50, -0.10)]
 ## O que o round deixou.
 var lump: Array[float] = [0.0, 0.0]
 var gash: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -85,14 +87,22 @@ var _choke := 0.0
 var _sore := 0.0
 
 
-## `body` é o boxeador do circuito ou o estado do motor: os dois usam os mesmos nomes de ferida.
-func setup(swell: float, marks: Array, sites: Array, flows: Array, stamina: float, body: float) -> void:
+## `body` é o boxeador do circuito ou o estado do motor: os dois usam os mesmos nomes de ferida. `w` são as feridas do rosto
+## que está na tela: dizem o lugar. O mapa delas tem a direita do atleta no positivo e a mão aqui tem no negativo.
+func setup(swell: float, marks: Array, sites: Array, flows: Array, stamina: float, body: float, w: RefCounted = null) -> void:
 	var share := shares(marks)
 	for i in 2:
 		lump[i] = clampf(swell * share[i], 0.0, 1.5)
 	for i in SITES:
 		gash[i] = clampf(float(sites[i]), 0.0, 1.0)
 		flow[i] = clampf(float(flows[i]), 0.0, 1.0)
+	if w != null:
+		for i in SITES:
+			var at: Array = w.work_at(i)
+			spots[i] = Vector2(-at[0].x, at[0].y)
+			if i < 2:
+				lumps[i] = Vector2(-at[1].x, at[1].y)
+				lump[i] = w.lump_at(i)
 	gas = clampf(stamina, 0.0, 1.0)
 	ribs = clampf(body, 0.0, 1.0)
 	tool = first()
@@ -236,9 +246,14 @@ func span(what: String) -> Vector2:
 	return Vector2(0.20, 0.44)
 
 
+## O lugar em que esta ferramenta trabalha em cada lesão.
+func place(what: String, site: int) -> Vector2:
+	return lumps[site] if what == "ferro" and site < 2 else spots[site]
+
+
 func _near(at: Vector2, site: int) -> float:
 	var r := span(tool)
-	return 1.0 - smoothstep(r.x, r.y, at.distance_to(spots[site]))
+	return 1.0 - smoothstep(r.x, r.y, at.distance_to(place(tool, site)))
 
 
 func _seek(at: Vector2) -> void:

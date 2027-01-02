@@ -15,7 +15,7 @@ static func _unavailable(text: String) -> Dictionary:
 
 
 static func _night(ev: FightEvent) -> String:
-	return "%s · %s" % [ev.name, GameWorld.fight_date_text(ev.week)]
+	return "%s · %s" % [ev.name, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 
 
 static func agenda(w: GameWorld, f: Fighter) -> Dictionary:

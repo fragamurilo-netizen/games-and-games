@@ -477,7 +477,7 @@ static func brief(w: GameWorld, bout: Bout) -> Dictionary:
 	var unbeaten := false
 	for f: Fighter in [a, b]:
 		unbeaten = unbeaten or (fresh and int(f.record.get("l", 0)) == 0 and int(f.record.get("w", 0)) >= 5)
-	var edge := OfferRead.chance(a, b)
+	var edge := OfferRead.chance(a, b, w)
 	var belt := bout.title or bout.interim or not bout.belt.is_empty()
 	var away := ev != null and a.nation != b.nation
 	var ranks := [Rankings.rank_at(w, a, bout.division), Rankings.rank_at(w, b, bout.division)]

@@ -14,7 +14,7 @@ const Actor := preload("res://scripts/ui/fight2d/tv_actor_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const FLAT := Vector3(1, 0, 1)
 ## Unidades do palco por metro.
-const M := 4.08
+const M := ArenaBowl.METER
 
 ## Cápsulas: [de, até, raio, quanto cede] em alturas de cabeça do corpo, e o trecho que vale quando não é o osso inteiro:
 ## o tronco afina antes do pescoço, e é por ali que passa o braço de quem abraça.
@@ -210,7 +210,8 @@ class Stance extends RefCounted:
 
 
 var v: FightView3D
-## Quem a cena quer que não ceda (0) ou ceda tudo (1), por boneco. Vale até a próxima cena.
+## Quem a cena quer que não ceda (0) ou ceda tudo (1), por boneco. Negativo: fica exatamente como a cena pôs, mãos
+## inclusive (a câmera está nos olhos dessa pessoa, ou a mão dela segue o dedo de quem joga). Vale até a próxima cena.
 var hold := {}
 var _posed := {}
 var _trails := {}
@@ -284,6 +285,8 @@ func _people() -> Array[Man]:
 			m.eyes = (m.look.get("eyes") as Vector3).normalized()
 			m.crown = m.look.get("crown")
 			m.palms = m.look.get("palms")
+			if float(hold.get(m.r, 1.0)) < 0.0:
+				m.posed = false
 		else:
 			m.p = Steady.points(fig)
 			if m.p.size() != P.COUNT:

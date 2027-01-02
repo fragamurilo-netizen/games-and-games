@@ -159,7 +159,7 @@ func _nights(w: GameWorld, past: Array) -> void:
 		var profit := float(ev.report.get("profit", 0.0))
 		list.add_child(ProgrammeLine.say(RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), ("+" if profit > 0.0 else "") + Fmt.money(profit), func():
 			UIManager.close_modal()
-			UIManager.push("org_event", {"id": ev.id}), GameWorld.fight_date_text(ev.week), UIColors.GREEN if profit >= 0.0 else UIColors.RED))
+			UIManager.push("org_event", {"id": ev.id}), GameWorld.fight_date_text(ev.week, true, ev.weekday()), UIColors.GREEN if profit >= 0.0 else UIColors.RED))
 	v.add_child(list)
 	UIManager.show_modal(v, true)
 

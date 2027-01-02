@@ -728,7 +728,7 @@ func _visits(w: GameWorld, c: VBoxContainer) -> void:
 	page.start(scroll(),UIKit.vbox(10),events.size(),func(v: Container,i: int):
 		var ev: FightEvent = events[i]
 		if i == 0 or events[i-1].week != ev.week:
-			v.add_child(UIKit.section_header(GameWorld.fight_date_text(ev.week)))
+			v.add_child(UIKit.section_header(GameWorld.fight_date_text(ev.week, true, ev.weekday())))
 		var cost := Fmt.money(Scouting.travel_cost(w,ev))
 		var count := Fmt.plural(Card.bouts(w,ev).size(),"luta","lutas")
 		var note := "%s  ·  %s" % [ev.city,count]
@@ -739,7 +739,7 @@ func _event(ev: FightEvent) -> void:
 	var w := world()
 	var content_box := UIKit.vbox(12)
 	content_box.add_child(UIKit.section_header(ev.name))
-	content_box.add_child(UIKit.label(ev.city + "  ·  " + GameWorld.fight_date_text(ev.week),"Body",true))
+	content_box.add_child(UIKit.label(ev.city + "  ·  " + GameWorld.fight_date_text(ev.week, true, ev.weekday()),"Body",true))
 	var bouts := Card.bouts(w,ev)
 	bouts.reverse()
 	for b: Bout in bouts:

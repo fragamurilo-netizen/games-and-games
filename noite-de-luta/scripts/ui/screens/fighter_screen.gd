@@ -1579,7 +1579,7 @@ func _title_offer(w: GameWorld, f: Fighter) -> void:
 		return
 	var ev: FightEvent = plan.event
 	var other: Fighter = plan.opponent
-	var text := "Quero enfrentar %s pelo título dos %s sem deixar meu cinturão. %s · %s · 5 rounds." % [other.display_name(), Matchmaker.division_name(other.division, true), ev.name, GameWorld.fight_date_text(ev.week)]
+	var text := "Quero enfrentar %s pelo título dos %s sem deixar meu cinturão. %s · %s · 5 rounds." % [other.display_name(), Matchmaker.division_name(other.division, true), ev.name, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 	UIManager.confirm(f.short_name(), text, "Marcar superluta", func():
 		UIManager.toast(Superfight.accept(w, f, ev.id, other.id))
 		GameManager.save_now()

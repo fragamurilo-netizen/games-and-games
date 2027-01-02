@@ -11,6 +11,19 @@ extends RefCounted
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
+const Takes := preload("res://scripts/ui/fight2d/takes_3d.gd")
+const BASE := Takes.BASE
+const PEL_F := Takes.PEL_F
+const PEL_U := Takes.PEL_U
+const CHE_F := Takes.CHE_F
+const CHE_U := Takes.CHE_U
+const SKU_F := Takes.SKU_F
+const SKU_U := Takes.SKU_U
+const LINE := Takes.LINE
+const ARM_R := Takes.ARM_R
+const ARM_L := Takes.ARM_L
+const LEG_R := Takes.LEG_R
+const LEG_L := Takes.LEG_L
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
 const HEAD := LooseBody.HEAD
@@ -27,80 +40,24 @@ const FOOT := 0.55
 ## Quanto da parada da canela no escudo não aparece na luta, em segundos.
 const DWELL := 0.08
 
-static var _raw := PackedByteArray()
-static var _from := 0
-static var _scale := 1.0 / 8192.0
-static var _clips := {}
-static var _lock := Mutex.new()
+static var _book := Takes.new(PATH)
 
 
 ## Abre o arquivo uma vez. Pode ser chamado de uma thread enquanto a luta carrega.
 static func ready() -> bool:
-	_lock.lock()
-	if _clips.is_empty() and FileAccess.file_exists(PATH):
-		var all := FileAccess.get_file_as_bytes(PATH).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
-		if all.size() > 8 and all.slice(0, 4).get_string_from_ascii() == "NLM1":
-			var size := all.decode_u32(4)
-			var info: Variant = JSON.parse_string(all.slice(8, 8 + size).get_string_from_utf8())
-			if info is Dictionary:
-				_from = 8 + size + posmod(-(8 + size), 4)
-				_scale = 1.0 / float(info.escala)
-				_raw = all
-				_clips = info.clipes
-	_lock.unlock()
-	return not _clips.is_empty()
+	return _book.ready()
 
 
 static func takes(name: String) -> Array:
-	return _clips[name] if ready() and _clips.has(name) else []
+	return _book.takes(name)
 
 
 static func _at(c: Dictionary, frame: int, field: int) -> Vector3:
-	var o := _from + ((int(c.at) + clampi(frame, 0, int(c.n) - 1)) * 73 + field) * 2
-	return Vector3(_raw.decode_s16(o), _raw.decode_s16(o + 2), _raw.decode_s16(o + 4)) * _scale
+	return _book.at(c, frame, field)
 
 
-## Uma pose inteira da gravação: 24 vetores. Cada perna e cada braço ocupa quatro lugares seguidos.
-enum {BASE, PEL_F, PEL_U, CHE_F, CHE_U, SKU_F, SKU_U, LINE, ARM_R, ARM_L = 12, LEG_R = 16, LEG_L = 20, SIZE = 24}
-## Destes, os que são lugar e não direção.
-const PLACES: Array[int] = [BASE, ARM_R, ARM_L, LEG_R + 3, LEG_L + 3]
-
-
-## A pose no quadro `t`, com fração. `flip` troca direita e esquerda.
 static func sample(c: Dictionary, t: float, flip: bool) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	out.resize(SIZE)
-	var a := floori(t)
-	var k := t - a
-	for n in SIZE:
-		out[n] = _at(c, a, n * 3).lerp(_at(c, a + 1, n * 3), k)
-	return mirrored(out) if flip else out
-
-
-static func mirrored(p: PackedVector3Array) -> PackedVector3Array:
-	var out := p.duplicate()
-	for n in 4:
-		out[ARM_R + n] = p[ARM_L + n]
-		out[ARM_L + n] = p[ARM_R + n]
-		out[LEG_R + n] = p[LEG_L + n]
-		out[LEG_L + n] = p[LEG_R + n]
-	for n in SIZE:
-		out[n].z = -out[n].z
-	return out
-
-
-static func mixed(a: PackedVector3Array, b: PackedVector3Array, w: float) -> PackedVector3Array:
-	if w <= 0.001:
-		return a
-	if w >= 0.999:
-		return b
-	var out := PackedVector3Array()
-	out.resize(SIZE)
-	for n in SIZE:
-		out[n] = a[n].lerp(b[n], w)
-		if n not in PLACES:
-			out[n] = out[n].normalized()
-	return out
+	return _book.sample(c, t, flip)
 
 
 ## Medidas do corpo deste atleta no palco.
@@ -372,6 +329,12 @@ func drop(i: int) -> void:
 	_now[i] = null
 
 
+## Quanto o atleta `i` já se firmou para chutar, de 0 a 1.
+func grip(i: int) -> float:
+	var b := _now[i]
+	return smoothstep(-0.22, -0.06, b.t) if b != null and b.guard == "" and b.leave < 0.0 and b.t < 0.0 else 0.0
+
+
 ## A perna que está batendo agora (x: 0 a direita, 1 a esquerda, -1 nenhuma) e quanto ela manda (y). Ela tem o peso do corpo
 ## atrás e não sai do caminho: quem cede é o braço do outro.
 func ram(i: int) -> Vector2:
@@ -383,12 +346,13 @@ func ram(i: int) -> Vector2:
 
 ## Quem está com um golpe desta camada perto do contato, ou -1. O outro é posto em pose antes dele, para a perna achar o corpo
 ## onde ele está neste quadro.
-func striker() -> int:
+func striker() -> Vector2:
+	var out := Vector2(-1.0, INF)
 	for i in 2:
 		var b := _now[i]
-		if b != null and b.guard == "" and b.leave < 0.0 and b.t > -0.25 and b.t < 0.42:
-			return i
-	return -1
+		if b != null and b.guard == "" and b.leave < 0.0 and b.t > -0.25 and b.t < 0.42 and absf(b.t) < out.y:
+			out = Vector2(i, absf(b.t))
+	return out
 
 
 ## Para onde a perna do atleta `i` ia quando encostou, no mundo. Zero quando o golpe dele não é desta camada.
@@ -436,12 +400,15 @@ static func _due(brain: FightStage2D, cue: Dictionary) -> float:
 	var act: Dictionary = brain._act
 	if act.has("flight") and not bool(act.get("hit", false)):
 		return maxf(0.0, float(act.get("left", 0.0)))
-	return ((float(cue.at) - float(cue.p)) * float(cue.seconds) + maxf(0.0, float(act.get("wind", 0.0)))) / maxf(_pace(brain), 0.1)
+	# De longe o palco gasta o lance um pouco mais devagar (ver `_process` em fight_stage_2d.gd).
+	var far: float = [1.12, 1.07, 1.0][clampi(int(brain.st.get("dist", 1)), 0, 2)]
+	return ((float(cue.at) - float(cue.p)) * float(cue.seconds) * far + maxf(0.0, float(act.get("wind", 0.0)))) / maxf(_pace(brain), 0.1)
 
 
 ## Segundos do lance que passam em um segundo do relógio da luta.
 static func _pace(brain: FightStage2D) -> float:
-	return brain.time_scale * (FightStage2D.BLOW_PACE if is_equal_approx(brain.time_scale, AppSettings.FIGHT_MOTION[0]) else 1.0)
+	var out := brain.time_scale * (FightStage2D.BLOW_PACE if is_equal_approx(brain.time_scale, AppSettings.FIGHT_MOTION[0]) and not brain.boxing else 1.0)
+	return out * (1.0 + minf(0.085, 0.034 * maxf(0.0, brain._queue.size() - 2.0))) if brain.time_scale <= 1.0 else out
 
 
 ## As defesas em que o golpe encosta em alguma coisa.
@@ -531,6 +498,9 @@ func _begin(i: int, brain: FightStage2D, cue: Dictionary, r: Rig2D, goal: Packed
 		b.air_high = _twin("alto_ar", who, r, salt, pick)
 	b.air_low = b.low if b.snap else _twin(first + "_ar", who, r, salt, pick)
 	_settle(b, brain, cue, r, goal, seen)
+	if not brain._act.has("flight"):
+		# A perna já saiu: quem vai receber não continua indo embora dela.
+		brain._act.sure = true
 	b.lead_in = clampf(0.68 if b.kind == "giratorio" else 0.36, -b.born, maxf(0.1, -b.born) * 1.5)
 	b.wide = _in_vain(brain, cue)
 	b.loose = 1.0 if b.wide else 0.0
@@ -671,14 +641,14 @@ static func _pair(low: Dictionary, high: Dictionary, mix: float, flip: bool, tau
 	if high.is_empty() or mix <= 0.001:
 		return sample(low, float(low.hit) + tau * FPS, flip)
 	var top := sample(high, float(high.hit) + tau * FPS, flip)
-	return top if mix >= 0.999 else mixed(sample(low, float(low.hit) + tau * FPS, flip), top, mix)
+	return top if mix >= 0.999 else Takes.mixed(sample(low, float(low.hit) + tau * FPS, flip), top, mix)
 
 
 static func _posture(b: Blow, tau: float) -> PackedVector3Array:
 	if b.loose <= 0.001 or b.air_low.is_empty():
 		return _pair(b.low, b.high, b.mix, b.flip, tau)
 	var free := _pair(b.air_low, b.air_high, b.air_mix, b.flip, tau)
-	return free if b.loose >= 0.999 else mixed(_pair(b.low, b.high, b.mix, b.flip, tau), free, b.loose)
+	return free if b.loose >= 0.999 else Takes.mixed(_pair(b.low, b.high, b.mix, b.flip, tau), free, b.loose)
 
 
 ## A parte da perna que pode tocar o outro: pontos da canela e do pé, ou a sola no chute de frente.
@@ -748,7 +718,8 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 	var k := String(cue.get("k", ""))
 	if b.kind == "frontal":
 		if zone == "head":
-			return {"a": p[NECK], "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
+			# No rosto, e não na garganta.
+			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
 		return {"a": p[HIP].lerp(p[NECK], 0.30), "b": p[HIP].lerp(p[NECK], 0.72), "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, TRUNK)}
 	if zone in ["leg", "legs"]:
 		if guard == "check" and not bool(cue.get("hit", false)):

@@ -40,6 +40,8 @@ const STRIDE := 0.30
 const STRIDE_BUSY := 0.42
 ## Com o outro pé no ar o passo espera, até este limite.
 const STRIDE_WAIT := 1.15
+## No chute e na joelhada o outro pé não vai pousar: de longe, quem chuta salta com o pé de apoio para debaixo do corpo.
+const STRIDE_KICK := 0.60
 ## Quanto o pé de apoio arrasta por segundo no golpe quando a perna não alcança mais onde ele está, em U.
 const DRAG := 7.0
 ## Duração do passo curto e do longo, em segundos, e o comprimento do longo, em U.
@@ -254,8 +256,9 @@ class Foot extends RefCounted:
 		from = at
 		t = 0.0
 
-	func move(raw: Vector3, down: bool, dt: float, u: float) -> Vector3:
-		var pace := ((raw - was) / dt * Vector3(1, 0, 1)).limit_length(30.0 * u)
+	## `ahead`: no salto do pé de apoio do chute o lance já sabe onde ele pousa, e mirar à frente do corpo o passava do lugar.
+	func move(raw: Vector3, down: bool, dt: float, u: float, ahead := 1.0) -> Vector3:
+		var pace := ((raw - was) / dt * Vector3(1, 0, 1)).limit_length(30.0 * u) * ahead
 		was = raw
 		if not down and mode != FREE:
 			mode = FREE
@@ -301,8 +304,8 @@ class Foot extends RefCounted:
 
 ## Os dois pés deste quadro. `raw`: a ponta de cada pé na pose do lance; `down`: se está na lona; `tight`: a distância
 ## do quadril ao tornozelo passa do comprimento da perna com o pé onde está; `busy`: golpe, pegada ou queda em curso;
-## `firm`: o golpe está chegando ao alvo.
-static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Array[bool], busy: bool, firm: bool, dt: float, u: float) -> Array[Vector3]:
+## `firm`: o golpe está chegando ao alvo; `kick`: um dos pés está no alto batendo.
+static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Array[bool], busy: bool, firm: bool, dt: float, u: float, kick := false) -> Array[Vector3]:
 	var limit := (STRIDE_BUSY if busy else STRIDE) * u
 	# Só um pé sai por vez: o que está mais fora do lugar.
 	var first := 0 if (pins[0] as Foot).owed(raw[0]) >= (pins[1] as Foot).owed(raw[1]) else 1
@@ -319,14 +322,14 @@ static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Arr
 			if tight[s] and owed > 0.02 * u:
 				foot.at += Vector3(raw[s].x - foot.at.x, 0.0, raw[s].z - foot.at.z).limit_length(DRAG * u * dt)
 			continue
-		if owed > (limit if alone else STRIDE_WAIT * u) or (tight[s] and owed > 0.10 * u):
+		if owed > (limit if alone else (STRIDE_KICK if kick else STRIDE_WAIT) * u) or (tight[s] and owed > 0.10 * u):
 			foot.lift()
 	var out: Array[Vector3] = []
 	for s in 2:
 		var foot: Foot = pins[s]
 		# O passo que o golpe pega no meio pousa mais cedo.
 		var hurry := 2.4 if firm and foot.mode == Foot.STEP else 1.0
-		out.append(foot.move(raw[s], down[s], dt * hurry, u))
+		out.append(foot.move(raw[s], down[s], dt * hurry, u, 0.0 if kick else 1.0))
 	return out
 
 

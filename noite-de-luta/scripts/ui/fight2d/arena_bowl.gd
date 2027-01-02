@@ -185,8 +185,11 @@ func _platform() -> void:
 			var middle := Vector3(sd * (out + RingEntry.STEP + run * (RingEntry.TREADS - 1) * 0.5), -RingEntry.TOP - rise * (RingEntry.TREADS - 1) * 0.5 + 0.90 * METER, z)
 			var rail := _put(ArenaSet._box(along, 0.14, 0.14), steel, middle, 0.0, true)
 			rail.rotation.z = -sd * lean
+			var bars: Array = [rail]
 			for n: float in [0.0, RingEntry.TREADS - 1.0]:
-				_put(ArenaSet._box(0.14, 0.90 * METER, 0.14), steel, Vector3(sd * (out + RingEntry.STEP + n * run), -RingEntry.TOP - n * rise + 0.45 * METER, z), 0.0, true)
+				bars.append(_put(ArenaSet._box(0.14, 0.90 * METER, 0.14), steel, Vector3(sd * (out + RingEntry.STEP + n * run), -RingEntry.TOP - n * rise + 0.45 * METER, z), 0.0, true))
+			# Sai da frente da lente junto com a grade, quando o que se filma está lá dentro.
+			view._fence.append([bars, Vector3(sd * (out - 0.16), 0, 0), true])
 
 
 ## Mureta de LED na beira da plataforma, virada para dentro: é a tarja preta de letras brancas que aparece atrás da grade

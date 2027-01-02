@@ -25,11 +25,17 @@ const PROD_COST := 1500000.0
 const EPISODE_FEE := 500000.0
 const FIGHTS_PER_EP := 2
 const PURSE := 5000.0
-const MAX_AGE := 28
-const MAX_LOSSES := 4
+## Quem pode se inscrever é a regra dos testes de verdade: de 21 a 34 anos, com três lutas profissionais (ufc.com/news/tuf-28-application).
+## Entre eles, os de mais potencial entram primeiro.
+const MIN_AGE := 21
+const MAX_AGE := 34
+const MIN_FIGHTS := 3
+const MAX_LOSSES := 6
 const FINALE_GAP := 3
 ## A chave leva semanas: um prospecto ainda em descanso cabe nela e luta num episódio mais à frente.
 const REST_WEEKS := 4
+## Os técnicos só se enfrentam no fim da temporada, uns três meses depois: o descanso da última luta cabe dentro da casa.
+const COACH_REST := 9
 
 
 static func season(w: GameWorld) -> Dictionary:
@@ -157,7 +163,7 @@ static func options(w: GameWorld, depth := COACH_DEPTH) -> Array:
 	return scored.slice(0, 3).map(func(x: Array) -> Array: return x[1])
 
 
-## Prospectos da categoria: profissionais fora da liga, até 28 anos, até 4 derrotas, livres (ver
+## Prospectos da categoria: profissionais fora da liga, na idade e com as lutas dos testes, livres (ver
 ## `_free`); os de mais potencial primeiro.
 static func prospects(w: GameWorld, div: String) -> Array:
 	var out: Array = []
@@ -166,7 +172,7 @@ static func prospects(w: GameWorld, div: String) -> Array:
 			continue
 		if Promotions.expanded(w) and not Promotions._outside(w, f):
 			continue
-		if not _free(w, f) or not _admissible(w,f,REST_WEEKS) or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
+		if not _free(w, f) or not _admissible(w,f,REST_WEEKS) or w.age_of(f) < MIN_AGE or w.age_of(f) > MAX_AGE or f.fights() < MIN_FIGHTS or int(f.record["l"]) > MAX_LOSSES:
 			continue
 		out.append(f)
 	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.potential > b.potential)
@@ -193,7 +199,7 @@ static func _admissible(w: GameWorld, f: Fighter, wait := 1) -> bool:
 
 
 static func _coach_free(w: GameWorld, f: Fighter, div: String) -> bool:
-	return f != null and f.division == div and not f.retired and f.bout_id < 0 and _admissible(w,f) and not busy(f) and not Rival.signed(f) and not Leagues.signed(f)
+	return f != null and f.division == div and not f.retired and f.bout_id < 0 and _admissible(w, f, COACH_REST) and not busy(f) and not Rival.signed(f) and not Leagues.signed(f)
 
 
 static func _viable(w: GameWorld, pair: Array) -> bool:
@@ -451,7 +457,7 @@ static func _book_finale(w: GameWorld) -> void:
 				c.promo.erase("rc")
 	s["fin"] = ev.id
 	s["st"] = "final"
-	w.add_news("organizacao", "Final de %s %d na %s (%s): %s vs %s%s." % [SHOW, int(s["n"]), ev.name, GameWorld.fight_date_text(ev.week),
+	w.add_news("organizacao", "Final de %s %d na %s (%s): %s vs %s%s." % [SHOW, int(s["n"]), ev.name, GameWorld.fight_date_text(ev.week, true, ev.weekday()),
 		f1.display_name(), f2.display_name(), (", e os técnicos %s e %s na luta principal" % [ca.short_name(), cb.short_name()]) if coaches_ok else ""], [f1.id, f2.id], true)
 
 

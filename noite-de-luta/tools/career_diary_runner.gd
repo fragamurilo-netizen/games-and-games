@@ -92,7 +92,7 @@ func _play_from_plan(b: Bout, president := false) -> bool:
 	for i in 24:
 		if fight._state == "round":
 			fight._process(2.0)
-			if not await _tap("Pular"):
+			if not await _skip_round(fight):
 				return false
 			for k in 22:
 				if fight._state != "round":

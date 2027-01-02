@@ -214,9 +214,11 @@ static func teaser(w: GameWorld) -> String:
 	return ""
 
 
-## Chance (0 a 1) de `a` vencer `b` pelo que o público enxerga: rating e nível.
-static func odds(fa: Fighter, fb: Fighter) -> float:
+## Chance (0 a 1) de `a` vencer `b` pelo que o público enxerga: rating, nível e, com o mundo na mão, a idade de hoje.
+static func odds(fa: Fighter, fb: Fighter, w: GameWorld = null) -> float:
 	var d := (fa.rating - fb.rating) + (fa.level() - fb.level()) * 6.0
+	if w != null:
+		d += Ritmo.IDADE_ELO * (Ritmo.anos(w.age_of(fb)) - Ritmo.anos(w.age_of(fa)))
 	return clampf(1.0 / (1.0 + pow(10.0, -d / 400.0)), 0.08, 0.92)
 
 

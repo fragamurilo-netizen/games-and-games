@@ -5,6 +5,7 @@ const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 ## Unidades do corpo por metro.
 const M := ArenaBowl.METER
 ## Qual das esperas gravadas (Cena3D.WAITS) é a quieta.
@@ -81,10 +82,12 @@ func _dress() -> void:
 	rig = Studio._studio_rig(_from_world(), _who, -1)
 	if String(_garb[0]) not in ["luta", "balanca"]:
 		rig.outfit = "walk"
-		rig.walk_top = 2 if String(_garb[0]) == "treino" else 1
+		rig.walk_top = 0 if String(_garb[0]) == "treino" else 1
 		rig.shirt = _garb[1]
 		rig.trim = _garb[2]
 		rig.walk_name = _garb[3]
+		if String(_garb[0]) == "treino":
+			rig.tee_look = TeamKit.gym(String(_garb[3]), "", 0.1 + 0.5 * fmod(_who.id * 0.37, 1.0))
 
 
 ## Na balança não tem luva.

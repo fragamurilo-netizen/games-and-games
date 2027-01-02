@@ -33,13 +33,19 @@ uniform float brow_drop = 0.; // altura medida da sobrancelha
 uniform vec4 brow_style : source_color, color_conversion_disabled = vec4(.10, .018, .009, .016);
 uniform vec3 brow_trim : source_color, color_conversion_disabled = vec3(0.);
 uniform bool inked = false;
+uniform float ink_fit = 1.; // 2/3 quando a folha da tatuagem tem também cabeça, mãos e pés embaixo
 uniform bool fine_skin = true;
 uniform bool shoes = false;
 uniform vec4 ref_glove : source_color = vec4(.38, .47, .56, 1.);
 uniform vec4 ref_cuff : source_color, color_conversion_disabled = vec4(0.);
 uniform float lash_k = 0.;
+uniform vec4 lock_root : source_color, color_conversion_disabled = vec4(.05, .04, .03, 1.); // raiz das mechas compridas
+uniform float ceiling_lit = 1.; // quanto da luz vem do teto: 1 na arena, menos no estúdio, que ilumina de frente
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
+uniform vec4 coat_arm = vec4(2.15, 2.45, 1.0, 1.3); // onde a manga acaba e onde a gola começa, no molde
+uniform bool shirted = false; // camiseta de pano: tronco e ombro somem por dentro dela, em vez de só recuar
+uniform vec3 shirt_at[3]; // meio do peito e os dois ombros, na pose
 uniform vec2 trunks = vec2(0.); // cós e barra do calção no molde: a pele recua embaixo do pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
@@ -282,12 +288,25 @@ void vertex() {
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
-		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(1.0, 1.3, neck) : 1.);
+		// Na frente a gola assenta mais perto do pescoço, e com a cabeça baixa o esterno passava por cima dela.
+		if (shirted) neck += .24 * smoothstep(.45, .85, tp.x) * smoothstep(5.35, 5.05, tp.y);
+		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(coat_arm.z, coat_arm.w, neck) : 1.);
 		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
-		under *= COLOR.r > .02 ? 1. - smoothstep(2.15, 2.45, abs(tp.z)) : 1.;
+		under *= COLOR.r > .02 ? 1. - smoothstep(coat_arm.x, coat_arm.y, abs(tp.z)) : 1.;
 		// Só até a gola: na cabeça, recuar a pele punha o dente para fora do lábio e o olho no fundo.
 		under *= 1. - smoothstep(5.45, 5.85, tp.y);
+		// O busto é cheio demais para recuar pela normal: as faces se cruzariam.
+		under *= 1. - bust_cover * smoothstep(.2, .6, tp.x) * (1. - COLOR.r) * smoothstep(2.9, 3.3, tp.y) * (1. - smoothstep(4.3, 4.7, tp.y));
 		VERTEX -= NORMAL * under * coat * dm;
+		// Da barriga para cima ninguém vê a pele embaixo do pano, e um ombro que sobe depressa furava a camiseta. Ela fecha num
+		// ponto dentro do corpo; perto da gola e da boca da manga continua inteira.
+		if (shirted && tp.y > 3.1 && tp.y < 5.9) {
+			if (COLOR.r > .5) {
+				if (abs(tp.z) < coat_arm.x - .38) VERTEX = tp.z > 0. ? shirt_at[1] : shirt_at[2];
+			} else if (tp.y < 4.3 || neck > coat_arm.w - .04) {
+				VERTEX = shirt_at[0];
+			}
+		}
 	}
 	// Faixa comum aos recortes do top. Comprimir o tecido macio no centro
 	// sem apagar a pele junto à cava ou na abertura das costas.
@@ -299,7 +318,7 @@ void vertex() {
 		float band = 1. - smoothstep(.006, .242, abs(tp.y - trunks.x + .009));
 		// Reconduz o volume sob o cós quando o abdome comprime contra a coxa.
 		float waist_fit = 1. - smoothstep(.10,.45,abs(tp.y - trunks.x - .11));
-		VERTEX -= NORMAL * (under * .075 + band * .030 + (.030 + .092 * padding) * waist_fit) * dm;
+		VERTEX -= NORMAL * (under * (shirted ? .215 : .075) + band * .030 + (.030 + .092 * padding) * waist_fit) * dm;
 		// O elástico aperta a carne: quando o tronco dobra, a pele que passaria por cima do cós vai para trás dele
 		// na linha da câmera. O contorno do corpo na tela não muda, e a borda do cós sai inteira.
 		float tuck = smoothstep(trunks.x - .55, trunks.x - .10, tp.y) * (1. - smoothstep(trunks.x + .06, trunks.x + .42, tp.y));
@@ -330,11 +349,35 @@ void vertex() {
 }
 
 
-// Faixa da tatuagem: tronco, braço ou perna abertos em volta do eixo.
+// Lugar da tatuagem na folha: tronco, braço ou perna abertos em volta do eixo. Com ink_fit menor que 1 a folha tem
+// embaixo a cabeça, a coroa, as mãos e os pés (InkSkin faz as mesmas contas). O z é quanto de tinta aparece.
 vec3 ink_uv(vec3 p, float arm, float leg) {
 	float s = p.z > 0. ? 1. : -1.;
 	float half_side = p.z > 0. ? 0. : .5;
 	vec3 q = vec3(p.x, p.y, p.z * s);
+	if (ink_fit < 1.) {
+		vec3 e = vec3(-1.);
+		if (arm > .5) {
+			vec3 h = q - vec3(1.756, 2.451, 4.311);
+			float along = dot(h, vec3(.7499, -.5860, .3070));
+			e = along > 0. ? vec3((along + .05) / 1.9 * .24, .53 + (dot(h, vec3(.6531, .5820, -.4845)) + .65) / 1.4 * .215,
+				smoothstep(-.13, -.06, dot(h, vec3(.1052, .5638, .8192)))) : e;
+			e.x += .495 + half_side * .51;
+		} else if (leg > .5) {
+			vec3 h = q - vec3(.42, -7.30, 2.21);
+			float along = dot(h, vec3(.871, -.491, 0.));
+			e = along > 0. ? vec3((along + .05) / 1.9 * .24, .765 + (h.z + .65) / 1.3 * .215, smoothstep(-.34, -.26, dot(h, vec3(.491, .871, 0.)))) : e;
+			e.x += .495 + half_side * .51;
+		} else if (p.y > 7.95) {
+			vec3 d = normalize(p - vec3(.57, 7.40, 0.));
+			e = vec3(vec2(.235, .76) + vec2(d.z, -d.x) / (1. + d.y) * .3485, 1.);
+		} else if (p.y > 6.55 || (p.x > .68 && p.y > 5.98) || (p.x < 0. && p.y > 5.5)) {
+			e = vec3(atan(p.z * 1.13, p.x - .57) / TAU, .01 + (8.05 - p.y) / 2.6 * .50, 1.);
+		}
+		if (e.z > -.5) {
+			return vec3(e.x, mix(ink_fit, 1., e.y), e.z);
+		}
+	}
 	if (arm > .5) {
 		vec3 a = vec3(.146, 5.244, 1.677);
 		vec3 b = vec3(.132, 3.493, 3.129);
@@ -355,7 +398,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		o *= sign(dot(o, vec3(0., .6, 1.)));
 		vec3 v = q - base;
 		float ang = atan(dot(v, o), dot(v, f));
-		return vec3(ang / TAU * .5 + half_side, mix(.41, .68, (row + .1) / 2.76), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.41, .68, (row + .1) / 2.76) * ink_fit, step(row, 2.68));
 	}
 	if (leg > .5) {
 		float k = clamp((.486 - p.y) / 4.18, 0., 1.);
@@ -364,7 +407,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		c = mix(c, vec2(-.01, 2.195), low);
 		float ang = atan(q.z - c.y, q.x - c.x);
 		float row = (.486 - p.y) / 7.93 * 3.62;
-		return vec3(ang / TAU * .5 + half_side, mix(.69, .99, (row + .1) / 3.84), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.69, .99, (row + .1) / 3.84) * ink_fit, 1.);
 	}
 	// Na frente e nas costas a largura é medida em linha reta: pelo ângulo, o peito que avança
 	// inclinava o desenho para fora e a âncora virava um rabisco. Nas costelas volta o ângulo.
@@ -376,7 +419,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 	// O molde tem o braço aberto; com ele baixo ou em guarda, a pele do peito desce para o lado da axila.
 	float sag = .15 * max(0., q.z - .15) * smoothstep(.3, .8, deep) * smoothstep(3.7, 4.2, p.y) * (1. - smoothstep(5.0, 5.3, p.y));
 	float row = (p.y - sag - .486) / 5.4 * 2.56;
-	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47), step(p.y, 6.55));
+	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47) * ink_fit, step(p.y, 6.55));
 }
 
 // Planos de transição sobre a anatomia do próprio atleta. Altura em
@@ -471,6 +514,14 @@ float landmarks(vec3 p, vec2 mask, float lean, float reach, float close_k) {
 		soft_fold = trunk*padding*(.24+.62*soft+.35*brace)*skin_fold;
 	}
 	return (h*lean + soft_fold)*close_k;
+}
+
+// Faixa da sobrancelha no mapa do rosto: ele é aberto pelos pontos da face, então ela cai sempre no mesmo lugar.
+float brow_band(vec2 uv) {
+	float side = abs(uv.x - .5);
+	float from = side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.));
+	float v = uv.y - from;
+	return smoothstep(-.016, -.004, v) * smoothstep(.062, .048, v) * smoothstep(.026, .040, side) * smoothstep(.180, .158, side);
 }
 
 void fragment() {
@@ -667,7 +718,18 @@ void fragment() {
 		// Fica a claridade, com teto, na cor da própria pele.
 		float rim_k = 1. - smoothstep(1.10, 1.75, lid_r);
 		float rim_l = clamp(dot(map.rgb, vec3(.3, .6, .1)) / max(dot(bare, vec3(.3, .6, .1)), .01), .72, 1.05);
-		map.rgb = mix(map.rgb, bare * rim_l * vec3(1.01, .98, .975), rim_k);
+		vec3 seen_eye = map.rgb;
+		map.rgb = mix(map.rgb, bare * rim_l * vec3(1.01, .98, .975), rim_k * (1. - .42 * lash_k));
+		if (lash_k > .0) {
+			// Nelas a linha dos cílios e a sobrancelha são o desenho do olhar. O escuro da foto na beira da pálpebra volta,
+			// mais forte em cima, e a sobrancelha fica inteira até a ponta, que desce para a têmpora.
+			float seen_dark = 1. - seen_l / max(photo_skin, .05);
+			float upper = smoothstep(7.262, 7.300, tp.y);
+			float rim_line = smoothstep(.66, .84, lid_r) * (1. - smoothstep(1.26, 1.58, lid_r)) * mix(.45, 1., upper);
+			float kohl = lash_k * rim_line * smoothstep(.34, .66, seen_dark) * (1. - brow_band(fuv));
+			map.rgb = mix(map.rgb, vec3(.052, .036, .031) + .10 * bare, .90 * kohl);
+			painted_fur = max(painted_fur, kohl);
+		}
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
@@ -707,6 +769,25 @@ void fragment() {
 		float arch_h = dot(brow_tint.rgb, vec3(.3, .6, .1));
 		vec3 arch_c = mix(brow_tint.rgb, vec3(1.14, .97, .84) * arch_h, .4) * min(1., .80 * arch_l / max(arch_h, .01));
 		map.rgb = mix(map.rgb, mix(bare, arch_c, .94 * smoothstep(.03, .80, darker)), arch_k);
+		painted_fur = max(painted_fur, max(arch_k * smoothstep(.03, .80, darker), .6 * seen_beard) * scan);
+		if (lash_k > .0) {
+			float band = lash_k * brow_band(fuv) * smoothstep(.45, .90, map.a);
+			float ink = smoothstep(.07, .54, 1. - seen_l / max(photo_skin, .05));
+			// A mecha que cai na têmpora da foto não é sobrancelha: o outro lado do rosto confere.
+			if (band > .01) {
+				float other = dot(textureLod(face_map, vec2(1. - fuv.x, fuv.y), 1.5).rgb, vec3(.3, .6, .1));
+				ink = min(ink, smoothstep(.0, .40, 1. - other / max(photo_skin, .05)) + .10);
+			}
+			// O tom é o do pelo na foto, sem o roxo da compressão, e sobre a pele do rosto dela.
+			vec3 hairy = bare * mix(1., .44, ink) * mix(vec3(1.), vec3(1.02, .97, .92), ink);
+			map.rgb = mix(map.rgb, hairy, band);
+			painted_fur = max(painted_fur, band * ink);
+			// O lábio de cima está na sombra do próprio nariz na foto, e na arena ele faria sombra outra vez.
+			float lip_l = dot(map.rgb, vec3(.3, .6, .1));
+			float want = dot(bare, vec3(.3, .6, .1)) * mix(.66, .74, smoothstep(6.63, 6.57, tp.y));
+			map.rgb *= mix(1., clamp(want / max(lip_l, .004), .9, 1.9), .72 * lash_k * mouth * (1. - pure_map));
+			map.rgb = mix(map.rgb, vec3(1.10, .80, .80) * dot(map.rgb, vec3(.3, .6, .1)) * mix(vec3(1.), vec3(1.06, .90, .94), glam), .45 * lash_k * mouth * (1. - pure_map));
+		}
 		scan = max(scan, photo_hair);
 		if (crisp > .0) {
 			// A foto é de frente: na lateral da bochecha e da mandíbula ela se estica, e poro e fio viravam sujeira.
@@ -717,6 +798,12 @@ void fragment() {
 			map.rgb *= tooth_l;
 		}
 		base = mix(base, map.rgb, scan);
+	}
+	if (under_locks > .0 && tp.y > 6.9) {
+		// Debaixo das mechas compridas o couro está na sombra delas, da cor da raiz: nem têmpora raspada nem risca cinza.
+		float rooty = smoothstep(-.03, .07, hair_edge(tp)) * under_locks;
+		base = mix(base, lock_root.rgb * (.55 + .5 * hn(tp * vec3(40., 16., 40.))), .92 * rooty);
+		painted_fur = max(painted_fur, rooty);
 	}
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
@@ -823,7 +910,11 @@ void fragment() {
 	if (fine_skin && !shoes && body_mask > .0 && px < .29) {
 		float lean = (.16+.84*amount)*(1.-padding)*(1.-.52*padding);
 		float resolved = (1.-smoothstep(.117,.29,px))*(1.33+.34*wide);
-		height += landmarks(tp,COLOR.rg,lean,scapular_reach,resolved) + .017*cephalic;
+		float marks = landmarks(tp,COLOR.rg,lean,scapular_reach,resolved);
+		height += marks + .017*cephalic;
+		// Na coxa e no braço a calha entre dois músculos é larga e rasa: muda a luz, não fecha o céu.
+		// Contada como dobra, ela virava uma mancha escura de sujeira no lado da coxa.
+		slack += min(marks,0.) * .84 * max(COLOR.r,COLOR.g);
 	}
 	vec2 cervical = neck_planes(tp);
 	// O horizonte da pele é medido na malha do próprio atleta.
@@ -842,10 +933,12 @@ void fragment() {
 	// O queixo tapa o refletor do teto: sem esta sombra o pescoço ficava tão claro quanto o rosto, e a cabeça virava um bloco.
 	// A linha vai do queixo ao lóbulo; do lado, embaixo dela, também é sombra, e é ela que separa a mandíbula do pescoço.
 	float under_jaw = 6.20 + .58 * (1.25 - clamp(tp.x, -.05, 1.25)) - tp.y;
-	float throat = smoothstep(.02, .30, under_jaw) * smoothstep(5.30, 6.02, tp.y) * smoothstep(-.40, .15, tp.x) * (1. - ear);
+	float throat = smoothstep(.02, .30, under_jaw) * smoothstep(5.30, 6.02, tp.y) * smoothstep(-.40, .15, tp.x) * (1. - ear) * ceiling_lit;
 	covered_sky = max(covered_sky, .62 * throat);
 	base *= 1. - vec3(.30, .33, .34) * throat;
 	height += cervical.x * .82;
+	// A cova em cima da clavícula é rasa e larga. Contada como dobra, saía como uma mancha de carvão ao lado da alça do top.
+	slack += min(cervical.x, 0.) * .82 * mix(.60, .88, lash_k);
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
 	// Aplicar antes do sangue e da tinta, inclusive na qualidade mínima.
@@ -973,17 +1066,20 @@ void fragment() {
 	// Tatuagem: o pigmento fica sob a pele, um pouco azulado e nunca preto puro.
 	if (inked) {
 		vec3 iuv = ink_uv(tp, COLOR.r, COLOR.g);
-		if (iuv.z > .5) {
+		if (iuv.z > .01) {
 			vec2 gx = dFdx(iuv.xy);
 			vec2 gy = dFdy(iuv.xy);
 			gx.x -= round(gx.x * 2.) * .5;
 			gy.x -= round(gy.x * 2.) * .5;
+			// Na divisa de duas partes da folha a derivada salta: ela não anda mais do que a pele anda.
+			gx *= min(1., .36 * length(dFdx(tp)) / max(length(gx), .000001));
+			gy *= min(1., .36 * length(dFdy(tp)) / max(length(gy), .000001));
 			vec3 dye = textureGrad(ink_map, iuv.xy, gx, gy).rgb;
 			float top = max(dye.r, max(dye.g, dye.b));
 			float chroma = top - min(dye.r, min(dye.g, dye.b));
 			float k = 1. - dot(dye, vec3(.30, .59, .11));
 			// Traço cheio, sombreado que deixa a pele aparecer e o pigmento gasto de alguns anos.
-			k *= .90 + .20 * hn(tp * 9.) - .10 * near * abs(pore);
+			k *= (.90 + .20 * hn(tp * 9.) - .10 * near * abs(pore)) * iuv.z * (1. - ear);
 			// Preto e cinza ficam como antes; a tinta colorida guarda a própria cor sob a pele.
 			// Tinta cicatrizada fica sob a pele: escurece até um cinza azulado, nunca até o preto.
 			vec3 black = base * vec3(.19, .23, .26) + vec3(.008, .012, .015);

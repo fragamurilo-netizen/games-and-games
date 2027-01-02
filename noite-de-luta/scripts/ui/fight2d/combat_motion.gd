@@ -54,6 +54,9 @@ var guide := 0.0
 var recover := 0.0
 var evade_cover := 0.0
 var weave_guard := 0.0
+## Até onde a luva se corrige, no último trecho, para encostar na pele. No ringue a cabeça anda com os pés plantados, e o soco
+## que a alcança vai buscá-la onde ela está.
+var chase := 0.64
 var evade_front := Vector3.ZERO
 var evade_rear := Vector3.ZERO
 var shrug := 0.0
@@ -856,7 +859,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					shoulder_turn -= 0.206*give
 					slip += turn*u*(0.181*redirect-0.097*give)
 					cover = maxf(cover,shell)
-			elif defense in ["slip", "roll", "duck", "back", "pull", "lean", "legback", "esquiva"]:
+			elif defense in ["slip", "roll", "duck", "back", "pull", "lean", "legback", "esquiva"] and not cue.has("heads"):
 				var lateral := float(r.pose.get("orbit", 0.0))
 				var low := defense in ["duck", "roll", "esquiva"]
 				# A curva de saída não pode trocar de lado instantaneamente
@@ -1018,6 +1021,28 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			evade_front = held[14]
 			evade_rear = held[15]
 		grip = maxf(grip, held[13] * stay)
+	if cue.has("heads") and upright > 0.0:
+		# Na luta de boxe jogada o lugar de cada cabeça vem do motor, em metros de um corpo de 1,78 m: x para a frente, y para
+		# a própria esquerda e z para baixo. Os joelhos cedem, o tronco tomba a partir da bacia e os pés ficam.
+		var place: Vector3 = cue.heads[i] / 0.215 * upright
+		var gone := smoothstep(0.04, 0.16, (cue.heads[i] as Vector3).length()) * upright
+		var fall := float(cue.over[i]) * upright
+		var wing := clampf(place.y / 1.12, -1.0, 1.0)
+		hip += Vector2(-0.16*place.x + 0.15*fall, 0.58*place.z + 0.10*fall)
+		chest += Vector2(0.84*place.x + 0.48*fall, 0.88*place.z + 0.24*fall)
+		chin += Vector2(0.16*place.x + 0.13*fall, 0.12*place.z + 0.10*fall)
+		shift -= 0.22*r.dir*place.y*u
+		slip -= 0.78*r.dir*place.y*u
+		transfer_side -= 0.64*r.dir*wing
+		twist -= 0.20*r.dir*wing
+		shoulder_turn -= 0.18*turn*r.dir*wing
+		chase = 1.30
+		if not (active and kind == "golpe") and not blocked:
+			# As luvas descem junto com a cabeça, rentes ao queixo.
+			evade_cover = maxf(evade_cover, 0.74*gone)
+			evade_front = Vector3(0.58,0.21,0.44)
+			evade_rear = Vector3(0.38,0.14,0.49)
+			cover = maxf(cover, 0.60*gone)
 	if check_lift > 0.0:
 		hip += Vector2(-0.29,-0.19)*check_lift
 		chest += Vector2(-0.398,-0.035)*check_lift
@@ -1264,7 +1289,7 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 				var surface := target + normal * (radius + padding)
 				# Corrigir o último trecho, sem trazer um golpe curto
 				# de outra posição da lona nem converter erro em acerto.
-				wrist += (surface - wrist).limit_length(0.64 * u) * contact
+				wrist += (surface - wrist).limit_length(chase * u) * contact
 		guard = recoil * 0.42 + 0.14 * upright * (1.0 - cover)
 		amount = maxf(amount, drive)
 	elif shoot > 0.0:

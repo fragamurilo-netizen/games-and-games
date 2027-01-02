@@ -106,7 +106,7 @@ static func _write(w: GameWorld, it: Dictionary, busy: Dictionary) -> Dictionary
 		art["bout"] = b.id
 		art["ev"] = w.event(b.event_id).name if w.event(b.event_id) != null else ""
 		if String(it.c) == "previa":
-			art["poll"] = roundi(Combate.odds(w.fighter(int(it.f[0])), w.fighter(int(it.f[1]))) * 100.0)
+			art["poll"] = roundi(Combate.odds(w.fighter(int(it.f[0])), w.fighter(int(it.f[1])), w) * 100.0)
 		elif String(it.c) == "resultado":
 			var clip := Desk.highlight(w, b)
 			if not clip.is_empty():

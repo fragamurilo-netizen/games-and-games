@@ -2,8 +2,9 @@ class_name FaceDesign
 extends RefCounted
 ## O rosto de um atleta numa ficha que dá para guardar, misturar e levar para outro. São três jeitos: a foto
 ## inteira de uma pessoa fictícia do banco (PersonBank), a montagem com a cabeça, os olhos, o nariz e a boca de
-## gente diferente (FaceBank) e o desenho do jogo. Na montagem e no desenho valem as medidas, os traços, o
-## cabelo, a barba e as marcas; na foto, só o que se muda numa pessoa pronta: tinta, tom de pele e cicatriz.
+## gente diferente (FaceBank) e o desenho do jogo. As réguas do criador (`Sculpt`, aqui com `r_` na frente) valem nos
+## três. Os traços de lista, só na montagem e no desenho. Quem é foto e troca de corte ou de barba vira montagem:
+## o cabelo da foto não sai dela.
 ##
 ## Aplicado, mora no visual do atleta. `rosto` diz o jeito (PHOTO, BUILT, DRAWN) e os outros campos são os
 ## mesmos que o editor clássico mexe: o retrato, o desenho 2D e a cabeça da luta 3D leem de um lugar só. O corpo
@@ -28,6 +29,9 @@ const PICKS := ["fs", "cn", "ex", "es", "bw", "ey", "het", "ns", "mt", "hs", "hc
 const SLIDES := ["sk", "fm", "bt", "deviation", "gris", "cauliflower"]
 const HIS := ["bd", "beard_edge", "beard_silver", "stubble_tone"]
 const HERS := ["lp", "mk", "sd"]
+const RULE := "r_"
+## O nome do grupo das réguas na tabela e o da ficha, quando não é o mesmo.
+const RULE_GROUP := {"Rosto": "Formato"}
 ## O que a semente da cabeça já dá sozinha. Igual ao dela, o campo fica solto: o rosto copiado envelhece e se
 ## acomoda como o de quem ele veio, sem virar "traço escolhido à mão".
 const FREE := ["fs", "cn", "ex", "es", "bw", "ey", "het", "ns", "mt", "er", "hc", "bt", "deviation", "freckle", "gris", "cauliflower", "marks", "lp", "mk", "sd"]
@@ -68,8 +72,17 @@ static func _list(names: Array) -> Array:
 
 static func fields() -> Array:
 	if _fields.is_empty():
-		_fields = _who() + _shape() + _eyes() + _middle() + _hair() + _marks()
+		_fields = _who() + _shape() + _eyes() + _nose() + _mouth() + _chin() + _ears() + _skin() + _hair() + _beard() + _paint()
 	return _fields
+
+
+## As réguas deste grupo, na ordem da tabela.
+static func _rules(group: String) -> Array:
+	var out := []
+	for row: Array in Sculpt.FACE_ROWS:
+		if RULE_GROUP.get(row[2], row[2]) == group:
+			out.append(DesignSpec.num(RULE + String(row[0]), row[1], -1.0, 1.0, 0.0, group, "", 0.01))
+	return out
 
 
 static func _who() -> Array:
@@ -85,8 +98,6 @@ static func _who() -> Array:
 	out[4]["vazio"] = "Da mesma pessoa"
 	for it: Array in [["cabeca", "Cabeça"], ["olhos", "Olhos"], ["nariz", "Nariz"], ["boca", "Boca"]]:
 		out.append(D.when(D.always(D.person(it[0], it[1], "rostos", _heads, 0, g)), "tipo", ["montagem"]))
-	out.append(D.when(D.flag("pele_propria", "Mudar o tom de pele", false, g), "tipo", ["foto"]))
-	out.append(D.seen(D.always(D.num("sk", "Tom de pele", FaceGen.SKIN_MIN, FaceGen.SKIN_MAX, 3.0, g, "", 0.01)), _skin_open))
 	# A semente dá o que nenhuma linha mostra: assimetrias, poros, fios, o desenho fino da orelha.
 	for it: Array in [["rosto_semente", 0.0, 4294967295.0, 77123.0], ["base_visual", 0.0, FaceGen.ETH_COUNT - 1.0, 1.0], ["regiao", 0.0, 2.0, 0.0]]:
 		var f := D.num(it[0], "", it[1], it[2], it[3], g, "", 1.0)
@@ -97,6 +108,14 @@ static func _who() -> Array:
 
 static func _axis(k: String, title: String, group: String) -> Dictionary:
 	return _free(DesignSpec.num("an_" + k, title, -1.0, 1.0, 0.0, group, "", 0.01))
+
+
+## Os eixos com que o atleta nasceu. As réguas cobrem todos com folga: eles vão na cópia e não têm linha na tela.
+static func _born(names: Array, group: String) -> Array:
+	return names.map(func(k: String) -> Dictionary:
+		var f := _axis(k, "", group)
+		f["fixo"] = true
+		return f)
 
 
 static func _free(f: Dictionary) -> Dictionary:
@@ -119,67 +138,72 @@ static func _shape() -> Array:
 	var D := DesignSpec
 	var g := "Formato"
 	return [D.when(D.always(D.flag("forte", "Traços marcados", true, g, "Ligado, cada traço e cada régua mexem mais no retrato.")), "tipo", ["montagem"]),
-		_faces(D.pick("fs", "Formato", _list(FaceGen.FACE_SHAPES), 0, g)), _faces(D.pick("cn", "Queixo", _list(FaceGen.CHIN_TYPES), 0, g)),
-		_axis("width", "Largura facial", g), _axis("length", "Comprimento facial", g), _axis("jaw", "Mandíbula", g), _axis("chin", "Largura do queixo", g),
-		_axis("cheek", "Maçãs do rosto", g), _free(D.num("fm", "Massa do rosto", -1.0, 1.0, 0.0, g, "", 0.01)), _axis("asym", "Assimetria", g),
-		_faces(D.pick("ex", "Expressão", _list(FaceGen.EXPRESSIONS), 0, g)), _free(D.num("bt", "Beleza", 0.0, 1.0, 0.6, g, "", 0.01))]
+		_faces(D.pick("fs", "Formato", _list(FaceGen.FACE_SHAPES), 0, g))] + _rules(g) + [
+		_free(D.num("fm", "Massa do rosto", -1.0, 1.0, 0.0, g, "", 0.01)), _axis("asym", "Assimetria", g),
+		_faces(D.pick("ex", "Expressão", _list(FaceGen.EXPRESSIONS), 0, g)), _free(D.num("bt", "Beleza", 0.0, 1.0, 0.6, g, "", 0.01))] + _born(["width", "length", "cheek"], g)
 
 
 static func _eyes() -> Array:
 	var D := DesignSpec
 	var g := "Olhos"
 	return [_faces(D.pick("es", "Olhos", _list(FaceGen.EYE_SHAPES), 0, g)), _free(_colors(D.pick("ey", "Cor dos olhos", _list(FaceGen.EYE_NAMES), 1, g), _iris)),
-		_drawn(D.pick("het", "Um olho de cada cor", [[0, "Não"], [1, "Mais claro"], [2, "Azul"]], 0, g)), _axis("eyes", "Tamanho dos olhos", g),
-		_axis("spacing", "Distância dos olhos", g), _axis("lid", "Pálpebras", g), _axis("slant", "Inclinação dos olhos", g), _axis("orbit", "Profundidade do olhar", g),
-		_faces(D.pick("bw", "Sobrancelha", _list(FaceGen.BROW_TYPES), 0, g)), _axis("brow", "Espessura das sobrancelhas", g), _axis("brow_gap", "Altura das sobrancelhas", g)]
+		_drawn(D.pick("het", "Um olho de cada cor", [[0, "Não"], [1, "Mais claro"], [2, "Azul"]], 0, g)),
+		_faces(D.pick("bw", "Sobrancelha", _list(FaceGen.BROW_TYPES), 0, g))] + _rules(g) + _born(["eyes", "spacing", "lid", "slant", "orbit", "brow", "brow_gap"], g)
 
 
-static func _middle() -> Array:
+static func _nose() -> Array:
+	var g := "Nariz"
+	var bent := _free(DesignSpec.num("deviation", "", -1.0, 1.0, 0.0, g, "", 0.01))
+	bent["fixo"] = true
+	return [_faces(DesignSpec.pick("ns", "Nariz", _list(FaceGen.NOSE_TYPES), 0, g))] + _rules(g) + _born(["nose", "bridge", "tip"], g) + [bent]
+
+
+static func _mouth() -> Array:
+	return [_faces(DesignSpec.pick("mt", "Boca", _list(FaceGen.MOUTH_TYPES), 0, "Boca"))] + _rules("Boca") + _born(["mouth", "lips"], "Boca")
+
+
+static func _chin() -> Array:
+	return [_faces(DesignSpec.pick("cn", "Queixo", _list(FaceGen.CHIN_TYPES), 0, "Queixo"))] + _rules("Queixo") + _born(["jaw", "chin"], "Queixo")
+
+
+static func _ears() -> Array:
 	var D := DesignSpec
-	var g := "Nariz e boca"
-	return [_faces(D.pick("ns", "Nariz", _list(FaceGen.NOSE_TYPES), 0, g)), _axis("nose", "Largura do nariz", g), _axis("bridge", "Ponte nasal", g),
-		_axis("tip", "Ponta do nariz", g), _free(D.num("deviation", "Desvio do nariz", -1.0, 1.0, 0.0, g, "", 0.01)),
-		_faces(D.pick("mt", "Boca", _list(FaceGen.MOUTH_TYPES), 0, g)), _axis("mouth", "Largura da boca", g), _axis("lips", "Volume dos lábios", g),
-		D.when(_free(_colors(D.pick("lp", "Batom", _list(FaceGen.LIP_NAMES), 0, g), _lip)), "sexo", ["f"])]
+	var g := "Orelhas"
+	return [_faces(D.pick("er", "Orelhas", _list(FaceGen.EAR_TYPES), 0, g)), D.num("cauliflower", "Orelha de lutador", 0.0, 1.0, 0.0, g, "", 0.01)] + _rules(g) + _born(["ears"], g)
 
 
 static func _hair() -> Array:
 	var D := DesignSpec
-	var g := "Cabelo e barba"
-	var men := func(f: Dictionary) -> Dictionary: return D.when(f, "sexo", ["m"])
-	var cuts := range(FaceGen.HAIR_STYLES.size()).map(func(i: int) -> Array: return [i, FaceGen.HAIR_STYLES[i], HAIR_KINDS[hair_kind(i)]])
-	var beards := range(FaceGen.BEARDS.size()).map(func(i: int) -> Array: return [i, FaceGen.BEARDS[i], BEARD_KINDS[HairShape.beard(i)]])
-	var out := [D.when(D.person("corte_de", "Cabelo de", "rostos", _heads, -1, g), "tipo", ["montagem"]),
-		D.always(_faces(D.pick("hs", "Penteado", cuts, FaceGen.H_CREW, g))), D.when(D.flag("tinge", "Pintar o cabelo", false, g), "tipo", ["foto"]),
+	var g := "Cabelo"
+	var cuts := range(FaceGen.HAIR_STYLES.size()).map(func(i: int) -> Array: return [i, FaceGen.HAIR_STYLES[i]])
+	var lent := D.when(D.person("corte_de", "Cabelo de", "rostos", _heads, -1, g), "tipo", ["montagem"])
+	lent["vazio"] = "Do penteado"
+	var cut := D.always(D.pick("hs", "Penteado", cuts, FaceGen.H_CREW, g))
+	cut["corte"] = "cabelo"
+	return [cut, lent, D.when(D.flag("tinge", "Pintar o cabelo", false, g), "tipo", ["foto"]),
 		D.seen(_colors(D.always(D.pick("hc", "Cor do cabelo", _list(FaceGen.HAIR_COLOR_NAMES), 1, g)), _lock), _dye_open),
-		_drawn(D.pick("hair_tint", "Luzes", _list(FaceGen.HAIR_TINT), 0, g)), _drawn(D.pick("hair_taper", "Degradê", _list(FaceGen.HAIR_TAPER), 0, g)),
-		_drawn(_axis("density", "Densidade do cabelo", g)), _drawn(_axis("volume", "Volume do cabelo", g)), D.num("gris", "Fios brancos", 0.0, 1.0, 0.0, g, "", 0.01),
-		men.call(D.when(D.person("barba_de", "Barba de", "rostos", _heads, -1, g), "tipo", ["montagem"])),
-		men.call(D.always(_faces(D.pick("bd", "Barba", beards, 0, g)))), men.call(_drawn(D.num("an_growth", "Crescimento da barba", -1.0, 1.0, 0.0, g, "", 0.01))),
-		men.call(_free(_colors(D.pick("stubble_tone", "Cor da barba", [[-1, "Do cabelo"]] + _list(FaceGen.HAIR_COLOR_NAMES), -1, g), _lock))),
-		men.call(_drawn(D.pick("beard_edge", "Contorno da barba", _list(FaceGen.BEARD_EDGE), 0, g))),
-		men.call(_drawn(D.pick("beard_silver", "Barba grisalha", _list(FaceGen.BEARD_SILVER), 0, g)))]
-	out[0]["vazio"] = "Do penteado"
-	out[9]["vazio"] = "Da lista"
-	return out
+		_free(D.pick("hair_tint", "Luzes", _list(FaceGen.HAIR_TINT), 0, g)), _free(D.pick("hair_taper", "Degradê", _list(FaceGen.HAIR_TAPER), 0, g)),
+		_axis("density", "Densidade", g), _axis("volume", "Volume", g), D.num("gris", "Fios brancos", 0.0, 1.0, 0.0, g, "", 0.01)]
 
 
-const HAIR_KINDS := ["Curtos", "Médios", "Longos", "Crespos e cacheados", "Presos", "Tranças", "Raspados"]
-const BEARD_KINDS := ["Sem", "Por fazer", "Bigode", "Cavanhaque", "Curta", "Média", "Longa"]
-const _WORDS := [[6, ["raspado", "careca", "máquina", "buzz", "militar"]], [5, ["trança", "nagô", "boxeadoras", "dread", "locs", "twist", "box braids", "freeform", "tufinhos"]],
-	[4, ["coque", "rabo", "preso", "puff", "samurai", "rabinho"]], [2, ["longo", "longa", "ombro", "chanel", "surfista", "wolf", "mullet", "flow", "até a nuca"]],
-	[3, ["cach", "afro", "black power", "cresp", "esponja", "high top", "waves", "blowout", "frohawk", "permanente", "flat top"]],
-	[1, ["médio", "ondulado", "franja", "cortina", "tigela", "repartido", "desarrumado"]]]
+static func _beard() -> Array:
+	var D := DesignSpec
+	var g := "Barba"
+	var beards := range(FaceGen.BEARDS.size()).map(func(i: int) -> Array: return [i, FaceGen.BEARDS[i]])
+	var lent := D.when(D.person("barba_de", "Barba de", "rostos", _heads, -1, g), "tipo", ["montagem"])
+	lent["vazio"] = "Da lista"
+	var cut := D.always(D.pick("bd", "Barba", beards, 0, g))
+	cut["corte"] = "barba"
+	return [cut, lent, _free(_colors(D.pick("stubble_tone", "Cor da barba", [[-1, "Do cabelo"]] + _list(FaceGen.HAIR_COLOR_NAMES), -1, g), _lock)),
+		_free(D.num("an_growth", "Crescimento", -1.0, 1.0, 0.0, g, "", 0.01)), _drawn(D.pick("beard_edge", "Contorno", _list(FaceGen.BEARD_EDGE), 0, g)),
+		_drawn(D.pick("beard_silver", "Fios brancos", _list(FaceGen.BEARD_SILVER), 0, g))].map(func(f: Dictionary) -> Dictionary: return D.when(f, "sexo", ["m"]))
 
 
-## A família de um penteado do catálogo, pelo nome dele.
-static func hair_kind(style: int) -> int:
-	var name_ := FaceGen.HAIR_STYLES[style].to_lower()
-	for row: Array in _WORDS:
-		for w: String in row[1]:
-			if name_.contains(w):
-				return row[0]
-	return 0
+static func _paint() -> Array:
+	var D := DesignSpec
+	var g := "Maquiagem"
+	return [_colors(D.pick("lp", "Batom", _list(FaceGen.LIP_NAMES), 0, g), _lip), D.pick("mk", "Maquiagem", _list(FaceGen.MAKEUP_NAMES), 1, g),
+		_drawn(_colors(D.pick("sd", "Sombra dos olhos", _list(FaceGen.SHADOW_NAMES), 0, g), _shade))].map(func(f: Dictionary) -> Dictionary: return D.when(_free(f) if f.k != "sd" else f, "sexo", ["f"]))
 
 
 ## O que só o desenho do jogo mostra: o retrato de estúdio não tem esse detalhe.
@@ -213,14 +237,12 @@ static func beard_like(head: int) -> int:
 	return best
 
 
-static func _marks() -> Array:
+static func _skin() -> Array:
 	var D := DesignSpec
-	var g := "Marcas"
-	return [D.pick("marks", "Cicatriz", [[0, "Sem"], [1, "Sobrancelha esquerda"], [2, "Sobrancelha direita"], [3, "Maçã do rosto"]], 0, g),
-		D.num("cauliflower", "Orelha de lutador", 0.0, 1.0, 0.0, g, "", 0.01), _faces(D.pick("er", "Orelhas", _list(FaceGen.EAR_TYPES), 0, g)),
-		_axis("ears", "Tamanho das orelhas", g), _free(D.flag("freckle", "Sardas", false, g)),
-		D.when(_free(D.pick("mk", "Maquiagem", _list(FaceGen.MAKEUP_NAMES), 1, g)), "sexo", ["f"]),
-		D.when(_drawn(_colors(D.pick("sd", "Sombra dos olhos", _list(FaceGen.SHADOW_NAMES), 0, g), _shade)), "sexo", ["f"])]
+	var g := "Pele"
+	return [D.when(D.flag("pele_propria", "Mudar o tom de pele", false, g), "tipo", ["foto"]),
+		D.seen(D.always(D.num("sk", "Tom de pele", FaceGen.SKIN_MIN, FaceGen.SKIN_MAX, 3.0, g, "", 0.01)), _skin_open), _free(D.flag("freckle", "Sardas", false, g)),
+		D.pick("marks", "Cicatriz", [[0, "Sem"], [1, "Sobrancelha esquerda"], [2, "Sobrancelha direita"], [3, "Maçã do rosto"]], 0, g)]
 
 
 # --- Amostras de cor ---------------------------------------------------------------------------
@@ -388,7 +410,13 @@ static func _donors(fem: bool, tone: Vector3, eth: int, rng: RandomNumberGenerat
 ## Acerta o resto da ficha inteira quando o campo `k` acabou de mudar no editor.
 static func settle(d: Dictionary, k := "") -> void:
 	var fem: bool = d.sexo == "f"
+	if k in ["hs", "bd"] and _photo(d):
+		d["tipo"] = "montagem"
+		settle(d, "tipo")
 	if k == "sexo":
+		for rule: String in d.keys():
+			if rule.begins_with(RULE):
+				d[rule] = 0.0
 		var eth := int(d.base_visual)
 		d["pessoa"] = _like(fem, eth, d)
 		for other: String in ["outra", "corte_de", "barba_de"]:
@@ -497,12 +525,13 @@ static func _even(a: Variant, b: Variant) -> bool:
 static func _seen_in(d: Dictionary, look: Dictionary, age: int) -> Dictionary:
 	var fem: bool = d.sexo == "f"
 	var whole := look.duplicate()
+	whole.erase(Sculpt.FACE)
 	whole["fem"] = int(fem)
 	return _read(FaceGen.features(int(d.rosto_semente), int(d.base_visual), age, whole), age, fem)
 
 
 static func _keys() -> Array:
-	var out := ["rosto", "rosto_semente", "base_visual", "rosto_regiao", "tinge", "pele_propria", "freckle", "rosto_corte", "rosto_pelos", "rosto_forte", Cast.FIELD, "studio_cast"]
+	var out := ["rosto", "rosto_semente", "base_visual", "rosto_regiao", "tinge", "pele_propria", "freckle", "rosto_corte", "rosto_pelos", "rosto_forte", Cast.FIELD, "studio_cast", Sculpt.FACE]
 	return out + PICKS + SLIDES + HIS + HERS + MEASURED + AXES.map(func(a: String) -> String: return "an_" + a)
 
 
@@ -522,8 +551,25 @@ static func put_on(f: Fighter, raw: Dictionary) -> void:
 	for k: String in MEASURED + FREE + ["stubble_tone", "rosto_corte", "rosto_pelos", "rosto_forte"]:
 		f.look.erase(k)
 	f.look.merge(_loosen(d, look_of(d)), true)
+	nudge(f, d)
 	f.look["ed"] = 1
 	VisualIdentity.sync(f)
+
+
+static func rules(d: Dictionary) -> Dictionary:
+	var out := {}
+	for row: Array in Sculpt.FACE_ROWS:
+		out[row[0]] = d.get(RULE + String(row[0]), 0.0)
+	return Sculpt.clean(out, Sculpt.FACE)
+
+
+## Só as réguas, para a cabeça acompanhar o dedo. Vale depois de um `put_on` em que o resto da ficha era o mesmo.
+static func nudge(f: Fighter, d: Dictionary) -> void:
+	var rule := rules(d)
+	if rule.is_empty():
+		f.look.erase(Sculpt.FACE)
+	else:
+		f.look[Sculpt.FACE] = rule
 
 
 ## O rosto volta a ser o de antes; o que o jogador mudou no corpo e na roupa fica.
@@ -537,6 +583,12 @@ static func _give_back(f: Fighter) -> void:
 		else:
 			f.look.erase(k)
 	VisualIdentity.sync(f)
+	calm(f)
+
+
+## Sem mais nada do jogador no visual, a cópia de quando ele era como nasceu sai do save.
+static func calm(f: Fighter) -> void:
+	var was := f.look0
 	if was.is_empty():
 		return
 	var plain := was.duplicate(true)
@@ -585,7 +637,10 @@ static func _read(x: Dictionary, age: int, fem: bool) -> Dictionary:
 
 ## O rosto que o atleta tem hoje, traduzido para a ficha.
 static func taken_from(f: Fighter, w: GameWorld) -> Dictionary:
-	var look := RealPhotos.portrait_look(f, w)
+	var look := RealPhotos.portrait_look(f, w).duplicate()
+	# As réguas entram depois dos traços: lidos já com elas, contariam duas vezes.
+	var rule := Sculpt.clean(look.get(Sculpt.FACE), Sculpt.FACE)
+	look.erase(Sculpt.FACE)
 	var age := w.age_of(f) if w != null else 28
 	var x := FaceGen.features(f.face_seed, f.eth, age, look)
 	var fem := f.is_female()
@@ -623,6 +678,8 @@ static func taken_from(f: Fighter, w: GameWorld) -> Dictionary:
 		bare.erase(k)
 		if _even(d[k], _seen_in(sheet, bare, age)[k]):
 			d[k] = _seen_in(sheet, bare, 28)[k]
+	for k: String in rule:
+		d[RULE + k] = rule[k]
 	d["tipo"] = ["", "foto", "montagem", "desenho"][mode]
 	if People.has(id, fem):
 		d["pessoa"] = id
@@ -705,26 +762,31 @@ static func shuffle(group: String, rng: RandomNumberGenerator, now: Dictionary) 
 				d["sk"] = skin_near(who.tom)
 				d["rosto_semente"] = rng.randi()
 				if d.tipo == "desenho":
-					for g: String in ["Formato", "Olhos", "Nariz e boca"]:
+					for g: String in ["Formato", "Olhos", "Nariz", "Boca", "Queixo"]:
 						d = shuffle(g, rng, d)
-		"Cabelo e barba":
+		"Cabelo":
 			_style(d, fem, rng)
-		"Marcas":
+		"Barba":
+			d["bd"] = 0 if rng.randf() < 0.15 else rng.randi() % FaceGen.BEARDS.size()
+			d["an_growth"] = snappedf(clampf(rng.randfn(0.0, 0.4), -1.0, 1.0), 0.01)
+			d["stubble_tone"] = -1
+			settle(d, "bd")
+		"Pele":
 			d["marks"] = rng.randi_range(1, 3) if rng.randf() < 0.45 else 0
-			d["cauliflower"] = snappedf(rng.randf(), 0.01) if rng.randf() < 0.4 else 0.0
 			if not _photo(d):
 				d["freckle"] = rng.randf() < 0.2
-				d["er"] = rng.randi() % FaceGen.EAR_TYPES.size()
-				d["an_ears"] = snappedf(rng.randfn(0.0, 0.4), 0.01)
-				d["mk"] = rng.randi() % FaceGen.MAKEUP_NAMES.size() if fem else 1
-				d["sd"] = rng.randi() % FaceGen.SHADOW_NAMES.size() if fem else 0
 		_:
-			if group == "Formato":
+			if group == "Formato" and not _photo(d):
 				d["rosto_semente"] = rng.randi()
 			for f: Dictionary in fields():
 				if f.grupo != group or bool(f.get("fixo", false)) or not DesignSpec.visible(f, d):
 					continue
-				if f.tipo == "num":
+				if String(f.k).begins_with(RULE):
+					# Uma régua ou outra foge do comum: todas no meio do caminho dariam sempre a mesma cara.
+					d[f.k] = DesignSpec.value(f, clampf(rng.randfn(0.0, 0.5 if rng.randf() < 0.3 else 0.14), -1.0, 1.0))
+				elif f.k == "cauliflower":
+					d[f.k] = snappedf(rng.randf(), 0.01) if rng.randf() < 0.4 else 0.0
+				elif f.tipo == "num":
 					d[f.k] = DesignSpec.value(f, clampf(rng.randfn(float(f.ini), 0.4 * float(f.max)), f.min, f.max))
 				elif f.k == "het":
 					d[f.k] = rng.randi_range(1, 2) if rng.randf() < 0.04 else 0
@@ -754,23 +816,27 @@ static func _match(id: int, rng: RandomNumberGenerator) -> int:
 	return best
 
 
+## Metade das vezes, um corte de 2026/27; na outra, um da família que o gerador usa.
 static func _style(d: Dictionary, fem: bool, rng: RandomNumberGenerator) -> void:
 	if _photo(d):
 		d["tinge"] = rng.randf() < 0.6
 		if d.tinge:
 			d["hc"] = rng.randi() % FaceGen.HAIR_COLORS.size()
 		return
-	if fem:
+	if rng.randf() < 0.5:
+		var fresh := range(GroomCatalog.hair_count()).filter(func(i: int) -> bool:
+			var it := GroomCatalog.hair(i)
+			return it.atual and it.sexo in ["", "f" if fem else "m"])
+		d["hs"] = int(fresh[rng.randi() % fresh.size()])
+	elif fem:
 		var pool: Dictionary = FaceGen.FEM_STYLE_W[rng.randi() % FaceGen.FEM_STYLE_W.size()]
 		var keys := pool.keys().filter(func(k: int) -> bool: return float(pool[k]) >= 0.5)
 		d["hs"] = int(keys[rng.randi() % keys.size()])
 	else:
 		var kinds: Array = Cast.STYLE_FOR.keys()
 		var some: Array = Cast.STYLE_FOR[kinds[rng.randi() % kinds.size()]]
-		d["hs"] = int(some[rng.randi() % some.size()]) if rng.randf() < 0.5 else rng.randi() % FaceGen.HAIR_STYLES.size()
-		d["bd"] = 0 if rng.randf() < 0.2 else rng.randi() % FaceGen.BEARDS.size()
-		d["an_growth"] = snappedf(clampf(rng.randfn(0.0, 0.4), -1.0, 1.0), 0.01)
-		d["stubble_tone"] = -1
+		d["hs"] = int(some[rng.randi() % some.size()])
+	d["corte_de"] = -1
 	d["hc"] = rng.randi() % FaceGen.HAIR_COLORS.size() if rng.randf() < 0.35 else [0, 0, 1, 1, 2, 3, 14, 15][rng.randi() % 8]
 	d["hair_tint"] = rng.randi_range(2, 6) if rng.randf() < 0.12 else 0
 	d["hair_taper"] = rng.randi() % FaceGen.HAIR_TAPER.size() if not fem and rng.randf() < 0.4 else 0
@@ -785,11 +851,11 @@ static func _style(d: Dictionary, fem: bool, rng: RandomNumberGenerator) -> void
 static func presets() -> Array:
 	var who := func(key: String, title: String, sex: String, id: int) -> Array: return [key, title, {"tipo": "foto", "sexo": sex, "pessoa": id}]
 	return [
-		["guerra", "Velho de guerra", {"tipo": "montagem", "sexo": "m", "cabeca": 109, "olhos": 54, "nariz": 61, "boca": 80, "ns": 30, "bw": 9, "fs": 13, "cauliflower": 1.0, "marks": 1, "gris": 0.55, "hs": 84, "hc": 2, "bd": 41, "ey": 10}],
+		["guerra", "Velho de guerra", {"tipo": "montagem", "sexo": "m", "cabeca": 109, "olhos": 54, "nariz": 61, "boca": 80, "ns": 30, "bw": 9, "fs": 13, "cauliflower": 1.0, "marks": 1, "gris": 0.55, "hs": 84, "hc": 2, "bd": 41, "ey": 10, "r_desvio": 0.6, "r_giba": 0.5, "r_olheira": 0.5}],
 		who.call("gigante", "Gigante barbudo", "m", 1494), who.call("rabo_ruivo", "Rabo de cavalo ruivo", "f", 267), who.call("dreads", "Dreads soltos", "m", 719),
-		["granito", "Queixo de granito", {"tipo": "montagem", "sexo": "m", "cabeca": 13, "olhos": 62, "nariz": 17, "boca": 77, "fs": 10, "cn": 6, "an_jaw": 0.7, "bw": 6, "ns": 7, "hs": 17, "hc": 1, "bd": 10, "ey": 1}],
+		["granito", "Queixo de granito", {"tipo": "montagem", "sexo": "m", "cabeca": 13, "olhos": 62, "nariz": 17, "boca": 77, "fs": 10, "cn": 6, "bw": 6, "ns": 7, "hs": 17, "hc": 1, "bd": 10, "ey": 1, "r_maxilar": 0.6, "r_queixo_larg": 0.5, "r_queixo_frente": 0.4, "r_furo": 0.7}],
 		who.call("trancas", "Tranças longas", "f", 178), who.call("careca", "Careca de barba cheia", "m", 1198), who.call("nuca", "Cabelo na nuca", "m", 769),
-		["felina", "Olhar felino", {"tipo": "montagem", "sexo": "f", "cabeca": 120, "olhos": 48, "nariz": 120, "boca": 48, "es": 12, "bw": 2, "fs": 12, "mt": 11, "hc": 1, "ey": 2}],
+		["felina", "Olhar felino", {"tipo": "montagem", "sexo": "f", "cabeca": 120, "olhos": 48, "nariz": 120, "boca": 48, "es": 12, "bw": 2, "fs": 12, "mt": 11, "hc": 1, "ey": 2, "r_olho_incl": 0.5, "r_malar_larg": 0.4, "r_sobr_incl": 0.4}],
 		who.call("cachos_longos", "Cachos no ombro", "m", 174), who.call("chanel", "Chanel loiro", "f", 1019), who.call("ruivo", "Ruivo de cachos", "m", 24),
 		who.call("coque", "Coque loiro", "m", 491), who.call("raspada", "Cabeça raspada", "f", 225), who.call("afro", "Black power", "m", 653),
 		["claros", "Olhos claros", {"tipo": "montagem", "sexo": "m", "cabeca": 75, "olhos": 58, "nariz": 75, "boca": 75, "ey": 3, "es": 14, "fs": 12, "hs": 121, "hc": 0, "bd": 36}],

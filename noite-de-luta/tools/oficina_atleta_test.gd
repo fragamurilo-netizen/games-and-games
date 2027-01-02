@@ -1,7 +1,7 @@
 extends SceneTree
 ## As criações da Oficina num atleta: vestir, gravar no save, ler de volta, passar para outro e devolver o que
-## ele tinha. Vale para os cinco tipos que moram no atleta (Workshop.WORN); o rosto ganha provas a mais, porque
-## é lido pelo retrato, pelo desenho e pela cabeça da luta 3D.
+## ele tinha. Vale para os tipos que moram no atleta (Workshop.WORN); o rosto ganha provas a mais, porque é lido
+## pelo retrato, pelo desenho e pela cabeça da luta 3D, e o corpo também, porque leva as proporções de quem o emprestou.
 ## godot --headless --path . --script res://tools/oficina_atleta_test.gd
 
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -32,6 +32,7 @@ func _run() -> void:
 	_w = Sample.scene_world()
 	for kind: String in Workshop.WORN:
 		_kind(kind)
+	_bodies()
 	_faces()
 	_looks_elsewhere()
 	_models()
@@ -91,6 +92,15 @@ func _same(kind: String, name_: String, d: Dictionary, got: Dictionary) -> void:
 		for k: String in d:
 			check(JSON.stringify(got.get(k)) == JSON.stringify(d[k]), "%s: %s volta igual (%s, %s)" % [name_, k, d[k], got.get(k)])
 		return
+	if kind == "corpo":
+		# As proporções de nascença vêm junto na cópia, e o que é padrão na ficha vem escrito como o atleta tem.
+		check(not (got.get(BodyDesign.BASE, {}) as Dictionary).is_empty(), name_ + ": a cópia leva as proporções dele")
+		var a := BodyDesign.full(d)
+		var b := BodyDesign.full(got)
+		for f: Dictionary in BodyDesign.fields():
+			if f.k != BodyDesign.BASE and DesignSpec.visible(f, a):
+				check(FaceDesign._alike(a[f.k], b[f.k]), "%s: %s volta igual (%s, %s)" % [name_, f.k, a[f.k], b[f.k]])
+		return
 	if kind != "rosto":
 		check(JSON.stringify(got, "", true) == JSON.stringify(d, "", true), "%s: volta igual\n      %s\n      %s" % [name_, d, got])
 		return
@@ -101,6 +111,69 @@ func _same(kind: String, name_: String, d: Dictionary, got: Dictionary) -> void:
 			continue
 		var close: bool = absf(float(a[f.k]) - float(b[f.k])) < 0.011 * maxf(1.0, float(f.max) - float(f.min)) if f.tipo == "num" else DesignSpec.same(a[f.k], b[f.k]) or a[f.k] == b[f.k]
 		check(close, "%s: %s volta igual (%s, %s)" % [name_, f.k, a[f.k], b[f.k]])
+
+
+# --- Corpo -------------------------------------------------------------------------------------
+
+func _frame(f: Fighter) -> Dictionary:
+	return Rig2D.from_fighter(_w, f, 1.0).face.get("anatomy", {})
+
+
+static func _gap(a: Dictionary, b: Dictionary) -> float:
+	var worst := 0.0
+	for k: String in a:
+		if k == "form":
+			continue
+		if a[k] is Array:
+			for i in (a[k] as Array).size():
+				worst = maxf(worst, absf(float(a[k][i]) - float((b.get(k, a[k]) as Array)[i])) * 0.001)
+		else:
+			worst = maxf(worst, absf(float(a[k]) - float(b.get(k, 99.0))))
+	return worst
+
+
+## Copiar o corpo de um atleta dá as mesmas proporções em outro, do outro tamanho; e editar o dele não o muda.
+func _bodies() -> void:
+	var folk := _people(24)
+	for i in folk.size():
+		var f := folk[i]
+		f.look["ms"] = 0.3 + 0.03 * (i % 20)
+		f.look["bf"] = 0.06 + 0.012 * (i % 17)
+		var name_ := "corpo de %d" % i
+		var was := _print(f)
+		var mine := BodyDesign.own(f, _w)
+		check(_print(f) == was, name_ + ": ler não muda o atleta")
+		var same := Workshop.double_of(f)
+		BodyDesign.put_on(same, mine)
+		check([same.height_cm, same.reach_cm] == [f.height_cm, f.reach_cm] and absf(same.natural_kg - f.natural_kg) <= 0.26, name_ + ": gravar sem mexer mantém o tamanho")
+		check(_gap(_frame(f), _frame(same)) < 0.002, "%s: gravar sem mexer mantém o corpo (%.4f)" % [name_, _gap(_frame(f), _frame(same))])
+		# Com réguas em cima, copiado para quem é de outro tamanho e mesmo sexo.
+		var drawn := mine.duplicate(true)
+		drawn["c_ombros"] = 0.6
+		drawn["c_cintura"] = -0.5
+		drawn["c_coxa"] = 0.4
+		BodyDesign.put_on(same, drawn)
+		var taken := BodyDesign.taken_from(same, _w)
+		check(not ["altura", "envergadura", "peso", "dono"].any(func(k: String) -> bool: return taken.has(k)), name_ + ": a cópia não leva altura nem peso")
+		var other: Fighter = folk[(i + 3) % folk.size()]
+		if other.sex != f.sex:
+			other = folk[(i + 9) % folk.size()]
+		var into := Workshop.double_of(other)
+		BodyDesign.put_on(into, taken)
+		check(into.height_cm == other.height_cm and is_equal_approx(into.natural_kg, other.natural_kg), name_ + ": quem recebe mantém o tamanho")
+		into = saved(into)
+		check(into.look.get(Sculpt.BODY) == same.look.get(Sculpt.BODY), name_ + ": as réguas vão junto")
+		var a := _frame(same)
+		var b := _frame(into)
+		check(_gap(a, b) < 0.003, "%s: copiado dá as mesmas proporções (%.4f)" % [name_, _gap(a, b)])
+		BodyDesign.put_on(same, {})
+		check(_print(same) == was, name_ + ": voltar ao de nascença")
+	var limits := BodyDesign.limits(Workshop.sample("m"))
+	check(limits.peso.x < limits.peso.y and limits.envergadura.x < limits.envergadura.y, "corpo: pontas de peso e envergadura")
+	for p: Array in BodyDesign.presets():
+		for k: String in p[2]:
+			check(not DesignSpec.field(BodyDesign.fields(), k).is_empty(), "corpo pronto %s: a régua %s existe" % [p[0], k])
+	print("corpo: ", folk.size(), " atletas copiados, ", BodyDesign.presets().size(), " prontos")
 
 
 # --- Rosto -------------------------------------------------------------------------------------
