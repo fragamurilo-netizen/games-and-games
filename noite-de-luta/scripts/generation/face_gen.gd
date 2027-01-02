@@ -288,6 +288,18 @@ const HAIR_STYLES: Array[String] = [
 	"Cachos longos com risca lateral",
 	"Pixie texturizado com franja desigual",
 	"Pixie de cachos com nuca baixa",
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	"Crop desfiado com franja em V e degradê baixo",
+	"Ondas soltas atrás da orelha com taper",
+	"Mullet moderno com burst e franja picotada",
+	"Cachos caídos na testa com low taper",
+	"Afro redondo com degradê temporal",
+	"Nagô de costura em curva até a nuca",
+	"Twists de duas pernas na altura da orelha",
+	"Bob reto na linha do queixo",
+	"Quatro tranças de luta em dois coques baixos",
+	"Camadas borboleta com franja cortina",
+	# cortes 2026/27: fim
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -858,6 +870,18 @@ const STYLE_TEX_W: Array = [
 	[0.005, 0.014, 0.024, 0.017], # Cachos longos com risca lateral
 	[0.071, 0.092, 0.013, 0], # Pixie texturizado com franja desigual
 	[0, 0.037, 0.129, 0.074], # Pixie de cachos com nuca baixa
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	[1.3, 1.1, 0.2, 0.0], # Crop desfiado com franja em V e degradê baixo
+	[0.5, 1.4, 0.3, 0.0], # Ondas soltas atrás da orelha com taper
+	[0.9, 1.1, 0.3, 0.0], # Mullet moderno com burst e franja picotada
+	[0.1, 0.7, 1.8, 0.2], # Cachos caídos na testa com low taper
+	[0.0, 0.0, 0.2, 1.3], # Afro redondo com degradê temporal
+	[0.0, 0.02, 0.25, 1.0], # Nagô de costura em curva até a nuca
+	[0.0, 0.0, 0.25, 1.1], # Twists de duas pernas na altura da orelha
+	[1.0, 0.6, 0.05, 0.0], # Bob reto na linha do queixo
+	[0.5, 0.5, 0.5, 0.5], # Quatro tranças de luta em dois coques baixos
+	[0.8, 1.0, 0.2, 0.0], # Camadas borboleta com franja cortina
+	# cortes 2026/27: fim
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -1033,6 +1057,12 @@ const BEARDS: Array[String] = [
 	"Média crespa com bigode estreito",
 	"Longa com ponta dupla grisalha",
 	"Longa em caixa com laterais em degradê",
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	"Rente desenhada com costeleta em degradê",
+	"Bigode cheio com barba por fazer de 2 mm",
+	"Cheia em bico com laterais curtas",
+	"Cavanhaque solto com bochecha limpa",
+	# cortes 2026/27: fim
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -1399,6 +1429,12 @@ const BEARD_PARTS: Array = [
 	{"kind": 5, "ch": 0.27, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 2, "so": 0.71, "nk": 0.07, "ln": 0.197, "op": 0.91, "sh": 0.64, "pt": 0.09, "tx": 1, "cr": 0.91, "tri": 0.43, "fd": 0.83, "cnw": 1.38, "sl": 1.58, "cl": 1.0, "bend": 0.62, "mw": 1.11, "split": 0.036, "mh": 0.94, "grain": 0.97}, # Média crespa com bigode estreito
 	{"kind": 6, "ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.14, "ln": 0.361, "op": 0.91, "sh": 0.53, "pt": 0.0, "tx": 1, "mw": 1.18, "sl": 1.54, "cnw": 1.45, "rd": 0.51, "cl": 1.0, "hw": 0.62, "wave": 0.85, "chin_salt": 0.52, "bend": 0.67, "fd": 0.56, "cleft": 1.0, "wing": 0.61, "grain": 0.91}, # Longa com ponta dupla grisalha
 	{"kind": 6, "ch": 0.222, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.15, "ln": 0.337, "op": 0.91, "sh": 0.63, "pt": 0.0, "tx": 1, "sq": 0.94, "cl": 1.0, "mw": 1.13, "mh": 1.13, "cnw": 1.56, "hw": 0.81, "fd": 0.93, "bend": 0.32, "split": 0.033, "splay": 0.75, "rd": 0.05, "grain": 0.87}, # Longa em caixa com laterais em degradê
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 0.75, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.048, "op": 0.86, "sh": 0.75, "pt": 0.0, "tx": 1, "cl": 1.0, "sq": 0.9, "rd": 0.6, "fd": 0.95, "real": {"bochecha": 2.5, "costeleta": 1.0, "mandibula": 4.0, "queixo": 5.0, "bigode": 4.0, "mosca": 4.0, "linha_bochecha": "media", "linha_pescoco": "alta", "forma": "quadrada", "bigode_forma": "natural", "nitidez": 0.75, "degrade": 0.95}}, # Rente desenhada com costeleta em degradê
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 0.53, "mu": 4, "so": 1.0, "nk": 0.12, "ln": 0.021, "op": 0.63, "sh": 0.15, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 2.0, "costeleta": 2.0, "mandibula": 2.0, "queixo": 2.2, "bigode": 11.0, "mosca": 2.0, "linha_bochecha": "natural", "linha_pescoco": "media", "forma": "natural", "bigode_forma": "chevron", "nitidez": 0.15}}, # Bigode cheio com barba por fazer de 2 mm
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.524, "op": 0.97, "sh": 0.4, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "pp": 1.0, "fd": 0.5, "real": {"bochecha": 9.0, "costeleta": 6.0, "mandibula": 24.0, "queixo": 55.0, "bigode": 12.0, "mosca": 18.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "ponta", "bigode_forma": "natural", "nitidez": 0.4, "degrade": 0.5}}, # Cheia em bico com laterais curtas
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.124, "op": 0.97, "sh": 0.35, "pt": 0.0, "tx": 1, "rd": 1.1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 13.0, "bigode": 7.0, "mosca": 8.0, "linha_pescoco": "alta", "forma": "redonda", "bigode_forma": "natural", "nitidez": 0.35}}, # Cavanhaque solto com bochecha limpa
+	# cortes 2026/27: fim
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140, 178, 183, 197, 199, 213, 219,
@@ -1422,7 +1458,14 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.25, 0.38, 0.31, 0.43, 0.38, 0.49, 0.48, 0.55, 0.52, 0.58, 0.49, 0.52, 0.63, 0.66, 0.63, 0.79, 0.84, 0.83,
 	0.25, 0.34, 0.44, 0.51, 0.49, 0.56, 0.6, 0.63, 0.65, 0.72, 0.81, 0.83,
 	0.24, 0.32, 0.34, 0.4, 0.41, 0.42, 0.55, 0.47, 0.43, 0.53, 0.58, 0.5, 0.54, 0.57, 0.54, 0.6, 0.58, 0.67, 0.66, 0.7, 0.63, 0.73, 0.78, 0.84, 0.85,
-	0.13, 0.31, 0.43, 0.43, 0.4, 0.44, 0.58, 0.51, 0.47, 0.56, 0.65, 0.58, 0.67, 0.62, 0.8, 0.79]
+	0.13, 0.31, 0.43, 0.43, 0.4, 0.44, 0.58, 0.51, 0.47, 0.56, 0.65, 0.58, 0.67, 0.62, 0.8, 0.79,
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	0.6, # Rente desenhada com costeleta em degradê
+	0.6, # Bigode cheio com barba por fazer de 2 mm
+	0.78, # Cheia em bico com laterais curtas
+	0.45, # Cavanhaque solto com bochecha limpa
+	# cortes 2026/27: fim
+]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -1440,7 +1483,14 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.81, 0.54, 0.51, 0.27, 0.22, 0.19, 0.43, 0.24, 0.31, 0.64, 0.52, 0.26, 0.37, 0.41, 0.4, 0.21, 0.23, 0.16,
 	0.61, 0.31, 0.21, 0.31, 0.45, 0.41, 0.47, 0.37, 0.27, 0.18, 0.16, 0.19,
 	0.61, 0.54, 0.38, 0.23, 0.11, 0.28, 0.14, 0.18, 0.27, 0.27, 0.15, 0.18, 0.41, 0.47, 0.32, 0.28, 0.29, 0.36, 0.26, 0.29, 0.19, 0.24, 0.17, 0.12, 0.08,
-	0.82, 0.65, 0.43, 0.23, 0.16, 0.29, 0.19, 0.56, 0.59, 0.48, 0.41, 0.34, 0.25, 0.31, 0.12, 0.18]
+	0.82, 0.65, 0.43, 0.23, 0.16, 0.29, 0.19, 0.56, 0.59, 0.48, 0.41, 0.34, 0.25, 0.31, 0.12, 0.18,
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	1.5, # Rente desenhada com costeleta em degradê
+	0.8, # Bigode cheio com barba por fazer de 2 mm
+	0.5, # Cheia em bico com laterais curtas
+	0.5, # Cavanhaque solto com bochecha limpa
+	# cortes 2026/27: fim
+]
 
 # ---------------------------------------------------------------------------
 # Cores
