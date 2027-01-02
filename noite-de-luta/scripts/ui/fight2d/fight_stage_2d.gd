@@ -3150,6 +3150,13 @@ func _start(b: Dictionary) -> void:
 			var chained := int(b.get("ci", 0)) > 0 or b.has("intercept")
 			_act["step_in"] = 0.34 if chained else 0.80
 			_act["creep"] = 0.45 if chained else 0.0
+			if k.begins_with("chute"):
+				# A perna sai da lona um quarto de segundo antes de bater, e virar as costas leva o dobro. Com a da frente, o
+				# pé de trás ainda junta antes.
+				var hurry := 0.50 if k in SPIN_KICKS else (0.24 if chained else 0.30)
+				if CONTACT.has(k) and String(CONTACT[k][0]).begins_with("L") and not chained:
+					hurry += 0.10
+				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -3448,6 +3455,9 @@ func _process(delta: float) -> void:
 				_act["step_in"] = 0.0
 			else:
 				adv *= float(_act.get("creep", 0.0))
+		elif float(_act.get("wind", 0.0)) > 0.0:
+			_act["wind"] = float(_act.wind) - dt * speed
+			adv = 0.0
 		if _act.has("flight"):
 			# A mão anda no relógio do motor e espera a um triz do alvo enquanto ele não decide.
 			var due := _contact_time(String(_act.b.k))
@@ -7152,6 +7162,9 @@ func _spring(i: int, target: Dictionary, dt: float, fast: bool, limp: float = 0.
 
 ## Solavanco: soma velocidade nas juntas (o golpe que entra, o bloqueio que treme).
 func _jolt(i: int, amounts: Dictionary) -> void:
+	if spatial_view and not AppSettings.reduce_motion and String(st.get("pos", "")) == "solto" and String(_act.get("type", "")) == "golpe":
+		# Em volume, de pé e solto, quem mostra a pancada é o corpo de `reel_3d.gd`.
+		return
 	var v: Dictionary = _pv[i]
 	for k: String in amounts:
 		v[k] = float(v.get(k, 0.0)) + float(amounts[k])

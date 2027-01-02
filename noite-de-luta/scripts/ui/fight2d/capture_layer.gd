@@ -746,7 +746,9 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		walk.adopt(drawn[0], drawn[1], 0.45 * u)
 	# Quando o desenho retoma as pernas (chute, clinch), já no quadro em que uma delas sai, a ponta do pé já é a dele: só o calcanhar e o joelho cedem.
 	var leaving: bool = goal < 0.05 or (back < 0.0 and (bool(r.free.nl) or bool(r.free.fl)))
-	var root := Vector3((j.hip as Vector2).x, 0.0, float(r.pose.get("orbit", 0.0)) + float(r.pose.get("zz", 0.0)))
+	# A pancada levou o corpo: a passada procura o chão debaixo dele, e com pressa.
+	var root := Vector3((j.hip as Vector2).x, 0.0, float(r.pose.get("orbit", 0.0)) + float(r.pose.get("zz", 0.0))) + sway[i] * u
+	walk.urge = urge[i]
 	var base := base_of(r)
 	if not r.boxing:
 		walk.settle_base(base.x, base.y)
@@ -1019,6 +1021,17 @@ static func _plant(r: Rig2D, j: Dictionary, feet: PackedVector3Array, firm: floa
 		var toe := feet[2 + n * 3]
 		j[sd + "_an"] = (j[sd + "_an"] as Vector2).lerp(Vector2(ankle.x, float(j.gy) - ankle.y), firm)
 		j[sd + "_toe"] = (j[sd + "_toe"] as Vector2).lerp(Vector2(toe.x, float(j.gy) - toe.y), firm)
+
+
+## Quanto o golpe levou cada corpo do lugar, em U, e a pressa do passo que o recompõe (`reel_3d.gd`).
+var sway: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var urge: Array[float] = [0.0, 0.0]
+
+
+## Outra camada pisou com este atleta: a passada assume a partir destes pés (pontas de trás e da frente).
+func stand_at(i: int, rear: Vector3, front: Vector3, u: float) -> void:
+	if _walk[i].live():
+		_walk[i].adopt(rear, front, 0.45 * u)
 
 
 func clear() -> void:
