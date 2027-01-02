@@ -99,9 +99,18 @@ func _dress() -> void:
 			rig.tee_look = TeamKit.walk(_from_world(), _who, "")
 
 
+## Tira as luvas em cena, e elas não voltam quando o corpo é refeito.
+func bare_hands() -> void:
+	_bare = true
+	_bare_hands()
+
+
+var _bare := false
+
+
 ## Na balança não tem luva.
 func _bare_hands() -> void:
-	if String(_garb[0]) == "balanca" and body.glove_mat != null:
+	if (_bare or String(_garb[0]) == "balanca") and body.glove_mat != null:
 		for piece in body.skel.get_children():
 			if piece is MeshInstance3D and (piece as MeshInstance3D).material_override == body.glove_mat:
 				(piece as MeshInstance3D).visible = false

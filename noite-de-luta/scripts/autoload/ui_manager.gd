@@ -8,6 +8,8 @@ const SCREENS := {
 	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
 	"athlete_brands": "res://scripts/ui/screens/athlete_brands_screen.gd",
 	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
+	"athlete_turn": "res://scripts/ui/screens/athlete_turn_screen.gd",
+	"farewell": "res://scripts/ui/screens/farewell_screen.gd",
 	"athlete_path": "res://scripts/ui/screens/athlete_path_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
@@ -111,7 +113,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "contender_night", "amateur_table", "athlete_moves", "athlete_brands", "athlete_path"]
+const DARK_SCREENS := ["athlete_turn", "laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "contender_night", "farewell", "amateur_table", "athlete_moves", "athlete_brands", "athlete_path"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -231,7 +233,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "farewell", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 
@@ -255,7 +257,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night"]:
+	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "farewell"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -302,7 +304,7 @@ func _veil(name: String, params: Dictionary) -> Control:
 	var names := _corner_names(params)
 	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
 	if names.is_empty():
-		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro", "contender_night"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "farewell"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
 	else:
 		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
 		var mid := UIKit.hbox(18)

@@ -4,6 +4,7 @@ extends BaseScreen
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Turn := preload("res://scripts/ui/athlete_week.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
 const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
@@ -407,6 +408,13 @@ func _answer(p: Dictionary, i: int) -> void:
 	var before := (p.get("chat", []) as Array).size()
 	Story.answer(_w, _f, p, i)
 	_show_from(mini(before, (p.chat as Array).size() - 1))
+	# A resposta pediu uma decisão que tem página própria.
+	var to := String(Turns.state(_w).get("abre", ""))
+	if to != "":
+		Turns.state(_w).erase("abre")
+		await get_tree().create_timer(1.6).timeout
+		if is_inside_tree() and UIManager.current() == self:
+			UIManager.push("athlete_turn", {"parte": to})
 
 
 func _talk(p: Dictionary, k: String) -> void:

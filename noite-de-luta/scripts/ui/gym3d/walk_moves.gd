@@ -69,6 +69,8 @@ static func pose(w: RefCounted) -> Dictionary:
 			return _hug(w, r, u, w.clock, d)
 		"pera":
 			return _roll(w, r, u, w.clock, d)
+		"ajoelha":
+			return _kneel(r, u, w.clock, t, d)
 		"agacha":
 			return _squat(r, u, float(d.get("k", 0.0)), float(d.get("effort", 0.0)))
 		"rosca":
@@ -505,6 +507,29 @@ static func _squat(r: Rig2D, u: float, k: float, effort: float) -> Dictionary:
 	p.look = Vector3(1.0, 0.10, 0.0).normalized()
 	p.crown = Vector3.UP
 	p.strain = effort
+	return p
+
+
+## Um joelho no chão. `reach` de 0 a 1: as duas mãos descem até a lona na frente do pé.
+static func _kneel(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var down := smoothstep(0.0, 0.9, t)
+	d["deep"] = lerpf(float(d.get("deep", 0.0)), float(d.get("reach", 0.0)), 0.06)
+	var deep := smoothstep(0.0, 1.0, float(d.deep))
+	var hip := Vector3(-0.10 * leg * down, 0.12 * u + leg * (lerpf(0.985, 0.52, down) - 0.05 * deep) + 0.012 * u * sin(clock * 1.7), 0.0)
+	var feet := [Vector3(0.40 * leg * down, 0.12 * u, 0.14 * leg), Vector3(-0.60 * leg * down, lerpf(0.12, 0.30, down) * u, -0.13 * leg)]
+	var p := _base(r, u, hip, lerpf(0.04, 0.16 + 0.72 * deep, down), feet)
+	p.nl = [Vector3(1.0, 0.35, 0.14).normalized(), feet[0], (feet[0] as Vector3) + Vector3(0.54, -0.10, 0.10) * u]
+	p.fl = [Vector3(0.55, -1.0, -0.05).lerp(Vector3(0.55, 0.0, -0.12), 1.0 - down).normalized(), feet[1], (feet[1] as Vector3) + Vector3(0.10, -0.26 * down, -0.02) * u]
+	var knee := (hip + (feet[0] as Vector3)) * 0.5 + Vector3(0.34 * leg, 0.10 * leg, 0.0)
+	var floor_ := Vector3(1.02 * leg, 0.20 * u, 0.0)
+	var aims: Array = []
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		aims.append([(knee + Vector3(-0.05 * s, 0.12, 0.10 * flank) * u).lerp(floor_ + Vector3(0.0, 0.0, 0.34 * flank) * u, deep), down, Vector3(-0.2, -0.6, 0.9 * flank)])
+	p.aims = aims
+	p.look = Vector3(1.0, lerpf(-0.9, -1.5, deep) * down, 0.0).normalized()
+	p.open = [0.25, 0.25]
 	return p
 
 

@@ -327,6 +327,10 @@ static func month(w: GameWorld) -> void:
 			# Amador sem equipe depois dos 25 quase sempre larga. Não vira promessa aos 28.
 			p = maxf(p, 0.05 if age < 27 else 0.10)
 		if p > 0.0 and w.rng.randf() < p:
+			# No modo atleta quem decide parar é ele: o sorteio vira conversa (athlete_turns.gd).
+			if w.role == "atleta" and w.is_user_fighter(f) and preload("res://scripts/systems/athlete_turns.gd").knock(w, f):
+				active[f.division] = int(active.get(f.division, 0)) + 1
+				continue
 			retire(w, f)
 			continue
 		_maybe_change_division(w, f, age)
