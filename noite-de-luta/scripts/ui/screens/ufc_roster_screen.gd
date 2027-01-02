@@ -242,8 +242,8 @@ func _row(r: Dictionary) -> Control:
 	var weight := Matchmaker.division_short(r.weight)
 	var busy := _status(r) if career or view == "archive" else ""
 	var climb := String(r.movement)
-	row.low = climb if view == "top" and climb != "" else (weight if busy != "" and div == "" else String(r.country))
-	row.under = busy if busy != "" else (weight if div == "" else String(r.country))
+	row.low = climb if view == "top" and climb != "" else (weight if busy != "" and div == "" else I18n.t(String(r.country)))
+	row.under = busy if busy != "" else (weight if div == "" else I18n.t(String(r.country)))
 	if row.low == row.under:
 		row.low = ""
 	row.loud = career and r.medical and r.schedule == ""
@@ -279,7 +279,7 @@ func _cover(r: Dictionary) -> Control:
 	v.add_child(face)
 	var title := String(r.title)
 	var gap := title.find(" ")
-	var tag := "“%s”" % r.nickname if r.nickname != "" else (String(r.country))
+	var tag := "“%s”" % r.nickname if r.nickname != "" else (I18n.t(String(r.country)))
 	v.add_child(PaperStrip.make(title.substr(gap + 1) if gap > 0 else title, [title.left(gap) if gap > 0 else "", tag],
 		[String(r.record), _badge(book._line(r, r.div, r.media.get(r.div, {}))), Matchmaker.division_short(r.div)], OrgLook.of(Promotions.ident_of_name(null, "UFC 1"))))
 	if f != null:
@@ -333,7 +333,7 @@ func _profile(r: Dictionary) -> void:
 	if e.get("academia", "") != "":
 		body.append([I18n.t("Equipe"), String(e.academia)])
 	if r.country != "":
-		body.append([I18n.t("País"), String(r.country)])
+		body.append([I18n.t("País"), I18n.t(String(r.country))])
 	if not body.is_empty():
 		page.add_child(PaperSheet.of(PaperTable.make(I18n.t("Ficha"), [""], body).facts()))
 	var lines: Array = [ProgrammeLine.make(I18n.t("Retrato e números"), "", UIManager.push.bind("perfis_mma", {"key": r.key}))]

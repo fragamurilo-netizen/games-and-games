@@ -2,6 +2,7 @@ extends SceneTree
 ## godot --headless --script res://tools/ufc_fightwear_probe.gd
 ## Verificação de dados, sem renderizar nem animar os atletas reais.
 const Wear := preload("res://scripts/generation/ufc_fightwear.gd")
+const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
 var errors := 0
 
 
@@ -84,12 +85,11 @@ func _audit(w: GameWorld, label: String, public: Dictionary) -> void:
 	_check(Wardrobe.fight_kit(w,f).color==Color("f3efe4"),"Branco e ouro")
 	f.look = before
 	w.champions[f.division] = holder
+	# Desde a 4.63 o personagem do mundo fictício veste as cores do atleta que o inspirou (pedido do dono, 02/01/2027).
+	var worn := Wear.profile(w,f)
 	w.event_counters["_mirror"] = 1
-	_check(Wear.profile(w,f).is_empty(),"Máscara do mundo")
+	_check(not worn.is_empty() and Wear.profile(w,f)==worn,"Cores no mundo fictício")
 	w.event_counters.erase("_mirror")
-	f.vida.espelho = 1
-	_check(Wear.profile(null,f).is_empty(),"Identidade fictícia sem mundo")
-	f.vida.erase("espelho")
 	f.promo["org"] = "pfl"
 	_check(Wear.profile(w,f).is_empty(),"Mudança de organização")
 
@@ -122,13 +122,28 @@ func _run() -> void:
 	AppSettings.world_real = false
 	var mirrored := WorldEditorBase.build_now()
 	var covered := 0
+	var dressed := 0
 	for value: Fighter in mirrored.fighters.values():
 		if not value.vida.has("espelho"):
 			continue
 		covered += 1
-		_check(Wear.profile(mirrored,value).is_empty() and Wear.profile(null,value).is_empty(),"Visual do espelho")
-	_check(covered >= 706 and MirrorWorld.is_mirror(mirrored),"Modo espelho")
-	print("Espelho · %d atletas conferidos" % covered)
+		# As cores vêm do atleta que inspirou. O nome no pano é o do personagem, e nenhuma marca real entra.
+		var info := Wear.profile(mirrored,value)
+		_check(Wear.profile(null,value)==info,"Espelho com e sem mundo " + value.display_name())
+		_check(not catalog.has(RealPhotos.slug(value.first,value.last)),"Nome real no espelho " + value.display_name())
+		if info.is_empty():
+			continue
+		dressed += 1
+		var model := OwnStyle.key(value)
+		_check(info==catalog.get(model,{}),"Cores do espelho " + model)
+		var visual := value.look.duplicate(true)
+		var kit := Wardrobe.fight_kit(mirrored,value,true)
+		_check(kit.label==KitLabel.text_of(value),"Nome no calção do espelho " + model)
+		_check(String(kit.label).is_empty() or not String(kit.label).to_lower() in model.split("-"),"Sobrenome real no calção " + model)
+		_check(KitBrands.of(mirrored,value).is_empty(),"Marca no calção do espelho " + model)
+		_check(visual==value.look,"Visual alterado no espelho " + model)
+	_check(covered >= 706 and dressed >= 685 and MirrorWorld.is_mirror(mirrored),"Modo espelho")
+	print("Espelho · %d atletas conferidos · %d com as cores de quem inspirou" % [covered,dressed])
 	WorldEditorBase.release()
 	print("Uniformes · falhas ",errors)
 	quit(int(errors>0))

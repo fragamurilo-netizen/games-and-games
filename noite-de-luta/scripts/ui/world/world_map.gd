@@ -6,6 +6,8 @@ extends Control
 
 signal picked(place: WorldPlaces.Place)
 signal moved
+## O país tocado, longe de qualquer cidade (só no modo presidente).
+signal land(nation: String)
 
 const SHADER := preload("res://scripts/ui/world/mundo.gdshader")
 const MAPA := preload("res://assets/ui/mundo/mapa.webp")
@@ -39,7 +41,6 @@ var _speed := Vector2.ZERO
 var _tween: Tween
 
 var _untouched := false
-
 func _init() -> void:
 	clip_contents = true
 	_mat = ShaderMaterial.new()
@@ -66,8 +67,30 @@ func setup(w: GameWorld, list: Array[WorldPlaces.Place]) -> WorldMap:
 	places = list
 	places.sort_custom(func(a: WorldPlaces.Place, b: WorldPlaces.Place) -> bool: return a.weight() > b.weight())
 	_marks.restock()
+	_people()
 	_place()
 	return self
+
+
+## A tinta da popularidade da liga sobre os países.
+func _people() -> void:
+	if not world.is_president():
+		return
+	Publico.abre(world)
+	var table := Image.create_empty(256, 1, false, Image.FORMAT_R8)
+	var codes := Atlas.paises()
+	for i in codes.size():
+		table.set_pixel(i, 0, Color(clampf((Publico.valor(world, codes[i]) - 8.0) / 84.0, 0.0, 1.0), 0, 0))
+	_mat.set_shader_parameter(&"paises", load(Atlas.PAISES))
+	_mat.set_shader_parameter(&"tinta", ImageTexture.create_from_image(table))
+	_mat.set_shader_parameter(&"cor", ink_of(world))
+	_mat.set_shader_parameter(&"povo", 1.0)
+
+
+## A segunda tinta da liga; sem cor própria que apareça no papel, o vermelho.
+static func ink_of(w: GameWorld) -> Color:
+	var c: Color = FightPoster.inks(OrgLook.of(OrgLook.top_ident(w))).second
+	return c if c != FightPoster.INK else UIColors.L_RED
 
 
 ## Abre com a próxima noite da casa e a casa na mesma vista, assim que houver tamanho. `first` ganha quando não cabe tudo.
@@ -81,6 +104,18 @@ func open_on(first: WorldPlaces.Place) -> WorldMap:
 		if size.x > 8.0 and _untouched:
 			var at := fit(near, 0.24, 1.5)
 			jump(at[0], at[1])
+			_untouched = true
+	resized.connect(seat)
+	seat.call()
+	return self
+
+
+## Abre num ponto, com a vista pedida, assim que houver tamanho.
+func open_at(at: Vector2, wide: float) -> WorldMap:
+	_untouched = true
+	var seat := func() -> void:
+		if size.x > 8.0 and _untouched:
+			jump(at, wide)
 			_untouched = true
 	resized.connect(seat)
 	seat.call()
@@ -269,6 +304,13 @@ func _tap(at: Vector2) -> void:
 	var p := _marks.hit(at)
 	if p != null:
 		choose(p)
+	elif world != null and world.is_president():
+		var nation := Atlas.pais_em(world_at(at))
+		if nation != "":
+			chosen = null
+			_marks.queue_redraw()
+			Sfx.click()
+			land.emit(nation)
 
 
 func choose(p: WorldPlaces.Place) -> void:
@@ -483,7 +525,7 @@ class Marks extends Control:
 		draw_rect(stub, band)
 		var tone := Color.WHITE if band.get_luminance() < 0.45 else ink
 		PosterLabel.print_line(self, Rect2(stub.position + Vector2(3, 3), Vector2(high - 6.0, 20)), str(int(d.day)), 25, tone, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
-		PosterLabel.print_line(self, Rect2(stub.position + Vector2(3, 24), Vector2(high - 6.0, 12)), I18n.t(String(FighterInfo.MONTHS[int(d.month) - 1])).to_upper(), 14, tone, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
+		PosterLabel.print_line(self, Rect2(stub.position + Vector2(3, 24), Vector2(high - 6.0, 12)), Fmt.month(int(d.month)).to_upper(), 14, tone, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
 		var from := high + 8.0 + (high if _faces.has(p.key()) else 0.0)
 		var room := Rect2(box.position + Vector2(from, 3), Vector2(box.size.x - from - 7.0, 20))
 		PosterLabel.print_line(self, room, _head_of(p)[0], 20, ink, 96.0)
@@ -536,6 +578,8 @@ class Marks extends Control:
 	## O caminho do avião da casa até a noite, pontilhado.
 	func _tie(a: Vector2, b: Vector2, k: float) -> void:
 		var line := Atlas.rota(a, b)
+		# Sobre a tinta da popularidade o pontilhado vermelho some.
+		var tint := Color(FightPoster.INK, 0.85) if map.world.is_president() else Color(UIColors.L_RED, 0.9)
 		var walked := 0.0
 		var total := 0.0
 		var pts := PackedVector2Array([map.px(line[0])])
@@ -551,7 +595,7 @@ class Marks extends Control:
 				if walked > total * k:
 					return
 				if fmod(walked, 13.0) < 7.5:
-					draw_circle(pts[i - 1].lerp(pts[i], float(j) / n), 1.5, Color(UIColors.L_RED, 0.9))
+					draw_circle(pts[i - 1].lerp(pts[i], float(j) / n), 1.5, tint)
 
 
 ## Os voos da casa até as noites em que ela luta.

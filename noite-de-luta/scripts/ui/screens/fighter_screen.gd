@@ -643,7 +643,7 @@ func _moral_card(w: GameWorld, f: Fighter) -> Control:
 		card.add_child(UIKit.label("Últimas semanas", "H2"))
 		for i in range(f.mood_log.size() - 1, maxi(-1, f.mood_log.size() - 4), -1):
 			var e: Array = f.mood_log[i]
-			card.add_child(UIKit.kv("%s, %s" % [String(e[2]), w.weeks_from_now(int(e[0]))], Fmt.signed(int(e[1])), UIColors.GREEN if int(e[1]) > 0 else UIColors.RED))
+			card.add_child(UIKit.kv("%s, %s" % [String(e[2]), I18n.t(w.weeks_from_now(int(e[0])))], Fmt.signed(int(e[1])), UIColors.GREEN if int(e[1]) > 0 else UIColors.RED))
 	if mine:
 		var wait := Morale.talk_wait(w, f)
 		if wait > 0:

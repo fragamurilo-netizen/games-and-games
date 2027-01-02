@@ -36,7 +36,7 @@ static func coach_read(me: Fighter, opp: Fighter) -> String:
 	elif opp.a("cardio") > me.a("cardio") + 7.0:
 		lines.append("Ele tem mais tanque. Não adianta acelerar cedo demais.")
 	if opp.a("finalizacao") > me.a("def_finalizacao") + 8.0:
-		lines.append("No chão, %s finaliza. Melhor não ficar por baixo." % opp.short_name())
+		lines.append(I18n.t("No chão, %s finaliza. Melhor não ficar por baixo.") % opp.short_name())
 	if opp.a("chutes") > opp.a("maos") + 6.0:
 		lines.append("%s gosta de chutar de longe: encurtar a distância tira a arma dele." % opp.short_name())
 	if me.reach_cm > opp.reach_cm + 6:

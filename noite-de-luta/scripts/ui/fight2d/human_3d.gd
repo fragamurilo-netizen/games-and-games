@@ -836,7 +836,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		cloth_mat.set_shader_parameter("shoes", true)
 	if clad and (r.walk_top == 3 or r.walk_top == 2 and not r.boxing):
 		preload("res://scripts/ui/fight2d/hood_3d.gd").wear(self, r, r.walk_top == 3)
-	if clad or asked == "polo" and not r.tee_look.is_empty():
+	if clad or asked == "suit" or asked == "polo" and not r.tee_look.is_empty():
 		wear_tee(r, true)
 
 
@@ -967,7 +967,7 @@ func wear_tee(r: Rig2D, on: bool) -> void:
 	if shirt == null:
 		if not on:
 			return
-		shirt = Shirt.make(self, Shirt.look_of(r), r.tee_still, r.duty != "")
+		shirt = Shirt.make(self, Shirt.look_of(r), r.tee_still or r.outfit == "suit", r.duty != "")
 		tee = shirt.mesh_i
 		_bare = [surface.get_shader_parameter("coat"), cloth_mat.get_shader_parameter("upper")]
 	shirt.wear(on)
@@ -975,13 +975,16 @@ func wear_tee(r: Rig2D, on: bool) -> void:
 	surface.set_shader_parameter("coat", 0.14 if on else _bare[0])
 	# A manga da camiseta acaba no bíceps, a do roupão no meio do antebraço e a do moletom no punho.
 	var arm: Vector2 = {"": Vector2(2.72, 2.98), "roupao": Vector2(4.2, 4.5), "moletom": Vector2(4.7, 4.95)}[shirt.kind]
+	if r.outfit == "suit":
+		# Sem luva a mão fica de fora: a pele volta inteira antes do pulso.
+		arm = Vector2(4.0, 4.25)
 	surface.set_shader_parameter("coat_arm", Vector4(arm.x, arm.y, 0.72, 0.98) if on else Vector4(2.15, 2.45, 1.0, 1.3))
 	cloth_mat.set_shader_parameter("under_robe", on and shirt.kind == "roupao")
 	cloth_mat.set_shader_parameter("upper", Vector4.ZERO if on else _bare[1])
 	cloth_mat.set_shader_parameter("under_shirt", on)
 	surface.set_shader_parameter("shirted", on)
 	# Calça comprida da equipe: a pele do quadril e da coxa recua junto, senão aparece entre a barra da camiseta e a calça.
-	if r.duty in WalkHat3D.CREW:
+	if r.duty in WalkHat3D.CREW or r.outfit == "suit":
 		surface.set_shader_parameter("trunks", CREW_LEGS if on else Vector2.ZERO)
 
 

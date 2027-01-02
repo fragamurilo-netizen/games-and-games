@@ -95,3 +95,9 @@ static func daze(k: float) -> void:
 	var a := _a()
 	if a != null:
 		a.daze(k)
+
+
+## A casa canta "Uh, vai morrer!" (só o palco de uma noite no Brasil chama). Devolve se o coro começou.
+static func death_chant() -> bool:
+	var a := _a()
+	return a != null and bool(a.death_chant())

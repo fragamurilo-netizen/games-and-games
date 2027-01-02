@@ -180,7 +180,7 @@ static func _task(work: Callable, label: String) -> void:
 ## Espera o que ainda está sendo montado em outra thread. Chamado ao fechar o jogo (`Portraits._exit_tree`).
 static func drain() -> void:
 	for tid: int in _tasks:
-		WorkerThreadPool.wait_for_task_completion(tid)
+		preload("res://scripts/core/back_tasks.gd").settle(tid)
 	_tasks.clear()
 
 
@@ -2218,7 +2218,12 @@ static func fiber(r: Rig2D) -> Color:
 static func iris_of(seen: Color, card: Color) -> Color:
 	var v := clampf(seen.v * 1.10, 0.13, 0.62)
 	# Íris cinza na foto pequena é reflexo do refletor: o matiz fica com a ficha e a claridade com a foto.
-	var sure := smoothstep(0.18, 0.42, seen.s)
+	# O castanho devolve metade do azul que devolve de vermelho. Perto da metade para cima o olho é claro, visto sob luz
+	# quente: sai a cor da luz, e o azul e o verde do retrato chegam à luta.
+	var light_eye := smoothstep(0.72, 0.84, seen.b / maxf(seen.r, 0.01))
+	var sure := maxf(smoothstep(0.18, 0.42, seen.s), light_eye)
+	seen = seen.lerp(Color(seen.r * 0.84, seen.g * 1.04, seen.b * 1.22), light_eye)
+	v = lerpf(v, maxf(v, 0.40), light_eye)
 	var pure := Color.from_hsv(seen.h, clampf(seen.s * 1.05, 0.08, 0.72), v)
 	var known := Color.from_hsv(card.h, minf(card.s, 0.62), v)
 	return known.lerp(pure, sure)

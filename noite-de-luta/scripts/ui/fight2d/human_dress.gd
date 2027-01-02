@@ -54,7 +54,7 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
 	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff or r.outfit == "ring" else {}
 	if portrait.has("mapa"):
-		scan = {"tom": _skin_seen(portrait.tom) if portrait.has("puro") else _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
+		scan = {"tom": _skin_seen(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])
@@ -726,7 +726,8 @@ func fibers(head: Array, beard: bool) -> Array:
 		return []
 	var seen := not body.crown.is_empty()
 	if beard:
-		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE:
+		# A equipe do córner fica sem camada: a barba aparada sai da raiz pintada na pele. Com seis camadas ela virava musgo no plano fechado.
+		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE or r.duty in WalkHat3D.CREW:
 			return []
 	elif r.bald or r.hair_shape.is_empty() or (bool(r.hair_shape.get("buzz", false)) and float(r.hair_shape.get("op", 1.0)) < 0.5 and not seen):
 		# A máquina zero é só a sombra da raiz na pele.
@@ -1133,9 +1134,10 @@ func cloth() -> ShaderMaterial:
 				m.set_shader_parameter("folds_shade", FOLDS_SHADE)
 				m.set_shader_parameter("folds_on", 0.62)
 		"suit":
-			cut = Vector4(2.04, 0.20, 0.0, -0.24)
+			# O paletó é pano à parte (`shirt_3d.gd`); daqui só se vê a calça.
+			cut = Vector4(2.04, 0.20, 0.0, -0.30)
 			upper = Vector4(2.0, 1.93, 0.17, 1.0)
-			main = r.shirt.darkened(0.1)
+			main = r.shorts
 			stripe = 0.0
 		"ring":
 			cut = Vector4(0.20, 0.03, 0.0, -0.18)

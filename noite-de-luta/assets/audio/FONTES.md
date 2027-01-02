@@ -1,9 +1,9 @@
 # De onde vem cada som e cada música
 
-Todo o áudio do jogo é gerado neste repositório. Nenhum arquivo foi baixado pronto de banco de
-sons, de loja ou de outro jogo, e nenhuma música é de terceiros.
+O áudio do jogo é gerado neste repositório, com uma exceção desde a 4.63: **a torcida é gravação de torcida
+de verdade**, toda em CC0 (domínio público), listada em [Torcida](#torcida-luta). Nenhuma música é de terceiros.
 
-Há duas origens, sempre misturadas pelos scripts de `tools/`:
+O resto tem duas origens, sempre misturadas pelos scripts de `tools/`:
 
 1. **Síntese própria.** Ruído filtrado, senoides, modos ressonantes e vozes com formantes, feitos
    em `tools/som_base.py`, `tools/gera_sons_mma.py` e `tools/gera_musica.py`. É obra deste projeto.
@@ -36,8 +36,6 @@ As composições (notas, ritmos e arranjos) são originais, escritas em `tools/a
 | `queda_*` | Síntese própria mais surdo, taiko e palma do FluidR3_GM |
 | `sino_round`, `sino_fim` | Síntese própria mais sino tubular do FluidR3_GM |
 | `batida_10s` | Síntese própria mais clave e bloco de madeira do FluidR3_GM |
-| `torcida_calma`, `torcida_viva`, `torcida_quente`, `torcida_uuuh_*`, `torcida_grito_*`, `torcida_explode_*`, `torcida_suspense_*`, `vaia_*` | Vozes sintetizadas (formantes) mais vozes de coro e aplauso do FluidR3_GM |
-| `aplauso_*`, `torcida_canto_*`, `torcida_voz_*` | Aplauso, palma e surdo do FluidR3_GM, com vozes e assobios de síntese |
 | `flash_*` | Baqueta e clave do FluidR3_GM |
 | `resvala_*`, `contato_couro_*`, `contato_apoio_*`, `vento_*`, `sopro_*`, `grade_*`, `passo_*`, `bate` | Síntese própria (`tools/gera_sons_mma.py`) |
 
@@ -46,6 +44,54 @@ Na 4.63 entraram, também por síntese ou mistura feitas neste repositório e se
 - `ar_dentro_*`, `ar_fora_*` e `arrasto_*`, por `tools/audio/gera_respiro.py`;
 - `zunido` e `coracao`, por `tools/audio/gera_tontura.py`;
 - as tomadas novas de cada golpe (por exemplo `golpe_jab_7` a `golpe_jab_14`), por `tools/audio/mistura_golpes.py`, feitas só com as tomadas que já existiam.
+
+## Torcida (`luta/`)
+
+`torcida_*`, `aplauso_*` e `vaia_*` são cortes e misturas destas 32 gravações do Freesound, feitos por
+`tools/audio/gera_torcida.py` (4.63). Todas estão em **Creative Commons 0**: uso comercial livre, sem obrigação de crédito. A licença
+foi lida na página de cada uma em 02/01/2027, e o script só baixa o que a página ainda disser que é CC0. As gravações originais não
+ficam no repositório.
+
+| Freesound | Título | Autor | O que é |
+|---|---|---|---|
+| [141704](https://freesound.org/s/141704/) | Mexican "Lucha Libre": Crowd yelling, whistling and screaming during a match in Mexico City. | felix.blume | lucha libre no México, torcida gritando e assobiando |
+| [438404](https://freesound.org/s/438404/) | G29-44-Fight Crowd Yelling.wav | craigsmith | torcida gritando numa luta |
+| [706497](https://freesound.org/s/706497/) | Rogers Arena - NHL game atmosphere | SEF7 | ambiente de arena de hóquei |
+| [461254](https://freesound.org/s/461254/) | Gymnasium Ambience, Walla | Kinoton | burburinho de ginásio |
+| [486214](https://freesound.org/s/486214/) | R07-27-Sporting Event with Steady Cheers.wav | craigsmith | evento esportivo, gritos constantes |
+| [264291](https://freesound.org/s/264291/) | basketball_crowd_noise_01.wav | joedeshon | torcida de basquete |
+| [611816](https://freesound.org/s/611816/) | Soccer game in Brazil, goals and crowd shouting | felix.blume | futebol no Brasil, gol e gritos |
+| [829455](https://freesound.org/s/829455/) | CRWDReac-SOCCER_Millerntor Stadium Crowd Reaction Goal 01_PHILIPP FEIT_FCSP 29.546_Sound Of Sankt Pauli | itmightgetloud | gol no estádio |
+| [324897](https://freesound.org/s/324897/) | Crowd Ouch.wav | deleted_user_2104797 | grupo sentindo a pancada |
+| [528799](https://freesound.org/s/528799/) | 19 Football Crowd - Reaction To Goal.flac | D.jones | futebol, reação ao gol |
+| [241630](https://freesound.org/s/241630/) | Crowd screaming GOAL during the soccer game Mexico-Holland (Fifa world cup 2014) | felix.blume | multidão gritando gol, México |
+| [324756](https://freesound.org/s/324756/) | Sports Crowd Various Sounds | FlatHill | torcida de esporte, vários momentos |
+| [353418](https://freesound.org/s/353418/) | football game in a big arena | ckater | futebol numa arena grande |
+| [268932](https://freesound.org/s/268932/) | Crowd reaction at ice hockey match | icmusic | reação no hóquei no gelo |
+| [161996](https://freesound.org/s/161996/) | Hockey - Huge Body Check Hit Into Boards | producerdan | pancada na tabela e a torcida do hóquei |
+| [577098](https://freesound.org/s/577098/) | Crowd, large outrage then booing reaction, hockey game, 2011.wav | TRP | indignação e vaia no hóquei |
+| [619065](https://freesound.org/s/619065/) | soccer crowds.mp3 | mrrap4food | torcidas de futebol |
+| [706732](https://freesound.org/s/706732/) | Hockey arena pregame applause.wav | SEF7 | aplauso antes do jogo, hóquei |
+| [130568](https://freesound.org/s/130568/) | RoaringCrowd.wav | benfree | multidão rugindo |
+| [397434](https://freesound.org/s/397434/) | Crowd Cheer | FoolBoyMedia | multidão comemorando |
+| [397435](https://freesound.org/s/397435/) | Crowd Cheer II | FoolBoyMedia | multidão comemorando, tomada 2 |
+| [678541](https://freesound.org/s/678541/) | AF Crowd Cheer Natural Ending.wav | mglennsound | multidão comemorando |
+| [678540](https://freesound.org/s/678540/) | AF Crowd Boo Hiss Nat end 2.wav | mglennsound | multidão vaiando |
+| [678539](https://freesound.org/s/678539/) | AF Crowd Boo Hiss Nat end .wav | mglennsound | multidão vaiando, tomada 1 |
+| [504621](https://freesound.org/s/504621/) | Booing Crowd | NeoSpica | multidão vaiando |
+| [557189](https://freesound.org/s/557189/) | JM_AMB_INT_Crowd Sport 01 - Booing.wav | Julien_Matthey | vaia em ginásio |
+| [264378](https://freesound.org/s/264378/) | crowd booing | HowardV | vaia |
+| [160493](https://freesound.org/s/160493/) | Large crowd applause.wav | Bansemer | aplauso de multidão |
+| [480689](https://freesound.org/s/480689/) | R07-08-Applause and Whistles.wav | craigsmith | aplauso e assobios |
+| [885693](https://freesound.org/s/885693/) | Large Concert Room Crowd Heavy Cheering and Applauding | lunaphilip77 | aplauso e gritos em casa grande |
+| [488472](https://freesound.org/s/488472/) | Small crowd reactions | IENBA | reações de grupo pequeno |
+| [187673](https://freesound.org/s/187673/) | applause_and_whistle.flac | ondrosik | aplauso e assobio |
+
+Ficaram de fora trechos com música, locutor do estádio, buzina e canto de time.
+
+`torcida_morrer_*` é o "Uh, vai morrer!" das noites no Brasil. Não há gravação livre dele: o coro é feito por
+`tools/audio/gera_coro.py` com 190 vozes sintéticas (Piper `cadu` e vozes do Kokoro-82M, as licenças da cabine, abaixo), recolocadas em
+compasso e altura pelo vocoder WORLD (licença BSD, só na geração), sobre o rugido das gravações acima. Nenhuma voz imita uma pessoa.
 
 ## Interface (`efeitos/`, menos as vinhetas)
 

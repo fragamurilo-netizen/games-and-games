@@ -388,8 +388,47 @@ static func _unfold(out: PackedVector2Array) -> void:
 			out[i] = was_at[i].lerp(canon[i] + to / _near[i].size(), 0.6)
 
 
+## Contorno do rosto no mapa de 478 pontos: puxa o crânio, a orelha e o pescoço, que a medida não alcança.
+const OVAL := [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234,
+	127, 162, 21, 54, 103, 67, 109]
+
+
+## Leva a malha aos pontos medidos no rosto do atleta. A escala e o lugar da cabeça no quadro continuam os do retrato.
+static func _follow(out: PackedVector2Array, seen: PackedVector2Array) -> void:
+	var mid := Vector2.ZERO
+	var at := Vector2.ZERO
+	for i in 468:
+		mid += seen[i]
+		at += out[i]
+	mid /= 468.0
+	at /= 468.0
+	var up := 0.0
+	var size := 0.0
+	for i in 468:
+		up += (seen[i] - mid).dot(out[i] - at)
+		size += (seen[i] - mid).length_squared()
+	var k := up / maxf(1e-6, size)
+	var pull := PackedVector2Array()
+	pull.resize(out.size())
+	for i in 478:
+		pull[i] = (seen[i] - mid) * k + at - out[i]
+	for i in range(478, out.size()):
+		var total := 0.00001
+		for o: int in OVAL:
+			var w := 1.0 / (300.0 + canon[i].distance_squared_to(canon[o]))
+			w *= w * 300.0
+			total += w
+			pull[i] += pull[o] * w
+		pull[i] /= total
+	for i in out.size():
+		out[i] += pull[i]
+	_seal(out)
+
+
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
 	var out := shape(params.parts, params.own, params.values)
+	if params.has("feicao"):
+		_follow(out, params.feicao)
 	if params.has("eye_focus"):
 		_drape_lid(out, 468, 159, 145, 33, 133)
 		_drape_lid(out, 473, 386, 374, 263, 362)

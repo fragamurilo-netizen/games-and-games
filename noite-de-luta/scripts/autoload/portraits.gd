@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 122
+const VERSION := 123
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -128,6 +128,7 @@ func _exit_tree() -> void:
 	PortraitView.drain_async()
 	HumanPortrait.drain()
 	HumanPhoto.drain()
+	preload("res://scripts/core/back_tasks.gd").drain()
 	if _trim_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_trim_task)
 		_trim_task = -1
@@ -136,6 +137,10 @@ func _exit_tree() -> void:
 		_sem.post()
 		_page_slot.post()
 	for t: Thread in _threads:
+		# Abrir uma textura fora da linha principal espera resposta do vídeo: atende a fila até a thread acabar.
+		while t.is_alive():
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
 		t.wait_to_finish()
 	_threads.clear()
 

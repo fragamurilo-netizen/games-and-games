@@ -22,7 +22,7 @@ static func uniform(r: Rig2D, name: String, nation: String, who: int) -> void:
 		r.face = r.face.duplicate()
 		r.face["gray"] = 0.0
 		r.hair = r.hair.lerp(Color("#77746F"), 0.75 * gray)
-		r.beard = r.beard.lerp(Color("#6E6B67"), 0.75 * gray)
+		r.beard = r.beard.lerp(Color("#4B4036"), 0.6 * gray)
 	if not r.beard_recipe.is_empty():
 		r.beard_recipe = r.beard_recipe.duplicate()
 		r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)

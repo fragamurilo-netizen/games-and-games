@@ -114,8 +114,12 @@ static func _span(days: int) -> String:
 	months -= years * 12
 	var out := Fmt.plural(years, "ano", "anos") if years > 0 else ""
 	if months > 0:
-		out += (I18n.t(" e ") if out != "" else "") + Fmt.plural(months, "mês", "meses")
+		out += (_t(" e ") if out != "" else "") + Fmt.plural(months, "mês", "meses")
 	return out
+
+
+static func _month_in(m: int) -> String:
+	return Fmt.month_full(m) if I18n.lang in ["en", "de"] else Fmt.month_full(m).to_lower()
 
 
 static func _clock(sec: int) -> String:
@@ -125,10 +129,10 @@ static func _clock(sec: int) -> String:
 
 
 static func _names(list: Array) -> String:
-	list = list.map(func(s: Variant) -> String: return I18n.t(String(s)))
+	list = list.map(func(s: Variant) -> String: return _t(String(s)))
 	if list.size() <= 1:
 		return "".join(list)
-	return ", ".join(list.slice(0, list.size() - 1)) + I18n.t(" e ") + String(list[-1])
+	return ", ".join(list.slice(0, list.size() - 1)) + _t(" e ") + String(list[-1])
 
 
 static func _detail(h: Dictionary) -> String:
@@ -181,13 +185,14 @@ static func _town(w: GameWorld, f: Fighter) -> String:
 
 static func _town_name(key: String) -> String:
 	var name := key.get_slice("|", 0)
-	return I18n.t(String(TOWNS.get(name, name)))
+	return _t(String(TOWNS.get(name, name)))
 
 
 # --- Curiosidades ------------------------------------------------------------------------
 
 ## [{k, g, t, w}, ...] da melhor para a mais comum, alternando os assuntos.
 static func of(w: GameWorld, f: Fighter, limit := 24) -> Array:
+	BioProse.fem = f.is_female()
 	var list: Array = []
 	var hand := written(w, f)
 	for i in hand.size():
@@ -201,6 +206,22 @@ static func of(w: GameWorld, f: Fighter, limit := 24) -> Array:
 	_from_book(w, f, list)
 	_from_music(w, f, list)
 	return _mix(list, limit)
+
+
+## A frase no idioma do jogo, já com os dados. Em inglês e espanhol segue a biografia ("bio|frase",
+## gênero e ordem próprios); nos outros, o catálogo comum, que também pode mudar a ordem.
+static func _t(text: String, args: Variant = null) -> String:
+	if BioProse.told():
+		return BioProse.tx(text, args)
+	var t := I18n.t(text)
+	if args == null:
+		return t
+	var a: Array = args if args is Array else [args]
+	if t.contains("{1}") or t.contains("{2}") or t.contains("{3}"):
+		for i in a.size():
+			t = t.replace("{%d}" % (i + 1), str(a[i]))
+		return t
+	return t % a
 
 
 static func _put(list: Array, key: String, group: String, text: String, weight: float) -> void:
@@ -241,10 +262,10 @@ static func _from_log(w: GameWorld, f: Fighter, log: Dictionary, list: Array) ->
 		if String(h.method) in ["KO", "TKO", "FIN"] and int(h.round) == 1 and roundi(float(h.time)) >= 3 and (quick.is_empty() or float(h.time) < float(quick.time)):
 			quick = h
 	if not quick.is_empty() and float(quick.time) <= 45.0:
-		_put(list, "relampago", "luta", I18n.t("Já ganhou uma luta em %s, contra %s, em %d.") % [_clock(roundi(float(quick.time))), quick.opp_name, int(_day(quick).year)], 9.8 - float(quick.time) * 0.06)
+		_put(list, "relampago", "luta", _t("Já ganhou uma luta em %s, contra %s, em %d.", [_clock(roundi(float(quick.time))), quick.opp_name, int(_day(quick).year)]), 9.8 - float(quick.time) * 0.06)
 	var early := wins.filter(func(h: Dictionary) -> bool: return int(h.round) == 1 and not String(h.method) in ["DEC", "DQ"]).size()
 	if early >= 4 and early * 2 >= wins.size() and whole:
-		_put(list, "primeiro", "luta", I18n.t("%d das %d vitórias saíram no primeiro round.") % [early, wins.size()], 5.6 + 1.6 * early / wins.size())
+		_put(list, "primeiro", "luta", _t("%d das %d vitórias saíram no primeiro round.", [early, wins.size()]), 5.6 + 1.6 * early / wins.size())
 	# Mais de uma luta no mesmo dia (torneios).
 	var days := {}
 	var years := {}
@@ -257,14 +278,14 @@ static func _from_log(w: GameWorld, f: Fighter, log: Dictionary, list: Array) ->
 	for k: int in days:
 		if (days[k] as Array).size() >= 2 and String(days[k][0].event) == String(days[k][1].event):
 			var many := (days[k] as Array).size()
-			_put(list, "noite", "luta", I18n.t("Lutou %s na mesma noite, em %d.") % ["duas vezes" if many == 2 else "%d vezes" % many, int(_day(days[k][0]).year)], 9.0 + many * 0.3)
+			_put(list, "noite", "luta", _t("Lutou %s na mesma noite, em %d.", [_t("duas vezes") if many == 2 else _t("%d vezes", many), int(_day(days[k][0]).year)]), 9.0 + many * 0.3)
 			break
 	var busy := 0
 	for y: int in years:
 		if int(years[y]) >= 5 and int(years[y]) > int(years.get(busy, 0)):
 			busy = y
 	if busy > 0:
-		_put(list, "ano", "luta", I18n.t("Lutou %d vezes só em %d.") % [int(years[busy]), busy], 4.6 + 0.35 * int(years[busy]))
+		_put(list, "ano", "luta", _t("Lutou %d vezes só em %d.", [int(years[busy]), busy]), 4.6 + 0.35 * int(years[busy]))
 	# Pausas, sequências e voltas por cima.
 	var gap := 0
 	var after := {}
@@ -276,11 +297,11 @@ static func _from_log(w: GameWorld, f: Fighter, log: Dictionary, list: Array) ->
 			after = rows[i]
 		twice = twice or (rows[i].res == "D" and rows[i - 1].res == "D")
 	if whole and gap >= 550:
-		_put(list, "pausa", "tempo", I18n.t("Ficou %s sem uma luta de MMA e %s em %d.") % [_span(gap), {"V": "voltou com vitória", "D": "perdeu na volta"}.get(after.res, "voltou com empate"), int(_day(after).year)], 5.4 + minf(gap / 365.0, 6.0) * 0.4)
+		_put(list, "pausa", "tempo", _t("Ficou %s sem uma luta de MMA e %s em %d.", [_span(gap), _t(String({"V": "voltou com vitória", "D": "perdeu na volta"}.get(after.res, "voltou com empate"))), int(_day(after).year)]), 5.4 + minf(gap / 365.0, 6.0) * 0.4)
 	if whole and losses.size() >= 3 and not twice:
-		_put(list, "duas", "cartel", I18n.t("Perdeu %d vezes na carreira e nunca duas seguidas.") % losses.size(), 6.6 + minf(losses.size(), 8) * 0.2)
+		_put(list, "duas", "cartel", _t("Perdeu %d vezes na carreira e nunca duas seguidas.", losses.size()), 6.6 + minf(losses.size(), 8) * 0.2)
 	if whole and rows[0].res == "D" and wins.size() >= 8:
-		_put(list, "estreia", "cartel", I18n.t("Perdeu a estreia no profissional. Depois dela, já ganhou %d.") % wins.size(), 7.0)
+		_put(list, "estreia", "cartel", _t("Perdeu a estreia no profissional. Depois dela, já ganhou %d.", wins.size()), 7.0)
 	# Adversários.
 	var by := {}
 	var nations := {}
@@ -298,29 +319,29 @@ static func _from_log(w: GameWorld, f: Fighter, log: Dictionary, list: Array) ->
 			known = false
 	for name: String in by:
 		var met: Array = by[name]
-		if name == "" or name == I18n.t("Adversário não identificado"):
+		if name == "" or name == _t("Adversário não identificado"):
 			continue
 		var won := met.filter(func(h: Dictionary) -> bool: return h.res == "V").size()
 		var lost := met.filter(func(h: Dictionary) -> bool: return h.res == "D").size()
 		if met.size() >= 3:
-			var tally := I18n.t("e ganhou todas") if won == met.size() else (I18n.t("e perdeu todas") if lost == met.size() else "")
+			var tally := _t("e ganhou todas") if won == met.size() else (_t("e perdeu todas") if lost == met.size() else "")
 			if tally == "":
 				var bits: Array = []
 				for it: Array in [[won, "vitória", "vitórias"], [lost, "derrota", "derrotas"], [met.size() - won - lost, "empate", "empates"]]:
 					if int(it[0]) > 0:
 						bits.append(Fmt.plural(it[0], it[1], it[2]))
-				tally = I18n.t("com %s") % _names(bits)
-			_put(list, "serie" + name, "rival", I18n.t("Já enfrentou %s %d vezes, %s.").replace(", %s", " %s" if tally.begins_with("e ") else ", %s") % [name, met.size(), tally], 7.2 + met.size() * 0.2)
+				tally = _t("com %s", _names(bits))
+			_put(list, "serie" + name, "rival", _t("Já enfrentou %s %d vezes %s." if won == met.size() or lost == met.size() else "Já enfrentou %s %d vezes, %s.", [name, met.size(), tally]), 7.2 + met.size() * 0.2)
 		elif met.size() == 2 and met[0].res == "D" and met[1].res == "V":
 			var y0 := int(_day(met[0]).year)
 			var y1 := int(_day(met[1]).year)
-			_put(list, "troco" + name, "rival", I18n.t("Perdeu para %s em %d e deu o troco no mesmo ano.") % [name, y0] if y0 == y1 else I18n.t("Perdeu para %s em %d e deu o troco em %d.") % [name, y0, y1], 6.4)
+			_put(list, "troco" + name, "rival", _t("Perdeu para %s em %d e deu o troco no mesmo ano.", [name, y0]) if y0 == y1 else _t("Perdeu para %s em %d e deu o troco em %d.", [name, y0, y1]), 6.4)
 	if whole and losses.size() >= 2 and known:
-		_put(list, "socampeao", "rival", I18n.t("Só perdeu para quem já teve cinturão."), 8.6)
+		_put(list, "socampeao", "rival", _t("Só perdeu para quem já teve cinturão."), 8.6)
 	if champs.size() >= 2:
-		_put(list, "campeoes", "rival", I18n.t("Já venceu %s, %s.") % [_names(champs.slice(0, 4)), I18n.t("todas donas de cinturão em algum momento" if she else "todos donos de cinturão em algum momento")], 6.6 + minf(champs.size(), 5) * 0.35)
+		_put(list, "campeoes", "rival", _t("Já venceu %s, %s.", [_names(champs.slice(0, 4)), I18n.t("todas donas de cinturão em algum momento" if she else "todos donos de cinturão em algum momento")]), 6.6 + minf(champs.size(), 5) * 0.35)
 	if nations.size() >= 7:
-		_put(list, "paises", "rival", I18n.t("Já enfrentou gente de pelo menos %d países.") % nations.size(), 4.2 + nations.size() * 0.1)
+		_put(list, "paises", "rival", _t("Já enfrentou gente de pelo menos %d países.", nations.size()), 4.2 + nations.size() * 0.1)
 	# Como as lutas acabam.
 	var ways := {}
 	for h: Dictionary in wins:
@@ -330,18 +351,18 @@ static func _from_log(w: GameWorld, f: Fighter, log: Dictionary, list: Array) ->
 		elif RARE.has(t):
 			ways[t] = int(ways.get(t, 0)) + 1
 		if RARE.has(t) and bool(h.get("real", not h.get("past", false))):
-			_put(list, "raro" + t, "golpe", I18n.t("Já ganhou por %s, contra %s, em %d.") % [I18n.t(String(RARE[t])), h.opp_name, int(_day(h).year)], 7.6 if t in ["twister", "ezequiel", "omoplata", "backfist giratório"] else 6.2)
+			_put(list, "raro" + t, "golpe", _t("Já ganhou por %s, contra %s, em %d.", [I18n.t(String(RARE[t])), h.opp_name, int(_day(h).year)]), 7.6 if t in ["twister", "ezequiel", "omoplata", "backfist giratório"] else 6.2)
 	var kinds := ways.keys().filter(func(t: String) -> bool: return not t in ["backfist giratório", "chute giratório", "joelhada voadora", "chutes nas pernas"])
 	kinds.sort_custom(func(a: String, b: String) -> bool: return int(ways[a]) > int(ways[b]) if int(ways[a]) != int(ways[b]) else a < b)
 	if kinds.size() >= 4:
-		_put(list, "variedade", "golpe", I18n.t("Já finalizou de %d jeitos diferentes: %s.") % [kinds.size(), _names(kinds)], 6.4 + kinds.size() * 0.3)
+		_put(list, "variedade", "golpe", _t("Já finalizou de %d jeitos diferentes: %s.", [kinds.size(), _names(kinds)]), 6.4 + kinds.size() * 0.3)
 	for t: String in kinds:
 		if int(ways[t]) >= 5:
-			_put(list, "marca" + t, "golpe", I18n.t("Tem %d vitórias por %s.") % [int(ways[t]), t], 5.4 + int(ways[t]) * 0.2)
+			_put(list, "marca" + t, "golpe", _t("Tem %d vitórias por %s.", [int(ways[t]), _t(t)]), 5.4 + int(ways[t]) * 0.2)
 	var split := rows.filter(func(h: Dictionary) -> bool: return String(h.get("detail", "")) == "decisão dividida")
 	if split.size() >= 3:
 		var kept := split.filter(func(h: Dictionary) -> bool: return h.res == "V").size()
-		_put(list, "dividida", "cartel", I18n.t("Os juízes já se dividiram em %d lutas dele: ganhou %d.").replace("dele", "dela" if she else "dele") % [split.size(), kept], 4.8 + split.size() * 0.3)
+		_put(list, "dividida", "cartel", _t("Os juízes já se dividiram em %d lutas dela: ganhou %d." if she else "Os juízes já se dividiram em %d lutas dele: ganhou %d.", [split.size(), kept]), 4.8 + split.size() * 0.3)
 	# Tempo de trabalho.
 	var total := 0
 	var longest := 0
@@ -351,31 +372,31 @@ static func _from_log(w: GameWorld, f: Fighter, log: Dictionary, list: Array) ->
 	if whole and rows.size() >= 8:
 		var mean := roundi(float(total) / rows.size())
 		if mean <= 285:
-			_put(list, "curtas", "tempo", I18n.t("As lutas duram, em média, %s. Menos de um round.") % _clock(mean), 7.0)
+			_put(list, "curtas", "tempo", _t("As lutas duram, em média, %s. Menos de um round.", _clock(mean)), 7.0)
 		elif not rows.any(func(h: Dictionary) -> bool: return String(h.method) in ["DEC", "EMP"]):
-			_put(list, "juizes", "tempo", I18n.t("Nenhuma das %d lutas chegou à decisão dos juízes.") % rows.size(), 8.4)
+			_put(list, "juizes", "tempo", _t("Nenhuma das %d lutas chegou à decisão dos juízes.", rows.size()), 8.4)
 		elif total >= 4 * 3600:
-			_put(list, "horas", "tempo", I18n.t("Somando todas as lutas, já passou mais de %d horas lutando.") % floori(total / 3600.0), 4.6)
+			_put(list, "horas", "tempo", _t("Somando todas as lutas, já passou mais de %d horas lutando.", floori(total / 3600.0)), 4.6)
 	if longest >= 4:
-		_put(list, "cinco", "tempo", I18n.t("Já foi ao quinto round %d vezes.") % longest, 4.8 + longest * 0.15)
+		_put(list, "cinco", "tempo", _t("Já foi ao quinto round %d vezes.", longest), 4.8 + longest * 0.15)
 	# Eventos.
 	for h: Dictionary in rows:
 		var ev := String(h.get("event", ""))
 		for n: String in ["UFC 1", "UFC 100", "UFC 200", "UFC 300"]:
 			if ev == n or ev.begins_with(n + ":"):
-				_put(list, n, "evento", I18n.t("Lutou no %s, contra %s.") % [n, h.opp_name], 6.5)
+				_put(list, n, "evento", _t("Lutou no %s, contra %s.", [n, h.opp_name]), 6.5)
 	var belts := {}
 	for h: Dictionary in rows:
 		if String(h.get("div", "")) != "":
 			belts[String(h.div)] = true
 	if belts.size() >= 3:
-		_put(list, "pesos", "corpo", I18n.t("Já lutou em %d categorias: %s.") % [belts.size(), _names(belts.keys().map(func(d: String) -> String: return Matchmaker.division_short(d).to_lower()))], 6.8)
+		_put(list, "pesos", "corpo", _t("Já lutou em %d categorias: %s.", [belts.size(), _names(belts.keys().map(func(d: String) -> String: return Matchmaker.division_short(d).to_lower()))]), 6.8)
 	var orgs: Array = []
 	for o: String in ORGS:
 		if rows.any(func(h: Dictionary) -> bool: return h.has("event_date") and (String(h.event).begins_with(o + " ") or String(h.event).begins_with(o + ":"))):
 			orgs.append(o)
 	if orgs.size() >= 3 and not MirrorWorld.is_mirror(w):
-		_put(list, "ligas", "evento", I18n.t("Também já lutou em %s.") % _names(orgs.slice(0, 5)), 5.2 + orgs.size() * 0.2)
+		_put(list, "ligas", "evento", _t("Também já lutou em %s.", _names(orgs.slice(0, 5))), 5.2 + orgs.size() * 0.2)
 	_dates(w, f, rows, list)
 
 
@@ -389,51 +410,53 @@ static func _dates(w: GameWorld, f: Fighter, rows: Array, list: Array) -> void:
 			continue
 		var d := _day(h)
 		if not b.is_empty() and int(d.month) == b[1] and int(d.day) == b[2]:
-			_put(list, "aniversario", "data", I18n.t("Lutou no dia em que fez %d anos e %s.") % [int(d.year) - b[0], _end(h)], 9.4)
+			_put(list, "aniversario", "data", _t("Lutou no dia em que fez %d anos e %s.", [int(d.year) - b[0], _end(h)]), 9.4)
 		elif int(d.month) == 12 and int(d.day) == 31:
 			eves.append(h)
 		elif int(d.day) == 13 and int(Time.get_datetime_dict_from_unix_time(_serial(d) * 86400).weekday) == 5:
 			fridays.append(h)
 	if eves.size() == 1:
-		_put(list, "virada", "data", I18n.t("Passou o último dia de %d lutando e %s.") % [int(_day(eves[0]).year), _end(eves[0])], 6.8)
+		_put(list, "virada", "data", _t("Passou o último dia de %d lutando e %s.", [int(_day(eves[0]).year), _end(eves[0])]), 6.8)
 	elif eves.size() > 1:
-		_put(list, "virada", "data", I18n.t("Já lutou %d vezes num 31 de dezembro.") % eves.size(), 7.2 + eves.size() * 0.1)
+		_put(list, "virada", "data", _t("Já lutou %d vezes num 31 de dezembro.", eves.size()), 7.2 + eves.size() * 0.1)
 	if fridays.size() == 1:
-		_put(list, "sexta13", "data", I18n.t("Lutou numa sexta-feira 13, em %d, e %s.") % [int(_day(fridays[0]).year), _end(fridays[0])], 6.6)
+		_put(list, "sexta13", "data", _t("Lutou numa sexta-feira 13, em %d, e %s.", [int(_day(fridays[0]).year), _end(fridays[0])]), 6.6)
 	elif fridays.size() > 1:
-		_put(list, "sexta13", "data", I18n.t("Já lutou %d vezes numa sexta-feira 13.") % fridays.size(), 7.0)
+		_put(list, "sexta13", "data", _t("Já lutou %d vezes numa sexta-feira 13.", fridays.size()), 7.0)
 
 
 static func _end(h: Dictionary) -> String:
-	return {"V": "ganhou", "D": "perdeu"}.get(h.res, "empatou")
+	if BioProse.told():
+		return BioProse.tx(String({"V": "ganhou (só)", "D": "perdeu (só)"}.get(h.res, "empatou (só)")))
+	return I18n.t(String({"V": "ganhou", "D": "perdeu"}.get(h.res, "empatou")))
 
 
 static func _from_record(f: Fighter, _log: Dictionary, list: Array) -> void:
 	if not f.is_pro():
 		var a := f.amateur
 		if int(a.get("w", 0)) + int(a.get("l", 0)) >= 3:
-			_put(list, "amador", "cartel", I18n.t("Tem %s no amador e ainda não estreou no profissional.") % Fmt.plural(int(a.w) + int(a.l), "luta", "lutas"), 4.0)
+			_put(list, "amador", "cartel", _t("Tem %s no amador e ainda não estreou no profissional.", Fmt.plural(int(a.w) + int(a.l), "luta", "lutas")), 4.0)
 		return
 	var rec := f.record
 	var she := f.is_female()
 	var wins := int(rec.w)
 	var losses := int(rec.l)
 	if wins >= 6 and int(rec.dec_w) == 0:
-		_put(list, "semjuiz", "cartel", I18n.t("Nenhuma das %d vitórias precisou dos juízes.") % wins, 8.2)
+		_put(list, "semjuiz", "cartel", _t("Nenhuma das %d vitórias precisou dos juízes.", wins), 8.2)
 	if wins >= 6 and int(rec.ko_w) == wins:
-		_put(list, "soko", "cartel", I18n.t("Todas as %d vitórias foram por nocaute.") % wins, 9.0)
+		_put(list, "soko", "cartel", _t("Todas as %d vitórias foram por nocaute.", wins), 9.0)
 	elif wins >= 6 and int(rec.sub_w) == wins:
-		_put(list, "sofin", "cartel", I18n.t("Todas as %d vitórias foram por finalização.") % wins, 9.0)
+		_put(list, "sofin", "cartel", _t("Todas as %d vitórias foram por finalização.", wins), 9.0)
 	if losses >= 2 and f.fights() >= 15 and int(rec.ko_l) + int(rec.sub_l) == 0:
-		_put(list, "parado", "cartel", I18n.t("Em %d lutas, nunca perdeu antes do tempo acabar.") % f.fights(), 7.8)
+		_put(list, "parado", "cartel", _t("Em %d lutas, nunca perdeu antes do tempo acabar.", f.fights()), 7.8)
 	elif losses >= 1 and f.fights() >= 15 and int(rec.ko_l) == 0:
-		_put(list, "semko", "cartel", I18n.t("Em %d lutas, nunca foi %s.") % [f.fights(), "nocauteada" if she else "nocauteado"], 5.6)
+		_put(list, "semko", "cartel", _t("Em %d lutas, nunca foi %s.", [f.fights(), _t("nocauteada") if she else _t("nocauteado")]), 5.6)
 	elif losses >= 1 and f.fights() >= 15 and int(rec.sub_l) == 0:
-		_put(list, "semfin", "cartel", I18n.t("Em %d lutas, nunca foi %s.") % [f.fights(), "finalizada" if she else "finalizado"], 5.4)
+		_put(list, "semfin", "cartel", _t("Em %d lutas, nunca foi %s.", [f.fights(), _t("finalizada") if she else _t("finalizado")]), 5.4)
 	if int(rec.ko_w) >= 4 and int(rec.ko_w) == int(rec.sub_w):
-		_put(list, "igual", "cartel", I18n.t("Tem o mesmo número de nocautes e de finalizações: %d de cada.") % int(rec.ko_w), 5.8)
+		_put(list, "igual", "cartel", _t("Tem o mesmo número de nocautes e de finalizações: %d de cada.", int(rec.ko_w)), 5.8)
 	if int(rec.d) >= 2:
-		_put(list, "empates", "cartel", I18n.t("Já terminou %d lutas empatadas.") % int(rec.d), 5.6)
+		_put(list, "empates", "cartel", _t("Já terminou %d lutas empatadas.", int(rec.d)), 5.6)
 
 
 static func _from_people(w: GameWorld, f: Fighter, list: Array) -> void:
@@ -442,55 +465,55 @@ static func _from_people(w: GameWorld, f: Fighter, list: Array) -> void:
 	var inside := not f.retired and Stats.in_league(w, f)
 	var other := func(o: Fighter) -> bool: return o != f
 	var called := func(o: Fighter) -> String: return o.display_name()
-	var land := DataDB.nation_name(f.nation)
+	var land := _t(DataDB.nation_name(f.nation))
 	var mates: Array = c.nation.get(f.nation, [])
 	if inside and mates.size() == 1:
-		_put(list, "pais", "origem", I18n.t("É o único nome do elenco que luta por este país: %s.") % land, 8.0)
+		_put(list, "pais", "origem", _t("É o único nome do elenco que luta por este país: %s.", land), 8.0)
 	elif inside and mates.size() <= 4:
-		_put(list, "pais", "origem", I18n.t("Só %d atletas do elenco lutam por este país: %s.") % [mates.size(), land], 5.6)
+		_put(list, "pais", "origem", _t("Só %d atletas do elenco lutam por este país: %s.", [mates.size(), land]), 5.6)
 	elif inside and mates.filter(func(o: Fighter) -> bool: return o.division == f.division).size() == 1:
-		_put(list, "pais", "origem", I18n.t("Na categoria, ninguém mais luta por este país: %s.") % land, 5.0)
+		_put(list, "pais", "origem", _t("Na categoria, ninguém mais luta por este país: %s.", land), 5.0)
 	elif not inside and mates.is_empty():
-		_put(list, "pais", "origem", I18n.t("Este país não tem ninguém no elenco do %s hoje: %s.") % [w.league_name(), land], 4.4)
+		_put(list, "pais", "origem", _t("Este país não tem ninguém no elenco do %s hoje: %s.", [w.league_name(), land]), 4.4)
 	var town := _town(w, f)
 	if town != "":
 		var near: Array = (c.city.get(town, []) as Array).filter(other)
 		if near.size() in [1, 2, 3]:
-			_put(list, "cidade", "origem", I18n.t("É da mesma cidade que %s: %s.") % [_names(near.map(called)), _town_name(town)], 6.8)
+			_put(list, "cidade", "origem", _t("É da mesma cidade que %s: %s.", [_names(near.map(called)), _town_name(town)]), 6.8)
 		elif near.size() > 3 and inside:
-			_put(list, "cidade", "origem", I18n.t("%s tem %d atletas no elenco. É %s.") % [_town_name(town), near.size() + 1, I18n.t("uma delas" if she else "um deles")], 5.8)
+			_put(list, "cidade", "origem", _t("%s tem %d atletas no elenco. É %s.", [_town_name(town), near.size() + 1, I18n.t("uma delas" if she else "um deles")]), 5.8)
 		elif near.size() > 3:
 			near.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.popularity > b.popularity if a.popularity != b.popularity else a.id < b.id)
-			_put(list, "cidade", "origem", I18n.t("É da mesma cidade que %s: %s.") % [_names(near.slice(0, 2).map(called)), _town_name(town)], 5.4)
+			_put(list, "cidade", "origem", _t("É da mesma cidade que %s: %s.", [_names(near.slice(0, 2).map(called)), _town_name(town)]), 5.4)
 	var kin: Array = c.last.get(f.last.to_lower(), [])
 	var rest := kin.filter(other)
 	if inside and kin.size() >= 4:
-		_put(list, "sobrenome", "nome", I18n.t("O elenco tem %d atletas com o sobrenome %s.") % [kin.size(), f.last], 5.2 + minf(kin.size(), 12) * 0.12)
+		_put(list, "sobrenome", "nome", _t("O elenco tem %d atletas com o sobrenome %s.", [kin.size(), f.last]), 5.2 + minf(kin.size(), 12) * 0.12)
 	elif rest.size() in [1, 2, 3]:
-		_put(list, "sobrenome", "nome", I18n.t("Divide o sobrenome com %s.") % _names(rest.map(called)), 4.4)
+		_put(list, "sobrenome", "nome", _t("Divide o sobrenome com %s.", _names(rest.map(called))), 4.4)
 	var nick: Array = (c.nick.get(f.nickname.to_lower().trim_prefix("the ").strip_edges(), []) as Array).filter(other)
 	if f.nickname.length() >= 3 and not nick.is_empty():
-		_put(list, "apelido", "nome", I18n.t("Divide o apelido “%s” com %s.") % [f.nickname, _names(nick.slice(0, 3).map(called))], 7.4)
+		_put(list, "apelido", "nome", _t("Divide o apelido “%s” com %s.", [f.nickname, _names(nick.slice(0, 3).map(called))]), 7.4)
 	var champ := w.fighter(int(w.champions.get(f.division, -1)))
 	if champ != null and champ != f and not f.retired:
 		var gap := (f.birth_year * 12 + f.birth_month) - (champ.birth_year * 12 + champ.birth_month)
 		if gap == 0:
-			_put(list, "geracao", "idade", I18n.t("Nasceu no mesmo mês e no mesmo ano que %s, %s da categoria.") % [champ.display_name(), "campeã" if she else "campeão"], 7.2)
+			_put(list, "geracao", "idade", _t("Nasceu no mesmo mês e no mesmo ano que %s, %s da categoria.", [champ.display_name(), _t("campeã") if she else _t("campeão")]), 7.2)
 		elif absi(gap) >= 72:
-			_put(list, "geracao", "idade", I18n.t("Tem %d anos a %s que %s, %s da categoria.") % [floori(absi(gap) / 12.0), "menos" if gap > 0 else "mais", champ.display_name(), "campeã" if she else "campeão"], 3.4 + absi(gap) * 0.01)
+			_put(list, "geracao", "idade", _t("Tem %d anos a %s que %s, %s da categoria.", [floori(absi(gap) / 12.0), _t("menos") if gap > 0 else _t("mais"), champ.display_name(), _t("campeã") if she else _t("campeão")]), 3.4 + absi(gap) * 0.01)
 	var same: Array = (c.born.get(f.birth_year * 12 + f.birth_month, []) as Array).filter(func(o: Fighter) -> bool: return o != f and o != champ)
 	if not same.is_empty():
 		same.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.popularity > b.popularity if a.popularity != b.popularity else a.id < b.id)
-		_put(list, "turma", "idade", I18n.t("Nasceu no mesmo mês e no mesmo ano que %s.") % (same[0] as Fighter).display_name(), 3.8)
+		_put(list, "turma", "idade", _t("Nasceu no mesmo mês e no mesmo ano que %s.", (same[0] as Fighter).display_name()), 3.8)
 	if not inside:
 		return
 	# Sequência em andamento.
 	if f.streak >= 4:
 		var better: Array = (c.all as Array).filter(func(o: Fighter) -> bool: return o != f and o.streak >= f.streak)
 		if better.is_empty():
-			_put(list, "sequencia", "cartel", I18n.t("Tem a maior sequência de vitórias do elenco hoje: %d.") % f.streak, 8.8)
+			_put(list, "sequencia", "cartel", _t("Tem a maior sequência de vitórias do elenco hoje: %d.", f.streak), 8.8)
 		elif not better.any(func(o: Fighter) -> bool: return o.division == f.division):
-			_put(list, "sequencia", "cartel", I18n.t("Tem a maior sequência de vitórias da categoria hoje: %d.") % f.streak, 6.8)
+			_put(list, "sequencia", "cartel", _t("Tem a maior sequência de vitórias da categoria hoje: %d.", f.streak), 6.8)
 
 
 ## Lugar numa medida da lista: quantos têm mais (ou menos) e quantos empatam.
@@ -514,9 +537,9 @@ static func _from_body(w: GameWorld, f: Fighter, list: Array) -> void:
 	var she := f.is_female()
 	var gap := f.reach_cm - f.height_cm
 	if gap >= 12:
-		_put(list, "bracos", "corpo", I18n.t("De braços abertos, mede %d cm a mais do que a altura.") % gap, 5.2 + (gap - 12) * 0.25)
+		_put(list, "bracos", "corpo", _t("De braços abertos, mede %d cm a mais do que a altura.", gap), 5.2 + (gap - 12) * 0.25)
 	elif gap <= -4:
-		_put(list, "bracos", "corpo", I18n.t("De braços abertos, mede %d cm a menos do que a altura.") % -gap, 5.6 - gap * 0.15)
+		_put(list, "bracos", "corpo", _t("De braços abertos, mede %d cm a menos do que a altura.", -gap), 5.6 - gap * 0.15)
 	if f.retired or not Stats.in_league(w, f):
 		return
 	var here: Array = c.div[f.division]
@@ -528,29 +551,29 @@ static func _from_body(w: GameWorld, f: Fighter, list: Array) -> void:
 	for it: Array in [
 			[tall, true, "mais %s do elenco" % ("alta" if she else "alto"), "mais %s da categoria" % ("alta" if she else "alto"), Fmt.height(f.height_cm)],
 			[tall, false, "mais %s do elenco" % ("baixa" if she else "baixo"), "mais %s da categoria" % ("baixa" if she else "baixo"), Fmt.height(f.height_cm)],
-			[born, false, "mais %s do elenco" % ("velha" if she else "velho"), "mais %s da categoria" % ("velha" if she else "velho"), I18n.t("%d anos") % w.age_of(f)],
-			[born, true, "mais %s do elenco" % ("nova" if she else "novo"), "mais %s da categoria" % ("nova" if she else "novo"), I18n.t("%d anos") % w.age_of(f)]]:
+			[born, false, "mais %s do elenco" % ("velha" if she else "velho"), "mais %s da categoria" % ("velha" if she else "velho"), _t("%d anos", w.age_of(f))],
+			[born, true, "mais %s do elenco" % ("nova" if she else "novo"), "mais %s da categoria" % ("nova" if she else "novo"), _t("%d anos", w.age_of(f))]]:
 		var all := _place(sexes, f, it[0], it[1])
-		var art := "a" if she else "o"
+		var art := _t("a (artigo)" if she else "o (artigo)") if I18n.lang == "es" else ("a" if she else "o")
 		var group := "idade" if it[0] == born else "corpo"
 		var name := String(it[2]).get_slice(" ", 1)
 		if all == [0, 0] and sexes.size() >= 40:
-			_put(list, name, group, I18n.t("É %s %s%s: %s.") % [art, it[2], I18n.t(" entre as mulheres") if she else "", it[4]], 9.2)
+			_put(list, name, group, _t("É %s %s%s: %s.", [art, _t(String(it[2])), _t(" entre as mulheres") if she else "", it[4]]), 9.2)
 			continue
 		var mine := _place(here, f, it[0], it[1])
 		if here.size() >= 10 and mine == [0, 0]:
-			_put(list, name, group, I18n.t("É %s %s: %s.") % [art, it[3], it[4]], 7.4)
+			_put(list, name, group, _t("É %s %s: %s.", [art, _t(String(it[3])), it[4]]), 7.4)
 		elif here.size() >= 20 and mine[0] == 1 and mine[1] == 0:
-			_put(list, name, group, I18n.t("É %s %s %s: %s.") % [art, "segunda" if she else "segundo", it[3], it[4]], 5.2)
+			_put(list, name, group, _t("É %s %s %s: %s.", [art, _t("segunda") if she else _t("segundo"), _t(String(it[3])), it[4]]), 5.2)
 	var wide := _place(here, f, arm, true)
 	if here.size() >= 10 and wide == [0, 0]:
-		_put(list, "maiorbraco", "corpo", I18n.t("Tem a maior envergadura da categoria: %d cm.") % f.reach_cm, 7.6)
+		_put(list, "maiorbraco", "corpo", _t("Tem a maior envergadura da categoria: %d cm.", f.reach_cm), 7.6)
 	var short := _place(here, f, arm, false)
 	if here.size() >= 10 and short == [0, 0]:
-		_put(list, "menorbraco", "corpo", I18n.t("Tem a menor envergadura da categoria: %d cm.") % f.reach_cm, 7.0)
+		_put(list, "menorbraco", "corpo", _t("Tem a menor envergadura da categoria: %d cm.", f.reach_cm), 7.0)
 	var lefts := here.filter(func(o: Fighter) -> bool: return o.southpaw).size()
 	if f.southpaw and here.size() >= 20 and lefts * 4 <= here.size():
-		_put(list, "canhota", "corpo", I18n.t("Luta de canhota. Só %d dos %d da categoria fazem isso.") % [lefts, here.size()] if not she else I18n.t("Luta de canhota. Só %d das %d da categoria fazem isso.") % [lefts, here.size()], 4.4)
+		_put(list, "canhota", "corpo", _t("Luta de canhota. Só %d dos %d da categoria fazem isso.", [lefts, here.size()]) if not she else _t("Luta de canhota. Só %d das %d da categoria fazem isso.", [lefts, here.size()]), 4.4)
 
 
 static func _from_birth(w: GameWorld, f: Fighter, log: Dictionary, list: Array) -> void:
@@ -560,19 +583,19 @@ static func _from_birth(w: GameWorld, f: Fighter, log: Dictionary, list: Array) 
 	if not b.is_empty():
 		var twins: Array = (c.day.get("%d/%d" % [b[2], b[1]], []) as Array).filter(func(o: Fighter) -> bool: return o != f)
 		if b[1] == 2 and b[2] == 29:
-			_put(list, "bissexto", "data", I18n.t("Nasceu num 29 de fevereiro: só faz aniversário no dia certo a cada quatro anos."), 9.6)
+			_put(list, "bissexto", "data", _t("Nasceu num 29 de fevereiro: só faz aniversário no dia certo a cada quatro anos."), 9.6)
 		elif not twins.is_empty():
-			_put(list, "gemeos", "data", I18n.t("Faz aniversário no mesmo dia que %s: %d de %s.") % [_names(twins.slice(0, 3).map(func(o: Fighter) -> String: return o.display_name())), b[2], Fmt.month_full(b[1]).to_lower()], 5.6)
-		_put(list, "signo", "data", I18n.t("Nasceu em %d de %s. É de %s.") % [b[2], Fmt.month_full(b[1]).to_lower(), I18n.t(sign_of(b[1], b[2]))], 3.0)
+			_put(list, "gemeos", "data", _t("Faz aniversário no mesmo dia que %s: %d de %s.", [_names(twins.slice(0, 3).map(func(o: Fighter) -> String: return o.display_name())), b[2], _month_in(b[1])]), 5.6)
+		_put(list, "signo", "data", _t("Nasceu em %d de %s. É de %s.", [b[2], _month_in(b[1]), _t(sign_of(b[1], b[2]))]), 3.0)
 	var rows: Array = log.rows
 	if not log.whole or rows.is_empty():
 		return
 	var d := _day(rows[0])
 	var age := int(d.year) - f.birth_year - int(int(d.month) < f.birth_month)
 	if age <= 17 and age >= 13:
-		_put(list, "cedo", "idade", I18n.t("Estreou no profissional com %d anos.") % age, 7.6)
+		_put(list, "cedo", "idade", _t("Estreou no profissional com %d anos.", age), 7.6)
 	elif age >= 29:
-		_put(list, "tarde", "idade", I18n.t("Só estreou no profissional aos %d anos.") % age, 6.6)
+		_put(list, "tarde", "idade", _t("Só estreou no profissional aos %d anos.", age), 6.6)
 	if f.retired or not Stats.in_league(w, f):
 		return
 	var kid: Fighter = null
@@ -583,12 +606,12 @@ static func _from_birth(w: GameWorld, f: Fighter, log: Dictionary, list: Array) 
 	if kid != null:
 		var then := int(d.year) - kid.birth_year - int(int(d.month) < kid.birth_month)
 		if then <= 11 and then >= 0:
-			_put(list, "crianca", "idade", I18n.t("Quando estreou no profissional, em %d, %s tinha %s.") % [int(d.year), kid.display_name(), Fmt.plural(then, "ano", "anos") if then > 0 else I18n.t("menos de um ano")], 6.0 + (11 - then) * 0.2)
+			_put(list, "crianca", "idade", _t("Quando estreou no profissional, em %d, %s tinha %s.", [int(d.year), kid.display_name(), Fmt.plural(then, "ano", "anos") if then > 0 else _t("menos de um ano")]), 6.0 + (11 - then) * 0.2)
 
 
 static func _from_book(w: GameWorld, f: Fighter, list: Array) -> void:
 	for r: Dictionary in book(w, f).slice(0, 2):
-		_put(list, "livro" + String(r.id), "livro", I18n.t("%s na história do UFC: %s, com %s.") % [r.title, I18n.t("%dº lugar") % (int(r.pos) + 1), r.text], 9.0 - float(r.pos) * 0.3)
+		_put(list, "livro" + String(r.id), "livro", _t("%s na história do UFC: %s, com %s.", [r.title, _t("%dº lugar", int(r.pos) + 1), r.text]), 9.0 - float(r.pos) * 0.3)
 
 
 static func _from_music(w: GameWorld, f: Fighter, list: Array) -> void:
@@ -596,7 +619,7 @@ static func _from_music(w: GameWorld, f: Fighter, list: Array) -> void:
 		return
 	var it: Array = (EntranceMusic._data()["atletas"] as Dictionary).get(EntranceMusic.key_of("%s %s" % [f.first, f.last]), [])
 	if it.size() >= 2:
-		_put(list, "musica", "vida", I18n.t("Já entrou para lutar ao som de “%s” (%s).") % [it[0], it[1]], 8.0)
+		_put(list, "musica", "vida", _t("Já entrou para lutar ao som de “%s” (%s).", [it[0], it[1]]), 8.0)
 
 
 # --- Recordes ----------------------------------------------------------------------------

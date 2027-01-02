@@ -358,7 +358,7 @@ static func month(w: GameWorld) -> void:
 			# academia do jogador; os que vão para as rivais saem do mundo todo, e o mundo não vira
 			# um país só com os anos.
 			var to_team := w.rng.randf() < 0.5
-			var nat := home if home != "" and not to_team and w.rng.randf() < LOCAL_SHARE else ""
+			var nat := home if home != "" and not to_team and w.rng.randf() < LOCAL_SHARE else Publico.berco(w)
 			# Idade de quem aparece: perto da estreia de verdade (média de 23 anos no MMA).
 			# Quem aparece mais velho já treinou mais: chega um pouco mais pronto (senão a elite
 			# do mundo empobrece com os anos, sem os anos de crescimento rápido dos 18 aos 21).

@@ -126,7 +126,7 @@ void fragment() {
 		vec3 k = texture(mechas, at).rgb;
 		// De longe a cobertura do fio vira média na folha reduzida: sem o ganho a mecha rareava com a distância.
 		float texel = length(fwidth(at * vec2(1024.)));
-		float cover = k.g * (1. + .42 * clamp(log2(max(texel, 1.)), 0., 3.)) * smoothstep(.0, .035, COLOR.a);
+		float cover = k.g * (1. + .42 * clamp(log2(max(texel, 1.)), 0., 3.)) * smoothstep(.0, .06, COLOR.a - .03 * k.b);
 		float grit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(.06711056, .00583715))));
 		if (cover < mix(.48, .26 + .46 * grit, .75)) discard;
 		float s = COLOR.a;
@@ -136,7 +136,9 @@ void fragment() {
 		float depth = mix(.52, 1.06, smoothstep(.42, 1., shade));
 		c = pig * mix(.34, 1.42, k.r) * depth;
 		c = mix(c, streak.rgb * mix(.5, 1.2, k.r) * depth, streak.a * .5 * step(.72, who));
-		luster = (.18 + 1.15 * k.r * k.r) * depth;
+		// Na risca a fita nasce chapada contra o crânio: sem isto o topo inteiro dela acendia como uma placa clara.
+		luster = (.18 + 1.15 * k.r * k.r) * depth * smoothstep(.0, .16, s);
+		c *= mix(.55, 1., smoothstep(.0, .10, s));
 		slip = (k.b - .5) * .30;
 		ROUGHNESS = mix(.62, .34, damp_k);
 	} else if (kind > 1.5) { // elástico

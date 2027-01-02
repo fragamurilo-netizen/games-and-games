@@ -79,7 +79,7 @@ static func _year(w: GameWorld, f: Fighter, y: Dictionary, newest: bool) -> Cont
 	head.add_child(n)
 	var note := PackedStringArray()
 	if int(y.age) > 0:
-		note.append("%d anos" % int(y.age))
+		note.append(I18n.t("%d anos") % int(y.age))
 	if String(y.rec) != "":
 		note.append(String(y.rec))
 	var side := BiographyKit.prose(" · ".join(note), "Small", false)
@@ -118,7 +118,7 @@ static func _item(w: GameWorld, f: Fighter, it: Dictionary) -> Control:
 
 
 static func _day(d: Dictionary) -> String:
-	return "%d %s" % [int(d.day), ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][int(d.month) - 1]]
+	return "%d %s" % [int(d.day), Fmt.month(int(d.month))]
 
 
 ## As marcas da legenda, iguais às da faixa.

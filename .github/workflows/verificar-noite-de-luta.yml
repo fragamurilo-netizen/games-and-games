@@ -115,6 +115,7 @@ jobs:
           bash tools/ci_run.sh atletas-vivos res://tools/atletas_vivos_probe.gd
           bash tools/ci_run.sh mapa res://tools/mapa_probe.gd
           bash tools/ci_run.sh memoria res://tools/memoria_probe.gd
+          bash tools/ci_run.sh publico res://tools/publico_probe.gd
           bash tools/ci_run.sh movimento res://tools/movimento_probe.gd
       - name: Pés no chão nas animações
         run: |
@@ -324,6 +325,25 @@ jobs:
           bash tools/ci_run.sh otica-da-arena res://tools/arena_optics_probe.gd
           bash tools/ci_run.sh cor-transmissao res://tools/cor_transmissao_probe.gd
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
+  transmissao-golpes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Contato dos golpes, clinch, calções e identidade
+        run: |
           bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
           bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
           bash tools/ci_run.sh contato-boxe-3d res://tools/strike_contact_3d_probe.gd -- --boxing
@@ -411,6 +431,7 @@ jobs:
           bash tools/ci_run.sh ajustes-imagem res://tools/ajustes_imagem_probe.gd
           bash tools/ci_run.sh unidades-textura res://tools/texture_units_test.gd
           bash tools/ci_run.sh torcida-viva res://tools/torcida_viva_probe.gd
+          bash tools/ci_run.sh coro-torcida res://tools/coro_torcida_probe.gd
           bash tools/ci_run.sh fios-3d res://tools/groom_3d_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
@@ -481,6 +502,23 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
           XDG_DATA_HOME="$RUNNER_TEMP/filmes" bash tools/ci_run.sh filmes-da-semana res://tools/design_shots.gd -- --runner=promo_filme_runner --prova --cena=coletiva,pesagem,encarada
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
+  carreira-telas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
@@ -488,6 +526,8 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/interface-426" XDG_CONFIG_HOME="$RUNNER_TEMP/interface-426" bash tools/ci_run.sh interface-426 res://tools/design_shots.gd -- --runner=interface_426_runner
           bash tools/ci_run.sh fighter-stats res://tools/design_shots.gd -- --runner=fighter_stats_runner
           bash tools/ci_run.sh biografia res://tools/biografia_test.gd
+          bash tools/ci_run.sh biografia-en res://tools/biografia_test.gd -- --lang=en
+          bash tools/ci_run.sh biografia-es res://tools/biografia_test.gd -- --lang=es
           bash tools/ci_run.sh biografia-tela res://tools/design_shots.gd -- --runner=biografia_runner
           grep "^\[toques\]" "$RUNNER_TEMP/ndl-toques.log" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Impressão digital do mundo (só aviso)

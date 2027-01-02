@@ -31,6 +31,7 @@ var _pattern := 0
 ## Logo (1.50): moldura e símbolo (-1 = o símbolo que o nome pede).
 var _style := 1
 var _icon := -1
+var _art := {}
 var _funds := 1
 var _tutorial := true
 ## Presidente: assumir o próprio UFC (licenciado) em vez de uma liga inventada (1.50).
@@ -52,6 +53,7 @@ func setup(p: Dictionary) -> void:
 	_rng.randomize()
 	# O nome vai para um campo de texto, que não é traduzido sozinho: já nasce no idioma do jogo.
 	_name = I18n.t(_name)
+	_art = LogoDesign.suggest(LogoArt.who(_preview_team()), 1, 0)[0]
 
 
 func _pick_world(k: String) -> void:
@@ -337,11 +339,13 @@ func _change_role(k: String) -> void:
 		_funds = 1
 		_style = 1
 		_icon = -1
+		_art = LogoDesign.suggest(LogoArt.who(_preview_team()), 1, 0)[0]
 
 
 func _use_design(t: Team) -> void:
 	_style = t.logo_style
 	_icon = t.logo_icon
+	_art = t.logo_art
 	_c1 = t.color1
 	_c2 = t.color2
 
@@ -424,6 +428,7 @@ func _preview_team() -> Team:
 	t.crest_pattern = _pattern
 	t.logo_style = _style
 	t.logo_icon = _icon
+	t.logo_art = _art
 	if _role == "presidente":
 		t.kind = "organizacao"
 	t.name = _name
@@ -483,6 +488,7 @@ func _roll_crest() -> void:
 	var cc := IdentityGen.colors(_rng)
 	_c1 = cc[0]
 	_c2 = cc[1]
+	_art = LogoDesign.suggest(LogoArt.who(_preview_team()), 1, _rng.randi())[0]
 
 
 ## A arena acompanha a cidade enquanto o jogador não digitou outro nome.
@@ -568,6 +574,7 @@ func _start() -> void:
 		t.crest_pattern = _pattern
 		t.logo_style = _style
 		t.logo_icon = _icon
+		t.logo_art = _art
 	Tutorial.start(w, _tutorial)
 	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 	GameManager.start_career(w)

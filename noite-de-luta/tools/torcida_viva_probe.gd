@@ -3,7 +3,8 @@ extends SceneTree
 ## põe a quantidade certa de gente, e a luz e a reação das figuras de trás chegam nela.
 ##   godot --headless --path . --script res://tools/torcida_viva_probe.gd
 
-const MOST := [660, 350]
+## De perto para longe. A primeira só vai na grade do corredor, a um braço da câmera; cadeira e mesa do celular começam na segunda.
+const MOST := [1600, 660, 350]
 
 var _bad := 0
 var _seen := 0

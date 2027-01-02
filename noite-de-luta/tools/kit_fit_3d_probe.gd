@@ -46,7 +46,8 @@ func _pattern(body: Human3D, r: Rig2D) -> void:
 			var lift := 0.015 if tight else 0.104
 			_check(cut.x - vent - lift > 0.15, "Fenda atingiu o quadril em " + kind)
 			var lining := dress.lining_limits(cut)
-			var edge := 0.486 - 4.181 * (cut.x - vent - lift)
+			# No modelo duplo quem cobre a pele até embaixo é o forro, que passa da barra de fora.
+			var edge := 0.486 - 4.181 * (HumanDress.liner_hem(cut) - 0.015 if kind == "duplo" else cut.x - vent - lift)
 			_check(lining.x > lining.y and lining.x < 0.486 - 5.404 * cut.w, "Cós fora do abdome em " + kind)
 			_check(lining.y < edge and lining.y + 0.5 > edge + 0.20, "Recuo da pele fora da barra em " + kind)
 			# O fio do bordado não muda a circunferência do calção.

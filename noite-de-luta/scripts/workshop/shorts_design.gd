@@ -374,7 +374,8 @@ static func house(w: GameWorld, f: Fighter) -> Array:
 	var t := w.team(f.team_id) if w != null and f.team_id >= 0 else null
 	if t == null:
 		return []
-	return [GymLogo.icon_of(t), GymLogo.style_of(t), "#" + t.color1.to_html(false), "#" + t.color2.to_html(false)]
+	var out := [GymLogo.icon_of(t), GymLogo.style_of(t), "#" + t.color1.to_html(false), "#" + t.color2.to_html(false)]
+	return out if t.logo_art.is_empty() else out + [{"d": t.logo_art, "nome": t.name, "sigla": t.short, "cidade": t.city}]
 
 
 ## O que o boneco da luta lê fora do conjunto.

@@ -1004,7 +1004,7 @@ static func _async_done(id: int, want: int, pairs: Array, twin: PortraitView, ta
 ## (`Portraits._exit_tree`), como `BodyView.drain`: tarefa sem encerrar trava a saída.
 static func drain_async() -> void:
 	for tid: int in _async_tasks:
-		WorkerThreadPool.wait_for_task_completion(tid)
+		preload("res://scripts/core/back_tasks.gd").settle(tid)
 	_async_tasks.clear()
 
 

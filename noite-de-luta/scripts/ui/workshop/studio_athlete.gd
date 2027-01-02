@@ -15,6 +15,7 @@ signal pinched(grow: float, turn: float)
 
 ## Onde a câmera olha e quanto cabe. No corpo, em partes da altura dos olhos; na cabeça, em decímetros a partir deles,
 ## com o ângulo em que a parte aparece melhor.
+const BackTasks := preload("res://scripts/core/back_tasks.gd")
 const BODY_AT := {"Porte": [0.545, 1.25], "Proporções": [0.545, 1.25], "Ombros e peito": [0.815, 0.54], "Cintura e quadril": [0.635, 0.47], "Braços": [0.72, 0.59],
 	"Pernas": [0.31, 0.69], "Mãos e pés": [0.31, 0.72], "Pele": [0.66, 0.8], "Tatuagens": [0.545, 1.25], "calcao": [0.595, 0.57]}
 const HEAD_AT := {"Pessoa": [-1.0, 5.4, 0.3], "Formato": [-0.35, 3.9, 0.36], "Olhos": [0.0, 2.1, 0.1], "Nariz": [-0.35, 2.1, 0.4], "Boca": [-0.8, 2.1, 0.14],
@@ -112,8 +113,16 @@ func _notification(what: int) -> void:
 		return
 	if is_instance_valid(_spare):
 		_spare.free()
+	if _ink_task >= 0 and BackTasks.busy.has(_ink_task):
+		_left.append([_ink_task, {}])
 	if _task >= 0:
+		if not BackTasks.busy.has(_task):
+			# O jogo está fechando e `drain` já recolheu a tarefa.
+			if is_instance_valid(_out.get("caixa")):
+				(_out.caixa as Node).free()
+			return
 		_left.append([_task, _out])
+	if not _left.is_empty():
 		var loop := Engine.get_main_loop() as SceneTree
 		if loop != null and not loop.process_frame.is_connected(_sweep):
 			loop.process_frame.connect(_sweep)
@@ -124,8 +133,8 @@ static var _left: Array = []
 
 static func _sweep() -> void:
 	for it: Array in _left.duplicate():
-		if WorkerThreadPool.is_task_completed(it[0]):
-			WorkerThreadPool.wait_for_task_completion(it[0])
+		if not BackTasks.busy.has(it[0]) or WorkerThreadPool.is_task_completed(it[0]):
+			BackTasks.collect(it[0])
 			if is_instance_valid(it[1].get("caixa")):
 				(it[1].caixa as Node).free()
 			_left.erase(it)
@@ -285,7 +294,7 @@ func _pump_ink() -> void:
 	if _ink_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_ink_task):
 			return
-		WorkerThreadPool.wait_for_task_completion(_ink_task)
+		BackTasks.collect(_ink_task)
 		_ink_task = -1
 		if _ink_out.corpo == _model:
 			_skin = _ink_out.pele
@@ -299,7 +308,7 @@ func _pump_ink() -> void:
 		var rig := Studio._studio_rig(_world, _actor)
 		_ink_out = {"corpo": _model, "pele": _skin, "pintar": _on_stage != _actor, "onde": [], "folha": null}
 		_on_stage = _actor
-		_ink_task = WorkerThreadPool.add_task(_work_ink.bind(rig, _skins() if _skin == null else [], _rec, _piece, _ink_out), true, "tatuagem do criador")
+		_ink_task = BackTasks.start(_work_ink.bind(rig, _skins() if _skin == null else [], _rec, _piece, _ink_out), "tatuagem do criador")
 
 
 ## Fora da linha principal.
@@ -441,8 +450,8 @@ func _pump() -> void:
 		return
 	var changed := func(names: Array) -> bool: return names.any(func(k: String) -> bool: return f.look.get(k) != _read_look.get(k))
 	_sketching = true
-	_task = WorkerThreadPool.add_task(HumanPortrait.sketch.bind(key, from, Portraits.spec_of(_world, f), _tone(f.look), changed.call(["hs", "hc", "rosto_corte", "hair_tint", "hair_taper"]),
-			changed.call(["bd", "rosto_pelos", "stubble_tone"])), true, "esboço do rosto")
+	_task = BackTasks.start(HumanPortrait.sketch.bind(key, from, Portraits.spec_of(_world, f), _tone(f.look), changed.call(["hs", "hc", "rosto_corte", "hair_tint", "hair_taper"]),
+			changed.call(["bd", "rosto_pelos", "stubble_tone"])), "esboço do rosto")
 
 
 ## Quanto o tom de agora é do tom da última leitura, por canal.
@@ -476,7 +485,7 @@ func _build_it() -> void:
 		from = []
 	_sketching = false
 	_out = {}
-	_task = WorkerThreadPool.add_task(_make.bind(_world, _job.f, rig, from, _out), true, "corpo do criador")
+	_task = BackTasks.start(_make.bind(_world, _job.f, rig, from, _out), "corpo do criador", _out)
 
 
 ## Fora da linha principal.
@@ -492,7 +501,7 @@ static func _make(w: GameWorld, f: Fighter, rig: Rig2D, from: Array, out: Dictio
 
 
 func _collect() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	BackTasks.collect(_task)
 	_task = -1
 	if _sketching:
 		_build_it()
