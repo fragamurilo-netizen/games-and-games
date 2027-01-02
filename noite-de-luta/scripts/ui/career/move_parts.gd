@@ -212,6 +212,10 @@ class Plate extends Control:
 	func _small() -> int:
 		return clampi(roundi(px * 0.33), 20, 27)
 
+	## A cedilha e a vírgula descem da linha: a letra de baixo abre espaço.
+	func _tail() -> float:
+		return px * 0.10 if title.to_upper().contains("Ç") or title.contains(",") else 0.0
+
 	## Quebra os fatos na largura e diz a altura que a placa pede.
 	func fit(room: float) -> float:
 		_rows.clear()
@@ -226,7 +230,7 @@ class Plate extends Control:
 				else:
 					line = next
 			_rows.append(line)
-		return _small() * 1.5 + px * 0.86 + _rows.size() * _small() * 1.36 + 4.0
+		return _small() * 1.5 + px * 0.86 + _tail() + _rows.size() * _small() * 1.36 + 4.0
 
 	func _draw() -> void:
 		if size.x < 60.0 or title == "":
@@ -247,7 +251,7 @@ class Plate extends Control:
 			var at := size.x - h * 1.9
 			_hands.cue(self, "arma", Vector2(at, s * 0.72), h, Color.WHITE)
 		PosterLabel.print_line(self, Rect2(0, s * 1.5, size.x, px * 0.86), title.to_upper(), px, Color.WHITE, 110.0)
-		var y := s * 1.5 + px * 0.86
+		var y := s * 1.5 + px * 0.86 + _tail()
 		var body := Fonts.cut(540.0, 94.0)
 		for line: String in _rows:
 			draw_string(body, Vector2(0, y + s * 1.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x, s, Color(1, 1, 1, 0.84))

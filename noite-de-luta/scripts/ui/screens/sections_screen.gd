@@ -344,7 +344,8 @@ func _build_sections(w: GameWorld) -> void:
 		mine.clear()
 		for tab: Array in BottomNav.TABS_BY_ROLE["atleta"]:
 			mine.append([tab[2], I18n.t(tab[1]), UIManager.switch_area.bind(tab[0])])
-		mine.append(["clock", I18n.t("Agenda e contratos"), _go.bind("athlete_office"), I18n.t("Patrocínio, academia e imprensa")])
+		mine.append(["clock", I18n.t("Escritório"), _go.bind("athlete_office"), I18n.t("Dinheiro, agenda e aulas")])
+		mine.append(["money", I18n.t("Patrocínios"), _go.bind("athlete_brands"), I18n.t("Marcas e contratos")])
 	var league := [
 		["chart", I18n.t("Rankings"), UIManager.switch_area.bind("rankings"), I18n.t("Categorias e peso por peso")],
 		["hash", "Fighter Stats", _go.bind("fighter_stats"), I18n.t("Os números de cada lutador e o frente a frente")],

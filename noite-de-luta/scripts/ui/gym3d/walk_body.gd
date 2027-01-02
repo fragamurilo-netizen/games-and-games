@@ -1,6 +1,7 @@
 extends RefCounted
 ## Uma pessoa inteira fora da luta: anda, espera, conversa, treina. Usa o mesmo corpo, o mesmo rosto e a mesma
 ## captura de movimento do combate. A raiz fica no piso e o corpo em repouso olha para +X.
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
@@ -63,7 +64,7 @@ var _skip := 0
 var worn := {}
 
 
-## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia),
+## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia), "entrada" (a da noite da luta),
 ## "casa" (roupa de rua).
 func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F25"), accent := Color("#D20A0A"), print := "") -> void:
 	fid = f.id
@@ -84,12 +85,18 @@ func _dress() -> void:
 	rig = Studio._studio_rig(_from_world(), _who, -1)
 	if String(_garb[0]) not in ["luta", "balanca"]:
 		rig.outfit = "walk"
-		rig.walk_top = 0 if String(_garb[0]) == "treino" else 1
+		rig.walk_top = 0 if String(_garb[0]) in ["treino", "entrada"] else 1
 		rig.shirt = _garb[1]
 		rig.trim = _garb[2]
 		rig.walk_name = _garb[3]
 		if String(_garb[0]) == "treino":
 			rig.tee_look = TeamKit.gym(String(_garb[3]), "", 0.1 + 0.5 * fmod(_who.id * 0.37, 1.0))
+			# A marca que comprou a camisa de treino dele entra no lugar da de casa.
+			var own := Brands.on_shirt(_from_world(), _who, "treino")
+			if own != "":
+				rig.tee_look["marks"] = [own, own]
+		elif String(_garb[0]) == "entrada":
+			rig.tee_look = TeamKit.walk(_from_world(), _who, "")
 
 
 ## Na balança não tem luva.

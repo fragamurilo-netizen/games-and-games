@@ -6,6 +6,7 @@ const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
 	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
 	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
+	"athlete_brands": "res://scripts/ui/screens/athlete_brands_screen.gd",
 	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
 	"athlete_path": "res://scripts/ui/screens/athlete_path_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
@@ -110,7 +111,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "contender_night", "amateur_table", "athlete_moves", "athlete_path"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "contender_night", "amateur_table", "athlete_moves", "athlete_brands", "athlete_path"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
