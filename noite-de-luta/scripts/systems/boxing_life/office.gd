@@ -435,20 +435,52 @@ func let_go(id: int, why: String) -> void:
 	desk = desk.filter(func(x: Dictionary) -> bool: return int(x.get("id", 0)) != id)
 
 
-func renew(id: int, t: Dictionary) -> bool:
+## O quanto ele quer ficar: a proposta pesa como na primeira vez, e a confiança decide o resto.
+func loyalty(id: int, t: Dictionary) -> float:
+	return interest(id, t) + (float(card(id).trust) - 50.0) * 0.008
+
+
+## Renovação: a mesma mesa do primeiro contrato. Devolve "sim", "quase", "nao" ou "fora"
+## (ele vai cumprir o que falta e sair).
+func renew(id: int, t: Dictionary) -> String:
 	var c := card(id)
 	var p := pug(id)
-	var v := interest(id, t) + (float(c.trust) - 50.0) * 0.008
-	if v < 0.62 or balance < int(t.bonus):
-		c.trust = float(c.trust) - 4.0
-		return false
+	if p == null or c.is_empty() or balance < int(t.bonus):
+		return "nao"
+	var d: Dictionary = c.deal
+	if not d.has("bar"):
+		d.bar = w.rng.randf_range(0.8, 1.0) + p.fame * 0.002 + (p.temper[2] - 50) * 0.002
+		d.tries = 3
+	var v := loyalty(id, t) + w.rng.randf_range(-0.03, 0.05)
+	if v < float(d.bar):
+		d.tries = int(d.tries) - 1
+		c.trust = maxf(0.0, float(c.trust) - 3.0)
+		if int(d.tries) <= 0:
+			_desk_out("renovacao", id)
+			return "fora"
+		return "quase" if v > float(d.bar) - 0.12 else "nao"
 	pay(-int(t.bonus), "luvas", p.last)
-	c.deal.cut = float(t.cut)
-	c.deal.until = w.week + int(t.years) * 52
-	c.deal.allow = int(t.allow)
-	c.deal.promise = String(t.get("promise", ""))
+	d.cut = float(t.cut)
+	d.until = w.week + int(t.years) * 52
+	d.allow = int(t.allow)
+	d.years = int(t.years)
+	d.promise = String(t.get("promise", ""))
+	d.invested = int(d.invested) + int(t.bonus)
+	for key: String in ["bar", "tries", "warned"]:
+		d.erase(key)
 	c.trust = minf(100.0, float(c.trust) + 6.0)
-	return true
+	_desk_out("renovacao", id)
+	note("renovou", {"nome": p.name()}, 1)
+	return "sim"
+
+
+## Deixa o contrato correr até o fim: ele sai quando acabar.
+func let_run(id: int) -> void:
+	_desk_out("renovacao", id)
+
+
+func _desk_out(kind: String, id: int) -> void:
+	desk = desk.filter(func(x: Dictionary) -> bool: return String(x.kind) != kind or int(x.get("id", 0)) != id)
 
 
 # ---------------------------------------------------------------- conversa e promessa
@@ -1155,8 +1187,7 @@ func _effect(key: String, value: Variant, id: int, out: Array) -> void:
 		"leave": let_go(id, String(value))
 		"quit":
 			if p != null:
-				stable.erase(id)
-				cards.erase(id)
+				let_go(id, "parou")
 				retire(p)
 		"gift":
 			var q := _kid(1, w.rng.randf_range(68.0, 84.0))

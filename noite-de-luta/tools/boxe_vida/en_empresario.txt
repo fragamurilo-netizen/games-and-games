@@ -31,29 +31,29 @@ Start over at the kitchen table
 One phone, one notebook and whoever still believes in you.
 # promessa_quebrada
 You promised
-{boxeador} arrives with the contract folded in a pocket and a finger on one line. The deal wasn't kept and <b:he|she> wants to hear why.
+{boxeador} arrives with the contract folded in a pocket and a finger on one line. The deal wasn't kept and <b:he/she> wants to hear why.
 Own up to it and pay a bonus
-<b:He|She> puts the paper away. You set a date to talk again.
+<b:He/She> puts the paper away. You set a date to talk again.
 Lower your commission
 You cross out the old number and sign next to it.
 Blame the market
-It worked today. <b:He|She> leaves counting on <b:his|her> fingers.
-<b:He|She> listens to the end and says it isn't the first time.
+It worked today. <b:He/She> leaves counting on <b:his/her> fingers.
+<b:He/She> listens to the end and says it isn't the first time.
 # quer_sair
 A meeting is called
-{boxeador} asks to talk and brings a lawyer. <b:His|Her> phone won't stop buzzing on the table.
+{boxeador} asks to talk and brings a lawyer. <b:His/Her> phone won't stop buzzing on the table.
 Listen and change what you can
-Two hours later, the lawyer has asked for coffee. <b:He|She> stays.
-<b:He|She> thanks you for everything and leaves with the folder under one arm.
+Two hours later, the lawyer has asked for coffee. <b:He/She> stays.
+<b:He/She> thanks you for everything and leaves with the folder under one arm.
 Match the outside offer
 New contract, new percentage, same table.
 Let go without a fight
 You part on good terms. Two gyms hear about how you handled it.
 # hora_de_parar
 What nobody wants to say
-{boxeador} lost again. {treinador} asks you to speak up, because <b:he|she> doesn't listen to anyone else anymore. Promoters are still buying the name.
-Ask <b:him|her> to stop
-<b:He|She> goes quiet for a while, asks who is going to tell the kids and then hugs you.
+{boxeador} lost again. {treinador} asks you to speak up, because <b:he/she> doesn't listen to anyone else anymore. Promoters are still buying the name.
+Ask <b:him/her> to stop
+<b:He/She> goes quiet for a while, asks who is going to tell the kids and then hugs you.
 Book a farewell at home
 A poster with old photos, an opponent chosen with care.
 Take whatever comes
@@ -69,52 +69,52 @@ Call the sponsors
 In two hours you close what you spent two years chasing.
 # depois_do_nocaute
 Two weeks later
-{boxeador} says everything is great. {treinador} tells you <b:he|she> forgot the way to the gym on Tuesday.
+{boxeador} says everything is great. {treinador} tells you <b:he/she> forgot the way to the gym on Tuesday.
 Pay for tests and three months off
-The doctor shows the images and orders rest. <b:He|She> complains and complies.
+The doctor shows the images and orders rest. <b:He/She> complains and complies.
 Wait for the commission to clear it
 The stamp comes at the earliest possible date.
 Book an easy fight soon
 {boxeador} liked the idea. {treinador} didn't.
 # fim_da_invencibilidade
 The first loss
-Two newspapers ask if you made {boxeador} up. <b:He|She> hasn't left the bedroom since Sunday.
-Go to <b:his|her> house
-You watch the fight together with the sound off. In the sixth round <b:he|she> starts to talk.
+Two newspapers ask if you made {boxeador} up. <b:He/She> hasn't left the bedroom since Sunday.
+Go to <b:his/her> house
+You watch the fight together with the sound off. In the sixth round <b:he/she> starts to talk.
 Answer the newspapers
 The headline turns into a list of champions who lost early.
 Ask for harder training
-Monday, six in the morning. <b:He|She> was there.
+Monday, six in the morning. <b:He/She> was there.
 # primeira_vitoria
 A winning debut
 {boxeador} climbs out of the ring looking for you in the crowd. The purse barely pays for dinner.
 Pay for dinner and waive your commission
-Eight people at the pizza place. <b:He|She> tells the knockout three different ways.
+Eight people at the pizza place. <b:He/She> tells the knockout three different ways.
 Show the plan for the next two years
-You draw it on a napkin. <b:He|She> keeps the napkin.
+You draw it on a napkin. <b:He/She> keeps the napkin.
 # aluguel
 Three months of rent
 {boxeador} shows up at the office unannounced. The family is being evicted on Friday.
 Give the money
-<b:He|She> writes the amount on a piece of paper and promises to pay you back. You know it will happen.
+<b:He/She> writes the amount on a piece of paper and promises to pay you back. You know it will happen.
 Raise the monthly allowance
 It fits the budget, barely.
 Say you can't
-<b:He|She> understands. The next week <b:he|she> starts delivering food by bike.
+<b:He/She> understands. The next week <b:he/she> starts delivering food by bike.
 # delegacia
 Ten past three in the morning
 {boxeador} calls from a police station. A fight outside a bar. The other guy is fine, the window isn't.
-Go and pick <b:him|her> up
-You drive back with the radio low. <b:He|She> apologizes at the second corner.
+Go and pick <b:him/her> up
+You drive back with the radio low. <b:He/She> apologizes at the second corner.
 Send the lawyer
 Solved before lunch, without a line in the paper.
-Leave <b:him|her> there until morning
-At nine <b:he|she> is on the sidewalk, with the jacket inside out.
+Leave <b:him/her> there until morning
+At nine <b:he/she> is on the sidewalk, with the jacket inside out.
 # acima_do_peso
 Thirteen pounds over
 {treinador} sends a photo of the scale and a photo of Sunday's lunch table. There are only a few weeks left.
 Pay a nutritionist
-<b:His|Her> fridge now has labels.
+<b:His/Her> fridge now has labels.
 Go running together every day
 You on a bike behind, with a stopwatch and a coat.
 Trust the sauna
@@ -134,15 +134,15 @@ One of {boxeador}'s relatives has started answering your messages. He thinks the
 Take the relative to lunch
 By the end of dessert he asks for a job. You give him a badge and a schedule.
 Speak only with {boxeador}
-<b:He|She> is grateful. The brother-in-law was doing the same thing at the grocery store.
+<b:He/She> is grateful. The brother-in-law was doing the same thing at the grocery store.
 Family is family. Now there are two long faces.
 Show all the accounts
 Forty pages. On the tenth, the brother-in-law excuses himself for a smoke.
 # postagem
 Deleted, but someone saved it
-{boxeador} wrote at dawn what <b:he|she> thinks of the promoter, the opponent and your tie. It has forty thousand shares.
+{boxeador} wrote at dawn what <b:he/she> thinks of the promoter, the opponent and your tie. It has forty thousand shares.
 A note of apology
-Four lines nobody believes <b:he|she> wrote.
+Four lines nobody believes <b:he/she> wrote.
 Use it to sell the fight
 Two days later there's a T-shirt with the quote.
 Leave it to the press agent
@@ -157,21 +157,21 @@ It covers the month. By Tuesday there's another text at six.
 Ask for patience
 Tomorrow at five there will be another text.
 # medo
-What <b:he|she> told you in the car
+What <b:he/she> told you in the car
 {boxeador} turns off the radio, admits to not sleeping, to dreaming about the count, and doesn't want {treinador} to know.
 Pay for a psychologist
-First session on Thursday. On Friday <b:he|she> sleeps eight hours.
+First session on Thursday. On Friday <b:he/she> sleeps eight hours.
 Tell your own story
 You had never told that to anyone in the business.
 Say it will pass
-<b:He|She> turns the radio back on.
+<b:He/She> turns the radio back on.
 # saudade
 Three thousand miles
 {boxeador} spends the nights on video calls with the family. The food here is strange and the room is cold.
 Bring the family over for a month
 The whole gym has dinner at the new place. Somebody teaches {treinador} to dance.
-Send <b:him|her> home for two weeks
-<b:He|She> comes back a few pounds heavier and in a better mood.
+Send <b:him/her> home for two weeks
+<b:He/She> comes back a few pounds heavier and in a better mood.
 Find a better room
 It has a heater. That's something.
 # noitada
@@ -180,33 +180,33 @@ Someone sent you a photo of {boxeador} in a VIP area, at four in the morning, in
 Issue a fine
 It's in the contract, page six.
 Sit down and talk
-It was <b:his|her> sister's birthday. It won't happen again.
-<b:He|She> agrees with everything and leaves through the other door.
+It was <b:his/her> sister's birthday. It won't happen again.
+<b:He/She> agrees with everything and leaves through the other door.
 Move camp to the countryside
 No phone signal and no VIP area.
 # bebe
 A baby is born
 {boxeador} calls in tears. Seven pounds, perfectly healthy. A few weeks at home would be nice.
 Give the weeks and send a crib
-The crib arrives assembled. <b:He|She> takes it apart to see how it works.
+The crib arrives assembled. <b:He/She> takes it apart to see how it works.
 Congratulations, but the schedule is tight
-<b:He|She> comes to training with milk on the shirt.
+<b:He/She> comes to training with milk on the shirt.
 # medico_liga
 The doctor called you first
 {boxeador}'s exam shows a retina problem. The doctor makes it clear he has to inform the commission by tomorrow.
 Pay for the surgery
-Six months out. <b:He|She> sends a photo with an eye patch and a thumbs up.
-Tell <b:him|her> and let <b:him|her> decide
-<b:He|She> has the surgery through public health care. The waiting list is long.
+Six months out. <b:He/She> sends a photo with an eye patch and a thumbs up.
+Tell <b:him/her> and let <b:him/her> decide
+<b:He/She> has the surgery through public health care. The waiting list is long.
 Ask the doctor to wait until after the fight
 He hangs up and informs the commission within the minute.
 # gastanca
 The money from the last purse
 A watch, a motorcycle, a TV the size of the wall. {boxeador} asks if you can advance the next one.
 Set up mandatory savings
-A third of every purse goes where <b:he|she> can't reach it. <b:He|She> signs, grumbling.
+A third of every purse goes where <b:he/she> can't reach it. <b:He/She> signs, grumbling.
 Advance it
-<b:He|She> leaves happy. The accountant doesn't.
+<b:He/She> leaves happy. The accountant doesn't.
 Refuse
 The TV goes back to the store within three weeks.
 # irmao
@@ -220,17 +220,17 @@ A month later he is training with another manager.
 Three weeks with the champion
 A world champion wants {boxeador} for sparring. They pay well and hit hard.
 Say yes
-<b:He|She> comes back with a black eye and two new punches.
+<b:He/She> comes back with a black eye and two new punches.
 Decline
 {treinador} agrees with you. {boxeador} doesn't.
 # nome_duro
 Ready for a real one
 {boxeador} is tired of hitting lampposts and wants a ranked name, now.
 Promise the next step
-You write three names on the board. <b:He|She> keeps looking at the one in the middle.
+You write three names on the board. <b:He/She> keeps looking at the one in the middle.
 Explain the plan
-<b:He|She> doesn't like it, but understands.
-<b:He|She> says plans are for people who are afraid.
+<b:He/She> doesn't like it, but understands.
+<b:He/She> says plans are for people who are afraid.
 # descobridor
 The man from the first lesson
 An old man in a flat cap says he taught {boxeador} how to make a fist and never got anything for it. He brought photos.
@@ -244,7 +244,7 @@ Show him the door
 The same story
 {boxeador} told the story about the dog. Ten minutes later, told it again, from the beginning.
 Book the neurologist
-<b:He|She> jokes on the way there. On the way back, nobody jokes.
+<b:He/She> jokes on the way there. On the way back, nobody jokes.
 Talk to {treinador}
 No more Friday sparring.
 Laugh again
@@ -264,12 +264,12 @@ There are eleven envelopes from the tax office under {boxeador}'s gloves. All of
 Let your accountant fix it
 He sets up installments, explains them and makes {boxeador} sign in person.
 Give a warning and leave it there
-<b:He|She> opens two and puts away the other nine.
+<b:He/She> opens two and puts away the other nine.
 # patrocinio
 A sponsor for {boxeador}
-A watch brand wants <b:his|her> wrist in twelve photos. They ask for one year of exclusivity.
+A watch brand wants <b:his/her> wrist in twelve photos. They ask for one year of exclusivity.
 Close the deal
-<b:He|She> even sleeps with the watch on.
+<b:He/She> even sleeps with the watch on.
 Ask for double
 The brand complains and pays.
 They hired a tennis player.
@@ -277,8 +277,8 @@ They hired a tennis player.
 A business card in the locker
 {boxeador} dropped a card from {rival}, blushed and said it was nothing.
 Ask directly
-<b:He|She> tells you what they offered. It wasn't even close.
-<b:He|She> changes the subject three times.
+<b:He/She> tells you what they offered. It wasn't even close.
+<b:He/She> changes the subject three times.
 Go out to dinner
 Nobody mentions the card. You both know why you're there.
 Call {rival}
@@ -301,14 +301,14 @@ The director promises to wait.
 School visit
 The principal asks {boxeador} to speak to two hundred children. No fee, snacks included.
 Go along
-<b:He|She> shakes more than in the ring. Then <b:he|she> doesn't want to leave.
+<b:He/She> shakes more than in the ring. Then <b:he/she> doesn't want to leave.
 There's no time
 The principal invites a firefighter.
 # presente_promotora
 A gift from {chefe}
 {chefe} offers you money on the side if your boxers fight only for {promotora}. "Everybody does it."
 Refuse
-<c:He|She> shrugs and keeps calling.
+<c:He/She> shrugs and keeps calling.
 Accept
 Nobody found out.
 A secretary talked too much. You read the exact amount in the paper.
@@ -383,7 +383,7 @@ The network needs someone to explain contracts on air. They pay per night.
 Accept
 You use big words for the first five minutes. Then you forget the camera.
 Decline
-They call {rival}. <r:He|She> is good at it.
+They call {rival}. <r:He/She> is good at it.
 # caderno
 The old man's notebook
 An old manager is retiring. He offers his phone book: forty years of names, with notes in pencil.
@@ -440,7 +440,7 @@ Someone wrote down who raised a hand.
 A bet with {rival}
 {rival} bets dinner and five thousand that the next boxer from your office won't get past the fourth round.
 Shake on it
-<r:He|She> pays for dinner without looking up from the phone.
-You pay. <r:He|She> orders lobster.
+<r:He/She> pays for dinner without looking up from the phone.
+You pay. <r:He/She> orders lobster.
 "I don't bet on people"
 One of your boxers was at the next table and heard it.

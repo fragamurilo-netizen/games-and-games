@@ -932,8 +932,9 @@ func words() -> Dictionary:
 	var b := bout_of(player)
 	var next := pug(int(b.b)) if not b.is_empty() else null
 	var old := past(player, 1)
-	var foe := pug(int(old[0].foe)) if not old.is_empty() else null
-	var foe_name := foe.last if foe != null else String(names.get(int(old[0].foe), I18n.t("o rival"))) if not old.is_empty() else I18n.t("o rival")
+	var foe_name := last_of(int(old[0].foe)) if not old.is_empty() else "?"
+	if foe_name == "?":
+		foe_name = I18n.t("o rival")
 	var riv := pug(int(people.rival)) if int(people.rival) != 0 else null
 	var kin := I18n.t(String(KIN[people.familia]))
 	return {"w": {"treinador": coach.get("first", I18n.t("o treinador")), "empresario": agent.get("first", coach.get("first", "")), "chefe": Atlas.HOUSES[boss][Atlas.H_BOSS],

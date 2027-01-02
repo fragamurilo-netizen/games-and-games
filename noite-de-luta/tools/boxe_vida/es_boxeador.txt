@@ -20,7 +20,7 @@ Sin rival
 Aceptar un reemplazo
 Rival nuevo, estudio a la basura, misma fecha.
 Pedir un nombre más fuerte
-<x:Él|Ella> cobra más, y tú también.
+<x:Él/Ella> cobra más, y tú también.
 Esperar otra fecha
 Semanas de entrenamiento sin pelea al final. Al menos la rodilla se deshinchó.
 # rival_fora_hora
@@ -83,14 +83,14 @@ Cuentas los días de la suspensión en un papel.
 Cambiar la guardia
 La mano derecha pasa a vivir pegada al mentón.
 # campeao_nacional
-<e:Campeón|Campeona> del país
+<e:Campeón/Campeona> del país
 El cinturón pesa más de lo que parecía en la televisión. Un señor en la fila del aeropuerto pide sostenerlo y llora.
 Llevarlo al gimnasio donde empezaste
 Veinte niños se sacan una foto con él en la cintura. Arrastra por el suelo.
 Pensar en lo que sigue
 Guardas el cinturón en el armario y preguntas quién es el primero del ranking.
 # campeao_mundial
-<e:Campeón|Campeona> del mundo
+<e:Campeón/Campeona> del mundo
 Son las cuatro de la mañana y nadie puede dormir. El cinturón está sobre la mesa del hotel, al lado de una caja de pizza.
 Desfilar por {cidade}
 Auto descubierto, bocinas, gente en las ventanas. Saludas hasta que el brazo no da más.
@@ -100,11 +100,11 @@ Entrenar el lunes
 {treinador} llega a las seis. Ya estabas calentando.
 # venceu_rival
 Cuenta saldada
-{rival} entra en tu vestuario con la cara hinchada. "Hoy fue tuya." Esta vez es <r:él|ella> quien tiende la mano.
+{rival} entra en tu vestuario con la cara hinchada. "Hoy fue tuya." Esta vez es <r:él/ella> quien tiende la mano.
 Abrazarse
 Alguien los fotografía por la puerta entreabierta. Es la foto del año.
 "Da tiempo para una más"
-<r:Él|Ella> se ríe, con dolor. El público va a querer verla.
+<r:Él/Ella> se ríe, con dolor. El público va a querer verla.
 # perdeu_cinturao
 El armario vacío
 El cinturón dejó una marca en la madera. {empresario} dice que el teléfono sigue sonando. Solo que ahora suena con otro precio.
@@ -226,7 +226,7 @@ Quedarse con {treinador}
 Él finge que no le importó. Le importó.
 # provocacao_rua
 A la salida del supermercado
-Un tipo te reconoce y quiere saber si a <e:un boxeador|una boxeadora> le puede ganar alguien común. Sus amigos ya están grabando.
+Un tipo te reconoce y quiere saber si a <e:un boxeador/una boxeadora> le puede ganar alguien común. Sus amigos ya están grabando.
 Irse
 Se queda con un video de diez segundos de tu espalda.
 Invitarlo al gimnasio
@@ -291,9 +291,9 @@ Pagar el avión
 Llegas un día antes, duermes y te levantas con energía.
 # sparring_campeao
 Tres semanas en campamento ajeno
-<e:Un campeón|Una campeona> mundial necesita a alguien con tu estilo por tres semanas de campamento. Buena paga diaria, mal hotel, golpes de verdad.
+<e:Un campeón/Una campeona> mundial necesita a alguien con tu estilo por tres semanas de campamento. Buena paga diaria, mal hotel, golpes de verdad.
 Ir
-El último día <e:él|ella> te pide el teléfono. "Vas a llegar lejos. Cuida el lado izquierdo."
+El último día <e:él/ella> te pide el teléfono. "Vas a llegar lejos. Cuida el lado izquierdo."
 Rechazar
 {treinador} no quería verte recibiendo golpes por el cinturón de otros.
 # largar_emprego
@@ -302,7 +302,7 @@ Es la cuarta vez que llegas tarde al entrenamiento. {treinador} cierra la puerta
 Dejar el trabajo
 Carta entregada un lunes. El miedo llega el martes.
 Negociar media jornada
-El jefe acepta. Descubrió que tiene <e:un boxeador|una boxeadora> en el equipo y ahora se lo cuenta a todos.
+El jefe acepta. Descubrió que tiene <e:un boxeador/una boxeadora> en el equipo y ahora se lo cuenta a todos.
 Seguir con los dos
 Café, carretera, café, guantes.
 # rival_no_hospital
@@ -318,7 +318,7 @@ Una hora por semana, en una sala con plantas. Ayuda más de lo que creías.
 Cheque sin fondos
 El banco devolvió el pago de la última pelea. La secretaria de la promotora dice que {chefe} está de viaje.
 Esperar en la puerta de la oficina
-A las seis de la tarde <c:él|ella> vuelve del viaje. De la sala de al lado.
+A las seis de la tarde <c:él/ella> vuelve del viaje. De la sala de al lado.
 La oficina está vacía. Se llevaron hasta el dispensador de agua.
 Contratar a un abogado
 Tres cartas después, pagan. En cuatro cuotas.
@@ -398,7 +398,7 @@ Cambiar de hotel ahora
 Tapones para los oídos
 Duermes a ratos.
 Salir al pasillo a resolverlo
-Eran aficionados <x:de él|de ella>. Ahora son cuatro aficionados asustados.
+Eran aficionados <x:de él/de ella>. Ahora son cuatro aficionados asustados.
 # juizes
 Tres jueces de la casa
 Salió la lista. Los tres jueces viven en la ciudad de tu rival. {empresario} quiere saber hasta dónde vas a llegar con esto.
@@ -432,14 +432,14 @@ Dinero fácil
 Tomarlo
 El alquiler del semestre está pagado. {empresario} guarda tu recibo en la caja fuerte.
 Rechazar
-<m:Él|Ella> guarda el sobre. "La oferta sigue."
+<m:Él/Ella> guarda el sobre. "La oferta sigue."
 # cobranca
 El ajuste de cuentas
 Llegó la hora del adelanto. Con una planilla que solo entiende {empresario}, tres mil quinientos se convirtieron en seis mil.
 Pagar y terminar
 Rompes la planilla a la salida.
 Pelear por el monto correcto
-<m:Él|Ella> retrocede cuando oye la palabra comisión.
+<m:Él/Ella> retrocede cuando oye la palabra comisión.
 Tu firma estaba en todas las páginas.
 # geladeira
 En el congelador
@@ -447,7 +447,7 @@ Cuatro meses sin pelear. La promotora tiene contrato contigo, pero las fechas so
 Quejarse en público
 {chefe} responde con una nota de tres líneas.
 Almorzar con {chefe}
-Entre el café y la cuenta, <c:él|ella> anota una fecha en la servilleta.
+Entre el café y la cuenta, <c:él/ella> anota una fecha en la servilleta.
 Pagaste el almuerzo. La fecha no llegó.
 Romper el contrato
 Abogado, multa y la agenda en tus manos.
@@ -706,13 +706,13 @@ Disfrutar una semana más
 Estás en las páginas de sociales y en la lista de preocupaciones de {treinador}.
 # desafio_publico
 Frente a frente
-En medio de un evento, <e:un boxeador más ligero, más joven y más ruidoso|una boxeadora más ligera, más joven y más ruidosa> sube al escenario y apoya su frente en la tuya.
+En medio de un evento, <e:un boxeador más ligero, más joven y más ruidoso/una boxeadora más ligera, más joven y más ruidosa> sube al escenario y apoya su frente en la tuya.
 Quedarte sin moverte, con una sonrisa
 La foto que sale en el diario es la tuya.
 Empujar
 Multa de la comisión, entradas agotadas.
 Invitar a un sparring
-<e:Fue, duró dos rounds y salió como amigo|Fue, duró dos rounds y salió como amiga>.
+<e:Fue, duró dos rounds y salió como amigo/Fue, duró dos rounds y salió como amiga>.
 # sonho_dinheiro
 Propuesta del desierto
 Un evento en la otra punta del mundo, estadio de lujo, rival conocido. Dinero para cambiar de vida. Tu afición no va a poder ir.

@@ -125,7 +125,7 @@
 		{
 			"id": "promessa_quebrada",
 			"title": "Você prometeu",
-			"text": "{boxeador} chega com o contrato dobrado no bolso e o dedo em cima de uma linha. O combinado não foi cumprido e <b:ele|ela> quer ouvir o motivo.",
+			"text": "{boxeador} chega com o contrato dobrado no bolso e o dedo em cima de uma linha. O combinado não foi cumprido e <b:ele/ela> quer ouvir o motivo.",
 			"tag": "gancho",
 			"opts": [
 				{
@@ -134,7 +134,7 @@
 						"money": -2500,
 						"trust": 11
 					},
-					"out": "<b:Ele|Ela> guarda o papel. Vocês marcam uma data para conversar de novo.",
+					"out": "<b:Ele/Ela> guarda o papel. Vocês marcam uma data para conversar de novo.",
 					"need": 2500
 				},
 				{
@@ -152,14 +152,14 @@
 						"fx": {
 							"trust": 2
 						},
-						"out": "Hoje colou. <b:Ele|Ela> sai fazendo contas nos dedos."
+						"out": "Hoje colou. <b:Ele/Ela> sai fazendo contas nos dedos."
 					},
 					"bad": {
 						"fx": {
 							"trust": -12,
 							"moral": -5
 						},
-						"out": "<b:Ele|Ela> escuta até o fim e diz que já ouviu isso antes."
+						"out": "<b:Ele/Ela> escuta até o fim e diz que já ouviu isso antes."
 					}
 				}
 			]
@@ -167,7 +167,7 @@
 		{
 			"id": "quer_sair",
 			"title": "Conversa marcada",
-			"text": "{boxeador} pede para conversar e traz um advogado. O telefone <b:dele|dela> não para de vibrar em cima da mesa.",
+			"text": "{boxeador} pede para conversar e traz um advogado. O telefone <b:dele/dela> não para de vibrar em cima da mesa.",
 			"tag": "gancho",
 			"opts": [
 				{
@@ -178,14 +178,14 @@
 							"trust": 26,
 							"cuidado": 0.1
 						},
-						"out": "Duas horas depois, o advogado já pediu café. <b:Ele|Ela> fica."
+						"out": "Duas horas depois, o advogado já pediu café. <b:Ele/Ela> fica."
 					},
 					"bad": {
 						"fx": {
 							"leave": "quer_sair",
 							"rep": -1
 						},
-						"out": "<b:Ele|Ela> agradece por tudo e sai com a pasta debaixo do braço."
+						"out": "<b:Ele/Ela> agradece por tudo e sai com a pasta debaixo do braço."
 					}
 				},
 				{
@@ -212,7 +212,7 @@
 		{
 			"id": "hora_de_parar",
 			"title": "O que ninguém quer dizer",
-			"text": "{boxeador} perdeu de novo. {treinador} pede que você fale, porque <b:ele|ela> não escuta mais ninguém. As promotoras ainda compram o nome.",
+			"text": "{boxeador} perdeu de novo. {treinador} pede que você fale, porque <b:ele/ela> não escuta mais ninguém. As promotoras ainda compram o nome.",
 			"tag": "gancho",
 			"opts": [
 				{
@@ -222,7 +222,7 @@
 						"rep": 3,
 						"cuidado": 0.3
 					},
-					"out": "<b:Ele|Ela> fica um tempo calad<b:o|a>, pergunta quem vai contar para os filhos e depois te abraça."
+					"out": "<b:Ele/Ela> fica um tempo calad<b:o/a>, pergunta quem vai contar para os filhos e depois te abraça."
 				},
 				{
 					"t": "Marcar uma despedida em casa",
@@ -247,7 +247,7 @@
 		},
 		{
 			"id": "campeao_do_mundo",
-			"title": "Campe<b:ão|ã> do mundo",
+			"title": "Campe<b:ão/ã> do mundo",
 			"text": "{boxeador} dorme com o cinturão no travesseiro. No corredor do hotel, três promotoras querem falar com você antes do café.",
 			"tag": "gancho",
 			"opts": [
@@ -282,7 +282,7 @@
 		{
 			"id": "depois_do_nocaute",
 			"title": "Duas semanas depois",
-			"text": "{boxeador} diz que está ótim<b:o|a>. {treinador} conta que <b:ele|ela> esqueceu o caminho da academia na terça-feira.",
+			"text": "{boxeador} diz que está ótim<b:o/a>. {treinador} conta que <b:ele/ela> esqueceu o caminho da academia na terça-feira.",
 			"tag": "gancho",
 			"opts": [
 				{
@@ -294,7 +294,7 @@
 						"trust": 8,
 						"cuidado": 0.15
 					},
-					"out": "O médico mostra as imagens e pede descanso. <b:Ele|Ela> reclama e cumpre.",
+					"out": "O médico mostra as imagens e pede descanso. <b:Ele/Ela> reclama e cumpre.",
 					"need": 1800
 				},
 				{
@@ -319,17 +319,17 @@
 		{
 			"id": "fim_da_invencibilidade",
 			"title": "A primeira derrota",
-			"text": "Dois jornais perguntam se {boxeador} era invenção sua. <b:Ele|Ela> não sai do quarto desde domingo.",
+			"text": "Dois jornais perguntam se {boxeador} era invenção sua. <b:Ele/Ela> não sai do quarto desde domingo.",
 			"tag": "gancho",
 			"opts": [
 				{
-					"t": "Ir até a casa <b:dele|dela>",
+					"t": "Ir até a casa <b:dele/dela>",
 					"fx": {
 						"trust": 9,
 						"moral": 11,
 						"time": -1
 					},
-					"out": "Vocês veem a luta juntos, com o som desligado. No sexto round <b:ele|ela> começa a falar."
+					"out": "Vocês veem a luta juntos, com o som desligado. No sexto round <b:ele/ela> começa a falar."
 				},
 				{
 					"t": "Responder aos jornais",
@@ -347,7 +347,7 @@
 						"moral": -4,
 						"trust": -4
 					},
-					"out": "Segunda-feira, seis da manhã. <b:Ele|Ela> estava lá."
+					"out": "Segunda-feira, seis da manhã. <b:Ele/Ela> estava lá."
 				}
 			]
 		},
@@ -364,7 +364,7 @@
 						"trust": 9,
 						"moral": 6
 					},
-					"out": "Oito pessoas na pizzaria. <b:Ele|Ela> conta o nocaute de três jeitos diferentes."
+					"out": "Oito pessoas na pizzaria. <b:Ele/Ela> conta o nocaute de três jeitos diferentes."
 				},
 				{
 					"t": "Mostrar o plano dos próximos dois anos",
@@ -372,7 +372,7 @@
 						"trust": 5,
 						"effort": 0.1
 					},
-					"out": "Você desenha num guardanapo. <b:Ele|Ela> leva o guardanapo."
+					"out": "Você desenha num guardanapo. <b:Ele/Ela> leva o guardanapo."
 				}
 			]
 		},
@@ -393,7 +393,7 @@
 						"money": -1100,
 						"trust": 13
 					},
-					"out": "<b:Ele|Ela> anota o valor num papel e diz que vai devolver. Você sabe que vai mesmo.",
+					"out": "<b:Ele/Ela> anota o valor num papel e diz que vai devolver. Você sabe que vai mesmo.",
 					"need": 1100
 				},
 				{
@@ -409,7 +409,7 @@
 					"fx": {
 						"trust": -9
 					},
-					"out": "<b:Ele|Ela> entende. Na semana seguinte começa a entregar comida de bicicleta."
+					"out": "<b:Ele/Ela> entende. Na semana seguinte começa a entregar comida de bicicleta."
 				}
 			]
 		},
@@ -430,7 +430,7 @@
 						"trust": 10,
 						"time": -1
 					},
-					"out": "Vocês voltam com o rádio baixo. <b:Ele|Ela> pede desculpa na segunda esquina."
+					"out": "Vocês voltam com o rádio baixo. <b:Ele/Ela> pede desculpa na segunda esquina."
 				},
 				{
 					"t": "Mandar o advogado",
@@ -450,7 +450,7 @@
 						"effort": 0.08,
 						"moral": -6
 					},
-					"out": "Às nove <b:ele|ela> está na calçada, com a jaqueta do avesso."
+					"out": "Às nove <b:ele/ela> está na calçada, com a jaqueta do avesso."
 				}
 			]
 		},
@@ -473,7 +473,7 @@
 						"kg": -3.2,
 						"gas": 2
 					},
-					"out": "A geladeira <b:dele|dela> passa a ter etiquetas."
+					"out": "A geladeira <b:dele/dela> passa a ter etiquetas."
 				},
 				{
 					"t": "Ir buscar para correr todo dia",
@@ -558,7 +558,7 @@
 						"fx": {
 							"trust": 6
 						},
-						"out": "<b:Ele|Ela> agradece. O cunhado também falava pel<b:o|a> irm<b:ão|ã> no mercado."
+						"out": "<b:Ele/Ela> agradece. O cunhado também falava pel<b:o/a> irm<b:ão/ã> no mercado."
 					},
 					"bad": {
 						"fx": {
@@ -595,7 +595,7 @@
 						"fame": -0.5,
 						"trust": -3
 					},
-					"out": "Quatro linhas que ninguém acredita que <b:ele|ela> escreveu."
+					"out": "Quatro linhas que ninguém acredita que <b:ele/ela> escreveu."
 				},
 				{
 					"t": "Usar para vender a luta",
@@ -621,7 +621,7 @@
 		},
 		{
 			"id": "quer_luta",
-			"title": "Parad<b:o|a> há meses",
+			"title": "Parad<b:o/a> há meses",
 			"text": "{boxeador} manda mensagem todo dia às sete: \"E aí?\". Hoje mandou às seis.",
 			"w": 2.4,
 			"cool": 40,
@@ -658,7 +658,7 @@
 		},
 		{
 			"id": "medo",
-			"title": "O que <b:ele|ela> contou no carro",
+			"title": "O que <b:ele/ela> contou no carro",
 			"text": "{boxeador} desliga o rádio. Diz que não dorme, que sonha com a contagem e que não quer que {treinador} saiba.",
 			"w": 1.6,
 			"cool": 90,
@@ -675,7 +675,7 @@
 						"trust": 8,
 						"cuidado": 0.15
 					},
-					"out": "Primeira sessão na quinta. Na sexta <b:ele|ela> dorme oito horas."
+					"out": "Primeira sessão na quinta. Na sexta <b:ele/ela> dorme oito horas."
 				},
 				{
 					"t": "Contar a sua própria história",
@@ -691,7 +691,7 @@
 						"moral": -5,
 						"trust": -4
 					},
-					"out": "<b:Ele|Ela> liga o rádio de novo."
+					"out": "<b:Ele/Ela> liga o rádio de novo."
 				}
 			]
 		},
@@ -723,7 +723,7 @@
 						"trust": 6,
 						"gas": -4
 					},
-					"out": "<b:Ele|Ela> volta com três quilos a mais e outra cara."
+					"out": "<b:Ele/Ela> volta com três quilos a mais e outra cara."
 				},
 				{
 					"t": "Arranjar um quarto melhor",
@@ -770,7 +770,7 @@
 							"effort": -0.1,
 							"cond": -6
 						},
-						"out": "<b:Ele|Ela> concorda com tudo e sai por outro lado."
+						"out": "<b:Ele/Ela> concorda com tudo e sai por outro lado."
 					}
 				},
 				{
@@ -805,7 +805,7 @@
 						"moral": 14,
 						"rest": 5
 					},
-					"out": "O berço chega montado. <b:Ele|Ela> desmonta para ver como é."
+					"out": "O berço chega montado. <b:Ele/Ela> desmonta para ver como é."
 				},
 				{
 					"t": "Parabéns, mas a agenda está apertada",
@@ -813,7 +813,7 @@
 						"trust": -5,
 						"moral": 4
 					},
-					"out": "<b:Ele|Ela> chega no treino com leite na camiseta."
+					"out": "<b:Ele/Ela> chega no treino com leite na camiseta."
 				}
 			]
 		},
@@ -835,17 +835,17 @@
 						"trust": 13,
 						"cuidado": 0.2
 					},
-					"out": "Seis meses parad<b:o|a>. <b:Ele|Ela> manda foto com o tapa-olho e um polegar para cima.",
+					"out": "Seis meses parad<b:o/a>. <b:Ele/Ela> manda foto com o tapa-olho e um polegar para cima.",
 					"need": 7000
 				},
 				{
-					"t": "Contar e deixar <b:ele|ela> decidir",
+					"t": "Contar e deixar <b:ele/ela> decidir",
 					"fx": {
 						"trust": 9,
 						"rest": 24,
 						"moral": -6
 					},
-					"out": "<b:Ele|Ela> opera pelo serviço público. A fila anda devagar."
+					"out": "<b:Ele/Ela> opera pelo serviço público. A fila anda devagar."
 				},
 				{
 					"t": "Pedir que o médico espere a luta passar",
@@ -877,7 +877,7 @@
 						"flag": "poupanca",
 						"rep": 1
 					},
-					"out": "Um terço de cada bolsa fica onde <b:ele|ela> não alcança. <b:Ele|Ela> assina resmungando."
+					"out": "Um terço de cada bolsa fica onde <b:ele/ela> não alcança. <b:Ele/Ela> assina resmungando."
 				},
 				{
 					"t": "Adiantar",
@@ -885,7 +885,7 @@
 						"money": -3500,
 						"trust": 8
 					},
-					"out": "<b:Ele|Ela> sai feliz. O contador não.",
+					"out": "<b:Ele/Ela> sai feliz. O contador não.",
 					"need": 3500
 				},
 				{
@@ -947,7 +947,7 @@
 						"load": 14,
 						"moral": 5
 					},
-					"out": "<b:Ele|Ela> volta com um olho roxo e dois golpes novos."
+					"out": "<b:Ele/Ela> volta com um olho roxo e dois golpes novos."
 				},
 				{
 					"t": "Recusar",
@@ -961,7 +961,7 @@
 		{
 			"id": "nome_duro",
 			"title": "Quer alguém de verdade",
-			"text": "{boxeador} diz que está cansad<b:o|a> de bater em poste. Quer um nome do ranking e quer agora.",
+			"text": "{boxeador} diz que está cansad<b:o/a> de bater em poste. Quer um nome do ranking e quer agora.",
 			"w": 1.7,
 			"cool": 90,
 			"when": {
@@ -977,7 +977,7 @@
 						"trust": 8,
 						"moral": 6
 					},
-					"out": "Você escreve três nomes no quadro. <b:Ele|Ela> fica olhando para o do meio."
+					"out": "Você escreve três nomes no quadro. <b:Ele/Ela> fica olhando para o do meio."
 				},
 				{
 					"t": "Explicar o plano",
@@ -987,14 +987,14 @@
 							"trust": 5,
 							"effort": 0.05
 						},
-						"out": "<b:Ele|Ela> não gosta, mas entende."
+						"out": "<b:Ele/Ela> não gosta, mas entende."
 					},
 					"bad": {
 						"fx": {
 							"trust": -7,
 							"moral": -4
 						},
-						"out": "<b:Ele|Ela> diz que plano é coisa de quem tem medo."
+						"out": "<b:Ele/Ela> diz que plano é coisa de quem tem medo."
 					}
 				}
 			]
@@ -1056,7 +1056,7 @@
 						"trust": 6,
 						"cuidado": 0.2
 					},
-					"out": "<b:Ele|Ela> brinca no caminho. Na volta, ninguém brinca."
+					"out": "<b:Ele/Ela> brinca no caminho. Na volta, ninguém brinca."
 				},
 				{
 					"t": "Falar com {treinador}",
@@ -1118,7 +1118,7 @@
 		},
 		{
 			"id": "imposto_boxeador",
-			"title": "A carta que <b:ele|ela> não abriu",
+			"title": "A carta que <b:ele/ela> não abriu",
 			"text": "Embaixo das luvas de {boxeador} tem onze envelopes da receita. Todos fechados.",
 			"cool": 220,
 			"when": {
@@ -1135,18 +1135,18 @@
 					"out": "Ele parcela, explica e faz {boxeador} assinar com a própria mão."
 				},
 				{
-					"t": "Avisar e deixar com <b:ele|ela>",
+					"t": "Avisar e deixar com <b:ele/ela>",
 					"fx": {
 						"trust": 1
 					},
-					"out": "<b:Ele|Ela> abre dois e guarda os outros nove."
+					"out": "<b:Ele/Ela> abre dois e guarda os outros nove."
 				}
 			]
 		},
 		{
 			"id": "patrocinio",
 			"title": "Um patrocínio para {boxeador}",
-			"text": "Uma marca de relógios quer o pulso <b:dele|dela> em doze fotos. Pedem exclusividade por um ano.",
+			"text": "Uma marca de relógios quer o pulso <b:dele/dela> em doze fotos. Pedem exclusividade por um ano.",
 			"w": 1.5,
 			"cool": 90,
 			"when": {
@@ -1160,7 +1160,7 @@
 						"fame": 2,
 						"trust": 6
 					},
-					"out": "<b:Ele|Ela> usa o relógio até para dormir."
+					"out": "<b:Ele/Ela> usa o relógio até para dormir."
 				},
 				{
 					"t": "Pedir o dobro",
@@ -1186,7 +1186,7 @@
 		{
 			"id": "outro_empresario",
 			"title": "Cartão de visita no armário",
-			"text": "{boxeador} deixou cair um cartão de {rival}. Ficou vermelh<b:o|a> e disse que não era nada.",
+			"text": "{boxeador} deixou cair um cartão de {rival}. Ficou vermelh<b:o/a> e disse que não era nada.",
 			"w": 1.6,
 			"cool": 80,
 			"when": {
@@ -1201,13 +1201,13 @@
 						"fx": {
 							"trust": 8
 						},
-						"out": "<b:Ele|Ela> conta o que ofereceram. Não chegava perto."
+						"out": "<b:Ele/Ela> conta o que ofereceram. Não chegava perto."
 					},
 					"bad": {
 						"fx": {
 							"trust": -6
 						},
-						"out": "<b:Ele|Ela> muda de assunto três vezes."
+						"out": "<b:Ele/Ela> muda de assunto três vezes."
 					}
 				},
 				{
@@ -1231,7 +1231,7 @@
 		},
 		{
 			"id": "oferta_suja",
-			"title": "Um envelope para <b:ele|ela> cair",
+			"title": "Um envelope para <b:ele/ela> cair",
 			"text": "Um homem bem-vestido quer que {boxeador} perca no quinto round. Fala baixo e sabe o nome dos seus filhos.",
 			"w": 0.6,
 			"once": true,
@@ -1308,7 +1308,7 @@
 						"trust": 4,
 						"rep": 0.5
 					},
-					"out": "<b:Ele|Ela> treme mais do que no ringue. Depois não quer ir embora."
+					"out": "<b:Ele/Ela> treme mais do que no ringue. Depois não quer ir embora."
 				},
 				{
 					"t": "Não há tempo",
@@ -1333,7 +1333,7 @@
 						"ties": -0.5,
 						"all_trust": 3
 					},
-					"out": "<c:Ele|Ela> dá de ombros e continua ligando."
+					"out": "<c:Ele/Ela> dá de ombros e continua ligando."
 				},
 				{
 					"t": "Aceitar",
@@ -1656,7 +1656,7 @@
 					"fx": {
 						"time": 1
 					},
-					"out": "Chamam {rival}. <r:Ele|Ela> é bo<r:m|a> nisso."
+					"out": "Chamam {rival}. <r:Ele/Ela> é bo<r:m/a> nisso."
 				}
 			]
 		},
@@ -1890,14 +1890,14 @@
 							"money": 5000,
 							"rep": 1
 						},
-						"out": "<r:Ele|Ela> paga o jantar sem tirar os olhos do celular."
+						"out": "<r:Ele/Ela> paga o jantar sem tirar os olhos do celular."
 					},
 					"bad": {
 						"fx": {
 							"money": -5000,
 							"rep": -0.5
 						},
-						"out": "Você paga. <r:Ele|Ela> pede lagosta."
+						"out": "Você paga. <r:Ele/Ela> pede lagosta."
 					}
 				},
 				{

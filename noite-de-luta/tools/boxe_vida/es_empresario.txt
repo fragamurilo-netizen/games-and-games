@@ -31,35 +31,35 @@ Volver a empezar en la mesa de la cocina
 Un teléfono, un cuaderno y quien todavía cree en ti.
 # promessa_quebrada
 Lo prometiste
-{boxeador} llega con el contrato doblado en el bolsillo y el dedo sobre una línea. Lo acordado no se cumplió y <b:él|ella> quiere oír el motivo.
+{boxeador} llega con el contrato doblado en el bolsillo y el dedo sobre una línea. Lo acordado no se cumplió y <b:él/ella> quiere oír el motivo.
 Asumir el error y dar un bono
-<b:Él|Ella> guarda el papel. Fijan una fecha para volver a hablar.
+<b:Él/Ella> guarda el papel. Fijan una fecha para volver a hablar.
 Bajar tu comisión
 Tachan el número anterior y firman al lado.
 Echarle la culpa al mercado
-Hoy funcionó. <b:Él|Ella> se va haciendo cuentas con los dedos.
-<b:Él|Ella> escucha hasta el final y dice que ya oyó eso antes.
+Hoy funcionó. <b:Él/Ella> se va haciendo cuentas con los dedos.
+<b:Él/Ella> escucha hasta el final y dice que ya oyó eso antes.
 # quer_sair
 Una charla pedida
 {boxeador} pide hablar y trae a un abogado. Su teléfono no para de vibrar sobre la mesa.
 Escuchar y cambiar lo que se pueda
-Dos horas después, el abogado ya pidió café. <b:Él|Ella> se queda.
-<b:Él|Ella> agradece por todo y se va con la carpeta bajo el brazo.
+Dos horas después, el abogado ya pidió café. <b:Él/Ella> se queda.
+<b:Él/Ella> agradece por todo y se va con la carpeta bajo el brazo.
 Igualar la oferta de afuera
 Contrato nuevo, porcentaje nuevo, la misma mesa.
 Dejar ir sin pelear
 Se despiden bien. Dos gimnasios se enteran de cómo trataste el asunto.
 # hora_de_parar
 Lo que nadie quiere decir
-{boxeador} volvió a perder. {treinador} te pide que hables tú, porque <b:él|ella> ya no escucha a nadie más. Las promotoras todavía compran el nombre.
+{boxeador} volvió a perder. {treinador} te pide que hables tú, porque <b:él/ella> ya no escucha a nadie más. Las promotoras todavía compran el nombre.
 Pedirle que pare
-<b:Él|Ella> se queda un rato en silencio, pregunta quién se lo va a decir a los hijos y después te abraza.
+<b:Él/Ella> se queda un rato en silencio, pregunta quién se lo va a decir a los hijos y después te abraza.
 Organizar una despedida en casa
 Cartel con fotos viejas, rival elegido con cariño.
 Aceptar lo que aparezca
 Entró un adelanto. {treinador} ya no te habla.
 # campeao_do_mundo
-<b:Campeón|Campeona> del mundo
+<b:Campeón/Campeona> del mundo
 {boxeador} duerme con el cinturón en la almohada. En el pasillo del hotel, tres promotoras quieren hablar contigo antes del desayuno.
 Café con todas a la vez
 Una mesa, tres credenciales y nadie quiere ser la primera en decir un número.
@@ -69,47 +69,47 @@ Llamar a los patrocinadores
 En dos horas cierras lo que llevabas dos años intentando.
 # depois_do_nocaute
 Dos semanas después
-{boxeador} dice que está muy bien. {treinador} cuenta que el martes <b:él|ella> olvidó el camino al gimnasio.
+{boxeador} dice que está muy bien. {treinador} cuenta que el martes <b:él/ella> olvidó el camino al gimnasio.
 Pagar exámenes y tres meses de pausa
-El médico muestra las imágenes y pide descanso. <b:Él|Ella> protesta y cumple.
+El médico muestra las imágenes y pide descanso. <b:Él/Ella> protesta y cumple.
 Esperar el visto bueno de la comisión
 El sello sale en el plazo mínimo.
 Cerrar pronto una pelea fácil
 A {boxeador} le gustó la idea. A {treinador}, no.
 # fim_da_invencibilidade
 La primera derrota
-Dos diarios preguntan si {boxeador} era un invento tuyo. <b:Él|Ella> no sale del cuarto desde el domingo.
+Dos diarios preguntan si {boxeador} era un invento tuyo. <b:Él/Ella> no sale del cuarto desde el domingo.
 Ir a su casa
-Ven la pelea en tu teléfono, sin sonido. En el sexto round <b:él|ella> empieza a hablar.
+Ven la pelea en tu teléfono, sin sonido. En el sexto round <b:él/ella> empieza a hablar.
 Responder a los diarios
 El titular se convierte en una lista de campeones que perdieron temprano.
 Exigir más entrenamiento
-Lunes, seis de la mañana. <b:Él|Ella> estaba ahí.
+Lunes, seis de la mañana. <b:Él/Ella> estaba ahí.
 # primeira_vitoria
 Debut con victoria
 {boxeador} baja del ring buscándote entre el público. La bolsa apenas paga la cena.
 Pagar la cena y renunciar a la comisión
-Ocho personas en la pizzería. <b:Él|Ella> cuenta el nocaut de tres maneras distintas.
+Ocho personas en la pizzería. <b:Él/Ella> cuenta el nocaut de tres maneras distintas.
 Mostrar el plan de los próximos dos años
-Lo dibujas en una servilleta. <b:Él|Ella> se lleva la servilleta.
+Lo dibujas en una servilleta. <b:Él/Ella> se lleva la servilleta.
 # aluguel
 Tres alquileres atrasados
 {boxeador} aparece en la oficina sin avisar. El viernes desalojan a la familia.
 Dar el dinero
-<b:Él|Ella> anota la cifra en un papel y dice que lo va a devolver. Sabes que lo hará.
+<b:Él/Ella> anota la cifra en un papel y dice que lo va a devolver. Sabes que lo hará.
 Subir la ayuda mensual
 Entra en el presupuesto, justo.
 Decir que no se puede
-<b:Él|Ella> lo entiende. La semana siguiente empieza a repartir comida en bicicleta.
+<b:Él/Ella> lo entiende. La semana siguiente empieza a repartir comida en bicicleta.
 # delegacia
 Las tres y diez de la mañana
 {boxeador} llama desde una comisaría. Pelea en la puerta de un bar. El otro está entero, la vidriera no.
-Ir a <b:buscarlo|buscarla>
-Vuelven con la radio baja. <b:Él|Ella> pide disculpas en la segunda esquina.
+Ir a <b:buscarlo/buscarla>
+Vuelven con la radio baja. <b:Él/Ella> pide disculpas en la segunda esquina.
 Mandar al abogado
 Resuelto antes del almuerzo, sin una línea en el diario.
 Dejar que pase la noche
-A las nueve <b:él|ella> está en la acera, con la chaqueta al revés.
+A las nueve <b:él/ella> está en la acera, con la chaqueta al revés.
 # acima_do_peso
 Seis kilos de más
 {treinador} manda una foto de la balanza y otra de la mesa del almuerzo del domingo. Faltan pocas semanas.
@@ -134,7 +134,7 @@ Un pariente de {boxeador} empezó a responder tus mensajes. Cree que hay pocas p
 Invitar al pariente a almorzar
 Al final del postre pide trabajo. Le das una credencial y un horario.
 Hablar solo con {boxeador}
-<b:Él|Ella> lo agradece. El cuñado también hablaba en su nombre en el supermercado.
+<b:Él/Ella> lo agradece. El cuñado también hablaba en su nombre en el supermercado.
 La familia es la familia. Ahora son dos con mala cara.
 Mostrar todas las cuentas
 Cuarenta páginas. En la décima el cuñado sale a fumar.
@@ -142,7 +142,7 @@ Cuarenta páginas. En la décima el cuñado sale a fumar.
 Lo borró, pero alguien lo guardó
 {boxeador} escribió de madrugada lo que piensa de la promotora, del rival y de tu corbata. Lleva cuarenta mil compartidos.
 Nota de disculpas
-Cuatro líneas que nadie cree que haya escrito <b:él|ella>.
+Cuatro líneas que nadie cree que haya escrito <b:él/ella>.
 Usarlo para vender la pelea
 En dos días ya hay una camiseta con la frase.
 Dejárselo al jefe de prensa
@@ -157,21 +157,21 @@ Cubre el mes. El martes ya hay otro mensaje a las seis.
 Pedir paciencia
 Mañana a las cinco hay otro mensaje.
 # medo
-Lo que <b:él|ella> contó en el auto
+Lo que <b:él/ella> contó en el auto
 {boxeador} apaga la radio. Dice que no duerme, que sueña con la cuenta y que no quiere que {treinador} lo sepa.
 Pagar una psicóloga
-Primera sesión el jueves. El viernes <b:él|ella> duerme ocho horas.
+Primera sesión el jueves. El viernes <b:él/ella> duerme ocho horas.
 Contar tu propia historia
 Nunca se lo habías contado a nadie del medio.
 Decir que ya se le pasa
-<b:Él|Ella> vuelve a encender la radio.
+<b:Él/Ella> vuelve a encender la radio.
 # saudade
 Cinco mil kilómetros
 {boxeador} pasa las noches en videollamada con la familia. La comida de aquí no le entra y el cuarto es frío.
 Traer a la familia por un mes
 Todo el gimnasio cena en la casa nueva. Alguien le enseña a bailar a {treinador}.
 Mandar a casa por dos semanas
-<b:Él|Ella> vuelve con tres kilos más y otra cara.
+<b:Él/Ella> vuelve con tres kilos más y otra cara.
 Conseguir un cuarto mejor
 Tiene calefacción. Algo es algo.
 # noitada
@@ -181,32 +181,32 @@ Multar
 Está en el contrato, página seis.
 Llamar para hablar
 Era el cumpleaños de su hermana. No se repite.
-<b:Él|Ella> dice que sí a todo y sale por otro lado.
+<b:Él/Ella> dice que sí a todo y sale por otro lado.
 Llevar el campamento al interior
 Sin señal de teléfono y sin palco.
 # bebe
 Nació
 {boxeador} llama llorando. Tres kilos doscientos, salud perfecta. Quiere unas semanas en casa.
 Dar las semanas y mandar la cuna
-La cuna llega armada. <b:Él|Ella> la desarma para ver cómo es.
+La cuna llega armada. <b:Él/Ella> la desarma para ver cómo es.
 Felicidades, pero la agenda está apretada
-<b:Él|Ella> llega al entrenamiento con leche en la camiseta.
+<b:Él/Ella> llega al entrenamiento con leche en la camiseta.
 # medico_liga
 El médico te llamó a ti primero
 El examen de {boxeador} muestra un problema en la retina. El médico aclara que tiene la obligación de avisar a la comisión antes de mañana.
 Pagar la cirugía
-Seis meses fuera. <b:Él|Ella> manda una foto con el parche y un pulgar arriba.
-Contárselo y que decida <b:él|ella>
-<b:Él|Ella> se opera en el hospital público. La lista de espera avanza despacio.
+Seis meses fuera. <b:Él/Ella> manda una foto con el parche y un pulgar arriba.
+Contárselo y que decida <b:él/ella>
+<b:Él/Ella> se opera en el hospital público. La lista de espera avanza despacio.
 Pedir que el médico espere a que pase la pelea
 Cuelga y avisa a la comisión en el mismo minuto.
 # gastanca
 El dinero de la última bolsa
 Reloj, moto, un televisor del tamaño de la pared. {boxeador} pregunta si le adelantas la próxima.
 Armar un ahorro obligatorio
-Un tercio de cada bolsa queda donde <b:él|ella> no llega. <b:Él|Ella> firma refunfuñando.
+Un tercio de cada bolsa queda donde <b:él/ella> no llega. <b:Él/Ella> firma refunfuñando.
 Adelantar
-<b:Él|Ella> sale feliz. El contador, no.
+<b:Él/Ella> sale feliz. El contador, no.
 Negarse
 El televisor vuelve a la tienda en tres semanas.
 # irmao
@@ -220,17 +220,17 @@ Un mes después entrena con otro representante.
 Tres semanas con el campeón
 Un campeón mundial quiere a {boxeador} como sparring. Pagan bien, pegan fuerte.
 Aceptar el viaje
-<b:Él|Ella> vuelve con un ojo morado y dos golpes nuevos.
+<b:Él/Ella> vuelve con un ojo morado y dos golpes nuevos.
 Rechazar
 {treinador} está de acuerdo contigo. {boxeador}, no.
 # nome_duro
 Quiere a alguien de verdad
 {boxeador} dice que ya se cansó de pegarle a postes. Quiere un nombre del ranking y lo quiere ahora.
 Prometer el próximo paso
-Escribes tres nombres en la pizarra. <b:Él|Ella> se queda mirando el del medio.
+Escribes tres nombres en la pizarra. <b:Él/Ella> se queda mirando el del medio.
 Explicar el plan
-A <b:él|ella> no le gusta, pero lo entiende.
-<b:Él|Ella> dice que los planes son para los que tienen miedo.
+A <b:él/ella> no le gusta, pero lo entiende.
+<b:Él/Ella> dice que los planes son para los que tienen miedo.
 # descobridor
 El hombre del primer entrenamiento
 Un señor de boina dice que le enseñó a {boxeador} a cerrar el puño y que nunca recibió nada por eso. Trajo fotos.
@@ -244,7 +244,7 @@ Mostrarle la puerta
 La misma historia
 {boxeador} contó la historia del perro. Diez minutos después la contó otra vez, desde el principio.
 Pedir turno con el neurólogo
-<b:Él|Ella> bromea en el camino. A la vuelta, nadie bromea.
+<b:Él/Ella> bromea en el camino. A la vuelta, nadie bromea.
 Hablar con {treinador}
 Se acabaron los sparrings de los viernes.
 Reír otra vez
@@ -259,17 +259,17 @@ La costurera del barrio la hizo en dos días.
 "Ya tienes un nombre"
 Pantalón negro, toalla blanca y caminata corta.
 # imposto_boxeador
-La carta que <b:él|ella> no abrió
+La carta que <b:él/ella> no abrió
 Debajo de los guantes de {boxeador} hay once sobres de Hacienda. Todos cerrados.
 Resolverlo con tu contador
 Lo pone en cuotas, lo explica y hace que {boxeador} firme de su puño y letra.
 Avisar y dejarlo en sus manos
-<b:Él|Ella> abre dos y guarda los otros nueve.
+<b:Él/Ella> abre dos y guarda los otros nueve.
 # patrocinio
 Un patrocinio para {boxeador}
 Una marca de relojes quiere su muñeca en doce fotos. Piden exclusividad por un año.
 Cerrar el trato
-<b:Él|Ella> usa el reloj hasta para dormir.
+<b:Él/Ella> usa el reloj hasta para dormir.
 Pedir el doble
 La marca se queja y paga.
 Contrataron a un tenista.
@@ -277,14 +277,14 @@ Contrataron a un tenista.
 Una tarjeta en el casillero
 A {boxeador} se le cayó una tarjeta de {rival}. Se le subieron los colores y dijo que no era nada.
 Preguntar directamente
-<b:Él|Ella> cuenta lo que le ofrecieron. Ni se acercaba.
-<b:Él|Ella> cambia de tema tres veces.
+<b:Él/Ella> cuenta lo que le ofrecieron. Ni se acercaba.
+<b:Él/Ella> cambia de tema tres veces.
 Invitar a cenar
 Nadie menciona la tarjeta. Los dos saben por qué están ahí.
 Llamar a {rival}
 Conversación corta y educada, con muchas pausas.
 # oferta_suja
-Un sobre para que <b:él|ella> caiga
+Un sobre para que <b:él/ella> caiga
 Un hombre bien vestido quiere que {boxeador} pierda en el quinto round. Habla bajo y sabe el nombre de tus hijos.
 Ir a la policía
 Declaración de tres horas. Por un mes hay una patrulla en la puerta del gimnasio.
@@ -300,15 +300,15 @@ El director promete esperar.
 # escola
 Visita a la escuela
 La directora pide que {boxeador} hable con doscientos niños. Sin paga, con merienda.
-<b:Llevarlo|Llevarla>
-<b:Él|Ella> tiembla más que en el ring. Después no quiere irse.
+<b:Llevarlo/Llevarla>
+<b:Él/Ella> tiembla más que en el ring. Después no quiere irse.
 No hay tiempo
 La directora llama a un bombero.
 # presente_promotora
 Un regalo de {chefe}
 {chefe} te ofrece una comisión por fuera si tus boxeadores pelean solo para {promotora}. "Lo hace todo el mundo."
 Rechazar
-<c:Él|Ella> se encoge de hombros y sigue llamando.
+<c:Él/Ella> se encoge de hombros y sigue llamando.
 Aceptar
 Nadie se enteró.
 Un secretario habló de más. Lees la cifra exacta en el diario.
@@ -383,7 +383,7 @@ La emisora necesita a alguien que explique contratos en directo. Pagan por noche
 Aceptar
 Hablas difícil los primeros cinco minutos. Después te olvidas de la cámara.
 Rechazar
-Llaman a {rival}. <r:Él|Ella> es <r:bueno|buena> en eso.
+Llaman a {rival}. <r:Él/Ella> es <r:bueno/buena> en eso.
 # caderno
 El cuaderno del viejo
 Un representante antiguo se retira. Ofrece su cuaderno de teléfonos: cuarenta años de nombres, con notas a lápiz.
@@ -440,7 +440,7 @@ Alguien anotó quién levantó la mano.
 Apuesta con {rival}
 {rival} apuesta una cena y cinco mil a que el próximo boxeador de tu oficina no pasa del cuarto round.
 Cerrar el trato
-<r:Él|Ella> paga la cena sin levantar la vista del teléfono.
-Pagas tú. <r:Él|Ella> pide langosta.
+<r:Él/Ella> paga la cena sin levantar la vista del teléfono.
+Pagas tú. <r:Él/Ella> pide langosta.
 "No apuesto por gente"
 Uno de los tuyos estaba en la mesa de al lado y lo oyó.

@@ -28,7 +28,7 @@ ev("lesao_camp","Sangue no sparring","O treino parou. {treinador} olha o machuca
  ("Cancelar a luta",{"cancel":10,"rel_promotora":-10,"moral":-5},"O cartaz já estava na rua. Você vê alguém colar outro nome por cima do seu.")],tag=G)
 ev("rival_fora","Sem rival","{proximo} se machucou no treino e está fora. {empresario} já está no telefone. \"Tem gente querendo a vaga. Ou a gente espera.\"",[
  ("Aceitar um substituto",{"swap":"leve"},"Rival novo, estudo jogado fora, mesma data."),
- ("Pedir um nome mais forte",{"swap":"duro"},"<x:Ele|Ela> cobra mais caro, e você também."),
+ ("Pedir um nome mais forte",{"swap":"duro"},"<x:Ele/Ela> cobra mais caro, e você também."),
  ("Esperar outra data",{"cancel":3,"moral":-4},"Semanas de treino sem luta no fim. Pelo menos o joelho desinchou.")],tag=G)
 ev("rival_fora_hora","Faltando seis dias","{proximo} não passou no exame médico. O salão está vendido, a promotora está desesperada e tem alguém num ônibus vindo de outra cidade.",[
  ("Lutar com quem chegar",{"swap":"leve","rel_promotora":8},"{chefe} te abraça no corredor. Vai lembrar disso."),
@@ -50,22 +50,22 @@ ev("estreia_perdeu","Começo torto","Perder na estreia. Ninguém fala nada no ca
  ("Sumir uma semana",{"rel_treinador":-4,"load":-12,"moral":1},"A academia manda mensagem no quarto dia. Você responde no sétimo.")],tag=G)
 ev("primeira_derrota","O zero foi embora","Acabou a invencibilidade. No dia seguinte o telefone toca menos. {treinador} está no lugar de sempre, com a mesma manopla.",[
  ("Voltar ao básico",{"at_defesa":1.2,"at_qi":0.8,"rel_treinador":5},"Um mês de jab e perna, com {treinador} contando em voz alta."),
- ("Pedir a revanche agora",{"fame":1,"moral":5,"trilogy":1},"{ultimo} sorri na entrevista. \"<e:Ele|Ela> que entre na fila.\""),
+ ("Pedir a revanche agora",{"fame":1,"moral":5,"trilogy":1},"{ultimo} sorri na entrevista. \"<e:Ele/Ela> que entre na fila.\""),
  ("Procurar um culpado",{"rel_treinador":-10,"moral":3},"No dia seguinte, ninguém na academia senta perto de você.")],tag=G)
 ev("nocaute_sofrido","O que você não lembra","Você viu a queda pela tela do celular de outra pessoa. Da luta, mesmo, sobrou o barulho e o teto do ginásio.",[
  ("Parar três meses",{"rest":14,"head":-6,"rel_familia":6},"Caminhada, luz baixa e nada de sparring. {Familia} dorme melhor."),
  ("Voltar quando a comissão deixar",{"moral":4,"head":3},"Você conta os dias da suspensão num papel."),
  ("Mudar a guarda",{"at_defesa":1.4,"at_potencia":-0.6,"rel_treinador":4},"A mão direita passa a morar colada no queixo.")],tag=G)
-ev("campeao_nacional","<e:Campeão|Campeã> do país","O cinturão pesa mais do que parecia na televisão. Um senhor na fila do aeroporto pede para segurar e chora.",[
+ev("campeao_nacional","<e:Campeão/Campeã> do país","O cinturão pesa mais do que parecia na televisão. Um senhor na fila do aeroporto pede para segurar e chora.",[
  ("Levar à academia onde começou",{"rel_treinador":5,"rel_torcida":5,"moral":6},"Vinte crianças tiram foto com ele na cintura. Arrasta no chão."),
  ("Pensar no próximo",{"moral":3,"at_coracao":0.6},"Você põe o cinturão no armário e pede o nome do líder do ranking.")],tag=G)
-ev("campeao_mundial","<e:Campeão|Campeã> do mundo","São quatro da manhã e ninguém consegue dormir. O cinturão está em cima da mesa do hotel, ao lado de uma caixa de pizza.",[
+ev("campeao_mundial","<e:Campeão/Campeã> do mundo","São quatro da manhã e ninguém consegue dormir. O cinturão está em cima da mesa do hotel, ao lado de uma caixa de pizza.",[
  ("Desfilar em {cidade}",{"money":-3000,"fame":3,"rel_torcida":12,"moral":8},"Carro aberto, buzina, gente na janela. Você acena até o braço cansar."),
  ("Uma semana só com a família",{"rel_familia":14,"rel_par":10,"load":-20,"moral":10},"Ninguém fala de boxe por sete dias. Quase ninguém."),
  ("Treinar na segunda-feira",{"rel_treinador":8,"at_coracao":0.8,"rel_par":-6},"{treinador} chega às seis. Você já estava no aquecimento.")],tag=G)
-ev("venceu_rival","Conta acertada","{rival} entra no seu vestiário com o rosto inchado. \"Hoje foi seu.\" Dessa vez é <r:ele|ela> quem fica com o braço estendido.",[
+ev("venceu_rival","Conta acertada","{rival} entra no seu vestiário com o rosto inchado. \"Hoje foi seu.\" Dessa vez é <r:ele/ela> quem fica com o braço estendido.",[
  ("Abraçar",{"moral":9,"rel_torcida":5},"Alguém fotografa pela fresta da porta. Vira a foto do ano."),
- ("\"Dá tempo de mais uma\"",{"moral":5,"fame":2},"<r:Ele|Ela> ri, com dor. O público vai querer ver.")],tag=G)
+ ("\"Dá tempo de mais uma\"",{"moral":5,"fame":2},"<r:Ele/Ela> ri, com dor. O público vai querer ver.")],tag=G)
 ev("perdeu_cinturao","O armário vazio","O lugar do cinturão ficou marcado na madeira. {empresario} diz que o telefone ainda toca. Só que agora toca com outro preço.",[
  ("Buscar a revanche",{"moral":6,"trilogy":1},"Você liga a tela e vê a luta inteira, sem pular o fim."),
  ("Descansar de verdade",{"load":-30,"head":-4,"rel_familia":6},"Dois meses sem balança. O corpo lembra que é um corpo."),
@@ -118,7 +118,7 @@ ev("luva_rasgada","A luva abriu","A costura cedeu no meio da manopla. Luva boa c
 ev("peneira","Convite da seleção","Dez dias no centro de treinamento da seleção, com os melhores do país. Sem salário, com três refeições por dia.",[
  ("Ir",{"at_qi":1.4,"at_movimentacao":1.0,"load":14,"fame":0.5,"flag":"selecao"},"Você apanha no primeiro dia, empata no quinto e escolhe o parceiro no décimo."),
  ("Ficar com {treinador}",{"rel_treinador":8,"moral":2},"Ele finge que não ligou. Ligou.")],{"phase":"amador","no_flag":"selecao"},once=True,w=1.6)
-ev("provocacao_rua","Na saída do mercado","Um sujeito reconhece você e quer saber se <e:boxeador|boxeadora> apanha de gente comum. Os amigos dele já filmam.",[
+ev("provocacao_rua","Na saída do mercado","Um sujeito reconhece você e quer saber se <e:boxeador/boxeadora> apanha de gente comum. Os amigos dele já filmam.",[
  ("Ir embora",{"at_coracao":0.3,"moral":-1},"Ele ganha um vídeo de dez segundos das suas costas."),
  ("Convidar para a academia",{},"",ch(0.55,{"rel_treinador":3,"moral":5},"Ele aparece na quarta. Na sexta já está pagando mensalidade.",{"moral":1},"Ele nunca apareceu. O convite continua de pé.")),
  ("Dar uma lição",{"hand":9,"fame":1,"rel_familia":-8,"money":-300},"Meio segundo de luta e três horas de delegacia.")],{"max_fame":30},cool=150)
@@ -146,19 +146,19 @@ ev("primeiro_cheque","Cheque pequeno","Treinador, cutman, exame, licença, passa
 ev("onibus","Catorze horas de ônibus","A luta é no interior de outro estado. A promotora paga ônibus. Avião sai do seu bolso.",[
  ("Ir de ônibus",{"cond":-7,"rel_amigo":4},"Você conhece cada posto de gasolina do caminho."),
  ("Pagar o avião",{"money":-420,"cond":3},"Chega um dia antes, dorme e acorda leve.")],{"phase":"pro","max_fights":14,"camp":True,"max_left":2,"max_money":20000},w=2.2,cool=50)
-ev("sparring_campeao","Três semanas de camp alheio","<e:Um campeão|Uma campeã> mundial precisa de alguém com o seu jeito para três semanas de camp. Diária boa, hotel ruim, pancada de verdade.",[
- ("Ir",{"money":1900,"at_qi":1.6,"at_defesa":1.0,"load":20,"head":3},"No último dia <e:ele|ela> pede o seu telefone. \"Você vai longe. Protege o lado esquerdo.\""),
+ev("sparring_campeao","Três semanas de camp alheio","<e:Um campeão/Uma campeã> mundial precisa de alguém com o seu jeito para três semanas de camp. Diária boa, hotel ruim, pancada de verdade.",[
+ ("Ir",{"money":1900,"at_qi":1.6,"at_defesa":1.0,"load":20,"head":3},"No último dia <e:ele/ela> pede o seu telefone. \"Você vai longe. Protege o lado esquerdo.\""),
  ("Recusar",{"rel_treinador":2},"{treinador} não queria ver você apanhando para o cinturão dos outros.")],{"phase":"pro","min_fights":5,"min_rank":20,"camp":False},w=1.5,cool=110)
 ev("largar_emprego","Dois trabalhos","É a quarta vez que você chega tarde ao treino. {treinador} fecha a porta. \"Ou é boxe, ou é hora extra.\"",[
  ("Largar o emprego",{"job":"","rel_treinador":8,"rel_familia":-5,"gas":6},"Carta entregue numa segunda. O medo bate na terça."),
- ("Negociar meio turno",{"money":-120,"rel_treinador":3},"O chefe topa. Descobriu que tem <e:um boxeador|uma boxeadora> na equipe e agora conta para todo mundo."),
+ ("Negociar meio turno",{"money":-120,"rel_treinador":3},"O chefe topa. Descobriu que tem <e:um boxeador/uma boxeadora> na equipe e agora conta para todo mundo."),
  ("Continuar nos dois",{"load":10,"rel_treinador":-5},"Café, estrada, café, luva.")],{"phase":"pro","job":True,"min_fights":3},w=2.4,cool=40)
 ev("rival_no_hospital","Notícia do hospital","{ultimo} ainda está no hospital desde a luta. Os médicos dizem que vai ficar bem. Você não dorme direito desde sábado.",[
  ("Visitar",{"moral":4,"rel_torcida":6,"at_coracao":0.5},"Quem abre a porta é a família, em silêncio. Depois vem um abraço."),
  ("Mandar dinheiro em silêncio",{"money":-1200,"moral":5},"Ninguém fica sabendo. Era essa a ideia."),
  ("Falar com alguém",{"moral":7,"money":-200},"Uma hora por semana, numa sala com plantas. Ajuda mais do que você achava.")],{"phase":"pro","min_kos":3,"lost_last":False,"min_streak":1,"max_weeks_off":6},w=0.8,cool=260)
 ev("bolsa_sem_fundo","Cheque sem fundo","O banco devolveu o pagamento da última luta. A secretária da promotora diz que {chefe} está viajando.",[
- ("Esperar na porta do escritório",{},"",ch(0.6,{"money":700,"rel_promotora":-3},"Às seis da tarde <c:ele|ela> volta de viagem. Da sala ao lado.",{"money":-500,"moral":-4},"A sala esvaziou. Levaram até o bebedouro.")),
+ ("Esperar na porta do escritório",{},"",ch(0.6,{"money":700,"rel_promotora":-3},"Às seis da tarde <c:ele/ela> volta de viagem. Da sala ao lado.",{"money":-500,"moral":-4},"A sala esvaziou. Levaram até o bebedouro.")),
  ("Chamar um advogado",{"money":-300,"rel_promotora":-8,"moral":2},"Três cartas depois, pagam. Em quatro vezes.")],{"phase":"pro","max_fights":14,"min_fights":3},w=0.8,cool=200)
 # ---------- treinador
 ev("academia_grande","O convite da academia grande","Ginásio com gelo, piscina e seis campeões na parede. Querem você lá a partir de segunda. {treinador} ainda não sabe.",[
@@ -193,7 +193,7 @@ ev("noite_fora","Aniversário do {amigo}","Festa, sexta-feira, a dois quarteirõ
 ev("hotel","Três da manhã no hotel","Música no corredor, telefone tocando sem ninguém do outro lado, alguém batendo na porta errada. Luta fora de casa tem dessas coisas.",[
  ("Trocar de hotel agora",{"money":-350,"cond":2},"{treinador} dirige de pijama. Vocês riem disso até hoje."),
  ("Tampão no ouvido",{"cond":-5,"at_coracao":0.3},"Você dorme aos pedaços."),
- ("Ir ao corredor resolver",{"cond":-7,"moral":4,"fame":0.5},"Eram torcedores <x:dele|dela>. Agora são quatro torcedores assustados.")],{"camp":True,"away":True,"max_left":1},w=5,cool=40)
+ ("Ir ao corredor resolver",{"cond":-7,"moral":4,"fame":0.5},"Eram torcedores <x:dele/dela>. Agora são quatro torcedores assustados.")],{"camp":True,"away":True,"max_left":1},w=5,cool=40)
 ev("juizes","Três jurados da casa","Saiu a lista. Os três jurados moram na cidade do seu rival. {empresario} quer saber até onde você vai com isso.",[
  ("Exigir um neutro",{},"",ch(0.5,{"moral":5,"rel_promotora":-2},"Trocam um dos três. É o que dava.",{"rel_promotora":-5,"moral":-2},"Negado. E agora eles sabem que isso te preocupa.")),
  ("\"Então não vai para os jurados\"",{"at_potencia":0.5,"moral":5,"fame":1},"A frase vira manchete. Vai ter que bancar.")],{"camp":True,"away":True,"min_fights":8,"max_left":4},w=3,cool=60)
@@ -204,17 +204,17 @@ ev("empresario_sumido","Caixa postal","{empresario} não atende há nove dias. A
  ("Esperar",{"moral":-3},"No décimo primeiro dia, outro polegar.")],{"phase":"pro","agent":True,"camp":False},cool=110)
 ev("desconto_estranho","Conta que não fecha","Um amigo contador olhou os seus contratos. A bolsa que a promotora pagou não é a bolsa que chegou.",[
  ("Cobrar com papel na mão",{"audit":1,"rel_empresario":-25,"moral":3},"{empresario} devolve tudo em uma semana. Diz que foi erro da contabilidade."),
- ("Cobrar e demitir",{"audit":1,"fire_agent":1,"moral":4},"Você recupera o dinheiro e perde o telefone <m:dele|dela>."),
+ ("Cobrar e demitir",{"audit":1,"fire_agent":1,"moral":4},"Você recupera o dinheiro e perde o telefone <m:dele/dela>."),
  ("Fingir que não viu",{"moral":-8,"rel_empresario":2},"Agora são dois que sabem.")],{"phase":"pro","agent":True,"min_stolen":1500},w=6,cool=40)
 ev("emprestimo","Dinheiro fácil","{empresario} empurra um envelope pela mesa. \"Adiantamento. Depois a gente acerta na bolsa.\" Ninguém falou em juros.",[
  ("Pegar",{"money":3500,"rel_empresario":-4,"flag":"devendo"},"O aluguel do semestre está pago. {empresario} guarda o seu recibo no cofre.",{"then":["cobranca",26]}),
- ("Recusar",{"rel_empresario":-2,"moral":3},"<m:Ele|Ela> guarda o envelope. \"A oferta fica.\"")],{"phase":"pro","agent":True,"max_money":3000,"max_honest":0.7,"no_flag":"devendo"},w=2,cool=150)
+ ("Recusar",{"rel_empresario":-2,"moral":3},"<m:Ele/Ela> guarda o envelope. \"A oferta fica.\"")],{"phase":"pro","agent":True,"max_money":3000,"max_honest":0.7,"no_flag":"devendo"},w=2,cool=150)
 ev("cobranca","O acerto","Chegou a hora do adiantamento. Com uma planilha que só {empresario} entende, três mil e quinhentos viraram seis mil.",[
  ("Pagar e encerrar",{"money":-6000,"unflag":"devendo","moral":-3},"Você rasga a planilha na saída."),
- ("Brigar pelo valor certo",{},"",ch(0.5,{"money":-3800,"unflag":"devendo","rel_empresario":-10},"<m:Ele|Ela> recua quando ouve a palavra comissão.",{"money":-6800,"unflag":"devendo","rel_empresario":-15},"Tinha assinatura sua em todas as páginas."))],tag=G)
+ ("Brigar pelo valor certo",{},"",ch(0.5,{"money":-3800,"unflag":"devendo","rel_empresario":-10},"<m:Ele/Ela> recua quando ouve a palavra comissão.",{"money":-6800,"unflag":"devendo","rel_empresario":-15},"Tinha assinatura sua em todas as páginas."))],tag=G)
 ev("geladeira","Na geladeira","Quatro meses sem luta. A promotora tem contrato com você, mas a agenda é dos outros.",[
  ("Reclamar em público",{"fame":2,"rel_promotora":-10,"rel_torcida":4},"{chefe} responde com uma nota de três linhas."),
- ("Almoçar com {chefe}",{},"",ch(0.55,{"rel_promotora":12,"moral":3},"Entre o café e a conta, <c:ele|ela> anota uma data no guardanapo.",{"rel_promotora":3,"money":-120},"Você pagou o almoço. A data não veio.")),
+ ("Almoçar com {chefe}",{},"",ch(0.55,{"rel_promotora":12,"moral":3},"Entre o café e a conta, <c:ele/ela> anota uma data no guardanapo.",{"rel_promotora":3,"money":-120},"Você pagou o almoço. A data não veio.")),
  ("Romper o contrato",{"house_end":1,"money":-2500,"moral":5},"Advogado, multa e a agenda na sua mão.")],{"phase":"pro","house":True,"camp":False,"min_weeks_off":16},w=5,cool=30)
 ev("documentario","Câmera no banheiro","Uma produtora quer filmar você por dois meses. Tudo: treino, pesagem, briga em casa.",[
  ("Topar",{"money":5000,"fame":4,"ritmo":-5,"rel_par":-6},"O diretor pede para você repetir um choro. Você não repete."),
@@ -329,10 +329,10 @@ ev("livro","Alguém quer a sua história","Uma editora oferece um adiantamento p
 ev("campeao_noite","Onze dias sem correr","Quem tem cinturão não paga conta. Nem na segunda-feira, nem na terça. {treinador} já ligou seis vezes.",[
  ("Acordar às cinco amanhã",{"gas":6,"rel_treinador":6,"moral":1},"No terceiro quilômetro você para e vomita. {treinador} buzina do carro."),
  ("Aproveitar mais uma semana",{"gas":-10,"load":8,"moral":6,"kg":1.2,"rel_par":-6},"Você está na coluna social e na lista de preocupações de {treinador}.")],{"phase":"pro","champ":True,"camp":False},w=2.4,cool=90)
-ev("desafio_publico","Dedo na cara","No meio de um evento, <e:um boxeador mais leve, mais novo e mais barulhento|uma boxeadora mais leve, mais nova e mais barulhenta> sobe no palco e encosta a testa na sua.",[
+ev("desafio_publico","Dedo na cara","No meio de um evento, <e:um boxeador mais leve, mais novo e mais barulhento/uma boxeadora mais leve, mais nova e mais barulhenta> sobe no palco e encosta a testa na sua.",[
  ("Ficar parado, sorrindo",{"fame":2,"moral":4},"A foto que sai no jornal é a sua."),
  ("Empurrar",{"fame":3,"money":-2000,"rel_promotora":3},"Multa da comissão, ingressos esgotados."),
- ("Convidar para o sparring",{"fame":1,"rel_torcida":3,"ritmo":3},"<e:Ele foi, durou dois rounds e saiu amigo|Ela foi, durou dois rounds e saiu amiga>.")],{"phase":"pro","min_fame":28},cool=150)
+ ("Convidar para o sparring",{"fame":1,"rel_torcida":3,"ritmo":3},"<e:Ele foi, durou dois rounds e saiu amigo/Ela foi, durou dois rounds e saiu amiga>.")],{"phase":"pro","min_fame":28},cool=150)
 ev("sonho_dinheiro","Proposta do deserto","Um evento na outra ponta do mundo, arena de luxo, rival conhecido. Dinheiro de trocar de vida. Sua torcida não vai poder ir.",[
  ("Dizer que escuta propostas",{"fame":2,"rel_torcida":-4,"rel_promotora":3,"money":6000},"O sinal cai na conta. O contrato fica para depois."),
  ("\"Minha torcida é aqui\"",{"rel_torcida":12,"moral":5},"{cidade} imprime a frase em camisetas.")],{"phase":"pro","max_rank":12,"min_fame":30},once=True,w=1.5)

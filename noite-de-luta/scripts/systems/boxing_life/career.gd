@@ -11,6 +11,7 @@ const METHODS := {"DU": 0, "DM": 1, "DD": 2, "KO": 3, "TKO": 4, "EMP": 5}
 const LEDGER_LIMIT := 60
 const DIARY_LIMIT := 220
 const MAGIC := "CPL1"
+const WORLD_LIMIT := 64 * 1024 * 1024
 ## Marcas: o que a carreira ensina e fica. Chave, número para ganhar e o que soma.
 const MARKS := {
 	"canhotos": [4, {"qi": 2, "defesa": 2}], "finalizador": [6, {"potencia": 2}], "maratona": [6, {"cardio": 3}],
@@ -30,6 +31,7 @@ var year := {}
 var last := {}
 var opening := true
 var _blob := PackedByteArray()
+var _blob_size := 0
 
 
 func _fresh_year() -> Dictionary:
@@ -720,7 +722,9 @@ func _world_bytes() -> PackedByteArray:
 		var list: Array = []
 		for id: int in pugs:
 			list.append(pugs[id].to_list())
-		_blob = var_to_bytes([list, belts, reign, lineage, minor, agenda, results, names, hall, feed, tops, before, order]).compress(FileAccess.COMPRESSION_ZSTD)
+		var raw := var_to_bytes([list, belts, reign, lineage, minor, agenda, results, names, hall, feed, tops, before, order])
+		_blob_size = raw.size()
+		_blob = raw.compress(FileAccess.COMPRESSION_ZSTD)
 	return _blob
 
 
@@ -730,7 +734,8 @@ func pack() -> PackedByteArray:
 	var head := {"mode": mode, "home": home, "seed": w.seed, "rng": w.rng.state, "week": w.week, "next": w.next_id, "player": player, "balance": balance,
 		"cards": cards, "hero": hero, "bouts": bouts, "offers": offers, "ledger": ledger, "diary": diary, "coaches": coaches, "flags": flags,
 		"year": year, "last": last, "opening": opening, "pending": pending, "mine": _mine()}
-	return var_to_bytes([head, _world_bytes()])
+	var world := _world_bytes()
+	return var_to_bytes([head, world, _blob_size])
 
 
 static func read_file(path: String) -> Dictionary:
@@ -740,9 +745,9 @@ static func read_file(path: String) -> Dictionary:
 	if raw.size() < 40 or raw.slice(0, 4).get_string_from_ascii() != MAGIC or raw.slice(4, 36) != _digest(raw.slice(36)):
 		return {}
 	var all: Variant = bytes_to_var(raw.slice(36))
-	if not all is Array or all.size() != 2 or not all[0] is Dictionary or not all[1] is PackedByteArray:
+	if not all is Array or all.size() != 3 or not all[0] is Dictionary or not all[1] is PackedByteArray or not all[2] is int or all[2] < 64 or all[2] > WORLD_LIMIT:
 		return {}
-	var world: Variant = bytes_to_var((all[1] as PackedByteArray).decompress_dynamic(64 * 1024 * 1024, FileAccess.COMPRESSION_ZSTD))
+	var world: Variant = bytes_to_var((all[1] as PackedByteArray).decompress(all[2], FileAccess.COMPRESSION_ZSTD))
 	if not world is Array or world.size() != 13 or not world[0] is Array:
 		return {}
 	for v: Variant in world[0]:

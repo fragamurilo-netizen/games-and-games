@@ -71,12 +71,12 @@ static func pick(role: String, facts: Dictionary, seen: Dictionary, week: int, r
 
 
 ## Texto pronto para a tela. `words` troca {treinador}, {rival}…; `sexes` escolhe entre as duas
-## formas de <t:ele|ela>, uma letra por pessoa da história.
+## formas de <t:ele/ela>, uma letra por pessoa da história. (A barra em pé é do I18n.)
 static func say(text: String, words: Dictionary, sexes: Dictionary = {}) -> String:
 	var s := I18n.t(text).format(words)
 	var at := s.find("<")
 	while at >= 0:
-		var bar := s.find("|", at)
+		var bar := s.find("/", at)
 		var end := s.find(">", at)
 		if bar < 0 or end < bar or s.substr(at + 2, 1) != ":":
 			at = s.find("<", at + 1)
@@ -91,7 +91,8 @@ static func allowed(opt: Dictionary, facts: Dictionary) -> bool:
 	for key: String in opt.get("when", {}):
 		if not _holds(key, opt["when"][key], facts):
 			return false
-	return float(facts.get("money", 0)) >= float(opt.get("need", 0))
+	# Conta no vermelho não tranca quem não precisa pagar nada.
+	return not opt.has("need") or float(facts.get("money", 0)) >= float(opt["need"])
 
 
 ## Resolve a resposta: devolve {"fx": efeitos, "out": texto, "ok": deu certo?}.

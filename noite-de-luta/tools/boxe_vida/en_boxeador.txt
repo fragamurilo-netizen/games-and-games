@@ -20,7 +20,7 @@ No opponent
 Take a replacement
 New opponent, film study thrown away, same date.
 Ask for a tougher name
-<x:He|She> costs more, and so do you.
+<x:He/She> costs more, and so do you.
 Wait for another date
 Weeks of training with no fight at the end. At least the knee went down.
 # rival_fora_hora
@@ -70,7 +70,7 @@ You are no longer undefeated. The phone rings less the next day. {treinador} is 
 Back to basics
 A month of jabs and footwork, with {treinador} counting out loud.
 Ask for the rematch now
-{ultimo} smiles in the interview. "<e:He|She> can get in line."
+{ultimo} smiles in the interview. "<e:He/She> can get in line."
 Look for someone to blame
 The next day nobody at the gym sits near you.
 # nocaute_sofrido
@@ -100,11 +100,11 @@ Train on Monday
 {treinador} gets there at six. You were already warming up.
 # venceu_rival
 Score settled
-{rival} walks into your locker room with a swollen face. "Tonight was yours." This time <r:he|she> is the one holding out a hand.
+{rival} walks into your locker room with a swollen face. "Tonight was yours." This time <r:he/she> is the one holding out a hand.
 Hug it out
 Someone takes a picture through the door. It becomes the photo of the year.
 "There's time for one more"
-<r:He|She> laughs, and it hurts. The public will want to see it.
+<r:He/She> laughs, and it hurts. The public will want to see it.
 # perdeu_cinturao
 The empty closet
 The belt left a mark on the wood. {empresario} says the phone still rings. Only now it rings with a different price.
@@ -293,7 +293,7 @@ You get there a day early, sleep and wake up fresh.
 Three weeks in someone else's camp
 A world champion needs someone with your style for three weeks of camp. Good daily rate, bad hotel, real punches.
 Go
-On the last day <e:he|she> asks for your number. "You'll go far. Protect your left side."
+On the last day <e:he/she> asks for your number. "You'll go far. Protect your left side."
 Decline
 {treinador} didn't want to see you taking punches for somebody else's belt.
 # largar_emprego
@@ -318,7 +318,7 @@ An hour a week in a room with plants. It helps more than you expected.
 Bounced check
 The bank returned the payment for your last fight. The promoter's secretary says {chefe} is traveling.
 Wait at the office door
-At six in the evening <c:he|she> comes back from the trip. From the room next door.
+At six in the evening <c:he/she> comes back from the trip. From the room next door.
 The office is empty. They even took the water cooler.
 Hire a lawyer
 Three letters later, they pay. In four installments.
@@ -398,7 +398,7 @@ Change hotels now
 Earplugs
 You sleep in pieces.
 Go out and deal with it
-They were <x:his|her> fans. Now they are four scared fans.
+They were <x:his/her> fans. Now they are four scared fans.
 # juizes
 Three hometown judges
 The list is out. All three judges live in your opponent's city. {empresario} wants to know how far you want to take it.
@@ -423,7 +423,7 @@ An accountant friend looked at your contracts. The purse the promoter paid is no
 Demand it, papers in hand
 {empresario} returns everything within a week and blames the bookkeeping.
 Demand it and fire them
-You get the money back and lose <m:his|her> number.
+You get the money back and lose <m:his/her> number.
 Pretend you didn't see it
 Now two people know.
 # emprestimo
@@ -432,14 +432,14 @@ Easy money
 Take it
 Six months of rent are paid. {empresario} keeps your receipt in the safe.
 Decline
-<m:He|She> puts the envelope away. "The offer stands."
+<m:He/She> puts the envelope away. "The offer stands."
 # cobranca
 Settling up
 Time to pay back the advance. With a spreadsheet only {empresario} understands, thirty-five hundred became six thousand.
 Pay and be done with it
 You tear up the spreadsheet on the way out.
 Fight for the right amount
-<m:He|She> backs down at the word commission.
+<m:He/She> backs down at the word commission.
 Your signature was on every page.
 # geladeira
 On the shelf
@@ -447,7 +447,7 @@ Four months without a fight. The promoter has you under contract, but the dates 
 Complain in public
 {chefe} answers with a three-line statement.
 Have lunch with {chefe}
-Between the coffee and the check, <c:he|she> writes a date on a napkin.
+Between the coffee and the check, <c:he/she> writes a date on a napkin.
 You paid for lunch. The date never came.
 Break the contract
 Lawyer, penalty and your schedule back in your own hands.
@@ -712,7 +712,7 @@ The picture in the paper is yours.
 Shove back
 A fine from the commission, tickets sold out.
 Offer a sparring session
-<e:He came, lasted two rounds and left as a friend|She came, lasted two rounds and left as a friend>.
+<e:He came, lasted two rounds and left as a friend/She came, lasted two rounds and left as a friend>.
 # sonho_dinheiro
 An offer from the desert
 An event on the other side of the world, a luxury arena, a well-known opponent. Life-changing money. Your fans won't be able to go.

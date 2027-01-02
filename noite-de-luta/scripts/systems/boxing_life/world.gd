@@ -714,9 +714,11 @@ func _move_minor(key: String, winner: int) -> void:
 
 # ---------------------------------------------------------------- mês
 
-func _eligible(p: Pug) -> bool:
+func _eligible(p: Pug, loose: bool = false) -> bool:
 	if belts[p.div].has(p.id):
 		return true
+	if loose:
+		return p.fights() >= 5 and p.rec[Pug.W] > p.rec[Pug.L] and w.week - p.last_week < 90
 	return p.role != Pug.ROAD and p.fights() >= (6 if fem(p.div) else 8) and p.rec[Pug.W] >= p.rec[Pug.L] * 2 and w.week - p.last_week < 78
 
 
@@ -731,6 +733,11 @@ func _rank(d: int) -> void:
 		place[p.id] = FAR
 		if _eligible(p):
 			list.append([merit(p), p.id])
+	if list.size() < TOP + 5:
+		# Categoria em ano fraco: quem tem mais vitórias que derrotas completa a lista, lá embaixo.
+		for p: Pug in rows[d]:
+			if not _eligible(p) and _eligible(p, true):
+				list.append([merit(p) - 12.0, p.id])
 	list.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[1] < y[1])
 	var ids: Array = []
 	for row: Array in list:

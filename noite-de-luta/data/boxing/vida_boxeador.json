@@ -74,7 +74,7 @@
 					"fx": {
 						"swap": "duro"
 					},
-					"out": "<x:Ele|Ela> cobra mais caro, e você também."
+					"out": "<x:Ele/Ela> cobra mais caro, e você também."
 				},
 				{
 					"t": "Esperar outra data",
@@ -258,7 +258,7 @@
 						"moral": 5,
 						"trilogy": 1
 					},
-					"out": "{ultimo} sorri na entrevista. \"<e:Ele|Ela> que entre na fila.\""
+					"out": "{ultimo} sorri na entrevista. \"<e:Ele/Ela> que entre na fila.\""
 				},
 				{
 					"t": "Procurar um culpado",
@@ -306,7 +306,7 @@
 		},
 		{
 			"id": "campeao_nacional",
-			"title": "<e:Campeão|Campeã> do país",
+			"title": "<e:Campeão/Campeã> do país",
 			"text": "O cinturão pesa mais do que parecia na televisão. Um senhor na fila do aeroporto pede para segurar e chora.",
 			"tag": "gancho",
 			"opts": [
@@ -331,7 +331,7 @@
 		},
 		{
 			"id": "campeao_mundial",
-			"title": "<e:Campeão|Campeã> do mundo",
+			"title": "<e:Campeão/Campeã> do mundo",
 			"text": "São quatro da manhã e ninguém consegue dormir. O cinturão está em cima da mesa do hotel, ao lado de uma caixa de pizza.",
 			"tag": "gancho",
 			"opts": [
@@ -369,7 +369,7 @@
 		{
 			"id": "venceu_rival",
 			"title": "Conta acertada",
-			"text": "{rival} entra no seu vestiário com o rosto inchado. \"Hoje foi seu.\" Dessa vez é <r:ele|ela> quem fica com o braço estendido.",
+			"text": "{rival} entra no seu vestiário com o rosto inchado. \"Hoje foi seu.\" Dessa vez é <r:ele/ela> quem fica com o braço estendido.",
 			"tag": "gancho",
 			"opts": [
 				{
@@ -386,7 +386,7 @@
 						"moral": 5,
 						"fame": 2
 					},
-					"out": "<r:Ele|Ela> ri, com dor. O público vai querer ver."
+					"out": "<r:Ele/Ela> ri, com dor. O público vai querer ver."
 				}
 			]
 		},
@@ -845,7 +845,7 @@
 		{
 			"id": "provocacao_rua",
 			"title": "Na saída do mercado",
-			"text": "Um sujeito reconhece você e quer saber se <e:boxeador|boxeadora> apanha de gente comum. Os amigos dele já filmam.",
+			"text": "Um sujeito reconhece você e quer saber se <e:boxeador/boxeadora> apanha de gente comum. Os amigos dele já filmam.",
 			"cool": 150,
 			"when": {
 				"max_fame": 30
@@ -1129,7 +1129,7 @@
 		{
 			"id": "sparring_campeao",
 			"title": "Três semanas de camp alheio",
-			"text": "<e:Um campeão|Uma campeã> mundial precisa de alguém com o seu jeito para três semanas de camp. Diária boa, hotel ruim, pancada de verdade.",
+			"text": "<e:Um campeão/Uma campeã> mundial precisa de alguém com o seu jeito para três semanas de camp. Diária boa, hotel ruim, pancada de verdade.",
 			"w": 1.5,
 			"cool": 110,
 			"when": {
@@ -1148,7 +1148,7 @@
 						"load": 20,
 						"head": 3
 					},
-					"out": "No último dia <e:ele|ela> pede o seu telefone. \"Você vai longe. Protege o lado esquerdo.\""
+					"out": "No último dia <e:ele/ela> pede o seu telefone. \"Você vai longe. Protege o lado esquerdo.\""
 				},
 				{
 					"t": "Recusar",
@@ -1187,7 +1187,7 @@
 						"money": -120,
 						"rel_treinador": 3
 					},
-					"out": "O chefe topa. Descobriu que tem <e:um boxeador|uma boxeadora> na equipe e agora conta para todo mundo."
+					"out": "O chefe topa. Descobriu que tem <e:um boxeador/uma boxeadora> na equipe e agora conta para todo mundo."
 				},
 				{
 					"t": "Continuar nos dois",
@@ -1260,7 +1260,7 @@
 							"money": 700,
 							"rel_promotora": -3
 						},
-						"out": "Às seis da tarde <c:ele|ela> volta de viagem. Da sala ao lado."
+						"out": "Às seis da tarde <c:ele/ela> volta de viagem. Da sala ao lado."
 					},
 					"bad": {
 						"fx": {
@@ -1620,7 +1620,7 @@
 						"moral": 4,
 						"fame": 0.5
 					},
-					"out": "Eram torcedores <x:dele|dela>. Agora são quatro torcedores assustados."
+					"out": "Eram torcedores <x:dele/dela>. Agora são quatro torcedores assustados."
 				}
 			]
 		},
@@ -1738,7 +1738,7 @@
 						"fire_agent": 1,
 						"moral": 4
 					},
-					"out": "Você recupera o dinheiro e perde o telefone <m:dele|dela>."
+					"out": "Você recupera o dinheiro e perde o telefone <m:dele/dela>."
 				},
 				{
 					"t": "Fingir que não viu",
@@ -1783,7 +1783,7 @@
 						"rel_empresario": -2,
 						"moral": 3
 					},
-					"out": "<m:Ele|Ela> guarda o envelope. \"A oferta fica.\""
+					"out": "<m:Ele/Ela> guarda o envelope. \"A oferta fica.\""
 				}
 			]
 		},
@@ -1811,7 +1811,7 @@
 							"unflag": "devendo",
 							"rel_empresario": -10
 						},
-						"out": "<m:Ele|Ela> recua quando ouve a palavra comissão."
+						"out": "<m:Ele/Ela> recua quando ouve a palavra comissão."
 					},
 					"bad": {
 						"fx": {
@@ -1854,7 +1854,7 @@
 							"rel_promotora": 12,
 							"moral": 3
 						},
-						"out": "Entre o café e a conta, <c:ele|ela> anota uma data no guardanapo."
+						"out": "Entre o café e a conta, <c:ele/ela> anota uma data no guardanapo."
 					},
 					"bad": {
 						"fx": {
@@ -3025,7 +3025,7 @@
 		{
 			"id": "desafio_publico",
 			"title": "Dedo na cara",
-			"text": "No meio de um evento, <e:um boxeador mais leve, mais novo e mais barulhento|uma boxeadora mais leve, mais nova e mais barulhenta> sobe no palco e encosta a testa na sua.",
+			"text": "No meio de um evento, <e:um boxeador mais leve, mais novo e mais barulhento/uma boxeadora mais leve, mais nova e mais barulhenta> sobe no palco e encosta a testa na sua.",
 			"cool": 150,
 			"when": {
 				"phase": "pro",
@@ -3056,7 +3056,7 @@
 						"rel_torcida": 3,
 						"ritmo": 3
 					},
-					"out": "<e:Ele foi, durou dois rounds e saiu amigo|Ela foi, durou dois rounds e saiu amiga>."
+					"out": "<e:Ele foi, durou dois rounds e saiu amigo/Ela foi, durou dois rounds e saiu amiga>."
 				}
 			]
 		},
