@@ -27,12 +27,16 @@ var torn := Vector4(0, 7, 0, 9)
 var small := false
 ## Quem venceu (0 ou 1), depois da luta: o nome do outro perde tinta.
 var won := -1
+## A luta ainda se monta: o que vai escrito no lugar de quem falta, com a silhueta em cima. ["Quem será", "o campeão?"]
+var seats: Array = []
 
 var _sheet: Control
 var _back: Control
 var _type: Control
 var _wear: ColorRect
 var _faces: Array[Portrait] = []
+## De que lado fica cada rosto.
+var _sides: Array[int] = []
 var _fold := 0.0
 var _unit := 1.0
 var _inks := {}
@@ -68,11 +72,13 @@ static func of_offer(w: GameWorld, offer: Dictionary, compact := false) -> Fight
 	return p._print(w, w.event(int(offer.event)), compact)
 
 
-## Dois atletas sem um card por trás: a luta do ano, a rivalidade, o sonho de uma revanche.
-static func of_pair(w: GameWorld, fa: Fighter, fb: Fighter, name_: String, low: String, look_ := {}, compact := false) -> FightPoster:
+## Dois atletas sem um card por trás: a luta do ano, a rivalidade, o sonho de uma revanche. `open_seats` escreve no
+## lugar de quem ainda não foi escolhido.
+static func of_pair(w: GameWorld, fa: Fighter, fb: Fighter, name_: String, low: String, look_ := {}, compact := false, open_seats := []) -> FightPoster:
 	var p := FightPoster.new()
 	p.a = fa
 	p.b = fb
+	p.seats = open_seats
 	p.foot = low
 	p.title = name_
 	p.look = look_
@@ -209,7 +215,7 @@ func _make() -> void:
 func _cast() -> void:
 	for i in 2:
 		var f := a if i == 0 else b
-		if f != null:
+		if f != null or not seats.is_empty():
 			_face(i, world, f)
 
 
@@ -220,9 +226,13 @@ func _face(i: int, w: GameWorld, f: Fighter) -> void:
 	face.flip = i == 1
 	face.zoom = 1.06
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.setup(Portraits.spec_of(w, f), 128 if small else 300)
+	if f != null:
+		face.setup(Portraits.spec_of(w, f), 128 if small else 300)
+	else:
+		face.nobody()
 	face.custom_minimum_size = Vector2.ZERO
 	_faces.append(face)
+	_sides.append(i)
 	add_child(face)
 
 
@@ -259,7 +269,7 @@ func _place() -> void:
 		side = minf(size.x * 0.86, (_fold - 76.0 * _unit) / 0.915)
 	for i in _faces.size():
 		var out := side * (0.47 if wide else (0.34 if small else 0.40))
-		var mid := out if i == 0 else size.x - out
+		var mid := out if _sides[i] == 0 else size.x - out
 		if _faces.size() == 1:
 			mid = size.x * 0.5
 		_faces[i].size = Vector2(side, side).round()
@@ -330,11 +340,11 @@ func _draw_type() -> void:
 		_line(Rect2(pad, 15.0 * u, room - side - 16.0 * u, 42.0 * u), title, 50.0, on, 96.0)
 		_line(Rect2(size.x - pad - side, 15.0 * u, side, 20.0 * u), date, 24.0, on, 76.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		_line(Rect2(size.x - pad - side, 37.0 * u, side, 20.0 * u), place, 24.0, on, 76.0, HORIZONTAL_ALIGNMENT_RIGHT)
-	var one := a.short_name() if a != null else title
-	var two := b.short_name() if b != null else I18n.t("Card aberto")
+	var one := a.short_name() if a != null else (String(seats[0]) if not seats.is_empty() else title)
+	var two := b.short_name() if b != null else (String(seats[1]) if not seats.is_empty() else I18n.t("Card aberto"))
 	var y := _fold + 10.0 * u
-	var first := Color(INK, 0.38) if won == 1 else INK
-	var other := Color(INK, 0.38) if won == 0 else INK
+	var first := Color(INK, 0.38) if won == 1 or (a == null and not seats.is_empty()) else INK
+	var other := Color(INK, 0.38) if won == 0 or (b == null and not seats.is_empty()) else INK
 	if _wide():
 		var each := room * 0.445
 		var h := 92.0 * u

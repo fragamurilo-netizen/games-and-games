@@ -7,7 +7,8 @@ extends Node
 ## Cada item da LISTA (separados por vírgula): `nome`, `area.nome` (troca a aba), com opções coladas:
 ##   `:chave=valor` (repete) · `~600` rola até 600 · `!metodo` chama um método da tela depois de abrir ·
 ##   `?Texto` aperta o botão que tem esse texto (repete: `?Equipe?Miller` aperta um e depois o outro).
-## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @noite, @bonus, @fechada, @offer, @alvo (quem aceita ouvir um desafio).
+## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @noite, @bonus, @fechada, @offer, @alvo (quem aceita ouvir um desafio);
+## na presidência, @vago, @vez e @interino (uma categoria nessa situação) e, em `com=`, @rival_viva, @reality, @reality_no_ar e @propostas_tv.
 ## Com --fixed-fps 60 o desenho fica desligado nas esperas. Não use partículas de GPU nas telas fotografadas.
 
 const AthleteCareer := preload("res://scripts/systems/athlete_career.gd")
@@ -182,6 +183,47 @@ func _value(v: String) -> Variant:
 					if f.division == mine.division and Matchmaker.challenge_block_reason(w, mine, f) == "":
 						return f.id
 			return -1
+		"@vago", "@vez", "@interino":
+			# Uma categoria da presidência à espera de decisão: cinturão sem dono, a vez prometida ou o campeão machucado.
+			for d: Dictionary in Promotions.divisions(w):
+				var div := String(d.id)
+				var c := w.fighter(int(w.champions.get(div, -1)))
+				if c == null or c.bout_id >= 0 or Org.title_booked(w, div) != null:
+					continue
+				if v == "@vago":
+					Org.record_vacate(w, div, c, "deixou o cinturão")
+					w.champions[div] = -1
+					return div
+				if v == "@interino":
+					c.injury = {"name": "Ligamento do joelho", "weeks": 22}
+					return div
+				for b: Bout in w.bouts.values():
+					if b.status == "marcada" and b.division == div and not b.title and mini(w.rank_of(w.fighter(b.a)), w.rank_of(w.fighter(b.b))) > 0:
+						Career.simulate(w, b)
+						Org.Eliminators.promise(w, b)
+						if Org.Eliminators.priority(w, div) >= 0:
+							return div
+						Org.Eliminators.entries(w).erase(div)
+		"@rival_viva", "@reality", "@reality_no_ar", "@propostas_tv":
+			if v == "@propostas_tv":
+				TVDeal.ensure(w)
+				TVDeal.make_offers(w)
+				return v
+			if v == "@rival_viva":
+				Rival._born(w)
+				for i in 8:
+					Rival._month(w)
+				w.rival.erase("raid")
+				var at := w.week + 2
+				while at % 4 != 2:
+					at += 1
+				Rival.make_event(w, at)
+				Rival.book(w)
+				return v
+			Reality._open(w)
+			if v == "@reality_no_ar":
+				Reality.choose(w, 0, Reality.available_options(w))
+			return v
 		"@set":
 			for o: Dictionary in w.offers:
 				if int(o.get("set", -1)) >= 0:
