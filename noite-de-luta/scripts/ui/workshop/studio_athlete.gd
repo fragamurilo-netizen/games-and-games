@@ -126,6 +126,8 @@ func _notification(what: int) -> void:
 		var loop := Engine.get_main_loop() as SceneTree
 		if loop != null and not loop.process_frame.is_connected(_sweep):
 			loop.process_frame.connect(_sweep)
+		if not BackTasks.leaving.has(_sweep):
+			BackTasks.leaving.append(_sweep)
 
 
 static var _left: Array = []
@@ -138,8 +140,9 @@ static func _sweep() -> void:
 			if is_instance_valid(it[1].get("caixa")):
 				(it[1].caixa as Node).free()
 			_left.erase(it)
-	if _left.is_empty():
-		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_sweep)
+	var loop := Engine.get_main_loop() as SceneTree
+	if _left.is_empty() and loop != null and loop.process_frame.is_connected(_sweep):
+		loop.process_frame.disconnect(_sweep)
 
 
 func swap() -> void:

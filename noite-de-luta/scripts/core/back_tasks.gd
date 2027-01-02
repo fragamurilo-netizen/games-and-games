@@ -6,6 +6,9 @@ extends RefCounted
 
 ## Tarefas de `start` ainda por recolher.
 static var busy: Array[int] = []
+## Quem ainda guarda o resultado de uma tarefa abandonada (uma tela que já fechou) joga fora aqui, depois de `drain`:
+## ao sair não há mais quadro para fazer isso.
+static var leaving: Array[Callable] = []
 
 
 static func start(work: Callable, label: String) -> int:
@@ -24,6 +27,9 @@ static func collect(id: int) -> void:
 static func drain() -> void:
 	for id: int in busy.duplicate():
 		collect(id)
+	for tidy: Callable in leaving:
+		tidy.call()
+	leaving.clear()
 
 
 static func settle(id: int) -> void:
