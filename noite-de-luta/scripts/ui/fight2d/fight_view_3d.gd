@@ -1501,7 +1501,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				var gap := Vector2(tread.x - f.ground.x, tread.z - f.ground.z).length()
 				var bone := (r.thigh_length + r.shin_length) * Uh * 0.985
 				sink = maxf(sink, hip.y - tread.y - sqrt(maxf(0.0, bone * bone - gap * gap)))
-			_ref_sink = lerpf(minf(sink, 0.55 * Uh), _ref_sink, exp(-18.0 * _dt)) if not _snap else 0.0
+			# A bacia desce e sobe no ritmo de um joelho que dobra, sem degrau.
+			_ref_sink = move_toward(_ref_sink, lerpf(minf(sink, 0.55 * Uh), _ref_sink, exp(-14.0 * _dt)), 4.4 * Uh * _dt) if not _snap else 0.0
 			(f.root as Node3D).position.y -= _ref_sink * _ref_foot
 	else:
 		f.frame_hip = hip
@@ -1860,7 +1861,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				# O X: antebraços cruzados acima da testa, depois os dois braços varrem para os lados.
 				var a := r.upper_arm * Uh * r.reach_k
 				var b := r.forearm * Uh * r.reach_k
-				var crossed := neck + (up * 1.62 + fw * (0.80 if near else 0.62) - side * flank * 0.36) * Uh
+				var crossed := neck + (up * 1.62 + fw * (0.80 if s == 0 else 0.62) - side * flank * 0.36) * Uh
 				var apart := s0 + (up * 0.34 + fw * 0.62 + side * flank * 1.85) * Uh
 				var arc := crossed.lerp(apart, _ref_cross.y) + (up * 0.30 + fw * 0.35) * Uh * sin(PI * _ref_cross.y)
 				var out := (side * flank * 1.0 + up * 0.15 + fw * 0.35) * a
@@ -1882,14 +1883,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 					from = from.normalized()
 					var a := r.upper_arm * Uh * r.reach_k
 					var b := r.forearm * Uh * r.reach_k
-					var palm := base_n + (from * 0.78 - Vector3.UP * (0.30 if near else 0.62)) * Uh + side * flank * 0.34 * Uh
+					var palm := base_n + (from * 0.78 - Vector3.UP * (0.30 if s == 0 else 0.62)) * Uh + side * flank * 0.34 * Uh
 					var hold := brain.ref_grab() * (1.0 - smoothstep(0.98, 1.30, s0.distance_to(palm) / (a + b)))
 					var push := Motion.solve(s0, el, wr.lerp(palm, hold), Vector3.DOWN + side * flank * 0.6, a, b, 0.1, 1.0)
 					el = el.lerp(push[0], hold)
 					wr = wr.lerp(push[1], hold)
 			elif is_ref and _ref_on and _ref_steps.speed > 0.4:
 				# O braço vai com a perna do outro lado.
-				var pump := _ref_steps.ahead(0 if near else 1, float(_ref_steps._face), Uh) * 0.30 * _ref_foot * minf(1.0, _ref_steps.speed * 0.5)
+				var pump := _ref_steps.ahead(0 if s == 0 else 1, float(_ref_steps._face), Uh) * 0.30 * _ref_foot * minf(1.0, _ref_steps.speed * 0.5)
 				wr += (fw * pump + up * absf(pump) * 0.12) * Uh
 				el = _joint_ik(s0, el + fw * pump * Uh * 0.35, wr, r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k)
 			if f.walking:
@@ -2123,7 +2124,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if is_ref and _ref_on and _ref_foot > 0.001:
 			# O pé fica onde pisou no octógono, por mais que o corpo ande ou gire em cima dele.
 			var home := (f.root as Node3D).transform.affine_inverse()
-			var tread := _ref_steps.foot(1 if near else 0, Uh)
+			# Direita com direita: pela perna de perto, as duas trocavam de pé (e cruzavam) quando ele virava de lado.
+			var tread := _ref_steps.foot(1 if s == 0 else 0, Uh)
 			var spot := an.lerp(home * (tread[0] as Vector3), _ref_foot)
 			var tip := toe.lerp(home * (tread[1] as Vector3), _ref_foot)
 			# O joelho dobra para onde o pé aponta.

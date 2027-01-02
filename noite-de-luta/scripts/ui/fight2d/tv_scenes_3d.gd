@@ -26,6 +26,9 @@ var walk: Way
 var opening: Opening
 var verdict: Verdict
 var contact: Contact
+## Força da luz de câmera que a cena pediu neste quadro (`TvScene.lamp`).
+var lamp := 0.0
+var _bulb: OmniLight3D
 var _extras := [null, null]
 var _cuts: Rig2D
 
@@ -73,6 +76,8 @@ func _wanted() -> String:
 		return "veredito"
 	if not st.tv_scenes():
 		return ""
+	if st.team_on():
+		return "equipe"
 	if st.after_on():
 		return "depois"
 	if st.party_on():
@@ -96,12 +101,13 @@ func keeps_fence() -> bool:
 ## Depois da pose da luta e antes das sombras.
 func stage() -> void:
 	walk.leave()
+	lamp = 0.0
 	var want := _wanted()
 	if want != on:
 		on = want
 		match on:
-			"festa", "festa_final":
-				finish.begin(v.brain._winner, on == "festa_final")
+			"festa", "festa_final", "equipe":
+				finish.begin(v.brain._winner, {"festa": "vivo", "equipe": "equipe"}.get(on, "cartoes"))
 			"depois":
 				after.begin()
 			"entrevista":
@@ -113,7 +119,7 @@ func stage() -> void:
 			"veredito":
 				verdict.begin()
 	match on:
-		"festa", "festa_final":
+		"festa", "festa_final", "equipe":
 			finish.play()
 		"depois":
 			after.play()
@@ -130,7 +136,7 @@ func stage() -> void:
 ## A cena e quem aparece nela, depois dos convidados do palco.
 func cast() -> void:
 	match on:
-		"festa", "festa_final":
+		"festa", "festa_final", "equipe":
 			finish.cast()
 		"depois":
 			after.cast()
@@ -154,15 +160,19 @@ func cast() -> void:
 func _finish_pose() -> void:
 	var scene := playing()
 	if scene != null:
-		contact.settle(v._dt, on + ":" + scene.cue())
+		contact.settle(v._dt, on + ":" + scene.cue(), scene.joins())
 	elif v.brain._ended or v.brain._between:
-		contact.watch(v._dt)
+		var st := v.brain
+		var eased: Array = []
+		if st.tv_scenes() and st._ref_rushes():
+			eased = [st.ref] if st._end_t < st._stop_time() else [st.ref, st.rigs[st._winner]]
+		contact.watch(v._dt, eased)
 
 
 ## A cena que está no ar, ou nada.
 func playing() -> TvScene:
 	match on:
-		"festa", "festa_final":
+		"festa", "festa_final", "equipe":
 			return finish
 		"depois":
 			return after
@@ -180,9 +190,10 @@ func playing() -> TvScene:
 func lens(dt: float, cut: bool) -> void:
 	if walks():
 		walk.lens(dt, cut)
+		_shine()
 		return
 	match on:
-		"festa", "festa_final":
+		"festa", "festa_final", "equipe":
 			finish.lens(dt, cut)
 		"depois":
 			after.lens(dt, cut)
@@ -194,6 +205,27 @@ func lens(dt: float, cut: bool) -> void:
 			opening.lens(dt, cut)
 		"veredito":
 			verdict.lens(dt, cut)
+	_shine()
+
+
+## A lâmpada acompanha a lente, um palmo acima e ao lado. Só ilumina gente e não faz sombra.
+func _shine() -> void:
+	if _bulb == null:
+		if lamp <= 0.0 or v._quality.level == FightView3D.FightQuality.PERFORMANCE:
+			return
+		_bulb = OmniLight3D.new()
+		_bulb.omni_range = 22.0
+		_bulb.omni_attenuation = 0.7
+		_bulb.light_specular = 0.15
+		_bulb.light_cull_mask = 2
+		_bulb.light_color = Color("#FFF6EC")
+		_bulb.shadow_enabled = false
+		v._vp.add_child(_bulb)
+	_bulb.visible = lamp > 0.0
+	if _bulb.visible:
+		var ahead := (v._cam_look - v._cam_pos).normalized()
+		_bulb.position = v._cam_pos + ahead.cross(Vector3.UP).normalized() * 1.1 + Vector3.UP * 1.3
+		_bulb.light_energy = lamp * (4.0 if v._adv else 2.5)
 
 
 ## Gente do córner que só aparece nas cenas, com a camisa do técnico daquele lado.

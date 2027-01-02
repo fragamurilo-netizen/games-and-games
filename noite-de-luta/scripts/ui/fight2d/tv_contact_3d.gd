@@ -16,11 +16,12 @@ const FLAT := Vector3(1, 0, 1)
 ## Unidades do palco por metro.
 const M := 4.08
 
-## Cápsulas: [de, até, raio, quanto cede], em alturas de cabeça do corpo.
-const UPPER := [[P.HIP, P.NECK, 0.50, 0.13], [P.SH, P.SH + 1, 0.27, 0.12], [P.HEAD, P.HEAD, 0.41, 0.02]]
+## Cápsulas: [de, até, raio, quanto cede] em alturas de cabeça do corpo, e o trecho que vale quando não é o osso inteiro:
+## o tronco afina antes do pescoço, e é por ali que passa o braço de quem abraça.
+const UPPER := [[P.HIP, P.NECK, 0.50, 0.13, 0.0, 0.86], [P.SH, P.SH + 1, 0.27, 0.12], [P.HEAD, P.HEAD, 0.41, 0.02]]
 const LEGS := [[P.HP, P.KN, 0.26, 0.13], [P.HP + 1, P.KN + 1, 0.26, 0.13], [P.KN, P.AN, 0.16, 0.08], [P.KN + 1, P.AN + 1, 0.16, 0.08]]
 const ARMS := [[P.SH, P.EL, 0.17, 0.14], [P.SH + 1, P.EL + 1, 0.17, 0.14], [P.EL, P.WR, 0.13, 0.10], [P.EL + 1, P.WR + 1, 0.13, 0.10]]
-const TRUNK := [[P.HIP, P.NECK, 0.50, 0.05], [P.NECK, P.HEAD, 0.22, 0.05], [P.HEAD, P.HEAD, 0.41, 0.02]]
+const TRUNK := [[P.HIP, P.NECK, 0.50, 0.05, 0.0, 0.76], [P.NECK, P.HEAD, 0.22, 0.05], [P.HEAD, P.HEAD, 0.41, 0.02]]
 
 ## Quanto cada parte acelera (por segundo ao quadrado) e a que velocidade ela paga um atraso.
 const HIP_GRIP := 32.0 * M
@@ -198,6 +199,16 @@ class Man extends RefCounted:
 	var moved := false
 
 
+## O lugar da pose de quem não veio de cena nenhuma, só do palco.
+class Stance extends RefCounted:
+	var p := PackedVector3Array()
+	var eyes := Vector3.RIGHT
+	var crown := Vector3.UP
+	var palms := Vector2(0.4, 0.4)
+	var rests: Array[Dictionary] = []
+	var touch := [Vector3.ZERO, Vector3.ZERO]
+
+
 var v: FightView3D
 ## Quem a cena quer que não ceda (0) ou ceda tudo (1), por boneco. Vale até a próxima cena.
 var hold := {}
@@ -236,13 +247,19 @@ func clear() -> void:
 	_cue = ""
 
 
-## Um quadro em que o palco manda: guarda onde cada um está, para a cena seguinte sair daí.
-func watch(dt: float) -> void:
+## Um quadro em que o palco manda: guarda onde cada um está, para a cena seguinte sair daí. Quem está em `eased` e de pé
+## passa pelo mesmo acabamento das cenas: o árbitro que corre para separar e, depois disso, quem venceu.
+func watch(dt: float, eased: Array = []) -> void:
 	_tick += 1
 	_posed.clear()
-	for man in _people():
-		_see(man, dt)
-	_run_late()
+	var men := _people()
+	for man in men:
+		if man.r in eased and man.p[P.HIP].y > 2.6 * man.u:
+			var hands: Array = (man.fig.body as Human3D)._hand
+			man.posed = true
+			man.palms = Vector2(float(hands[0][1]), float(hands[1][1]))
+			man.look = Stance.new()
+	_resolve(men, dt)
 
 
 func _people() -> Array[Man]:
@@ -281,13 +298,18 @@ func _people() -> Array[Man]:
 	return out
 
 
-## `cue`: o nome do plano no ar. Quando muda, a câmera cortou e ninguém precisa chegar de lugar nenhum.
-func settle(dt: float, cue: String) -> void:
+## `cue`: o nome do plano no ar. Quando muda, a câmera cortou e ninguém precisa chegar de lugar nenhum, a não ser que o
+## plano continue a imagem de antes (`joins`).
+func settle(dt: float, cue: String, joins := false) -> void:
 	_tick += 1
 	if cue != _cue:
 		_cue = cue
-		_trails.clear()
-	var men := _people()
+		if not joins:
+			_trails.clear()
+	_resolve(_people(), dt)
+
+
+func _resolve(men: Array[Man], dt: float) -> void:
 	for m in men:
 		m.free = _gives(m)
 	for turn in 3:
@@ -299,9 +321,19 @@ func settle(dt: float, cue: String) -> void:
 			_see(m, dt)
 			continue
 		_fence(m)
-		var busy := _flow(m, dt)
-		if busy or m.moved:
-			Actor.wear(v, m.fig, m.p, m.eyes, m.crown, m.palms)
+		m.moved = _flow(m, dt) or m.moved
+	for m in men:
+		if not m.posed:
+			continue
+		var touch: Array = m.look.get("touch")
+		for e: Dictionary in m.look.get("rests"):
+			# A mão pousada acompanha a pele de quem ela toca, já no lugar final.
+			for other in men:
+				if other.r == e.who:
+					touch[e.s] = Actor.press(m.p, m.r, e, other.p)
+					m.moved = true
+		if m.moved:
+			Actor.wear(v, m.fig, m.p, m.eyes, m.crown, m.palms, touch)
 			var own := m.p
 			if m.floor_y != 0.0:
 				own = own.duplicate()
@@ -334,10 +366,14 @@ func _gives(m: Man) -> float:
 
 ## Quanto dois trechos de corpo se atravessam: [direção de `a` para longe de `b`, profundidade, ponto em a, ponto em b].
 static func _meet(a: Man, x: Array, b: Man, y: Array) -> Array:
-	var q := Geometry3D.get_closest_points_between_segments(a.p[x[0]], a.p[x[1]], b.p[y[0]], b.p[y[1]])
+	var q := Geometry3D.get_closest_points_between_segments(_end(a.p, x, 4, 0.0), _end(a.p, x, 5, 1.0), _end(b.p, y, 4, 0.0), _end(b.p, y, 5, 1.0))
 	var away := q[0] - q[1]
 	var deep: float = float(x[2]) * a.u + float(y[2]) * b.u - maxf(float(x[3]), float(y[3])) * minf(a.u, b.u) - away.length()
 	return [away, deep, q[0], q[1]]
+
+
+static func _end(p: PackedVector3Array, part: Array, slot: int, otherwise: float) -> Vector3:
+	return p[part[0]].lerp(p[part[1]], float(part[slot]) if part.size() > slot else otherwise)
 
 
 static func _slide(m: Man, by: Vector3) -> void:
@@ -418,6 +454,15 @@ func _legs(a: Man, b: Man) -> void:
 		var low: Man = both[1]
 		if not up.posed or low.p[P.HIP].y - low.floor_y > 1.2 * low.u:
 			continue
+		var knees := up.p[P.HIP].y - up.floor_y
+		if knees > 1.0 * up.u and knees < 2.8 * up.u:
+			# De joelhos ao lado dele: o corpo inteiro chega para trás até a coxa sair do tronco e do braço.
+			for x: Array in LEGS:
+				for y: Array in [UPPER[0], UPPER[1]] + ARMS:
+					var hit := _meet(up, x, low, y)
+					if float(hit[1]) > 0.01:
+						var back := ((up.p[P.HIP] - low.p[P.HIP].lerp(low.p[P.NECK], 0.6)) * FLAT).normalized()
+						_slide(up, back * minf(float(hit[1]), 0.3 * up.u))
 		for s in 2:
 			var foot := [P.AN + s, P.TO + s, 0.16, 0.0]
 			for y: Array in ARMS + UPPER:
@@ -525,7 +570,7 @@ func _trail(m: Man) -> Trail:
 	if not _trails.has(m.r):
 		_trails[m.r] = Trail.new()
 	var t: Trail = _trails[m.r]
-	if t.tick != _tick - 1:
+	if t.tick < _tick - 1:
 		# Entrou em cena agora.
 		t = Trail.new()
 		_trails[m.r] = t

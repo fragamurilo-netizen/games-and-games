@@ -3,7 +3,6 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## frente, o cutman no rosto com o ferro gelado ou o cotonete e o auxiliar com a água e o gelo. Quando o palco chama o
 ## médico, é ele quem entra: lanterna no olho, o dedo para seguir e o veredito para o árbitro.
 ## A tela pode abrir o tratamento (`open`, `tool`, `aim`) e a mão do cutman vai aonde o jogador manda.
-const Props := preload("res://scripts/ui/fight2d/ceremony_props_3d.gd")
 const Placa := preload("res://scripts/ui/fight2d/tv_card_3d.gd")
 const Tools := preload("res://scripts/ui/fight2d/cutman_tools_3d.gd")
 const Touch := preload("res://scripts/ui/fight2d/face_touch.gd")
@@ -691,7 +690,7 @@ func _examine(i: int) -> void:
 		var g := grip(look, r, 0)
 		var axis := (spot - g[0]).normalized().slerp(Vector3.UP, finger * 0.75).normalized()
 		var flat := axis.cross(Vector3.UP).normalized()
-		thing("lanterna", _lamp).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), g[0] + axis * 0.14 * u)
+		thing("lanterna", penlight).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), g[0] + axis * 0.14 * u)
 	_watchers(i, stop, verdict)
 
 
@@ -723,7 +722,7 @@ func _face_to_face(i: int, r: Rig2D, fig: Dictionary) -> void:
 	v._subjects.append(fig)
 	wear(fig, look)
 	var flat := axis.cross(Vector3.UP).normalized()
-	thing("lanterna", _lamp).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), lamp - axis * 0.29 * u)
+	thing("lanterna", penlight).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), lamp - axis * 0.29 * u)
 	_judge(i, false, 0.0, 9.4, 4.4)
 
 
@@ -838,12 +837,6 @@ func _bottle(n: Node3D) -> void:
 
 func _towel(n: Node3D) -> void:
 	Props._box(n, Vector3(0.62, 0.80, 0.06), Props._finish(Color("#F3F1EA")), Vector3(0, -0.34, 0))
-
-
-func _lamp(n: Node3D) -> void:
-	Props._tube(n, Props._finish(Color("#22262E")), Vector3.UP * 0.0, 0.52, 0.036, 0.036)
-	var glow := Props._finish(Color("#FFF6DC"), true)
-	Props._tube(n, glow, Vector3.UP * 0.275, 0.03, 0.040, 0.036)
 
 
 # --- Câmera ---------------------------------------------------------------------------------

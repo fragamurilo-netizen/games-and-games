@@ -63,40 +63,18 @@ func _play_respect() -> void:
 	# As mãos se encontram no meio: cada punho vai ao mesmo ponto, um de cada lado dele.
 	var clasp := smoothstep(0.42, 0.74, t) * (1.0 - smoothstep(HUG + 0.02, HUG + 0.40, t))
 	var meet := (a.p[P.WR] + b.p[P.WR]) * 0.5
-	var pump := Vector3.UP * 0.07 * sin(t * 15.0) * clasp
+	var pump := Vector3.UP * 0.06 * sin(t * 9.0) * clasp
 	if clasp > 0.0:
 		Actor.reach(a.p, ra, 0, a.p[P.WR].lerp(meet + pump - Vector3.RIGHT * 0.34, clasp), Vector3(0, -1, 0.4))
 		Actor.reach(b.p, rb, 0, b.p[P.WR].lerp(meet + pump + Vector3.RIGHT * 0.34, clasp), Vector3(0, -1, -0.4))
-	var hug := smoothstep(HUG, HUG + 0.52, t)
-	if hug > 0.0:
-		var u := (ra.height_k + rb.height_k) * 0.5
-		var gap := 0.60 * u * (0.5 * (ra.chest_k + rb.chest_k))
-		for i in 2:
-			var look: Look = looks[i]
-			var r: Rig2D = v._figs[i].rig
-			var ahead := Vector3.RIGHT if i == 0 else Vector3.LEFT
-			var right := ahead.cross(Vector3.UP)
-			var tip := 0.10 * sin(PI * clampf((t - HUG) / 1.1, 0.0, 1.0)) + 0.06
-			var chest := Basis(right, -tip) * Basis(ahead, Vector3.UP, right)
-			var hip := -ahead * (gap + 0.14 * u) + right * 0.27 * u + Vector3.UP * (Gait.legs(r, r.height_k) * 0.985 + 0.12 * r.height_k)
-			var near := Look.new(upright(r, v._figs[i].body, hip, chest), (ahead - right * 0.45 - Vector3.UP * 0.22).normalized(), Vector3.UP)
-			looks[i] = mix(look, near, hug)
-		a = looks[0]
-		b = looks[1]
-		var pat := maxf(0.0, sin(clock * 10.5)) * smoothstep(HUG + 0.6, HUG + 0.9, t)
-		embrace(a.p, ra, b.p, rb, hug, 0, pat)
-		embrace(b.p, rb, a.p, ra, hug, 0, pat * 0.6)
-		for i in 2:
-			var look: Look = looks[i]
-			var r: Rig2D = v._figs[i].rig
-			var ahead := Vector3.RIGHT if i == 0 else Vector3.LEFT
-			var right := ahead.cross(Vector3.UP)
-			# As cabeças passam uma ao lado da outra, cada uma por cima do ombro direito do rival.
-			var to := look.p[P.NECK] + (Vector3.UP * 0.90 + right * 0.40 + ahead * 0.34).normalized() * look.p[P.HEAD].distance_to(look.p[P.NECK])
-			look.p[P.HEAD] = look.p[P.HEAD].lerp(to, hug)
+	if t > HUG:
+		# Um passo curto de cada um e o abraço se fecha: quem dá o passo é o passe de contato.
+		var two := hug(v._figs[0], v._figs[1], Vector3.ZERO, Vector3.RIGHT, t, 0.0, pats(t - HUG - 0.4), pats(t - HUG + 1.2), smoothstep(HUG + 0.25, HUG + 0.85, t))
+		looks = [two[0], two[1]]
 	for i in 2:
 		var look: Look = looks[i]
-		look.palms = Vector2(0.5, 0.5)
+		if t <= HUG:
+			look.palms = Vector2(0.5, 0.5)
 		if st._winner >= 0:
 			look.mood = PackedFloat32Array(SPARE if i == st._winner else SORRY)
 		# Um fala no ouvido do outro: a boca mexe sem exagero.

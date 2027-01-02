@@ -10,7 +10,7 @@ const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const METER := 4.08
 ## Cápsulas do corpo: [de, até, raio em alturas de cabeça do atleta, nome].
-const PARTS := [[P.HIP, P.NECK, 0.50, "tronco"], [P.NECK, P.HEAD, 0.20, "pescoço"],
+const PARTS := [[P.HIP, P.NECK, 0.50, "tronco", 0.76], [P.NECK, P.HEAD, 0.20, "pescoço"],
 	[P.SH, P.EL, 0.17, "braço"], [P.SH + 1, P.EL + 1, 0.17, "braço"], [P.EL, P.WR, 0.13, "antebraço"], [P.EL + 1, P.WR + 1, 0.13, "antebraço"],
 	[P.HP, P.KN, 0.27, "coxa"], [P.HP + 1, P.KN + 1, 0.27, "coxa"], [P.KN, P.AN, 0.16, "canela"], [P.KN + 1, P.AN + 1, 0.16, "canela"]]
 const HEAD_R := 0.40
@@ -54,7 +54,12 @@ func _who(view: FightView3D, fig: Dictionary) -> String:
 			return "técnico %d" % i
 	if r == st.doctor:
 		return "médico"
-	return "%s %s" % [r.duty if r.duty != "" else "gente", String.num_int64(r.get_instance_id() % 1000)]
+	if r == st.girl:
+		return "ring girl"
+	if r.duty == "":
+		return "gente %d" % absi(int(r.get_instance_id() % 1000))
+	# Um de cada função por lado; o número só desempata.
+	return "%s %d" % [r.duty, absi(int(r.get_instance_id() % 1000))]
 
 
 func people(view: FightView3D) -> Array:
@@ -133,8 +138,8 @@ func _shot_name(view: FightView3D) -> String:
 	match String(tv.on):
 		"":
 			return tv.walk._now if view.brain._walk_on() and tv.walks() else view._scene
-		"festa", "festa_final":
-			return "festa:" + tv.finish.shot()
+		"festa", "festa_final", "equipe":
+			return "%s:%s" % [tv.on, tv.finish.shot()]
 		"depois":
 			return "depois"
 		"veredito":
@@ -162,7 +167,8 @@ func _body(view: FightView3D, e: Array, t: float, dt: float, cut: bool) -> void:
 	var rest := (r.neck_length + Rig2D.R_HEAD) * u
 	var spine := (p[P.NECK] - p[P.HIP]).normalized()
 	var bend := rad_to_deg(nape.normalized().angle_to(spine))
-	if absf(nape.length() / rest - 1.0) > 0.16:
+	# O desenho do palco encolhe o pescoço de quem está de guarda; esticado é que aparece.
+	if nape.length() / rest - 1.0 > 0.12:
 		note("pescoço fora do tamanho", who, t, absf(nape.length() / rest - 1.0) * 100.0, "%% · %.2f de %.2f" % [nape.length(), rest])
 	if bend > 62.0:
 		note("pescoço dobrado", who, t, bend, "graus")
@@ -176,7 +182,8 @@ func _body(view: FightView3D, e: Array, t: float, dt: float, cut: bool) -> void:
 		_still[who] = [t, p]
 		return
 	var old: PackedVector3Array = _was[who]
-	var limits: Dictionary = FAST if mine else CALM
+	# O árbitro corre para separar e balança os braços no alto: nesses planos ele se mexe como atleta.
+	var limits: Dictionary = FAST if mine or who == "árbitro" and _shot in ["luta", "espera", "festa:aberta"] else CALM
 	var had: Dictionary = _speed.get(who, {})
 	var v := {}
 	for n: int in NAMES:
@@ -206,6 +213,11 @@ func _body(view: FightView3D, e: Array, t: float, dt: float, cut: bool) -> void:
 		note("parado feito estátua", who, t, t - float(_still[who][0]), "s")
 
 
+## O tronco afina antes do pescoço: é por ali que passa o braço de quem abraça.
+static func _tip(p: PackedVector3Array, part: Array) -> Vector3:
+	return p[part[1]] if part.size() < 5 else p[part[0]].lerp(p[part[1]], float(part[4]))
+
+
 func _pair(view: FightView3D, a: Array, b: Array, t: float) -> void:
 	if fights and a[0] in ["vermelho", "azul"] and b[0] in ["vermelho", "azul"]:
 		return
@@ -222,13 +234,13 @@ func _pair(view: FightView3D, a: Array, b: Array, t: float) -> void:
 	for both: Array in [[p, u, q, w, a[0], b[0]], [q, w, p, u, b[0], a[0]]]:
 		var head: Vector3 = both[0][P.HEAD]
 		for part: Array in PARTS:
-			var x: Vector3 = Geometry3D.get_closest_point_to_segment(head, both[2][part[0]], both[2][part[1]])
+			var x: Vector3 = Geometry3D.get_closest_point_to_segment(head, both[2][part[0]], _tip(both[2], part))
 			var deep: float = HEAD_R * float(both[1]) + float(part[2]) * float(both[3]) - x.distance_to(head)
 			if deep > float(GIVE[part[3]]) * u and seen(view, head)[0]:
 				note("cabeça dentro do corpo", "%s no %s de %s" % [both[4], part[3], both[5]], t, deep / METER * 100.0, "cm")
 	for m: Array in PARTS:
 		for n: Array in PARTS:
-			var near := Geometry3D.get_closest_points_between_segments(p[m[0]], p[m[1]], q[n[0]], q[n[1]])
+			var near := Geometry3D.get_closest_points_between_segments(p[m[0]], _tip(p, m), q[n[0]], _tip(q, n))
 			var deep := float(m[2]) * u + float(n[2]) * w - near[0].distance_to(near[1])
 			if deep > maxf(float(GIVE[m[3]]), float(GIVE[n[3]])) * u and seen(view, near[0])[0]:
 				note("corpo dentro de corpo", "%s (%s) e %s (%s)" % [a[0], m[3], b[0], n[3]], t, deep / METER * 100.0, "cm")

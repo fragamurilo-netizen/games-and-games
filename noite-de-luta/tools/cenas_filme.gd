@@ -8,6 +8,8 @@ extends SceneTree
 ## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
 ## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
 ## `--fita` num nocaute ou finalização pula a comemoração e abre direto na reprise do fim: o tempo conta dela.
+## `--equipe` pula também a reprise: o tempo conta do abraço da equipe. `--voltas=3` guarda cada quadro de mais três lados,
+## dando a volta em quem está em cena, para conferir o contato entre os corpos.
 ## No caso `fin`, `--sub=mata_leao --guarda=costas` escolhe a finalização.
 ## `--foto` na `cerimonia` abre a ficha dos dois com a foto ou o retrato, e não com o modelo 3D.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
@@ -208,6 +210,24 @@ func _keep(dir: String, view: FightView3D, n: int, t: float, word: String) -> vo
 	RenderingServer.render_loop_enabled = false
 
 
+## O mesmo instante visto de outros lados.
+func _around(dir: String, view: FightView3D, n: int, t: float, word: String) -> void:
+	var more := int(_arg("voltas", "0"))
+	if more <= 0:
+		return
+	var cam := view._cam
+	var was := cam.global_transform
+	var off := view._cam_pos - view._cam_look
+	for i in more:
+		var at := view._cam_look + off.rotated(Vector3.UP, TAU * (i + 1) / (more + 1))
+		cam.look_at_from_position(at, view._cam_look)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s_v%d.png" % [dir, n, t, word, i + 1])
+	cam.global_transform = was
+
+
 static func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictionary:
 	var parts := pos.split(":")
 	var b := {"r": 1, "t": 12.3, "type": type, "side": side, "pos": parts[0], "g": parts[1] if parts.size() > 1 else "",
@@ -369,6 +389,13 @@ func _initialize() -> void:
 				st.decision(0 if caso == "decisao" else -1)
 				st.announce(_has("cinturao"), "E O NOVO CAMPEÃO!" if _has("cinturao") else "")
 			clock = 0.0
+		elif not ended and st._ended and _has("equipe"):
+			if st._end_t > st._stop_time() + 1.0:
+				st._act = {}
+				st._replayed = true
+				view._tv.finish._aid = {}
+				ended = true
+				clock = 0.0
 		elif not ended and st._ended and _has("fita"):
 			if st._end_t > st._stop_time() + 1.0 and not st._replayed:
 				st._act = {}
@@ -402,8 +429,11 @@ func _initialize() -> void:
 				await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
 				var word := st.replay_shot() if st.on_tape() else view._scene
+				if view._tv.playing() != null and word == "cena":
+					word = view._tv.playing().cue().replace(":", "-")
 				view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, word]) if not _has("tv") \
 					else root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, word])
+				await _around(dir, view, _next, clock, word)
 				RenderingServer.render_loop_enabled = false
 				shots += 1
 			_next += 1

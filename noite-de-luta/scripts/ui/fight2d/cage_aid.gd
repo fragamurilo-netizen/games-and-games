@@ -42,6 +42,9 @@ func tick(st: FightStage2D, dt: float) -> void:
 		if on:
 			reset()
 		return
+	if st.tv_scenes():
+		_cut_to(st, dt)
+		return
 	var doc: Rig2D = st.doctor
 	var hurt: Rig2D = st.rigs[1 - st._winner]
 	var since := st._end_t - st._stop_time() - CALL
@@ -84,8 +87,7 @@ func tick(st: FightStage2D, dt: float) -> void:
 	kneel = move_toward(kneel, 1.0 if _there > 0.05 and st._ann < 1.35 else 0.0, dt * 2.6)
 	var asleep := 1.0 - smoothstep(1.2, 2.2, _there - CHECK)
 	wake = maxf(wake, 1.0 - asleep) if _there > CHECK else wake
-	# Na transmissão em 3D ele continua deitado, conversando com o médico, até a festa do outro acabar.
-	rise = maxf(rise, smoothstep(3.4, 5.0, _there - CHECK - (6.5 if st.tv_scenes() else 0.0)))
+	rise = maxf(rise, smoothstep(3.4, 5.0, _there - CHECK))
 	var face := -_side if leaving <= 0.0 else signf(spot - doc.px + 0.001 * _side)
 	if not is_equal_approx(face, doc.dir):
 		doc.dir = face
@@ -105,6 +107,38 @@ func tick(st: FightStage2D, dt: float) -> void:
 		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": false})
 	elif _told == 1 and (rise > 0.6 or st._ann > 1.8):
 		_told = 2
+		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": true})
+
+
+## Na transmissão com cortes ninguém entra correndo: a câmera corta e o médico já está ajoelhado (`tv_finish_3d.gd` põe
+## os corpos). Ele sai de cena quando os dois se cumprimentam.
+func _cut_to(st: FightStage2D, dt: float) -> void:
+	if _told == 2 or not on and not st.tv_aid_on():
+		return
+	var doc: Rig2D = st.doctor
+	var hurt: Rig2D = st.rigs[1 - st._winner]
+	if doc == null:
+		return
+	if not on:
+		on = true
+		kneel = 1.0
+		_told = 1
+		_side = signf(hurt.px - (st.rigs[st._winner] as Rig2D).px + 0.001)
+		doc.dir = -_side
+		doc.plant = false
+		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": false})
+	_there += dt
+	doc.px = hurt.px + _side * 1.6
+	doc.pose = KNEEL.duplicate()
+	doc.blink = st._blink_at(doc)
+	if st._after > 0.2 or st._ann >= 0.0:
+		# De pé outra vez.
+		on = false
+		kneel = 0.0
+		_told = 2
+		hurt.ko = false
+		doc.plant = true
+		doc.reset_feet()
 		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": true})
 
 

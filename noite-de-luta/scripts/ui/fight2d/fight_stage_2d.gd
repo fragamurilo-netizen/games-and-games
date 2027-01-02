@@ -2543,6 +2543,7 @@ func skip() -> void:
 			_read_line += 1
 	if _ended:
 		_after = AFTER_S
+		_team_t = TEAM_S
 	replay = {}
 	_replayed = true
 	_focus = -1
@@ -3378,7 +3379,7 @@ func _start(b: Dictionary) -> void:
 					_slowmo = FALL_HOLD if spatial_view and not boxing else 0.35
 			elif _method == "FIN":
 				if tv_scenes():
-					_act["dur"] = maxf(float(_act["dur"]), 1.6 + LIVE_TV)
+					_act["dur"] = maxf(float(_act["dur"]), 1.6 * minf(1.0, time_scale) + _live_after())
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
 					_sound_later(0.14, "bate", -9.0, "bate")
@@ -5210,7 +5211,7 @@ func _ref_leaves() -> float:
 
 
 ## O X do árbitro: segundos desde que ele tomou o lugar entre os dois. Negativo enquanto ainda separa.
-const CROSS_END := 1.95
+const CROSS_END := 2.4
 var _cross_t := -1.0
 
 
@@ -5218,13 +5219,13 @@ var _cross_t := -1.0
 func ref_cross() -> Vector2:
 	if _cross_t <= 0.0 or not _ref_rushes():
 		return Vector2.ZERO
-	var on := smoothstep(0.0, 0.24, _cross_t) * (1.0 - smoothstep(CROSS_END - 0.38, CROSS_END, _cross_t))
+	var on := smoothstep(0.0, 0.42, _cross_t) * (1.0 - smoothstep(CROSS_END - 0.45, CROSS_END, _cross_t))
 	if _method == "FIN":
 		# A finalização tem menos tempo até a reprise. Um gesto inteiro,
 		# depois as mãos voltam para acompanhar quem acabou de bater.
 		return Vector2(on, smoothstep(0.37, 1.16, _cross_t))
-	# Segura o X um instante, abre os dois braços e cruza de novo, duas vezes.
-	var beat := clampf((_cross_t - 0.46) / 0.56, 0.0, 2.0)
+	# Segura o X um instante, abre os dois braços e cruza de novo, duas vezes, no ritmo de quem quer ser visto do alto.
+	var beat := clampf((_cross_t - 0.58) / 0.70, 0.0, 2.0)
 	return Vector2(on, 0.5 - 0.5 * cos(TAU * beat))
 
 
@@ -5449,7 +5450,7 @@ func _animate_ref(dt: float) -> void:
 			var toward := signf(wr.px - lr.px + 0.001)
 			tx = lerpf(mid - 0.6 * toward, lr.px + 1.72 * toward, release)
 			if _cross_t >= 0.0:
-				_cross_t += dt * 1.62
+				_cross_t += dt * 1.2
 			elif _end_t >= 0.69 and absf(ref.px - tx) < 1.65:
 				_cross_t = 0.0
 			var care := smoothstep(CROSS_END - 0.30, CROSS_END, _cross_t)
@@ -9946,6 +9947,14 @@ var lined := false
 const AFTER_RESPECT := 3.5
 const AFTER_S := 6.0
 var _after := 0.0
+## Entre a reprise do fim e o cumprimento: a equipe entra e comemora com ele (`tv_finish_3d.gd`).
+const TEAM_S := 8.6
+var _team_t := 0.0
+
+
+func team_on() -> bool:
+	return _ended and _replayed and _ann < 0.0 and _team_t < TEAM_S and _winner >= 0 and _method in ["KO", "TKO", "FIN"] \
+		and replay.is_empty() and _act.is_empty() and _queue.is_empty() and tv_scenes()
 
 
 func after_on() -> bool:
@@ -9978,9 +9987,12 @@ func verdict_on() -> bool:
 
 
 func _tick_announce(dt: float) -> void:
+	if team_on():
+		_team_t = minf(TEAM_S, _team_t + dt)
+		return
 	if not _ann_on or not replay.is_empty() or _end_t < 3.4 or _act.has("count"):
 		return
-	if _ann < 0.0 and aid.on and aid.rise < 0.45 and _end_t < _stop_time() + 9.0:
+	if _ann < 0.0 and aid.on and aid.rise < 0.45 and _end_t < _stop_time() + 9.0 and not tv_scenes():
 		# Ninguém é anunciado enquanto o outro ainda está sendo atendido.
 		return
 	if _ann < 0.0 and _after < AFTER_S and (_winner >= 0 or _method == "EMP") and _method != "medical" and tv_scenes():
@@ -10126,7 +10138,7 @@ func request_victory(id: int) -> bool:
 
 
 ## Com cortes de TV a festa depois do resultado é de gente gravada (`tv_finish_3d.gd`): segundos dela, 0 quando já passou.
-const PARTY_S := 8.4
+const PARTY_S := 11.0
 ## Subir na grade fecha a sequência e pede mais tempo.
 const FENCE_S := 4.4
 var _party := 0.0
@@ -10530,9 +10542,10 @@ func _celebration_time() -> float:
 const LIVE_AFTER := 5.4
 ## Com o médico dentro, a imagem espera ele chegar e o atleta responder.
 const LIVE_AID := 7.8
-## Com as cenas gravadas (`tv_scenes_3d.gd`) a festa é uma sequência de planos: corrida, grito, abraço da equipe, socorro
-## e a grade. O replay espera por ela.
-const LIVE_TV := 12.6
+## Com as cenas gravadas (`tv_scenes_3d.gd`): o plano aberto da parada e quem venceu de frente. Com alguém apagado vem
+## mais o atendimento. O replay espera por eles; a equipe só entra depois (`TEAM_S`).
+const LIVE_TV := 8.9
+const LIVE_HURT := 4.4
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -10553,9 +10566,21 @@ func tv_opens() -> bool:
 
 
 func _live_after() -> float:
+	var hurt := CageAid.called(_method, _ko_kind, _fin_how)
 	if tv_scenes():
-		return LIVE_TV
-	return LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER
+		# O lance corre na velocidade da luta; as cenas, no tempo de verdade.
+		return (LIVE_TV + (LIVE_HURT if hurt else 0.0)) * minf(1.0, time_scale)
+	return LIVE_AID if hurt else LIVE_AFTER
+
+
+## Quanto ainda falta do fim ao vivo, em segundos de verdade.
+func live_left() -> float:
+	return (1.0 - float(_act.get("p", 1.0))) * float(_act.get("dur", 0.0)) / maxf(0.05, time_scale) if not _act.is_empty() else 0.0
+
+
+## O corte para o atendimento: os últimos segundos ao vivo antes da reprise.
+func tv_aid_on() -> bool:
+	return tv_scenes() and _ended and CageAid.called(_method, _ko_kind, _fin_how) and (_act.is_empty() or live_left() <= LIVE_HURT)
 
 
 ## Quando a corrida (ou a saída andando) acaba e o primeiro ato começa.
