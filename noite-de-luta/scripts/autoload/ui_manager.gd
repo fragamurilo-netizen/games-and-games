@@ -9,7 +9,6 @@ const SCREENS := {
 	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
 	"athlete_path": "res://scripts/ui/screens/athlete_path_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
-	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
 	"promo": "res://scripts/ui/screens/promo_screen.gd",
@@ -120,12 +119,12 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete_home", "rankings": "athlete", "athlete_train": "athlete_camp",
-		"athlete_offers": "athlete_phone", "athlete_history": "athlete_path", "inbox": "athlete_phone",
-		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
-		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
-		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
-		"offer": "athlete_phone", "offer_set": "athlete_phone", "world_editor": "career_editor"},
+	"atleta": {"hub": "athlete_home", "athlete_train": "athlete_camp", "athlete_offers": "athlete_phone",
+		"athlete_history": "athlete_path", "inbox": "athlete_phone", "offer": "athlete_phone", "offer_set": "athlete_phone",
+		"business": "athlete_office", "world_editor": "career_editor",
+		# Telas de quem dirige equipe ou liga: quem é atleta cai na vida dele.
+		"team": "athlete_home", "market": "athlete_home", "gym": "athlete_home", "assistant": "athlete_home", "gym_logo": "athlete_home",
+		"hub_world": "athlete_home", "talentos": "athlete_home", "scout": "athlete_home", "org": "athlete_home", "book": "athlete_home", "org_event": "athlete_home"},
 }
 
 var main: Node = null # scripts/ui/main.gd

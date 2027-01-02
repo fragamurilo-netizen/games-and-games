@@ -113,6 +113,8 @@ func _ready() -> void:
 			await _moves()
 		"trajetoria":
 			await _path()
+		"ranking":
+			await _ranking()
 		"celular":
 			await _phone()
 		"celular_am":
@@ -1484,6 +1486,24 @@ func _put_study(w: GameWorld, f: Fighter) -> void:
 	(Arms.state(w, f).know as Dictionary).erase(k)
 	Arms.take(w, f, {"k": k, "r": "tecnico", "n": String(Day.coach(w).name)})
 	Arms.studying(w, f)["x"] = 97.0 if "--pronto" in OS.get_cmdline_user_args() else 38.0
+
+
+## O ranking e a ficha de um rival, do jeito que o atleta vê; depois a ficha dele mesmo.
+func _ranking() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	UIManager.switch_area("rankings")
+	RenderingServer.render_loop_enabled = true
+	await rest(2.5)
+	await shot("1-ranking")
+	var near: Array = (w.rankings.get(f.division, []) as Array).filter(func(id: int) -> bool: return Matchmaker.challenge_block_reason(w, f, w.fighter(id), false).is_empty())
+	print("pode desafiar ", near.size())
+	for id: int in [near[0] if not near.is_empty() else int((w.rankings[f.division] as Array)[0]), f.id]:
+		UIManager.push("fighter", {"id": id})
+		RenderingServer.render_loop_enabled = true
+		await rest(2.0)
+		await shot("2-ficha-%s" % ("dele" if id == f.id else "rival"))
+		UIManager.back()
 
 
 ## Espera os rostos do cartaz ficarem impressos.

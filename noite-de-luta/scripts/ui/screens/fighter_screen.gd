@@ -74,7 +74,8 @@ func refresh() -> void:
 	var c := _frame(w, f)
 	UIManager.refresh_chrome()
 	var tabs := [["ficha", "Ficha"]]
-	if w.is_user_fighter(f):
+	# Quem é o atleta treina na academia e lê o contrato no escritório dele: a ficha fica sem as duas coisas.
+	if w.is_user_fighter(f) and w.role != "atleta":
 		tabs.append(["treino", "Treino"])
 	tabs.append_array([["carreira", "Carreira"], ["tecnicas", "Números"]])
 	if _strip_of(_tab) not in tabs.map(func(it: Array) -> String: return it[0]):
@@ -474,7 +475,7 @@ func _now(w: GameWorld, f: Fighter) -> Array:
 			out.append(_topic("Saúde", String(health[0]), CareerKit.health_card.bind(w, f), health[1]))
 		var tr := Morale.trend(w, f)
 		out.append(_topic("Moral", Morale.label(f) + (", subindo" if tr > 0 else (", caindo" if tr < 0 else "")), _moral_card.bind(w, f), UIColors.ORANGE if Morale.tone(f) < 0 else Color(0, 0, 0, 0)))
-		if w.is_user_fighter(f):
+		if w.is_user_fighter(f) and w.role != "atleta":
 			var left := int(f.contract.get("fights", 0))
 			out.append(ProgrammeLine.make(I18n.t("Contrato"), Fmt.plural(maxi(0, left), "luta", "lutas"), _open_contract, UIColors.RED if left <= 0 else (UIColors.ORANGE if left == 1 else Color(0, 0, 0, 0))))
 			out.append(_plan_line(w, f))
