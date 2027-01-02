@@ -137,7 +137,7 @@ static func sheet(name: String, t: Vector2, b: Vector2) -> Dictionary:
 			B.head = Vector3(-0.24, 0.92, 0.32)
 			B.look = Vector3(-0.9, -0.25, -0.25)
 			T.arm = [[["F.che", Vector3(-0.42, -0.78, -0.62)], Vector3(-0.1, -0.55, 1), 0.60], [["F.che", Vector3(-0.44, -0.20, 0.60)], Vector3(0.0, 0.15, -1), 0.55]]
-			B.arm = [[["F.che", Vector3(-0.42, -0.78, -0.62)], Vector3(0.1, -0.55, -1), 0.60], [["F.che", Vector3(-0.44, -0.20, 0.60)], Vector3(0.0, 0.15, 1), 0.55]]
+			B.arm = [[["F.che", Vector3(-0.42, -0.78, -0.62)], Vector3(0.1, -0.55, -1), 0.60], [["F.che", Vector3(-0.30, -0.20, 0.66)], Vector3(0.0, 0.15, 1), 0.55]]
 			T.leg = _feet(T, 1.0, 0.54, 0.90, 0.44, 1, 0.2)
 			B.leg = _feet(B, -1.0, 0.52, 0.92, 0.46, 1, 0.15)
 	return {"T": T, "B": B}

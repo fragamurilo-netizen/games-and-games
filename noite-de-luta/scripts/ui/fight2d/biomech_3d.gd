@@ -98,6 +98,11 @@ static func strain(inv: Basis, sh: Vector3, el: Vector3, wr: Vector3, side: floa
 
 ## O braço que a gravação jogou para trás das costas ou atravessado no peito, de volta ao que o ombro deixa. O braço inteiro
 ## gira no ombro, sem mudar a dobra do cotovelo.
+static func _eased(v: float, most: float) -> float:
+	var easy := most - 0.24
+	return v if v <= easy else easy + 0.24 * (1.0 - exp(-(v - easy) / 0.24))
+
+
 static func socket(inv: Basis, p: PackedVector3Array, s: int, keep: float) -> void:
 	var sh := p[SH + s]
 	var side := 1.0 if s == 0 else -1.0
@@ -106,18 +111,19 @@ static func socket(inv: Basis, p: PackedVector3Array, s: int, keep: float) -> vo
 	if keep <= 0.0 or length < 0.001:
 		return
 	var a := was / length
-	var back := lerpf(0.78, 0.40, smoothstep(0.0, 0.24, a.y))
+	var back := lerpf(0.80, 0.42, smoothstep(-0.45, 0.24, a.y))
+	# Chega ao limite freando, e não batendo nele.
 	var to := a
-	to.x = maxf(to.x, -back)
-	to.z = side * maxf(side * to.z, -0.72)
+	to.x = -_eased(-a.x, back)
+	# O que sai de trás ou do lado vai para as outras direções, para o braço continuar do mesmo tamanho.
+	var rest := Vector2(a.y, a.z)
+	rest *= sqrt(maxf(0.0, 1.0 - to.x * to.x)) / maxf(0.001, rest.length())
+	to = Vector3(to.x, rest.x, -side * _eased(-side * rest.y, 0.76))
 	if to.is_equal_approx(a):
 		return
-	# O que se tirou de trás ou do lado vai para as outras direções, para o braço continuar do mesmo tamanho.
-	for turn in 4:
-		to = to.normalized()
-		to.x = maxf(to.x, -back)
-		to.z = side * maxf(side * to.z, -0.72)
-	to = to.normalized()
+	rest = Vector2(to.x, to.y)
+	rest *= sqrt(maxf(0.0, 1.0 - to.z * to.z)) / maxf(0.001, rest.length())
+	to = Vector3(rest.x, rest.y, to.z).normalized()
 	var swing := Quaternion(a, to) if a.dot(to) > -0.99 else Quaternion.IDENTITY
 	swing = Quaternion.IDENTITY.slerp(swing, minf(1.0, keep))
 	var out := inv.transposed()
