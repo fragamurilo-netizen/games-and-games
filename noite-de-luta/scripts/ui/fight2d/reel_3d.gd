@@ -53,7 +53,11 @@ class Body extends RefCounted:
 	var was: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	## Quanto a cabeça, o peito e a bacia saíram da pose no último quadro.
 	var moved: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	## O último golpe: para onde ia no mundo, com que força, e quanto girou a cabeça (positivo é para a esquerda dele).
 	var spin := Vector3.ZERO
+	var power := 0.0
+	var yaw := 0.0
+	var since := -9.0
 
 	func _init() -> void:
 		x.resize(PARTS)
@@ -77,7 +81,18 @@ var _step := 0.0
 
 
 func clear() -> void:
-	_now = [Body.new(), Body.new()]
+	# O último golpe fica: a queda do nocaute começa um quadro depois de esta camada sair de cena.
+	_now = [_fresh(_now[0]), _fresh(_now[1])]
+
+
+static func _fresh(was: Body) -> Body:
+	var b := Body.new()
+	b.act = was.act
+	b.spin = was.spin
+	b.power = was.power
+	b.yaw = was.yaw
+	b.since = was.since
+	return b
 
 
 ## Uma vez por quadro, com o relógio da luta: ele freia no impacto e na câmera lenta.
@@ -89,9 +104,7 @@ func tick(now: float, dt: float) -> void:
 ## O corpo deixou de ser desta camada (queda, clinch, nocaute). O golpe que o derrubou já passou para lá pela velocidade.
 func drop(i: int) -> void:
 	if _now[i].live:
-		var act := _now[i].act
-		_now[i] = Body.new()
-		_now[i].act = act
+		_now[i] = _fresh(_now[i])
 
 
 func busy(i: int) -> bool:
@@ -116,6 +129,12 @@ func hurry(i: int) -> float:
 func twirl(i: int) -> Vector2:
 	var b := _now[i]
 	return Vector2(b.x[SKULL].y + b.x[NAPE].y, b.x[NAPE].x)
+
+
+## O golpe que acabou de chegar, para a queda que vier dele: {way, power, yaw}. Vazio sem golpe.
+func blow(i: int) -> Dictionary:
+	var b := _now[i]
+	return {"way": b.spin, "power": b.power, "yaw": b.yaw} if b.spin != Vector3.ZERO and absf(_clock - b.since) < 0.5 else {}
 
 
 func follow_mat(from: Vector2, to: Vector2) -> void:
@@ -239,6 +258,9 @@ func _take(i: int, b: Body, brain: FightStage2D, cue: Dictionary, r: Rig2D, _f: 
 		b.daze = clampf(b.daze + maxf(0.0, power - 0.95) * (0.7 if zone != "legs" and zone != "leg" else 0.2) + 0.35 * float(brain.rock[i]), 0.0, 1.0)
 	if level.length() > 0.01:
 		b.spin = way
+	b.yaw = clampf(b.v[SKULL].y / 20.0, -1.0, 1.0) if landed else 0.0
+	b.power = power
+	b.since = _clock
 	b.live = true
 
 
