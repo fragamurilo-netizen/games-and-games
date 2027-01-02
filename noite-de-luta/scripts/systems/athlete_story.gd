@@ -1191,7 +1191,7 @@ static func _small(w: GameWorld, f: Fighter, p: Dictionary) -> void:
 
 ## Às vezes quem recebe o "oi" devolve com uma pergunta, e a resposta vale.
 static func _question(w: GameWorld, f: Fighter, p: Dictionary) -> bool:
-	if w.week - int(p.get("perg", -9)) < 3 or float(p.bond) <= 24.0 or _roll(w, ["perg", int(p.id)]) > 0.64:
+	if Small.season(w.week) != "" or w.week - int(p.get("perg", -9)) < 3 or float(p.bond) <= 24.0 or _roll(w, ["perg", int(p.id)]) > 0.64:
 		return false
 	var pool: Array = []
 	for id: String in Small.STORIES:

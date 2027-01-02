@@ -415,7 +415,7 @@ static func moments(w: GameWorld, f: Fighter) -> Array:
 		var h: Dictionary = f.history.back()
 		if w.week - int(h.week) <= 3:
 			out.append("venceu" if String(h.res) == "V" else ("perdeu" if String(h.res) == "D" else ""))
-	if w.is_champion(f):
+	if w.rank_of(f) == 0:
 		out.append("cinturao")
 	if maxf(0.0, Fortuna.cash(f)) + maxf(0.0, w.user_team().balance) < 350.0:
 		out.append("liso")
