@@ -9,6 +9,7 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 | Frente | Guia |
 | --- | --- |
 | Imagem, sangue, luz, torcida, som, opções gráficas | [IMAGEM_PC.md](IMAGEM_PC.md), [AUDIO.md](AUDIO.md) |
+| Animação, golpes, chão, clinch, pés e quadril | [ANIMACAO_463.md](ANIMACAO_463.md) |
 | Jogabilidade e motor | [JOGABILIDADE_463.md](JOGABILIDADE_463.md) |
 | Como os lutadores de verdade se comportam, semana da luta, memória do mundo | [COMPORTAMENTO_REAL.md](COMPORTAMENTO_REAL.md), [CONTENDER_SERIES.md](CONTENDER_SERIES.md) |
 | Transmissão, entrada, árbitro e cabine | [TRANSMISSAO.md](TRANSMISSAO.md), [CENAS_DE_TV.md](CENAS_DE_TV.md) |
