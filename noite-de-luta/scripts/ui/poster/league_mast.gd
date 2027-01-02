@@ -67,7 +67,7 @@ func _make(sides: Array, pick: Callable) -> void:
 	row.add_child(End.new().of(sides[0], -1, _inks["on"]))
 	var mid := Button.new()
 	mid.name = "OrgPicker"
-	mid.theme_type_variation = "RowOverlay"
+	mid.theme_type_variation = "CoverOverlay"
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.size_flags_stretch_ratio = 1.5
 	mid.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

@@ -527,7 +527,7 @@ static func profile_target(photo: Control, f: Fighter) -> Control:
 	button.name = "Profile%d" % f.id
 	button.accessibility_name = I18n.t("Abrir perfil de %s") % f.display_name()
 	button.tooltip_text = button.accessibility_name
-	button.theme_type_variation = "RowOverlay"
+	button.theme_type_variation = "CoverOverlay"
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(func():
 		Sfx.click()

@@ -51,7 +51,7 @@ static func table(single := false) -> MatchPoster:
 func _tap(i: int) -> void:
 	var b := Button.new()
 	b.name = "Canto%d" % i
-	b.theme_type_variation = "RowOverlay"
+	b.theme_type_variation = "CoverOverlay"
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.anchor_left = 0.0 if alone else 0.5 * i

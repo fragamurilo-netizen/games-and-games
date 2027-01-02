@@ -94,7 +94,7 @@ func _build(w: GameWorld, headline: String, lead: String, who: Fighter, go: Call
 	if not go.is_valid():
 		return
 	var tap := Button.new()
-	tap.theme_type_variation = "RowOverlay"
+	tap.theme_type_variation = "CoverOverlay"
 	tap.name = "Tap"
 	tap.accessibility_name = I18n.t(headline)
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
