@@ -54,6 +54,8 @@ var _queued := ""
 var _lean := Vector2.ZERO
 ## Girou o analógico com a guarda alta: a cabeça segue o polegar até ele soltar.
 var _rolling := false
+## Já tirou a cabeça do lugar nesta luta. A dica do ringue não volta.
+var _ducked := false
 var _hand := -1
 var _hand_time := 0.0
 var _stepping := 0.0
@@ -219,11 +221,31 @@ func direction() -> Vector2:
 
 
 ## Cabeça solta: com R1 e R2 juntos, ou girando o analógico com a guarda alta, o tronco segue o
-## polegar e os pés ficam plantados.
+## polegar e os pés ficam plantados. No ringue o L2 basta, com as mãos livres para responder.
 func lean() -> Vector2:
-	if _waiting or _dueling() or _e == null or _e.pos != "solto" or not _held("r1") or not (_held("r2") or _rolling):
-		return Vector2.ZERO
-	return _ground(_stick(0))
+	return _ground(_stick(0)) if frees_head() else Vector2.ZERO
+
+
+func frees_head() -> bool:
+	if _waiting or _dueling() or _e == null or _e.pos != "solto" or counting():
+		return false
+	if _held("r1"):
+		# No vidro o polegar direito já está na guarda. O esquerdo leva a cabeça direto, sem gesto.
+		return _held("r2") or _rolling or in_ring() and _touching()
+	return in_ring() and _held("l2") and not _held("r2")
+
+
+## O alvo é o corpo. No ringue o L2 também leva a cabeça: fora da linha o soco volta no rosto, e por baixo vai na costela.
+func _low() -> bool:
+	if not _held("l2") or not in_ring() or _e.pos != "solto":
+		return _held("l2")
+	var v := lean()
+	return v.length() < 0.35 or v.x > 0.6 * absf(v.y)
+
+
+## O direcional como passo do golpe. Com a cabeça solta os pés estão plantados e o soco sai sem variação de passo.
+func _way() -> Vector2:
+	return Vector2.ZERO if in_ring() and lean() != Vector2.ZERO else _ground(_stick(0))
 
 
 ## Nocaute do jogador: até o árbitro chegar, qualquer botão de golpe leva o atleta para cima.
@@ -290,6 +312,10 @@ func _read(dt: float) -> void:
 		_left_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
 	if not _left.engaged or not _held("r1"):
 		_rolling = false
+	elif in_ring():
+		# A saída curta ainda está no ar e o polegar mudou de rumo: daí em diante a cabeça vai com ele.
+		if _e.direct_evading() and absf(_left.axis.angle_to(_lean)) > 0.6:
+			_rolling = true
 	elif _e != null and _e.pos == "solto" and _e.direct_guard == "esquiva" and WAYS[PadGestures.name_of(_left.axis)] != _lean:
 		_rolling = true
 	for gesture in _right.feed(_oriented(_stick(1)), dt):
@@ -308,9 +334,11 @@ func _left_gesture(kind: String, what: String) -> void:
 	if _waiting or _dueling() or _e == null or not WAYS.has(what):
 		return
 	if _e.pos == "solto":
+		if frees_head():
+			return
 		if kind == "empurra" and _held("r1"):
 			_send("esquiva")
-			_lean = WAYS[what]
+			_lean = _left.pushed_from() if in_ring() else WAYS[what]
 		elif kind == "toque" and not _held("r1"):
 			_send("passo")
 			_lean = WAYS[what]
@@ -352,14 +380,17 @@ func _flick(v: Vector2) -> void:
 	if _e.pos == "clinch":
 		_send(PadMoves.inside(cut.line, _held("l2")))
 		return
-	_send(PadMoves.punch(_e, cut.hand, cut.line, _ground(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+	_send(PadMoves.punch(_e, cut.hand, cut.line, _way(), _held("l1"), _low(), _stepping > 0.0))
 
 
 ## O comando de um dos quatro botões com o que está apertado agora.
 func _limb(key: String) -> String:
 	var way := _ground(_stick(0))
 	if in_ring():
-		return PadMoves.ring_button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0)
+		if lean() != Vector2.ZERO:
+			# Puxada para trás a cabeça, a curva continua subindo pelo meio.
+			way = Vector2.LEFT if way.x <= -PadMoves.PUSH and key in ["sul", "leste"] else Vector2.ZERO
+		return PadMoves.ring_button(_e, LIMBS[key], way, _held("l1"), _low(), _stepping > 0.0)
 	if boxing():
 		return PadMoves.grip_button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0, _held("r1"), _held("r2"))
 	return PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0)
@@ -660,6 +691,9 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 		_hint_left = 5.0
 		_hints = _hint_list()
 	_hint_left = maxf(0.0, _hint_left - dt)
+	if not _ducked and not waiting and e.direct_evading():
+		_ducked = true
+		_hint_left = minf(_hint_left, 0.6)
 	_notice = ""
 	_notice_color = Color.WHITE
 	if finishing:
@@ -711,6 +745,8 @@ static func title_of(e: FightEngine, action: String) -> String:
 		"arrancada": return I18n.t("Avançar")
 		"provocar": return I18n.t("Provocar")
 		"soltar": return I18n.t("Soltar")
+		"cabeca": return I18n.t("Mover a cabeça")
+		"saida": return I18n.t("Esquiva curta")
 	if ActionPanel.TEXT.has(action):
 		return I18n.t(ActionPanel.TEXT[action])
 	return I18n.t(e.direct_school_label(action)) if e.STRIKES.has(FightEngine.Pilot.Striking.family(action)) else I18n.t(action.capitalize())
@@ -719,6 +755,9 @@ static func title_of(e: FightEngine, action: String) -> String:
 ## O que cada peça faz agora, para quem ainda não decorou.
 func _hint_list() -> Array:
 	var e := _e
+	if in_ring() and e.pos == "solto" and not counting():
+		# Só no primeiro round, até a pessoa mexer a cabeça uma vez.
+		return [["l2,le_gira", "cabeca"], ["r1,le_gira", "saida"]] if _round == 1 and not _ducked else []
 	if _dueling() or e.pos == "solto":
 		return []
 	var out: Array = []
@@ -782,12 +821,12 @@ func _read_links() -> void:
 				_mark_link("l1,oeste", "soco_curto")
 				_mark_link("l1,sul", "joelhada_puxada")
 			_mark_link("l3", "soltar")
-		var way := _ground(_stick(0))
+		var way := _way()
 		for key: String in LIMBS:
 			_mark_link(key, _limb(key))
 		if boxing() and _e.pos == "solto":
 			for cut: Array in FLICKS:
-				_mark_link(cut[2], PadMoves.punch(_e, cut[0], cut[1], way, _held("l1"), _held("l2"), _stepping > 0.0))
+				_mark_link(cut[2], PadMoves.punch(_e, cut[0], cut[1], way, _held("l1"), _low(), _stepping > 0.0))
 			if not _held("l1") and not _held("l2") and (_guide.is_empty() or not _links[_guide].reply):
 				for cut: Array in FLICKS:
 					_mark_link("l2" if _touching() else "l2," + cut[2], PadMoves.punch(_e, cut[0], cut[1], way, false, true, false))
@@ -847,6 +886,8 @@ func _name_buttons() -> void:
 		_captions.l2 = I18n.t("Corpo")
 		_captions.r3 = I18n.t("Soltar") if _e.pos == "clinch" else (I18n.t("Empurrar") if _held("l1") else I18n.t("Amarrar"))
 		_captions.ld = I18n.t("Socar")
+		if _e.pos == "solto":
+			_captions.r1 = I18n.t("Guarda e cabeça")
 		return
 	_captions.ld = (I18n.t("Socar") if boxing() else I18n.t("Agarrar")) if _e.pos == "solto" else I18n.t("Transição")
 	if _e.pos == "clinch":

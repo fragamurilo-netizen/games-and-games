@@ -2444,7 +2444,7 @@ func _direct_pose(r: Rig2D, p: Dictionary, show := 1.0) -> void:
 		# O trajeto do tronco é comum ao desenho e ao modelo 3D.
 		_add(p, _resolve(r,r.dir, {"Ll_k":lerpf(11.,29.,cross), "Rl_k":lerpf(32.,12.,cross), "head":-8., "tw":lerpf(-11.,14.,cross)}),down)
 		_mix(p,_resolve(r,r.dir, {"La_s":62.0, "Ra_s":53.0, "La_e":133.0, "Ra_e":136.0}),down)
-	elif high.y > 0.0:
+	elif high.y > 0.0 and not _direct.has("heads"):
 		var slip := {"x": -0.32, "crouch": 0.29, "torso": -8.0, "head": 8.0,
 			"tw": -18.0, "Rl_k": 19.0, "Ll_k": 10.0, "Ra_s": 7.0}
 		_add(p, _resolve(r, r.dir, slip), high.y)
@@ -2478,6 +2478,9 @@ func add_beat(b: Dictionary) -> void:
 		b["z"] = "leg"
 	if b.has("flown") and _land_flight(b):
 		return
+	if b.has("due"):
+		b = b.duplicate()
+		b["asked"] = _time
 	_queue.append(b)
 	if _queue.size() > 14:
 		_drop_flights()
@@ -2492,6 +2495,24 @@ func add_beat(b: Dictionary) -> void:
 
 ## Último voo que entrou na tela. O mesmo golpe não é desenhado duas vezes.
 var _boarded := 0
+## Luta de boxe jogada: o lugar da cabeça de cada um e quanto tombou atrás do soco que errou, como saem de `boxing_slip.gd`.
+## Sem o motor as duas voltam para a guarda.
+var _ducks := [Vector3.ZERO, Vector3.ZERO]
+var _tipped := Vector2.ZERO
+
+
+func _follow_heads(dt: float) -> void:
+	var live: bool = _direct.has("heads") and st.pos == "solto"
+	for i in 2:
+		_ducks[i] = _direct.heads[i] if live else (_ducks[i] as Vector3).move_toward(Vector3.ZERO, dt * 1.3)
+	_tipped = _direct.over if live else _tipped.move_toward(Vector2.ZERO, dt * 3.0)
+
+
+## O desenho do golpe de quem joga termina o caminho junto com a luva do motor, que já descontou o que esperou na fila.
+func _time_blow() -> void:
+	var b: Dictionary = _act.b
+	if b.has("due") and b.has("asked") and not _act.has("flight"):
+		_act["run"] = maxf(0.07, float(b.due) - (_time - float(b.asked))) / _contact_time(String(b.k))
 
 
 ## Põe na fila o gesto que acabou de sair, acompanha o que está na tela e desfaz o que foi cortado.
@@ -3339,6 +3360,7 @@ func _start(b: Dictionary) -> void:
 		_act["flight"] = int(b.flight)
 		_act["left"] = float((_direct.get("incoming", {}) as Dictionary).get("left", 0.1))
 		_act["span"] = maxf(float(_act.left), 0.05)
+	_time_blow()
 	if not boxing and type == "golpe" and st.pos == "solto" and b.has("tecnica"):
 		var variant := String(b.tecnica)
 		if Variation.LOAD.has(variant) and FightEngine.Pilot.Striking.family(variant) == k and b.get("z","head") == ("leg" if variant == "chute_travao" else "head"):
@@ -3689,6 +3711,7 @@ func _process(delta: float) -> void:
 	elif time_scale > 1.41 and _act.get("intro", false):
 		ring_voice.stop()
 	_meet_flight(dt, manual)
+	_follow_heads(dt)
 	var outgoing := {}
 	var receiving := {}
 	var continuation := {}
@@ -3730,6 +3753,8 @@ func _process(delta: float) -> void:
 			# A mão anda no relógio do motor e espera a um triz do alvo enquanto ele não decide.
 			var due := _contact_time(String(_act.b.k))
 			adv = maxf(0.0, minf(due * (1.0 - float(_act.left) / float(_act.span)), due - 0.004) - float(_act.p))
+		elif _act.has("run") and not bool(_act["hit"]):
+			adv = dt * time_scale / float(_act.run)
 		elif _act["type"] == "golpe" and not bool(_act["hit"]):
 			# De longe o corpo tem mais chão para vencer: o golpe demora um pouco mais a chegar, em vez
 			# de a mão disparar mais rápido que um soco de verdade. A conta é pela distância do motor,
@@ -4622,6 +4647,8 @@ func _own_defense(cue: Dictionary) -> void:
 	cue.protect = _direct_guard
 	cue.low_guard = _low_guard
 	cue.slip_side = _slip_side
+	if cue.has("heads"):
+		cue.protect = Vector2(_direct_guard.x, 0.0)
 	if not AppSettings.reduce_motion and float(_direct.get("weave",0.0)) > 0.0:
 		cue.weave = clampf(float(_direct.weave),0.0,1.0)
 
@@ -4664,6 +4691,9 @@ func motion_cue() -> Dictionary:
 		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100), "linked":_act.get("linked",false),
 		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
+	if gloved and st.pos == "solto" and (_direct.has("heads") or _ducks[0] != Vector3.ZERO or _ducks[1] != Vector3.ZERO):
+		cue.heads = _ducks.duplicate()
+		cue.over = _tipped
 	if _act.has("tecnica"):
 		cue.tecnica = _act.tecnica
 	if cue.type == "queda":
@@ -4966,6 +4996,12 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 			for key: String in ["low_guard", "slip_side"]:
 				if _motion_replay.has(key) and following.has(key):
 					_motion_replay[key] = lerpf(_motion_replay[key], following[key], f)
+		if _motion_replay.has("heads") and following.has("heads"):
+			var places := []
+			for i in 2:
+				places.append((_motion_replay.heads[i] as Vector3).lerp(following.heads[i], f))
+			_motion_replay.heads = places
+			_motion_replay.over = (_motion_replay.over as Vector2).lerp(following.over, f)
 		if _motion_replay.has("check_lift") and following.has("check_lift") and _motion_replay.check_side == following.check_side:
 			_motion_replay.check_lift = lerpf(_motion_replay.check_lift, following.check_lift, f)
 		if _motion_replay.has("ground_cover") and following.has("ground_cover"):
@@ -6247,7 +6283,7 @@ func _animate(dt: float) -> void:
 		tg_pose["orbit"] = (orbit if i == 0 else -orbit) + pivot_center
 		# Só a esquiva confirmada no motor sai do eixo de contato.
 		# A câmera de replay recebe esta mesma profundidade no quadro.
-		if standing and _duel.evasion != 0.0 and _act.get("type") == "golpe" and i != int(_act.side) and not AppSettings.reduce_motion:
+		if standing and _duel.evasion != 0.0 and not _direct.has("heads") and _act.get("type") == "golpe" and i != int(_act.side) and not AppSettings.reduce_motion:
 			tg_pose["orbit"] += _duel.lateral(float(_act.p), _contact_time(String(_act.b.get("k", ""))))
 		var old_depth := float(r.pose.get("orbit", 0.0))
 		if _follow_floor and stepping and old_turn != mat_turn:
@@ -13433,6 +13469,9 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 	var amt2 := _ext(p, maxf(0.04, impact - 0.31), impact - 0.025, impact + 0.075)
 	var exit_phase := smoothstep(impact, impact + 0.16, p) * (1.0 - smoothstep(impact + 0.16, 1.0, p))
 	var defense := _defense(b, rd)
+	if _direct.has("heads") and defense in ["slip", "roll", "lean", "back"]:
+		# A cabeça já saiu do lugar com o motor, com os pés onde estavam.
+		return
 	# A saída recupera o apoio da escola depois que a luva já passou.
 	if exit_phase > 0.0 and rd.style_motion.active:
 		var rebound := exit_phase * smoothstep(impact + 0.08, impact + 0.22, p)
