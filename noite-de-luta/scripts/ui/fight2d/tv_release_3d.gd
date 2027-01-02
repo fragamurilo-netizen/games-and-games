@@ -88,7 +88,7 @@ func play() -> void:
 		var busy: bool = v._floor.live
 		if st.top_stop():
 			# O último golpe termina; daí em diante ele fica em cima até sentir as mãos do árbitro.
-			busy = clock < st._stop_time() - 0.13
+			busy = clock < st._stop_time()
 			if not busy and (_there < 0.0 or clock - _there < 0.16) and clock < st._stop_time() + PATIENCE:
 				_hold()
 				_play_ref(-1.0)
