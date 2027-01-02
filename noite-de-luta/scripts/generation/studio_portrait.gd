@@ -681,12 +681,31 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 static func _rule(params: Dictionary, ruler: Dictionary) -> void:
 	var values: Dictionary = params.values
 	var ends: Dictionary = ruler.get("medida", {})
+	if ends.has("olho_dist"):
+		params["olhos_antes"] = float(values.get("olho_dist", 0.0))
 	for key: String in ends:
 		values[key] = lerpf(float(values.get(key, 0.0)), float(ends[key][0]), float(ends[key][1]))
 	var marks: Dictionary = ruler.get("marca", {})
 	params.lids.x = clampf(float(params.lids.x) + float(marks.get("olheira", 0.0)), 0.0, 1.0)
 	params.mentum.z = clampf(float(params.mentum.z) + float(marks.get("furo", 0.0)), 0.0, 1.0)
 	params["solta"] = true
+
+
+## A cabeça 3D mede o retrato pela distância das pupilas. Aqui elas voltam, só para servir de régua, à distância de
+## antes de o jogador afastar os olhos: pela de agora, chegar os olhos para perto aumentava a cabeça inteira.
+static func ruler_mesh(params: Dictionary, mesh: PackedVector2Array) -> PackedVector2Array:
+	if not params.has("olhos_antes") or mesh.size() <= 473:
+		return mesh
+	var before := params.duplicate()
+	before.values = params.values.duplicate()
+	before.values["olho_dist"] = params.olhos_antes
+	var was := mesh_of(before)
+	var mid := (mesh[468] + mesh[473]) * 0.5
+	var k := was[468].distance_to(was[473]) / maxf(1.0, mesh[468].distance_to(mesh[473]))
+	var out := mesh.duplicate()
+	for id: int in [468, 473]:
+		out[id] = mid + (mesh[id] - mid) * k
+	return out
 
 
 ## Troca a montagem de doadores pela foto da pessoa reservada para o atleta.

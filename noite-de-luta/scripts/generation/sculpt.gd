@@ -96,7 +96,7 @@ const FACE_ROWS := [
 	["sobr_arco", "Arco da sobrancelha", "Olhos", "medida sobr_arco -3 3, traco brow_arch -0.035 0.045"],
 	["sobr_esp", "Grossura da sobrancelha", "Olhos", "medida sobr_esp -3 3, traco brow_t -0.028 0.04"],
 
-	["nariz_larg", "Largura do nariz", "Nariz", "medida nariz_larg -2.3 2.6, traco nose_w -0.05 0.08"],
+	["nariz_larg", "Largura do nariz", "Nariz", "medida nariz_larg -1.8 2.6, traco nose_w -0.05 0.08"],
 	["nariz_y", "Comprimento do nariz", "Nariz", "medida nariz_y -2 2.5, traco nose_len -0.045 0.05"],
 	["nariz_frente", "Nariz para a frente", "Nariz", "perfil nose-scale-depth -1 1.3"],
 	["ponte_larg", "Largura da ponte", "Nariz", "medida ponte_larg -3 3, traco bridge_w -0.026 0.035"],
@@ -118,11 +118,11 @@ const FACE_ROWS := [
 	["meio_sorriso", "Meio sorriso", "Boca", "medida meio_sorriso -2 2, traco smirk -0.7 0.7"],
 	["covinhas", "Covinhas", "Boca", "perfil mouth-dimples 0 1"],
 
-	["maxilar", "Maxilar", "Queixo", "medida maxilar -2.8 2.4, traco jaw -0.13 0.13"],
+	["maxilar", "Maxilar", "Queixo", "medida maxilar -1.9 2.2, traco jaw -0.13 0.13"],
 	["maxilar_y", "Ângulo do maxilar", "Queixo", "medida maxilar_y -2.8 2, traco jaw_v -0.08 0.08"],
 	["queixo_larg", "Largura do queixo", "Queixo", "medida queixo_larg -3 3, traco chin_width -0.22 0.25"],
-	["queixo_quad", "Queixo quadrado", "Queixo", "medida queixo_quad -3 3, traco chin_sq -0.5 1"],
-	["queixo_y", "Comprimento do queixo", "Queixo", "medida queixo_y -2.2 2.7, traco chin_len -0.08 0.12"],
+	["queixo_quad", "Queixo quadrado", "Queixo", "medida queixo_quad -2.4 1.9, traco chin_sq -0.5 1"],
+	["queixo_y", "Comprimento do queixo", "Queixo", "medida queixo_y -2.2 2.3, traco chin_len -0.08 0.12"],
 	["queixo_frente", "Queixo para a frente", "Queixo", "perfil chin-prominent -1 1, perfil chin-prognathism -0.6 0.6"],
 	["queixo_lado", "Queixo para o lado", "Queixo", "medida queixo_lado -2.4 2.4, traco jaw_shift -0.025 0.025"],
 	["furo", "Furo no queixo", "Queixo", "marca furo 0 1, perfil chin-cleft 0 1"],
