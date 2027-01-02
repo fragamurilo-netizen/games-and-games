@@ -1073,7 +1073,7 @@ func _sync_team() -> void:
 	if not is_instance_valid(_preview_badge) or _tab == "marca":
 		return
 	var d: Dictionary = _edit.draft
-	for k: String in ["name", "short", "city", "nation", "logo_style", "logo_icon"]:
+	for k: String in ["name", "short", "city", "nation", "logo_style", "logo_icon", "logo_art"]:
 		if d.has(k):
 			_team_preview.set(k, d[k])
 	if d.has("color1"):
@@ -1093,7 +1093,7 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 			if not d.has("name"):
 				return
 			var sample := Team.from_dict(t.to_dict().duplicate(true))
-			for k: String in ["name", "short", "city", "nation", "logo_icon", "logo_style"]:
+			for k: String in ["name", "short", "city", "nation", "logo_icon", "logo_style", "logo_art"]:
 				sample.set(k, d[k])
 			sample.color1 = Color("#" + String(d.color1))
 			sample.color2 = Color("#" + String(d.color2))
@@ -1101,6 +1101,7 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 			studio.configure(sample, func(team: Team):
 				d.logo_style = team.logo_style
 				d.logo_icon = team.logo_icon
+				d.logo_art = team.logo_art
 				d.color1 = team.color1.to_html(false)
 				d.color2 = team.color2.to_html(false)
 				_update())

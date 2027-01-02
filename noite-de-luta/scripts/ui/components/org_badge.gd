@@ -107,6 +107,10 @@ func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bo
 		var t: Team = w.user_team() if w != null else null
 		if t == null:
 			return false
+		if not t.logo_art.is_empty():
+			tex = LogoArt.texture(t.logo_art, LogoArt.who(t).merged({"c1": c1, "c2": c2}, true), px, LogoArt.level(r * 2.0), false)
+			OrgMarks.draw_centered(self, tex, c, minf(r * 2.0, r * 2.4 / OrgMarks.aspect(tex)))
+			return true
 		tex = OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px)
 	elif key in ["rival", "reality"]:
 		tex = OrgLook.mark(OrgLook.of(ident), px)

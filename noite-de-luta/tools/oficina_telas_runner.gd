@@ -936,3 +936,59 @@ func _stage_rest(s: BaseScreen) -> void:
 		calm = calm + 1 if is_instance_valid(st) and st._task < 0 and st._next.is_empty() and st._rest < 0.0 else 0
 		if calm > 40 and not RenderingServer.render_loop_enabled:
 			return
+
+
+## O logo: a lista, o editor em cada grupo, as grades, as três cenas, a criação da carreira e a tela da academia.
+func _cena_logo() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "logo"})
+	await _still(60)
+	await _shot("logo_lista")
+	var s: BaseScreen = UIManager.current()
+	s._open_editor(Workshop.presets("logo")[6])
+	await _still(20)
+	for group: String in DesignSpec.groups(Workshop.fields("logo"), s._draft):
+		s._turn_to(group)
+		await _still(20)
+		await _shot("logo_%s" % group.to_lower().validate_filename())
+	for k: String in ["moldura", "simbolo", "montagem"]:
+		var f := DesignSpec.field(Workshop.fields("logo"), k)
+		s._turn_to(f.grupo)
+		s._open_page(f)
+		await _still(60)
+		await _shot("logo_grade_%s" % k)
+	for scene: String in ["tamanhos", "uso"]:
+		s._stage.show_scene(scene)
+		await _still(10)
+		await _shot("logo_%s" % scene)
+	UIManager.back()
+	UIManager.goto("menu")
+	UIManager.push("new_career")
+	await _still(20)
+	s = UIManager.current()
+	for role: String in ["empresario", "presidente"]:
+		s._change_role(role)
+		s._ufc = false
+		s._setup_team = true
+		s.refresh()
+		await _still(20)
+		await _shot("logo_casa_%s" % role)
+		s._page = "marca"
+		s.refresh()
+		await _still(20)
+		await _shot("logo_marca_%s" % role)
+	var studio: Node = s.find_children("*", "VBoxContainer", true, false).filter(func(n: Node) -> bool: return n.has_method(&"_suggest"))[0]
+	for tab: String in ["symbol", "frame", "color"]:
+		studio.tab = tab
+		studio.update_identity()
+		await _still(10)
+		await _shot("logo_aba_%s" % tab)
+	studio._workshop()
+	await _still(30)
+	s = UIManager.current()
+	_check(s.screen_name == "workshop" and s._kind == "logo" and LogoDesign.house.nome == studio.draft.name, "a Oficina abre com o logo da casa")
+	s._change("moldura", "chama")
+	s._save()
+	await _still(20)
+	_check(UIManager.current().screen_name == "new_career" and UIManager.current()._art.get("moldura") == "chama", "Aplicar volta para a criação com o logo")
+	await _shot("logo_depois")

@@ -26,6 +26,7 @@ const KINDS := {
 	"movimento": ["Movimentação", "Movimentação", false],
 	"golpes": ["Jogo de golpes", "Golpes", false],
 	"noite": ["Noite de luta", "Noite de luta", false],
+	"logo": ["Logo", "Logos", false],
 	"competicao": ["Competição", "Competições", false],
 	"transmissao": ["Transmissão", "Transmissão", true],
 	"filtro": ["Filtro", "Filtros", true],
@@ -57,6 +58,8 @@ static func book(kind: String) -> GDScript:
 			return StrikesDesign
 		"noite":
 			return NightDesign
+		"logo":
+			return LogoDesign
 		"competicao":
 			return LeagueSheet
 		"transmissao":

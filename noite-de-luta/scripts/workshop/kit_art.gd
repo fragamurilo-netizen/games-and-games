@@ -19,6 +19,12 @@ const FACES := {
 	"reta": ["Reta", "res://assets/fonts/Barlow-Bold.ttf", {}],
 	"tecnica": ["Técnica", "res://assets/fonts/Saira-Variable.ttf", {"weight": 850.0, "width": 112.0}],
 	"fina": ["Fina", "res://assets/fonts/Oswald-Variable.ttf", {"weight": 400.0}],
+	"apertada": ["Apertada", "res://assets/fonts/Saira-Variable.ttf", {"weight": 900.0, "width": 50.0}],
+	"robusta": ["Robusta", "res://assets/fonts/Archivo-Jogo.ttf", {"weight": 900.0, "width": 88.0}],
+	"jornal": ["Jornal", "res://assets/fonts/Jornal-Bold.ttf", {}],
+	"oficial": ["Oficial", "res://assets/fonts/Oswald-Variable.ttf", {"weight": 700.0}],
+	"espacial": ["Espacial", "res://assets/fonts/Saira-Variable.ttf", {"weight": 500.0, "width": 125.0}],
+	"leve": ["Leve", "res://assets/fonts/BarlowCondensed-Medium.ttf", {}],
 }
 
 ## Formas chapadas numa caixa de 100 por 100 com o meio em (0, 0).
@@ -489,7 +495,11 @@ static func _house(house: Array, tall: float) -> String:
 	if not _crests.has(key):
 		var img := Image.new()
 		var style := "octogono" if GymLogo.is_league(house[1]) else String(house[1])
-		if img.load_svg_from_string(GymLogo.svg(house[0], style, Color(String(house[2])), Color(String(house[3]))), 1.8) != OK:
+		if house.size() > 4:
+			img = LogoArt.image(house[4].d, {"nome": house[4].nome, "sigla": house[4].sigla, "cidade": house[4].cidade, "c1": Color(String(house[2])), "c2": Color(String(house[3]))}, 360)
+			if img == null:
+				return ""
+		elif img.load_svg_from_string(GymLogo.svg(house[0], style, Color(String(house[2])), Color(String(house[3]))), 1.8) != OK:
 			return ""
 		if _crests.size() > 24:
 			_crests.clear()

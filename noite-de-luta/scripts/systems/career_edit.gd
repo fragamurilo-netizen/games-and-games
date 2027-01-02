@@ -20,7 +20,7 @@ const LABELS := {
 	"cash": "Patrimônio", "cut": "Comissão (%)", "fights": "Lutas restantes", "fee": "Taxa semanal da academia",
 	"show": "Bolsa de presença", "win": "Bônus por vitória", "rate": "Tabela da liga (%)", "pay": "Bolsa por luta",
 	"name": "Nome", "short": "Sigla", "arena": "Arena", "reputation": "Prestígio", "climate": "Clima da equipe",
-	"balance": "Caixa", "spec": "Especialidade", "color1": "Cor principal", "color2": "Cor secundária", "logo_icon": "Símbolo", "logo_style": "Moldura",
+	"balance": "Caixa", "spec": "Especialidade", "color1": "Cor principal", "color2": "Cor secundária", "logo_icon": "Símbolo", "logo_style": "Moldura", "logo_art": "Logo",
 	"tv": "TV por noite regular", "tv_ppv": "TV por evento numerado",
 }
 const STANCES := {"orthodox": "Ortodoxa", "southpaw": "Canhota", "switch": "Alternada"}
@@ -51,6 +51,8 @@ static func display(key: String, value: Variant, team: Team = null) -> String:
 	if key == "logo_style":
 		var styles := GymLogo.styles_for(team)
 		return I18n.t(GymLogo.style_name(styles[int(value)])) if int(value) >= 0 and int(value) < styles.size() else I18n.t("Automática")
+	if key == "logo_art":
+		return I18n.t("Montado na Oficina") if not (value as Dictionary).is_empty() else I18n.t("Clássico")
 	if key in ["color1", "color2"]:
 		return "#" + v.to_upper()
 	if value is float:
@@ -127,7 +129,7 @@ static func team_values(w: GameWorld, t: Team) -> Dictionary:
 	# A identidade oficial vem da licença. Editar uma liga criada pelo jogador
 	# não deve ativar, desligar ou substituir a identificação de uma liga real.
 	if not t.is_ufc and not (t.is_user and w.role == "atleta"):
-		data.merge({"name": t.name, "short": t.short, "logo_icon": t.logo_icon, "logo_style": t.logo_style,
+		data.merge({"name": t.name, "short": t.short, "logo_icon": t.logo_icon, "logo_style": t.logo_style, "logo_art": t.logo_art,
 			"color1": t.color1.to_html(false), "color2": t.color2.to_html(false)})
 	if t.kind == "organizacao":
 		data["arena"] = t.arena
@@ -180,6 +182,8 @@ static func _text_ok(value: String) -> bool:
 
 
 static func _parse(key: String, raw: Variant, t: Team) -> Variant:
+	if key == "logo_art":
+		return LogoDesign.clean(raw) if raw is Dictionary else null
 	var v := str(raw).strip_edges()
 	if TEXT.has(key):
 		if (v.is_empty() and key not in ["last", "nickname"]) or v.length() > int(TEXT[key]) or not _text_ok(v):
