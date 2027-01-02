@@ -5039,7 +5039,8 @@ func _direct(delta: float) -> void:
 			var champ: Dictionary = _subjects[0]
 			for key: String in ["na_glove", "fa_glove"]:
 				var fist: Vector3 = champ.root.transform * Vector3(champ[key])
-				if fist.y > c.y:
+				# Já na subida do braço: esperar a luva passar do peito deixava a câmera atrasada e ela saía pela lateral.
+				if fist.y > c.y - 1.6 * float(champ.rig.height_k):
 					dist = maxf(dist, _safe_distance(fist - c, .55 * float(champ.rig.height_k), dirv, right, tv, aspect))
 	elif _scene == "round":
 		dist *= 1.0 + 0.11 * (1.0-smoothstep(0.2,1.58,_shot_age))
@@ -5057,7 +5058,9 @@ func _direct(delta: float) -> void:
 	tgt = _above_crowd(tgt)
 	# Na queda o operador corre junto; com a mão pesada os dois saíam pelo lado do quadro.
 	var rush: bool = live and String(brain._act.get("type", "")) in ["queda", "mat_return", "puxa_guarda", "kd"]
-	var k := 1.0 if cut else 1.0 - exp(-(13.0 if rush else 6.2) * delta)
+	# Braço que sobe de repente na vitória: abrir o quadro tem de chegar junto com a luva. Fechar continua devagar.
+	var open_up := _scene == "vitoria" and _cam_pos.distance_to(_cam_look) < dist
+	var k := 1.0 if cut else 1.0 - exp(-(26.0 if open_up else 13.0 if rush else 6.2) * delta)
 	_cam_pos = _cam_pos.lerp(tgt, k)
 	_cam_look = _cam_look.lerp(c, k)
 
