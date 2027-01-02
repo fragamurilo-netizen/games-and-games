@@ -975,6 +975,9 @@ func wear_tee(r: Rig2D, on: bool) -> void:
 	surface.set_shader_parameter("coat", 0.14 if on else _bare[0])
 	# A manga da camiseta acaba no bíceps, a do roupão no meio do antebraço e a do moletom no punho.
 	var arm: Vector2 = {"": Vector2(2.72, 2.98), "roupao": Vector2(4.2, 4.5), "moletom": Vector2(4.7, 4.95)}[shirt.kind]
+	if r.outfit == "suit":
+		# Sem luva a mão fica de fora: a pele volta inteira antes do pulso.
+		arm = Vector2(4.0, 4.25)
 	surface.set_shader_parameter("coat_arm", Vector4(arm.x, arm.y, 0.72, 0.98) if on else Vector4(2.15, 2.45, 1.0, 1.3))
 	cloth_mat.set_shader_parameter("under_robe", on and shirt.kind == "roupao")
 	cloth_mat.set_shader_parameter("upper", Vector4.ZERO if on else _bare[1])

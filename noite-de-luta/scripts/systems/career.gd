@@ -909,6 +909,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	# Quem para por uma temporada avisa, e quem volta vira assunto.
 	Ritmo.week(w)
 	Memoria.semana(w)
+	Publico.semana(w)
 	t = _lap("semana da luta", t)
 	# O que os atletas postaram na semana (Social).
 	Social.week(w)

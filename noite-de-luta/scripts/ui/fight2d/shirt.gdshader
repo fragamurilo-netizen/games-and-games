@@ -41,7 +41,14 @@ void vertex() {
 	seam = COLOR;
 	if (still) {
 		// Dois dedos mais largo: sem o simulador ninguém empurra o pano para fora do braço que recua.
-		VERTEX += NORMAL * (.045 * smoothstep(.04, .3, seam.r) + (chart < .5 ? .12 * smoothstep(.40, .74, UV.y) : 0.));
+		float ease_k = .045 * smoothstep(.04, .3, seam.r) + (chart < .5 ? .12 * smoothstep(.40, .74, UV.y) : 0.);
+		if (piece == 3) {
+			// Na cava e no ombro as duas peças são uma costura só: afastadas pela normal de cada uma, abriam uma fresta.
+			ease_k *= smoothstep(0., .30, min(seam.g, seam.a));
+			// A manga do paletó fecha no pulso; a do moletom, que é a deste molde, é larga.
+			if (chart > 1.5) ease_k -= .085 * smoothstep(.34, .54, UV.y);
+		}
+		VERTEX += NORMAL * ease_k;
 		spare = .02;
 		fold_a = vec2(.02, 0.);
 		vec3 s0 = normalize(TANGENT - NORMAL * dot(TANGENT, NORMAL));
@@ -231,6 +238,8 @@ void fragment() {
 		float s = at.x;
 		bool back = abs(s) > round_s * .25;
 		vec3 white = vec3(.70, .71, .73);
+		// Na emenda de baixo da manga a volta recomeça do zero, e a largura do ponto na tela explodia ali num risco preto.
+		if (sleeve) w = min(w, .003);
 		float line = 0.;
 		rough = .82;
 		if (rib) {
@@ -331,7 +340,7 @@ void fragment() {
 			}
 			cavity -= .22 * (1. - smoothstep(.0, .0024 + w, abs(abs(abs(s) - round_s * .25) - .035)));
 		}
-		float joint = min(arm, top);
+		float joint = sleeve ? arm : min(arm, top);
 		if (!rib) cavity -= .30 * (1. - smoothstep(.0006, .0034 + w, joint));
 		col = mix(col, col + .045, clamp(line, 0., 1.) * .5);
 		// Sarja de lã: o fio corre em diagonal e só se vê de perto.

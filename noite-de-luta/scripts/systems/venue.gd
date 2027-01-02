@@ -239,6 +239,9 @@ static func crowd_factors(w: GameWorld, ev: FightEvent, city: String = "", natio
 	var last := Memoria.procura(w, c, nation if nation != "" else ev.nation)
 	if not last.is_empty():
 		out.append(last)
+	var known := Publico.procura(w, nation if nation != "" else ev.nation)
+	if not known.is_empty():
+		out.append(known)
 	var overlap := competition(w, ev, c)
 	if overlap > 0.0:
 		out.append([I18n.t("Outro evento na cidade em data próxima"), -overlap])

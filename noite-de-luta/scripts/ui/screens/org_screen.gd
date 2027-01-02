@@ -99,6 +99,9 @@ func _lines(w: GameWorld, t: Team) -> Control:
 		out.append(ProgrammeLine.make(I18n.t("Liga rival"), Rival.name(w) if Rival.alive(w) else I18n.t("Fechou"), _rival.bind(w, t)))
 	if w.plays_ufc():
 		out.append(ProgrammeLine.make(I18n.t("Mercado UFC"), I18n.t("Buscar talentos"), UIManager.push.bind("talentos", {"ufc": true})))
+	var abroad := Publico.destaque(w)
+	if not abroad.is_empty():
+		out.append(ProgrammeLine.make(I18n.t("Popularidade no mundo"), (I18n.t("Em alta: %s") if abroad[1] else "%s") % Publico.nome(abroad[0]), UIManager.push.bind("mapa", {"land": abroad[0]}), UIColors.GREEN if abroad[1] else Color(0, 0, 0, 0)))
 	out.append(ProgrammeLine.make(I18n.t("O que mexe no prestígio"), "", _prestige.bind(w, t)))
 	return HubKit.index(out)
 
