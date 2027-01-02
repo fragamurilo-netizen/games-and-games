@@ -12,7 +12,7 @@ const FORMAT := "CagePulse/criacao/1"
 const MARK := "CAGE1."
 const ROOT := "user://oficina/"
 const STATE := ROOT + "estado.json"
-const MAX_BYTES := 256 * 1024
+const MAX_BYTES := 4 * 1024 * 1024
 const MAX_ITEMS := 300
 ## Criação com imagem passa disto: aí o caminho é o arquivo, não o código.
 const MAX_CODE := 12000
@@ -91,9 +91,57 @@ static func shuffle(kind: String, group: String, rng: RandomNumberGenerator, now
 
 # --- No atleta ---------------------------------------------------------------------------------
 
+## Os tipos que moram num atleta. O calção e o rosto ficam no visual dele; os outros, na vida.
+const WORN := ["calcao", "rosto", "golpes", "movimento", "noite"]
+const CARD := ["golpes", "movimento", "noite"]
+
+
 ## Veste a criação no atleta. {} devolve o que o jogo dá a ele.
 static func put_on(kind: String, f: Fighter, data: Dictionary) -> void:
 	book(kind).call(&"put_on", f, data)
+
+
+## O jogador já escreveu este pedaço do atleta?
+static func has_own(kind: String, f: Fighter) -> bool:
+	match kind:
+		"calcao":
+			return not ShortsDesign.of(f.look).is_empty()
+		"rosto":
+			return FaceDesign.touched(f)
+	return card_of(f).has(kind)
+
+
+## O que a Oficina mudou neste atleta fora do visual, para a ficha guardar e devolver.
+static func card_of(f: Fighter) -> Dictionary:
+	var out := {}
+	for kind: String in CARD:
+		var own: Variant = f.vida.get(kind)
+		if own is Dictionary and not (own as Dictionary).is_empty():
+			out[kind] = (own as Dictionary).duplicate(true)
+	return out
+
+
+static func set_card(f: Fighter, card: Dictionary) -> void:
+	for kind: String in CARD:
+		put_on(kind, f, card.get(kind, {}))
+
+
+## As criações de um atleta vindas de um arquivo ou de um pacote, limpas: {tipo: dados}.
+static func clean_parts(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		for kind: String in WORN:
+			if raw.get(kind) is Dictionary:
+				var d := clean(kind, raw[kind])
+				if not d.is_empty():
+					out[kind] = d
+	return out
+
+
+static func wear_all(f: Fighter, parts: Dictionary) -> void:
+	for kind: String in WORN:
+		if parts.get(kind) is Dictionary:
+			put_on(kind, f, parts[kind])
 
 
 ## O que o atleta tem hoje, para abrir no editor ou guardar na Oficina.
@@ -104,6 +152,22 @@ static func taken_from(kind: String, f: Fighter, w: GameWorld) -> Dictionary:
 		"rosto":
 			return FaceDesign.taken_from(f, w)
 	return book(kind).call(&"taken_from", f)
+
+
+## Os resumos das imagens que uma criação usa.
+static func images_in(kind: String, data: Dictionary) -> Array:
+	return _images(fields(kind), data)
+
+
+static func _images(sheet: Array, data: Dictionary) -> Array:
+	var out := []
+	for f: Dictionary in sheet:
+		if f.tipo == "imagem" and String(data.get(f.k, "")) != "":
+			out.append(data[f.k])
+		elif f.tipo == "itens":
+			for it: Dictionary in data.get(f.k, []):
+				out.append_array(_images((f.ficha as Callable).call(it), it))
+	return out
 
 
 static func has_thumb(kind: String) -> bool:
@@ -157,6 +221,7 @@ static func _open(raw: Variant) -> Dictionary:
 	var name := ModPacks._text(raw.get("nome"), 40)
 	if name == "" or not raw.get("dados") is Dictionary:
 		return {}
+	WorkshopImages.unpack(raw.get("imagens"))
 	return {"tipo": raw.tipo, "nome": name, "autor": ModPacks._text(raw.get("autor"), 40), "dados": clean(raw.tipo, raw.dados)}
 
 
@@ -233,6 +298,7 @@ static func put(kind: String, name: String, data: Dictionary, id := "", author :
 	if not ModPacks.Collections._id_ok(stem):
 		return ""
 	var row := _row("meu:" + stem, name, author, "meu", "", clean(kind, data))
+	WorkshopImages.adopt(images_in(kind, row.dados))
 	var folder := ROOT + kind
 	if DirAccess.make_dir_recursive_absolute(folder) != OK or not _write(folder + "/" + stem + ".json", pack_up(kind, row)):
 		return ""
@@ -246,6 +312,19 @@ static func put(kind: String, name: String, data: Dictionary, id := "", author :
 
 static func pack_up(kind: String, row: Dictionary) -> Dictionary:
 	return {"formato": FORMAT, "tipo": kind, "nome": row.nome, "autor": row.get("autor", ""), "dados": row.dados}
+
+
+## O mesmo, com as imagens dentro: é o que vai num arquivo para outro aparelho.
+static func parcel(kind: String, row: Dictionary) -> Dictionary:
+	var out := pack_up(kind, row)
+	var pictures := {}
+	for id: String in images_in(kind, row.dados):
+		var bytes := WorkshopImages.bytes_of(id)
+		if not bytes.is_empty():
+			pictures[id] = Marshalls.raw_to_base64(bytes)
+	if not pictures.is_empty():
+		out["imagens"] = pictures
+	return out
 
 
 static func _write(path: String, what: Dictionary) -> bool:
@@ -340,7 +419,7 @@ static func options(kind: String, none := "Padrão") -> Array:
 
 ## A criação em um texto que cabe numa mensagem. "" quando é grande demais (tem imagem dentro).
 static func code(kind: String, row: Dictionary) -> String:
-	var plain := JSON.stringify(pack_up(kind, row)).to_utf8_buffer()
+	var plain := JSON.stringify(parcel(kind, row)).to_utf8_buffer()
 	var tight := plain.compress(FileAccess.COMPRESSION_DEFLATE)
 	var body := Marshalls.raw_to_base64(tight).replace("+", "-").replace("/", "_").trim_suffix("=").trim_suffix("=")
 	var text := MARK + body.md5_text().left(4) + "." + body

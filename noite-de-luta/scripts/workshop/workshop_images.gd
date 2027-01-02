@@ -40,20 +40,50 @@ static func keep(img: Image) -> String:
 	return put(bytes) if bytes.size() <= MAX_BYTES else ""
 
 
-static func put(bytes: PackedByteArray) -> String:
-	if bytes.is_empty() or bytes.size() > MAX_BYTES:
-		return ""
+static func _sum(bytes: PackedByteArray) -> String:
 	var sum := HashingContext.new()
 	sum.start(HashingContext.HASH_SHA256)
 	sum.update(bytes)
-	var id := sum.finish().hex_encode().left(20)
+	return sum.finish().hex_encode().left(20)
+
+
+static func put(bytes: PackedByteArray) -> String:
+	if bytes.is_empty() or bytes.size() > MAX_BYTES:
+		return ""
+	var id := _sum(bytes)
 	var path := FOLDER + id + ".webp"
 	if not FileAccess.file_exists(path):
 		DirAccess.make_dir_recursive_absolute(FOLDER)
-		var f := FileAccess.open(path, FileAccess.WRITE)
-		if f == null or not f.store_buffer(bytes):
+		if not store(path, bytes):
 			return ""
 	return id
+
+
+static func store(path: String, bytes: PackedByteArray) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	return f != null and f.store_buffer(bytes)
+
+
+## A imagem de um pacote passa a ser também do jogador: o calção dele não some junto com o pacote.
+static func adopt(ids: Array) -> void:
+	for id: String in ids:
+		var path := String(_packed.get(id, ""))
+		if path != "" and not FileAccess.file_exists(FOLDER + id + ".webp"):
+			DirAccess.make_dir_recursive_absolute(FOLDER)
+			store(FOLDER + id + ".webp", FileAccess.get_file_as_bytes(path))
+
+
+## Imagens que vieram escritas dentro de um arquivo de criação: {resumo: base64}.
+static func unpack(raw: Variant) -> void:
+	if not raw is Dictionary:
+		return
+	for id: Variant in raw:
+		if not id is String or not raw[id] is String or (raw[id] as String).length() > MAX_BYTES * 2 or not (id as String).is_valid_hex_number():
+			continue
+		var bytes := Marshalls.base64_to_raw(raw[id])
+		# O nome é o resumo do conteúdo: o que não bate não entra.
+		if ModPacks._image(bytes, SIDE) != null and _sum(bytes) == id:
+			put(bytes)
 
 
 static func bytes_of(id: String) -> PackedByteArray:

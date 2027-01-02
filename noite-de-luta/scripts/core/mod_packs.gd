@@ -1,8 +1,11 @@
 class_name ModPacks
 extends RefCounted
-## Pacotes de nomes e imagens para o mundo fictício. O pacote é um .cagemod (zip) com um
-## manifesto.json e imagens soltas: só dados, nunca código. As chaves são sempre os nomes
-## fictícios do jogo, então desligar o pacote devolve cada nome ao que era.
+## Pacotes de mods. O pacote é um .cagemod (zip) com um manifesto.json e imagens soltas: só dados,
+## nunca código. Nomes, fotos, aparência, fichas, academias e ligas valem no mundo fictício, e as chaves
+## são sempre os nomes fictícios do jogo: desligar o pacote devolve cada um ao que era. As criações da
+## Oficina (calções, golpes, filtros, câmeras...) que vêm no pacote valem em qualquer mundo.
+##
+## Cada pacote pode ter partes desligadas: `fora` no estado guarda as que o jogador não quis.
 ##
 ## Os pacotes que o jogador monta no próprio jogo (`ModBuilder`) moram na mesma pasta e valem do
 ## mesmo jeito. A lista `meus` do estado diz quais podem ser editados aqui.
@@ -21,9 +24,12 @@ const MAX_OPEN := 256 * 1024 * 1024
 const MAX_IMAGE := 6 * 1024 * 1024
 const MAX_MANIFEST := 8 * 1024 * 1024
 const MAX_ENTRIES := 6000
-const MAX_PACKS := 24
+const MAX_PACKS := 60
+const MAX_CREATIONS := 200
+const COVER := "capa.png"
 const CHUNK := 1024 * 1024
 const Collections := preload("res://scripts/systems/athlete_collections.gd")
+const WorldIndex := preload("res://scripts/systems/world_editor_index.gd")
 
 static var _packs: Array = []
 static var _loaded := false
@@ -49,7 +55,7 @@ static var _stop := false
 
 static func _state() -> Dictionary:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(STATE)) if FileAccess.file_exists(STATE) else null
-	var state := {"ordem": [], "inativos": [], "meus": [], "origens": {}}
+	var state := {"ordem": [], "inativos": [], "meus": [], "origens": {}, "fora": {}}
 	if raw is Dictionary:
 		for key: String in ["ordem", "inativos", "meus"]:
 			if raw.get(key) is Array:
@@ -58,6 +64,10 @@ static func _state() -> Dictionary:
 			for id: Variant in raw.origens:
 				if Collections._id_ok(id) and raw.origens[id] is String and _allowed(raw.origens[id]):
 					state.origens[id] = raw.origens[id]
+		if raw.get("fora") is Dictionary:
+			for id: Variant in raw.fora:
+				if Collections._id_ok(id) and raw.fora[id] is Array:
+					state.fora[id] = PARTS.keys().filter(func(k: String) -> bool: return k in raw.fora[id])
 	return state
 
 
@@ -71,11 +81,53 @@ static func _save_state(state: Dictionary) -> bool:
 	return DirAccess.rename_absolute(STATE + ".part", STATE) == OK
 
 
+## As partes de um pacote que se ligam e desligam em separado.
+const PARTS := {"nomes": "Nomes e apelidos", "fotos": "Fotos", "visual": "Aparência e jeito de lutar", "fichas": "Medidas e atributos",
+	"academias": "Academias", "ligas": "Ligas", "criacoes": "Criações da Oficina"}
+
+
+## O que o pacote traz: [[parte, quantos], ...], só as que têm alguma coisa.
+static func parts_of(p: Dictionary) -> Array:
+	var n := {}
+	for row: Dictionary in p.atletas.values():
+		for it: Array in [["nomes", ["nome", "apelido"]], ["fotos", ["foto"]], ["visual", ["modelo", "oficina"]], ["fichas", ["ficha"]]]:
+			if (it[1] as Array).any(func(k: String) -> bool: return row.has(k)):
+				n[it[0]] = int(n.get(it[0], 0)) + 1
+	n["academias"] = p.academias.size()
+	n["ligas"] = p.ligas.size()
+	for rows: Dictionary in (p.get("criacoes", {}) as Dictionary).values():
+		n["criacoes"] = int(n.get("criacoes", 0)) + rows.size()
+	var out := []
+	for part: String in PARTS:
+		if int(n.get(part, 0)) > 0:
+			out.append([part, int(n[part])])
+	return out
+
+
+## Esta parte do pacote vale agora?
+static func takes(p: Dictionary, part: String) -> bool:
+	return p.ativo and not part in p.get("fora", [])
+
+
+static func set_part(id: String, part: String, on: bool) -> void:
+	var state := _state()
+	var out: Array = state.fora.get(id, [])
+	out.erase(part)
+	if not on and PARTS.has(part):
+		out.append(part)
+	state.fora[id] = out
+	if out.is_empty():
+		state.fora.erase(id)
+	_save_state(state)
+	refresh()
+
+
 ## Pacotes instalados, na ordem de instalação: [{id, nome, autor, licenca, revisao, resumo, ativo, dados}].
 static func library() -> Array:
 	if not _loaded:
 		_loaded = true
 		_packs = []
+		WorkshopImages._packed.clear()
 		var state := _state()
 		for id: String in state.ordem:
 			var m := _manifest(FileAccess.get_file_as_bytes(ROOT + id + "/" + MANIFEST))
@@ -83,6 +135,11 @@ static func library() -> Array:
 				m["ativo"] = id not in state.inativos
 				m["meu"] = id in state.meus
 				m["origem"] = String(state.origens.get(id, ""))
+				m["fora"] = state.fora.get(id, [])
+				for image: String in images_of(m):
+					var file := ROOT + id + "/" + _picture_file(image)
+					if FileAccess.file_exists(file):
+						WorkshopImages._packed[image] = file
 				_packs.append(m)
 	return _packs
 
@@ -96,7 +153,8 @@ static func signature() -> String:
 	var parts := PackedStringArray()
 	for p: Dictionary in library():
 		if p.ativo:
-			parts.append("%s:%d" % [p.id, int(p.revisao)] + ("" if int(p.edicao) == 0 else ".%d" % int(p.edicao)))
+			parts.append("%s:%d" % [p.id, int(p.revisao)] + ("" if int(p.edicao) == 0 else ".%d" % int(p.edicao))
+				+ ("" if (p.fora as Array).is_empty() else "-" + "-".join(PackedStringArray(p.fora))))
 	return ",".join(parts)
 
 
@@ -117,6 +175,7 @@ static func remove(id: String) -> void:
 	state.inativos.erase(id)
 	state.meus.erase(id)
 	state.origens.erase(id)
+	state.fora.erase(id)
 	_save_state(state)
 	_clear(ROOT + id)
 	refresh()
@@ -181,32 +240,47 @@ static func refresh() -> void:
 	OrgLook._cache.clear()
 	preload("res://scripts/generation/scout_catalog.gd")._rows.clear()
 	RealPhotos.forget_files()
+	WorkshopImages.forget()
+	Workshop.rev += 1
 
 
 # --- O que os pacotes ativos trocam -------------------------------------------------------------
 
-## {atletas, apelidos, fotos, modelos, academias, escudos, cores, ligas, logos}. O último pacote instalado vence.
+## {atletas, apelidos, fotos, modelos, oficina, fichas, academias, siglas, cidades, escudos, cores, ligas, logos}. O
+## último pacote instalado vence.
 static func book() -> Dictionary:
 	if _book.is_empty():
-		var out := {"atletas": {}, "apelidos": {}, "fotos": {}, "modelos": {}, "academias": {}, "escudos": {}, "cores": {}, "ligas": {}, "logos": {}}
+		var out := {"atletas": {}, "apelidos": {}, "fotos": {}, "modelos": {}, "oficina": {}, "fichas": {}, "academias": {}, "siglas": {}, "cidades": {},
+			"escudos": {}, "cores": {}, "ligas": {}, "logos": {}}
 		for p: Dictionary in library():
 			if not p.ativo:
 				continue
 			var folder := ROOT + String(p.id) + "/"
+			var on := {}
+			for part: String in PARTS:
+				on[part] = takes(p, part)
 			for name: String in p.atletas:
 				var row: Dictionary = p.atletas[name]
-				if row.has("nome"):
+				if on.nomes and row.has("nome"):
 					out.atletas[name] = row.nome
-				if row.has("apelido"):
+				if on.nomes and row.has("apelido"):
 					out.apelidos[name] = row.apelido
-				if row.has("foto"):
+				if on.fotos and row.has("foto"):
 					out.fotos[name] = folder + _photo_file(row.foto)
-				if row.has("modelo"):
+				if on.visual and row.has("modelo"):
 					out.modelos[name] = row.modelo
-			for name: String in p.academias:
+				if on.visual and row.has("oficina"):
+					out.oficina[name] = (out.oficina.get(name, {}) as Dictionary).merged(row.oficina, true)
+				if on.fichas and row.has("ficha"):
+					out.fichas[name] = (out.fichas.get(name, {}) as Dictionary).merged(row.ficha, true)
+			for name: String in (p.academias if on.academias else {}):
 				var row: Dictionary = p.academias[name]
 				if row.has("nome"):
 					out.academias[name] = row.nome
+				if row.has("sigla"):
+					out.siglas[name] = row.sigla
+				if row.has("cidade"):
+					out.cidades[name] = row.cidade
 				if row.has("logo"):
 					out.escudos[name] = folder + _logo_file(row.logo)
 				if row.has("cor1") or row.has("cor2"):
@@ -214,7 +288,7 @@ static func book() -> Dictionary:
 					for key: String in ["cor1", "cor2"]:
 						if row.has(key):
 							tint[key] = row[key]
-			for code: String in p.ligas:
+			for code: String in (p.ligas if on.ligas else {}):
 				var row: Dictionary = p.ligas[code]
 				var id := _league(code)
 				if id == "":
@@ -358,6 +432,22 @@ static func fit(d: Dictionary) -> void:
 	for job: Array in jobs:
 		wear(job[0], job[1], job[2])
 		_model_row(job[0], job[1])
+	var signs_: Dictionary = before.get("placas", {})
+	var written := {}
+	for row: Dictionary in d.get("teams", []):
+		var id := str(int(row.get("id", -1)))
+		var base := String((kept[id] as Array)[0]) if kept.has(id) else String(row.get("name", ""))
+		if signs_.has(id):
+			# Como nas cores: só volta o que o pacote escreveu.
+			var was: Array = signs_[id]
+			for i in 2:
+				if was[i * 2 + 1] != null and row.get(["short", "city"][i]) == was[i * 2 + 1]:
+					row[["short", "city"][i]] = was[i * 2]
+		if row.get("user", false) or not (book().siglas.has(base) or book().cidades.has(base)):
+			continue
+		written[id] = [row.get("short", ""), book().siglas.get(base), row.get("city", ""), book().cidades.get(base)]
+		row["short"] = book().siglas.get(base, row.get("short", ""))
+		row["city"] = book().cidades.get(base, row.get("city", ""))
 	var tints: Dictionary = before.get("cores", {})
 	var painted := {}
 	for row: Dictionary in d.get("teams", []):
@@ -376,7 +466,7 @@ static func fit(d: Dictionary) -> void:
 		row["c1"] = Color(String(tint.get("cor1", from[0]))).to_html(false)
 		row["c2"] = Color(String(tint.get("cor2", from[1]))).to_html(false)
 		painted[id] = from + [row["c1"], row["c2"]]
-	lore["mods"] = {"sig": signature(), "equipes": kept, "cores": painted}
+	lore["mods"] = {"sig": signature(), "equipes": kept, "cores": painted, "placas": written}
 
 
 static func _full(row: Dictionary) -> String:
@@ -426,11 +516,33 @@ static func seal(w: GameWorld, teams: Dictionary) -> void:
 		t.color1 = Color(String(tint.get("cor1", from[0])))
 		t.color2 = Color(String(tint.get("cor2", from[1])))
 		painted[str(t.id)] = from + [t.color1.to_html(false), t.color2.to_html(false)]
-	if not book().modelos.is_empty():
+	var written := {}
+	for t: Team in w.teams.values():
+		var base := gym_base(t.name)
+		if t.is_user or not (book().siglas.has(base) or book().cidades.has(base)):
+			continue
+		written[str(t.id)] = [t.short, book().siglas.get(base), t.city, book().cidades.get(base)]
+		t.short = book().siglas.get(base, t.short)
+		t.city = book().cidades.get(base, t.city)
+	if not (book().modelos.is_empty() and book().oficina.is_empty() and book().fichas.is_empty()):
 		for f: Fighter in w.fighters.values():
 			if f.vida.has("espelho"):
-				model(f, String(f.vida.get("base", f.display_name().strip_edges())))
-	w.lore["mods"] = {"sig": signature(), "equipes": teams, "cores": painted}
+				var base := String(f.vida.get("base", f.display_name().strip_edges()))
+				# As medidas e os atributos só entram aqui: numa carreira em andamento eles já são do atleta.
+				_profile(w, f, book().fichas.get(base, {}))
+				model(f, base)
+				habits(f, base)
+	w.lore["mods"] = {"sig": signature(), "equipes": teams, "cores": painted, "placas": written}
+
+
+static func _profile(w: GameWorld, f: Fighter, row: Dictionary) -> void:
+	if row.is_empty():
+		return
+	var touched := f.vida.has("editado")
+	WorldIndex.apply_to(w, f, {"edit": row})
+	VisualIdentity.sync(f)
+	if not touched:
+		f.vida.erase("editado")
 
 
 # --- Aparência ----------------------------------------------------------------------------------
@@ -446,10 +558,16 @@ static func model(f: Fighter, base: String) -> void:
 		f.look0 = (was.look0 as Dictionary).duplicate(true)
 		f.vida.erase("mod_look")
 	var preset: Dictionary = book().modelos.get(base, {})
-	if preset.is_empty() or String(preset.sexo) != f.sex or int(f.look.get("ed", 0)) == 1:
+	var parts: Dictionary = book().oficina.get(base, {})
+	var own := not preset.is_empty() and String(preset.sexo) == f.sex
+	if not (own or parts.has("calcao") or parts.has("rosto")) or int(f.look.get("ed", 0)) == 1 or not ShortsDesign.of(f.look).is_empty():
 		return
 	var plain := {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
-	RosterLook.apply({"visual": preset.visual}, f)
+	if own:
+		RosterLook.apply({"visual": preset.visual}, f)
+	for kind: String in ["rosto", "calcao"]:
+		if parts.has(kind):
+			Workshop.put_on(kind, f, parts[kind])
 	# Sem isto o editor da carreira trataria o visual do pacote como edição do jogador.
 	f.look.erase("gente")
 	plain["marca"] = _look_mark(f.look)
@@ -465,11 +583,33 @@ static func _look_mark(look: Dictionary) -> String:
 	return JSON.stringify(JSON.parse_string(JSON.stringify(Fighter._round_map(look, 0.001))), "", true).md5_text()
 
 
+## Os golpes, a guarda e a entrada que o pacote dá ao atleta. O que o jogador escreveu na ficha fica.
+static func habits(f: Fighter, base: String) -> void:
+	var was: Variant = f.vida.get("mod_jeito")
+	if was is String:
+		if _card_mark(f) != was:
+			return
+		Workshop.set_card(f, {})
+		f.vida.erase("mod_jeito")
+	var preset: Dictionary = book().modelos.get(base, {})
+	var parts: Dictionary = (preset.get("oficina", {}) as Dictionary).merged(book().oficina.get(base, {}), true)
+	if not Workshop.CARD.any(func(k: String) -> bool: return parts.has(k)) or not Workshop.card_of(f).is_empty():
+		return
+	Workshop.set_card(f, parts)
+	f.vida["mod_jeito"] = _card_mark(f)
+
+
+static func _card_mark(f: Fighter) -> String:
+	return JSON.stringify(JSON.parse_string(JSON.stringify(Workshop.card_of(f))), "", true).md5_text()
+
+
 static func _model_row(row: Dictionary, base: String) -> void:
-	if not book().modelos.has(base) and not (row.vida as Dictionary).has("mod_look"):
+	var vida: Dictionary = row.vida
+	if not (book().modelos.has(base) or book().oficina.has(base) or vida.has("mod_look") or vida.has("mod_jeito")):
 		return
 	var f := Fighter.from_dict(row.duplicate(true))
 	model(f, base)
+	habits(f, base)
 	var after := f.to_dict()
 	for key: String in ["look", "lk0"]:
 		if after.has(key):
@@ -551,9 +691,12 @@ static func _manifest(bytes: PackedByteArray) -> Dictionary:
 		return {}
 	var out := {"formato": FORMAT, "id": raw.id, "revisao": int(raw.revisao), "nome": _text(raw.get("nome")), "autor": _text(raw.get("autor")),
 		"edicao": maxi(0, int(raw.get("edicao", 0))) if typeof(raw.get("edicao", 0)) in [TYPE_INT, TYPE_FLOAT] else 0,
-		"licenca": _text(raw.get("licenca")), "resumo": _text(raw.get("resumo", ""), 200), "atletas": {}, "academias": {}, "ligas": {}}
+		"licenca": _text(raw.get("licenca")), "resumo": _text(raw.get("resumo", ""), 200), "atletas": {}, "academias": {}, "ligas": {},
+		"criacoes": _creations(raw.get("criacoes"))}
 	if out.nome == "" or out.autor == "":
 		return {}
+	if _inside(raw.get("capa")):
+		out["capa"] = raw.capa
 	for part: String in ["atletas", "academias", "ligas"]:
 		if not raw.get(part, {}) is Dictionary:
 			return {}
@@ -565,7 +708,48 @@ static func _manifest(bytes: PackedByteArray) -> Dictionary:
 	return out
 
 
-const TEXTS := {"atletas": {"nome": 48, "apelido": 48}, "academias": {"nome": 60},
+## As criações da Oficina que vêm no pacote: {tipo: {id: {nome, dados}}}.
+static func _creations(raw: Variant) -> Dictionary:
+	var out := {}
+	var n := 0
+	if not raw is Dictionary:
+		return out
+	for kind: String in Workshop.KINDS:
+		if not raw.get(kind) is Dictionary:
+			continue
+		for id: Variant in raw[kind]:
+			var row: Variant = raw[kind][id]
+			if n >= MAX_CREATIONS or not Collections._id_ok(id) or not row is Dictionary or not row.get("dados") is Dictionary:
+				continue
+			var title := _text(row.get("nome"), 40)
+			if title != "":
+				(out.get_or_add(kind, {}) as Dictionary)[id] = {"nome": title, "dados": Workshop.clean(kind, row.dados)}
+				n += 1
+	return out
+
+
+## Os resumos das imagens que as criações do pacote usam.
+static func images_of(p: Dictionary) -> Array:
+	var out := []
+	for kind: String in (p.get("criacoes", {}) as Dictionary):
+		for row: Dictionary in p.criacoes[kind].values():
+			out.append_array(Workshop.images_in(kind, row.dados))
+	for row: Dictionary in p.atletas.values():
+		if (row.get("oficina", {}) as Dictionary).has("calcao"):
+			out.append_array(Workshop.images_in("calcao", row.oficina.calcao))
+		if row.has("modelo") and (row.modelo.visual as Dictionary).has("calcao"):
+			out.append_array(Workshop.images_in("calcao", row.modelo.visual.calcao))
+	for row: Dictionary in p.ligas.values():
+		if row.has("ficha"):
+			out.append_array(Workshop.images_in("competicao", row.ficha))
+	return out
+
+
+static func _picture_file(image: String) -> String:
+	return "img_" + image + ".webp"
+
+
+const TEXTS := {"atletas": {"nome": 48, "apelido": 48}, "academias": {"nome": 60, "sigla": 4, "cidade": 50},
 	"ligas": {"nome": 60, "sigla": 12, "lema": 60, "canal": 40}}
 const IMAGES := {"atletas": "foto", "academias": "logo", "ligas": "logo"}
 const COLORS := {"atletas": [], "academias": ["cor1", "cor2"], "ligas": ["cor", "painel"]}
@@ -589,7 +773,30 @@ static func clean(part: String, v: Variant) -> Dictionary:
 		var preset := Collections.Preset.decode(JSON.stringify(src.modelo))
 		if not preset.is_empty():
 			row["modelo"] = preset
+	if part == "atletas":
+		var worn := Workshop.clean_parts(src.get("oficina"))
+		if not worn.is_empty():
+			row["oficina"] = worn
+		var sheet := clean_profile(src.get("ficha"))
+		if not sheet.is_empty():
+			row["ficha"] = sheet
+	if part == "ligas" and src.get("ficha") is Dictionary:
+		var style := Workshop.clean("competicao", src.ficha)
+		if not style.is_empty():
+			row["ficha"] = style
 	return row
+
+
+## Medidas, estilo, país e atributos que o pacote dá ao atleta. O nome e o apelido têm campo próprio.
+static func clean_profile(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		for key: Variant in raw:
+			if key is String and not key in ["first", "last", "nickname"] and WorldIndex.editable(key) and WorldIndex._scalar(raw[key]):
+				var v: Variant = Collections.Preset.Edit._parse(key, raw[key], null)
+				if v != null:
+					out[key] = v
+	return out
 
 
 ## Tamanhos declarados no índice do zip, para não abrir um arquivo que cresce sem limite.
@@ -662,11 +869,53 @@ static func is_pack(path: String) -> bool:
 	return found
 
 
+## Abre o arquivo e lê o que ele traz: {erro, zip, raiz, dados, sobras}. Com `erro` vazio, o zip fica aberto.
+static func _look_inside(path: String, title := "") -> Dictionary:
+	if not _zip_ok(path):
+		return {"erro": NOT_PACK}
+	var zip := ZIPReader.new()
+	if zip.open(path) != OK:
+		return {"erro": NOT_PACK}
+	var root := ""
+	for file: String in zip.get_files():
+		if file.get_file() == MANIFEST and not file.begins_with("__MACOSX") and (root == "" or file.length() < root.length()):
+			root = file
+	var m := {}
+	var lost := []
+	if root != "":
+		m = _manifest(zip.read_file(root))
+		root = root.trim_suffix(MANIFEST)
+	else:
+		var found: Dictionary = ModTable.loose(zip, title if title != "" else path.get_file())
+		if not found.is_empty():
+			m = _manifest(JSON.stringify(found.manifesto).to_utf8_buffer())
+			lost = found.sobras
+	if m.is_empty():
+		zip.close()
+		return {"erro": "O pacote não traz um manifesto válido."}
+	return {"erro": "", "zip": zip, "raiz": root, "dados": m, "sobras": lost}
+
+
+## O que o jogador vê antes de instalar: {erro, dados, capa, sobras, tamanho}.
+static func peek(path: String, title := "") -> Dictionary:
+	var seen := _look_inside(path, title)
+	if seen.erro != "":
+		return seen
+	var zip: ZIPReader = seen.zip
+	var m: Dictionary = seen.dados
+	var front: Image = null
+	if m.has("capa") and zip.file_exists(seen.raiz + String(m.capa)):
+		front = _image(zip.read_file(seen.raiz + String(m.capa)), 960)
+	zip.close()
+	return {"erro": "", "dados": m, "capa": front, "sobras": seen.sobras, "tamanho": FileAccess.open(path, FileAccess.READ).get_length()}
+
+
 ## Instala um .cagemod ou um .zip comum. O manifesto pode estar dentro de uma pasta, e um zip sem
 ## manifesto vale se trouxer planilhas ou imagens com o nome dos atletas (`ModTable.loose`).
 ## Devolve o motivo quando não dá, ou "" quando deu certo. O pacote antigo só sai depois que o novo
 ## está inteiro na pasta. `origin` é o endereço de onde veio, para procurar atualização depois. `stamp`
-## troca a identidade do pacote (`id`, `edicao`): é como o mod.io guarda de qual mod e arquivo ele saiu.
+## troca a identidade do pacote (`id`, `edicao`), que é como o mod.io guarda de qual mod e arquivo ele saiu, e
+## diz as partes que o jogador não quis (`fora`).
 static func install(path: String, origin := "", title := "", stamp := {}) -> String:
 	leftovers = []
 	if path.begins_with("content://"):
@@ -683,28 +932,16 @@ static func install(path: String, origin := "", title := "", stamp := {}) -> Str
 		var fail := install(copy, origin, path.uri_decode().get_file(), stamp)
 		DirAccess.remove_absolute(copy)
 		return fail
-	if not _zip_ok(path):
-		return NOT_PACK
-	var zip := ZIPReader.new()
-	if zip.open(path) != OK:
-		return NOT_PACK
-	var root := ""
-	for file: String in zip.get_files():
-		if file.get_file() == MANIFEST and not file.begins_with("__MACOSX") and (root == "" or file.length() < root.length()):
-			root = file
-	var m := {}
-	if root != "":
-		m = _manifest(zip.read_file(root))
-		root = root.trim_suffix(MANIFEST)
-	else:
-		var found: Dictionary = ModTable.loose(zip, title if title != "" else path.get_file())
-		if not found.is_empty():
-			m = _manifest(JSON.stringify(found.manifesto).to_utf8_buffer())
-			leftovers = found.sobras
-	if m.is_empty():
-		zip.close()
-		return "O pacote não traz um manifesto válido."
-	m.merge(stamp, true)
+	var seen := _look_inside(path, title)
+	if seen.erro != "":
+		return seen.erro
+	var zip: ZIPReader = seen.zip
+	var root: String = seen.raiz
+	var m: Dictionary = seen.dados
+	leftovers = seen.sobras
+	for key: String in ["id", "edicao"]:
+		if stamp.has(key):
+			m[key] = stamp[key]
 	var state := _state()
 	if m.id in state.meus:
 		zip.close()
@@ -725,6 +962,17 @@ static func install(path: String, origin := "", title := "", stamp := {}) -> Str
 				row.erase(key)
 			else:
 				ok = img.save_png(fresh + "/" + _file_of(part, row[key])) == OK
+	for image: String in images_of(m):
+		var inner := root + "imagens/" + image + ".webp"
+		var bytes := zip.read_file(inner) if ok and zip.file_exists(inner) else PackedByteArray()
+		if bytes.size() <= WorkshopImages.MAX_BYTES and _image(bytes, WorkshopImages.SIDE) != null:
+			ok = WorkshopImages.store(fresh + "/" + _picture_file(image), bytes)
+	if m.has("capa"):
+		var front := _image(zip.read_file(root + String(m.capa)), 1280) if ok and zip.file_exists(root + String(m.capa)) else null
+		if front == null:
+			m.erase("capa")
+		else:
+			ok = front.save_png(fresh + "/" + COVER) == OK
 	zip.close()
 	if ok:
 		ok = _write_manifest(fresh, m)
@@ -743,6 +991,8 @@ static func install(path: String, origin := "", title := "", stamp := {}) -> Str
 	state.inativos.erase(m.id)
 	if origin != "":
 		state.origens[m.id] = origin
+	if stamp.has("fora"):
+		state.fora[m.id] = stamp.fora
 	_save_state(state)
 	refresh()
 	last = m.id
@@ -755,7 +1005,7 @@ static func _file_of(part: String, path: String) -> String:
 
 static func _write_manifest(folder: String, m: Dictionary) -> bool:
 	var plain := m.duplicate()
-	for key: String in ["ativo", "meu", "origem"]:
+	for key: String in ["ativo", "meu", "origem", "fora"]:
 		plain.erase(key)
 	var f := FileAccess.open(folder + "/" + MANIFEST + ".part", FileAccess.WRITE)
 	if f == null or not f.store_string(JSON.stringify(plain)):

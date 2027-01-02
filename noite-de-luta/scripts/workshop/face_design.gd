@@ -20,3 +20,7 @@ static func put_on(_f: Fighter, _raw: Variant) -> void:
 
 static func taken_from(_f: Fighter, _w: GameWorld) -> Dictionary:
 	return {}
+
+
+static func touched(_f: Fighter) -> bool:
+	return false

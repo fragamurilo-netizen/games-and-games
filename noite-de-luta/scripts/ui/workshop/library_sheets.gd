@@ -151,13 +151,32 @@ static func more(host: BaseScreen, kind: String, row: Dictionary, done: Callable
 static func save_file(host: BaseScreen, kind: String, row: Dictionary) -> void:
 	var file := "%s-%s.json" % [kind, String(row.nome).to_lower().validate_filename().replace(" ", "-")]
 	FilePick.save(host, "Salvar criação", file, PackedStringArray(["*.json;CagePulse"]), func(path: String):
-		if Workshop._write(path, Workshop.pack_up(kind, row)):
+		if Workshop._write(path, Workshop.parcel(kind, row)):
 			UIManager.toast(I18n.t("Arquivo salvo."), UIColors.GREEN)
 		else:
 			UIManager.toast(I18n.t("Não foi possível salvar o arquivo."), UIColors.RED))
 
 
-# --- Aplicar em alguém -------------------------------------------------------------------------
+# --- Editando um atleta ------------------------------------------------------------------------
 
-static func give(_host: BaseScreen, _kind: String, _row: Dictionary, _params: Dictionary) -> void:
-	pass
+## O que dá para fazer com a Oficina enquanto se edita um atleta. `borrow` abre a lista, `data` é o que está na
+## tela e `plain` volta ao que o jogo dá a ele.
+static func lent(kind: String, title: String, data: Dictionary, own: bool, borrow: Callable, plain: Callable) -> void:
+	var v := _sheet(Workshop.many(kind))
+	var list := OptionList.new()
+	list.add(OptionRow.go(I18n.t("Trazer uma pronta"), func():
+		UIManager.close_modal()
+		borrow.call()))
+	list.add(OptionRow.go(I18n.t("Guardar esta na Oficina"), func():
+		UIManager.close_modal()
+		name_it(Workshop.free_name(kind, title), I18n.t("Salvar"), func(words: String):
+			var ok := Workshop.put(kind, words, data) != ""
+			UIManager.toast(I18n.t("%s salva.") % words if ok else I18n.t("Não foi possível guardar a criação."), UIColors.GREEN if ok else UIColors.RED))))
+	if own:
+		list.add(OptionRow.go(I18n.t("Voltar ao do jogo"), func():
+			UIManager.close_modal()
+			plain.call()))
+	for r in list.rows():
+		r.name = r.title.validate_node_name().replace(" ", "")
+	v.add_child(list)
+	UIManager.show_modal(v, true)

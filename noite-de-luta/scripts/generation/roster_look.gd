@@ -52,6 +52,12 @@ static func _controls(source: Dictionary) -> Dictionary:
 				if not bank.is_empty():
 					out[k] = bank
 			continue
+		if k == "calcao":
+			# O calção desenhado na Oficina.
+			var drawn := ShortsDesign.clean(v)
+			if not drawn.is_empty():
+				out[k] = drawn
+			continue
 		if k == "ink":
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():

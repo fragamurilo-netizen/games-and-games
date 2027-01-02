@@ -314,6 +314,7 @@ static func put_on(f: Fighter, raw: Dictionary) -> void:
 		f.look.erase("calcao")
 	else:
 		f.look["calcao"] = d
+		WorkshopImages.adopt(Workshop.images_in("calcao", d))
 
 
 ## O calção que ele usa hoje, em ficha: a criação dele ou o conjunto do jogo traduzido.

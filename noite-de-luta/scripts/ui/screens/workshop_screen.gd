@@ -6,13 +6,15 @@ extends BaseScreen
 ## Deitado e no computador: os tipos (ou os grupos do editor) em letra de cartaz, a lista no meio e o palco à
 ## direita. Em pé: o palco no alto, a lista embaixo e os botões no pé.
 ##
-## Parâmetros: `kind` abre direto num tipo; `fighter` (e `studio`, a função que recebe o resultado) edita a
-## criação de um atleta; `create` entra no editor de uma criação nova.
+## Parâmetros: `kind` abre direto num tipo; `create` entra no editor de uma criação nova; `fighter`, `world` e
+## `accept` editam um atleta: o editor já abre com o que ele faz hoje e Aplicar entrega o resultado a `accept`.
+## Com `accept` e `data`, edita uma ficha solta (a de um pacote) do mesmo jeito.
 
 const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "competicao", "transmissao", "filtro", "camera"]
 const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "golpes": "luta", "movimento": "arcade", "noite": "noite",
 	"competicao": "torneio", "transmissao": "noite", "filtro": "luta", "camera": "campanha"}
 const Sheets := preload("res://scripts/ui/workshop/library_sheets.gd")
+const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
 
 var _kind := ""
 var _editing := false
@@ -59,8 +61,20 @@ func setup(p: Dictionary) -> void:
 		_kind = ""
 	if _kind != "":
 		_pick = Workshop.first(_kind)
-	if bool(p.get("create", false)):
+	if _lent():
+		var data: Dictionary = p.get("data", {})
+		var f: Fighter = p.get("fighter")
+		if f != null and not p.has("data"):
+			data = Workshop.taken_from(_kind, f, p.get("world"))
+		_open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": data})
+		_title = String(p.get("title", "")) if p.has("title") or f == null else (f.last if f.last != "" else f.first)
+	elif bool(p.get("create", false)):
 		_open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}})
+
+
+## Editando alguém de fora da Oficina: o resultado volta para quem abriu.
+func _lent() -> bool:
+	return params.has("accept")
 
 
 func on_show() -> void:
@@ -245,7 +259,7 @@ func _landscape(sc: ScrollContainer) -> Control:
 func _rail_items() -> Array:
 	if _editing:
 		return DesignSpec.groups(Workshop.fields(_kind)).map(func(g: String) -> Array: return [g, g])
-	if params.has("fighter"):
+	if _lent():
 		return [[_kind, Workshop.KINDS[_kind][1]]]
 	return KINDS.map(func(k: String) -> Array: return [k, Workshop.KINDS[k][1]]) + [["mods", "Mods"]]
 
@@ -367,7 +381,8 @@ func _cover(c: VBoxContainer) -> void:
 func _library() -> OptionList:
 	var list := OptionList.new()
 	_minis = []
-	list.add(OptionRow.go(I18n.t("Criar do zero"), func(): _open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))).name = "Criar"
+	if not _lent():
+		list.add(OptionRow.go(I18n.t("Criar do zero"), func(): _open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))).name = "Criar"
 	list.add(OptionRow.go(I18n.t("Abrir código ou arquivo"), func(): Sheets.bring(self, _kind, _landed))).name = "Abrir"
 	var used := Workshop.current(_kind)
 	var ready := Workshop.presets(_kind)
@@ -432,8 +447,56 @@ func _main_action() -> void:
 			Workshop.use(_kind, _pick)
 			Sfx.play("select", -6.0)
 			refresh()
+	elif _lent():
+		_remember("")
+		_draft = DesignSpec.full(Workshop.fields(_kind), Workshop.find(_kind, _pick).get("dados", {}))
+		_resume()
 	else:
-		Sheets.give(self, _kind, Workshop.find(_kind, _pick), params)
+		WhoSheet.open(_kind, Workshop.find(_kind, _pick))
+
+
+## De volta ao atleta depois de olhar a lista da Oficina.
+func _resume() -> void:
+	_editing = true
+	_open_field = {}
+	_item = []
+	scroll().scroll_vertical = 0
+	refresh()
+	_try(_draft)
+	if is_instance_valid(_stage):
+		_stage.turn_to(_group)
+		_sync_scenes()
+	_first_focus.call_deferred()
+
+
+func _borrow() -> void:
+	_editing = false
+	_tapped = ""
+	_pick = Workshop.first(_kind)
+	_open_field = {}
+	_item = []
+	scroll().scroll_vertical = 0
+	refresh()
+	_try(_shown_data())
+	_first_focus.call_deferred()
+
+
+func _lent_more() -> void:
+	var f: Fighter = params.get("fighter")
+	Sheets.lent(_kind, _title, DesignSpec.trim(Workshop.fields(_kind), _draft), f != null, _borrow, func():
+		_remember("")
+		_draft = DesignSpec.full(Workshop.fields(_kind), _plain())
+		_show_draft())
+
+
+## O que o jogo daria ao atleta sem nada do jogador por cima.
+func _plain() -> Dictionary:
+	var f: Fighter = params.get("fighter")
+	if f == null:
+		return {}
+	var bare := Fighter.from_dict(f.to_dict().duplicate(true))
+	Workshop.put_on(_kind, bare, {})
+	return DesignSpec.trim(Workshop.fields(_kind), Workshop.taken_from(_kind, bare, params.get("world")))
 
 
 ## Uma criação veio de fora (código ou arquivo): entra na lista, já escolhida.
@@ -458,7 +521,10 @@ func _sync_bar() -> void:
 		var b := _button("Em uso" if on else "Usar", "PrimaryButton", _main_action)
 		b.disabled = on
 	elif not row.is_empty():
-		_button("Aplicar" if params.has("fighter") else "Usar em…", "PrimaryButton", _main_action)
+		_button("Trazer" if _lent() else "Usar em…", "PrimaryButton", _main_action)
+	if _lent():
+		_button("Voltar", "GhostButton", _resume).name = "VoltarAoAtleta"
+		return
 	if whole or not row.is_empty():
 		_button("Editar", "GhostButton", func(): _open_editor(row if not row.is_empty() else {"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))
 	if not row.is_empty():
@@ -616,9 +682,13 @@ func _sync_undo() -> void:
 
 
 func _editor_bar() -> void:
-	_button("Salvar", "PrimaryButton", _save)
+	_button("Aplicar" if _lent() else "Salvar", "PrimaryButton", _save)
 	_button("Desfazer", "GhostButton", _undo).disabled = _past.is_empty()
 	_button("Sortear", "GhostButton", _shuffle)
+	if _lent():
+		var more := UIKit.icon_button("archive", _lent_more, I18n.t("Oficina"))
+		more.name = "MaisDaOficina"
+		_bar.add_child(more)
 
 
 ## No canto do palco: enquanto apertado, mostra como a criação estava ao abrir.
@@ -650,6 +720,12 @@ func _dirty() -> bool:
 
 
 func _save() -> void:
+	if _lent():
+		var data := DesignSpec.trim(Workshop.fields(_kind), _draft)
+		params.accept.call({} if params.has("fighter") and data == _plain() else data)
+		Sfx.play("select", -6.0)
+		_leave()
+		return
 	if _from != "":
 		_store(_title)
 	else:
@@ -936,6 +1012,9 @@ func editor_back() -> bool:
 		else:
 			_leave()
 		return true
+	if _lent():
+		_resume()
+		return true
 	var here := get_viewport().gui_get_focus_owner()
 	if here != null and not _rail.is_empty() and _desk() and here not in _rail and _frame.is_ancestor_of(here) and here.name != "Voltar":
 		_first_focus()
@@ -952,7 +1031,7 @@ func editor_back() -> bool:
 
 
 func _leave() -> void:
-	if bool(params.get("create", false)) or params.has("fighter"):
+	if bool(params.get("create", false)) or _lent():
 		_editing = false
 		UIManager.back()
 		return
