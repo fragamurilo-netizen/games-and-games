@@ -694,7 +694,17 @@ void fragment() {
 			// cinza na testa. A claridade passa inteira; do desvio de cor fica menos da metade, fora o lábio.
 			vec3 apart = map.rgb * scan_gain / max(tone.rgb, vec3(.004));
 			float apart_l = dot(apart, vec3(.3, .6, .1));
-			map.rgb = mix(vec3(apart_l), apart, mix(.42, .66, mouth)) * bare;
+			// No estúdio a luz vem de frente e de lado e já faz a sombra da órbita e da bochecha. Inteira, a da foto entrava
+			// duas vezes: o olho virava um buraco e a pele manchava.
+			float twice = (1. - ceiling_lit) * (.24 + .40 * spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.34, .19))) * (1. - mouth);
+			float eased = pow(clamp(apart_l, .02, 1.), 1. - twice);
+			apart *= apart_l < 1. ? eased / max(apart_l, .02) : 1.;
+			apart_l = dot(apart, vec3(.3, .6, .1));
+			// A mecha solta que na foto cai sobre a bochecha dela não é pele: na borda do mapa o escuro volta para o tom do rosto.
+			float stray = lash_k * smoothstep(.125, .165, abs(fuv.x - .5)) * (1. - brow_band(fuv) * smoothstep(.185, .165, abs(fuv.x - .5)));
+			apart *= mix(1., clamp(.90 / max(apart_l, .02), 1., 8.), stray);
+			apart_l = dot(apart, vec3(.3, .6, .1));
+			map.rgb = mix(vec3(apart_l), apart, mix(.42, .66, mouth) * (1. - .7 * stray)) * bare;
 			// O fio não devolve o reflexo frio da pele: com ele a sobrancelha castanha aparecia azul.
 			painted_fur = scan * smoothstep(.30, .62, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		} else {
@@ -782,7 +792,7 @@ void fragment() {
 		float arch_l = dot(map.rgb, vec3(.3, .6, .1));
 		float arch_h = dot(brow_tint.rgb, vec3(.3, .6, .1));
 		vec3 arch_c = mix(brow_tint.rgb, vec3(1.14, .97, .84) * arch_h, .4) * min(1., .80 * arch_l / max(arch_h, .01));
-		map.rgb = mix(map.rgb, mix(bare, arch_c, .94 * smoothstep(.03, .80, darker)), arch_k);
+		map.rgb = mix(map.rgb, mix(bare, arch_c, mix(.94, .72 + .16 * lash_k, min(pure_map, 1.)) * smoothstep(mix(.03, .10, min(pure_map, 1.)), .80, darker)), arch_k);
 		painted_fur = max(painted_fur, max(arch_k * smoothstep(.03, .80, darker), .6 * seen_beard) * scan);
 		if (lash_k > .0) {
 			float band = lash_k * brow_band(fuv) * smoothstep(.45, .90, map.a);
@@ -815,7 +825,8 @@ void fragment() {
 	}
 	if (under_locks > .0 && tp.y > 6.9) {
 		// Debaixo das mechas compridas o couro está na sombra delas, da cor da raiz: nem têmpora raspada nem risca cinza.
-		float rooty = smoothstep(-.03, .07, hair_edge(tp)) * under_locks;
+		// Preso, não há mecha por cima: sem isto a orelha e a costeleta saíam pretas.
+		float rooty = smoothstep(-.03, .07, hair_edge(tp)) * under_locks * (1. - step(.5, tie.w));
 		base = mix(base, lock_root.rgb * (.55 + .5 * hn(tp * vec3(40., 16., 40.))), .92 * rooty);
 		painted_fur = max(painted_fur, rooty);
 	}
@@ -1156,7 +1167,7 @@ void fragment() {
 		// As camadas de fio se fazem sombra e aparecem mais escuras: a raiz pintada acompanha, senão o degradê vira um corte.
 		// O couro entre os fios recebe pouca luz e perde o laranja: sem isto ele brilhava por dentro do cabelo escuro.
 		base *= mix(vec3(1.), mix(vec3(.42, .36, .34), vec3(.66, .62, .62), clipped), clamp(fill, 0., 1.) * (1. - photo_hair) * (1. - laid));
-		base = mix(base, hair_root * mix(mix(.30 + .66 * scalp.r, .52 + .30 * speck, clipped), .80 + .50 * scalp.r, laid), clamp(rooted * mix(mix(.74, .80, clipped), .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
+		base = mix(base, hair_root * mix(mix(.30 + .66 * scalp.r, .52 + .30 * speck, clipped), .54 + .52 * scalp.r, laid), clamp(rooted * mix(mix(.74, .80, clipped), .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
 		// A raiz continua sobre a testa até o primeiro fio. Nessa faixa,
 		// as mechas bloqueiam a luz do teto e a película que reflete o suor.
 		if (tp.y > 7.58 && tp.x > .55 && hair_a.x > .052) {

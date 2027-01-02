@@ -1939,6 +1939,17 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				el = chain[0]
 				wr = chain[1]
 				held_open = post[3]
+		if sd == "fa" and bool(pair.get("flag", false)):
+			# Quem leva a bandeira abre o braço para fora: à frente do peito, a haste cobria o rosto na câmera de frente.
+			var out := s0 - neck
+			out.y = 0.0
+			out = out.normalized()
+			var ahead := Vector3(r.dir, 0.0, 0.0)
+			var grip := s0 + (ahead * 0.30 + Vector3.UP * 0.34 + out * 0.50) * arm_len
+			var low := out * 0.7 + Vector3.DOWN
+			var open_arm := Motion.solve(s0, s0 + low * arm_len * 0.4, grip, low, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k, 0.1, 1.0)
+			el = open_arm[0]
+			wr = open_arm[1]
 		var bend := (s0 + wr) * 0.5 - el
 		var hint := bend * 4.0 + fw * 0.2 + up * 0.1
 		var flex := clampf(1.0 - s0.distance_to(wr) / arm_len, 0.0, 1.0)

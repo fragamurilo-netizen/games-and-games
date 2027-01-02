@@ -74,9 +74,15 @@ static func recipe(key: String) -> Dictionary:
 		values[_measures[i]] = raw.decode_s8(i) / STEP
 	var out := {"parts": Vector4i(-1, -1, -1, -1), "values": values,
 		"hs": int(row.get("hs", -1)), "cap": int(row.get("c", -2)), "bd": int(row.get("bd", -1)), "beard": int(row.get("b", -2))}
+	# Leitura conferida foto por foto (4.63): couro raspado, sombra da barba feita, cheiura da barba e íris.
+	if row.has("n"):
+		out["novo"] = true
+		out["couro"] = float(row.n[0]) / 100.0
+		out["sombra"] = float(row.n[1]) / 100.0
+		out["fio"] = float(row.n[2]) / 100.0
 	if row.has("p"):
 		out.parts = Vector4i(row.p[0], row.p[1], row.p[2], row.p[3])
-	for pair: Array in [["t", "tone"], ["h", "hair"], ["f", "fuzz"]]:
+	for pair: Array in [["t", "tone"], ["h", "hair"], ["f", "fuzz"], ["e", "iris"]]:
 		if row.has(pair[0]):
 			var c := Color.html(String(row[pair[0]]))
 			out[pair[1]] = Vector3(c.r, c.g, c.b)

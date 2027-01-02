@@ -623,6 +623,7 @@ func _faces() -> void:
 		_save(WORLD + name + ".json", d)
 	# A leitura da foto oficial de cada atleta real não entra na loja de jeito nenhum.
 	_remove(out + WORLD + "semelhanca3d.bin")
+	_remove(out + WORLD + "feicoes2d.bin")
 	for name: String in FACE_BINS:
 		_remove(out + WORLD + name + ".bin")
 		if faces:
