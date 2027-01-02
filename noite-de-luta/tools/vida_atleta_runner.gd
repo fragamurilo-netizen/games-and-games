@@ -111,6 +111,8 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"golpes":
 			await _moves()
+		"trajetoria":
+			await _path()
 		"celular":
 			await _phone()
 		"celular_am":
@@ -1482,6 +1484,66 @@ func _put_study(w: GameWorld, f: Fighter) -> void:
 	(Arms.state(w, f).know as Dictionary).erase(k)
 	Arms.take(w, f, {"k": k, "r": "tecnico", "n": String(Day.coach(w).name)})
 	Arms.studying(w, f)["x"] = 97.0 if "--pronto" in OS.get_cmdline_user_args() else 38.0
+
+
+## Espera os rostos do cartaz ficarem impressos.
+func _inked(s: Control) -> void:
+	RenderingServer.render_loop_enabled = true
+	var t := 0.0
+	while t < 6.0:
+		await rest(0.25)
+		t += 0.25
+		var faces: Array = s._photo._faces if "_faces" in s._photo else []
+		if faces.all(func(p: Control) -> bool: return p._tex != null) and t >= 0.5:
+			break
+	RenderingServer.render_loop_enabled = false
+
+
+## A trajetória: joga umas semanas para haver luta de verdade, pendura medalhas e passa por cada página.
+func _path() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	var tries := 0
+	while not Am.on(w) and f.history.size() < int(arg("lutas", "1")) and tries < int(arg("semanas", "30")) and not f.retired:
+		tries += 1
+		var offers := Mode.offers(w, f)
+		if not offers.is_empty():
+			Mode.book(w, offers[0])
+		for d: Dictionary in Decisions.of_fighter(w, f.id):
+			Decisions.resolve(w, int(d.id), 0)
+		Career.advance_week(w, true)
+		if tries % 4 == 0:
+			await frames(1)
+	if tries > 0:
+		GameManager.flush()
+	print("lutas no jogo ", f.history.size(), " em ", tries, " semanas, ", f.record_text())
+	var trail: Array = []
+	for i in 14:
+		var at := {}
+		for k: String in Fighter.ATTRS:
+			at[k] = clampi(roundi(f.a(k) - (13 - i) * (float(hash(k) % 9) - 1.5) * 0.12 + sin(i * 1.7 + hash(k) % 7)), 20, 99)
+		trail.append([w.week - (14 - i) * 8, at])
+	w.athlete["trail"] = trail
+	f.alog.append([w.week - 3, "maos", 2.0, "camp"])
+	f.vida["medalhas"] = [[3, "copa", 1, "Copa da Cidade"], [20, "est", 2, "Estadual"], [44, "nac", 3, "Nacional"]]
+	(Am.state(w) as Dictionary)["log"] = [{"w": w.week - 60, "k": "est", "id": 1, "name": "Estadual", "city": "Lima", "place": 2, "f": [[-1, "Diego Salas", "PE", true, "KO", 2, 61.0, 4], [-1, "Iván Rojas", "PE", false, "DEC", 3, 180.0, 2]]},
+		{"w": w.week - 30, "k": "nac", "id": 2, "name": "Nacional", "city": "Cusco", "place": 1, "f": [[-1, "Luis Peña", "PE", true, "FIN", 1, 100.0, 8], [-1, "Iván Rojas", "PE", true, "DEC", 3, 180.0, 2]]}] if Am.state(w).has("log") else []
+	UIManager.restart_career()
+	await frames(3)
+	UIManager.switch_area("athlete_history")
+	var s := UIManager.current()
+	check(s.screen_name == "athlete_path" or s is BaseScreen and "_mode" in s, "A trajetória nova abre")
+	for part: String in arg("partes", "indice,lutas,evolucao,caca,ganhos").split(","):
+		s._open(part)
+		await _inked(s)
+		await shot("%s-1" % part)
+		if s._rows.size() > 1 and part != "indice":
+			print(part, " ", s._rows.map(func(r: Control) -> String: return String(r.accessibility_name)))
+			s._pick(s._rows.size() - 1 if part != "evolucao" else 7, true)
+			await _inked(s)
+			await shot("%s-2" % part)
+	s._open("indice")
+	check(not s.editor_back(), "Voltar do índice sai da página")
 
 
 ## A página dos golpes: o arsenal, quem ensina, a folha de trocar e o golpe que acabou de ficar pronto.

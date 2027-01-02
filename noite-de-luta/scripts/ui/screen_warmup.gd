@@ -431,6 +431,7 @@ const S_ATHLETE_OFFICE := preload("res://scripts/ui/screens/athlete_office_scree
 const S_ATHLETE_CAMP := preload("res://scripts/ui/screens/athlete_camp_screen.gd")
 const S_ATHLETE_PHONE := preload("res://scripts/ui/screens/athlete_phone_screen.gd")
 const S_ATHLETE_MOVES := preload("res://scripts/ui/screens/athlete_moves_screen.gd")
+const S_ATHLETE_PATH := preload("res://scripts/ui/screens/athlete_path_screen.gd")
 const S_ATHLETE_SELECT := preload("res://scripts/ui/screens/athlete_select_screen.gd")
 const S_ATHLETE := preload("res://scripts/ui/screens/athlete_screen.gd")
 const S_ATHLETE_HOME := preload("res://scripts/ui/screens/athlete_home_screen.gd")
