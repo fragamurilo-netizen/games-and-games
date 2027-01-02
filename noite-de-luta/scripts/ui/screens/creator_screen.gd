@@ -15,6 +15,7 @@ const PAGES := {
 	"barba": ["Barba", [["rosto", "Barba"]]],
 	"maquiagem": ["Maquiagem", [["rosto", "Maquiagem"]]],
 	"corpo": ["Corpo", [["corpo", "Porte"], ["corpo", "Proporções"], ["corpo", "Ombros e peito"], ["corpo", "Cintura e quadril"], ["corpo", "Braços"], ["corpo", "Pernas"], ["corpo", "Mãos e pés"]]],
+	"tinta": ["Tatuagens", [["tinta", "Tatuagens"]]],
 	"pele": ["Pele", [["rosto", "Pele"], ["corpo", "Pele"]]],
 	"calcao": ["Calção", []],
 }
@@ -55,7 +56,7 @@ func _begin(p: Dictionary) -> void:
 	_tab = String(OLD.get(p.get("tab", "rosto"), p.get("tab", "rosto")))
 	if _tab not in _tabs().map(func(it: Array) -> String: return it[0]):
 		_tab = "rosto"
-	if p.get("area", "") == "tinta" and PAGES.has("tinta"):
+	if p.get("area", "") == "tinta":
 		_tab = "tinta"
 	_open_part(_parts(_tab)[0])
 	if bool(p.get("reference", false)):
@@ -280,6 +281,8 @@ func _set_stage() -> void:
 	_stage_kind = _kind
 	s.cast(world(), _actor)
 	s.moved.connect(_drag_layer)
+	s.skin_touched.connect(_touch_skin)
+	s.pinched.connect(_pinch_ink)
 	_seat()
 	s.visit(_kind, _group)
 	s.show_athlete(_actor)
@@ -296,7 +299,7 @@ func _try(data: Dictionary) -> void:
 			var whole := DesignSpec.full(Workshop.fields(_kind), data)
 			whole.merge(_his(), true)
 			Workshop.put_on(_kind, with, whole)
-		_show(with)
+		_show(with, "tinta" if _kind == "tinta" else "")
 		return
 	_drafts[_kind] = _draft
 	_lay(_kind, _moving)
@@ -380,6 +383,8 @@ func _more_rows() -> Array:
 
 
 func _his() -> Dictionary:
+	if _kind == "tinta":
+		return {"tinha": _sheet("tinta").tinha, "velhas": false}
 	if _kind != "corpo":
 		return {}
 	var d := {}
@@ -392,6 +397,142 @@ func _change(k: String, v: Variant) -> void:
 	_moving = k if _item.is_empty() else ""
 	super(k, v)
 	_moving = ""
+	if _ink_open():
+		if k == "z":
+			var t := _target()
+			t.merge({"x": 0.0, "y": 0.0, "s": 1 if v in InkCatalog.CENTRAL else t.s, "cm": InkDesign.fit(InkCatalog.find(t.m), v)}, true)
+		_ink_moved()
+
+
+# --- Tatuagens ---------------------------------------------------------------------------------------
+
+func _ink_open() -> bool:
+	return _kind == "tinta" and not _item.is_empty()
+
+
+func _target_fields() -> Array:
+	var out := super()
+	if _ink_open() and _f.is_female():
+		out = out.map(func(f: Dictionary) -> Dictionary:
+			return f if f.k != "z" else f.merged({"ops": (f.ops as Array).filter(func(op: Array) -> bool: return op[0] not in InkDesign.COVERED)}, true))
+	return out
+
+
+func _hold_layer() -> void:
+	super()
+	if is_instance_valid(_stage) and _kind == "tinta":
+		(_stage as StudioAthlete).face_piece(_target() if _ink_open() else {})
+
+
+## O ponto em que o dedo bateu antes de escolher o desenho.
+var _touched := {}
+
+
+func _ink_pad(f: Dictionary) -> Control:
+	var fresh: bool = f.tipo == "itens"
+	var closed := InkDesign.COVERED if _f.is_female() else []
+	var zone := String(_touched.get("z", "")) if fresh else String(_target().z)
+	return InkPad.pick("" if fresh else String(_target().m), zone, closed, _column, func(id: String, z: String):
+		if fresh:
+			var it := InkDesign.fresh(id, z if z != "" else _first_zone(id))
+			if _touched.get("z", "") == it.z:
+				it.merge(_touched, true)
+			_touched = {}
+			_add_item(f, it)
+			return
+		var t := _target()
+		var card := InkCatalog.find(id)
+		_remember("")
+		if z != "" and z != t.z:
+			t.merge({"z": z, "x": 0.0, "y": 0.0, "s": 1 if z in InkCatalog.CENTRAL else t.s}, true)
+		t.m = id
+		t.cm = InkDesign.fit(card, t.z)
+		_ink_moved())
+
+
+func _first_zone(id: String) -> String:
+	for z: String in InkCatalog.find(id).partes:
+		if not (_f.is_female() and z in InkDesign.COVERED):
+			return z
+	return "forearm"
+
+
+## A peça aberta mudou por fora das linhas: o palco, as linhas e as pontas das réguas acompanham.
+func _ink_moved(rows := false) -> void:
+	var list: Array = _draft.pecas
+	list[_item[1]] = DesignSpec.piece(_item[0], _target())
+	_try(_draft)
+	if rows:
+		refresh()
+	elif _list is SpecList:
+		(_list as SpecList).show_data(_target())
+	_hold_layer()
+	_sync_undo()
+
+
+func _touch_skin(place: Dictionary) -> void:
+	if _kind != "tinta" or _borrowing or _f.is_female() and place.z in InkDesign.COVERED:
+		return
+	if _ink_open():
+		_remember("")
+		var t := _target()
+		var away: bool = t.z != place.z
+		t.merge(place, true)
+		if away:
+			t.cm = InkDesign.fit(InkCatalog.find(t.m), t.z)
+		if _open_field.is_empty():
+			_ink_moved(away)
+		else:
+			_ink_moved()
+		return
+	var field := DesignSpec.field(Workshop.fields("tinta"), "pecas")
+	# Em cima de uma que já existe, abre essa.
+	for i in range((_draft.pecas as Array).size() - 1, -1, -1):
+		var it: Dictionary = _draft.pecas[i]
+		if it.z == place.z and int(it.s) == int(place.s) and Vector2(it.x - place.x, it.y - place.y).length() < maxf(1.5, float(it.cm) * 0.42):
+			_open_field = {}
+			_enter_item(field, i)
+			return
+	if (_draft.pecas as Array).size() >= InkCatalog.LIMIT:
+		return
+	_touched = place
+	_go_to(field)
+
+
+func _drag_layer(by: Vector2) -> void:
+	if _kind != "tinta":
+		super(by)
+		return
+	if not _ink_open():
+		return
+	_remember("%d/arrastar" % _item[1])
+	var t := _target()
+	t.x = float(t.x) + by.x * 10.0
+	t.y = float(t.y) + by.y * 10.0
+	_ink_moved()
+
+
+func _pinch_ink(grow: float, turn: float) -> void:
+	if not _ink_open():
+		return
+	_remember("%d/beliscar" % _item[1])
+	var t := _target()
+	t.cm = float(t.cm) * grow
+	t.g = wrapf(float(t.g) + turn, -180.0, 180.0)
+	_ink_moved()
+
+
+func _shuffle() -> void:
+	if not _ink_open():
+		super()
+		return
+	_remember("")
+	var t := _target()
+	var some := InkCatalog.for_zone(t.z)
+	var card: Dictionary = some[randi() % some.size()]
+	t.m = card.id
+	t.cm = InkDesign.fit(card, t.z)
+	_ink_moved(true)
 
 
 func _remember(key: String) -> void:

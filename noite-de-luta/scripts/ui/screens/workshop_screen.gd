@@ -993,6 +993,8 @@ func _field_page(c: VBoxContainer) -> void:
 		"lista" when f.has("retrato"):
 			var w: GameWorld = params.get("world") if params.get("world") is GameWorld else GameWorld.new()
 			c.add_child(PortraitPad.on_face(f, _draft[k], _column, Portraits.spec_of(w, StudioFace.faced(params.get("fighter"), _draft)), func(v: Variant): _change(k, v)))
+		"lista", "itens" when f.has("tinta"):
+			c.add_child(_ink_pad(f))
 		"lista":
 			c.add_child(TilePad.make(f, _target()[k], _column, func(v: Variant): _change(k, v)))
 		"gente":
@@ -1005,6 +1007,10 @@ func _field_page(c: VBoxContainer) -> void:
 		_:
 			_list = _several(f)
 			c.add_child(_list)
+
+
+func _ink_pad(_f: Dictionary) -> Control:
+	return null
 
 
 ## As cores que a criação já usa, para repetir uma delas num toque.
@@ -1100,7 +1106,9 @@ func _copy_item() -> void:
 	_remember("")
 	var list: Array = _draft[_item[0].k]
 	var it: Dictionary = list[_item[1]].duplicate(true)
-	if it.has("y"):
+	if Workshop.book(_kind).has_method(&"twin"):
+		it = Workshop.book(_kind).call(&"twin", it)
+	elif it.has("y"):
 		it.y = clampf(float(it.y) + 8.0, 0.0, 100.0)
 	list.insert(_item[1] + 1, it)
 	_item[1] += 1

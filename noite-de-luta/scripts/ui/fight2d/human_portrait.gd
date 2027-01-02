@@ -2131,6 +2131,14 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 			if is_same(face_look, f.look):
 				face_look = face_look.duplicate()
 			face_look.erase(key)
+	# A cabeça da luta pinta as tatuagens por cima; na imagem lida aparecem só as do pescoço.
+	if face_look.has("tinta"):
+		var near := (face_look.tinta as Array).filter(func(it: Dictionary) -> bool: return it.z == "neck")
+		if near.size() != (face_look.tinta as Array).size():
+			face_look = face_look.duplicate()
+			face_look.tinta = near
+			if near.is_empty():
+				face_look.erase("tinta")
 	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, face_look, f.look0])]
 
 

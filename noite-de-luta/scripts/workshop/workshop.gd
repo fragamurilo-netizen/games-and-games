@@ -22,6 +22,7 @@ const KINDS := {
 	"calcao": ["Calção", "Calções", false],
 	"rosto": ["Rosto", "Rostos", false],
 	"corpo": ["Corpo", "Corpos", false],
+	"tinta": ["Tatuagens", "Tatuagens", false],
 	"movimento": ["Movimentação", "Movimentação", false],
 	"golpes": ["Jogo de golpes", "Golpes", false],
 	"noite": ["Noite de luta", "Noite de luta", false],
@@ -48,6 +49,8 @@ static func book(kind: String) -> GDScript:
 			return FaceDesign
 		"corpo":
 			return BodyDesign
+		"tinta":
+			return InkDesign
 		"movimento":
 			return MovesDesign
 		"golpes":
@@ -118,8 +121,8 @@ static func sample(sex: String) -> Fighter:
 	return f
 
 
-## Os tipos que moram num atleta. O calção, o rosto e o corpo ficam no visual dele; os outros, na vida.
-const WORN := ["calcao", "rosto", "corpo", "golpes", "movimento", "noite"]
+## Os tipos que moram num atleta. O calção, o rosto, o corpo e as tatuagens ficam no visual dele; os outros, na vida.
+const WORN := ["calcao", "rosto", "corpo", "tinta", "golpes", "movimento", "noite"]
 const CARD := ["golpes", "movimento", "noite"]
 
 
@@ -142,6 +145,8 @@ static func has_own(kind: String, f: Fighter) -> bool:
 			return FaceDesign.has_own(f)
 		"corpo":
 			return BodyDesign.has_own(f)
+		"tinta":
+			return InkDesign.has_own(f)
 	return card_of(f).has(kind)
 
 
@@ -187,6 +192,8 @@ static func taken_from(kind: String, f: Fighter, w: GameWorld) -> Dictionary:
 			return FaceDesign.taken_from(f, w)
 		"corpo":
 			return BodyDesign.taken_from(f, w)
+		"tinta":
+			return InkDesign.taken_from(f, w)
 	return book(kind).call(&"taken_from", f)
 
 
