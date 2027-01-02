@@ -323,3 +323,14 @@ static func ida_e_volta(a: Rig2D, b: Rig2D, who: int, base: Vector4) -> Vector4:
 	if int(m.fonte) > 0:
 		out.w = clampf(0.05 + 0.55 * float((m.fintas as Dictionary).get("niv", 0.0)) + 0.15 * float((m.entra as Dictionary).get("niv", 0.0)), 0.05, 0.75)
 	return out
+
+
+## Segundos até ele trocar de base. Quem alterna sempre passa quase o mesmo tempo de cada lado; quem troca de vez em quando
+## volta logo para a base dele. Quem quase nunca troca não troca.
+static func ate_trocar(r: Rig2D, trocado: bool, luck: float) -> float:
+	var m: Dictionary = r.manner.get("mov", {})
+	var rate := trocas_por_minuto(m)
+	if rate < 0.35:
+		return INF
+	var natural := lerpf(0.88, 0.56, clampf(float(m.troca) * 0.5, 0.0, 1.0))
+	return maxf(3.5, 120.0 / rate * (1.0 - natural if trocado else natural) * (0.5 + luck))
