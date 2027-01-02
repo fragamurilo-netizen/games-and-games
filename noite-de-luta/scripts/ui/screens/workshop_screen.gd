@@ -289,7 +289,7 @@ func _landscape(sc: ScrollContainer) -> Control:
 ## Na lista, a coluna são os tipos; no editor, os grupos de ajustes.
 func _rail_items() -> Array:
 	if _editing:
-		return DesignSpec.groups(Workshop.fields(_kind), _draft).map(func(g: String) -> Array: return [g, g])
+		return DesignSpec.groups(Workshop.fields(_kind), _draft).map(func(g: String) -> Array: return [g, DesignSpec.word(g)])
 	if _borrowing:
 		return [[_kind, Workshop.KINDS[_kind][1]]]
 	return KINDS.map(func(k: String) -> Array: return [k, Workshop.KINDS[k][1]]) + [["mods", "Mods"]]
@@ -333,7 +333,7 @@ func _sync_scenes() -> void:
 		_full_b.visible = Workshop.whole_game(_kind)
 	if not is_instance_valid(_stage) or _stage.scenes().size() < 2:
 		return
-	var seg := UIKit.segment(_stage.scenes(), _stage.scene, func(key: String): _stage.show_scene(key))
+	var seg := UIKit.segment(_stage.scenes().map(func(it: Array) -> Array: return [it[0], DesignSpec.word(it[1])]), _stage.scene, func(key: String): _stage.show_scene(key))
 	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIKit.fit_row(seg.get_child(0) as BoxContainer, 15)
 	_scene_box.add_child(seg)
@@ -563,7 +563,7 @@ func _bring_in(group: String) -> void:
 
 func _bring_part() -> void:
 	var theirs := DesignSpec.groups(Workshop.fields(_kind), DesignSpec.full(Workshop.fields(_kind), _picked().get("dados", {})))
-	PickSheet.open("Trazer só", DesignSpec.groups(Workshop.fields(_kind), _draft).filter(func(g: String) -> bool: return g in theirs).map(func(g: String) -> Array: return [g, g]), "", _bring_in)
+	PickSheet.open("Trazer só", DesignSpec.groups(Workshop.fields(_kind), _draft).filter(func(g: String) -> bool: return g in theirs).map(func(g: String) -> Array: return [g, DesignSpec.word(g)]), "", _bring_in)
 
 
 ## De volta ao editor depois de olhar a lista da Oficina.

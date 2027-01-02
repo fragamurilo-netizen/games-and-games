@@ -21,6 +21,8 @@ func _run() -> void:
 	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
 	await _frames(10)
 	await UIManager.screens_ready()
+	if _arg("lingua") != "":
+		I18n.apply(_arg("lingua"))
 	for scene: String in _arg("cena", "comunidade").split(","):
 		await call("_cena_" + scene)
 	print("Oficina na tela · %d falhas" % fails)
@@ -773,13 +775,30 @@ func _cena_tinta() -> void:
 		side.sort_custom(func(p: Array, q: Array) -> bool: return absf((p[1] as Vector2).distance_to(own) - 1.1) < absf((q[1] as Vector2).distance_to(own) - 1.1))
 		var want: Vector2 = side[0][1]
 		var spot := st._cam.unproject_position(body.skel.global_transform * (side[0][0] as Vector3)) * st._box.size / Vector2(st._view.size)
+		# Uma vizinha pode cair num vinco da malha: vale o erro do meio entre elas.
+		var misses := []
+		for p: Array in at[2]:
+			var step: Vector2 = (p[1] as Vector2) - own
+			if step.length() > 0.8 and step.length() < 2.5:
+				var there := st._cam.unproject_position(body.skel.global_transform * (p[0] as Vector3)) * st._box.size / Vector2(st._view.size)
+				st._grip = []
+				misses.append(st._along(there - on).distance_to(step))
+		st._grip = []
 		var along := st._along(spot - on)
-		_check(along.distance_to(want - own) < (1.4 if z == "flank" else 0.55) # na lateral a volta do tronco muda de passo de um centímetro ao outro
-			, "%s: o arrasto segue a pele (pediu %s, leu %s)" % [z, want - own, along])
+		misses.sort()
+		var miss: float = misses[misses.size() / 2] if not misses.is_empty() else along.distance_to(want - own)
+		var tick := Time.get_ticks_usec()
+		for n in 10:
+			st._along(Vector2(1, 1))
+		print(z, ": o dedo leva a peça em ", (Time.get_ticks_usec() - tick) / 10000.0, " ms")
+		_check(miss < 0.55, "%s: o arrasto segue a pele (erro de %.2f cm em %d vizinhos)" % [z, miss, misses.size()])
 		var got := []
 		var hear := func(place: Dictionary) -> void: got.append(place)
 		st.skin_touched.disconnect(s._touch_skin)
 		st.skin_touched.connect(hear)
+		# Um tico para dentro: a vizinha pode estar bem na beira do contorno.
+		spot = on.lerp(spot, 0.9)
+		want = own.lerp(want, 0.9)
 		st._tap(spot)
 		st.skin_touched.disconnect(hear)
 		st.skin_touched.connect(s._touch_skin)
