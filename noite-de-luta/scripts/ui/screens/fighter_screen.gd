@@ -72,7 +72,8 @@ func refresh() -> void:
 	var c := _frame(w, f)
 	UIManager.refresh_chrome()
 	var tabs := [["ficha", "Ficha"]]
-	if w.is_user_fighter(f):
+	# Quem é o atleta treina na academia e lê o contrato no escritório dele: a ficha fica sem as duas coisas.
+	if w.is_user_fighter(f) and w.role != "atleta":
 		tabs.append(["treino", "Treino"])
 	tabs.append_array([["carreira", "Carreira"], ["tecnicas", "Números"]])
 	if _strip_of(_tab) not in tabs.map(func(it: Array) -> String: return it[0]):
@@ -322,7 +323,7 @@ func _now(w: GameWorld, f: Fighter) -> Array:
 			out.append(_topic("Saúde", String(health[0]), CareerKit.health_card.bind(w, f), health[1]))
 		var tr := Morale.trend(w, f)
 		out.append(_topic("Moral", Morale.label(f) + (", subindo" if tr > 0 else (", caindo" if tr < 0 else "")), _moral_card.bind(w, f), UIColors.ORANGE if Morale.tone(f) < 0 else Color(0, 0, 0, 0)))
-		if w.is_user_fighter(f):
+		if w.is_user_fighter(f) and w.role != "atleta":
 			var left := int(f.contract.get("fights", 0))
 			out.append(ProgrammeLine.make(I18n.t("Contrato"), Fmt.plural(maxi(0, left), "luta", "lutas"), _open_contract, UIColors.RED if left <= 0 else (UIColors.ORANGE if left == 1 else Color(0, 0, 0, 0))))
 			out.append(_plan_line(w, f))
@@ -1001,8 +1002,9 @@ func _marks_card(w: GameWorld, f: Fighter) -> Control:
 func _numbers(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	c.add_child(_skills(w, f))
 	c.add_child(FightKit.attr_card(f))
+	_put(c, AthleteKit.stats_sheet(w, f))
 	if f.is_pro():
-		c.add_child(AthleteKit.stats_card(w, f))
+		c.add_child(ProgrammeLine.make("Fighter Stats", I18n.t("Lugar entre todos"), UIManager.push.bind("fighter_stats", {"id": f.id})))
 	c.add_child(_evolution_card(w, f))
 	_put(c, CareerKit.scores_card(f))
 	_put(c, CareerKit.attr_log_card(w, f))
@@ -1037,21 +1039,18 @@ func _evolution_card(w: GameWorld, f: Fighter) -> Control:
 	var tr := CareerStats.trend(f)
 	if not tr.is_empty():
 		var months := maxi(1, int(round(float(CareerStats.trend_weeks(w, f)) / 4.35)))
-		card.add_child(UIKit.label("Nos últimos %s" % Fmt.plural(months, "mês", "meses"), "Caps"))
 		var keys := tr.keys()
-		keys.sort_custom(func(a: String, b: String) -> bool: return int(tr[a]) > int(tr[b]))
+		keys.sort_custom(func(x: String, y: String) -> bool: return int(tr[x]) > int(tr[y]))
 		# Os que mais subiram e os que mais caíram (a lista inteira vira parede de texto).
-		var ups: Array = keys.filter(func(k: String) -> bool: return int(tr[k]) > 0).slice(0, 5)
+		var ups: Array = keys.filter(func(k: String) -> bool: return int(tr[k]) > 0).slice(0, 4)
 		var downs: Array = keys.filter(func(k: String) -> bool: return int(tr[k]) < 0)
-		downs = downs.slice(maxi(0, downs.size() - 4))
-		var fl := UIKit.flow(8)
+		downs = downs.slice(maxi(0, downs.size() - 3))
+		card.add_child(UIKit.label(I18n.t("Nos últimos %s") % Fmt.plural(months, "mês", "meses"), "H2"))
+		var list: Array = []
 		for k: String in ups + downs:
 			var d := int(tr[k])
-			fl.add_child(UIKit.status_pill("%s %s" % [String(Fighter.ATTR_NAMES.get(k, k)), Fmt.signed(d)], d > 0, 19))
-		card.add_child(fl)
-		var rest := keys.size() - ups.size() - downs.size()
-		if rest > 0:
-			card.add_child(UIKit.label("e mais %s com mudança menor." % Fmt.plural(rest, "atributo", "atributos"), "Muted"))
+			list.append([String(Fighter.ATTR_NAMES.get(k, k)), Fmt.signed(d), UIColors.GREEN if d > 0 else UIColors.RED])
+		card.add_child(DuelSheet.facts(list))
 	elif w.is_user_fighter(f) or w.is_followed(f):
 		card.add_child(UIKit.label("Sem mudança nos últimos três meses.", "Muted", true))
 	return UIKit.card_panel(card)
@@ -1064,19 +1063,6 @@ func _skills(w: GameWorld, f: Fighter) -> Control:
 	card.add_child(UIKit.segment([["0", "Em pé"], ["1", "Clinch e quedas"], ["2", "Chão"]], str(_skill_group), func(k: String):
 		_skill_group = int(k)
 		refresh()))
-	if _skill_group == 0:
-		var names: Dictionary = Styles.profile(f).names
-		for school in [f.base, f.base2]:
-			if school == "":
-				continue
-			var replies: Array = Styles.base(school).get("answers", [])
-			if replies.size() != 3:
-				continue
-			card.add_child(UIKit.label(I18n.t("Contragolpes") + " · " + I18n.t(Styles.base(school).name), "Small", true))
-			for i in 3:
-				var code: String = replies[i]
-				var move: String = names.get(code, String(FightEngine.STRIKE_NAMES.get(code, "um golpe")).split(" ", true, 1)[1])
-				card.add_child(UIKit.kv(I18n.t(["Longa", "Média", "Curta"][i]), I18n.t(move)))
 	var rivals: Array[Fighter] = []
 	for id: int in (w.rankings.get(f.division, []) as Array).slice(0, 15):
 		var rival := w.fighter(id)
@@ -1109,7 +1095,31 @@ func _skills(w: GameWorld, f: Fighter) -> Control:
 				bar.draw_rect(Rect2(x - 1, -5, 2, bar.size.y + 10), UIColors.TEXT))
 		item.add_child(bar)
 		card.add_child(item)
+	if _skill_group == 0 and not _replies(f).is_empty():
+		card.add_child(_topic("Contragolpes", ", ".join(_replies(f).map(func(it: Array) -> String: return I18n.t(String(it[0]))).slice(0, 2)), _replies_card.bind(f)))
 	return UIKit.card_panel(card)
+
+
+## O golpe que devolve em cada distância, por escola: [escola, [golpe de longe, de média, de perto]].
+func _replies(f: Fighter) -> Array:
+	var out: Array = []
+	var names: Dictionary = Styles.profile(f).names
+	for school: String in [f.base, f.base2]:
+		if school == "":
+			continue
+		var codes: Array = Styles.base(school).get("answers", [])
+		if codes.size() == 3:
+			out.append([String(Styles.base(school).name), codes.map(func(code: String) -> String: return I18n.t(String(names.get(code, String(FightEngine.STRIKE_NAMES.get(code, "um golpe")).split(" ", true, 1)[1]))))])
+	return out
+
+
+func _replies_card(f: Fighter) -> Control:
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.label(I18n.t("Contragolpes"), "Title"))
+	for it: Array in _replies(f):
+		v.add_child(UIKit.label(I18n.t(String(it[0])), "H2"))
+		v.add_child(DuelSheet.facts([["De longe", it[1][0]], ["Na média distância", it[1][1]], ["De perto", it[1][2]]]))
+	return v
 
 
 # --- Treino ----------------------------------------------------------------------------------

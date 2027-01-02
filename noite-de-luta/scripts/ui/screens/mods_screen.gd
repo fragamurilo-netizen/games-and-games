@@ -308,7 +308,7 @@ static func reopen() -> void:
 
 static func _in_fight() -> bool:
 	var cur := UIManager.current()
-	return cur != null and cur.screen_name in ["fight", "boxing_fight"]
+	return cur != null and cur.screen_name in ["fight", "sparring", "boxing_fight"]
 
 
 func _process(_dt: float) -> void:

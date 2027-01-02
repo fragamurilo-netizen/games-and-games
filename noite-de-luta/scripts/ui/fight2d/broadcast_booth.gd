@@ -11,7 +11,7 @@ const Story := preload("res://scripts/ui/fight2d/booth_story.gd")
 ## Dupla fictícia, igual em todas as ligas.
 const CREW := ["Téo Brandão", "Davi Serrano"]
 const HEAD := {"forte": 3, "abalou": 6, "kd": 8, "nocaute": 9, "tko": 9, "tko_medico": 9, "finaliza": 9, "dormiu": 9, "encaixou": 7, "escapou": 7,
-	"campeao": 9, "vence": 8, "defende": 8, "empate": 8, "decisao": 8, "fim_round": 7, "aperta": 5, "chute_alto": 4, "giratorio": 4, "contra": 3,
+	"campeao": 9, "vence": 8, "defende": 8, "empate": 8, "decisao": 8, "fim_round": 7, "aperta": 5, "chute_alto": 4, "giratorio": 4, "contra": 4,
 	"serie": 4, "queda": 5, "raspa": 5, "costas": 5, "montada": 5, "dez": 5, "r1": 6, "r2": 6, "r3": 6, "r4": 6, "r5": 6, "rx": 6, "r_ultimo": 6,
 	"gnp_forte": 4, "sobreviveu": 6, "entra": 5, "abre_titulo": 5, "abre_principal": 5, "abre": 5, "reprise": 5, "medico": 6, "minuto_final": 6,
 	"s_precisa": 4}
@@ -418,6 +418,8 @@ func _analysis() -> Array:
 		var rival: Dictionary = pair[1 - i]
 		if float(stage.stamina[i]) < 0.34:
 			out.append(["s_cansado", i])
+		if (stage.rigs[i] as Rig2D).guard_load > 0.58:
+			out.append(["s_guarda", i])
 		if int(me.get("p", 0)) >= 5:
 			out.append(["s_perna", -1])
 		if int(me.get("c", 0)) >= 6:
@@ -540,6 +542,9 @@ func _on_impact(beat: Dictionary, blocked: bool) -> void:
 	if blocked:
 		if float(beat.get("chk", 0.0)) > 0.0:
 			say("travou", -1, 0.3)
+		elif String(beat.get("def", "")) == "parry" and not talking() and _idle > 1.2 and _now - float(_told.get("aparou", -99.0)) > 14.0:
+			_told["aparou"] = _now
+			say("aparou", 1 - side, 0.3)
 		elif not talking() and _idle > 1.6 and _rng.randf() < 0.35:
 			say("bloqueou", -1, 0.2)
 		return
@@ -562,7 +567,10 @@ func _on_impact(beat: Dictionary, blocked: bool) -> void:
 		key = "chute_perna" if zone in ["leg", "legs"] else ("chute_corpo" if zone == "body" else "chute_alto")
 	elif key in ["jab", "direto", "cruzado", "uppercut"] and zone == "body":
 		key = "corpo"
-	if hard > 1.05 and _rng.randf() < 0.45:
+	if bool(beat.get("ctr", false)) and hard > 0.45 and _now - float(_told.get("contra", -99.0)) > 9.0 and _rng.randf() < 0.7:
+		_told["contra"] = _now
+		say("contra", side, 0.5)
+	elif hard > 1.05 and _rng.randf() < 0.45:
 		say("contra" if beat.get("ctr", false) else "forte", side, 0.5)
 	elif int(_last_blow.n) >= 3:
 		_last_blow.n = 0

@@ -75,6 +75,7 @@ jobs:
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh boxe-jogo res://tools/boxe_jogo_probe.gd
           bash tools/ci_run.sh esquiva-boxe res://tools/esquiva_boxe_probe.gd
+          bash tools/ci_run.sh sparring res://tools/sparring_probe.gd
           bash tools/ci_run.sh canto-jogado res://tools/cutman_probe.gd
           bash tools/ci_run.sh medico-jogado res://tools/doctor_probe.gd
           bash tools/ci_run.sh feridas res://tools/wounds_probe.gd
@@ -111,6 +112,8 @@ jobs:
       - name: Hábitos, semana da luta, idade e movimento de cada atleta
         run: |
           bash tools/ci_run.sh atletas-vivos res://tools/atletas_vivos_probe.gd
+          bash tools/ci_run.sh mapa res://tools/mapa_probe.gd
+          bash tools/ci_run.sh memoria res://tools/memoria_probe.gd
           bash tools/ci_run.sh movimento res://tools/movimento_probe.gd
       - name: Pés no chão nas animações
         run: |
@@ -169,6 +172,8 @@ jobs:
           bash tools/ci_run.sh boxe-ui-voice res://tools/design_shots.gd -- --runner=boxing_voice_runner
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
           bash tools/ci_run.sh boxe-jogado res://tools/design_shots.gd -- --runner=boxe_jogado_runner
+          bash tools/ci_run.sh boxe-carreiras res://tools/boxe_carreiras_probe.gd -- --seed=7 --so=tudo --anos=8
+          bash tools/ci_run.sh boxe-carreira-jogada res://tools/design_shots.gd -- --runner=boxe_carreira_jogada_runner --parte=boxeador,amador,empresario
           bash tools/ci_run.sh boxe-noite res://tools/design_shots.gd -- --runner=boxe_cerimonia_runner
           bash tools/ci_run.sh chegada res://tools/chegada_probe.gd
           bash tools/ci_run.sh boxe-cinturoes res://tools/boxing_belts_probe.gd
@@ -466,6 +471,7 @@ jobs:
           bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner
           XDG_DATA_HOME="$RUNNER_TEMP/jogo" bash tools/ci_run.sh modo-jogo res://tools/design_shots.gd -- --runner=play_pad_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/sparring" bash tools/ci_run.sh sparring-tela res://tools/design_shots.gd -- --runner=sparring_runner
           XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
       - name: Contagem de toques (caminhos comuns na interface)

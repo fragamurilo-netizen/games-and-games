@@ -55,6 +55,6 @@ func _draw_type() -> void:
 	var u := _unit
 	var pad := 20.0 * u
 	var room := size.x - pad * 2.0
-	_line(Rect2(pad, _fold + 9.0 * u, room, 90.0 * u), title, 112.0, INK, 122.0)
+	_line(Rect2(pad, _fold + 9.0 * u, room, (82.0 if title.to_upper().contains("Ç") else 90.0) * u), title, 112.0, INK, 122.0)
 	if foot != "":
 		_line(Rect2(pad, _fold + 102.0 * u, room, 26.0 * u), foot, 27.0, _inks["second"], 82.0)

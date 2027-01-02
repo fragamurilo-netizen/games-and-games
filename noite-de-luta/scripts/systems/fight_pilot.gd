@@ -266,6 +266,10 @@ func school_actions(e: FightEngine) -> Array[String]:
 		for part: Array in combo.parts:
 			var kind := String(part[0])
 			weights[kind] = float(weights.get(kind, 1.0)) + 0.56 * float(combo.w)
+	# As armas da pessoa vêm primeiro, na ordem em que foram escolhidas.
+	var own: Array = OwnStyle.card(e.f[side]).get("armas", [])
+	for n in own.size():
+		weights[own[n]] = 1000.0 - n
 	weights[e.sigs[side]] = INF
 	var elbows := bool(e.rules.get("elbows", true))
 	for kind: String in weights:
@@ -1219,6 +1223,8 @@ func _prepare(e: FightEngine, i: int) -> void:
 		a = "finta_queda" if a == "queda" and e.rng.randf() < 0.45 else ""
 	if e.boxe != null:
 		a = e.boxe.clean(e, i, a)
+	elif e.spar != null:
+		a = e.spar.steer(e, i, a)
 	if a.is_empty():
 		# Olhou e não gostou. Volta a medir.
 		_decide[i] = 0.12 if e.boxe == null or e.pos == "solto" else e.rng.randf_range(0.4, 0.9)

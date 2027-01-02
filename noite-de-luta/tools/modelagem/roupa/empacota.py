@@ -21,6 +21,7 @@ def casco(mask,k=90):
     return sorted(e)
 y0,z0=P0[:,1],np.abs(P0[:,2]); lado=lambda s:(P0[:,2]>0) if s==0 else (P0[:,2]<0)
 braco=w('uarm_l','uarm_r','utw_l','utw_r','farm_l','farm_r','ftw_l','ftw_r','hand_l','hand_r','elbow_l','elbow_r','radius_l','radius_r')+cheio[:,24:54].sum(1)
+FUNDO=-.50 if 'roupao' in ' '.join(sys.argv[2:]) else -.34 # a coxa vai até onde o pano alcança
 G=[]
 G.append(('pelvis',casco((w('pelvis')>.35)&(braco<.05)&(y0<.14)&(y0>-.10))))
 G.append(('waist',casco((w('waist')>.30)&(braco<.05))))
@@ -30,12 +31,17 @@ for s,l in enumerate('lr'):
     G.append((f'clav_{l}',casco((w(f'clav_{l}')>.30)&(braco<.45)&lado(s))))
     a=w(f'uarm_{l}',f'utw_{l}'); G.append((f'uarm_{l}',casco((a>.50)&lado(s),70)))
     G.append((f'farm_{l}',casco((w(f'farm_{l}',f'ftw_{l}')>.6)&lado(s),40)))
-    G.append((f'thigh_{l}',casco((w(f'thigh_{l}')>.5)&lado(s)&(y0>-.34)&(y0<.02),60)))
+    G.append((f'thigh_{l}',casco((w(f'thigh_{l}')>.5)&lado(s)&(y0>FUNDO)&(y0<.02),60)))
 G.append(('neck',casco((w('neck')>.3)&(y0<.70),40)))
 # a bola do ombro e a dobra do quadril vão no meio do caminho entre os dois ossos
 for s,l in enumerate('lr'):
     a=w(f'uarm_{l}',f'utw_{l}'); G.append((f'clav_{l}+uarm_{l}',casco((a>.12)&(a<.90)&lado(s)&(y0>.36),80)))
     a=w(f'thigh_{l}'); G.append((f'pelvis+thigh_{l}',casco((a>.15)&(a<.85)&lado(s)&(y0>-.22)&(y0<.10),50)))
+# Na manga comprida o cotovelo e o punho também seguram o pano: sem eles o braço saía pela emenda entre os dois sólidos.
+if FUNDO<-.4 or 'moletom' in ' '.join(sys.argv[2:]):
+    for s,l in enumerate('lr'):
+        a=w(f'uarm_{l}',f'utw_{l}'); b=w(f'farm_{l}',f'ftw_{l}',f'radius_{l}'); e=w(f'elbow_{l}'); cot=np.array([.022,.255,.386*(1-2*s)]); G.append((f'uarm_{l}+farm_{l}',casco(lado(s)&(np.linalg.norm(P0-cot,axis=1)<.085)&(braco>.9),60)))
+        G=[(n,casco((w(f'farm_{l}',f'ftw_{l}',f'radius_{l}',f'hand_{l}')>.55)&lado(s)&(braco>.9)&(np.linalg.norm(P0-cot,axis=1)<.34),60)) if n==f'farm_{l}' else (n,c) for n,c in G]
 if __name__=='__main__':
     nomes=[g[0] for g in G]; print({g:len(i) for g,i in G}); bl={}
     bl['casco']=('u2' if False else 'i2',np.array(sum([list(i) for _,i in G],[])).astype('<i2')); bl['casco_de']=('i2',np.cumsum([0]+[len(i) for _,i in G])); bl['casco_osso']=('u1',np.array([[BI[x] for x in (g.split('+') if '+' in g else (g,g))] for g in nomes]))
@@ -47,10 +53,17 @@ if __name__=='__main__':
         man=np.zeros(len(V)); ld=np.zeros(len(V),int)
         for i,ks in rev.items():
             for a in ks:
-                if a[0]=='m': man[i]=min(1,a[2]/cfg['RS']*1.6); ld[i]=a[1]
-        anel=[i for i,ks in rev.items() if any(a[0]=='g' for a in ks)]; gola=[i for i in np.unique(R['cq'][R['cp']=='g'])]
+                if a[0]=='m': man[i]=min(1,a[2]/cfg['RS']*(3.4 if cfg['longa'] else 1.6)); ld[i]=a[1]
+        anel=[i for i,ks in rev.items() if any(a[0]=='g' for a in ks)]; gola=[i for i in np.unique(R['cq'][R['cp']=='g'])]; folha=k.split('_')[-1]
+        if cfg['cinto']: # o cinto amarrado prende uma fileira na cintura
+            rc=round((cfg['cinto'][0]-cfg['hem'])/(cfg['yA']-cfg['hem'])*cfg['RT']); gola+=[nm[('t',rc,c)] for c in range(cfg['NR'])]
+        ante=np.zeros(len(V)) # quanto cada ponto da manga comprida já é do antebraço
+        if cfg['longa']:
+            for i,ks in rev.items():
+                for a in ks:
+                    if a[0]=='m': u=np.clip((a[2]/cfg['RS']*(.305+cfg['longa'])-.24)/.13,0,1); ante[i]=u*u*(3-2*u)
         # de que pele cada ponto do pano é vizinho: a diferença entre este corpo e o médio passa para o molde, e os ossos dela também
-        tr=np.flatnonzero(usa&(braco<.55)&(w('head')<.4)&(P0[:,1]>-.30)); br=np.flatnonzero(usa&(w('uarm_l','uarm_r','utw_l','utw_r')+w('clav_l','clav_r')>.45))
+        tr=np.flatnonzero(usa&(braco<.55)&(w('head')<.4)&(P0[:,1]>-.30-(.20 if cfg['hem']<-.2 else 0))); br=np.flatnonzero(usa&(w('uarm_l','uarm_r','utw_l','utw_r')+w('clav_l','clav_r')+(w('farm_l','farm_r','ftw_l','ftw_r','elbow_l','elbow_r','radius_l','radius_r') if cfg['longa'] else 0)>.45))
         LI=np.zeros((len(V),8),int); LW=np.zeros((len(V),8)); BW=np.zeros((len(V),len(NB)))
         for i,p in enumerate(V):
             c=br if man[i]>.3 else (np.union1d(br,tr) if man[i]>0 or p[1]>.42 else tr); c=c[(P0[c,2]*p[2]>0)|(abs(P0[c,2])<.02)] if abs(p[2])>.03 else c
@@ -83,7 +96,7 @@ if __name__=='__main__':
         # normal para fora: sinal por carta
         sinal={0:1,1:-1,2:-1,3:1}; sg=np.array([sinal[c] for c in R['carta']])
         uv=np.concatenate([R['uv'],R['carta'][:,None],sg[:,None]],1).astype('f4')
-        bl[k+'_ponto']=('f4',V); bl[k+'_manga']=('f4',np.stack([man,ld],1)); bl[k+'_quadro']=('i2',R['cq']); bl[k+'_preso']=('i2',np.array(sorted(anel))); bl[k+'_gola']=('i2',np.array(sorted(gola)))
+        bl[k+'_ponto']=('f4',V); bl[k+'_ante']=('f4',ante); bl[k+'_manga']=('f4',np.stack([man,ld],1)); bl[k+'_quadro']=('i2',R['cq']); bl[k+'_preso']=('i2',np.array(sorted(anel))); bl[k+'_gola']=('i2',np.array(sorted(gola)))
         # quanto cada ponto do desenho dista da costura da gola, da cava, da barra e da costura do ombro: 255 = 6,4 cm
         from scipy.spatial import cKDTree
         d0=(V[R['I']]*R['W'][...,:1]).sum(1); ct=R['carta']

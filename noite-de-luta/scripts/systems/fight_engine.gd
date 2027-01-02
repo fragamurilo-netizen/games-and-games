@@ -597,7 +597,7 @@ const MISMATCH := 0.5
 ## Noite de vitrine (Contender Series): ninguém tem contrato, e só quem acaba a luta sai seguro dele. Nas 149 lutas das temporadas
 ## 8, 9 e 10 foram 53% de nocautes, 15% de finalizações e 32% de decisões, com 64%, 25% e 12% dos fins em cada round. Golpe e procura
 ## da finalização, e o risco de cada round, só na luta simulada.
-const VITRINE := Vector2(1.42, 1.06)
+const VITRINE := Vector2(1.31, 0.92)
 const VITRINE_ROUND := [1.5, 1.0, 0.8]
 var _vitrine := false
 var _mass_recovery := 0.0
@@ -776,6 +776,8 @@ var doctor: Doctor
 const Hurt := preload("res://scripts/systems/fight_hurt.gd")
 ## As feridas dos dois, ponto por ponto (`fight_hurt.gd`). Nulo em toda luta simulada, que segue com a conta dela.
 var hurt: Hurt
+## O treino com parceiro (`fight_training.gd`). Nulo em toda luta que vale.
+var spar: RefCounted
 var _pilot: Pilot
 var _paused_pilot: Pilot
 
@@ -831,7 +833,7 @@ func set_control(side: int) -> void:
 	# Simulada e jogada têm medidas diferentes (ver `_cal`): o que estava guardado vale só para uma delas.
 	_base = [{}, {}]
 	_sk = [{}, {}]
-	if doctor == null and play_rules and side in [0, 1]:
+	if doctor == null and play_rules and side in [0, 1] and spar == null:
 		doctor = Doctor.new()
 		doctor.setup("boxe" if boxe != null else "mma", _judge_seed)
 		hurt = Hurt.new(self)
@@ -968,6 +970,15 @@ func direct_shot_coming() -> bool:
 ## Nível do rival na luta jogada, de 0 (Fácil) a 4 (Lenda). Não toca em atributo, dano nem fôlego.
 func set_level(n: int) -> void:
 	level = Level.clean(n)
+
+
+## Golpe estudado e afiado no treino (modo atleta, `vida.fio`: golpe → 0 a 1). Entra um pouco mais e pesa um pouco mais,
+## só na luta jogada.
+func _honed(i: int, kind: String) -> float:
+	if not play_rules or _pilot == null:
+		return 0.0
+	var edge: Variant = f[i].vida.get("fio")
+	return clampf(float(edge.get(kind, 0.0)), 0.0, 1.0) if edge is Dictionary else 0.0
 
 
 ## Uma queda defendida ainda pode ser disputada por um instante.
@@ -1118,6 +1129,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	boxe = null
 	doctor = null
 	hurt = null
+	spar = null
 	round_no = 0
 	t = 0.0
 	finished = false
@@ -1416,6 +1428,8 @@ func begin_round() -> Array:
 	_sk = [{}, {}]
 	if boxe != null:
 		boxe.open()
+	if spar != null:
+		spar.bell(self)
 	_log(-1, "info", "Começa o %dº round." % round_no)
 	if round_no == 1 and grudge >= 0.38 and narrate:
 		var line := String(GRUDGE_OPEN[absi(hash([f[0].id, f[1].id, "luvas"])) % GRUDGE_OPEN.size()])
@@ -1511,8 +1525,10 @@ func _advance_round() -> bool:
 				doctor.patrol(self, dt)
 				if examining() and not doctor.hands_on:
 					examined(doctor.call, Doctor.reads(doctor.call.chart, rng.randfn(0.0, 1.0)))
-		elif not finished and boxe == null and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
+		elif not finished and boxe == null and spar == null and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
 			_doctor_in_round()
+		if spar != null and _pilot != null and not finished:
+			spar.tick(self, dt)
 	if not (t < round_s and not finished):
 		if not finished:
 			t = round_s
@@ -1683,7 +1699,7 @@ func between_rounds() -> void:
 				s[i]["flows"][site] *= 0.35
 			s[i]["bleed"] = active * 0.35
 		# Na luta jogada quem decide é o exame, depois do trabalho do canto.
-		if doctor == null and severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
+		if doctor == null and spar == null and severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
 			if narrate or reel != null:
 				_beat("medico", i, {"stop": true})
 			_finish(1 - i, "TKO", "interrupção médica (corte)")
@@ -1694,13 +1710,13 @@ func between_rounds() -> void:
 		if hurt == null:
 			s[i]["edema"] = 0.0
 			s[i]["swell"] = swell * 0.82
-		if doctor == null and swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
+		if doctor == null and spar == null and swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
 			if narrate or reel != null:
 				_beat("medico", i, {"stop": true, "eye": true})
 			_finish(1 - i, "TKO", "interrupção médica (olho fechado)")
 			_log(i, "fim", "O olho de %s fechou. O médico não deixa voltar. Fim de luta!" % f[i].short_name())
 			return
-		if doctor == null and (severity > 0.5 or swell > 1.1) and (narrate or reel != null):
+		if doctor == null and spar == null and (severity > 0.5 or swell > 1.1) and (narrate or reel != null):
 			_beat("medico", i, {"stop": false, "eye": swell > 1.1 and severity <= 0.5})
 		if float(s[i]["head"]) > 2.6 and float(s[i]["st"]) < 0.45 and rng.randf() < 0.25 and not own_towel[i]:
 			throw_towel(i)
@@ -3617,6 +3633,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	if _pilot == null and pos == "solto":
 		_window_m = _strike_window(att, kind, skill, zone, dist if zone_dist < 0 else zone_dist, idx, counter)
 		missed_range = _window_m.x < _window_m.y
+	if spar != null:
+		acc = spar.aim(att, acc)
+	acc += 0.03 * _honed(att, kind)
 	if missed_range or passed:
 		acc = 0.0
 	var roll := rng.randf() if _cast.is_empty() else float(_cast.roll)
@@ -3741,6 +3760,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")
 	if float(s[d]["rock"]) > 0.0:
 		dmg *= 1.0 + float(s[d]["rock"]) * 0.2
+	if spar != null:
+		dmg = spar.soften(dmg)
+	dmg *= 1.0 + 0.04 * _honed(att, kind)
 	dmg = _impact(att, kind, zone, dmg, quality)
 	_record_quality(att, quality)
 	rs[att]["dmg"] += dmg
@@ -3811,6 +3833,8 @@ func _wear(d: int, shock: float) -> float:
 ## O golpe no fígado: um só, limpo, dobra quem está inteiro; o corpo já castigado e a falta de ar
 ## aproximam essa hora. Cardio e casca seguram.
 func _folds(d: int, kind: String, energy: float, quality: float) -> bool:
+	if spar != null and spar.light():
+		return false
 	var state: Dictionary = s[d]
 	var strain := energy * lerpf(0.55, 1.15, quality) * (1.0 + 0.42 * minf(1.6, float(state.body)) + 0.5 * float(state.winded))
 	if kind in LIVER:
@@ -3821,6 +3845,8 @@ func _folds(d: int, kind: String, energy: float, quality: float) -> bool:
 
 ## A perna que cede: precisa de castigo acumulado e de um chute limpo no lugar já dolorido.
 func _leg_gives(d: int, energy: float, quality: float) -> bool:
+	if spar != null and spar.light():
+		return false
 	var state: Dictionary = s[d]
 	var ruin := float(state.legs) + 0.45 * float(state.calf) + 0.38 * float(state.sting)
 	return ruin > LEG_AT and rng.randf() < clampf((ruin - LEG_AT) * 0.16 * energy * lerpf(0.6, 1.2, quality), 0.0, 0.4)
@@ -3983,7 +4009,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 	var d := 1 - att
 	var shock := _absorb(d, dmg, quality, kind)
 	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind in ELBOWS else (1.6 if kind in ["joelhada_voadora", "backfist", "chute_machado"] else 1.0)
-	if hurt != null:
+	if hurt != null or spar != null:
 		pass
 	elif rng.randf() < dmg * 0.036 * cut_k:
 		_bleeding(d, dmg, kind, rng.randf_range(0.2, 0.45) * _cut_depth(d, kind, quality))
@@ -3998,6 +4024,12 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		if finished:
 			return true
 	var rock_p := clampf((shock - 0.64) * 0.5 * _round_danger() * _wear(d, shock), 0.0, 0.6)
+	if spar != null and spar.light():
+		# No treino leve o golpe se sente e a troca continua.
+		if rng.randf() < rock_p * 1.6:
+			s[d]["rock"] = minf(spar.ROCK, float(s[d]["rock"]) + 0.14)
+			_beat("balanca", att, {"k": kind})
+		return true
 	if rng.randf() < rock_p:
 		# Perda de consciência depende do choque, do queixo e do dano acumulado.
 		# Coragem não protege o cérebro; continua influindo na recuperação e resistência.
@@ -4834,7 +4866,7 @@ func _watch_clinch(dt: float, active: bool) -> void:
 
 ## O aviso dá aos dois uma oportunidade de trabalhar antes da separação.
 func _watch_ground(dt: float, active: bool) -> void:
-	if active or finished or pos != "chao" or gpos not in ["guarda", "meia"] or t >= round_s:
+	if active or finished or pos != "chao" or gpos not in ["guarda", "meia"] or t >= round_s or spar != null and spar.floor_side() >= 0:
 		ground_idle = 0.0
 		ground_warned = false
 		return
@@ -5144,6 +5176,8 @@ func _gnp(tp: int, forced := "") -> void:
 		dmg *= 1.2
 	if not bool(rules.get("elbows", true)):
 		dmg *= 0.9
+	if spar != null:
+		dmg = spar.soften(dmg)
 	dmg = _impact(tp, gk, "head" if to_head else "body", dmg, quality)
 	if heavy:
 		_record_quality(tp, quality)
@@ -5158,8 +5192,8 @@ func _gnp(tp: int, forced := "") -> void:
 			s[tp]["total"]["head"] += 1
 		var shock := _absorb(bt, dmg, quality, gk, true)
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
-			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
-		if hurt != null:
+			s[bt]["rock"] = minf(spar.ROCK if spar != null and spar.light() else 1.0, float(s[bt]["rock"]) + 0.25)
+		if hurt != null or spar != null:
 			pass
 		elif rng.randf() < dmg * 0.04 * (2.5 if gk == "cotovelada" else (1.18 if gk == "martelo" else 0.9)):
 			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4) * _cut_depth(bt, gk, quality))
@@ -5755,6 +5789,8 @@ func _chain_sub(i: int, sid: String, depth: int) -> bool:
 # --- Fim de luta, pontuação ----------------------------------------------------------------
 
 func _finish(winner: int, method: String, detail: String, scene: Dictionary = {}) -> void:
+	if spar != null and spar.goes_on(self, winner, method, scene):
+		return
 	finished = true
 	result = {"winner": winner, "method": method, "detail": detail, "round": round_no, "time": minf(round_s, t)}
 	if narrate or reel != null:

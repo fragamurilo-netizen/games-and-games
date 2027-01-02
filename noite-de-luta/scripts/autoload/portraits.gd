@@ -156,6 +156,11 @@ static func bucket_for(px: int) -> int:
 
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
+## Há o que mostrar dele? Quem só existe por foto, e ainda sem a foto no aparelho, é uma silhueta.
+static func has_face(w: GameWorld, f: Fighter) -> bool:
+	return not spec_of(w, f).get("photo_only", false) or RealPhotos.show_photo(f, w)
+
+
 static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)

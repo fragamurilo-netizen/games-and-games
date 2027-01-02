@@ -532,8 +532,8 @@ func _ref_calls() -> void:
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
 		var k := maxf(first if s == 0 else second, both)
-		var pull := 0.5 + 0.5 * sin(_in * 9.0)
-		var out := look.p[P.SH + s] + (c.z * z * lerpf(1.75, 1.20, both * pull) + c.x * 0.75 - Vector3.UP * (0.15 - 0.30 * both * pull)) * u
+		var pull := 0.5 + 0.5 * sin(_in * 5.5)
+		var out := look.p[P.SH + s] + (c.z * z * lerpf(1.45, 1.05, both * pull) + c.x * 0.85 - Vector3.UP * (0.85 - 0.35 * both * pull)) * u
 		Actor.reach(look.p, r, s, look.p[P.WR + s].lerp(out, k), c.z * z * 0.2 - Vector3.UP)
 	look.palms = Vector2(0.9, 0.9)
 	watch(look, look.p[P.HEAD] + Vector3((second - first) * 9.0, 0.0, 6.0), 0.9)

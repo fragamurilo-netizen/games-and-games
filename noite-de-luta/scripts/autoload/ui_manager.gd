@@ -6,16 +6,19 @@ const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
 	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
 	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
+	"athlete_brands": "res://scripts/ui/screens/athlete_brands_screen.gd",
 	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
+	"athlete_path": "res://scripts/ui/screens/athlete_path_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
-	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
 	"promo": "res://scripts/ui/screens/promo_screen.gd",
+	"film": "res://scripts/ui/screens/film_screen.gd",
 	"athlete_create": "res://scripts/ui/screens/athlete_create_screen.gd",
 	"amateur": "res://scripts/ui/screens/amateur_screen.gd",
 	"amateur_hall": "res://scripts/ui/screens/hall_screen.gd",
 	"turn_pro": "res://scripts/ui/screens/turn_pro_screen.gd",
+	"contender_night": "res://scripts/ui/screens/contender_night_screen.gd",
 	"amateur_table": "res://scripts/ui/screens/amateur_table_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
@@ -31,6 +34,9 @@ const SCREENS := {
 	"free_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
 	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
+	"box_start": "res://scripts/ui/boxing/life/start_screen.gd",
+	"box_life": "res://scripts/ui/boxing/life/boxer_screen.gd",
+	"box_office": "res://scripts/ui/boxing/life/office_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"projects": "res://scripts/ui/screens/projects_screen.gd",
@@ -60,6 +66,7 @@ const SCREENS := {
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
 	"fight_plan": "res://scripts/ui/screens/fight_plan_screen.gd",
 	"fight": "res://scripts/ui/screens/fight_screen.gd",
+	"sparring": "res://scripts/ui/screens/sparring_screen.gd",
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
 	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
@@ -86,6 +93,7 @@ const SCREENS := {
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
 	"circuito": "res://scripts/ui/screens/circuit_screen.gd",
+	"mapa": "res://scripts/ui/screens/mapa_screen.gd",
 	"history": "res://scripts/ui/screens/history_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",
@@ -111,7 +119,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "look", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "box_start", "box_life", "box_office", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves", "look", "contender_night", "athlete_path", "film", "sparring", "athlete_brands"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -122,12 +130,12 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete_home", "rankings": "athlete", "athlete_train": "athlete_camp",
-		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
-		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
-		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
-		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
-		"offer": "athlete_phone", "offer_set": "athlete_phone", "world_editor": "career_editor"},
+	"atleta": {"hub": "athlete_home", "athlete_train": "athlete_camp", "athlete_offers": "athlete_phone",
+		"athlete_history": "athlete_path", "inbox": "athlete_phone", "offer": "athlete_phone", "offer_set": "athlete_phone",
+		"business": "athlete_office", "world_editor": "career_editor",
+		# Telas de quem dirige equipe ou liga: quem é atleta cai na vida dele.
+		"team": "athlete_home", "market": "athlete_home", "gym": "athlete_home", "assistant": "athlete_home", "gym_logo": "athlete_home",
+		"hub_world": "athlete_home", "talentos": "athlete_home", "scout": "athlete_home", "org": "athlete_home", "book": "athlete_home", "org_event": "athlete_home"},
 }
 
 var main: Node = null # scripts/ui/main.gd
@@ -231,7 +239,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "fight", "boxing_fight", "replay", "sparring"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 
@@ -255,7 +263,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro"]:
+	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -302,7 +310,7 @@ func _veil(name: String, params: Dictionary) -> Control:
 	var names := _corner_names(params)
 	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
 	if names.is_empty():
-		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro", "contender_night"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
 	else:
 		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
 		var mid := UIKit.hbox(18)
@@ -329,6 +337,8 @@ func _veil(name: String, params: Dictionary) -> Control:
 ## Os dois nomes e o que está em jogo, tirados da luta que vai abrir.
 func _corner_names(params: Dictionary) -> Array:
 	var w: GameWorld = params.get("exhibition", GameManager.world)
+	if params.get("me") is Fighter and params.get("mate") is Fighter:
+		return [params.me.short_name(), params.mate.short_name(), I18n.t("Sparring")]
 	if w == null or not params.has("bout"):
 		return []
 	var b := w.bout(int(params["bout"]))
@@ -354,7 +364,7 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
 	if dark:
-		node.theme = pc.theme() if pc != null and real not in ["fight", "boxing_fight", "replay"] else dark_theme()
+		node.theme = pc.theme() if pc != null and real not in ["fight", "sparring", "boxing_fight", "replay"] else dark_theme()
 		node.set_meta(&"dark", true)
 	if real in DARK_SCREENS:
 		node.set_meta(&"night", true)
@@ -1160,6 +1170,25 @@ func busy(text: String, hint: String = "", key: String = "") -> void:
 	await get_tree().process_frame
 
 
+## A mesma espera com uma cena no lugar da frase (a viagem da semana). Devolve quando ela já está desenhada.
+func busy_scene(scene: Control, key: String) -> void:
+	busy_done()
+	busy_tapped = false
+	_busy_key = key
+	_busy_at = Time.get_ticks_msec()
+	_busy = _curtain(UIColors.D_BG)
+	_busy.add_child(scene)
+	_busy.modulate.a = 0.0
+	_busy.create_tween().tween_property(_busy, "modulate:a", 1.0, 0.12)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Quanto essa espera costuma levar neste aparelho (ms).
+func wait_expect(key: String) -> float:
+	return _wait_expect(key)
+
+
 ## Fundo que cobre a tela e segura o toque, com um centro para o que vai por cima.
 func _curtain(tint: Color) -> ColorRect:
 	var layer := ColorRect.new()
@@ -1205,7 +1234,7 @@ var _busy_key := ""
 var _busy_at := 0
 ## Quanto cada espera levou da última vez (ms), por chave. Arquivo à parte das opções.
 const WAIT_MEMO := "user://esperas.cfg"
-const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0}
+const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0, "viagem": 3200.0}
 
 
 func _wait_expect(key: String) -> float:

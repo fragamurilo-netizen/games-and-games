@@ -300,7 +300,7 @@ func _cast_of(i: int) -> Dictionary:
 		ent = chosen_entry
 		night["entrance"] = ent
 	# Quase todo mundo entra de camiseta; um em cada cinco vem de moletom.
-	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.20 else 2)
+	var top := 3 if ent == "capuz" else (2 if r.randf() < 0.20 else 1)
 	var rig: Rig2D = st.rigs[i]
 	var colors := st.team_colors(i)
 	var shirt := colors[0]
@@ -721,7 +721,15 @@ static func _line(f: Fighter, night: Dictionary, r: RandomNumberGenerator) -> St
 
 func _crowd_kind(f: Fighter) -> String:
 	var ev: FightEvent = st._ev
-	if ev != null and ev.nation != "" and ev.nation == f.nation:
+	if ev != null and st._wld != null:
+		# A terra dele e o que a casa já viu dele nesta cidade: a mesma conta que pesa na luta.
+		var i := 0 if st._fgt[0] == f else 1
+		var love := Memoria.torcida(st._wld, ev, f, st._fgt[1 - i])
+		if love > 0.42:
+			return "explode"
+		if love < -0.30:
+			return "vaia"
+	elif ev != null and ev.nation != "" and ev.nation == f.nation:
 		return "explode"
 	if Persona.has(f, "falastrao") or Persona.has(f, "encrenqueiro"):
 		return "vaia"

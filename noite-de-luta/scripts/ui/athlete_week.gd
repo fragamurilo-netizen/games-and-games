@@ -3,6 +3,7 @@ extends RefCounted
 ## mesma conta em segundo plano.
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Cs := preload("res://scripts/systems/athlete_contender.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const SHORT := {"treino_aberto": "Treino aberto", "coletiva": "Coletiva", "corte": "Corte", "pesagem": "Balança", "encarada": "Encarada"}
 
@@ -13,10 +14,12 @@ static func key(w: GameWorld, f: Fighter) -> Dictionary:
 		return {}
 	if Am.today(w):
 		return {"id": "ginasio", "text": I18n.t("Ginásio"), "full": Am.title(Am.entry(w)), "sub": I18n.t("Hoje"), "go": to_hall.bind(w, f)}
+	if Cs.pending(w, f) != null:
+		return {"id": "contratos", "text": I18n.t("Contratos"), "full": I18n.t("Quem leva contrato?"), "sub": I18n.t("Agora"), "go": UIManager.push.bind("contender_night")}
 	var k := Promo.next(w, f) if not AppSettings.no_rigs else ""
 	if k == "":
 		return {}
-	return {"id": "promo_" + k, "text": I18n.t(String(SHORT[k])), "full": Promo.name_of(k), "sub": I18n.t(String(Promo.DAYS[int(Promo.DAY[k])])), "go": to_night.bind(w, f)}
+	return {"id": "promo_" + k, "text": I18n.t(String(SHORT[k])), "full": Promo.name_of(k), "sub": I18n.t(String(Promo.DAYS[Promo.day_of(w, Camp.bout_of(w, f), k)])), "go": to_night.bind(w, f)}
 
 
 ## O ginásio da competição amadora de hoje. Devolve falso quando não há nenhuma.
@@ -78,6 +81,9 @@ static func advance(w: GameWorld, f: Fighter) -> bool:
 		return false
 	if not Career.pending_user_bouts(w).is_empty():
 		to_night(w, f)
+		return false
+	if Cs.pending(w, f) != null:
+		UIManager.push("contender_night")
 		return false
 	var hold := due(w, f)
 	if not hold.is_empty():

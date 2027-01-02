@@ -91,29 +91,6 @@ static func duel(key: String, a: float, b: float) -> VBoxContainer:
 	return v
 
 
-## Uma medida de antes para agora: a carreira, a seta e as últimas lutas. A cor diz se melhorou.
-static func shift(key: String, career: float, now: float) -> HBoxContainer:
-	var h := UIKit.hbox(UITokens.S2)
-	var info: Array = Stats.METRICS[key]
-	var name := UIKit.label(String(info[3]), "Body")
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	h.add_child(name)
-	var old := UIKit.label(Stats.text(key, career), "Small")
-	old.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(old)
-	var step := 0
-	if Stats.text(key, career) != Stats.text(key, now) and absf(now - career) > maxf(0.02, absf(career) * 0.06):
-		step = 1 if (now - career) * int(info[2]) > 0.0 else -1
-	var tint: Color = [UIColors.RED, UIColors.TEXT, UIColors.GREEN][step + 1]
-	h.add_child(UIKit.colored("→", UIColors.MUTED, "Small"))
-	var fresh := UIKit.colored(Stats.text(key, now), tint, "Stat")
-	fresh.custom_minimum_size.x = 92
-	fresh.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	h.add_child(fresh)
-	return h
-
-
 ## Vitórias para um lado e derrotas para o outro, com o rótulo no meio.
 static func mirror(label: String, won: int, lost: int, most: int) -> HBoxContainer:
 	var h := UIKit.hbox(8)
@@ -145,21 +122,4 @@ static func mirror(label: String, won: int, lost: int, most: int) -> HBoxContain
 		else:
 			h.add_child(rail)
 			h.add_child(num)
-	return h
-
-
-## Um recorte do cartel: rótulo, vitórias-derrotas e o aproveitamento.
-static func record(label: String, r: Array) -> HBoxContainer:
-	var h := UIKit.hbox(UITokens.S2)
-	var name := UIKit.label(label, "Body")
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	h.add_child(name)
-	var share := float(r[0]) / maxf(1.0, float(r[0]) + float(r[1]))
-	h.add_child(UIKit.colored("%d-%d" % [r[0], r[1]] + ("-%d" % r[2] if int(r[2]) > 0 else ""), UIColors.TEXT, "Stat"))
-	var pct := UIKit.colored(Fmt.percent(share), tone(share) if int(r[0]) + int(r[1]) >= 3 else UIColors.MUTED, "Small")
-	pct.custom_minimum_size.x = 62
-	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pct.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(pct)
 	return h

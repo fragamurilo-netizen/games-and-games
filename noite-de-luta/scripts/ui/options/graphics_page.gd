@@ -17,27 +17,6 @@ const GRIPES := [
 ]
 ## A luta de amostra se aproxima do assunto: o rosto nos atletas, a arena inteira na arena.
 const SCENES := {"Atletas": "rosto", "Arena": "arena"}
-## [placa de vídeo, processador, memória] de 0 a 3, e as queixas que o item resolve. Vale para o item que a tabela de
-## GraphicsOptions não descreve.
-const CARE := {
-	"resolucao": [[3, 0, 2], ["engasga", "esquenta", "borrado"]],
-	"quadros": [[2, 2, 0], ["esquenta"]],
-	"brilho": [[0, 0, 0], ["escuro"]],
-	"suavizacao": [[2, 0, 1], ["engasga"]],
-	"sombras": [[2, 1, 1], ["engasga", "esquenta"]],
-	"oclusao": [[2, 0, 0], ["engasga", "esquenta"]],
-	"rebatida": [[1, 0, 0], ["engasga"]],
-	"corpo": [[2, 1, 3], ["engasga", "fecha"]],
-	"cabelo": [[2, 1, 1], ["engasga", "fecha"]],
-	"torcida": [[2, 3, 2], ["engasga", "esquenta", "fecha"]],
-	"luzes": [[2, 1, 0], ["engasga", "esquenta"]],
-	"efeitos": [[1, 2, 0], ["engasga"]],
-	"foco": [[2, 0, 0], ["engasga", "borrado"]],
-	"rastro": [[1, 0, 0], ["borrado"]],
-	"clarao": [[1, 0, 0], ["engasga"]],
-	"tremor": [[0, 0, 0], []],
-}
-
 static var _open := {}
 ## Os ajustes de antes de cada ajuda, para desfazer uma por vez.
 static var _undo: Array[Dictionary] = []
@@ -48,9 +27,6 @@ static var _undo: Array[Dictionary] = []
 static func items() -> Array:
 	var out := GraphicsOptions.items()
 	for it: Dictionary in out:
-		var plain: Array = CARE.get(it.key, [[0, 0, 0], []])
-		it["cost"] = it.get("cost", plain[0])
-		it["symptom"] = it.get("symptom", plain[1])
 		it["part"] = String(GraphicsOptions.TABLE[it.key][0])
 	return out
 

@@ -36,11 +36,11 @@ func _run() -> void:
 	_check(not Corner.rehearse(w,b,opp,"nao_existe") and not Corner.rehearse(w,b,f,"em_pe"), "Rejeita resposta ou adversário inválido")
 	UIManager.goto("athlete_train")
 	await _frames(5)
-	if not await _tap("Estudar a abertura"):
+	if not await _tap("Plano do primeiro round"):
 		get_tree().quit(1)
 		return
 	await _shot("estudo")
-	await _tap("Negar a queda   ·   Sugestão")
+	await _tap("Negar a queda")
 	_check(f.training.focus == "wrestling" and Corner.selected(f,b) == "wrestling", "Foco e resposta registrados")
 	_check(not Corner.rehearse(w,b,opp,"wrestling") and w.athlete.log.size() == 1, "Diário sem lançamento repetido")
 	_check(w.user_team().balance == debt and f.training.intensity == hours.intensity, "Sem cobrar nem trocar a carga")

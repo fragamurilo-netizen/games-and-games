@@ -1984,6 +1984,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		c.reset_feet()
 		_dress_coach(c, w, [fa, fb][i], i)
 		coaches.append(c)
+	_dress_teams()
 	_present_round(2)
 
 
@@ -2589,6 +2590,9 @@ func _strike_gap(b: Dictionary) -> float:
 		# joelho dobra duas vezes. Na contenção é o calcanhar que chega.
 		var leg: Rig2D = rigs[side]
 		gap -= (1.13 if _act.tecnica == "chute_travao" else .98) * leg.height_k
+	if b.get("hit", false) and String(b.get("k", "")) == "chute_machado" and String(b.get("z", "head")) == "head":
+		# O calcanhar cai por cima da cabeça: quem chuta entra mais do que no circular alto.
+		gap -= 0.60 * (rigs[side] as Rig2D).height_k
 	return gap + _duel.miss_gap
 
 
@@ -6404,8 +6408,8 @@ func _animate(dt: float) -> void:
 			vmax = (4.2 if fast else 3.4) * dt
 		var want := float(pxs[i]) + float(_push[i])
 		if doing == "golpe" and _act.has("sure") and not bool(_act.hit) and i != int(_act.side) and (bool(_act.b.get("hit", false)) or String(_act.b.get("def", "")) in ["block", "check", "cover", "shell", "guard", "parry"]):
-			# A mão já saiu e vai encontrar este corpo: ele não continua indo embora dela.
-			want = r.px + maxf(0.0, (want - r.px) * r.dir) * r.dir
+			# A mão já saiu e vai encontrar este corpo: ele não continua indo embora dela, só cede o que falta para a distância do golpe.
+			want = r.px + maxf(minf(0.0, absf(float(rigs[1].px) - float(rigs[0].px)) - _eng_gap), (want - r.px) * r.dir) * r.dir
 		if absf(want) > bounds - 0.6 and float(_push_v[i]) * want > 0.0:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
 			_fence_wob = maxf(_fence_wob, minf(0.85, absf(float(_push_v[i])) * 0.18))

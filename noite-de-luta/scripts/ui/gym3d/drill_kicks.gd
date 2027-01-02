@@ -24,6 +24,7 @@ var _bump := 0.0
 
 
 func _setup() -> void:
+	padded = false
 	super._setup()
 	title = I18n.t("Aparador de chute")
 

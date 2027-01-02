@@ -190,7 +190,14 @@ void fragment() {
 		float pants = smoothstep(.32, .13, ink.a), shirt = smoothstep(.95, .78, ink.a) - pants;
 		vec3 dye = top_dye;
 		// O rosto é o que se reconhece de longe; a roupa fica um passo atrás dele.
-		c = ink.rgb * mix(cut.y * 1.18, 1., max(shirt, pants));
+		c = ink.rgb;
+		if (shirt + pants < .5 && cut.w < .75) {
+			// Nas primeiras fileiras olho, sobrancelha e boca sumiam na foto pequena: a diferença para a média do rosto volta
+			// dobrada, e a pele perde o rosa que a lona azul deixava.
+			vec3 mean = textureLod(people, UV, 3.4).rgb;
+			c = max(c + (c - mean) * 1.25 * (1. - cut.w / .75), c * .25) * vec3(.97, .93, .84);
+		}
+		c *= mix(cut.y * 1.06, 1., max(shirt, pants));
 		c = mix(c, ink.rgb * 1.05 * dye, shirt);
 		c = mix(c, ink.rgb * 1.38 * low_dye, pants);
 		float lum = dot(c, vec3(.24, .66, .10));

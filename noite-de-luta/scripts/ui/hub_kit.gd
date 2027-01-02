@@ -49,12 +49,15 @@ static func poster(w: GameWorld, b: Bout, ev: FightEvent, go: Callable) -> Contr
 ## sozinho na coluna (`alone`), ele cresce.
 static func sized(p: FightPoster, alone := false) -> FightPoster:
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size.y = poster_height(alone)
+	return p
+
+
+static func poster_height(alone := false) -> float:
 	var tall := UILayout.viewport.y
 	if wide():
-		p.custom_minimum_size.y = clampf(tall * (0.60 if alone else 0.47), 290.0, 640.0 if alone else 520.0)
-	else:
-		p.custom_minimum_size.y = clampf(tall * 0.445, 480.0, 590.0)
-	return p
+		return clampf(tall * (0.60 if alone else 0.47), 290.0, 640.0 if alone else 520.0)
+	return clampf(tall * 0.445, 480.0, 590.0)
 
 
 ## Sem luta marcada: a foto do treino, rasgada, e o recado em letra de cartaz.
@@ -285,6 +288,7 @@ static func common(w: GameWorld, refresh: Callable) -> Array:
 	if goal != "":
 		lines.append(ProgrammeLine.say(goal, "", UIManager.push.bind("season")))
 	lines.append(ProgrammeLine.make(I18n.t("Temporada %d") % w.year(), score, desk.bind(w, refresh)))
+	lines.append(ProgrammeLine.make(I18n.t("Mapa do mundo"), WorldPlaces.next_stop(w), UIManager.push.bind("mapa")))
 	lines.append(ProgrammeLine.make(I18n.t("Projetos da casa"), ProjectsPanel.summary(w), UIManager.push.bind("projects")))
 	var who := Secretary.secretary(w)
 	lines.append(ProgrammeLine.make(I18n.t("Assistente"), String(who.name) if not who.is_empty() else I18n.t("Contratar"), UIManager.push.bind("assistant")))

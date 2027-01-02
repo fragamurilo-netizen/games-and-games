@@ -51,11 +51,46 @@ func _gear(b: Human3D, r: Rig2D) -> void:
 	_check(r.glove_oz == (8 if r.fem else 10) and not r.glove_strap, "Luva profissional fora do peso: %d onças" % r.glove_oz)
 
 
+## Capacete só no amador e no sparring, leve, preso à cabeça e sem tapar os olhos.
+func _headgear(w: GameWorld, f: Fighter) -> void:
+	for bout: String in ["pro", "amador", "treino"]:
+		var r := Rig2D.from_fighter(w, f, 1.0)
+		r.equip_boxer(f, false, bout)
+		var holder := Node3D.new()
+		var b := Human3D.make(r, holder)
+		Studio._stand(b, r)
+		var gear := b.skel.find_child("Capacete", true, false) as MeshInstance3D
+		_check((gear != null) == (bout != "pro"), "Capacete errado no %s" % bout)
+		_check(r.glove_strap == (bout != "pro"), "Fecho da luva errado no %s" % bout)
+		if gear:
+			var arr := gear.mesh.surface_get_arrays(0)
+			var tris: int = arr[Mesh.ARRAY_INDEX].size() / 3
+			_check(tris > 800 and tris <= 4000, "Capacete com %d triângulos" % tris)
+			var d := HumanData.get_one()
+			var skull := 0.0
+			for q in d.tris["head"]:
+				skull = maxf(skull, b.shape_pos[d.rpos[q]].y)
+			var covered := 0
+			var sound := true
+			var eye := Vector3(-INF, 0.0, 0.0)
+			for q in d.tris["eyes"]:
+				eye.x = maxf(eye.x, b.shape_pos[d.rpos[q]].x)
+				eye.y += b.shape_pos[d.rpos[q]].y / d.tris["eyes"].size()
+			for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+				sound = sound and p.is_finite() and p.y < skull + 0.6 * b.unit
+				if p.x > eye.x - 0.1 * b.unit and absf(p.y - eye.y) < 0.13 * b.unit and absf(p.z) < 0.42 * b.unit:
+					covered += 1
+			_check(sound, "Capacete fora da cabeça")
+			_check(covered == 0, "Capacete na frente dos olhos (altura %.2f): %d pontos" % [eye.y / b.unit, covered])
+		holder.free()
+
+
 func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 655
 	for division: String in ["F57", "M93"]:
 		var f := FighterGenerator.make(w, division, 76.0, 28, false, "BRA")
+		_headgear(w, f)
 		var r := Rig2D.from_fighter(w, f, 1.0)
 		var mma_indices := 0
 		var boxing_indices := 0

@@ -6,6 +6,8 @@ extends RefCounted
 ## A malha de controle tem poucas centenas de pontos. O desenho é a superfície lisa que passa por eles (`shirt.gdshader`), e os
 ## pesos dessa superfície já vêm prontos em `FILE` (tools/modelagem/roupa).
 const FILE := "res://data/world/camiseta3d.bin"
+## As outras peças do mesmo molde: o roupão do pugilista e o moletom de manga comprida.
+const FILES := {"": FILE, "roupao": "res://data/world/roupao3d.bin", "moletom": "res://data/world/moletom3d.bin"}
 const SHADER := preload("res://scripts/ui/fight2d/shirt.gdshader")
 const ShirtArt := preload("res://scripts/ui/fight2d/shirt_art.gd")
 const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
@@ -26,7 +28,7 @@ const SHORTS := 0.016
 const LOW := [Human3D.B_PELVIS, Human3D.B_WAIST, 5, 10]
 const LEGS := [5, 10]
 
-static var _book := {}
+static var _books := {}
 static var _lock := Mutex.new()
 static var _weights := {}
 static var _live := 0
@@ -59,23 +61,31 @@ var _seen := 0
 var _awake := false
 
 
-static func _open() -> Dictionary:
+## Qual peça é esta, pela chave de `FILES`.
+var kind := ""
+var _book := {}
+
+
+func _open() -> Dictionary:
+	if not _book.is_empty():
+		return _book
 	_lock.lock()
-	if _book.is_empty():
-		var b := FileAccess.get_file_as_bytes(FILE)
+	if not _books.has(kind):
+		var b := FileAccess.get_file_as_bytes(FILES[kind])
 		var head := b.decode_s32(4)
 		var info: Dictionary = JSON.parse_string(b.slice(16, 16 + head).get_string_from_utf8())
-		_book = {"id": info.nomes, "onde": info, "tudo": b.slice(16 + head, 16 + head + b.decode_s32(12)).decompress(b.decode_s32(8), FileAccess.COMPRESSION_ZSTD)}
+		_books[kind] = {"id": info.nomes, "onde": info, "tudo": b.slice(16 + head, 16 + head + b.decode_s32(12)).decompress(b.decode_s32(8), FileAccess.COMPRESSION_ZSTD)}
+	_book = _books[kind]
 	_lock.unlock()
 	return _book
 
 
-static func _bytes(name: String) -> PackedByteArray:
+func _bytes(name: String) -> PackedByteArray:
 	_open()
 	return _bytes_free(name)
 
 
-static func _bytes_free(name: String) -> PackedByteArray:
+func _bytes_free(name: String) -> PackedByteArray:
 	var b := _book
 	var at: Array = b.onde[name]
 	var size: int = {"u1": 1, "i1": 1, "i2": 2, "f2": 2, "f4": 4, "i4": 4}[at[0]]
@@ -84,7 +94,7 @@ static func _bytes_free(name: String) -> PackedByteArray:
 	return (b.tudo as PackedByteArray).slice(int(at[2]), int(at[2]) + size)
 
 
-static func _ints(name: String) -> PackedInt32Array:
+func _ints(name: String) -> PackedInt32Array:
 	var raw := _bytes(name)
 	var out := PackedInt32Array()
 	out.resize(raw.size() / 2)
@@ -93,7 +103,7 @@ static func _ints(name: String) -> PackedInt32Array:
 	return out
 
 
-static func _halves(name: String) -> PackedFloat32Array:
+func _halves(name: String) -> PackedFloat32Array:
 	var raw := _bytes(name)
 	var out := PackedFloat32Array()
 	out.resize(raw.size() / 2)
@@ -102,7 +112,7 @@ static func _halves(name: String) -> PackedFloat32Array:
 	return out
 
 
-static func _points(name: String) -> PackedVector3Array:
+func _points(name: String) -> PackedVector3Array:
 	return _bytes(name).to_vector3_array()
 
 
@@ -115,13 +125,15 @@ static func make(b: Human3D, look := {}, still := false, crew := false) -> RefCo
 
 
 func _make(b: Human3D, look: Dictionary, still: bool, crew: bool) -> void:
+	kind = String(look.get("piece", ""))
 	_skel = b.skel
 	_world = b._world
 	_rests = b.rests
 	_inv = b._inv
 	var grade := clampi(Quality.of("corpo"), 0, LIVE.size() - 1)
-	live = not still and _live < int(LIVE[grade]) - (2 if crew else 0)
-	level = "medio" if live and grade >= Quality.HIGH else "celular"
+	var moves := Quality.of("pano")
+	live = not still and moves > 0 and _live < int(LIVE[grade if moves == 2 else 0]) - (2 if crew else 0)
+	level = ("" if kind == "" else kind + "_") + ("medio" if live and grade >= Quality.HIGH else "celular")
 	_fit(b, float(look.get("length", 0.95)))
 	_draw_mesh(b, int(_open().id.niveis[level][1]))
 	dress(look)
@@ -146,6 +158,11 @@ func wear(on: bool) -> void:
 static func look_of(r: Rig2D) -> Dictionary:
 	var look := r.tee_look.duplicate()
 	look.merge({"main": r.tee_cloth if r.tee else r.shirt, "trim": r.trim})
+	if r.outfit == "walk" and not look.has("piece"):
+		look["piece"] = r.cloth_piece()
+	if String(look.get("piece", "")) != "":
+		# O moletom para no alto da coxa, para o calção aparecer.
+		look["length"] = 0.88 if look.piece == "moletom" else 1.0
 	if String(look.get("last", "")) != "":
 		look["sheet"] = ShirtArt.sheet(look)
 	return look
@@ -159,6 +176,7 @@ func dress(look: Dictionary) -> void:
 	mat.set_shader_parameter("trim_c", look.get("trim", Color("#C8A040")))
 	mat.set_shader_parameter("rib_c", look.get("rib", main))
 	mat.set_shader_parameter("ink_c", look.get("ink", Color("#23252B") if main.get_luminance() > 0.45 else Color("#EDEBE4")))
+	mat.set_shader_parameter("piece", ["", "roupao", "moletom"].find(kind))
 	mat.set_shader_parameter("design", int(look.get("design", 0)))
 	mat.set_shader_parameter("seed", float(posmod(int(look.get("seed", 0)), 97)) / 97.0)
 	mat.set_shader_parameter("worn", float(look.get("worn", 0.25)))
@@ -228,6 +246,8 @@ func _fit(b: Human3D, length: float) -> void:
 	_bones = _bytes(level + "_osso")
 	_pull = _halves(level + "_osso_peso")
 	_pins = _ints(level + "_gola")
+	if _open().onde.has(level + "_ante"):
+		_fore = _bytes(level + "_ante").to_float32_array()
 	var row := 0
 	for i in range(0, share.size(), 2):
 		if share[i] > 0.0:
@@ -262,6 +282,7 @@ func _ease(moved: PackedVector3Array) -> void:
 
 
 var _share := PackedFloat32Array()
+var _fore := PackedFloat32Array()
 ## Quanto cada ponto desce e anda do corte até assentar no corpo parado.
 var _sag := PackedVector3Array()
 ## Os quatro ossos que levam cada ponto, com os pesos da pele vizinha.
@@ -384,7 +405,7 @@ func _picture(at: PackedVector3Array) -> Image:
 	return Image.create_from_data(_img_size.x, _img_size.y, false, Image.FORMAT_RGBF, raw)
 
 
-static func _bytes_color(name: String, count: int) -> PackedColorArray:
+func _bytes_color(name: String, count: int) -> PackedColorArray:
 	var raw := _bytes(name)
 	var out := PackedColorArray()
 	out.resize(count)
@@ -393,7 +414,7 @@ static func _bytes_color(name: String, count: int) -> PackedColorArray:
 	return out
 
 
-static func _wrinkles() -> Texture2D:
+func _wrinkles() -> Texture2D:
 	_lock.lock()
 	if not _weights.has("ruga"):
 		var side := int(_book.onde.ruga[1][0])
@@ -423,7 +444,7 @@ func _solid(skin: PackedVector3Array) -> void:
 		# Dois ossos: a bola do ombro e a dobra do quadril giram metade do que o braço e a coxa giram.
 		var bone := Vector2i(bones[g * 2], bones[g * 2 + 1])
 		var home := _rests[bone.y].origin
-		var air := AIR + (SHORTS if bone.y in LOW else 0.0)
+		var air := AIR + ((SHORTS if kind != "roupao" or bone.y not in LEGS else 0.032) if bone.y in LOW else 0.0)
 		var pts := PackedVector3Array()
 		var mid := Vector3.ZERO
 		for i in range(from[g], from[g + 1]):
@@ -542,7 +563,8 @@ static func _ahead(was: Transform3D, now: Transform3D) -> Transform3D:
 
 func _remember() -> void:
 	_was = {}
-	for bone: int in [Human3D.B_CHEST, Body3D.side_bone(0, Body3D.P_UARM), Body3D.side_bone(1, Body3D.P_UARM)]:
+	for bone: int in [Human3D.B_CHEST, Body3D.side_bone(0, Body3D.P_UARM), Body3D.side_bone(1, Body3D.P_UARM),
+			Body3D.side_bone(0, Body3D.P_FARM), Body3D.side_bone(1, Body3D.P_FARM)]:
 		_was[bone] = _carry(bone)
 
 
@@ -605,6 +627,10 @@ func _step(delta: float) -> void:
 		for r in _rows:
 			var a: int = _first[s] + r * _ring
 			out.append_array(chest.interpolate_with(arm, minf(1.0, _share[r] * 1.4)) * at.slice(a, a + _ring))
+		if not _fore.is_empty():
+			_bend(out, at, s, arm, (_was[Body3D.side_bone(s, Body3D.P_FARM)] as Transform3D) * (was[Body3D.side_bone(s, Body3D.P_FARM)] as Transform3D).affine_inverse())
+	if not _fore.is_empty():
+		_sleeved(out)
 	_cinched(out)
 	_paint(out)
 	for s: Array in _solids:
@@ -615,6 +641,38 @@ func _step(delta: float) -> void:
 	var t := {}
 	for i in _pins:
 		ps.soft_body_move_point(_cloth, i, _on_skin(i, t))
+
+
+## Na manga comprida, do cotovelo para baixo quem leva o pano é o antebraço.
+func _bend(out: PackedVector3Array, at: PackedVector3Array, s: int, arm: Transform3D, fore: Transform3D) -> void:
+	for i in range(_first[s], _first[s] + _rows * _ring):
+		if _fore[i] > 0.0:
+			out[i] = (arm * at[i]).lerp(fore * at[i], _fore[i]) if _fore[i] < 1.0 else fore * at[i]
+
+
+## Braço dentro da manga: a volta do pano que escapou para um lado do braço volta a ficar em torno dele. A folga é o que a manga
+## tem de sobra; até ali ela pende como quer.
+func _sleeved(out: PackedVector3Array) -> void:
+	for s in 2:
+		var arm: Transform3D = _was[Body3D.side_bone(s, Body3D.P_UARM)]
+		var fore: Transform3D = _was[Body3D.side_bone(s, Body3D.P_FARM)]
+		for r in range(_rows / 5, _rows):
+			var a: int = _first[s] + r * _ring
+			var home := Vector3.ZERO
+			var now := Vector3.ZERO
+			for i in range(a, a + _ring):
+				home += rest[i]
+				now += out[i]
+			home /= _ring
+			now /= _ring
+			var wide := rest[a].distance_to(rest[a + _ring / 2]) * 0.5
+			var off := now - (arm * home).lerp(fore * home, _fore[a])
+			var slack := maxf(0.015, wide - 0.045)
+			if off.length() > slack:
+				var back := off.normalized() * (slack - off.length())
+				for i in range(a, a + _ring):
+					out[i] += back
+					PhysicsServer3D.soft_body_move_point(_cloth, i, out[i])
 
 
 # --- O cinturão por cima do pano ------------------------------------------------------------------

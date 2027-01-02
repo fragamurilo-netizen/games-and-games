@@ -241,6 +241,7 @@ class Blow extends RefCounted:
 	## Quantos segundos de preparação gravada cabem no lance, quanto o contato espera a perna esticar mais, e a pressa da volta.
 	var lead_in := 0.34
 	var late := 0.0
+	var lack := 0.0
 	var back := 1.0
 	var met := false
 	var clean := false
@@ -443,7 +444,8 @@ func over(i: int, brain: FightStage2D, r: Rig2D, body: Human3D, goal: PackedVect
 		if not calm:
 			b.leave = 0.0
 			b.left = 0.13 if mine or b.t < 0.1 else 0.20
-	if live and family(String(cue.k)) != "" and (b == null or b.act != brain._act_n):
+	# O chute brasileiro engana com o joelho antes de subir: esse começo é só do desenho dele.
+	if live and family(String(cue.k)) != "" and String(cue.get("tecnica", "")) != "chute_brasileiro" and (b == null or b.act != brain._act_n):
 		var fresh: Blow = null
 		if mine:
 			fresh = _begin(i, brain, cue, r, goal, seen, u)
@@ -653,6 +655,8 @@ static func _posture(b: Blow, tau: float) -> PackedVector3Array:
 
 ## A parte da perna que pode tocar o outro: pontos da canela e do pé, ou a sola no chute de frente.
 const BLADE: Array[float] = [0.45, 0.62, 0.78, 0.94, 1.10, 1.22, 1.36, 1.52]
+## Na sola são quatro pontos: só com o tornozelo e os dedos a cabeça do outro cabia entre um e outro.
+const SOLE: Array[float] = [1.0, 1.12, 1.24, 1.36]
 ## O tornozelo do palco fica na sola, embaixo da junta: quanto ela e os dedos estão acima da sola, em comprimentos de pé.
 const ANKLE_UP := 0.655
 const TOES_UP := 0.19
@@ -663,7 +667,7 @@ const FOOT_SIDE := 0.24
 
 static func _blade(p: PackedVector3Array, b: Blow, spin: Basis, by: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for k: float in ([1.0, 1.36] if b.kind == "frontal" else BLADE):
+	for k: float in (SOLE if b.kind == "frontal" else BLADE):
 		out.append(spin * _edge(p, b.swing, k) + by)
 	return out
 
@@ -672,8 +676,8 @@ static func _blade(p: PackedVector3Array, b: Blow, spin: Basis, by: Vector3) -> 
 func _edge_girth(i: int, b: Blow, u: float, p: PackedVector3Array, way: Vector3) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	if b.kind == "frontal":
-		# Do tornozelo à sola.
-		return PackedFloat32Array([0.30 * u, 0.12 * u])
+		# Do meio do pé à sola.
+		return PackedFloat32Array([0.30 * u, 0.24 * u, 0.18 * u, 0.12 * u])
 	var s := b.swing
 	var top := (p[KN + s] - p[AN + s]).slide(p[AN + s].direction_to(p[TO + s])).normalized()
 	var face := clampf(top.dot(way), 0.0, 1.0)
@@ -718,8 +722,10 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 	var k := String(cue.get("k", ""))
 	if b.kind == "frontal":
 		if zone == "head":
-			# No rosto, e não na garganta.
-			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
+			# No rosto, e não na garganta: a bola do pé não entra no vão entre o queixo e o peito.
+			var face: Array = _flesh(foe, [Body3D.B_HEAD])
+			face.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.385 * u), p[HEAD]))
+			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": face}
 		return {"a": p[HIP].lerp(p[NECK], 0.30), "b": p[HIP].lerp(p[NECK], 0.72), "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, TRUNK)}
 	if zone in ["leg", "legs"]:
 		if guard == "check" and not bool(cue.get("hit", false)):
@@ -897,6 +903,10 @@ func _solve(i: int, b: Blow, m: Build, mark: Dictionary, cue: Dictionary, foe: D
 		var level := (mark.a as Vector3).lerp(mark.b, 0.5).y
 		b.mix = clampf((level - b.tall.x) / maxf(0.1, b.tall.y - b.tall.x), 0.0, 1.0)
 		b.air_mix = clampf((level - b.air_tall.x) / maxf(0.1, b.air_tall.y - b.air_tall.x), 0.0, 1.0)
+	if b.kind == "frontal" and not b.met:
+		# A sola entra e empurra. De longe ela encosta com a perna quase esticada. O acerto vem antes da conta, que assim vale para a
+		# pose que vai para a tela.
+		b.late = clampf(b.late + clampf(b.lack, -0.10, 0.10) * 0.5, _stretch(b) * 0.8, 0.046 if b.snap else 0.060)
 	var hit := stack(_posture(b, b.late), m, b.stand, Vector3.ZERO, Basis.IDENTITY).at
 	var prior := stack(_posture(b, b.late - 0.03), m, b.stand, Vector3.ZERO, Basis.IDENTITY).at
 	# Longe do contato a conta chega devagar; perto dele a perna acompanha o alvo sem atraso.
@@ -975,9 +985,7 @@ func _solve(i: int, b: Blow, m: Build, mark: Dictionary, cue: Dictionary, foe: D
 		b.air_mix = move_toward(b.air_mix, clampf(b.air_mix + off / (b.air_tall.y - b.air_tall.x), 0.0, 1.0), rate)
 	var spin := Basis(Vector3.UP, b.turn)
 	var push := along * clampf(need, -0.14 * m.leg, (0.05 if b.wide else 0.24) * m.leg)
-	if b.kind == "frontal" and not b.met:
-		# A sola entra e empurra. De longe ela encosta com a perna quase esticada.
-		b.late = clampf(b.late + clampf(need / m.leg, -0.10, 0.10) * 0.5, _stretch(b) * 0.8, 0.046 if b.snap else 0.060)
+	b.lack = need / m.leg
 	b.push = push if not b.solved else b.push.lerp(push, 1.0 - exp(-dt * keen))
 	var q := _swing_to(spin * (k - hip), to - b.spot - spin * hip - b.push, most)
 	b.aim = q if not b.solved else b.aim.slerp(q, 1.0 - exp(-dt * (keen + 10.0)))
@@ -1136,7 +1144,8 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 		_keep_off(i, b, m, out, foe)
 	b.hold_now = [out[TO], out[TO + 1]]
 	b.loose_feet[b.stand] = s > 0.0 and s < 1.0 and walk > 0.05 * m.u
-	b.loose_feet[other] = off > 0.0 and down < 1.0
+	# Ele também sai quando o corpo já foi longe demais para a perna alcançar onde ele estava.
+	b.loose_feet[other] = off > 0.0 and down < 1.0 or b.leave < 0.0 and down < 1.0 and out[TO + other].distance_to(toes[other]) > 0.01 * m.u
 	var sight: Vector3 = body.look
 	var spots: Array = foe.get("spots", [])
 	if spots.size() == 3 and b.kind != "giratorio":

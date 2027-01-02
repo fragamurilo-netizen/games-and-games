@@ -7,6 +7,8 @@ uniform vec4 iris_r : source_color, color_conversion_disabled = vec4(.22, .12, .
 uniform vec4 state : source_color, color_conversion_disabled = vec4(0.); // cansaço, inchaço, clarão, lado machucado
 varying vec3 tp;
 uniform vec2 lids = vec2(0.);
+uniform vec2 hurt_eye = vec2(0.); // inchaço em volta do olho direito e do esquerdo
+uniform vec2 blood_eye = vec2(0.); // sangue que entrou em cada olho
 uniform vec3 stroma = vec3(1., .5, .5); // raio, direção das fibras e pigmento peripupilar
 
 void vertex() {
@@ -26,7 +28,8 @@ void fragment() {
 	float r = length(d.yz) / .1465;
 	float a = atan(d.y, d.z);
 	float phase = 6.283185 * stroma.y + s*.72;
-	float hurt = state.y * step(.01, state.w * s);
+	float hurt = s > 0. ? hurt_eye.x : hurt_eye.y;
+	float gore = s > 0. ? blood_eye.x : blood_eye.y;
 	// Cantos da esclera sob as pálpebras. O contraste cai nas
 	// extremidades sem fechar o olhar com uma borda preta.
 	float corner = smoothstep(.077, .149, abs(d.z));
@@ -71,6 +74,10 @@ void fragment() {
 	float aa = clamp(pixel * 3.4, .019, .14);
 	vec3 c = mix(iris, white, smoothstep(.418 - aa, .418 + aa, r));
 	c = mix(vec3(.014, .012, .016), c, smoothstep(pupil - aa, pupil + aa, r));
+	// Sangue dentro do olho: tinge a esclera inteira, junta na pálpebra de baixo e fica ralo por cima da íris.
+	float pool = smoothstep(.035, -.055, d.y + .05 * (1. - gore) - .6 * d.z * d.z);
+	float stain = gore * clamp(.34 + .62 * pool + .30 * corner + .22 * sin(a * 5. + phase), 0., 1.);
+	c = mix(c, c * vec3(.92, .16, .12) + vec3(.10, .006, .004), clamp(stain * 1.25, 0., .94));
 	// Sombra da pálpebra acompanha a piscada e o lado ferido.
 	float closed = clamp(s > 0. ? lids.x : lids.y, 0., 1.);
 	float lid_shadow = smoothstep(-.011, .060, d.y + d.z*d.z*1.38 + .083 * closed);

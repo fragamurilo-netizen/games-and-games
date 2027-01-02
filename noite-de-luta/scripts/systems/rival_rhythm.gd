@@ -194,6 +194,8 @@ func _pace(e: FightEngine, i: int) -> float:
 	var rate := habit("volume", 0.8) * float(Level.PACE[e.level]) * _board(e, i, "volume")
 	rate *= float(conduct.inicio) if e.round_no == 1 else (float(conduct.fim) if e.round_no > 2 else 1.0)
 	rate *= lerpf(1.0, float(e.RATE_RITMO[int(e.plans[i].ritmo)]) / 0.85, 0.5) * lerpf(1.0, e._urgency(i), 0.7)
+	if e.spar != null:
+		rate *= e.spar.pace()
 	# O corpo que já pagou caro solta menos, e quem balançou respira antes.
 	rate *= (0.62 + 0.38 * float(me.st)) * (1.0 - 0.45 * float(me.rock)) * (1.0 - 0.20 * float(me.effort)) * (1.0 - 0.18 * float(me.winded) - 0.06 * float(me.sting))
 	# A ameaça de queda é o que esfria a mão de quem troca.
@@ -208,6 +210,8 @@ func _pace(e: FightEngine, i: int) -> float:
 func _want_hold(e: FightEngine, i: int, what: String) -> float:
 	if e.boxe != null:
 		return e.boxe.want_hold(e, i) if what == "clinch" else 0.0
+	if e.spar != null and e.spar.hold_rate(what) >= 0.0:
+		return e.spar.hold_rate(what)
 	var me: Dictionary = e.s[i]
 	var rate: float
 	if what == "queda":
@@ -279,6 +283,8 @@ func _approach(e: FightEngine, i: int) -> void:
 ## Onde o pé dele quer estar. Medindo, entra e sai, como quem marca o compasso do lado de fora.
 func place(e: FightEngine, i: int, goal: float) -> float:
 	var body: Dictionary = e.s[i]
+	if e.spar != null and e.spar.still():
+		return e.direct_range
 	match nerve:
 		"amarrar": return 1.9
 		"trocar": return float(WORK[1])
@@ -316,6 +322,8 @@ func lunge(e: FightEngine, i: int) -> float:
 ## Quanto do espaço ele devolve quando o outro avança. Em luta real de 5 a 30%: segura a base, bate no
 ## caminho ou sai de lado. Recuar reto é de quem acabou a série ou balançou.
 func yields(e: FightEngine, _i: int, advancing: float) -> float:
+	if e.spar != null and e.spar.still():
+		return 0.0
 	if phase == Phase.SAI or nerve == "recuar":
 		return 1.0
 	var holds := lerpf(0.66, lerpf(0.32, 0.10, 0.5 + 0.5 * float(conduct.pressao)), smoothstep(0.12, 0.55, advancing))
@@ -326,7 +334,7 @@ func yields(e: FightEngine, _i: int, advancing: float) -> float:
 ## Medindo, mais da metade do passo de uma luta é para o lado. Gira, para, muda de mão, e foge mais da
 ## mão pesada do outro do que da leve.
 func circle(e: FightEngine, i: int) -> float:
-	if phase == Phase.ENTRA or not nerve.is_empty():
+	if phase == Phase.ENTRA or not nerve.is_empty() or e.spar != null and e.spar.still():
 		return 0.0
 	if _lap_left <= 0.0:
 		_lap_left = e.rng.randf_range(1.1, 4.2)
@@ -645,13 +653,15 @@ func _plan(e: FightEngine, i: int) -> void:
 		var moves: Array = option.s
 		var fits := 0.0
 		for kind: String in moves:
-			if not elbows and kind in e.ELBOWS:
+			if not elbows and kind in e.ELBOWS or e.spar != null and not e.spar.allows(kind):
 				w = 0.0
 				break
 			var skill := String(e.STRIKES[kind].skill)
 			var fit := float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
 			if lure != Vector2.ZERO and e.STRIKES[kind].zone == "head":
 				fit *= e.hurt.pull(e, i, kind, lure)
+			if e.spar != null:
+				fit *= e.spar.taste(kind)
 			fits += fit
 		w *= fits / moves.size()
 		var off := moves.size() - want
@@ -663,6 +673,9 @@ func _plan(e: FightEngine, i: int) -> void:
 		w /= 1.0 + 2.6 * float(_used.get("+".join(moves), 0.0))
 		weights.append(w)
 	var chosen: Dictionary = options[maxi(0, RngUtil.weighted_index(e.rng, weights))]
+	if e.spar != null and not (chosen.s as Array).all(e.spar.allows):
+		# Nada do repertório dele cabe neste treino: trabalha a mão da frente, uma ou duas vezes.
+		chosen = {"s": ["jab", "jab"] if e.rng.randf() < 0.4 else ["jab"], "at": 0}
 	line.assign(chosen.s)
 	at = clampi(int(chosen.at), 0, 2)
 	step = 0
