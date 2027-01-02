@@ -15,7 +15,17 @@ const MARKS := {
 	"chute": [1, Vector3(1.15, -1.25, -0.95), Vector3(-0.5, 0, 0.85)],
 	"chute_alto": [1, Vector3(1.15, 0.05, -0.95), Vector3(-0.5, 0, 0.85)],
 	"joelho": [1, Vector3(1.05, -1.45, -0.15), Vector3(-0.75, -0.6, 0)],
+	"gancho_tras": [1, Vector3(1.42, -0.02, -0.80), Vector3(-0.35, 0, 0.9)],
+	"overhand": [1, Vector3(1.46, 0.12, -0.62), Vector3(-0.7, 0.35, 0.6)],
+	"upper_frente": [0, Vector3(1.32, -0.62, 0.30), Vector3(-0.3, 0.95, 0)],
+	"corpo_tras": [1, Vector3(1.18, -1.20, -0.72), Vector3(-0.35, 0, 0.9)],
+	"jab_corpo": [0, Vector3(1.42, -1.10, 0.36), Vector3(-1, 0, 0)],
+	"direto_corpo": [1, Vector3(1.42, -1.10, -0.32), Vector3(-1, 0, 0)],
+	"cotovelo": [1, Vector3(1.12, 0.00, -0.56), Vector3(-0.45, 0, 0.85)],
+	"cotovelo_frente": [0, Vector3(1.12, 0.00, 0.56), Vector3(-0.45, 0, -0.85)],
 }
+## Com um golpe em treino, ele entra no meio dos pedidos.
+const LESSONS := [["arma"], ["jab", "arma"], ["jab", "direto", "arma"], ["esquiva", "arma"], ["arma", "direto"], ["jab", "arma", "esquiva", "direto"]]
 
 var coach: RefCounted
 var cue := ""
@@ -27,6 +37,8 @@ var hit := 0
 var ducked := 0
 var swings := 0
 var quick := 0.0
+var _turn := false
+var _again := false
 var _pads: Array[MeshInstance3D] = []
 var _late := 0
 var _swing := -1.0
@@ -101,17 +113,21 @@ func _bank() -> Array:
 
 ## A mão do técnico que recebe este golpe. Contra canhoto o espelho troca os lados.
 func _hand(key: String) -> int:
-	var s := int((MARKS[key] as Array)[0])
+	var s := int((_at(key))[0])
 	return 1 - s if southpaw() else s
 
 
+func _at(key: String) -> Array:
+	return MARKS.get(String(study.move) if key == ARM else key, MARKS.direto)
+
+
 func _mark(key: String) -> Vector3:
-	var v: Vector3 = (MARKS[key] as Array)[1]
+	var v: Vector3 = _at(key)[1]
 	return Vector3(v.x, v.y, -v.z) if southpaw() else v
 
 
 func _palm(key: String) -> Vector3:
-	var v: Vector3 = (MARKS[key] as Array)[2]
+	var v: Vector3 = _at(key)[2]
 	return Vector3(v.x, v.y, -v.z) if southpaw() else v
 
 
@@ -132,12 +148,17 @@ func _hold() -> void:
 func _next() -> void:
 	if combo.is_empty() or combo_i >= combo.size():
 		var top := clampi(3 + int((1.0 - left / length) * 9.0) + roundi(2.0 * skill_k()), 3, SERIES.size())
-		_order(SERIES[rng.randi() % top], 1.0)
+		_turn = not _turn
+		if _turn and not study.is_empty():
+			_order(LESSONS[rng.randi() % clampi(2 + int((1.0 - left / length) * 6.0), 2, LESSONS.size())], 1.0)
+		else:
+			_order(SERIES[rng.randi() % top], 1.0)
 	cue = String(combo[combo_i])
-	cue_len = lerpf(1.30, 0.72, 1.0 - left / length) * lerpf(0.94, 1.12, skill_k())
+	# O golpe em treino pede três dedos ao mesmo tempo: o técnico segura a mão ali um pouco mais.
+	cue_len = lerpf(1.30, 0.72, 1.0 - left / length) * lerpf(0.94, 1.12, skill_k()) * (1.45 if cue == ARM else 1.0)
 	cue_t = 0.0
 	cues += 1
-	hands.ask = cue if cues < 14 else ""
+	hands.ask = cue if cues < 14 or cue == ARM else ""
 	if cue == "esquiva":
 		swings += 1
 		_swing = 0.0
@@ -153,20 +174,25 @@ func _want(move: String) -> void:
 		return
 	touch = hands.touch
 	pad = hands.pad
+	var mine := _own(move) or _again and _queue_mine
+	_again = false
+	if move == ARM:
+		move = String(study.move)
 	if cue == "" or _clock < _free_at:
 		# Entre um pedido e outro o dedo pode se adiantar um pouco: o golpe fica guardado.
 		_queue = move
+		_queue_mine = mine
 		_queue_t = 0.22
 		return
 	_queue = ""
-	if not _kin(move, cue):
+	if not (mine if cue == ARM else _kin(move, cue)):
 		_wrong()
 		return
 	_answer()
 	var at: Vector3 = coach.hands[_hand(cue)]
 	hero.perform("golpe", {"k": move, "pick": rng.randi() % 4, "target": at})
 	hero._blend = maxf(hero._blend, 0.5)
-	_hits.append([Moves.seconds_to_hit(move), move])
+	_hits.append([Moves.seconds_to_hit(move), move, mine])
 	_free_at = _clock + Moves.seconds_to_hit(move) * 0.7
 	hit += 1
 	_step()
@@ -214,7 +240,7 @@ func _step() -> void:
 
 
 func _wrong() -> void:
-	flash(I18n.t(Hands.NAMES[cue]) + "!", false)
+	flash(_name(cue) + "!", false)
 	AudioManager.play("resvala", -10.0, 0.1)
 	chain = 0
 	_late += 1
@@ -223,6 +249,7 @@ func _wrong() -> void:
 
 func _contact(move: String) -> void:
 	coach.act_data.give = 1.0
+	_studied((coach.hands[0] as Vector3).lerp(coach.hands[1], 0.5) + Vector3(0, 0.25 * M, 0))
 	_smack(move, 0.45 + 0.35 * float((Moves.STRIKES[move] as Dictionary).power), false)
 
 
@@ -262,6 +289,7 @@ func _strikes(delta: float) -> void:
 		if _queue_t <= 0.0:
 			_queue = ""
 		elif cue != "" and _clock >= _free_at:
+			_again = true
 			_want(_queue)
 
 

@@ -146,6 +146,7 @@ static func finish(w: GameWorld, f: Fighter, id: String, score: float, extra := 
 	if log.size() > LOG:
 		log = log.slice(log.size() - LOG)
 	s["log"] = log
+	out["arte"] = load("res://scripts/systems/athlete_arsenal.gd").drill(w, f, id, score, int(extra.get("study", 0)))
 	# A sessão feita na mão vale pela do quadro da semana.
 	out["session"] = load("res://scripts/systems/athlete_camp.gd").played(w, f, id, score)
 	if Camp.in_window(w, f):
