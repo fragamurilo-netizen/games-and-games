@@ -114,7 +114,7 @@ def receita_cabelo(c):
             p["sd"] = round(p["tp"] * .7, 3) if not fd else min(.04, round(p["tp"] * .6, 3))
             des = t.get("desenho", "reto")
             p.update({"curva": {"loop": .12}, "s": {"sweep": .09, "wave": 2}, "leque": {"fan": .36, "loop": .08}, "zigue-zague": {"tx": "braid_zig", "fr": "dutch"},
-                      "lateral": {"hook": .16}, "coracao": {"loop": .18, "hook": .05}, "reto": {}, "fulani": {"fan": .22, "gap": .03}, "losango": {"sweep": .06, "wave": 2, "loop": .07}}[des])
+                      "lateral": {"hook": .16}, "coracao": {"loop": .18, "hook": .05}, "reto": {}, "fulani": {"fan": .22, "gap": .03}, "losango": {"sweep": .06, "wave": 2, "loop": .07}, "coroa": {"loop": .18}}[des])
             onde = t.get("presa", "")
             if onde in ("nuca", "solta"):
                 p["tl"] = round(perto(cm / 20., 0., 1.5), 2)
