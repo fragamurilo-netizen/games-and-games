@@ -17,11 +17,13 @@ const ROOM := ["rosto", "bastidor"]
 const STREET := ["bastidor", "boca", "frente", "costas"]
 ## Onde cada um da equipe anda em volta dele, em unidades do palco: [à frente, para o lado da câmera].
 const TEAM := {
-	"bastidor": {"coach": [-2.5, -1.7], "aide": [-6.2, 1.9], "security": [-10.0, -1.3]},
+	"bastidor": {"coach": [-2.7, -2.9], "aide": [-3.7, 3.1], "security": [-10.5, -1.0]},
 	"boca": {"coach": [-3.4, -2.3], "aide": [-6.6, 2.5], "security": [-10.5, -0.4]},
 	"frente": {"coach": [-2.9, -2.4], "aide": [-6.8, 2.7], "security": [-10.5, -0.8]},
 	"costas": {"coach": [1.0, -3.3], "aide": [4.6, 3.5], "security": [11.5, -0.6]},
 }
+## Quem aparece na cortina de braços erguidos. Os outros vêm fechados, só com o olhar na lente.
+const HAIL := ["agitado", "festa", "saudacao", "equipe", "punhos", "ombros", "bandeira", "escuta"]
 ## Lá dentro, conforme o jeito de entrar: a corrida (tomada, de onde) e o gesto para a casa (tomada, de onde).
 const LAPS := {
 	"agitado": ["chega_correndo", 0.2, "sombra_a", 0.5], "festa": ["festa_asas", 0.0, "festa_danca", 0.9],
@@ -229,15 +231,22 @@ func _stage_house(who: int) -> void:
 	v.cues.celebrate(1.0, Vector3.ZERO, 0.8)
 
 
-## A grua começa no alto da arquibancada, do lado da passarela, e desce. A jaula fica na metade de cima do quadro: embaixo,
-## na plateia escura, entra o título da luta.
+## Do alto da arquibancada, na diagonal: a jaula acesa e pequena no meio da casa escura, o telão da casa por cima, as
+## faixas de LED dos dois lados e os refletores da treliça com a estrela da lente. A câmera desliza devagar para dentro.
 func _lens_house(dt: float, cut: bool) -> void:
-	var tall := aspect() < 0.8
-	var from := Vector3(-46.0, 38.0, 58.0) if not tall else Vector3(-26.0, 58.0, 74.0)
-	var to := Vector3(-26.0, 28.0, 48.0) if not tall else Vector3(-15.0, 48.0, 64.0)
+	var bowl := v._bowl
 	var k := clampf(_t / v.brain._wk.house_s, 0.0, 1.0)
-	v._cam.fov = 48.0 if not tall else 58.0
-	place(from.lerp(to, k * (1.6 - 0.6 * k)), Vector3(0.0, -8.0, 0.0), 40.0, dt, cut)
+	k *= 1.5 - 0.5 * k
+	var turn := PI - lerpf(0.98, 0.90, k)
+	var spot := bowl.ring_point(turn, bowl.lower * ArenaBowl.ROW_D * lerpf(0.84, 0.74, k), bowl.deck_y(0, bowl.lower) + lerpf(15.0, 11.0, k)) * ArenaBowl.HALL
+	var flat := (spot * FLAT).length()
+	# A jaula inteira ocupa um sexto da largura, no terço de baixo. Em pé, um pouco menos da metade.
+	var tall := aspect() < 0.8
+	var wide := 2.0 * (bowl.apothem + bowl.walkway) / (0.185 if not tall else 0.46)
+	var half := atan(wide * 0.5 / spot.length() / aspect())
+	v._cam.fov = rad_to_deg(half * 2.0)
+	var down := atan2(spot.y, flat) - atan((0.34 if not tall else 0.16) * tan(half))
+	place(spot, spot + Vector3(-spot.x, 0, -spot.z).normalized() * 60.0 + Vector3.DOWN * 60.0 * tan(down), 40.0, dt, cut)
 
 
 ## De longe, com a jaula inteira no quadro, a tela de cá fica: some só quando a lente chega nela.
@@ -307,8 +316,11 @@ func _ready(fig: Dictionary) -> Dictionary:
 
 
 func _put_on(fig: Dictionary, look: Look) -> void:
+	# A pose lida do corpo já está no mundo. O acabamento precisa saber onde é o chão dela para pisar.
 	var was := floor_y
-	floor_y = 0.0
+	floor_y = Room.PLACE.y if indoors() else v._aisle.ground
+	for n in look.p.size():
+		look.p[n].y -= floor_y
 	wear(fig, look)
 	floor_y = was
 	if fig.has("pool"):
@@ -346,11 +358,12 @@ func _play_face(hero: Dictionary) -> void:
 	var aide := _mate("aide")
 	if not aide.is_empty():
 		wear(aide, stand(aide, at + Vector3(-5.6, 0, 2.3 * _side) * u, at, "fala_outro", 1.0))
-	_rig(head_of(hero), 0.55 * _side, 5.2, 6.4, 2.2)
+	_backstage_staff(at)
+	_rig(head_of(hero), 0.42 * _side, 8.4, 2.6, 1.3)
+	lamp(0.35)
 	_house(0.0)
 
 
-## Alguém de pé olhando para `to`.
 ## Atrás do atleta, com as duas mãos no trapézio dele, falando no ouvido.
 func _hands_on(fig: Dictionary, star: Look, sr: Rig2D, at: Vector3, near: float) -> void:
 	var r: Rig2D = fig.rig
@@ -396,9 +409,13 @@ func _play_street(hero: Dictionary) -> void:
 		_slap(hero, star)
 	if String(_data.ent) == "oracao":
 		_devout(hero, star)
+	if _now == "bastidor":
+		_hail(hero, star)
+		_backstage_staff(Vector3(Room.PLACE.x - 18.0, 0, Room.PLACE.z))
 	match _now:
 		"bastidor":
-			_rig(head, 0.60 * _side, 5.0, 5.4, 2.4)
+			_rig(head, 0.34 * _side, 8.6, 2.4, 1.4)
+			lamp(0.45)
 			_house(0.0)
 		"boca":
 			_rig(head, 0.35 * _side, 7.5 * smoothstep(0.0, 1.5, _t), 9.0, 3.2 * smoothstep(0.2, 1.6, _t))
@@ -410,6 +427,43 @@ func _play_street(hero: Dictionary) -> void:
 			# Por trás o recorte vem da jaula: a luz principal fica do lado dela e as costas dele recebem só um sopro.
 			_rig(head, PI - 0.55 * _side, 6.0, 5.0, 3.0)
 			_house(lerpf(0.45, 0.90, smoothstep(0.0, 1.4, _t)))
+
+
+## A cortina abre e ele vem para a lente de braços erguidos, as mãos fora do quadro, no alto.
+func _hail(hero: Dictionary, star: Look) -> void:
+	var ent := String(_data.ent)
+	var r: Rig2D = hero.rig
+	var u := r.height_k
+	watch(star, v._cam_pos, 0.7)
+	star.mood = face_of(ROAR if ent in ["agitado", "festa"] and _t > 0.5 else FOCUS, 0.10, wink(0.9))
+	if ent in HAIL:
+		var c := P.chest_of(star.p)
+		for s in 2:
+			var z := 1.0 if s == 0 else -1.0
+			var w := smoothstep(0.10 + 0.07 * s, 0.95 + 0.07 * s, _t)
+			var high := star.p[P.SH + s] + (Vector3.UP * (2.34 + 0.04 * sin(_t * 3.4 + s)) + c.z * z * (0.62 + 0.05 * sin(_t * 2.3)) + c.x * 0.34) * u
+			# A mão sobe por fora do corpo, não pela frente do rosto.
+			var path := star.p[P.WR + s].lerp(high, w) + (c.z * z * 1.05 + c.x * 0.55) * u * sin(PI * w)
+			Actor.reach(star.p, r, s, path, c.z * z * 0.9 + c.x * 0.35 - Vector3.UP * lerpf(0.6, -0.1, w))
+		var closed := 0.12 if ent in ["agitado", "punhos", "equipe"] else 0.85
+		star.palms = Vector2(closed, closed)
+	_put_on(hero, star)
+
+
+## Quem trabalha ali e só olha ele passar, no escuro: o cutman da noite encostado na mesa e o fiscal do outro lado.
+func _backstage_staff(from: Vector3) -> void:
+	var was := floor_y
+	floor_y = Room.PLACE.y
+	var list := [[v._tv.cutman(_who), Vector3(-9.0, 0, 3.7), "fala_calma"], [_official(), Vector3(-12.5, 0, -4.4), "fala_outro"]]
+	for i in list.size():
+		var r: Rig2D = list[i][0]
+		if r == null:
+			continue
+		var fig := _ready(v._guest(r, -2.0))
+		var look := stand(fig, from + list[i][1], from + Vector3(6.0, 0, 0), String(list[i][2]), i * 1.9, 0.3)
+		posture(look, r, "frente" if i == 0 else "cintura", 1.0)
+		wear(fig, look)
+	floor_y = was
 
 
 ## Vem rezando: as mãos juntas na frente do peito, a cabeça baixa. Perto da jaula, uma mão aponta para o alto.
@@ -739,9 +793,11 @@ func _rig(star: Vector3, yaw: float, key: float, rim: float, fill: float) -> voi
 	var a := v._aisle
 	var base := a.position
 	var front := eye(yaw, 0.0)
-	var lamp := star + front * (7.0 if indoors() else 10.5) + Vector3.UP * (3.2 if indoors() else 9.0)
+	var lamp := star + front * (7.6 if indoors() else 10.5) + Vector3.UP * (4.4 if indoors() else 9.0)
 	a._spot.transform = Transform3D(Basis.looking_at(star - Vector3.UP * 1.2 - lamp), lamp - base)
 	a._spot.light_energy = key
+	# No bastidor quem ilumina é a luz branca da câmera; no corredor, o canhão morno da casa.
+	a._spot.light_color = Color("#E6EEFF") if indoors() else Color("#FFF4E4")
 	# Recorte e preenchimento ficam longe: colados, estouravam a camisa preta de quem anda ao lado.
 	a._back.position = star - front * 6.2 + Vector3.UP * (2.6 if indoors() else 5.2) - base
 	a._back.light_energy = rim * 1.5
@@ -752,7 +808,18 @@ func _rig(star: Vector3, yaw: float, key: float, rim: float, fill: float) -> voi
 ## O quanto a jaula está acesa, de 0 (só o corredor) a 1 (luz de luta).
 func _house(k: float) -> void:
 	k = clampf(k, 0.0, 1.0)
-	var low := 0.16 if v._quality.level > FightView3D.FightQuality.PERFORMANCE else 0.6
+	var fine := v._quality.level > FightView3D.FightQuality.PERFORMANCE
+	v._env.ambient_light_energy = (0.40 if fine else 0.75) * v._g_amb * (0.16 if indoors() else 1.0)
+	if indoors():
+		# Atrás da cortina não chega luz nenhuma da arena.
+		v._sun.light_energy = 0.0
+		v._rim.light_energy = 0.0
+		for lamp in v._fill:
+			lamp.light_energy = 0.0
+		if v._pc != null:
+			v._pc.gain(0.0)
+		return
+	var low := 0.16 if fine else 0.6
 	v._sun.light_energy = lerpf(low, FightView3D.KEY, k) * v._g_key
 	v._rim.light_energy = lerpf(0.25, FightView3D.RIM, k) * v._g_rim
 	for lamp in v._fill:
@@ -787,11 +854,14 @@ func lens(dt: float, cut: bool) -> void:
 			var list := PackedVector3Array([head + Vector3.UP * 0.66 * u, p[P.NECK] - Vector3.UP * 0.55 * u, head + Vector3(0, 0, 0.95 * u), head - Vector3(0, 0, 0.95 * u)])
 			shoot(list, head - Vector3.UP * 0.24 * u, eye(_yaw, -0.07), 0.12 * u, 7.0, dt, cut, 6.0, 0.7)
 		"bastidor":
-			# O operador anda de costas na frente dele, na altura do peito.
-			v._cam.fov = 29.0
-			_yaw = lerpf(0.24, 0.12, _t / 2.2) * _side
-			var list := PackedVector3Array([head + Vector3.UP * 0.75 * u, mid + Vector3.UP * 3.1 * u, p[P.EL], p[P.EL + 1]])
-			shoot(list, mid + Vector3.UP * (5.35 if not narrow else 5.0) * u, eye(_yaw, -0.02), 0.5 * u, 16.0, dt, cut, 9.0, 1.3)
+			# O operador anda de costas na frente dele, na altura do peito: da coxa até os braços erguidos, com a equipe dos
+			# dois lados.
+			v._cam.fov = 37.0 if not narrow else 46.0
+			_yaw = lerpf(0.13, 0.04, _t / 2.2) * _side
+			var list := PackedVector3Array([head + Vector3.UP * 1.35 * u, mid + Vector3.UP * 2.7 * u])
+			for z: float in [-1.0, 1.0]:
+				list.append(mid + Vector3(0, 5.2, z * (2.9 if not narrow else 1.5)) * u)
+			shoot(list, mid + Vector3.UP * 5.25 * u, eye(_yaw, -0.03), 0.1 * u, 16.0, dt, cut, 8.0, 1.3)
 		"boca":
 			# Parada no meio da pista, baixa: os telões, a fumaça e ele saindo da luz.
 			v._cam.fov = 41.0 if not narrow else 52.0

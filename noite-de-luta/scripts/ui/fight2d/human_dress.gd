@@ -1005,6 +1005,10 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(2.0, 0.62, 0.16, 0.0)
 			main = Color("#17181C")
 			stripe = 0.0
+			if r.duty in WalkHat3D.CREW:
+				# A camiseta da equipe é a do atleta: por fora da calça, com a barra no quadril.
+				cut.w = -0.03
+				upper.z = 0.18
 			if r.duty in ["arbitro", "medico"]:
 				main = Color("#22242B") if r.duty == "arbitro" else r.shorts
 				m.set_shader_parameter("polo", 1.0)
@@ -1072,7 +1076,7 @@ func cloth() -> ShaderMaterial:
 		# A função nas costas e, menor, no peito: de qualquer câmera se sabe quem entrou.
 		m.set_shader_parameter("badge", KitLabel.texture(MedicKit3D.word_of(), "+", r.trim))
 		m.set_shader_parameter("lettered", true)
-	if r.outfit == "walk" and r.tee_print != null:
+	if r.tee_print != null and (r.outfit == "walk" or r.duty in ["tecnico", "auxiliar"]):
 		m.set_shader_parameter("chest_map", r.tee_print)
 		m.set_shader_parameter("chest_on", 1.0)
 		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))

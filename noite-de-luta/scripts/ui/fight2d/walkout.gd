@@ -112,6 +112,10 @@ func _init(stage: FightStage2D) -> void:
 		r.walk_name = KitLabel.text_of(c["f"])
 		if stage.spatial_view:
 			r.tee_print = TeeArt.texture.callv(st._tee_words(i))
+			# A equipe entra com a mesma camiseta do atleta, estampa inclusive.
+			for g: Dictionary in c["crew"]:
+				if (g.rig as Rig2D).duty in ["tecnico", "auxiliar"]:
+					g.rig.tee_print = r.tee_print
 		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
 		r.tee_cap = (c["shirt"] as Color).darkened(0.15)
 		r.tee_cap_brim = c["trim"]
