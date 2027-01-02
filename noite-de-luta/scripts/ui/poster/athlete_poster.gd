@@ -85,6 +85,19 @@ static func of_prize(w: GameWorld, f: Fighter, prize: String, why: String, short
 	return p
 
 
+## O corner da casa: quem trabalha nela. `people` traz as fichas da comissão no lugar de atletas.
+static func of_crew(w: GameWorld, club: Team) -> AthletePoster:
+	var p := AthletePoster.new()
+	p.world = w
+	p.people = club.staff.slice(0, 5)
+	p.look = {"stripe": club.color1, "c1": club.color1, "c2": club.color2}
+	p.headline = I18n.t("Comissão")
+	p.high = [club.name, ""]
+	p.foot = [Fmt.plural(club.staff.size(), "profissional", "profissionais"), "", I18n.t("Clima %s") % I18n.t(Crew.climate_label(club.climate)).to_lower()]
+	p._make()
+	return p
+
+
 func open(go: Callable, named := "") -> AthletePoster:
 	var tap := Button.new()
 	tap.name = "Tap"
@@ -120,8 +133,13 @@ func _make() -> void:
 	order.sort_custom(func(i: int, j: int) -> bool: return absf(i - (people.size() - 1) * 0.5) > absf(j - (people.size() - 1) * 0.5))
 	_faces.resize(people.size())
 	for i: int in order:
-		var f: Fighter = people[i]
-		var face := FightKit.cutout(world, f, 410 if people.size() == 1 else 300)
+		var px := 410 if people.size() == 1 else 300
+		var face: Portrait
+		if people[i] is Fighter:
+			face = FightKit.cutout(world, people[i], px)
+		else:
+			face = FightKit.staff_portrait(people[i], px, look["c1"])
+			face.cutout = true
 		face.name = "AthleteHeroPortrait" if people.size() == 1 else "Crew%d" % i
 		face.bust = people.size() == 1
 		if people.size() == 1 and face.belt:

@@ -153,17 +153,17 @@ func content_width() -> float:
 ## computador ele ganha a coluna da esquerda, parado, e a página corre ao lado. `share` é a largura dele para 1 da página.
 func beside(head: Control, share := 0.6) -> VBoxContainer:
 	var c := content()
+	if head == null:
+		return c
 	if not UILayout.side_by_side():
-		if head != null:
-			c.add_child(head)
+		c.add_child(head)
 		return c
 	_look_share = share
 	var row := UIKit.hbox(SPLIT)
 	look = LookColumn.new()
 	look.size_flags_stretch_ratio = share
 	row.add_child(look)
-	if head != null:
-		look.put(head)
+	look.put(head)
 	var page := UIKit.vbox(c.get_theme_constant(&"separation"))
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(page)

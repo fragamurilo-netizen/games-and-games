@@ -383,6 +383,7 @@ func _build_sections(w: GameWorld) -> void:
 		["down", I18n.t("Mods"), _go.bind("mods"), I18n.t("Baixar pacotes de nomes e imagens")],
 		["chart", I18n.t("Laboratório"), _go.bind("laboratorio"), I18n.t("Teste do aparelho e ajustes da luta 3D")],
 		["info", I18n.t("Créditos e licenças"), _go.bind("licenses")],
+		["save", I18n.t("Salvar e sair"), func(): SessionHook.open(w, func(): UIManager.goto("menu"))],
 	]
 	var name := I18n.t("Meu atleta") if athlete else (I18n.t("Organização") if pres else I18n.t("Minha academia"))
 	var groups := [_group(name, mine), _group(I18n.t("Competições"), sports), _group(I18n.t("Notícias e história"), news), _group(I18n.t("Jogo"), tools)]

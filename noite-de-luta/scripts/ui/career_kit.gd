@@ -414,20 +414,3 @@ static func crew_card(w: GameWorld) -> Control:
 	if not pair.is_empty():
 		card.add_child(UIKit.colored("%s e %s não se bicam." % [String((pair[0] as Dictionary)["name"]), String((pair[1] as Dictionary)["name"])], UIColors.ORANGE, "Small", true))
 	return UIKit.card_panel(card)
-
-
-## Programa antidoping da academia: liga e desliga, com o custo.
-static func dope_program_card(w: GameWorld, on_change: Callable) -> Control:
-	var t := w.user_team()
-	if t == null:
-		return null
-	var card := UIKit.card("Card", UITokens.S1)
-	_head(card, "Programa antidoping", "Ligado" if t.dope_prog else "Desligado", UIColors.GREEN if t.dope_prog else UIColors.MUTED, 1 if t.dope_prog else 0)
-	var cost := Doping.PROGRAM_COST * maxi(1, w.user_fighters().size())
-	card.add_child(UIKit.kv("Custo por semana", Fmt.money(cost)))
-	card.add_child(UIKit.label("Suplementos testados e exames de rotina: menos risco de caso positivo e mais chance de provar contaminação.", "Small", true))
-	card.add_child(UIKit.button("Desligar" if t.dope_prog else "Ligar", "GhostButton", func():
-		t.dope_prog = not t.dope_prog
-		GameManager.save_now()
-		on_change.call()))
-	return UIKit.card_panel(card)

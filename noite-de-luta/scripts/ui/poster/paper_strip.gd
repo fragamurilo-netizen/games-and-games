@@ -62,10 +62,10 @@ func _print() -> void:
 	_line(Rect2(pad + room * 0.5, h * 0.75, room * 0.5, line), foot[2], line * 1.04, FightPoster.INK, 76.0, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-## Com acento na maiúscula, a palavra encolhe um pouco para ele não bater na linha de cima.
+## Com acento na maiúscula (ou cifrão), a palavra encolhe um pouco para ele não bater na linha de cima.
 static func _accented(words: String) -> bool:
 	for ch in words.to_upper():
-		if ch in "ÁÀÂÃÄÅÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÝŠŽČŘĚŇŤĎŁŃŚŹŻ":
+		if ch in "$ÁÀÂÃÄÅÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÝŠŽČŘĚŇŤĎŁŃŚŹŻ":
 			return true
 	return false
 

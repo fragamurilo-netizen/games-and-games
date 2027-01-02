@@ -1,5 +1,6 @@
 extends BaseScreen
 const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
+const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
 ## Mercado: quem está sem equipe (amadores, profissionais e veteranos) e a comissão técnica, uma linha por função. Os
 ## filtros moram numa folha só. Com a tela deitada e no computador, o cartaz da esquerda é de quem está em foco, com o
 ## que o olheiro enxerga e a proposta a um toque.
@@ -40,12 +41,13 @@ func refresh() -> void:
 		_tab = k
 		refresh(), page)
 	if _tab == "staff":
-		_staff(w, page)
+		# A mesma comissão da academia, para contratar sem sair daqui.
+		CoachUI.staff(w, page, func(_k: String): refresh())
 		return
 	var lines: Array = [ProgrammeLine.make(I18n.t("Buscar talentos"), I18n.t("Circuitos e viagens"), UIManager.push.bind("talentos"))]
 	# Sem olheiro o potencial fica oculto: a linha leva aos candidatos.
 	if Scouting.quality(w) <= 0.0:
-		lines.append(ProgrammeLine.make(I18n.t("Olheiro"), I18n.t("Contratar"), _role_sheet.bind(w, "olheiro"), UIColors.ink(UIColors.ORANGE)))
+		lines.append(ProgrammeLine.make(I18n.t("Olheiro"), I18n.t("Contratar"), CoachUI._candidates.bind(w, "olheiro", func(): refresh()), UIColors.ink(UIColors.ORANGE)))
 	else:
 		lines.append_array(_scout_lines(w))
 	for l: Control in lines:
@@ -193,64 +195,3 @@ func _scout_lines(w: GameWorld) -> Array:
 			out.append(ProgrammeLine.make(f.short_name(), I18n.t("Relatório em %d sem.") % int(j["left"]), UIManager.push.bind("fighter", {"id": f.id})))
 	return out
 
-
-# --- Comissão técnica ------------------------------------------------------------------------
-
-## Uma linha por função: quem está nela, ou a vaga.
-func _staff(w: GameWorld, c: VBoxContainer) -> void:
-	StaffMarket.ensure_assistants(w)
-	StaffMarket.ensure_late(w)
-	var t := w.user_team()
-	# Deitada e no computador, as funções dividem-se em duas colunas.
-	var half := ceili(StaffMarket.ORDER.size() / (2.0 if UILayout.side_by_side() else 1.0))
-	var cols := UIKit.hbox(BaseScreen.SPLIT)
-	c.add_child(cols)
-	var box: VBoxContainer
-	for role: String in StaffMarket.ORDER:
-		if box == null or box.get_child_count() >= half:
-			box = UIKit.vbox(0)
-			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cols.add_child(box)
-		var title := StaffMarket.role_name(role)
-		if role == "assistente":
-			# O assistente tem tela própria: os cinco atributos de cada candidato e o que delegar.
-			var a := Assistant.who(w)
-			box.add_child(ProgrammeLine.make(title, String(a["name"]) if not a.is_empty() else I18n.t("Contratar"), UIManager.push.bind("assistant")))
-			continue
-		var cur := t.staff_of(role)
-		box.add_child(ProgrammeLine.make(title, "%s · %d" % [String(cur["name"]), int(cur["quality"])] if not cur.is_empty() else I18n.t("Contratar"), _role_sheet.bind(w, role), UIColors.TEXT if not cur.is_empty() else Color(0, 0, 0, 0)))
-
-
-## Quem está na função, o que ela faz e os candidatos do mês.
-func _role_sheet(w: GameWorld, role: String) -> void:
-	var v := UIKit.vbox(UITokens.S2)
-	v.custom_minimum_size.x = 560
-	v.add_child(UIKit.label(StaffMarket.role_name(role), "Title"))
-	v.add_child(UIKit.label(String(StaffMarket.ROLES[role]["help"]), "", true))
-	var cur := w.user_team().staff_of(role)
-	if not cur.is_empty():
-		v.add_child(UIKit.section_header("Na academia"))
-		v.add_child(StaffRow.make(w, cur, Callable()))
-	v.add_child(UIKit.section_header("Candidatos do mês"))
-	var box := UIKit.vbox(0)
-	v.add_child(box)
-	for cand: Dictionary in w.staff_market:
-		if String(cand["role"]) == role:
-			box.add_child(StaffRow.make(w, cand, _hire.bind(w, cand)))
-	if box.get_child_count() == 0:
-		v.add_child(UIKit.label("Ninguém disponível neste mês.", "Small", true))
-	UIManager.show_modal(v, true)
-
-
-func _hire(w: GameWorld, cand: Dictionary) -> void:
-	UIManager.close_modal()
-	UIManager.confirm("Contratar %s?" % String(cand["name"]), "%s, %d anos. Salário de %s por semana." % [StaffMarket.role_name(String(cand["role"])), int(cand["age"]), Fmt.money(float(cand["wage"]))] + " " + Crew.pers_desc(cand), "Contratar", func():
-		var err := StaffMarket.hire(w, cand)
-		if err != "":
-			UIManager.toast(err, UIColors.RED)
-		else:
-			Sfx.play("sign", -4.0)
-			UIManager.toast("%s contratado." % String(cand["name"]), UIColors.GREEN)
-			GameManager.save_now()
-		UIManager.refresh_chrome()
-		refresh())
