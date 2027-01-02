@@ -39,7 +39,7 @@ Branch `claude/project-thread-p09umv`. A versão e o código do APK não subiram
 - **Conserto.** `corpo.gdshader` ignorava a opacidade: nos cartazes com corpo, quem saiu ficava na tela com o nome de quem entrou.
 - **Lista.** Três rostos são preparados ao mesmo tempo (`_list_slot` em `portraits.gd`) e a conta de `portrait_traits.gd` caiu de 127 para 19 ms. Os próximos da lista e os pesos vizinhos saem aos poucos, e o menu já deixa prontos os da última mesa (`select_screen.foresee`).
 - **Medição**: `tools/selecao_tempo_runner.gd` (`--pc`, `--fotos --out=PASTA`). No servidor, sem placa de vídeo, com tela de celular: a foto do próximo atleta troca em 5 a 8 ms; rostos ao abrir, de 10,9 s para 1,8 a 2,9 s; ao passar para o peso de cima, de 8,2 para 0,1 s.
-- **Em aberto.** Uma vez por abertura do jogo, um quadro leva de 1,2 a 1,8 s na seleção, sempre perto da leitura do rosto para a luta 3D. A suspeita é a primeira compilação de um shader.
+- **Medindo no servidor.** Um quadro de 1,2 a 1,5 s aparece em geral uma vez por medição. A pilha mostra o tempo dentro da LLVM, que é o desenho por software (llvmpipe) gerando código para um shader. Com placa de vídeo esse passo não existe; falta confirmar num aparelho de verdade.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
 ### Modo atleta (frente 9)
