@@ -829,7 +829,8 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
 	var lively: int = _quality.pick("torcida")
-	var rows := mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
+	var gym := CanvasArt.alone(brain._ads)
+	var rows := 0 if gym else mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
 	# As filas mais perto são gente em 3D (CrowdPeople); as de trás continuam figuras.
 	var near: int = 0 if CrowdPeople.pack(_adv).is_empty() else FightQuality.CROWD_BODIES[lively]
 	var bodies: Array = []
@@ -849,7 +850,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 					lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.80, 1.12), CrowdPeople.Place.SEAT, row / 2])
 				continue
 			spots.append([Vector3(sin(a) * r, floor_y + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(ArenaBowl.CROWD.x, ArenaBowl.CROWD.y), far])
-	for place: Array in ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y):
+	for place: Array in ([] if gym else ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y)):
 		if near > 0:
 			bodies.append([place[0], float(place[1]) + PI, float(place[2]), 0.72 * seat_rng.randf_range(0.85, 1.08), CrowdPeople.Place.DESK, 0])
 		else:

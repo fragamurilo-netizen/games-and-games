@@ -4,6 +4,7 @@ extends RefCounted
 ## mesmas linhas. `live` é o que a luta aberta oferece (velocidade, vista, trocar de comando sem sair dela).
 
 const Booth := preload("res://scripts/ui/fight2d/broadcast_booth.gd")
+const RivalLevel := preload("res://scripts/systems/fight_level.gd")
 
 
 static func save() -> void:
@@ -124,10 +125,25 @@ static func _watch_now() -> String:
 	return "paineis" if AppSettings.fight_panels else "imagem"
 
 
+## O rival de quem joga, de Fácil a Lenda. Muda o que ele percebe e como ataca; atributo, dano e fôlego ficam.
+static func rival_level(then := Callable()) -> OptionRow:
+	var names: Array = []
+	for i in RivalLevel.NAMES.size():
+		names.append([i, I18n.t(RivalLevel.NAMES[i])])
+	return OptionRow.pick(I18n.t("Nível do rival"), names, AppSettings.fight_level, func(n: int):
+		AppSettings.fight_level = n
+		save()
+		if then.is_valid():
+			then.call(), I18n.t("Na luta que você joga: quanto ele avisa, lê e emenda. A força é a do atleta em qualquer nível."))
+
+
 static func fight(live := {}) -> OptionList:
 	var list := OptionList.new()
 	var open := live.has("fight")
 	var playing := bool(live.get("playing", false))
+	# O Arcade e o sparring já dizem o nível; lá a linha não aparece.
+	if not live.get("fixed_level", false):
+		list.add(rival_level(func(): _tell(live, "nivel")))
 	if AppSettings.only_3d():
 		var cameras: Array = []
 		for i in AppSettings.PLAYER_CAMERAS.size():
