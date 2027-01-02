@@ -275,14 +275,15 @@ static func form(w: GameWorld, f: Fighter) -> HBoxContainer:
 	return row
 
 
+## V, D ou E; o que não teve vencedor nem empate leva um traço.
+static func result_letter(res: String) -> String:
+	return res.left(1) if res.left(1) in ["V", "D", "E"] else "–"
+
+
 ## Quadradinho chapado com a letra do resultado (V verde, D vermelho, E e sem resultado em cinza),
 ## o mesmo na forma, no histórico e nos resultados (3.35).
 static func result_square(res: String, px: int = 30) -> PanelContainer:
-	var code := res.left(1)
-	if res in ["NC", "SR"]:
-		code = "–"
-	elif not code in ["V", "D", "E"]:
-		code = "–"
+	var code := result_letter(res)
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.L_GREEN if code == "V" else (UIColors.L_LOSS if code == "D" else UIColors.L_DIM)
