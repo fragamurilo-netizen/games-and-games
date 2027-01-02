@@ -3080,6 +3080,8 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	if pm is Array and (pm as Array).size() == 7 and int(pm[0]) == int(f.get("hair_i", -1)) and float(look.get("gr", 0.0)) <= 0.05:
 		f["hair"] = toned(f["hair"], pm[1], pm[2], pm[3])
 		f["beard_col"] = toned(f["beard_col"], pm[4], pm[5], pm[6])
+	if look.has(Sculpt.FACE):
+		Sculpt.draw(f, look[Sculpt.FACE])
 
 
 ## Cor com claridade, vermelho e amarelo deslocados em unidades de Lab, as mesmas das medidas nas fotos.

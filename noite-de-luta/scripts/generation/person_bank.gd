@@ -154,6 +154,8 @@ static func mesh_of(params: Dictionary) -> PackedVector2Array:
 			mesh[i] = mesh[i].lerp(to + (lent[i] - from) * k, 0.88 * lend(i, bool(who.mouth)))
 	if not params.values.is_empty():
 		Face._seal(mesh)
+	if params.get("solta", false):
+		Face._unfold(mesh)
 	if not bool(who.flip):
 		return mesh
 	var out := PackedVector2Array()

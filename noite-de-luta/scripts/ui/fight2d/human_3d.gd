@@ -102,6 +102,35 @@ func _make(r: Rig2D, parent: Node) -> void:
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
 	var j := d.joints.duplicate()
+	var shown := mould(r, d, p, j)
+	_place(r, d, p, j)
+	shape_pos = p
+	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
+		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
+	elif r.outfit == "ring":
+		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
+	else:
+		var style := int(r.face.get("style", 1))
+		var free := not r.bald and (r.tie == 0 or not r.outfit in ["", "walk"])
+		var fall := HairShape.barber(style) if free else {}
+		var cords := HairShape.cords(style) if free else {}
+		r.face.erase("solto")
+		if not fall.is_empty():
+			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
+		elif not cords.is_empty():
+			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
+	shape_joints = j
+	_hinge_weights(d)
+	_skeleton(parent, d)
+	_meshes(r, d, p)
+	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
+	eye_read = shown.has("pontos")
+	if calm != Vector3.ZERO:
+		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+
+## A forma do atleta, sem nós de cena: leva `p` e `j` do molde neutro ao corpo dele, em dm. Devolve o retrato usado.
+func mould(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> Dictionary:
 	var mac := HumanShape.macros(r)
 	for k: String in mac:
 		d.apply(p, j, k, mac[k])
@@ -152,31 +181,13 @@ func _make(r: Rig2D, parent: Node) -> void:
 	if measured.is_empty() and not shown.has("pontos"):
 		HumanFrame.fit_head(r, d, p, j)
 	HumanFrame.full_head(r, d, p, j)
+	# O retrato só é visto de frente: o que avança ou recua na cabeça vem das réguas do criador, por cima dele.
+	var turned: Dictionary = r.face.get("perfil", {})
+	for k: String in turned:
+		d.morph(p, j, k, turned[k])
+	HumanFrame.resize_head(d, p, j, Sculpt.bone(r.face, "cabeca", 1.0))
 	HumanFit.seat_eyes(d, p, j)
-	_place(r, d, p, j)
-	shape_pos = p
-	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
-		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
-	elif r.outfit == "ring":
-		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
-	else:
-		var style := int(r.face.get("style", 1))
-		var free := not r.bald and (r.tie == 0 or not r.outfit in ["", "walk"])
-		var fall := HairShape.barber(style) if free else {}
-		var cords := HairShape.cords(style) if free else {}
-		r.face.erase("solto")
-		if not fall.is_empty():
-			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
-		elif not cords.is_empty():
-			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
-	shape_joints = j
-	_hinge_weights(d)
-	_skeleton(parent, d)
-	_meshes(r, d, p)
-	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
-	eye_read = shown.has("pontos")
-	if calm != Vector3.ZERO:
-		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	return shown
 
 
 static func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:

@@ -43,8 +43,39 @@ const PHYSIQUE_TRAITS := [
 
 static func custom_build(look: Dictionary) -> bool:
 	var measures: Variant = look.get("mc")
-	return (measures is Array and measures.size() == MEASURED.size()) \
+	return look.has(LENT) or (measures is Array and measures.size() == MEASURED.size()) \
 		or (look.has("an_torso") and look.has("an_forearms") and look.has("an_calf_height") and look.has("an_waist"))
+
+
+## O corpo de outro atleta, levado inteiro: as proporções dele já contadas (a semente, o treino, o tipo físico e as
+## medidas da foto), para quem recebe ficar com o mesmo porte no peso e na altura que já tem.
+const LENT := "corpo_pronto"
+## O que cabe ali, com a menor e a maior proporção que o esqueleto aceita.
+const FRAME := {"shoulders": [0.7, 1.35], "chest": [0.7, 1.35], "torso": [0.8, 1.2], "leg_length": [0.8, 1.2], "arm_split": [-0.32, 0.32], "leg_split": [-0.27, 0.27],
+	"hips": [0.7, 1.4], "neck": [0.65, 1.4], "hands": [0.75, 1.3], "feet": [0.75, 1.3], "neck_width": [0.7, 1.4], "ribs": [0.75, 1.3], "delts": [0.7, 1.4],
+	"forearms": [0.65, 1.4], "calves": [0.65, 1.4], "wrists": [0.75, 1.3], "ankles": [0.75, 1.3], "bicep_peak": [-0.14, 0.14], "waist_height": [-0.2, 0.2],
+	"pecs": [0.6, 1.45], "lats": [0.65, 1.4], "biceps": [0.65, 1.4], "triceps": [0.65, 1.4], "quads": [0.65, 1.4], "hamstrings": [0.65, 1.4],
+	"calf_height": [-0.13, 0.13], "waist": [0.7, 1.35], "slope": [-0.12, 0.12], "cuts": [-1.0, 1.0], "veins": [-1.0, 1.0], "upper": [0.65, 1.4],
+	"lower": [0.65, 1.4], "abdomen": [0.6, 1.5], "perna": [0.52, 0.635]}
+
+
+## Só as proporções conhecidas, dentro da faixa; {} quando falta alguma das que todo corpo tem.
+static func frame_ok(raw: Variant) -> Dictionary:
+	var out := {}
+	if not raw is Dictionary:
+		return out
+	for k: String in FRAME:
+		var v: Variant = raw.get(k)
+		if (v is float or v is int) and is_finite(float(v)):
+			out[k] = snappedf(clampf(float(v), FRAME[k][0], FRAME[k][1]), 0.0001)
+		elif k != "perna":
+			return {}
+	if raw.get("form") is bool:
+		out["form"] = raw.form
+	var tape: Variant = raw.get("medida")
+	if tape is Array and (tape as Array).size() == MEASURED.size() and (tape as Array).all(func(n: Variant) -> bool: return (n is float or n is int) and is_finite(float(n))):
+		out["medida"] = (tape as Array).map(func(n: Variant) -> int: return clampi(int(n), -300, 300))
+	return out
 
 
 ## Executado só na cópia montada para a cena. As edições individuais têm
@@ -246,7 +277,7 @@ static func cranial_scale(face: Dictionary) -> float:
 	var size := float(face.get("head_k", 1.0))
 	# A cabeça cresce menos que o resto do corpo: o baixo a tem maior em relação à altura, o alto, menor.
 	var tall := (clampf(float(face.get("stature_cm", 178.0)), 150.0, 205.0) - 178.0) / 178.0
-	return clampf(1.125 + 0.5 * (size - 1.0) - 0.28 * tall, 1.085, 1.165)
+	return clampf(1.125 + 0.5 * (size - 1.0) - 0.28 * tall, 1.085, 1.165) * Sculpt.bone(face, "cabeca", 1.0)
 
 
 ## Gordura no dia da luta. O controle da ficha vai do seco ao obeso, mas quem bate o peso até 93 quilos
@@ -311,7 +342,7 @@ static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 	out.thigh *= a.lower
 	out.calf *= a.calves * lerpf(1.0,float(a.lower),0.6)
 	for key: String in bases[0]:
-		out[key] = _real_width(face, key, height_cm, float(out[key]))
+		out[key] = _real_width(face, key, height_cm, float(out[key])) * Sculpt.girth(face, key)
 	out["weights"] = weights
 	return out
 
@@ -319,14 +350,14 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var a: Dictionary = face.anatomy
 	var fem := bool(face.get("fem",false))
 	var heads := clampf(REFERENCE_HEADS + (a.torso-1.0)*0.65,7.0,7.5)
-	var neck := clampf(0.18+(a.neck-1.0)*0.16-float(face.get("trap",0))*0.035,0.12,0.23)
+	var neck := clampf(0.18+(a.neck-1.0)*0.16-float(face.get("trap",0))*0.035,0.12,0.23) + Sculpt.bone(face, "pescoco")
 	var shoulder_y := 1.0+neck+0.12
 	# De um deltoide ao outro, em cabeças. 1.75: cresce com a estrutura (`build`, que vem do peso
 	# para a altura): perto de 2,04 no peso-mosca e 2,24 no pesado, 1,8 nas mais leves delas (era
 	# 2,3 e 2,15 para todos: o mosca tinha o ombro do pesado).
 	var frame := clampf(float(face.get("build", 0.5)), 0.0, 1.0)
 	var shoulder_span := clampf(((1.76 + 0.26 * frame) if fem else (1.98 + 0.3 * frame))*a.shoulders,1.7 if fem else 1.88,2.12 if fem else 2.42)
-	shoulder_span = clampf(_real_width(face, "shoulder", height_cm, shoulder_span), 1.55, 2.4)
+	shoulder_span = clampf(_real_width(face, "shoulder", height_cm, shoulder_span), 1.55, 2.4) * Sculpt.girth(face, "shoulder")
 	var volumes := composition(face,height_cm)
 	var arm_radius: float = volumes.arm
 	var socket_span: float = shoulder_span-arm_radius*2.05
@@ -341,6 +372,7 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 		# enganam a foto, e a fita arredonda para meia polegada.
 		var tape := (clampf(float(a.perna), 0.52, 0.635) - LEG_MEAN) * heads
 		crotch = lerpf(crotch, heads * 0.5 - tape, 0.62)
+	crotch += Sculpt.bone(face, "tronco")
 	# O centro do fêmur fica pouco acima do períneo. Exagerar a
 	# distância subia o quadril e roubava altura do abdome.
 	var hip := crotch - (0.16 if a.has("medida") else 0.069)
@@ -349,7 +381,7 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	# canela curta: do quadril à sola o fêmur ocupa 47%. O corpo inteiro cede um pouco para a soma não mudar.
 	var fit := 1.0 - 0.20 / (heads - 1.0 - neck)
 	var leg := (heads - hip) * fit
-	var thigh := leg*clampf(0.470+a.leg_split*0.08,0.452,0.490)
+	var thigh := leg*(clampf(0.470+a.leg_split*0.08,0.452,0.490) + Sculpt.bone(face, "perna"))
 	# Limitar a razão entre envergadura e estatura protege contra cadastros
 	# inválidos. Limitar cada braço em separado encurtava o alcance de
 	# atletas longilíneos, especialmente com ombros estreitos.
@@ -357,9 +389,9 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	# A envergadura é parte da altura do corpo pronto, da sola ao crânio, e não da soma do desenho.
 	var stand := (heads - 1.0 - neck) * fit + float(CROWN[1 if fem else 0])
 	var reach := stand * clampf(ratio, 0.85, 1.20)
-	var hand := HAND * clampf(float(a.get("hands",1.0)),0.93,1.12)
+	var hand := HAND * clampf(float(a.get("hands",1.0)),0.93,1.12) * Sculpt.bone(face, "mao", 1.0)
 	var arm := (reach - socket_span) * 0.5 - hand
-	var upper_arm := arm*clampf(0.530+a.arm_split*0.07,0.512,0.549)
+	var upper_arm := arm*(clampf(0.530+a.arm_split*0.07,0.512,0.549) + Sculpt.bone(face, "braco"))
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,
 		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,

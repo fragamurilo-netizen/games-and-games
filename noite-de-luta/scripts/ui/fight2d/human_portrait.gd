@@ -200,9 +200,10 @@ static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> voi
 
 static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void:
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
-	var out := read(img, studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX), job.fem, "", {"sem_barba": not job.barbado, "careca": job.careca,
+	var even: PackedVector2Array = studio.ruler_mesh(recipe, recipe.mesh)
+	var out := read(img, studio_points(even, studio.FRAMING, STUDIO_PX), job.fem, "", {"sem_barba": not job.barbado, "careca": job.careca,
 			"claro": PhotoHair.NAMED.has(job.cor) and job.cor != "gray", "cacho": job.cacho,
-			"malha": studio_mesh(recipe.mesh, studio.FRAMING, STUDIO_PX)})
+			"malha": studio_mesh(even, studio.FRAMING, STUDIO_PX), "olhar": studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX)})
 	if not out.is_empty():
 		var still := recipe.duplicate()
 		still["pose"] = Vector2.ZERO
@@ -212,7 +213,7 @@ static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void
 		if out.has("fio_claro"):
 			out["fio_claro"] = PhotoHair.true_tone(out.fio_claro, job.cor)
 		out["forma"] = shape_of(still)
-		out["pontos"] = ruled(recipe.mesh)
+		out["pontos"] = ruled(even)
 		_level(out, out.barbado, out.careca)
 	_finish.call_deferred(job, out)
 
@@ -348,7 +349,7 @@ static func read(src: Image, pts := PackedVector2Array(), female := false, slug 
 	var out := {"camadas": field.camadas}
 	out.merge(_skin(flat, img, pts, field, female, slug == "", about))
 	if out.has("mapa"):
-		_look(img, pts, out)
+		_look(img, about.get("olhar", pts), out)
 		_hair(flat, img, pts, field, out)
 		if slug != "":
 			_neck(img, pts, field, out)
@@ -1858,7 +1859,7 @@ static func studio_mesh(mesh: PackedVector2Array, framing: Vector2, px: int) -> 
 ## quando o cabelo é alto); as pupilas voltam ao lugar da cabeça média antes da conta.
 static func shape_of(recipe: Dictionary) -> PackedVector3Array:
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
-	var mesh: PackedVector2Array = studio.mesh_of(recipe)
+	var mesh: PackedVector2Array = studio.ruler_mesh(recipe, studio.mesh_of(recipe))
 	var canon: PackedVector2Array = studio.Bank.canon
 	if recipe.has("pessoa") and mesh.size() > PUPILS[1]:
 		var a := mesh[PUPILS[0]]
@@ -2088,9 +2089,11 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
 	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
 	var face_look := f.look
-	if face_look.has("physique"):
-		face_look = face_look.duplicate()
-		face_look.erase("physique")
+	for key: String in ["physique", Sculpt.BODY]:
+		if face_look.has(key):
+			if is_same(face_look, f.look):
+				face_look = face_look.duplicate()
+			face_look.erase(key)
 	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, face_look, f.look0])]
 
 
