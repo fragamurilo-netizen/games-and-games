@@ -41,7 +41,7 @@ static func fields() -> Array:
 		for m: Dictionary in BeltDesigns.models():
 			belts.append([m.id, m.name])
 		_fields = [
-			D.words("nome", "Nome", 40, "Marca"),
+			D.words("nome", "Nome da liga", 40, "Marca"),
 			D.words("sigla", "Sigla", 10, "Marca"),
 			D.words("lema", "Lema", 60, "Marca"),
 			D.image("escudo", "Escudo", "Marca"),

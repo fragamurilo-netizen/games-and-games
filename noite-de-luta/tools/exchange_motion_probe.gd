@@ -283,7 +283,7 @@ func _test(seed_: int, hz: int, div: String, lateral := false) -> void:
 				if flat:
 					pass
 				else:
-					# O corpo 3D tem relógio próprio: sem ele o soco gravado não anda.
+					# Com o relógio da arena andando, como no jogo: a sequência de golpes carrega velocidade de um quadro para o outro.
 					arena._process(dt)
 				var drawings := []
 				for i in 2:

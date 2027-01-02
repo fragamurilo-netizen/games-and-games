@@ -35,7 +35,10 @@ func setup(w: GameWorld, actor: Fighter, changes: Dictionary, height: float, ang
 func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
 	# A mesma ficha pode envelhecer, mudar de equipe ou receber outro visual.
 	# Inclui a roupa resolvida e os traços efetivos que Rig2D usa na luta.
-	var draft := Fighter.from_dict(actor.to_dict())
+	var draft := Workshop.double_of(actor)
+	# Com a ficha de nascença guardada, o rosto e o cabelo continuam os dele enquanto o corpo muda.
+	if not changes.is_empty():
+		BodyDesign.keep_birth(draft)
 	draft.look = actor.look.merged(changes, true)
 	var world := w if w != null else GameWorld.new()
 	var stamp := hash([draft.id, draft.face_seed, draft.eth, draft.sex, world.age_of(draft),
@@ -49,6 +52,11 @@ func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
 		_model.queue_free()
 	_stamp = stamp
 	# Método, e não função solta: quem fecha a tela antes da leitura acabar não pode ser chamado depois.
+	if not changes.is_empty() and HumanPortrait.allowed(draft, world):
+		# A leitura do rosto novo leva segundos. Até lá vale um esboço feito da leitura dele.
+		var key := HumanPortrait.key_of(draft, world)
+		if HumanPortrait.pack(key).is_empty():
+			HumanPortrait.sketch(key, HumanPortrait.pack(HumanPortrait.key_of(actor, world)), load("res://scripts/autoload/portraits.gd").spec_of(world, draft))
 	HumanPortrait.ensure(draft, world, _portrait_read.bind(stamp, world, actor, changes))
 	_model = Studio.build(world, draft, _viewport)
 	_frame.call_deferred()

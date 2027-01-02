@@ -3,17 +3,44 @@ extends Node3D
 ## vez por canto e dobrada no espaço a partir da mão que leva o mastro.
 const FABRIC := """
 shader_type spatial;
-render_mode cull_disabled, unshaded;
-uniform sampler2D fabric : source_color, filter_linear;
+render_mode cull_disabled, specular_schlick_ggx;
+#include "res://scripts/ui/fight2d/cor_saida.gdshaderinc"
+uniform sampler2D fabric : filter_linear_mipmap_anisotropic;
 uniform vec2 breeze;
-void vertex() {
-	float span = 1.0 - UV.x;
+// Nailon leve: a onda nasce na haste, cresce até a ponta solta e cai pelo peso quando o atleta para.
+vec3 wave(vec2 uv, vec3 at) {
+	float span = 1.0 - uv.x;
 	float phase = 6.2 * span - breeze.x;
-	VERTEX.z += (0.087 + 0.175*breeze.y)*span*sin(phase + UV.y*0.92);
-	VERTEX.y -= span*(0.47 - 0.28*breeze.y - 0.08*cos(phase));
+	float loose = smoothstep(0.0, 0.5, span);
+	at.z += (0.087 + 0.175 * breeze.y) * span * sin(phase + uv.y * 0.92);
+	at.z += loose * (0.030 + 0.045 * breeze.y) * sin(phase * 1.9 + uv.y * 3.4 + 1.3);
+	at.z += loose * 0.018 * sin(uv.y * 9.0 - phase * 0.7);
+	at.y -= span * (0.47 - 0.28 * breeze.y - 0.08 * cos(phase));
+	at.x += span * span * (0.34 - 0.24 * breeze.y);
+	return at;
+}
+void vertex() {
+	vec3 here = wave(UV, VERTEX);
+	vec3 along = wave(UV + vec2(0.01, 0.0), VERTEX + vec3(0.0285, 0.0, 0.0)) - here;
+	vec3 down = wave(UV + vec2(0.0, 0.01), VERTEX - vec3(0.0, 0.0190, 0.0)) - here;
+	VERTEX = here;
+	NORMAL = normalize(cross(down, along));
 }
 void fragment() {
-	ALBEDO = texture(fabric, UV).rgb * (0.87 + 0.13 * cos(6.2*(1.0-UV.x)-breeze.x+UV.y*0.92));
+	vec3 dye = texture(fabric, UV).rgb;
+	// Bainha costurada em volta e a fita branca que corre na haste.
+	vec2 rim = min(UV, 1.0 - UV) * vec2(2.85, 1.90);
+	float hem = 1.0 - smoothstep(0.030, 0.036, min(rim.x, rim.y));
+	float stitch = smoothstep(0.005, 0.0, abs(min(rim.x, rim.y) - 0.033));
+	dye = mix(dye, dye * 0.86, hem) * (1.0 - 0.22 * stitch);
+	dye = mix(dye, vec3(0.86), step(1.0 - 0.055 / 2.85, UV.x));
+	// A luz da passarela atravessa o pano fino: o lado da sombra não fica preto.
+	ALBEDO = dye * 0.80;
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.22;
+	EMISSION = dye * 0.20;
+	BACKLIGHT = vec3(0.35);
+	COR_SAIDA_LUZ
 }
 """
 var _fabric: ShaderMaterial
@@ -21,7 +48,7 @@ var _fabric: ShaderMaterial
 
 func setup(country: String, own: bool) -> void:
 	var surface := SubViewport.new()
-	surface.size = Vector2i(240,160)
+	surface.size = Vector2i(720,480)
 	surface.gui_disable_input = true
 	surface.disable_3d = true
 	surface.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -34,7 +61,7 @@ func setup(country: String, own: bool) -> void:
 	var tube := CylinderMesh.new()
 	var rise := 2.18 if own else 4.26
 	tube.height = rise + 0.64
-	tube.radial_segments = 8
+	tube.radial_segments = 12
 	tube.top_radius = 0.041
 	tube.bottom_radius = 0.045
 	var metal := StandardMaterial3D.new()
@@ -49,8 +76,8 @@ func setup(country: String, own: bool) -> void:
 	var field := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(2.85,1.90)
-	mesh.subdivide_width = 14
-	mesh.subdivide_depth = 3
+	mesh.subdivide_width = 36
+	mesh.subdivide_depth = 12
 	var program := Shader.new()
 	program.code = FABRIC
 	_fabric = ShaderMaterial.new()

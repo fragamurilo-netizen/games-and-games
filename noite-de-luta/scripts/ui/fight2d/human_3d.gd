@@ -958,6 +958,10 @@ var tee: MeshInstance3D
 var _bare := []
 
 
+## Da cintura ao meio da coxa no molde neutro, em dm (o mesmo par de `lining_limits`).
+const CREW_LEGS := Vector2(2.1, -2.4)
+
+
 ## Veste ou tira a camiseta por cima do calção.
 func wear_tee(r: Rig2D, on: bool) -> void:
 	if shirt == null:
@@ -976,6 +980,9 @@ func wear_tee(r: Rig2D, on: bool) -> void:
 	cloth_mat.set_shader_parameter("upper", Vector4.ZERO if on else _bare[1])
 	cloth_mat.set_shader_parameter("under_shirt", on)
 	surface.set_shader_parameter("shirted", on)
+	# Calça comprida da equipe: a pele do quadril e da coxa recua junto, senão aparece entre a barra da camiseta e a calça.
+	if r.duty in WalkHat3D.CREW:
+		surface.set_shader_parameter("trunks", CREW_LEGS if on else Vector2.ZERO)
 
 
 # --- Pose --------------------------------------------------------------------------------------

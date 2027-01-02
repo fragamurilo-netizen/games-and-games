@@ -22,7 +22,7 @@ const LEGACY := {
 static func overrides(f: Fighter) -> Dictionary:
 	if not f.look.has("sh_c") or f.look.has("sh_saved"):
 		return f.look
-	var preset: Array = LEGACY.get(RealPhotos.slug_of(f), [])
+	var preset: Array = LEGACY.get(OwnStyle.key(f), [])
 	if preset.is_empty():
 		return f.look
 	for i in LEGACY_KEYS.size():
@@ -35,9 +35,10 @@ static func overrides(f: Fighter) -> Dictionary:
 
 
 static func profile(w: GameWorld, f: Fighter) -> Dictionary:
-	if f == null or not f.vida.has("real") or f.vida.has("espelho") or f.vida.has("chave_ligas"):
+	if f == null or not f.vida.has("real") or f.vida.has("chave_ligas"):
 		return {}
-	if w != null and (not RealWorld.is_real(w) or MirrorWorld.is_mirror(w)):
+	# No mundo fictício o personagem veste as cores do atleta que o inspirou, com a marca da liga dele.
+	if w != null and not RealWorld.is_real(w) and not MirrorWorld.is_mirror(w):
 		return {}
 	# Um convite ou um registro antigo não veste um atleta de outra liga.
 	if Leagues.signed(f) or f.vida.has("liga_real") or f.vida.has("promessa"):
@@ -49,11 +50,11 @@ static func profile(w: GameWorld, f: Fighter) -> Dictionary:
 		# posterior em circuito regional encerra o uso da peça do UFC.
 		if not f.history.is_empty():
 			var last: Dictionary = f.history.back()
-			if int(last.get("week",0)) > 0 and not String(last.get("event","")).begins_with("UFC "):
+			if int(last.get("week",0)) > 0 and not (String(last.get("event","")).begins_with("UFC ") or String(last.get("event","")).begins_with(MirrorWorld.mask("UFC "))):
 				return {}
 	if _roster.is_empty():
 		_roster = DataDB._load(SOURCE).get("atletas", {})
-	return _roster.get(RealPhotos.slug_of(f), {})
+	return _roster.get(OwnStyle.key(f), {})
 
 
 ## Apenas as cores observadas e a categoria do corte são referências

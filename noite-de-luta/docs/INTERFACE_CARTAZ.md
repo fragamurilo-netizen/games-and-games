@@ -66,6 +66,12 @@ func refresh() -> void:
 | Filtro com muitas opções | `PickSheet.open`, vários juntos em `PickSheet.filters` |
 | Lista comprida | `UIKit.fill_rows(caixa, quantos, monta, primeiros, de_cada_vez)` |
 | A arena por dentro | `SeatPoster` |
+| A capa de uma liga e o alto da página dela | `LeaguePoster.make`, `LeagueMast.make` (as pontas passam para a liga vizinha) |
+| Uma lista curta impressa | `PaperSheet.list(título, linhas)` com `PaperRow.of / .nobody / .plain / .known` |
+| Um nome e o que vale para ele (regulamento) | `PaperTable.make(...).facts()` |
+| Recordes e murais | `RecordBookKit.board(tela, entradas)` |
+| Uma proposta de luta, um recado | `FightTicket.of_offer`, `NewsClip.letter` |
+| Os números de um atleta contra a categoria | `AthleteKit.stats_sheet`, `AthleteKit.target_rows` |
 | Uma notícia, uma fala, uma foto de alguém | `Newspaper.lead / story / aside / quote / picture` dentro de `Newspaper.sheet` |
 
 O jornal (`Newspaper`) é o único lugar com papel cinza, foto em retícula e letra com serifa (`Fonts.news`), e só no texto
@@ -89,5 +95,8 @@ xvfb-run -a -s "-screen 0 2600x1700x24" godot --audio-driver Dummy --fixed-fps 6
 Repita com `--resolution 844x390` (celular deitado) e `--resolution 1280x720 --pc`. Olhe a foto no tamanho de uso e
 pergunte: dá para saber em dois segundos o que está em jogo e onde se aperta? Se a resposta pede ler um parágrafo, falta
 desenho. Depois passe a tela com teclado ou controle: todo botão precisa mostrar a fita quando ganha o foco.
+
+Provas na automação: `menus-navegacao`, `toques`, `interface-426`, `opcoes-celular`, `opcoes-pc`, `pausa`, `gongo`
+(do LUTAR e da revanche até o sino) e `luta-rapida-deitado`.
 
 Classe nova: importe o projeto e rode `python3 tools/gen_screen_warmup.py`.

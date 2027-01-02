@@ -128,11 +128,8 @@ static func _born(f: Fighter) -> Fighter:
 	if f.look0.is_empty():
 		return f
 	var out := Workshop.double_of(f)
-	for k: String in KEYS:
-		if out.look0.has(k):
-			out.look[k] = out.look0[k]
-		else:
-			out.look.erase(k)
+	# A ficha inteira de nascença: a marca de editado, sozinha, já tira dele a leitura da foto, e com ela o "sem tatuagem".
+	out.look = out.look0.duplicate(true)
 	return out
 
 

@@ -21,8 +21,30 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
+- O sangue ficou realista. O questionário de classificação da Play Store precisa ser respondido de novo marcando sangue realista antes de mandar esta versão. A faixa de 16 anos no Brasil comporta isso.
+- O retrato lido ainda não entra numa luta que começa antes de ele ficar pronto: nela o corpo segue a ficha (`FightStage2D.setup`), e o cabelo pode mudar na luta seguinte. As telas de antes da luta já pedem a leitura.
+- Elencos prontos em `data/world/elencos_*.bin`: mudou o gerador ou o elenco, rode `tools/elencos.gd -- --gravar`. Os corpos do PC (`data/elenco3d`, fora do git) saem de `tools/assar_elenco.gd`.
 
-## Em aberto — Carreiras de boxe: boxeador e empresário
+### Modo atleta (frente 9)
+
+- Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).
+- A aba Propostas virou **Celular**. `athlete_screen.gd` saiu.
+- O relatório de `fight_training.gd` diz quem venceu o round (`winner`), e `sparring_screen.gd` esconde "Mais um round" quando a carreira pede um round só (`one`).
+- Uns 4 mil textos novos em inglês e espanhol, sem revisão de falante nativo.
+
+### Interface e menus em cartaz e fita (frente 8)
+
+Branch `claude/project-thread-81073x`. A versão e o código do APK não subiram. [As peças e as regras](INTERFACE_CARTAZ.md).
+
+- Todas as telas fora da luta foram redesenhadas: menu, Assistir, opções, pausa, empresário, presidente, modos, boxe rápido, notícias. Os fundos feitos por IA saíram; entraram fotos da arena e da academia do próprio jogo.
+- Opções gráficas: 33 ajustes, iguais na pausa e no menu. O que cada um faz na imagem está em `scripts/core/graphics_options.gd`.
+- A primeira luta rápida abre em 0,25 s (eram 20 s). Do LUTAR ao sino, 3,4 s; da revanche ao sino, 1,4 s. Medido no servidor, pela prova `gongo`.
+- `Promotions.org_key` dá a marca certa às noites do KSW, Oktagon, ACA e RIZIN.
+- `ExhibitionRoster.settle()` espera a leitura dos elencos quando o jogo fecha; antes ele caía se fosse fechado logo depois de abrir.
+- `assets/brand/ufc/{noite,ouro,vermelho,versus,cinturao,cinturao_ombro}.png` são do dono. Nenhuma tela usa mais, e ficaram guardados.
+- Nada foi testado em celular de verdade, em tablet nem em um PC com placa de vídeo. Inglês e espanhol não foram conferidos tela a tela.
+
+### Carreiras de boxe: boxeador e empresário
 
 Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).
 
@@ -32,7 +54,7 @@ Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código
 - Duas provas novas na automação: `boxe-carreiras` e `boxe-carreira-jogada`.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
-## Em aberto — Lutas históricas, Reinado e Grand Prix numa noite só
+### Lutas históricas, Reinado e Grand Prix numa noite só
 
 Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem junta as frentes da 4.63 faz isso. [Como funciona cada modo](MODOS_DE_JOGO.md) e [o estudo que pediu os modos](ESTUDO_JOGOS_MMA.md).
 
@@ -43,7 +65,7 @@ Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem jun
 - O menu ganhou duas entradas por `ModeCards`. A frente dos menus pode desenhar do jeito dela.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
-## Em aberto — Saída do canto andando
+### Saída do canto andando
 
 Base na 4.62.0, na mesma branch das Lutas históricas. Pedido do dono com foto: no começo do round o atleta vinha com o tronco para a frente e os dois pés atrás do quadril.
 

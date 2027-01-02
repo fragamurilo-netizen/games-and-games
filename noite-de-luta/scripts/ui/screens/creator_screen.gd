@@ -21,6 +21,9 @@ const PAGES := {
 }
 const CHILD := {"rosto/Pele": "Rosto", "corpo/Pele": "Corpo"}
 ## Como as abas se chamavam na tela antiga de Visual.
+const Pad := preload("res://scripts/ui/components/sculpt_pad.gd")
+## As partes em que modelar arrastando o corpo na tela fica à mão.
+const BY_HAND := [["rosto", "Formato"], ["corpo", "Proporções"]]
 const OLD := {"roupa": "calcao", "estudio": "rosto"}
 const STEPS := 60
 
@@ -250,7 +253,7 @@ func _sync_rail() -> void:
 		_tab_box.add_child(UIKit.scroll_tabs(_tabs(), _tab, _open_tab))
 	if _strip_box != null:
 		UIKit.clear(_strip_box)
-		var items := _parts(_tab).map(func(it: Array) -> Array: return [_part_key(it), CHILD.get(_part_key(it), it[1])])
+		var items := _parts(_tab).map(func(it: Array) -> Array: return [_part_key(it), DesignSpec.word(CHILD.get(_part_key(it), it[1]))])
 		if items.size() > 1:
 			_strip_box.add_child(UIKit.scroll_tabs(items, _part_key([_kind, _group]), _turn_to))
 
@@ -379,6 +382,8 @@ func _his_fields(kind: String) -> Array:
 func _more_rows() -> Array:
 	if _kind == "calcao" and _group == _parts("calcao")[0][1]:
 		return [["Conjuntos, luvas e roupa de apresentação", _away.bind("calcao")]]
+	if [_kind, _group] in BY_HAND and not RealPhotos.needs_silhouette(_actor, world()):
+		return [["Modelar em 3D", _sculpt]]
 	return []
 
 
@@ -606,6 +611,8 @@ func _lent_more() -> void:
 	var extra := []
 	if _kind in ["rosto", "corpo"] and _tab != "pele":
 		extra.append(["Ajustar por uma foto", _photo_ref.bind(_kind == "corpo")])
+		if not RealPhotos.needs_silhouette(_actor, world()):
+			extra.append(["Modelar em 3D", _sculpt])
 	if _kind == "rosto":
 		extra.append(["Variações do estúdio", _away.bind("estudio")])
 	Sheets.lent(_kind, _title, kept, true, _borrow, _as_born, extra)
@@ -640,6 +647,18 @@ func _from_outside(f: Fighter) -> void:
 	_outside = true
 	_open_part([_kind, _group])
 	_built_stamp = ""
+
+
+## Arrastar o corpo ou o rosto na própria imagem, duas medidas por gesto.
+func _sculpt() -> void:
+	Pad.open(world(), _actor, _kind == "rosto", _apply_sculpt)
+
+
+func _apply_sculpt(changes: Dictionary, face: bool, _yaw: float) -> void:
+	var back := [_kind, _group]
+	_photo_apply(changes, not face)
+	if back in _parts(_tab):
+		_open_part(back)
 
 
 func _photo_ref(full: bool) -> void:

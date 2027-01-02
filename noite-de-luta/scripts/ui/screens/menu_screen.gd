@@ -19,6 +19,8 @@ const FOOT := 76
 
 var _selected := 0
 var _entries: Array[Button] = []
+## As linhas do menu como estão na tela, para o teclado e o controle.
+var _grid: Array = []
 var _desktop := false
 var _photo: InkPhoto
 
@@ -233,6 +235,7 @@ func _rows(into: Container, all: Array[Dictionary], main_px: int, card_px: int) 
 
 ## Teclado e controle: cima e baixo andam de linha em linha; os lados, dentro da linha.
 func _wire(grid: Array) -> void:
+	_grid = grid
 	for r in grid.size():
 		var row: Array = grid[r]
 		for c in row.size():

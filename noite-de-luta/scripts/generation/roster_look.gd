@@ -146,15 +146,20 @@ static func write(row: Dictionary, f: Fighter) -> void:
 	look.erase("drawn_portrait")
 	look["semente"] = int(look.get("semente", f.face_seed))
 	look["base_visual"] = int(look.get("base_visual", f.eth))
-	var dna := VisualIdentity.resolve(look.semente, f.look)
-	for axis: String in VisualIdentity.AXES:
-		look["an_" + axis] = dna[axis]
+	# O corpo viaja como nasceu (genoma e formação), e não com cada medida travada: medida travada é escolha do jogador,
+	# e o atleta importado perdia o tipo físico que o atleta salvo tem.
+	look["dna"] = (f.look.get("dna", {}) as Dictionary).duplicate()
+	if look.dna.is_empty():
+		look.dna = VisualIdentity.genome(look.semente)
+	if f.look.has("treino"):
+		look["treino"] = (f.look.treino as Array).duplicate()
 	# Conserva os nomes por extenso da ficha (cabelo, pele, olhos, grisalho...)
 	# e substitui só os controles da edição anterior, inclusive os que foram desfeitos.
 	var visual: Dictionary = row.get("visual", {}).duplicate(true)
 	for key: String in _controls(visual):
 		visual.erase(key)
-	visual.erase("fxf")
+	for key: String in ["fxf", "dna", "treino"]:
+		visual.erase(key)
 	visual.merge(look, true)
 	row["visual"] = visual
 	# Só transporte medidas físicas que o jogador mudou.
@@ -166,6 +171,19 @@ static func write(row: Dictionary, f: Fighter) -> void:
 			row["envergadura"] = f.reach_cm
 		if not is_equal_approx(f.natural_kg, float(original[2])):
 			row["peso_habitual"] = f.natural_kg
+
+
+## O genoma e a formação que vieram no arquivo, só com números que o corpo aceita.
+static func _born(visual: Dictionary, look: Dictionary) -> void:
+	var dna: Variant = visual.get("dna")
+	if dna is Dictionary:
+		for axis: String in VisualIdentity.AXES:
+			var n: Variant = dna.get(axis)
+			if typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n)):
+				look.dna[axis] = clampf(float(n), -1.0, 1.0)
+	var form: Variant = visual.get("treino")
+	if form is Array and form.size() >= 4 and form.size() <= 10 and form.all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
+		look["treino"] = form.map(func(n: Variant) -> int: return clampi(int(n), -100, 100))
 
 
 static func apply(row: Dictionary, f: Fighter) -> void:
@@ -181,6 +199,7 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 			var fem := f.is_female()
 			var profile := f.look
 			f.look = {"dna": VisualIdentity.genome(edits.semente)}
+			_born(row.visual, f.look)
 			# A ficha continua responsável pelos ajustes finos e pelo grisalho.
 			for key: String in ["fx", "gr", "gris"]:
 				if profile.has(key):

@@ -21,6 +21,8 @@ func _run() -> void:
 	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
 	await _frames(10)
 	await UIManager.screens_ready()
+	if _arg("lingua") != "":
+		I18n.apply(_arg("lingua"))
 	for scene: String in _arg("cena", "comunidade").split(","):
 		await call("_cena_" + scene)
 	print("Oficina na tela · %d falhas" % fails)
@@ -773,13 +775,30 @@ func _cena_tinta() -> void:
 		side.sort_custom(func(p: Array, q: Array) -> bool: return absf((p[1] as Vector2).distance_to(own) - 1.1) < absf((q[1] as Vector2).distance_to(own) - 1.1))
 		var want: Vector2 = side[0][1]
 		var spot := st._cam.unproject_position(body.skel.global_transform * (side[0][0] as Vector3)) * st._box.size / Vector2(st._view.size)
+		# Uma vizinha pode cair num vinco da malha: vale o erro do meio entre elas.
+		var misses := []
+		for p: Array in at[2]:
+			var step: Vector2 = (p[1] as Vector2) - own
+			if step.length() > 0.8 and step.length() < 2.5:
+				var there := st._cam.unproject_position(body.skel.global_transform * (p[0] as Vector3)) * st._box.size / Vector2(st._view.size)
+				st._grip = []
+				misses.append(st._along(there - on).distance_to(step))
+		st._grip = []
 		var along := st._along(spot - on)
-		_check(along.distance_to(want - own) < (1.4 if z == "flank" else 0.55) # na lateral a volta do tronco muda de passo de um centímetro ao outro
-			, "%s: o arrasto segue a pele (pediu %s, leu %s)" % [z, want - own, along])
+		misses.sort()
+		var miss: float = misses[misses.size() / 2] if not misses.is_empty() else along.distance_to(want - own)
+		var tick := Time.get_ticks_usec()
+		for n in 10:
+			st._along(Vector2(1, 1))
+		print(z, ": o dedo leva a peça em ", (Time.get_ticks_usec() - tick) / 10000.0, " ms")
+		_check(miss < 0.55, "%s: o arrasto segue a pele (erro de %.2f cm em %d vizinhos)" % [z, miss, misses.size()])
 		var got := []
 		var hear := func(place: Dictionary) -> void: got.append(place)
 		st.skin_touched.disconnect(s._touch_skin)
 		st.skin_touched.connect(hear)
+		# Um tico para dentro: a vizinha pode estar bem na beira do contorno.
+		spot = on.lerp(spot, 0.9)
+		want = own.lerp(want, 0.9)
 		st._tap(spot)
 		st.skin_touched.disconnect(hear)
 		st.skin_touched.connect(s._touch_skin)
@@ -806,6 +825,36 @@ func _cena_tinta() -> void:
 	s._save()
 	await _frames(6)
 	_check(UIManager.current() != s and not (f.look.tinta as Array).is_empty() and InkDesign.has_own(f) and not FaceDesign.touched(f), "Pronto leva as tatuagens ao atleta")
+
+
+## Modelar arrastando o corpo e o rosto, aberto pelo criador.
+func _cena_modelar() -> void:
+	var f := _career()
+	UIManager.goto("menu")
+	UIManager.push("look", {"id": f.id, "tab": "corpo"})
+	var s := UIManager.current()
+	await _stage_up(s)
+	for part: Array in s.BY_HAND:
+		s._open_tab(s._tab_of(part[0], part[1]))
+		s._turn_to(s._part_key(part))
+		await _stage_rest(s)
+		await _shot("modelar_" + part[0])
+		var row: Node = s.content().find_child("Modelarem3D", true, false)
+		_check(row != null, "a linha de modelar está na parte " + part[1])
+		s._sculpt()
+		await _frames(40)
+		var pad: Control = get_tree().root.find_child("SculptPad", true, false)
+		_check(pad != null, "abre o corpo para arrastar")
+		if pad == null:
+			continue
+		pad._set_axis(0, 0.9)
+		pad._set_axis(1, 0.7)
+		await _frames(160)
+		await _shot("modelar_" + part[0] + "_arrasta")
+		pad._commit()
+		await _stage_rest(s)
+		_check([s._kind, s._group] == part and s._past.size() > 0, "volta para a mesma parte, com Desfazer")
+		await _shot("modelar_" + part[0] + "_depois")
 
 
 ## A grade de cabelos e a de barbas no rosto do atleta. --sexo=m|f  --real: um atleta com rosto medido.

@@ -279,7 +279,7 @@ func _card(name: String, id := -1) -> void:
 		if fail != "":
 			UIManager.toast(fail, UIColors.RED)
 		return fail == ""
-	const LABELS := {"nome": "Nome novo", "apelido": "Apelido", "sigla": "Sigla", "lema": "Lema", "canal": "Canal de TV"}
+	const LABELS := {"nome": "Nome novo", "apelido": "Apelido", "sigla": "Sigla", "cidade": "Cidade", "lema": "Lema", "canal": "Canal de TV"}
 	for key: String in ModPacks.TEXTS[part]:
 		var line := ModRow.field(v, LABELS[key], values[key], int(ModPacks.TEXTS[part][key]), name if key == "nome" and part != "ligas" else "")
 		line.name = key

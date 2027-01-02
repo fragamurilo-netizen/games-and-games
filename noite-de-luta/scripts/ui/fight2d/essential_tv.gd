@@ -1037,7 +1037,8 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 	var how: String = {"KO": "NOCAUTE", "TKO": "NOCAUTE TÉCNICO", "FIN": "FINALIZAÇÃO", "FINT": "FINALIZAÇÃO", "medical": "NOCAUTE TÉCNICO"}.get(stage._method, "")
 	if stage._ann < 0.0:
 		if how != "" and stage._winner >= 0:
-			var clock := String(stage.bug.get("clock", ""))
+			# O tempo do resultado é o que já correu, o mesmo que o locutor lê.
+			var clock := Fmt.elapsed(stage.fin_at) if stage.fin_at >= 0.0 else String(stage.bug.get("clock", ""))
 			finish(ci, w, h, stage._winner, String(stage._short_names()[stage._winner]), I18n.t(how), Ink.span(stage._end_t, 0.9, 0.9 + FINISH_S, 0.85), lift,
 				"R%d  %s" % [maxi(1, int(stage.bug.get("r", 1))), clock] if clock != "" else "")
 		return

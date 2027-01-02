@@ -77,7 +77,7 @@ static func goal(r: Rig2D) -> Dictionary:
 	# a ficha também afina os dois segmentos, a mão passa a parecer maior
 	# que o antebraço. Usar a massa magra como segunda medida em atletas
 	# gerados depois do ajuste de volume. Respeitar fotos e edições.
-	if not a.has("medida") and not f.has("real_key"):
+	if not a.has("medida") and not f.has("real_key") and not f.has(VisualIdentity.BORN):
 		var lean_mass := kg * (1.0 - fat)
 		var scale := sqrt(lean_mass / (48.0 if fem else 69.0) * (165.0 if fem else 178.0) / cm)
 		var biceps := (26.8 if fem else 34.3) * scale

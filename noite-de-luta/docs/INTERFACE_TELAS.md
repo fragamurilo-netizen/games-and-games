@@ -1,5 +1,8 @@
 # Telas do CagePulse: o que já passou pelo passe de interface
 
+> **Histórico.** Na 4.63.0 todas estas telas foram redesenhadas na [linguagem de cartaz e fita](INTERFACE_CARTAZ.md), por
+> pedido do dono. As tabelas abaixo contam o que mudou até a 4.34.0 e servem de lista de chaves para as fotos.
+
 Inventário feito em 31/12/2026 com `tools/todas_telas_runner.gd`, que abre e fotografa uma tela por vez no celular (390×844) e, com `--pc`, no computador (1280×720). São 93 telas. A luta ao vivo, o boxe ao vivo e o replay ficam fora da lista: são da frente da luta e só receberam a cortina de carregamento da 4.26.0.
 
 Como refazer as fotos:
@@ -123,6 +126,23 @@ Colunas: **4.26.0** e **4.30.0** dizem o que mudou em cada versão. Linha sem na
 | Menu de seções | `atl_secoes` |  |  |
 | Temporada | `atl_season` |  | Idem |
 | Opções (carreira) | `atl_settings` | Cinco abas no celular |  |
+
+Telas novas do atleta na 4.63, no padrão de [cartaz](INTERFACE_CARTAZ.md). As fotos saem do `vida_atleta_runner`, e as regras estão em [MODO_ATLETA.md](MODO_ATLETA.md):
+
+| Tela | Registro em `UIManager` |
+|---|---|
+| Academia 3D | `place` |
+| Golpes | `athlete_moves` |
+| Sparring: escolha, fila e nota | `athlete_spar` |
+| Trajetória e recordes | `athlete_path` |
+| Celular: mensagens, redes, empresário e propostas | `athlete_phone` |
+| Patrocínios | `athlete_brands` |
+| Escritório | `athlete_office` |
+| Viradas: peso, sair da luta, parar, seguir com um aluno | `athlete_turn` |
+| Despedida | `farewell` |
+| Noite do Contender Series | `contender_night` |
+| Campeonato amador e dia no ginásio | `amateur`, `amateur_hall` |
+| Primeiro dia de profissional | `turn_pro` |
 
 ## Medição das telas (4.34.0)
 
