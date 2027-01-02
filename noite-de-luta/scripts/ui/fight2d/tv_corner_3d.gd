@@ -5,6 +5,8 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## A tela pode abrir o tratamento (`open`, `tool`, `aim`) e a mão do cutman vai aonde o jogador manda.
 const Props := preload("res://scripts/ui/fight2d/ceremony_props_3d.gd")
 const Placa := preload("res://scripts/ui/fight2d/tv_card_3d.gd")
+const Tools := preload("res://scripts/ui/fight2d/cutman_tools_3d.gd")
+const Touch := preload("res://scripts/ui/fight2d/face_touch.gd")
 
 const TIRED := [0.10, 0.42, 0.0, 0.35, 0.25, 0.0]
 const HURTS := [0.55, 0.20, 0.30, 0.65, 0.50, 0.0]
@@ -32,11 +34,30 @@ var tool := ""
 var only := -1
 var aim := Vector2(0.55, 0.45)
 var press := 0.0
+## Quanto a lente chega no rosto (1 = a distância do cutman) e a fisgada de dor, que passa sozinha.
+var lean_in := 1.0
+var sting := 0.0
+## O estado da ferramenta que a pessoa tem na mão: gelo no metal e sangue no algodão.
+var cold := 1.0
+var soak := 0.0
+var _wince := 0.0
+var _relief: Array = [null, null]
 var _aim := Vector2(0.55, 0.45)
 var _press := 0.0
 ## 1 = a ferramenta está na mão direita do cutman (esquerda do atleta), 0 = na esquerda.
 var _arm := 1.0
 var _card: Placa
+
+## Exame com a tela no comando (`doctor_exam.gd`): quem está diante do médico (-1 = o palco decide), se os dois ficaram de
+## pé no meio do round, o relógio da cena e a resposta.
+var exam_side := -1
+var exam_up := false
+var exam_clock := 0.0
+var exam_stop := false
+## Pelos olhos do atleta: para onde ele olha e onde está a lanterna, de -1 a 1 para a direita e para cima dele.
+var inside := false
+var gaze := Vector2.ZERO
+var lamp_at := Vector2.ZERO
 
 
 func _init(view: FightView3D) -> void:
@@ -67,18 +88,83 @@ func face_at(screen: Vector2) -> Vector2:
 	if side < 0 or _faces[side] == null:
 		return Vector2.ZERO
 	var look: Look = _faces[side]
-	var r: Rig2D = v._figs[side].rig
 	var best := Vector2.ZERO
 	var near := INF
 	var px := screen * Vector2(v._vp.size)
 	for i in 21:
 		for j in 21:
 			var q := Vector2(i / 10.0 - 1.0, j / 10.0 - 1.0)
-			var d := v._cam.unproject_position(on_face(look, r, q)).distance_squared_to(px)
+			var d := v._cam.unproject_position(relief(side).at(look, q)).distance_squared_to(px)
 			if d < near:
 				near = d
 				best = q
 	return best
+
+
+## O caminho de volta: onde um ponto do rosto aparece, de 0 a 1 na vista. Infinito quando não há rosto em cena.
+func on_screen(at: Vector2) -> Vector2:
+	var side := treat if treat >= 0 else _who
+	if side < 0 or _faces[side] == null:
+		return Vector2.INF
+	return v._cam.unproject_position(relief(side).at(_faces[side], at)) / Vector2(v._vp.size)
+
+
+## A pele do rosto de cada um, medida uma vez na malha.
+func relief(i: int) -> Touch:
+	var body: RefCounted = v._figs[i].body
+	if _relief[i] == null or _relief[i].body != body:
+		_relief[i] = Touch.new(body)
+	return _relief[i]
+
+
+# --- Exame na mão da tela -------------------------------------------------------------------
+
+func exam_open(side: int, on_feet: bool) -> void:
+	exam_side = side
+	exam_up = on_feet
+	exam_clock = 0.0
+	exam_stop = false
+	inside = false
+	gaze = Vector2.ZERO
+	lamp_at = Vector2.ZERO
+	_shot = ""
+
+
+## Parou: o palco assume a cena do ponto em que ela está (`_medical_side`). Liberou: a câmera volta para onde estava.
+func exam_close() -> void:
+	exam_side = -1
+	inside = false
+	if not exam_stop:
+		_shot = ""
+
+
+## Quanto a cabeça vira de uma ponta à outra da luz, em radianos. Em pé, na tela estreita, a lanterna passa mais perto.
+func _sweep() -> Vector2:
+	return Vector2(0.30, 0.20) if aspect() < 0.8 else Vector2(0.52, 0.27)
+
+
+func _sight(c: Dictionary, at: Vector2) -> Vector3:
+	var turn_by := at * _sweep()
+	var flat: Vector3 = (c.ahead as Vector3) * cos(turn_by.x) + (c.right as Vector3) * sin(turn_by.x)
+	return (flat * cos(turn_by.y) + Vector3.UP * sin(turn_by.y)).normalized()
+
+
+## Os olhos dele, um palmo à frente do crânio, para o próprio rosto não entrar na lente.
+func _eye_point(i: int) -> Vector3:
+	var u: float = v._figs[i].rig.height_k
+	return _heads[i] + (corner(i).ahead as Vector3) * 0.62 * u + Vector3.UP * 0.05 * u
+
+
+func _lamp_point(i: int) -> Vector3:
+	return _eye_point(i) + _sight(corner(i), lamp_at) * 1.75 * float(v._figs[i].rig.height_k)
+
+
+## Onde a lanterna aparece, de 0 a 1 na vista. Infinito quando ela está atrás da lente.
+func lamp_on_screen() -> Vector2:
+	if exam_side < 0 or _who < 0:
+		return Vector2.INF
+	var at := _lamp_point(_who)
+	return Vector2.INF if v._cam.is_position_behind(at) else v._cam.unproject_position(at) / Vector2(v._vp.size)
 
 
 # --- Lugar ----------------------------------------------------------------------------------
@@ -109,7 +195,7 @@ func _hand(i: int) -> float:
 
 
 func medical() -> bool:
-	return v.brain._medical_side >= 0
+	return exam_side >= 0 or v.brain._medical_side >= 0
 
 
 ## A câmera está com a placa do round.
@@ -119,13 +205,15 @@ func on_card() -> bool:
 
 ## O árbitro parou o round e levou o atleta até o médico: o exame é com os dois em pé.
 func standing() -> bool:
-	return medical() and not v.brain._between
+	return exam_up if exam_side >= 0 else medical() and not v.brain._between
 
 
 func focus() -> int:
 	var st := v.brain
 	if treat >= 0:
 		return treat
+	if exam_side >= 0:
+		return exam_side
 	if medical():
 		return st._medical_side
 	if only >= 0:
@@ -140,7 +228,10 @@ func play() -> void:
 	clock += v._dt
 	_since += v._dt
 	# No meio do round a parada é curta: o mesmo exame, mais apressado.
-	_exam = _exam + v._dt * (1.75 if standing() else 1.0) if medical() else 0.0
+	if exam_side >= 0:
+		_exam = exam_clock
+	else:
+		_exam = _exam + v._dt * (1.75 if standing() else 1.0) if medical() else 0.0
 	if st._round_now != _round:
 		_round = st._round_now
 		_seen = [0, 0]
@@ -153,6 +244,7 @@ func play() -> void:
 	_aim = _aim.lerp(aim, 1.0 - exp(-12.0 * v._dt))
 	_press = lerpf(_press, press, 1.0 - exp(-10.0 * v._dt))
 	_sipping = null
+	sting = maxf(0.0, sting - v._dt * 2.4)
 	for i in 2:
 		if standing():
 			_waits(i)
@@ -166,12 +258,12 @@ func _waits(i: int) -> void:
 	var r: Rig2D = fig.rig
 	var c := corner(i)
 	var at: Vector3 = c.seat + c.ahead * 1.3 * r.height_k
-	var look := idle(fig, at, rad_to_deg(c.yaw), "fala_outro" if i == v.brain._medical_side else "fala_calma", clock + i * 2.0, 0.55, 0.10, false)
+	var look := idle(fig, at, rad_to_deg(c.yaw), "fala_outro" if i == _who else "fala_calma", clock + i * 2.0, 0.55, 0.10, false)
 	var breath := sin(clock * 4.6 + i)
 	for n: int in [P.NECK, P.HEAD, P.SH, P.SH + 1, P.EL, P.EL + 1]:
 		look.p[n] += Vector3.UP * breath * 0.05 * r.height_k
 	look.palms = Vector2(0.42, 0.42)
-	if i == v.brain._medical_side:
+	if i == _who:
 		_follow(look, r, c)
 		look.mood = PackedFloat32Array(HURTS)
 	else:
@@ -211,7 +303,7 @@ func _athlete(i: int) -> void:
 	var drink := _drinks(i)
 	var coach: Vector3 = c.seat + ahead * 2.3 * u + right * _hand(i) * 2.0 * u + Vector3.UP * 5.1 * u
 	var care := treat == i or _cares(i)
-	if medical() and st._medical_side == i:
+	if medical() and i == _who:
 		_follow(look, r, c)
 	elif care:
 		# De cara erguida para o cutman, os olhos para a frente.
@@ -220,8 +312,20 @@ func _athlete(i: int) -> void:
 	else:
 		watch(look, coach, 0.85)
 	look.mood = PackedFloat32Array(HURTS if care else TIRED)
+	if treat == i:
+		# Ele olha para quem cuida. Com a mão perto do olho, aperta as pálpebras.
+		var near := _press * (1.0 - smoothstep(0.30, 0.62, Vector2(absf(_aim.x) - 0.48, (_aim.y - 0.12) * 0.8).length())) if tool != "agua" else 0.0
+		_wince = move_toward(_wince, near, v._dt * 5.0)
+		for n in look.mood.size():
+			look.mood[n] = lerpf(TIRED[n], HURTS[n], _wince)
 	look.mood[1] = clampf(look.mood[1] * (0.65 + 0.5 * breath), 0.0, 1.0)
 	look.mood[0] = maxf(look.mood[0], 1.0 if fmod(clock + i * 1.7, 3.4) < 0.14 else 0.0)
+	if treat == i and sting > 0.0:
+		# A mão pesou: ele fecha os olhos, trinca os dentes e tira o rosto um palmo.
+		look.eyes = turn(look.eyes, (look.eyes + right * signf(_aim.x + 0.001) * 0.30 - Vector3.UP * 0.10).normalized(), sting)
+		look.mood[0] = maxf(look.mood[0], sting * 0.9)
+		look.mood[2] = maxf(look.mood[2], sting * 0.8)
+		look.mood[3] = maxf(look.mood[3], sting)
 	if drink > 0.0:
 		var own := treat != i
 		# Na mão dele o queixo quase não sobe; servido pelo cutman, ele entrega a cabeça para trás.
@@ -278,6 +382,10 @@ func cast() -> void:
 	put_away()
 	if not v._ref_fig.is_empty():
 		v._ref_fig.root.visible = false
+	# O técnico do intervalo em 2D já vem posado de outro lugar: só aparece quem esta cena colocar.
+	for c: Rig2D in st.coaches:
+		if v._cast.has(c):
+			v._cast[c].root.visible = false
 	for i in 2:
 		if standing():
 			if i < v._seats.size():
@@ -297,7 +405,8 @@ func cast() -> void:
 		return
 	if on_card():
 		_card.cast()
-	if _who < st.coaches.size():
+	# Pelos olhos do cutman o técnico ajoelhado fica atrás da câmera.
+	if _who < st.coaches.size() and treat != _who:
 		_coach(_who, 1.0)
 	if treat == _who or _cares(_who) or _hurt(_who):
 		_cutman(_who)
@@ -423,23 +532,46 @@ func _first_person(i: int, r: Rig2D, fig: Dictionary) -> void:
 	_arm = move_toward(_arm, 1.0 if _aim.x > 0.08 else (0.0 if _aim.x < -0.08 else roundf(_arm)), v._dt * 5.0)
 	var right := face.eyes.cross(face.crown).normalized()
 	# A água vai sempre à boca, onde quer que o dedo esteja.
-	var point := on_face(face, fr, _aim if tool != "agua" else Vector2(_aim.x * 0.15, -0.62))
-	var long := {"cotonete": 0.62, "ferro": 0.34, "vaselina": 0.20, "gelo": 0.42, "toalha": 0.25, "agua": 0.42}.get(tool, 0.30) as float
+	var at := _aim if tool != "agua" else Vector2(_aim.x * 0.15, -0.62)
+	var map := relief(i)
+	var point := map.at(face, at)
+	var skin := map.out(face, at).slerp(face.eyes, 0.25)
 	var lead := 0 if _arm >= 0.5 else 1
+	var swap := 1.0 - absf(_arm * 2.0 - 1.0)
+	var lift := 0.24 * (1.0 - smoothstep(0.0, 0.35, _press))
+	var tip := point + skin * lift * u
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
-		var mine := smoothstep(0.5, 1.0, _arm) if s == 0 else 1.0 - smoothstep(0.0, 0.5, _arm)
-		var off := (face.eyes * 0.75 - right * z * 0.62 - Vector3.UP * 0.42).normalized()
-		var work := point + off * (long + 0.18 + 0.42 * (1.0 - _press)) * u
+		var pole := ch.z * z * 0.9 - Vector3.UP
 		var jaw := face.p[P.HEAD] + (face.eyes * 0.05 - right * z * 0.74 - face.crown * 0.46) * u
 		var low := face.p[P.HEAD] + (face.eyes * 0.9 - right * z * 1.15 - Vector3.UP * 1.5) * u
-		var swap := 1.0 - absf(_arm * 2.0 - 1.0)
-		Actor.reach(look.p, r, s, jaw.lerp(work, mine).lerp(low, swap * 0.8), ch.z * z * 0.9 - Vector3.UP)
-	look.palms = Vector2(0.14, 0.60) if lead == 0 else Vector2(0.60, 0.14)
+		if s != lead or tool == "":
+			Actor.reach(look.p, r, s, jaw.lerp(low, swap * 0.8), pole)
+			continue
+		# A palma vem de fora e de baixo: a ferida fica à vista, com a ponta da ferramenta em cima dela.
+		var side := (-right * z * 0.80 - Vector3.UP * Tools.low(tool) + face.eyes * 0.2).slide(skin).normalized()
+		var arm := Tools.arm(tool)
+		var palm := (tip + (skin * arm.x + side * arm.y) * u).lerp(low, swap * 0.8)
+		# Se o braço não chega, ele dá um passo para perto.
+		var short := (palm - look.p[P.SH + s]) * FLAT
+		var gap := look.p[P.SH + s].distance_to(palm) - (r.upper_arm + r.forearm) * u * 0.94
+		if gap > 0.0:
+			for n in look.p.size():
+				look.p[n] += short.normalized() * gap
+		var goal := palm
+		for k in 3:
+			Actor.reach(look.p, r, s, goal, pole)
+			goal += palm - grip(look, r, s)[0]
+		Actor.reach(look.p, r, s, goal, pole)
+	var held := float(Tools.PALMS.get(tool, 0.14))
+	look.palms = Vector2(held, 0.60) if lead == 0 else Vector2(0.60, held)
 	v._subjects.append(fig)
 	wear(fig, look)
 	if tool != "":
-		_hold(tool, look, r, lead, point, (look.p[P.WR + lead] - point).normalized())
+		var palm := grip(look, r, lead)[0]
+		# No meio da troca de mão a ferramenta vai junto com ela.
+		var free := palm - (palm - tip).normalized() * Tools.arm(tool).length() * u
+		Tools.put(self, tool, tip.lerp(free, smoothstep(0.0, 0.3, swap)), skin, palm, u, cold, soak)
 
 
 ## O que está na mão: `point` é onde encosta, `off` a direção de quem segura.
@@ -478,11 +610,15 @@ func _aide(i: int) -> void:
 	var u := r.height_k
 	var side := _hand(i)
 	var c := corner(i)
-	var at: Vector3 = c.seat + c.right * side * 2.45 * u + c.ahead * 0.20 * u
+	# Com a câmera nos olhos do cutman ele atende por entre as cordas, em pé do lado de fora, e o rosto dele cabe no quadro.
+	var outside := treat == i
+	var at: Vector3 = c.seat + c.right * side * (1.70 if outside else 2.45) * u + c.ahead * (-1.85 if outside else 0.20) * u
 	var to: Vector3 = (_heads[i] - at) * FLAT
-	var look := idle(fig, at, rad_to_deg(Actor.yaw_of(to)) + 10.0 * side, "fala_outro", clock + 4.0, 0.5, 0.15, false)
-	squat(look, r, 0.50 * u, 0.25 * u)
-	lean(look.p, P.chest_of(look.p).z, -0.42)
+	var look := idle(fig, at, rad_to_deg(Actor.yaw_of(to)) + (4.0 if outside else 10.0) * side, "fala_outro", clock + 4.0, 0.5, 0.15, false)
+	squat(look, r, (1.55 if outside else 0.50) * u, (0.45 if outside else 0.25) * u)
+	lean(look.p, P.chest_of(look.p).z, -0.20 if outside else -0.42)
+	if outside:
+		v._subjects.append(fig)
 	var face: Look = _faces[i]
 	var ch := P.chest_of(look.p)
 	var right := face.eyes.cross(face.crown).normalized()
@@ -514,6 +650,9 @@ func _examine(i: int) -> void:
 	var st := v.brain
 	var r: Rig2D = st.doctor
 	var fig := v._guest(r, -0.6)
+	if inside:
+		_face_to_face(i, r, fig)
+		return
 	var u := r.height_k
 	var c := corner(i)
 	var ahead: Vector3 = c.ahead
@@ -544,7 +683,7 @@ func _examine(i: int) -> void:
 	watch(look, face.p[P.HEAD], 1.0)
 	look.mood = PackedFloat32Array(CAREFUL)
 	look.mood[1] = 0.06 + 0.42 * absf(sin(clock * 7.1)) * (0.5 + 0.5 * sin(clock * 1.7 + 1.0))
-	var stop := st._ended or bool(st._act.get("b", {}).get("stop", false))
+	var stop := exam_stop if exam_side >= 0 else st._ended or bool(st._act.get("b", {}).get("stop", false))
 	if verdict > 0.0:
 		_verdict(look, r, stop, verdict, _exam - FINGER, c)
 	wear(fig, look)
@@ -554,6 +693,38 @@ func _examine(i: int) -> void:
 		var flat := axis.cross(Vector3.UP).normalized()
 		thing("lanterna", _lamp).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), g[0] + axis * 0.14 * u)
 	_watchers(i, stop, verdict)
+
+
+## Pelos olhos do atleta: o rosto do médico de frente, a um braço de distância, e a lanterna entre os dois, sempre apontada
+## para quem olha.
+func _face_to_face(i: int, r: Rig2D, fig: Dictionary) -> void:
+	var u := r.height_k
+	var c := corner(i)
+	var ahead: Vector3 = c.ahead
+	var eye_at := _eye_point(i)
+	var at: Vector3 = (eye_at * FLAT) + ahead * 3.25 * u + (c.right as Vector3) * 0.22 * u
+	var look := idle(fig, at, rad_to_deg(Actor.yaw_of(-ahead)), "fala_calma", clock, 0.5, 0.12, false)
+	squat(look, r, clampf(look.p[P.HEAD].y - eye_at.y - 0.62 * u, 0.0, 2.6 * u), 0.15 * u)
+	lean(look.p, P.chest_of(look.p).z, -0.20)
+	var ch := P.chest_of(look.p)
+	var lamp := _lamp_point(i)
+	var axis := (eye_at - lamp).normalized()
+	var palm := lamp - axis * 0.43 * u
+	var pole := ch.z * 0.9 - Vector3.UP
+	var goal := palm
+	look.palms = Vector2(0.10, 0.5)
+	for k in 3:
+		Actor.reach(look.p, r, 0, goal, pole)
+		goal += palm - grip(look, r, 0)[0]
+	Actor.reach(look.p, r, 0, goal, pole)
+	watch(look, eye_at, 1.0)
+	look.mood = PackedFloat32Array(CAREFUL)
+	look.mood[0] = 1.0 if fmod(clock, 3.7) < 0.13 else look.mood[0]
+	v._subjects.append(fig)
+	wear(fig, look)
+	var flat := axis.cross(Vector3.UP).normalized()
+	thing("lanterna", _lamp).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), lamp - axis * 0.29 * u)
+	_judge(i, false, 0.0, 9.4, 4.4)
 
 
 ## Onde o dedo passa: de um lado ao outro, a um palmo e meio do nariz.
@@ -608,12 +779,18 @@ func _watchers(i: int, stop: bool, verdict: float) -> void:
 		watch(look, _heads[i], 0.9)
 		look.mood = PackedFloat32Array(URGE)
 		wear(fig, look)
+	_judge(i, stop, verdict, 5.6, 2.3)
+
+
+## O árbitro espera a resposta a esta distância da cadeira, para a frente e para o lado.
+func _judge(i: int, stop: bool, verdict: float, far: float, aside: float) -> void:
 	if v._ref_fig.is_empty():
 		return
 	v._ref_fig.root.visible = true
-	var ref: Rig2D = st.ref
+	var c := corner(i)
+	var ref: Rig2D = v.brain.ref
 	var u := ref.height_k
-	var spot: Vector3 = c.seat + c.ahead * 5.6 * u + c.right * hand * 2.3 * u
+	var spot: Vector3 = c.seat + c.ahead * far * u + c.right * _hand(i) * aside * u
 	var look := idle(v._ref_fig, spot, rad_to_deg(Actor.yaw_of((_heads[i] - spot) * FLAT)), "fala_calma", clock + 2.0, 0.7, 0.12, false)
 	if stop and verdict > 0.5:
 		var wave := 0.5 + 0.5 * sin((_exam - FINGER) * 9.0)
@@ -700,6 +877,12 @@ func lens(dt: float, cut: bool) -> void:
 	var u: float = fig.rig.height_k
 	var p: PackedVector3Array = fig.spots[0]
 	var seat: Vector3 = c.seat
+	if inside and exam_side >= 0:
+		_shot = "olhos"
+		v._cam.fov = 52.0 if not narrow else 68.0
+		var eye_at := _eye_point(_who)
+		place(eye_at, eye_at + _sight(c, gaze) * 3.0, 1.0, dt, true)
+		return
 	var want := _wants()
 	if want != _shot:
 		_shot = want
@@ -721,8 +904,8 @@ func lens(dt: float, cut: bool) -> void:
 			if treat >= 0:
 				v._cam.fov = 40.0 if not narrow else 46.0
 				var ahead: Vector3 = c.ahead
-				var from := head + ahead * 2.95 * u + Vector3.UP * 0.30 * u
-				place(from + sway(v._t) * 0.35, head + ahead * 0.35 * u - Vector3.UP * (0.10 if not narrow else 0.42) * u, 6.0, dt, cut)
+				var from := head + ahead * 2.95 * lean_in * u + Vector3.UP * 0.30 * u
+				place(from + sway(v._t) * 0.35, head + ahead * 0.35 * u - Vector3.UP * (0.10 if not narrow else 0.24) * u, 6.0, dt, cut)
 				return
 			# Só o rosto e as mãos de quem cuida, com a cabeça no terço de cima.
 			v._cam.fov = 20.0

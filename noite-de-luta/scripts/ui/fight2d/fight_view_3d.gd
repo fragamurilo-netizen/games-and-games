@@ -3452,8 +3452,57 @@ func corner_face_at(at: Vector2) -> Vector2:
 	return _tv.corner.face_at(at / size.max(Vector2.ONE))
 
 
+## Onde um ponto do rosto aparece nesta vista.
+func corner_point(at: Vector2) -> Vector2:
+	return _tv.corner.on_screen(at) * size
+
+
+## De que lado do rosto cada lesão está: -1 é a direita do atleta, no sentido de `corner_aim`.
+func corner_sides(side: int) -> Vector4:
+	return -ArenaEffects.sides(_figs[side].rig) if side < _figs.size() else -Vector4.ONE
+
+
+## O gelo que ainda há no ferro e o sangue que o algodão já puxou, de 0 a 1.
+func corner_state(cold: float, soak: float) -> void:
+	_tv.corner.cold = cold
+	_tv.corner.soak = soak
+
+
+## A mão pesou: ele se encolhe.
+func corner_hurt() -> void:
+	_tv.corner.sting = 1.0
+
+
 func corner_close() -> void:
 	_tv.corner.close()
+
+
+## O médico com a tela no comando (`doctor_exam.gd`). `on_feet`: o relógio do round parou e os dois ficaram em pé.
+func exam_open(side: int, on_feet: bool) -> void:
+	_tv.corner.exam_open(side, on_feet)
+
+
+func exam_show(clock: float, stop: bool) -> void:
+	_tv.corner.exam_clock = clock
+	_tv.corner.exam_stop = stop
+
+
+## Pelos olhos do atleta. Devolve onde a lanterna aparece nesta vista, infinito se ela ficou para trás.
+func exam_eyes(on: bool, gaze: Vector2, lamp: Vector2) -> Vector2:
+	_tv.corner.inside = on
+	_tv.corner.gaze = gaze
+	_tv.corner.lamp_at = lamp
+	return _tv.corner.lamp_on_screen() * size
+
+
+func exam_close() -> void:
+	_tv.corner.exam_close()
+	# A luta volta de outro lugar: o pé preso na lona e as molas do corpo eram de antes do médico.
+	_capture.clear()
+	_inertia.clear()
+	_floor.clear()
+	_tie.clear()
+	_snap = true
 
 
 ## Desligado só pelas provas que comparam o antes e o depois.

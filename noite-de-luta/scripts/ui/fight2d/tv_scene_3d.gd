@@ -822,7 +822,14 @@ func place(spot: Vector3, look: Vector3, follow: float, dt: float, cut: bool) ->
 	v._cam_look = v._cam_look.lerp(look, k)
 	v._live_distance = 0.0
 	v._shot_age = 0.0 if cut else v._shot_age + dt
+	if cut:
+		_gone.clear()
 	_clear_lens()
+
+
+## Quem já saiu da frente neste plano. Só um corte traz a pessoa de volta: no limite da distância, o balanço da câmera
+## fazia ela sumir e aparecer.
+var _gone := {}
 
 
 ## Ninguém fica colado na lente: quem está de passagem bem na frente da câmera some do quadro, como se ela
@@ -839,5 +846,6 @@ func _clear_lens() -> void:
 			continue
 		var hip: Vector3 = (fig.root as Node3D).transform * fig.body._world[Body3D.B_PELVIS].origin
 		var way_to := (hip - at) * FLAT
-		if way_to.length() < 2.6 or way_to.length() < room and way_to.normalized().dot((ahead * FLAT).normalized()) > 0.1:
+		if _gone.has(fig.root) or way_to.length() < 2.6 or way_to.length() < room and way_to.normalized().dot((ahead * FLAT).normalized()) > 0.1:
+			_gone[fig.root] = true
 			fig.root.visible = false

@@ -9,6 +9,7 @@ const CALLS := {"sair":"Jab e saída", "cortar":"Feche as saídas", "pare":"Queb
 const MOMENTS := {"acabar":"Ir para acabar", "trocar":"Trocar no meio", "aposta":"Tudo no nocaute"}
 const Ring := preload("res://scripts/systems/boxing_ring.gd")
 const Bout := preload("res://scripts/systems/boxing_bout.gd")
+const Cutman := preload("res://scripts/systems/cutman.gd")
 const LEADS := ["livre", "duplo", "isca", "tronco"]
 const EXITS := ["livre", "pivo", "cerco", "amarrar"]
 const TRIGGERS := ["livre", "salvar", "ferir", "roubar"]
@@ -127,6 +128,11 @@ const RETURN := [
 # Peso de volume, potência e controle. Os três jurados pontuam independentemente.
 const JUDGES := [Vector3(0.42, 0.47, 0.11), Vector3(0.59, 0.33, 0.08), Vector3(0.32, 0.53, 0.15)]
 
+## O que sobra do sangue depois do minuto sentado e o que a equipe tira do sangue e do inchaço quando cuida deles.
+const REST_DRY := 0.24
+const TEAM_DRY := 0.19
+const TEAM_ICE := 0.72
+
 class Boxer:
 	var style: String
 	var reach: float
@@ -204,10 +210,10 @@ class Boxer:
 		if n > 1:
 			# Um minuto de intervalo para recuperar o fôlego e reduzir o sangramento.
 			stamina = minf(1.0, stamina + maxf(0.03, 0.102 * duration / 180.0 + cardio * 0.033 - body * 0.052))
-			bleed *= 0.24
-			active *= 0.24
+			bleed *= REST_DRY
+			active *= REST_DRY
 			for site in 4:
-				flows[site] *= 0.24
+				flows[site] *= REST_DRY
 			winded = 0.0
 			shock *= 0.19
 			effort *= 0.12
@@ -244,29 +250,48 @@ class Boxer:
 					stamina = minf(1.0, stamina + 0.042 * (1.0 - 0.46 * body))
 					effort *= 0.52
 				"gelo":
-					swell *= 0.72
+					swell *= TEAM_ICE
 				"corte":
-					bleed *= 0.19
-					active *= 0.19
+					bleed *= TEAM_DRY
+					active *= TEAM_DRY
 					for site in 4:
-						flows[site] *= 0.19
+						flows[site] *= TEAM_DRY
 		if pace == "forte":
 			tactic += Vector4(0.041, 0.125, 0, 0.16)
 		elif pace == "medido":
 			tactic += Vector4(-0.024, -0.146, 0, -0.09)
 
-	## O minuto trabalhado com a mão: gelo, cotonete, vaselina e fôlego, cada um de 0 a 1. Entra por cima do cuidado da
-	## equipe, então um intervalo bem feito vale mais que a ordem automática e nunca menos.
+	## O minuto trabalhado com a mão (`cutman.gd`). Entra por cima do cuidado da equipe, então um intervalo bem feito vale
+	## mais que a ordem automática e nunca menos.
 	func tend(care: Array) -> void:
-		swell *= 1.0 - 0.34 * float(care[0])
-		var dry := 1.0 - 0.86 * float(care[1])
+		swell = Cutman.eased(swell, marked, care)
+		var before := 0.0
+		var after := 0.0
+		for site in 4:
+			before += flows[site]
+			flows[site] *= Cutman.open(site, care)
+			after += flows[site]
+			sites[site] *= Cutman.edge(site, care)
+		# Sem lesão localizada, o sangue segue a mão que mais segurou.
+		var dry := after / before if before > 0.0 else 1.0
 		bleed *= dry
 		active *= dry
+		stamina = minf(1.0, stamina + Cutman.wind(care) * (1.0 - 0.46 * body))
+
+	## O rosto que ele leva de volta para o meio do ringue, sem mexer nele: o médico olha depois do descanso e do cuidado.
+	## `job` é o da equipe, `work` o da mão (vazio se ninguém encostou).
+	func mended(job: String, work: Array) -> Dictionary:
+		var dry := REST_DRY * (TEAM_DRY if job == "corte" else 1.0)
+		var puffed := swell * (TEAM_ICE if job == "gelo" else 1.0)
+		var face := {"sites":sites.duplicate(), "flows":[], "swell":puffed, "marked":marked, "head":head}
 		for site in 4:
-			flows[site] *= dry
-			# A vaselina fecha a beirada: a mesma luva reabre menos aquele corte.
-			sites[site] *= 1.0 - 0.30 * float(care[2])
-		stamina = minf(1.0, stamina + 0.034 * float(care[3]) * (1.0 - 0.46 * body))
+			face.flows.append(flows[site] * dry)
+		if not work.is_empty():
+			face.swell = Cutman.eased(puffed, marked, work)
+			for site in 4:
+				face.flows[site] *= Cutman.open(site, work)
+				face.sites[site] *= Cutman.edge(site, work)
+		return face
 
 	func face_hit(site: int, impulse: float, quality: float, new_cut: float) -> void:
 		# Mais contatos com luvas acolchoadas. A marca cresce aos poucos
@@ -299,6 +324,8 @@ var _mover := 0
 var _move := "circular"
 var _mass := 1.0
 var _stop := {}
+## A folha do último round fechado.
+var _sheet := {}
 var modern := false
 var pro := false
 var _ring := Ring.new()
@@ -546,21 +573,50 @@ func close_round(pair: Array) -> Dictionary:
 	if round_no == rounds or not _stop.is_empty():
 		if _stop.is_empty():
 			_stop = _verdict()
-		result = {"winner":_stop.winner, "method":_stop.method, "round":round_no,
-			"time":_time, "cards":cards.duplicate(true), "stats":[a.total.duplicate(), b.total.duplicate()],
-			"damage":[a.damage(), b.damage()], "stamina":[a.stamina, b.stamina],
-			"medical":_stop.get("medical",false), "count":_stop.get("count",0)}
-		var ending := _stop.duplicate()
-		ending["m"] = _stop.method
-		ending["follow"] = 0
-		ending["walk"] = _stop.method == "KO"
-		_event("fim", int(_stop.winner), ending)
-	elif _record:
-		_event("fim_round", -1, {"n":round_no, "rs":[_summary(a.stats), _summary(b.stats)]})
-	return {"beats":_beats, "round":round_no, "time":_time, "limit":limit,
+		_conclude()
+	else:
+		if _record:
+			_event("fim_round", -1, {"n":round_no, "rs":[_summary(a.stats), _summary(b.stats)]})
+		var rec := record(round_no)
+		if rec.has("out"):
+			_keep_out(int(rec.out), String(rec.get("why", "corte")))
+	_sheet = {"beats":_beats, "round":round_no, "time":_time, "limit":limit,
 		"stats":[a.stats, b.stats], "cards":scores, "damage":[a.damage(), b.damage()],
 		"stamina":[a.stamina, b.stamina], "plans":pair if modern else [a.plan, b.plan],
 		"end":not result.is_empty()}
+	return _sheet
+
+
+## Como a luta acabou, na papeleta e no último lance.
+func _conclude() -> void:
+	var a := _pair[0]
+	var b := _pair[1]
+	result = {"winner":_stop.winner, "method":_stop.method, "round":round_no,
+		"time":_time, "cards":cards.duplicate(true), "stats":[a.total.duplicate(), b.total.duplicate()],
+		"damage":[a.damage(), b.damage()], "stamina":[a.stamina, b.stamina],
+		"medical":_stop.get("medical",false), "count":_stop.get("count",0)}
+	var ending := _stop.duplicate()
+	ending["m"] = _stop.method
+	ending["follow"] = 0
+	ending["walk"] = _stop.method == "KO"
+	_event("fim", int(_stop.winner), ending)
+
+
+## O médico examina no intervalo de um round jogado e não deixa o boxeador `side` voltar. O round que passou já está nos
+## cartões e a luta acaba nele. `why` é o que ele viu: corte, olho ou cabeca. Devolve a folha do round com os lances do fim.
+func halt(side: int, why: String) -> Dictionary:
+	if not result.is_empty() or round_no < 1 or not record(round_no).has("b"):
+		return {}
+	write(round_no, {"out":side, "why":why})
+	_keep_out(side, why)
+	_sheet.end = true
+	return _sheet
+
+
+func _keep_out(side: int, why: String) -> void:
+	_stop = {"winner":1 - side, "method":"TKO", "medical":true, "ko":"em_pe"}
+	_event("medico", side, {"stop":true, "eye":why == "olho", "kind":why})
+	_conclude()
 
 
 func _summary(stats: Dictionary) -> Dictionary:

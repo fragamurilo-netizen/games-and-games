@@ -760,6 +760,9 @@ const Level := preload("res://scripts/systems/fight_level.gd")
 const Boxe := preload("res://scripts/systems/boxing_rules.gd")
 ## As regras do ringue na luta jogada (`rules.boxing`). Nulo no MMA e em toda luta simulada.
 var boxe: Boxe
+const Doctor := preload("res://scripts/systems/ring_doctor.gd")
+## Quem examina o atleta na luta jogada (`ring_doctor.gd`). Nulo em toda luta simulada, que segue com o sorteio dela.
+var doctor: Doctor
 var _pilot: Pilot
 var _paused_pilot: Pilot
 
@@ -815,6 +818,9 @@ func set_control(side: int) -> void:
 	# Simulada e jogada têm medidas diferentes (ver `_cal`): o que estava guardado vale só para uma delas.
 	_base = [{}, {}]
 	_sk = [{}, {}]
+	if doctor == null and play_rules and side in [0, 1]:
+		doctor = Doctor.new()
+		doctor.setup("boxe" if boxe != null else "mma", _judge_seed)
 	if side not in [0, 1]:
 		# Quem larga o controle no meio do anel deixa o árbitro com os ajustes comuns.
 		if direct_duel != null:
@@ -979,14 +985,74 @@ func direct_school_label(kind: String) -> String:
 ## "guarda" é contínua, as demais ações entram só ao pressionar. O acumulador
 ## de passo fixo conserva os mesmos sorteios em 30, 60 e 120 quadros por segundo.
 func direct_step(dt: float, axis: Vector2, action: String = "") -> bool:
-	if not round_live or _pilot == null or not is_finite(dt) or dt < 0.0:
+	if not round_live or _pilot == null or not is_finite(dt) or dt < 0.0 or examining():
 		return round_live
 	_pilot.input(axis, action, _submission != null, self)
 	_pilot.accumulator += dt
 	while round_live and (_pilot.accumulator + 0.00000001 >= Pilot.STEP or finished):
 		_pilot.accumulator -= Pilot.STEP
 		_advance_round()
+		if examining():
+			_pilot.accumulator = 0.0
+			break
 	return round_live
+
+
+# --- Médico na luta jogada ----------------------------------------------------------------
+
+## O árbitro parou o relógio para alguém ser examinado?
+func examining() -> bool:
+	return doctor != null and not doctor.call.is_empty()
+
+
+## A resposta do médico para o que ele achou (`RingDoctor.find`), no meio do round ou antes do próximo. `score` diz como o
+## atleta seguiu a luz. Quem não passa perde ali; no round, quem passa recomeça do centro.
+func examined(found: Dictionary, score: float) -> Dictionary:
+	var i: int = found.side
+	var live := examining()
+	var answer := doctor.judge(found, score)
+	doctor.keep(found, answer, round_no, live)
+	doctor.call = {}
+	doctor.due[i] = {}
+	var stop: bool = answer.answer == Doctor.STOP
+	_beat("medico", i, {"stop": stop, "eye": found.kind == "olho", "live": live, "kind": found.kind, "find": found.text, "say": answer.text, "shown": doctor.hands_on})
+	if stop:
+		_finish(1 - i, "TKO", answer.why)
+		_log(i, "fim", "O médico examina %s e não deixa continuar. Fim de luta!" % f[i].short_name())
+	elif live:
+		_log(i, "info", "O médico olha o corte de %s e libera." % f[i].short_name())
+		_resume_standing()
+	return answer
+
+
+## Do médico de volta ao centro: relógio parado descansa os dois, e ninguém leva para o reinício o golpe que armava.
+func _resume_standing() -> void:
+	pos = "solto"
+	dist = 0
+	space = 0.0
+	lane = 0.0
+	angle_edge = 0.0
+	cage = false
+	top = -1
+	gpos = ""
+	tie_owner = -1
+	_submission = null
+	for i in 2:
+		s[i].st = minf(1.0, float(s[i].st) + (1.0 - float(s[i].st)) * 0.07)
+		s[i].effort = float(s[i].effort) * 0.4
+		s[i].flurry = 0.0
+	if _pilot != null:
+		_pilot.reset_position(self)
+		_pilot._step.recenter()
+		_pilot.come_out(self)
+
+
+## Quem ninguém vai ver na tela é examinado na hora.
+func _visits() -> void:
+	doctor.rounds(self)
+	for i in 2:
+		if not finished and not doctor.due[i].is_empty():
+			examined(doctor.due[i], Doctor.reads(doctor.due[i].chart, rng.randfn(0.0, 1.0)))
 
 
 ## `opts`: {narrate, mods: [{atributo: ajuste}, {}], ko (fator de nocaute da categoria)}
@@ -1014,6 +1080,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_paused_pilot = null
 	_submission = null
 	boxe = null
+	doctor = null
 	round_no = 0
 	t = 0.0
 	finished = false
@@ -1259,6 +1326,8 @@ func begin_round() -> Array:
 	_combo_school = false
 	_paused_pilot = null
 	_submission = null
+	if doctor != null:
+		doctor.call = {}
 	if _pilot != null:
 		_pilot = Pilot.new(control_side, 1)
 	incidents.points = [0, 0]
@@ -1393,7 +1462,12 @@ func _advance_round() -> bool:
 			_lane_speed = 0.0
 		# No controle o passo é menor que uma troca. Chamar o médico a cada
 		# quadro multiplicaria o risco de interrupção pelo FPS do aparelho.
-		if not finished and boxe == null and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
+		if doctor != null and _pilot != null:
+			if not finished:
+				doctor.patrol(self, dt)
+				if examining() and not doctor.hands_on:
+					examined(doctor.call, Doctor.reads(doctor.call.chart, rng.randfn(0.0, 1.0)))
+		elif not finished and boxe == null and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
 			_doctor_in_round()
 	if not (t < round_s and not finished):
 		if not finished:
@@ -1408,6 +1482,8 @@ func _advance_round() -> bool:
 				_beat("fim_round", -1, {"n": round_no, "rs": ([boxe.summary(0), boxe.summary(1)] if boxe != null else (round_stats.back() as Array).duplicate(true)) if not round_stats.is_empty() else []})
 			_log(-1, "round", "Fim do %dº round." % round_no)
 		round_damage.append(damage_snapshot())
+		if doctor != null:
+			doctor.bell(self)
 		_submission = null
 		round_live = false
 	return round_live
@@ -1559,7 +1635,8 @@ func between_rounds() -> void:
 		for site in 4:
 			s[i]["flows"][site] *= 0.35
 		s[i]["bleed"] = active * 0.35
-		if severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
+		# Na luta jogada quem decide é o exame, depois do trabalho do canto.
+		if doctor == null and severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
 			if narrate or reel != null:
 				_beat("medico", i, {"stop": true})
 			_finish(1 - i, "TKO", "interrupção médica (corte)")
@@ -1569,17 +1646,19 @@ func between_rounds() -> void:
 		var swell := float(s[i]["swell"]) + float(s[i]["edema"]) * 0.86
 		s[i]["edema"] = 0.0
 		s[i]["swell"] = swell * 0.82
-		if swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
+		if doctor == null and swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
 			if narrate or reel != null:
 				_beat("medico", i, {"stop": true, "eye": true})
 			_finish(1 - i, "TKO", "interrupção médica (olho fechado)")
 			_log(i, "fim", "O olho de %s fechou. O médico não deixa voltar. Fim de luta!" % f[i].short_name())
 			return
-		if (severity > 0.5 or swell > 1.1) and (narrate or reel != null):
+		if doctor == null and (severity > 0.5 or swell > 1.1) and (narrate or reel != null):
 			_beat("medico", i, {"stop": false, "eye": swell > 1.1 and severity <= 0.5})
 		if float(s[i]["head"]) > 2.6 and float(s[i]["st"]) < 0.45 and rng.randf() < 0.25 and not own_towel[i]:
 			throw_towel(i)
 			return
+	if doctor != null and not doctor.hands_on:
+		_visits()
 
 
 ## O córner do lado `i` encerra a luta, no intervalo ou no meio do round.

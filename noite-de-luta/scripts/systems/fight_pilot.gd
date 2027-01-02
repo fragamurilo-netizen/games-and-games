@@ -1807,6 +1807,11 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 		reset_position(e)
 
 
+## Nenhum golpe no ar nem armado: é quando o árbitro consegue entrar entre os dois.
+func at_ease() -> bool:
+	return _flight.is_empty() and _preparing.is_empty() and maxf(float(_cool[0]), float(_cool[1])) < 0.30
+
+
 func reset_position(e: FightEngine) -> void:
 	_cancel()
 	_grapple.clear_tie()

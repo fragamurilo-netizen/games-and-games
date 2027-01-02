@@ -60,7 +60,7 @@ func _wanted() -> String:
 	var st := v.brain
 	if v._figs.size() != 2 or not Tape.ready():
 		return ""
-	if corner.treat >= 0 or corner.only >= 0:
+	if corner.treat >= 0 or corner.only >= 0 or corner.exam_side >= 0:
 		return "canto"
 	if not st.tv_cuts():
 		return ""
