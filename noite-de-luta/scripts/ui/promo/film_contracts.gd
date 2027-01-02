@@ -34,7 +34,7 @@ func _enter() -> void:
 		_rows.append({"who": who, "f": w.fighter(fid), "b": bout, "note": ContenderSeries.nota_de(bout, fid), "x": x})
 		stand(who, Vector2(x, line.y + 0.05 * absf(i - (_ids.size() - 1) * 0.5)), FRONT - 0.05 * (i - (_ids.size() - 1) * 0.5))
 		who.settle()
-		who.perform(["calmo", "cintura", "cruza", "calmo", "cintura", "calmo"][hash([fid, "fila"]) % 6], {})
+		who.perform(["calmo", "cruza", "calmo"][hash([fid, "fila"]) % 3], {})
 		who.gaze = eyes_of(_boss)
 	stand(_boss, stage.spots.dirigente, -FRONT - 0.30)
 	stand(_host, stage.spots.reporter, PI - 0.55)
@@ -101,8 +101,8 @@ func _boss_shot() -> void:
 
 func _fighter_shot(row: Dictionary, wide := 1.0, cut := true) -> void:
 	var at: Vector2 = row.who.at / M
-	var high: float = 1.36 * row.who.root.scale.y
-	frame(Vector3(at.x, high, at.y), Vector2(1.30, 1.20) * wide, Vector3(clampf(-at.x * 0.10 - 0.16, -0.5, 0.3), 0.02, 1.0), 31.0, clear_area(), cut, 0.08, 5.0, true)
+	var high: float = 1.41 * row.who.root.scale.y
+	frame(Vector3(at.x, high, at.y), Vector2(1.36, 1.32) * wide, Vector3(clampf(-at.x * 0.10 - 0.16, -0.5, 0.3), 0.02, 1.0), 31.0, clear_area(), cut, 0.08, 5.0, true)
 
 
 ## A fila inteira, com o presidente de costas no canto do quadro.
@@ -248,7 +248,7 @@ func _photo() -> void:
 	walk(_host, Vector2(3.1, 0.9), PI, 1.0)
 	after(3.6, func() -> void:
 		hush()
-		frame(Vector3(spot.x, 1.02, spot.y - 0.6), Vector2(maxf(3.0, 0.78 * n_), 2.0), Vector3(0.0, 0.05, 1.0), 40.0, Rect2(0.02, 0.02, 0.96, 0.86), true, 0.08, 5.0, true)
+		frame(Vector3(spot.x, 1.10, spot.y - 0.6), Vector2(maxf(3.2, 0.92 * n_), 2.35), Vector3(0.0, 0.05, 1.0), 40.0, Rect2(0.02, 0.02, 0.96, 0.86), true, 0.08, 5.0, true)
 		_flash_rate = 9.0
 		roar(0.9, "grito"))
 	after(8.6, func() -> void: close({}))

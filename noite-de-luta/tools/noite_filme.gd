@@ -89,7 +89,14 @@ func _initialize() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = seed_v
 		mma.setup(fa, fb, 3, false, r, {"narrate": true})
-		st.setup(w, fa, fb)
+		if _has("contrato"):
+			# A noite do Contender Series: o estúdio pequeno e a mesa de quem contrata.
+			var ev := FightEvent.new()
+			ev.kind = "dwcs"
+			st.setup(w, fa, fb)
+			st._ev = ev
+		else:
+			st.setup(w, fa, fb)
 		if _has("cabine"):
 			st.set_scorebug({"a": fa.short_name(), "b": fb.short_name(), "ta": "", "tb": "", "title": "", "rounds": 3})
 			AppSettings.booth = 2 if _has("legenda") else 1
@@ -101,6 +108,9 @@ func _initialize() -> void:
 			booth.set_process(false)
 		st.production = 2
 		st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": "Luta principal", "rounds": 3, "title": _has("titulo")}
+		if _has("contrato"):
+			st.bout_info["venue"] = "UFC APEX"
+			st._select_venue()
 		if _has("marca"):
 			st._mark_w = load("res://assets/brand/ufc/cinturao.png")
 		st.set_weigh({"kg": [77.1, 76.8]})
@@ -113,6 +123,8 @@ func _initialize() -> void:
 	var view := FightView3D.new()
 	view.setup(st, st._org, st.logo)
 	view.size = Vector2(W, H)
+	if diary:
+		print("sede=%s meia jaula=%.1f" % [st.building.key, view._bowl.apothem if view._bowl != null else 0.0])
 	# O palco só fala quando está visível dentro de uma tela.
 	var host := Control.new()
 	root.add_child(host)
@@ -231,6 +243,9 @@ func _initialize() -> void:
 			shot += 1
 			if shot % int(part[1]) != int(part[0]):
 				continue
+			if FileAccess.file_exists("%s/%02d_%05d.png" % [dir, piece, shot]):
+				# Uma parte que caiu no meio recomeça sem redesenhar o que já está no disco.
+				continue
 		if _arg("segue", "") != "":
 			# `--segue=x,y,z,lente` anda junto de quem entra (ou do canto 0/1 com um quinto número), a essa distância.
 			var off := _arg("segue", "").split_floats(",")
@@ -255,7 +270,6 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			await process_frame
 		if not cuts.is_empty():
-			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			RenderingServer.render_loop_enabled = false
 			root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%02d_%05d.png" % [dir, piece, shot])
