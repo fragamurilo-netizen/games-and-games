@@ -210,6 +210,11 @@ func leave() -> void:
 		_room = null
 
 
+## De longe, com a jaula inteira no quadro, a tela de cá fica: some só quando a lente chega nela.
+func wide() -> bool:
+	return _who >= 0 and _now in ["costas", "fora"]
+
+
 func stage(data: Dictionary, who: int, lt: float) -> void:
 	if who != _who or lt < clock - 0.5:
 		_begin(data, who)
@@ -616,6 +621,8 @@ func _rival_waits() -> bool:
 func _play_away(hero: Dictionary) -> void:
 	if not _rival_waits():
 		_climb()
+		if not v.brain.ring:
+			v._entry.gap(1.0)
 		_rig(head_of(hero), 0.5 * _side, 9.0, 5.0, 4.0)
 		_house(0.62)
 		return

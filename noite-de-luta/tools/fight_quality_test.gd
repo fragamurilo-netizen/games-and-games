@@ -88,7 +88,7 @@ func _bench(level: int) -> void:
 	var build_us := Time.get_ticks_usec() - clock
 	var fans := 0
 	var sections := 0
-	for node in v._venue.get_children():
+	for node in v._hall.get_children():
 		# Uma placa por pessoa, com os dados de reação de cada uma.
 		if node is MultiMeshInstance3D and node.material_override == v._fans:
 			var count: int = node.multimesh.instance_count

@@ -86,7 +86,7 @@ func _wanted() -> String:
 
 ## Quem está na passarela, por fora da grade, aparece com o arame atrás: o lado de cá não some da frente da lente.
 func keeps_fence() -> bool:
-	return not v.brain.ring and (on == "canto" and corner.on_card() or on == "abertura" and opening.keeps_fence())
+	return not v.brain.ring and (on == "canto" and corner.on_card() or on == "abertura" and opening.keeps_fence() or walk.wide())
 
 
 ## Depois da pose da luta e antes das sombras.

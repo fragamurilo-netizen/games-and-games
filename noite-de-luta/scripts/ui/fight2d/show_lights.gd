@@ -89,7 +89,7 @@ func step(view: FightView3D, dt: float) -> void:
 		_mark = _mark.lerp(mark, 1. - exp(-9. * dt))
 	# A treliça gira com o octógono. Os atores e a câmera ficam no mundo.
 	var half := view._bowl.rig_half
-	var source := view._venue.transform * Vector3(half * (1. if scene == "azul" else -1.) / 7., view._bowl.rig_y - .6, half)
+	var source := view._venue.transform * view._hall.transform * Vector3(half * (1. if scene == "azul" else -1.) / 7., view._bowl.rig_y - .6, half)
 	var radius := 10.5 if group else 7.
 	var length := source.distance_to(_mark)
 	spot.spot_angle = rad_to_deg(atan(radius / length))

@@ -5,6 +5,8 @@ extends RefCounted
 
 const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+## Até onde a porta da jaula abre, em graus: encosta na passarela, fora do caminho de quem sobe.
+const AJAR := 108.0
 
 var view: FightView3D
 var site := {}
@@ -12,8 +14,10 @@ var site := {}
 var _halves: Array = []
 var _half_len := 1.0
 var _side := 1.0
-## Tela do portão da jaula, do lado do corredor.
-var _gate: MeshInstance3D
+## O portão da jaula, do lado do corredor: o painel fechado, a raiz e a folha do aberto. A porta gira para a passarela.
+var _gate: Array = []
+var _door: Node3D
+var _leaf: Node3D
 var _open := 0.0
 var _cut := -2
 var _star := Vector3.ZERO
@@ -57,13 +61,22 @@ func setup(host: FightView3D) -> void:
 			parts.append(pair[1])
 			whole.queue_free()
 		gap(0.0)
-	elif (parts[0] as MeshInstance3D).mesh is QuadMesh:
-		_gate = parts[0]
+	elif not host._gateway.is_empty():
+		_gate = host._gateway.wall
 
 
-## Abre (1) ou fecha (0) a passagem: as duas cordas do meio se afastam em V, a tela do portão sai.
+## Abre (1) ou fecha (0) a passagem: as duas cordas do meio se afastam em V, o portão da jaula gira para fora.
 func gap(open: float) -> void:
 	_open = open
+	if not _gate.is_empty():
+		if _door == null and open > 0.02:
+			var g := view._gateway
+			var made: Array = g.trim.doorway(view, g.wall, g.foot, float(g.width), bool(g.detailed))
+			_door = made[0]
+			_leaf = made[1]
+		if _door != null:
+			_leaf.rotation.y = -deg_to_rad(AJAR) * smoothstep(0.0, 1.0, open)
+			_swap()
 	var x := -float(site.barrier)
 	for row: Array in _halves:
 		var y0 := float(row[1])
@@ -77,10 +90,21 @@ func gap(open: float) -> void:
 			(row[0][n] as MeshInstance3D).transform = Transform3D(b, (end + mid) * 0.5)
 
 
-## Depois do teste de visibilidade da grade: com o portão aberto a tela não volta.
+## Depois do teste de visibilidade da grade: com o portão aberto o painel fechado não volta.
 func after_fence() -> void:
-	if _gate != null and _open > 0.05:
-		_gate.visible = false
+	if _door != null:
+		_swap()
+
+
+func _swap() -> void:
+	var ajar := _open > 0.02
+	# O teste da grade já disse se este lado está na frente da lente.
+	_door.visible = ajar and not view.gate_hidden
+	if ajar:
+		for m: Node3D in _gate:
+			m.visible = false
+	for m: Node3D in view._gateway.foot:
+		m.visible = not ajar
 
 
 ## Monta o quadro da chegada: quem entra, quem já espera no canto, a equipe e a luz.
