@@ -927,7 +927,7 @@ static func _look_inside(path: String, title := "") -> Dictionary:
 	return {"erro": "", "zip": zip, "raiz": root, "dados": m, "sobras": lost}
 
 
-## O que o jogador vê antes de instalar: {erro, dados, capa, sobras, tamanho}.
+## O que o jogador vê antes de instalar: {erro, raiz, dados, capa, sobras, tamanho}.
 static func peek(path: String, title := "") -> Dictionary:
 	var seen := _look_inside(path, title)
 	if seen.erro != "":
@@ -938,7 +938,7 @@ static func peek(path: String, title := "") -> Dictionary:
 	if m.has("capa") and zip.file_exists(seen.raiz + String(m.capa)):
 		front = _image(zip.read_file(seen.raiz + String(m.capa)), 960)
 	zip.close()
-	return {"erro": "", "dados": m, "capa": front, "sobras": seen.sobras, "tamanho": FileAccess.open(path, FileAccess.READ).get_length()}
+	return {"erro": "", "raiz": seen.raiz, "dados": m, "capa": front, "sobras": seen.sobras, "tamanho": FileAccess.open(path, FileAccess.READ).get_length()}
 
 
 ## Instala um .cagemod ou um .zip comum. O manifesto pode estar dentro de uma pasta, e um zip sem
