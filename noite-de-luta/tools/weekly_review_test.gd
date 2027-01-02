@@ -75,6 +75,8 @@ func _run() -> void:
 	f.bout_id = b.id
 	o.bout_id = b.id
 	w.rivalries["1:2"] = {"heat":80.0}
+	# Toda carreira já nasce com a linhagem do BMF montada; este mundo à mão precisa pedir.
+	Bmf.ensure(w)
 	var state := w.rng.state
 	var serialized := JSON.stringify(w.to_dict())
 	var risk := Review.training(w, f)

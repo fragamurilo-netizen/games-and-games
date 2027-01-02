@@ -69,7 +69,6 @@ func _caches() -> void:
 	var list := [["res://scripts/ui/components/portrait_view.gd", ["_cmd_cache", "_alpha_cache", "_detail_cache"]],
 		["res://scripts/ui/components/body_view.gd", ["_topology"]],
 		["res://scripts/ui/components/team_badge.gd", ["_ufc_cache"]],
-		["res://scripts/ui/components/attribute_art.gd", ["_slices", "_plates"]],
 		["res://scripts/ui/components/cage_raster_backdrop.gd", ["_images"]],
 		["res://scripts/ui/brand/org_look.gd", ["_cache"]], ["res://scripts/ui/brand/game_emblem.gd", ["_cache"]],
 		["res://scripts/ui/brand/gym_logo.gd", ["_cache"]], ["res://scripts/ui/brand/belt_art.gd", ["_plates"]],
