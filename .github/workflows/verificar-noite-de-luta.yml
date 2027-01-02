@@ -52,6 +52,7 @@ jobs:
           bash tools/ci_run.sh andar-tras res://tools/andar_probe.gd -- --modo=tras --s=10 --teto
           bash tools/ci_run.sh andar-cima res://tools/andar_probe.gd -- --modo=cima --s=10 --teto
           bash tools/ci_run.sh andar-auto res://tools/andar_probe.gd -- --modo=auto --s=10 --teto
+          bash tools/ci_run.sh andar-canto res://tools/andar_probe.gd -- --modo=canto --teto
           bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd
           bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
           bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
@@ -438,6 +439,10 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/campanha-tela" bash tools/ci_run.sh campanha-tela res://tools/design_shots.gd -- --runner=campanha_runner
           XDG_DATA_HOME="$RUNNER_TEMP/modos" bash tools/ci_run.sh modos res://tools/design_shots.gd -- --runner=modos_runner
           XDG_DATA_HOME="$RUNNER_TEMP/modos-ficticio" bash tools/ci_run.sh modos-ficticio res://tools/design_shots.gd -- --runner=modos_runner --ficticio
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos-motor" bash tools/ci_run.sh historicos-motor res://tools/modos_historicos_probe.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos-motor" bash tools/ci_run.sh historicos-motor-ficticio res://tools/modos_historicos_probe.gd -- --ficticio
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos" bash tools/ci_run.sh historicos res://tools/design_shots.gd -- --runner=modos_historicos_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos-ficticio" bash tools/ci_run.sh historicos-ficticio res://tools/design_shots.gd -- --runner=modos_historicos_runner --ficticio
           XDG_DATA_HOME="$RUNNER_TEMP/corner-atleta" bash tools/ci_run.sh atleta-abertura res://tools/design_shots.gd -- --runner=athlete_corner_runner
           bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner

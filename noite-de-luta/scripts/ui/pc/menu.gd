@@ -34,6 +34,9 @@ func refresh() -> void:
 		_add_mode(4, I18n.t("Continuar"), String(save.get("team","")) + "   /   " + GameWorld.week_short(int(save.get("week",0))), _open_slot.bind(GameManager.slot))
 	_add_mode(3, I18n.t("Luta rápida"), I18n.t("Escolha os atletas, as regras e o seu córner."), UIManager.push.bind("quick_fight"))
 	_add_mode(7, I18n.t("Campanha"), I18n.t("A Chamada · Do circuito regional à defesa do cinturão."), UIManager.push.bind("campaign"))
+	for n in 2:
+		var extra: Dictionary = ModeCards.cards()[n]
+		_add_mode(8 + n, extra.title, extra.resume if extra.resume != "" else extra.sub, extra.open)
 	_add_mode(5, I18n.t("Modo Competição"), I18n.t("Grand Prix ou temporada. Uma chave, um cinturão."), UIManager.push.bind("cup"))
 	_add_mode(1, I18n.t("Modo Noite"), I18n.t("Monte o card e lute a noite inteira."), UIManager.push.bind("fight_night"))
 	_add_mode(6, I18n.t("Arcade"), I18n.t("Suba a torre, um rival por andar, até o campeão."), UIManager.push.bind("arcade"))
