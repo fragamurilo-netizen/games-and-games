@@ -7,6 +7,11 @@ const STEEL := Color("#6E7176")
 const EDGE := Color("#2C2F34")
 ## Vão do portão entre os eixos dos batentes: a passagem livre fica com 3 pés (91 cm).
 const GATE := 3.0 * ArenaBowl.FOOT * ArenaBowl.METER + .25
+## Meia largura da espuma do poste (22 cm de face, como nos quadros de transmissão) e raio do tubo de cima.
+const POST := .43
+const TUBE := .334
+## Quanto cada seção se aproxima de um quadrado: a face reta é o lugar do patrocínio.
+const SQUARE := {true: .62, false: .34}
 var _meshes := {}
 var _batch: SurfaceTool
 var _part := BoxMesh.new()
@@ -65,7 +70,7 @@ func _door(height: float, tone: Color, ajar := false) -> void:
 	_append(_bolt,latch+Vector3(.54,0.,.13),Vector3(.17,.24,.17),EDGE,Basis(Vector3.RIGHT,PI*.5))
 	_piece(latch+Vector3(0.,-.14,.14),Vector3(.21,.075,.04),tone)
 	if not ajar:
-		_piece(Vector3(0.,.59,-.044),Vector3(GATE+.13,.12,.21),LEATHER)
+		_piece(Vector3(0.,.20,-.02),Vector3(GATE+.13,.10,.15),LEATHER)
 
 
 ## Com `ajar` o miolo do painel fica livre: é a passagem de um portão aberto (`doorway`).
@@ -81,10 +86,7 @@ func mesh_for(width: float, height: float, gate: bool, tone: Color, ajar := fals
 		if ajar and absf(x)<GATE*.5+.1:
 			continue
 		# Presilhas sobre a tela, e a aba que envolve o cabo superior.
-		_piece(Vector3(x,.58,-.043),Vector3(.083,.43,.09),LINER)
-		# A tira sai por trás do rodapé e tensiona a lona na passarela.
-		_piece(Vector3(x,.044,.76),Vector3(.145,.062,.85),LINER)
-		_piece(Vector3(x,.081,1.08),Vector3(.206,.052,.17),EDGE)
+		_piece(Vector3(x,.17,-.02),Vector3(.07,.20,.11),LINER)
 		_piece(Vector3(x,height-.18,-.055),Vector3(.093,.5,.13),LINER)
 		_piece(Vector3(x,height-.413,-.13),Vector3(.083,.033,.025),EDGE)
 	for s: float in [-1.,1.]:
@@ -97,9 +99,9 @@ func mesh_for(width: float, height: float, gate: bool, tone: Color, ajar := fals
 		# Esguio vivo de borracha na junção entre a lona e o rodapé.
 		if ajar:
 			for run: Vector2 in flanks(width):
-				_piece(Vector3((run.x+run.y)*.5,.12+s*.09,-.038),Vector3(run.y-run.x,.044,.117),EDGE if s>0 else LINER)
+				_piece(Vector3((run.x+run.y)*.5,.06+s*.045,-.03),Vector3(run.y-run.x,.03,.10),EDGE if s>0 else LINER)
 		else:
-			_piece(Vector3(0,.12+s*.09,-.038),Vector3(width,.044,.117),EDGE if s>0 else LINER)
+			_piece(Vector3(0,.06+s*.045,-.03),Vector3(width,.03,.10),EDGE if s>0 else LINER)
 	if gate:
 		_door(height,tone,ajar)
 	_batch.index()
@@ -150,7 +152,7 @@ func doorway(view: FightView3D, wall: Array, foot: Array, width: float, detailed
 		for part: MeshInstance3D in foot:
 			var block := (part.mesh as BoxMesh).duplicate() as BoxMesh
 			block.size.x = size
-			view._add(block,part.material_override,Vector3(mid,part.position.y,.26),0.,host)
+			view._add(block,part.material_override,Vector3(mid,part.position.y,FightView3D.SILL),0.,host)
 	var tone := view._org.lightened(.13)
 	var frame := view._add(mesh_for(width,height,true,tone,true),_material,Vector3.ZERO,0.,root)
 	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -177,19 +179,20 @@ func _leaf(height: float, tone: Color) -> ArrayMesh:
 		_piece(Vector3(x,height*.5,.06),Vector3(.15,height-.3,.15),LINER)
 		_piece(Vector3(x,height*.5,-.05),Vector3(.13,height-.5,.09),LEATHER)
 	_piece(Vector3(GATE*.5,height*.47,.09),Vector3(GATE-.5,.13,.1),LINER)
-	_piece(Vector3(GATE*.5,.59,-.01),Vector3(GATE-.3,.12,.16),LEATHER)
+	_piece(Vector3(GATE*.5,.20,-.01),Vector3(GATE-.3,.10,.14),LEATHER)
 	_piece(Vector3(GATE-.33,height*.47,.17),Vector3(.33,.5,.07),STEEL)
 	_piece(Vector3(GATE-.33,height*.47-.13,.215),Vector3(.19,.07,.03),tone)
 	_batch.index()
 	return _batch.commit()
 
 
-## Seção oval achatada para que a inscrição assente na frente do poste.
+## Seção de quatro faces e cantos redondos: a inscrição assenta na face de dentro, reta.
 ## Os dois modos usam a mesma largura útil e a mesma altura de proteção.
 ## A malha se repete em toda a arena, inclusive o mapa de tangentes.
 static func pad(height: float, rail: bool, detailed: bool) -> ArrayMesh:
 	var radial := (16 if detailed else 12) if rail else (24 if detailed else 12)
-	var radius := .334 if rail else .64
+	var radius := TUBE if rail else POST
+	var flat: float = SQUARE[rail]
 	var rings: Array[Vector2] = [Vector2(0.,.81), Vector2(.037,.95), Vector2(.094,1.)]
 	if detailed:
 		for i in range(1,4):
@@ -214,10 +217,8 @@ static func pad(height: float, rail: bool, detailed: bool) -> ArrayMesh:
 		for j in radial+1:
 			var turn := TAU*(float(j)/radial-.5)
 			var axis := Vector2(sin(turn),-cos(turn))
-			var section := axis
-			if not rail:
-				section = axis.sign()*Vector2(pow(absf(axis.x),.71),pow(absf(axis.y),.71))
-				axis = axis.sign()*Vector2(pow(absf(axis.x),1.29),pow(absf(axis.y),1.29))
+			var section := axis.sign()*Vector2(pow(absf(axis.x),flat),pow(absf(axis.y),flat))
+			axis = axis.sign()*Vector2(pow(absf(axis.x),2.-flat),pow(absf(axis.y),2.-flat))
 			st.set_uv(Vector2(float(j)/radial,1.-band.x/height))
 			st.set_normal(Vector3(axis.x,dy,axis.y).normalized())
 			st.add_vertex(Vector3(section.x*band.y*radius,band.x-height*.5,section.y*band.y*radius))
@@ -231,8 +232,7 @@ static func pad(height: float, rail: bool, detailed: bool) -> ArrayMesh:
 		for j in radial+1:
 			var t := side*TAU*j/radial
 			var section := Vector2(sin(t),-cos(t)) if j<radial else Vector2.ZERO
-			if not rail:
-				section = section.sign()*Vector2(pow(absf(section.x),.71),pow(absf(section.y),.71))
+			section = section.sign()*Vector2(pow(absf(section.x),flat),pow(absf(section.y),flat))
 			st.set_uv(section*.027+Vector2(.5,.5))
 			st.set_normal(Vector3.UP*side)
 			st.add_vertex(Vector3(section.x*.81*radius,side*height*.5,section.y*.81*radius))

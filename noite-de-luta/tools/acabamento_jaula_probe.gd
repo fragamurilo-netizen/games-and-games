@@ -23,7 +23,7 @@ func _cover(height: float, rail: bool, heavy: bool) -> int:
 	var tangents: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var bounds := m.get_aabb()
-	var diameter := .668 if rail else 1.28
+	var diameter := 2. * (Trim.TUBE if rail else Trim.POST)
 	_check(is_equal_approx(bounds.size.x,diameter) and is_equal_approx(bounds.size.z,diameter),"Largura da capa")
 	_check(is_equal_approx(bounds.size.y,height) and bounds.get_center().length() < .0001,"Vão entre apoios")
 	_check(pos.size()==normals.size() and pos.size()*4==tangents.size(),"Tangente e normal por vértice")
@@ -56,18 +56,15 @@ func _canvas(sides: int, ap: float) -> void:
 	_check(mat.get_shader_parameter("padded_edge")==(not stage.ring),"Boxe sem marca de grade")
 	_check(is_equal_approx(mat.get_shader_parameter("ap"),ap),"Tamanho da área de combate")
 	_check(view._arena_load.spring.size()==(0 if stage.ring else sides),"Um estado de vibração por painel")
-	var logos := 0
-	for node in view._venue.get_children():
-		if not node is Label3D or node.position.length()<ap*.4:
-			continue
-		logos += 1
-		if not stage.ring:
-			var width: float = node.font.get_string_size(node.text,HORIZONTAL_ALIGNMENT_LEFT,-1,100).x*node.pixel_size
-			for x: float in [-.5,.5]:
-				for y: float in [-.5,.5]:
-					var corner: Vector3 = node.position + node.basis.x*width*x + node.basis.y*node.pixel_size*100.*y
-					_check(corner.length() < ap-FightView3D.WARNING,"Impressão encosta na linha de aviso")
-	_check(logos==8,"Oito marcas nas laterais da lona")
+	# Oito marcas na beira da lona e, na jaula, quatro menores dentro do anel: nenhuma encosta na grade nem em outra.
+	var marks: Array = view._floor_art.boxes
+	_check(marks.size()==(8 if stage.ring else 12),"Marcas da lona: %d" % marks.size())
+	for i in marks.size():
+		var box: PackedVector2Array = marks[i]
+		for corner in box:
+			_check(corner.length() < (ap*1.36 if stage.ring else ap-.5),"Impressão encosta na grade")
+		for j in range(i+1,marks.size()):
+			_check(Geometry2D.intersect_polygons(box,marks[j]).is_empty(),"Duas marcas da lona sobrepostas")
 	view._venue.free()
 	view.free()
 	stage.free()

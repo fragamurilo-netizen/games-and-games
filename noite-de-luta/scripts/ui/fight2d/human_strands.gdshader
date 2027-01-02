@@ -137,11 +137,11 @@ void vertex() {
 	} else {
 		float bent = MIX3(mould, 1).w;
 		at = mix(at, (neck_turn * vec4(at, 1.)).xyz, bent);
-		cover = hair_cover(p, ear);
-		len = hair_length(p);
+		float edge_at = hair_edge(p);
+		cover = hair_cover_at(p, ear, edge_at);
+		len = hair_length_at(p, edge_at);
 		// As camadas precisavam afinar na linha da testa para não virar degrau. O fio não: na frente ele nasce quase inteiro
 		// e cai sobre a pele, e é isso que desfaz a cara de capacete.
-		float edge_at = hair_edge(p);
 		float brink = smoothstep(.55, .95, p.x) * smoothstep(7.60, 7.90, p.y) * (1. - tie.w);
 		len *= mix(1., mix(.62, 1., smoothstep(-.02, .09, edge_at)) / max(smoothstep(-.02, mix(.30, .42, soft_line), edge_at), .10), brink);
 		float long_k = smoothstep(.07, .30, len);
