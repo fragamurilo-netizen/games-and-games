@@ -4,7 +4,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --script res://tools/cenas_filme.gd -- --dir=/tmp/f --caso=ko_costas
 ##   [--de=0 --ate=12 --cada=0.25] [--parte=0/3] [--w=640 --h=360] [--q=2] [--semente=5] [--fem] [--jeito=show] [--vitoria=8]
 ##   [--cinturao] [--tv] [--div=M77] [--forward: abra com --rendering-method forward_plus]
-## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo canto
+## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida tko_chao fin decisao empate intervalo canto
 ## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
 ## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
 ## `--fita` num nocaute ou finalização pula a comemoração e abre direto na reprise do fim: o tempo conta dela.
@@ -247,6 +247,12 @@ static func beats(caso: String) -> Array:
 			return [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2},
 				_b("fin", 0, "chao:montada:0", {"sub": "armlock", "lock": true}),
 				_b("fim", 0, "chao:montada:0", {"m": "FIN", "sub": "armlock"})]
+		"tko_chao":
+			# A queda, os socos por cima e a parada na lona.
+			var out := [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2}]
+			for i in 4:
+				out.append(_b("gnp", 0, "chao:montada:0", {"k": ["soco", "cotovelo", "soco", "soco"][i], "z": "head", "hit": true, "dmg": 1.1, "gk": "soco"}))
+			return out + [_b("fim", 0, "chao:montada:0", {"m": "TKO", "ko": "chao", "gk": "soco"})]
 		"decisao", "empate", "intervalo":
 			return [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}), _b("golpe", 1, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.5})]
 	var more := {}
@@ -419,8 +425,6 @@ func _initialize() -> void:
 			continue
 		if _has("raio") and clock >= from:
 			_measure(view, clock)
-		if _has("eixo") and guard % 6 == 0:
-			print("EIXO %.2f cx=%.2f x0=%.2f px=%.2f %.2f ref=%.2f pos=%s flat=%.2f live=%s w=%.2f act=%s p=%.2f mat=%s spot=%s %s" % [clock, st._cx, st._ground_x0(st.st) if st.st.get("pos","") == "chao" else 99.0, st.rigs[0].px, st.rigs[1].px, st.ref.px, st.st.get("pos",""), view._floor._flat.x, view._floor.live, view._floor.weight, st._act.get("type","-"), float(st._act.get("p",0.0)), st.mat_turn, view._figs[0].frame_hip, view._figs[1].frame_hip])
 		if _has("diario") or _has("raio"):
 			clock += dt
 			if clock > to:

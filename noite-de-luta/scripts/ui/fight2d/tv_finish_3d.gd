@@ -67,6 +67,7 @@ var _front: Take
 var _spot := Vector3.ZERO
 ## O árbitro no fim do sinal.
 var _ref_was := PackedVector3Array()
+var _kneel := Vector3.INF
 var _perch := {}
 var _aid := {}
 
@@ -81,6 +82,7 @@ func begin(hero: int, mode := "vivo") -> void:
 	if mode != "equipe":
 		_aid = {}
 	_ref_was = PackedVector3Array()
+	_kneel = Vector3.INF
 	clock = _time()
 	_plan()
 
@@ -247,6 +249,8 @@ func _plan_wide(r: Rig2D, clip: Array, span: float, around: PackedVector4Array) 
 				for n in range(3, path.size(), 3):
 					var q := at + rot * path[n]
 					cost += hidden(fallen, cam, 16.0, PackedVector4Array([Vector4(q.x, 0, q.z, 1.5)])) * 0.5
+					# Nem ele some atrás do árbitro.
+					cost += hidden(q, cam, 16.0, PackedVector4Array([Vector4(v.brain.ref.px, 0, -v._ref_back, 1.5)])) * 0.5
 			if cost < best:
 				best = cost
 				out = k
@@ -666,8 +670,9 @@ func _stopped() -> void:
 	var h := Steady.points(hurt)
 	if h.size() != P.COUNT:
 		return
-	if st._method == "FIN":
+	if st._method == "FIN" or st.mat_stop():
 		v._tv.release.beaten()
+		h = Steady.points(hurt)
 	var u: float = hurt.rig.height_k
 	if st._method == "KO" and st._ko_kind in [0, 1, 2] and st._end_t > st._stop_time() + 0.2:
 		var body := seen(hurt)
@@ -694,13 +699,36 @@ func _stopped() -> void:
 		look = idle(v._ref_fig, here, rad_to_deg(Actor.yaw_of(toward)), "fala_calma", clock, 0.7, 0.1, false)
 		watch(look, h[P.HEAD])
 	else:
-		look = on_knees(ref, v._ref_fig.body, middle - toward * 2.7 * u, Actor.yaw_of(toward), clock, 0.52, 1.42)
+		if not _kneel.is_finite():
+			_kneel = _plan_kneel(here, h, u)
+		toward = (middle - _kneel).normalized()
+		look = on_knees(ref, v._ref_fig.body, _kneel, Actor.yaw_of(toward), clock, 0.60, 1.42)
 		var by := 0 if h[P.SH].distance_to(look.p[P.SH]) < h[P.SH + 1].distance_to(look.p[P.SH]) else 1
 		Actor.reach(look.p, ref, 0, h[P.SH + by] + Vector3.UP * 0.34 * u, Vector3.UP * 0.3 + toward.cross(Vector3.UP))
 		bow_head(look, ref, h[P.HEAD], 0.35)
 		watch(look, h[P.HEAD])
 	var c := P.chest_of(was)
 	wear(v._ref_fig, mix(Look.new(was, c.x, c.y), look, own))
+
+
+## Onde o árbitro se ajoelha ao lado de quem está na lona: perto de onde ele já está, com os joelhos e as canelas fora do
+## corpo do outro, que ainda vai encolher as pernas.
+func _plan_kneel(here: Vector3, h: PackedVector3Array, u: float) -> Vector3:
+	var later := v._tv.release.later() if v._tv.release.resting() else h
+	var middle := h[P.NECK].lerp(h[P.HIP], 0.4) * FLAT
+	var best := INF
+	var out := here
+	for n in 32:
+		for ring in 5:
+			var at := middle + Vector3.RIGHT.rotated(Vector3.UP, TAU * n / 32.0) * (2.2 + 0.3 * ring) * u
+			var ahead := (middle - at).normalized()
+			var cost := at.distance_to(here) / u + 0.3 * ring
+			for spot: Array in [[at + ahead * 1.45 * u, 0.34], [at + ahead * 0.70 * u, 0.40], [at - ahead * 0.35 * u, 0.34]]:
+				cost += 9.0 * maxf(0.0, float(spot[1]) - minf(v._tv.release._gap(spot[0], h), v._tv.release._gap(spot[0], later)) / u)
+			if cost < best:
+				best = cost
+				out = at
+	return out
 
 
 ## A casa reage ao que se vê: a corrida, o rosto de frente, a equipe, a grade.
