@@ -15,7 +15,7 @@ static func _unavailable(text: String) -> Dictionary:
 
 
 static func _night(ev: FightEvent) -> String:
-	return "%s · %s" % [ev.name, GameWorld.fight_date_text(ev.week)]
+	return "%s · %s" % [ev.name, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 
 
 static func agenda(w: GameWorld, f: Fighter) -> Dictionary:
@@ -144,6 +144,11 @@ static func _open_agenda(w: GameWorld, f: Fighter, expected: Dictionary, done: C
 			done.call()
 		return
 	UIManager.push(String(route.screen), route.params)
+
+
+## Abre o próximo passo da agenda dele, conferindo de novo na hora do toque.
+static func open_agenda(w: GameWorld, f: Fighter, done: Callable) -> void:
+	_open_agenda(w, f, agenda(w, f), done)
 
 
 static func contract_button(w: GameWorld, f: Fighter, done: Callable, style := "GhostButton") -> Button:

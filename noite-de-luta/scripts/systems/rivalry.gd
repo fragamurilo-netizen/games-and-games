@@ -443,6 +443,11 @@ static func _fight_story(w: GameWorld, b: Bout, winner_id: int) -> String:
 
 
 static func _announce(w: GameWorld, fa: Fighter, fb: Fighter, why: String) -> void:
+	if why == "":
+		# Uma luta que só esquentou o que já existia: o motivo é o que a rivalidade guarda.
+		why = String(entry(w, fa.id, fb.id).get("why", ""))
+		if why == "":
+			why = "eles se encontraram de novo"
 	var mine := w.is_user_fighter(fa) or w.is_user_fighter(fb)
 	var ra := w.rank_of(fa)
 	var rb := w.rank_of(fb)

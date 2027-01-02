@@ -243,15 +243,15 @@ func _lines_for_winner() -> void:
 	elif m in ["KO", "TKO", "FIN"] and int(info.get("round", 2)) == 1 and float(info.get("secs", 999.0)) < 75.0:
 		q1 = _pick(Q_FAST)
 	elif m == "KO":
-		q1 = _pick(Q_KO_BOX if st.boxing else Q_KO)
+		q1 = _pick(Q_KO_BOX if st.boxed() else Q_KO)
 	elif m == "TKO":
-		q1 = _pick(Q_TKO_BOX if st.boxing else Q_TKO)
+		q1 = _pick(Q_TKO_BOX if st.boxed() else Q_TKO)
 	elif m == "FIN":
 		q1 = _pick(Q_FIN)
 	elif _split():
 		q1 = _pick(Q_SPLIT)
 	else:
-		q1 = _pick(Q_DEC_BOX if st.boxing else Q_DEC)
+		q1 = _pick(Q_DEC_BOX if st.boxed() else Q_DEC)
 		if q1.contains("%s"):
 			q1 = q1 % String(ROUND_WORDS.get(int(info.get("rounds", 3)), "cinco" if int(info.get("rounds", 3)) >= 5 else "três"))
 	_push("r", _fmt(q1, i))

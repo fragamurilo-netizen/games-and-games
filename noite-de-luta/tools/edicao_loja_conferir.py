@@ -141,7 +141,7 @@ for name in ("ufc_ativos", "atletas_refino", "perfis_ufc", "perfis_ligas"):
 for f in sorted((out / "assets").rglob("*.txt")):
     check(str(f.relative_to(out)), f.read_text("utf8", "ignore"))
 
-for f in ("assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc", "assets/ui/menu/campeoes.png", "assets/ui/menu/estrelas.png",
+for f in ("assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc",
           "assets/ui/menu/alex-pereira.jpg"):
     if (out / f).exists():
         found["arquivo", f].add(f)
@@ -173,7 +173,7 @@ for f in sorted((src / "data/i18n").glob("*.json")):
                 mold(f.name, v, v2)
 
 faces = json.loads((out / "data/edicao_loja.json").read_text("utf8")).get("rostos", False)
-for f in ("rostos3d", "peles3d", "moldes_rosto"):
+for f in ("rostos3d", "peles3d", "moldes_rosto", "semelhanca3d"):
     f = out / f"data/world/{f}.bin"
     if f.exists() and not faces:
         found["arquivo", f.name].add(str(f.relative_to(out)))

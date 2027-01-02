@@ -39,8 +39,10 @@ func _athlete(div: String) -> void:
 	AppSettings.reduce_motion = true
 	_check(_react(b, .07) == start, "movimento reduzido")
 	AppSettings.reduce_motion = false
+	# Apagado, a pálpebra deixa de arregalar: o repouso de comparação é o dele, não o de quem luta.
 	rig.ko = true
-	_check(_react(b, .07) == start, "sem contração no apagão")
+	var out_cold := _react(b, 0.)
+	_check(_react(b, .07) == out_cold and out_cold.x >= start.x, "sem contração no apagão")
 	_check(world.rng.state == state, "aleatoriedade")
 	print(div, " · pálpebras em 0/70/142 ms ", start, " ", peak, " ", decay)
 	holder.free()

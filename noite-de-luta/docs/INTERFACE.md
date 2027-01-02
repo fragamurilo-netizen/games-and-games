@@ -1,5 +1,8 @@
 # Interface e direção de arte
 
+Desde a 4.63.0 os menus seguem a linguagem de cartaz e fita: as peças, as regras e o que não entra estão em
+[INTERFACE_CARTAZ.md](INTERFACE_CARTAZ.md). Este arquivo guarda as referências esportivas e a conferência visual.
+
 ## A leitura da tela
 
 As referências esportivas são a [capa do UFC Brasil](https://www.ufc.com.br/), os [eventos](https://www.ufc.com.br/events) e os [rankings](https://www.ufc.com.br/rankings). A informação que identifica a luta vem primeiro. Quem luta, onde, quando e qual é a próxima ação precisam continuar legíveis em 390 × 844 e em 1280 × 720. As telas do jogo têm navegação própria, com foco e atalhos no PC.

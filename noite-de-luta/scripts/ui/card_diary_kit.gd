@@ -12,7 +12,7 @@ static func _entry(w: GameWorld, ev: FightEvent, entry: Dictionary) -> Control:
 	var title := String({"cancelada":"Luta cancelada","substituta":"Atleta substituído","combinado":"Peso combinado","remarcada":"Luta remarcada","anulada":"Resultado anulado",
 		"compromisso":"Compromisso assinado","compromisso_cumprido":"Compromisso cumprido",
 		"compromisso_quebrado":"Compromisso rompido","compromisso_mudou":"Compromisso não cumprido"}.get(kind,"Atualização"))
-	var box := UIKit.card("Card", UITokens.S1)
+	var box := UIKit.vbox(UITokens.S1)
 	box.add_child(UIKit.label(I18n.t(title), "H3", true))
 	if names != "":
 		box.add_child(UIKit.label(names,"Small",true))
@@ -29,7 +29,7 @@ static func _entry(w: GameWorld, ev: FightEvent, entry: Dictionary) -> Control:
 	if active and int(entry.get("event_next",-1)) >= 0 and target.id != ev.id:
 		box.add_child(UIKit.menu_row("clock","Abrir luta remarcada","%s · %s" % [target.name,GameWorld.fight_date_text(target.week)], _next.bind(target,b.id)))
 	elif active and kind in ["substituta","combinado","remarcada","compromisso"]:
-		box.add_child(UIKit.label(I18n.t("O confronto segue no card de %s.") % GameWorld.fight_date_text(ev.week), "Small", true))
+		box.add_child(UIKit.label(I18n.t("O confronto segue no card de %s.") % GameWorld.fight_date_text(ev.week, true, ev.weekday()), "Small", true))
 	elif kind == "cancelada":
 		if entry.has("date_next"):
 			box.add_child(UIKit.label(I18n.t("Houve nova marcação em %s. Consulte os resultados se a noite já ocorreu.") % GameWorld.fight_date_text(int(entry.date_next)), "Small", true))
@@ -37,7 +37,25 @@ static func _entry(w: GameWorld, ev: FightEvent, entry: Dictionary) -> Control:
 			box.add_child(UIKit.label("Sem nova data confirmada. Acompanhe a agenda.", "Small", true))
 	elif kind == "anulada":
 		box.add_child(UIKit.label("Consulte a classificação atual, sem tratar a anulação como vitória.", "Small", true))
-	return UIKit.card_panel(box)
+	return box
+
+
+## A linha do programa que abre o diário da noite. Nula quando nada mudou no card.
+static func line(w: GameWorld, ev: FightEvent, can_go_to_night := true) -> Control:
+	var waiting := FightWeek.pending(w, ev).size()
+	var moved := Journal.rows(ev).size()
+	if waiting + moved == 0:
+		return null
+	var word := Fmt.plural(waiting, "pendência", "pendências") if waiting > 0 else Fmt.plural(moved, "mudança", "mudanças")
+	return ProgrammeLine.make(I18n.t("Diário do Card"), word, show.bind(w, ev, can_go_to_night), UIColors.ORANGE if waiting > 0 else Color(0, 0, 0, 0))
+
+
+static func show(w: GameWorld, ev: FightEvent, can_go_to_night := true) -> void:
+	var v := section(w, ev, true, Callable(), can_go_to_night)
+	if v == null:
+		return
+	v.custom_minimum_size.x = 560
+	UIManager.show_modal(v, true)
 
 
 static func section(w: GameWorld, ev: FightEvent, expanded: bool, toggle: Callable, can_go_to_night := true) -> Control:
@@ -45,8 +63,11 @@ static func section(w: GameWorld, ev: FightEvent, expanded: bool, toggle: Callab
 	var recent := Journal.rows(ev)
 	if pending.is_empty() and recent.is_empty():
 		return null
-	var panel := UIKit.card("Card", UITokens.S1)
-	panel.add_child(UIKit.button("Diário do Card", "GhostButton", toggle))
+	var panel := UIKit.vbox(UITokens.S2)
+	if toggle.is_valid():
+		panel.add_child(UIKit.button("Diário do Card", "GhostButton", toggle))
+	else:
+		panel.add_child(UIKit.label(I18n.t("Diário do Card"), "Title"))
 	if not pending.is_empty():
 		panel.add_child(UIKit.label(Fmt.plural(pending.size(), "pendência no card", "pendências no card"), "H3", true))
 		for i: Dictionary in pending.slice(0, 3 if expanded else 1):
@@ -65,4 +86,4 @@ static func section(w: GameWorld, ev: FightEvent, expanded: bool, toggle: Callab
 			panel.add_child(_entry(w,ev,entry))
 	elif not recent.is_empty():
 		panel.add_child(UIKit.label(Fmt.plural(recent.size(),"mudança registrada","mudanças registradas"), "Small", true))
-	return UIKit.card_panel(panel)
+	return panel

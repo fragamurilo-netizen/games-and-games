@@ -30,8 +30,7 @@ func _booking_manager(w: GameWorld) -> void:
 	UIManager.push("offer_set", {"set":sid})
 	await _frames()
 	_fit("lista de caminhos do Empresário")
-	_check((_said("Desafio mais difícil") or _said("Melhor chance prevista") or _said("A escolha valoriza o apelo"))
-		and _said("até a data") and w.rng.state==rng,"Explica a proposta real com aposta/camp sem consumir sorteio")
+	_check(_said("Chance nas apostas") and _said("Preparação") and _said("Responder até") and w.rng.state==rng,"Explica a proposta real com aposta/camp sem consumir sorteio")
 	# A recusa pede confirmação: o segundo toque é no botão da folha.
 	if not await _tap("Recusar todas") or not await _tap("Recusar todas"):
 		return
@@ -79,7 +78,12 @@ func _booking_manager(w: GameWorld) -> void:
 		return
 	UIManager.push("challenge", {"target":pair.t,"mine":pair.m})
 	await _frames()
-	_check(_said("Primeiro card com vaga") and _visible("DESAFIAR"), "Positivo mostra o primeiro card elegível de verdade")
+	var first := Matchmaker.challenge_date(re, re.fighter(int(pair.m)), re.fighter(int(pair.t)))
+	var bill: FightPoster = null
+	for p: FightPoster in UIManager.current().find_children("*", "FightPoster", true, false):
+		bill = p
+	_check(first != null and bill != null and bill.date == GameWorld.fight_date_text(first.week, false) and bill.place == first.city and _action("Desafiar") != null,
+		"Positivo mostra o primeiro card elegível de verdade")
 	var changed_cards := {}
 	for unavailable: FightEvent in re.events.values():
 		if unavailable.week >= re.week and unavailable.week <= re.week + 10:
@@ -88,7 +92,7 @@ func _booking_manager(w: GameWorld) -> void:
 	UIManager.current().refresh()
 	await _frames()
 	_fit("aviso de calendário indisponível")
-	_check(_said("Não há card com vaga") and not _visible("DESAFIAR"), "Sem calendário, não oferece botão para gastar sorteio")
+	_check(_said("Não há card com vaga") and _action("Desafiar") == null, "Sem calendário, não oferece botão para gastar sorteio")
 	for id: int in changed_cards:
 		re.event(id).done = bool(changed_cards[id])
 	UIManager.current().refresh()
@@ -107,7 +111,7 @@ func _booking_manager(w: GameWorld) -> void:
 			re.rng.state = st
 			seeded = true
 			break
-	if not _check(seeded, "Seed de aceite do desafio só na fixture") or not await _tap("DESAFIAR"):
+	if not _check(seeded, "Seed de aceite do desafio só na fixture") or not await _tap_prefix("Desafiar"):
 		return
 	var bid := mine.bout_id
 	var bout := re.bout(bid)
@@ -120,28 +124,23 @@ func _booking_manager(w: GameWorld) -> void:
 
 func _booking_president(w: GameWorld) -> void:
 	var ev: FightEvent = null
-	var idea := {}
 	for available: FightEvent in Org.upcoming_events(w):
-		if available.week < w.week + 4:
-			continue
-		var candidates := MatchIdeas.board(w,available,10,"",true,Calendar.ufc_calendar(w))
-		if not candidates.is_empty():
+		if available.week >= w.week + 4 and MatchIdeas.board(w,available,10).size() > 1:
 			ev = available
-			idea = candidates[0]
 			break
-	if not _check(ev != null and not idea.is_empty(),"Confronto real numa noite da Presidente"):
+	if not _check(ev != null,"Confronto real numa noite da Presidente"):
 		return
 	await _start(w)
 	var rng := w.rng.state
-	var label := "Ver ideia: %s × %s" % [idea.a.short_name(), idea.b.short_name()]
 	UIManager.push("book", {"event":ev.id})
 	await _frames()
 	_fit("ideias de luta")
-	_check(_said("Aceite das equipes") and not _said("Eliminatória pelo cinturão") and w.rng.state==rng, "Rótulos do board distinguem sugestão de promessa, sem RNG")
+	var ideas: Array = UIManager.current().get("_ideas")
+	_check(_on_poster(ideas[0]) and _said("Chance de aceitarem") and _visible("OFERECER A LUTA") and w.rng.state==rng, "A melhor ideia já abre montada no cartaz, com as condições, sem RNG")
+	var label := "%s vs %s" % [ideas[1].a.display_name(), ideas[1].b.display_name()]
 	if not await _tap(label):
 		return
-	_check(_modal_has("Chance de as equipes aceitarem"), "Ideia abre o formulário real do card")
-	UIManager.close_all_modals()
+	_check(_on_poster(ideas[1]) and w.rng.state==rng, "Outra ideia reimprime o cartaz na mesma página")
 	var eid := ev.id
 	var re := await _save(w,1)
 	if not _check(re != null, "Presidente: save voltou pela ação Continuar"):
@@ -149,11 +148,30 @@ func _booking_president(w: GameWorld) -> void:
 	UIManager.push("book", {"event":eid})
 	await _frames()
 	_check(_visible(label), "Mesma proposta e ordem reaparecem após Continue")
-	var full := re.event(eid)
-	full.slots = full.bouts.size()
+	# Oferecer até fechar: a recusa fica escrita na página, e uma bolsa maior abre a oferta de novo.
+	var card := re.event(eid)
+	var before := Org.event_bouts(re, card).size()
+	for k in 40:
+		if UIManager.current().screen_name != "book" or not await _tap("Oferecer a luta"):
+			break
+		re.bout_block.clear()
+		if UIManager.current().screen_name == "book":
+			UIManager.current().refresh()
+			await _frames()
+	_check(Org.event_bouts(re, card).size() == before + 1 and UIManager.current().screen_name != "book", "Luta aceita entra uma vez no card e volta para ele")
+	UIManager.push("book", {"event":eid})
+	await _frames()
+	card.slots = card.bouts.size()
 	UIManager.current().refresh()
 	await _frames()
-	_check(_said("Card cheio") and not _visible(label), "Card cheio não tem sugestão tocável")
+	_check(_said("Card cheio") and not _visible("OFERECER A LUTA"), "Card cheio não tem oferta")
+
+
+func _on_poster(idea: Dictionary) -> bool:
+	for p: FightPoster in UIManager.current().find_children("*", "FightPoster", true, false):
+		if p.is_visible_in_tree() and p.a == idea.a and p.b == idea.b:
+			return true
+	return false
 
 
 func _ready() -> void:

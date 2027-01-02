@@ -161,13 +161,19 @@ static func rebase(walk: Dictionary, from: Transform3D, to: Transform3D) -> Dict
 	return out
 
 
+## Que pé saiu primeiro em cada passada em andamento (`step`).
+static var _leads := {}
+
+
 ## Passa da pose `a` para a `b` com os pés andando: um sai do chão e pousa, depois o outro. O tronco e os braços vão
 ## junto. Dois pés que já estão no lugar ficam onde estão.
-static func step(a: Dictionary, b: Dictionary, w: float, u: float) -> Dictionary:
-	if w <= 0.0:
-		return a
-	if w >= 1.0:
-		return b
+## `mark` identifica a pessoa e a passada: as duas poses se mexem, e sem ele a escolha do pé que sai na frente trocava no
+## meio do caminho, com um pé pulando para o lugar do outro.
+static func step(a: Dictionary, b: Dictionary, w: float, u: float, mark := "") -> Dictionary:
+	if w <= 0.0 or w >= 1.0:
+		if mark != "":
+			_leads.erase(mark)
+		return a if w <= 0.0 else b
 	var soft := smoothstep(0.0, 1.0, w)
 	var out := {"hip": (a.hip as Vector3).lerp(b.hip, soft), "spine": (a.spine as Vector3).lerp(b.spine, soft).normalized(),
 		"chest": (a.chest as Basis).orthonormalized().slerp((b.chest as Basis).orthonormalized(), soft),
@@ -175,6 +181,10 @@ static func step(a: Dictionary, b: Dictionary, w: float, u: float) -> Dictionary
 		"look": _turn(a.look, b.look, soft), "crown": (a.crown as Vector3).lerp(b.crown, soft).normalized()}
 	# Sai primeiro o pé que tem mais caminho.
 	var far := (a.nl[1] as Vector3).distance_to(b.nl[1]) >= (a.fl[1] as Vector3).distance_to(b.fl[1])
+	if mark != "":
+		if _leads.has(mark):
+			far = _leads[mark]
+		_leads[mark] = far
 	for key: String in ["nl", "fl"]:
 		var first := (key == "nl") == far
 		var g := smoothstep(0.0, 0.55, w) if first else smoothstep(0.45, 1.0, w)

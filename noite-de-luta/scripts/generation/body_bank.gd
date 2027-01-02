@@ -133,14 +133,82 @@ static func pages(body: Dictionary, px: int) -> Dictionary:
 
 ## Tatuagens no lugar certo deste corpo: as juntas dizem onde estão peito,
 ## ombro e antebraço em cada pose. `area` em alturas de cabeça.
+## Quadro da folha de tinta do retrato, em alturas de cabeça a partir do queixo. Começa acima dele: o pescoço sobe por trás da
+## mandíbula.
+const INK_AREA := Rect2(-0.70, -0.16, 1.40, 0.84)
+
 static func ink(params: Dictionary) -> Image:
 	if params.body.is_empty():
 		return null
-	return raster(params.ink, params.body, Rect2(-0.70, -0.02, 1.40, 0.70), 512)
+	return raster(params.ink, params.body, INK_AREA, 512)
 
 
 static func _joint(b: Dictionary, k: int) -> Vector2:
 	return (Vector2(b.juntas[k][0], b.juntas[k][1]) - Vector2(b.queixo[0], b.queixo[1])) / float(b.un)
+
+
+## Peça do catálogo na foto do corpo. Pescoço, tronco, braço e antebraço são cilindros vistos de frente: o desenho encolhe na
+## curva e some atrás dela. Um centímetro de pele é 0,0325 da cabeça média.
+const CM := 0.0325
+
+static func _plate(image: Image, pc: Dictionary, dark: float, limb: Array, body: Vector4, flip: float, area: Rect2, k: float) -> bool:
+	var art := InkPlate.image(InkPlate.plate_of(pc), 1)
+	if art == null:
+		return false
+	var sx := float(pc.sx) * flip
+	var s: Vector2 = limb[0]
+	var e: Vector2 = limb[1]
+	var wrist: Vector2 = limb[2]
+	var mid := Vector2.ZERO
+	var down := Vector2.DOWN
+	var bend := body.z * 1.25
+	var turn := 0.0
+	match String(pc.z):
+		"neck":
+			mid = Vector2(0.0, 0.11)
+			bend = body.w * 1.06
+			turn = sx * 0.74
+		"clav":
+			mid = Vector2(0.0, body.x - 0.02)
+			turn = sx * 0.42
+		"pec":
+			mid = Vector2(0.0, body.x + 0.25)
+			turn = sx * 0.40
+		"chest":
+			mid = Vector2(0.0, body.x + 0.24)
+		"sternum":
+			mid = Vector2(0.0, body.x + 0.34)
+		"belly":
+			mid = Vector2(0.0, lerpf(body.x, body.y, 0.72))
+			bend = body.z * 0.95
+		"flank":
+			mid = Vector2(0.0, lerpf(body.x, body.y, 0.60))
+			bend = body.z * 0.90
+			turn = sx * 1.02
+		"delt", "sleeve":
+			mid = s.lerp(e, 0.22 if pc.z == "delt" else 0.56)
+			down = (e - s).normalized()
+			bend = 0.175
+			turn = sx * 0.66
+		"forearm":
+			mid = e.lerp(wrist, 0.46)
+			down = (wrist - e).normalized()
+			bend = 0.14
+			turn = sx * 0.62
+		_:
+			return false
+	var side := Vector2(down.y, -down.x)
+	var size := InkPlate.size_cm(pc, art) * CM
+	if InkPlate.wraps(pc):
+		size = Vector2(TAU * bend, TAU * bend * art.get_height() / art.get_width() * float(pc.cm) / float(pc.own))
+	var spin := float(pc.angle) * flip
+	var step := Vector2(float(pc.x) * flip, float(pc.y)) * CM
+	InkSkin.drape(image, art, InkPlate.ink_of(pc, dark, true), size * k, bool(pc.flip) != (flip < 0.0), func(v: Vector2) -> Vector3:
+		var q := (v * size).rotated(spin) + step
+		var angle := turn + q.x / bend
+		var at := (mid + down * q.y + side * sin(angle) * bend - area.position) * k
+		return Vector3(at.x, at.y, (1.27 - absf(angle)) * 3.2))
+	return true
 
 
 static func raster(face: Dictionary, body: Dictionary, area: Rect2, width: int) -> Image:
@@ -161,6 +229,14 @@ static func raster(face: Dictionary, body: Dictionary, area: Rect2, width: int) 
 		var hip := (_joint(b, 6).y + _joint(b, 7).y) * 0.5
 		var chest: float = (arm[0][0].y + arm[1][0].y) * 0.5
 		var wide := absf(s.x)
+		if pc.has("cm"):
+			if face.fem and zone in ["pec", "chest", "sternum"] or zone == "forearm" and b.pose == "costas":
+				continue
+			if image == null:
+				image = Image.create(width, roundi(area.size.y * k), false, Image.FORMAT_RGBA8)
+				image.fill(Color.WHITE)
+			_plate(image, pc, dark, set, Vector4(chest, hip, wide, clampf(float(body.get("neck", 0.18)) / float(body.scale), 0.14, 0.24)), flip, area, k)
+			continue
 		var at := Vector2.ZERO
 		var half := Vector2.ZERO
 		var angle := 0.0
@@ -219,7 +295,7 @@ static func raster(face: Dictionary, body: Dictionary, area: Rect2, width: int) 
 		if art.is_empty():
 			continue
 		if image == null:
-			image = Image.create(width, roundi(area.size.y * k), false, Image.FORMAT_RGB8)
+			image = Image.create(width, roundi(area.size.y * k), false, Image.FORMAT_RGBA8)
 			image.fill(Color.WHITE)
 		var points: PackedVector2Array = art.p
 		var colors: PackedColorArray = art.m
@@ -229,6 +305,7 @@ static func raster(face: Dictionary, body: Dictionary, area: Rect2, width: int) 
 		for i in range(2, points.size()):
 			RigInk.paint_triangle(image, 0, points[i - 2], points[i - 1], points[i], colors[i - 2], colors[i - 1], colors[i], false)
 	if image != null:
+		image.convert(Image.FORMAT_RGB8)
 		image.generate_mipmaps()
 	return image
 

@@ -78,13 +78,17 @@ static func reach(p: PackedVector3Array, r: Rig2D, s: int, goal: Vector3, pole: 
 
 
 ## Veste a figura com os pontos: tronco, membros, cabeça com os olhos em `eyes`, mãos, cabelo, cinturão e sombra.
-## `palms`: quanto cada mão está aberta (direita, esquerda).
-static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown: Vector3, palms := Vector2(0.45, 0.45)) -> void:
+## `palms`: quanto cada mão está aberta (direita, esquerda). `touch`: a pele ou o chão em que cada mão encosta, a direção
+## que sai dele com o tamanho de 0 a 1; a palma deita em cima e o punho dobra.
+static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown: Vector3, palms := Vector2(0.45, 0.45), touch := []) -> void:
 	var body: Human3D = fig.body
 	var r: Rig2D = fig.rig
 	var u := r.height_k
 	fig.root.transform = Transform3D.IDENTITY
-	v._lay(fig, r, {"points": p, "palms": Vector3(palms.x, palms.y, 1.0)}, u)
+	var shape := {"points": p, "palms": Vector3(palms.x, palms.y, 1.0)}
+	if touch.size() == 2:
+		shape["touch"] = touch
+	v._lay(fig, r, shape, u)
 	var chest := P.chest_of(p)
 	var head := p[P.HEAD]
 	var size: Vector3 = body._world[Body3D.B_HEAD].basis.get_scale()
@@ -111,9 +115,16 @@ static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown
 		v._pose_belt(fig, p[P.HIP] + chest.y * 0.52 * u, chest.x, chest.y, u)
 	if fig.get("hat") != null:
 		Hat.pose(fig.hat, body)
-	if fig.has("badge"):
-		# O distintivo é uma placa presa à pose do palco: solta, ela ficava no ar.
-		fig.badge.visible = false
+	# O cabelo balança com a cabeça desta cena, e não com a pose do palco que ela cobre (`worn_at`).
+	var step: float = v._film_dt if absf(v._t - float(fig.get("worn_at", -9.0))) < 0.12 else -1.0
+	if float(fig.get("worn_at", -9.0)) == v._t:
+		# Segunda vez no mesmo quadro (`tv_contact_3d.gd`): o cabelo já andou.
+		step = 0.0
+	fig.worn_at = v._t
+	body.hair_move(ahead, up, r, step)
+	if fig.get("medic") != null:
+		# Óculos e credencial do médico seguem o corpo solto.
+		fig.medic.pose(body, step)
 
 
 ## Cabeça da gravação no mundo: [para onde olha, alto da cabeça].
@@ -150,3 +161,32 @@ static func blend(a: PackedVector3Array, b: PackedVector3Array, w: float) -> Pac
 		for i in P.COUNT:
 			out[i].y -= low
 	return out
+
+
+## Onde está a pele, em alturas de cabeça: [de, até, para a frente, para trás, para o lado].
+const SKIN := {"tronco": [P.HIP, P.NECK, 0.60, 0.46, 0.60], "nuca": [P.NECK, P.HEAD, 0.24, 0.27, 0.25],
+	"ombro_d": [P.SH, P.EL, 0.21, 0.21, 0.21], "ombro_e": [P.SH + 1, P.EL + 1, 0.21, 0.21, 0.21]}
+
+
+## A conta da mão pousada. Devolve para onde sai a pele, com o tamanho da força.
+static func press(p: PackedVector3Array, r: Rig2D, e: Dictionary, q: PackedVector3Array) -> Vector3:
+	var other: Rig2D = e.who
+	var s: int = e.s
+	var at: Array = SKIN[e.part]
+	var c := P.chest_of(q)
+	var u := other.height_k
+	var fat := other.chest_k if e.part == "tronco" else 1.0
+	var way: Vector3 = e.way
+	var n := Vector2(way.x, way.z).normalized() if Vector2(way.x, way.z).length() > 0.01 else Vector2(1.0, 0.0)
+	var deep: float = at[2] if n.x > 0.0 else at[3]
+	var radius := fat * u / sqrt(pow(n.x / deep, 2.0) + pow(n.y / float(at[4]), 2.0))
+	var out := (c * way).normalized()
+	var skin := q[at[0]].lerp(q[at[1]], float(e.k)) + out * radius
+	# O punho para um palmo antes, para a palma cair no lugar.
+	var along := (skin - p[P.SH + s]).slide(out)
+	along = along.normalized() if along.length() > 0.05 else Vector3.ZERO
+	var mine := r.height_k
+	var wrist := skin + out * (0.13 + float(e.lift)) * mine - along * 0.30 * mine
+	var w: float = e.w
+	reach(p, r, s, p[P.WR + s].lerp(wrist, w), e.pole)
+	return out * w * clampf(1.0 - float(e.lift) * 1.2, 0.3, 1.0)

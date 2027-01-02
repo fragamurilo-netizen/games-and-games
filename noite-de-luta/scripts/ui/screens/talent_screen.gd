@@ -441,7 +441,7 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	band.custom_minimum_size.y = 200
 	var art := Control.new()
 	art.clip_contents = true
-	ArenaArt.mount(art, ArenaArt.profile(world(), f))
+	ArenaArt.mount(art, ArenaArt.profile(world(), f), 1.0, -1.0, f)
 	ArenaArt.shade(art, 0.94, 0.15)
 	var pic := FightKit.cutout(world(),f,220,false,1.06)
 	pic.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -547,8 +547,11 @@ func _open(id: int) -> void:
 
 func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 	var head := UIKit.hbox(16)
-	ArenaArt.mount(head, ArenaArt.profile(w, f), 0.82)
-	ArenaArt.shade(head, 0.08, 0.94)
+	# No quadro largo o texto encosta no retrato, à esquerda: o cinturão do campeão fica do outro lado, e o escuro troca
+	# de lado com ele.
+	var champ := ArenaArt.profile(w, f) == ArenaArt.Scene.BELT and BeltStudio.available() and content_width() > 700.0
+	ArenaArt.mount(head, ArenaArt.profile(w, f), 0.82, 0.66 if champ else -1.0, f)
+	ArenaArt.shade(head, 0.72 if champ else 0.08, 0.20 if champ else 0.94)
 	head.add_child(FightKit.cutout(w,f,166,false,1.08))
 	var bio := UIKit.vbox(3)
 	bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -725,7 +728,7 @@ func _visits(w: GameWorld, c: VBoxContainer) -> void:
 	page.start(scroll(),UIKit.vbox(10),events.size(),func(v: Container,i: int):
 		var ev: FightEvent = events[i]
 		if i == 0 or events[i-1].week != ev.week:
-			v.add_child(UIKit.section_header(GameWorld.fight_date_text(ev.week)))
+			v.add_child(UIKit.section_header(GameWorld.fight_date_text(ev.week, true, ev.weekday())))
 		var cost := Fmt.money(Scouting.travel_cost(w,ev))
 		var count := Fmt.plural(Card.bouts(w,ev).size(),"luta","lutas")
 		var note := "%s  ·  %s" % [ev.city,count]
@@ -736,7 +739,7 @@ func _event(ev: FightEvent) -> void:
 	var w := world()
 	var content_box := UIKit.vbox(12)
 	content_box.add_child(UIKit.section_header(ev.name))
-	content_box.add_child(UIKit.label(ev.city + "  ·  " + GameWorld.fight_date_text(ev.week),"Body",true))
+	content_box.add_child(UIKit.label(ev.city + "  ·  " + GameWorld.fight_date_text(ev.week, true, ev.weekday()),"Body",true))
 	var bouts := Card.bouts(w,ev)
 	bouts.reverse()
 	for b: Bout in bouts:

@@ -38,7 +38,15 @@ static func has(name: String) -> bool:
 	return ready() and _clips.has(name)
 
 
+## Aquecimento, boxe de sombra e espera moram no banco da luta (`cenas.py`): mesmas direções, sem o lugar das mãos.
+static func _older(name: String) -> Dictionary:
+	return {} if has(name) else Capture.clip(name)
+
+
 static func length(name: String) -> float:
+	var old := _older(name)
+	if not old.is_empty():
+		return float(int(old.n) - 1) / float(old.get("fps", 60))
 	if not has(name):
 		return 0.0
 	var c: Dictionary = _clips[name][0]
@@ -46,12 +54,17 @@ static func length(name: String) -> float:
 
 
 static func loops(name: String) -> bool:
-	return has(name) and (int(_clips[name][0].get("volta", 0)) > 0 or _clips[name][0].has("stride"))
+	return not _older(name).is_empty() or has(name) and (int(_clips[name][0].get("volta", 0)) > 0 or _clips[name][0].has("stride"))
 
 
 ## Os vetores da pose aos `t` segundos. O que não fecha em ciclo para no último quadro.
 static func read(name: String, t: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	var old := _older(name)
+	if not old.is_empty():
+		out = Capture.read(old, t * float(old.get("fps", 60)), true, 20)
+		out.resize(COUNT)
+		return out
 	if not has(name):
 		return out
 	var c: Dictionary = _clips[name][0]

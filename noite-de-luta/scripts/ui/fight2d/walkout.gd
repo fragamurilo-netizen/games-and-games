@@ -15,7 +15,8 @@ extends RefCounted
 ## Só desenho: nada aqui mexe no sorteio da carreira nem no do palco (as sementes vêm do lutador).
 
 ## Segundos de cada um no corredor.
-const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
+const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
 const WALK_S := 10.4
 const SLOW_AT := 8.55
 const STOP_AT := 9.6
@@ -56,6 +57,12 @@ var total := WALK_S * 2.0
 var seg_s := WALK_S
 var arrive_s := 0.0
 var order := [1, 0]
+## Antes do primeiro atleta a TV mostra a casa por cima, com o título da luta: quanto já passou e quanto dura. O relógio da
+## caminhada (`t`) só começa depois.
+const HOUSE_S := 3.6
+const HOUSE_BRIEF := 2.4
+var house := 0.0
+var house_s := 0.0
 ## Por canto: o lutador, a noite dele (Signature.night), a roupa, a equipe que anda junto e as
 ## passadas de cada um.
 var cast: Array = [{}, {}]
@@ -89,21 +96,20 @@ func _init(stage: FightStage2D) -> void:
 	if stage.spatial_view and not AppSettings.reduce_motion:
 		arrive_s = RingEntry.total(stage.ring)
 		seg_s = WALK_S + arrive_s
-		total = seg_s * 2.0
-	if stage.spatial_view:
-		# As duas estampas saem juntas, fora do quadro.
-		for i in 2:
-			TeeArt.order.callv(st._tee_words(i))
+		if on_tv():
+			house_s = HOUSE_S if stage.marquee() else HOUSE_BRIEF
+		total = house_s + seg_s * 2.0
 	for i in 2:
 		cast[i] = _cast_of(i)
 		var c: Dictionary = cast[i]
 		var r: Rig2D = st.rigs[i]
-		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
+		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim, "tee_look": r.tee_look}
 		r.outfit = "walk"
 		r.walk_name = KitLabel.text_of(c["f"])
-		if stage.spatial_view:
-			r.tee_print = TeeArt.texture.callv(st._tee_words(i))
+		r.tee_look = c["tee"]
 		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
+		r.tee_cap = (c["shirt"] as Color).darkened(0.15)
+		r.tee_cap_brim = c["trim"]
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
 		r.trim = c["trim"]
@@ -132,6 +138,7 @@ func _undress(i: int) -> void:
 	r.walk_top = int(keep["walk_top"])
 	r.shirt = keep["shirt"]
 	r.trim = keep["trim"]
+	r.tee_look = keep["tee_look"]
 	r.headwear = ""
 
 
@@ -140,9 +147,29 @@ func who() -> int:
 	return int(order[clampi(int(t / seg_s), 0, 1)])
 
 
+## Entrada com cortes de TV (`tv_walk_3d.gd`): abre nos bastidores e só depois ele aparece na boca do túnel. O nome, o grito
+## da casa e o fogo esperam por isso.
+func on_tv() -> bool:
+	return arrive_s > 0.0 and st.tv_cuts() and Tape.ready()
+
+
+## Ainda na casa vista de cima, sem ninguém entrando.
+func opening() -> bool:
+	return house < house_s and t <= 0.0
+
+
+const REVEAL := 3.8
+## No MMA a camisa sai depois do abraço no técnico, no corte para o cutman.
+const STRIP_AT := 13.0
+
+
+func reveal_at() -> float:
+	return REVEAL if on_tv() else 0.0
+
+
 ## Quando o nome de quem entra vai ao ar (a tela limpa mostra por poucos segundos).
 func name_at() -> float:
-	return 0.9
+	return 0.9 + reveal_at()
 
 
 func local_t() -> float:
@@ -187,6 +214,11 @@ func _pulse() -> float:
 
 
 func tick(dt: float) -> void:
+	if opening():
+		if house <= 0.0:
+			st._crowd_react("aplauso", -11.0)
+		house += dt
+		return
 	t += dt
 	var seg := clampi(int(t / seg_s), 0, 1)
 	var i := who()
@@ -195,7 +227,7 @@ func tick(dt: float) -> void:
 	if seg == 1:
 		# Quem entrou primeiro já espera no canto, de roupa de luta.
 		_undress(int(order[0]))
-	if arrive_t() >= 0.0 and not st.boxing:
+	if arrive_t() >= 0.0 and (lt >= STRIP_AT or not on_tv()) and not st.boxed():
 		# No MMA a camisa fica com o córner antes da escada; o pugilista sobe de roupão.
 		_undress(i)
 	_arrive_cues(seg, i)
@@ -217,13 +249,13 @@ func tick(dt: float) -> void:
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
-	if not _cheer[seg] and lt > 0.45:
+	if not _cheer[seg] and lt > (reveal_at() + 0.05 if on_tv() else 0.45):
 		_cheer[seg] = true
 		st._crowd_react(String(c["crowd"]), -5.0 if String(c["crowd"]) != "aplauso" else -7.0)
 	# Vinheta da casa cobrindo o corte para o próximo (e para o locutor, no fim).
-	if not _wiped[seg] and lt > seg_s - FightStage2D.WIPE_S * 0.5:
+	if not _wiped[seg] and lt > seg_s - st.wipe_s() * 0.5:
 		_wiped[seg] = true
-		st._wipe = FightStage2D.WIPE_S
+		st._wipe = st.wipe_s()
 
 
 ## A casa reage quando ele entra no ringue e quando ergue o braço.
@@ -258,7 +290,6 @@ func _strike_up(c: Dictionary, fade: float) -> void:
 
 func _cast_of(i: int) -> Dictionary:
 	var f: Fighter = st._fgt[i]
-	var w := st._wld
 	var night := Signature.night(f)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.face_seed, "caminhada"])
@@ -268,17 +299,14 @@ func _cast_of(i: int) -> Dictionary:
 	if STYLES.has(chosen_entry) and chosen_entry != "equipe":
 		ent = chosen_entry
 		night["entrance"] = ent
-	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.45 else 2)
+	# Quase todo mundo entra de camiseta; um em cada cinco vem de moletom.
+	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.20 else 2)
 	var rig: Rig2D = st.rigs[i]
-	var colors := Wardrobe.walk_colors(w, f, rig)
+	var colors := st.team_colors(i)
 	var shirt := colors[0]
 	var trim := colors[1]
-	if st._org_key == "ufc" and not f.look.has("kit_color"):
-		# No UFC a camisa de entrada é a preta da casa, com o dourado só para o campeão.
-		shirt = Color("#141519")
-		trim = Color("#C9A24A") if rig.kit_title else Color("#E4E6EA")
-	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
-	if st.boxing:
+	var chosen := NightDesign.top(f)
+	if st.boxed():
 		# O pugilista vem de roupão curto de cetim nas cores do calção, de capuz quando entra fechado.
 		top = 3 if ent in ["capuz", "concentrado", "intimidador", "respira", "oracao"] else 2
 		shirt = rig.shorts
@@ -287,7 +315,10 @@ func _cast_of(i: int) -> Dictionary:
 			trim = Color("#F1F0EC") if shirt.get_luminance() < 0.5 else Color("#16171B")
 	if chosen > 0:
 		top = chosen
-	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
+	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim, "tee": st.team_tee(i)}
+	if st.spatial_view:
+		# As estampas saem juntas, fora do quadro.
+		TeamKit.order(c["tee"])
 	c["track"] = song(String(night["genre"]))
 	c["music"] = night["music"]
 	c["song"] = "♪ %s" % song_line(night)
@@ -332,14 +363,13 @@ func _cast_of(i: int) -> Dictionary:
 	var crew: Array = []
 	var coach: Rig2D = st.coaches[i] if i < st.coaches.size() else null
 	if coach != null:
-		if st._org_key == "ufc":
-			coach.shirt = shirt
-			coach.trim = trim
 		crew.append(_crew(coach, -2.76, 0.87, 0.34, v, r, "coach"))
 	var aide := Rig2D.referee(r, true)
 	aide.dress_staff("auxiliar")
-	aide.shirt = shirt
-	aide.trim = trim
+	aide.shirt = coach.shirt if coach != null else shirt
+	aide.trim = coach.trim if coach != null else trim
+	aide.tee_look = coach.tee_look if coach != null else c["tee"]
+	WalkHat3D.uniform(aide, KitLabel.text_of(f), f.nation, hash([f.id, "bone"]))
 	aide.shorts = Color("#1E2027")
 	aide.hand = aide.skin
 	crew.append(_crew(aide, -5.12, 0.81, 0.47, v, r, "aide"))
@@ -625,8 +655,8 @@ static func _gesture(t0: float, start: float, at: float, until: float, end: floa
 func _team_pose(p: Dictionary, role: String, lt: float, pole: bool) -> void:
 	match role:
 		"coach":
-			var cheer := _gesture(lt, 0.82, 1.38, 2.04, 2.64)
-			var call := _gesture(lt, 4.34, 4.95, 5.68, 6.34)
+			var cheer := _gesture(lt, 0.62, 1.42, 2.04, 2.88)
+			var call := _gesture(lt, 4.14, 5.02, 5.68, 6.62)
 			p["na_s"] = lerpf(float(p["na_s"]), 82.0 + 24.0 * cheer, cheer + call)
 			p["na_e"] = lerpf(float(p["na_e"]), 12.0 + 48.0 * cheer, cheer + call)
 			p["head"] = float(p["head"]) - 7.0 * cheer + 4.0 * call
@@ -637,8 +667,8 @@ func _team_pose(p: Dictionary, role: String, lt: float, pole: bool) -> void:
 				p["fa_s"] = 37.0
 				p["fa_e"] = 69.0
 		"security":
-			var ear := _gesture(lt, 0.08, 0.55, 1.4, 1.95)
-			var guide := _gesture(lt, 3.96, 4.64, 4.92, 5.58)
+			var ear := _gesture(lt, 0.02, 0.86, 1.5, 2.36)
+			var guide := _gesture(lt, 3.76, 4.62, 4.96, 5.86)
 			p["na_s"] = lerpf(float(p["na_s"]), 79.0, ear)
 			p["na_e"] = lerpf(float(p["na_e"]), 147.0, ear)
 			p["fa_s"] = lerpf(float(p["fa_s"]), 78.0, guide)
@@ -726,7 +756,7 @@ func _frame(w: float, h: float) -> void:
 	if c["ent"] == "bandeira":
 		_cam -= 0.88 * track
 	var accent: Color = st._look.get("accent", st._org)
-	var side := Color("#ff3349") if who() == 0 else Color("#318dff")
+	var side := NightDesign.light(c["f"], Color("#ff3349") if who() == 0 else Color("#318dff"))
 	_lamp = side.lerp(st._org.lerp(accent, 0.22), 0.24).lightened(0.09)
 	if bool(c["champ"]):
 		_lamp = _lamp.lerp(Color("#ffcf6a"), 0.83)

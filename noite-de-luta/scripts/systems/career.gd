@@ -124,6 +124,10 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		if r.randf() < miss_p * smoothstep(0.0, 1.2, margin) and margin >= 0.1:
 			kg = limit + minf(margin, r.randf_range(0.3, 2.4))
 		kg = snappedf(kg, 0.1)
+		# Modo Atleta: a balança sai do peso que ele trouxe do camp e do corte que fez na semana.
+		var lived: Dictionary = load("res://scripts/systems/athlete_camp.gd").scale(w, f, b, limit, wrule) if w.role == "atleta" and w.is_user_fighter(f) else {}
+		if not lived.is_empty():
+			kg = float(lived.kg)
 		var report := WeightPlan.recheck(w, b, f, wrule, kg, limit, nutri, relief)
 		res["first_kg"].append(kg)
 		kg = float(report.kg)
@@ -137,6 +141,8 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 			harsh = maxf(0.0, cut - 0.06) * 1.6 * (1.0 - nutri / 200.0) * (1.0 - relief)
 		elif wrule == "hidratacao":
 			harsh *= 0.4
+		if not lived.is_empty():
+			harsh = float(lived.harsh)
 		var m := {}
 		harsh += float(report.strain)
 		if harsh > 0.0:
@@ -182,6 +188,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	b.weigh = res
 	if not w.is_president() and b.status == "marcada" and b.week == w.week:
 		WeightPlan.belt_on_scale(w, b)
+	SemanaLuta.balanca(w, b, res)
 	return res
 
 
@@ -200,6 +207,7 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 		"adjustments": Promotions.expanded(w),
 		"rules": Promotions.rules_for_bout(w, b), "night_kg": b.weigh.get("night_kg", []), "grudge": float(b.weigh.get("grudge", 0.0)),
 		"corner": corner_of(w, b),
+		"vitrine": w.event(b.event_id) != null and w.event(b.event_id).kind == "dwcs" and Promotions.expanded(w),
 		"missed": (b.weigh.get("missed", []) as Array).map(func(id: Variant) -> int: return 0 if int(id) == b.a else 1)})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
 	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
@@ -219,8 +227,14 @@ static func fight_mods(w: GameWorld, b: Bout) -> Array:
 	var wi := weigh_in(w, b)
 	var mods: Array = []
 	var pm := Press.fight_mods(w, b)
+	var promo := SemanaLuta.mods(w, b)
+	var rust := Ritmo.mods(w, b)
 	for i in 2:
 		var m: Dictionary = ((wi.get("mods", [{}, {}]) as Array)[i] as Dictionary).duplicate()
+		for k: String in promo[i]:
+			m[k] = float(m.get(k, 0.0)) + float(promo[i][k])
+		for k: String in rust[i]:
+			m[k] = float(m.get(k, 0.0)) + float(rust[i][k])
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
 		var interview := ScaleDesk.fight_adjustment(b, b.a if i == 0 else b.b)
@@ -425,6 +439,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	Commitments.on_result(w,b)
 	if not w.played_this_week.has(b.id):
 		w.played_this_week.append(b.id)
+	# A noite do Contender Series fecha com a última luta do jogador nela: as outras correm e os contratos saem todos juntos.
+	if ev != null and ev.kind == "dwcs" and (w.is_user_fighter(fa) or w.is_user_fighter(fb)):
+		ContenderSeries.close(w, ev)
 
 
 static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
@@ -686,6 +703,7 @@ static func _check_injuries(w: GameWorld) -> void:
 ## Fecha a semana. As lutas do jogador desta semana já têm de estar feitas (ou são simuladas
 ## aqui, se `auto` = true).
 static func advance_week(w: GameWorld, auto: bool = false) -> void:
+	Ritmo.vira(w)
 	var watched := MarketWatch.snapshot(w)
 	# Também cobre uma partida antiga aberta diretamente na semana da luta.
 	_check_injuries(w)
@@ -695,6 +713,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		for ev0: FightEvent in Calendar.events_in_week(w, w.week):
 			if ev0.tier == 2:
 				FightWeek.resolve_default(w, ev0)
+		ContenderSeries.resolve_default(w)
 		t = _lap("fechar as noites", t)
 	var week_evs := Calendar.events_in_week(w, w.week)
 	# Pesagem na véspera: a de todas as lutas da semana sai antes da primeira luta. (Antes saía na
@@ -742,6 +761,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 				prof_n["luta nível %d" % ev.tier] = int(prof_n.get("luta nível %d" % ev.tier, 0)) + 1
 				t = _lap("lutas nível %d" % ev.tier, t)
 		ev.done = true
+		if ev.kind == "dwcs":
+			ContenderSeries.close(w, ev, true)
 		if org_night:
 			FightWeek.resolve_default(w, ev)
 		# Presidente que deixou a semana andar sem fechar a noite: os bônus saem pela sugestão.
@@ -861,6 +882,11 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	# Plano de carreira de cada lutador da equipe: cumpriu, venceu ou segue (CareerPlan).
 	CareerPlan.week(w)
 	t = _lap("cenário", t)
+	# Anúncio, redes, bastidores, treino aberto e coletiva das lutas marcadas: cada atleta do seu jeito.
+	SemanaLuta.week(w)
+	# Quem para por uma temporada avisa, e quem volta vira assunto.
+	Ritmo.week(w)
+	t = _lap("semana da luta", t)
 	# O que os atletas postaram na semana (Social).
 	Social.week(w)
 	t = _lap("redes sociais", t)

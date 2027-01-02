@@ -12,7 +12,7 @@ const Bodies := preload("res://scripts/generation/body_bank.gd")
 const HeadShader := preload("res://assets/portrait/studio/cabeca_estudio.gdshader")
 const BeltShader := preload("res://assets/portrait/studio/cinturao.gdshader")
 ## Região das tatuagens no corpo inteiro, em alturas de cabeça.
-const INK_AREA := Rect2(-1.25, -0.02, 2.5, 2.35)
+const INK_AREA := Rect2(-1.25, -0.16, 2.5, 2.49)
 ## Preparos prontos guardados: abrir de novo o mesmo atleta não refaz nada.
 const KEEP := 3
 
@@ -41,6 +41,7 @@ var _kit: Dictionary = {}
 var _relaxed := false
 var _torso: ColorRect
 var _prize: ColorRect
+var _belt_photo: Texture2D
 var _face: TextureRect
 ## Cabeça desenhada (2D, ou visual personalizado no Realista) vai sobre o
 ## corpo desenhado do jogo, nunca sobre o corpo fotográfico.
@@ -75,8 +76,6 @@ static func _prepare(s: Session, spec: Dictionary, px: int) -> void:
 	if s.params.body.is_empty():
 		return
 	s.images = Bodies.pages(s.params.body, px)
-	if not Bodies.belts.is_empty():
-		s.images["belt_map"] = Bank.image(Bodies.belts[posmod(hash([spec.get("seed", 0), "cinturao"]), Bodies.belts.size())], 0, "corpos")
 	s.ink = Bodies.raster(s.params.ink, s.params.body, INK_AREA, 1024 if px > 256 else 512)
 
 
@@ -99,6 +98,7 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false, relaxed
 	_values = {"drawn": not _spec.get("procedural", false), "fem": int(f.is_female())}
 	_world = w
 	_fighter = f
+	_belt_photo = null
 	if _values.drawn:
 		_setup_drawn(w, f)
 		set_pose(mode)
@@ -162,7 +162,7 @@ func _collect() -> void:
 func complete() -> bool:
 	if _values.is_empty() or _body != null:
 		return true
-	return texture != null and _session != null and _session.task < 0
+	return texture != null and _session != null and _session.task < 0 and (pose != BELT or _belt_photo != null or not BeltStudio.available())
 
 
 ## A tarefa é curta e escreve numa sessão nossa: recolher antes de largar.
@@ -301,7 +301,7 @@ func _compose() -> void:
 			_prize = _layer(1)
 		_place_belt(b, view, unit)
 	if _prize != null:
-		_prize.visible = pose == BELT and texture != null
+		_prize.visible = pose == BELT and texture != null and _belt_photo != null
 	if texture == null:
 		return
 	if _face == null:
@@ -334,16 +334,22 @@ func _place_belt(b: Dictionary, view: Rect2, unit: float) -> void:
 	var center := (left + right) * 0.5 * side * k
 	var half := (right - left) * 0.5 * k * float(body.waist)
 	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall - float(body.get("rise", 0.0)) * float(body.tall)
-	var tex: Texture2D = _session.textures.get("belt_map")
-	if tex == null:
+	if _belt_photo == null:
+		var held := BeltDesigns.held(_world, _fighter)
+		_belt_photo = BeltStudio.photo(held.get("look", OrgLook.top(_world)), {"shot": "cintura_meio", "px": 1100, "kind": held.get("kind", ""), "info": held.get("info", {})})
+	_prize.visible = _belt_photo != null
+	if _belt_photo == null:
+		if BeltStudio.available():
+			BeltStudio.wait(self, _compose)
 		return
-	var wide := half * 2.06
-	var high := wide * float(tex.get_height()) / float(tex.get_width())
-	_prize.size = Vector2(wide, high * 1.15) * unit
-	_prize.position = (Vector2(center - half, waist - high * 0.52) - view.position) * unit
+	# A placa e o couro passam um dedo além da cintura.
+	var wide := half * 2.1 / BeltStudio.WAIST_SPAN
+	var high := wide * float(_belt_photo.get_height()) / float(_belt_photo.get_width())
+	_prize.size = Vector2(wide, high) * unit
+	_prize.position = (Vector2(center - wide * 0.5, waist - high * 0.52) - view.position) * unit
 	var m := ShaderMaterial.new()
 	m.shader = BeltShader
-	m.set_shader_parameter(&"belt", tex)
+	m.set_shader_parameter(&"belt", _belt_photo)
 	_prize.material = m
 
 
@@ -468,6 +474,7 @@ func capture() -> Image:
 	picture._spec = _spec
 	picture._kit = _kit
 	picture._session = _session
+	picture._belt_photo = _belt_photo
 	picture.clip_contents = true
 	picture.pose = pose
 	picture.texture = texture

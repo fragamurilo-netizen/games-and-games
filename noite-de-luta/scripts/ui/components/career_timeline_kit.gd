@@ -4,8 +4,6 @@ extends RefCounted
 ## ano com tudo o que aconteceu nele. Os acontecimentos vêm de `CareerTimeline`.
 
 const FILTERS := [["destaques", "Destaques"], ["lutas", "Lutas"], ["vida", "Vida"], ["tudo", "Tudo"]]
-const NAMES := {"luta": "Luta", "amador": "Amador", "marca": "Marca", "vida": "Vida", "equipe": "Equipe", "peso": "Categoria", "lesao": "Lesão", "fase": "Fase", "premio": "Prêmio", "doping": "Antidoping",
-	"marco": "Marco", "fim": "Fim da carreira"}
 
 
 ## `state` = {filter, old}: o filtro e se a lista começa do mais antigo.
@@ -50,7 +48,6 @@ static func _strip(w: GameWorld, f: Fighter, log: Dictionary, card: Container) -
 	# A luta escolhida na faixa aparece embaixo, sem remontar a tela.
 	var slot := UIKit.vbox(0)
 	slot.name = "StripPick"
-	slot.add_child(UIKit.label("Toque numa barra para ver a luta.", "Small", true))
 	card.add_child(slot)
 	var prose := BioProse.new(w, f)
 	strip.picked.connect(func(r: Dictionary) -> void:
@@ -99,23 +96,25 @@ static func _year(w: GameWorld, f: Fighter, y: Dictionary, newest: bool) -> Cont
 	return UIKit.card_panel(card)
 
 
+## Um dia da carreira: a data na coluna da esquerda, como numa agenda, e o que aconteceu ao lado.
 static func _item(w: GameWorld, f: Fighter, it: Dictionary) -> Control:
+	var h := UIKit.hbox(UITokens.S2)
+	var when := BiographyKit.prose(_day(it.date), "Small", false)
+	when.custom_minimum_size.x = 74
+	h.add_child(when)
 	var v := UIKit.vbox(2)
-	var top := UIKit.hbox(UITokens.S2)
-	var when := BiographyKit.prose(_day(it.date), "Caps", false)
-	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(when)
-	var row: Dictionary = it.row
-	if it.kind == "luta":
-		top.add_child(AthleteKit.result_square(String(row.res), 28))
-	else:
-		top.add_child(UIKit.label(String(NAMES.get(String(it.kind), "")), "Caps"))
-	v.add_child(top)
-	v.add_child(BiographyKit.prose(String(it.title), "H3" if bool(it.big) else "Body"))
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := BiographyKit.prose(String(it.title), "H3" if bool(it.big) else "Body")
+	if String(it.tone) == "gold":
+		title.add_theme_color_override(&"font_color", ChampBelt.GOLD)
+	v.add_child(title)
 	if String(it.text) != "":
 		v.add_child(BiographyKit.prose(String(it.text), "" if bool(it.big) else "Small"))
-	var box := BiographyKit.barred(v, String(it.tone))
-	return BiographyKit.still(box) if row.is_empty() else BiographyKit.tap(w, f, row, box)
+	h.add_child(v)
+	var row: Dictionary = it.row
+	if it.kind == "luta":
+		h.add_child(AthleteKit.result_square(String(row.res), 30))
+	return BiographyKit.still(h) if row.is_empty() else BiographyKit.tap(w, f, row, h)
 
 
 static func _day(d: Dictionary) -> String:

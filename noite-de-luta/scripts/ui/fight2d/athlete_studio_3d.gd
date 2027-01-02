@@ -35,6 +35,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1, gaze :
 	root.scale = Vector3.ONE * (7.65 / maxf(1.0, top))
 	root.position.y = -3.79
 	root.set_meta("eye_height", root.position.y + eye.y * root.scale.y)
+	root.set_meta("body", body)
 	var hair := 0.0 if rig.bald or rig.hair_shape.is_empty() else float(rig.hair_shape.get("top", 0.1))
 	# A junta da cabeça fica na linha dos olhos. O coque ocupa mais
 	# espaço acima dela que o corte normal, inclusive de perfil.
@@ -90,7 +91,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	var hip := Vector3(.016, INF, .165 * support)
 	var feet: Array[Vector3] = []
 	var axes: Array[Vector3] = []
-	var length := r.thigh_length + r.shin_length
+	var shank := b.shank(0)
+	var length := r.thigh_length + shank
 	for s in 2:
 		var side := 1.0 if s == 0 else -1.0
 		var foot := Body3D.side_bone(s, Body3D.P_FOOT)
@@ -110,7 +112,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	var chest := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .064*support) * Basis(Vector3.BACK, -.017)
 	var neck := hip + Vector3(.011,1.,-.050*support).normalized() * r.torso_length
 	b.pose_block(Body3D.B_CHEST, neck, chest)
-	var crown := Vector3(.062 + .033 * cos(phase), 1., -.031*support).normalized()
+	# Eles posam de queixo baixo. Elas, de cabeça reta: olhando por baixo da testa todo rosto parecia bravo.
+	var crown := Vector3((.062 + .033 * cos(phase)) * (.0 if r.outfit == "ring" else .30 if r.fem else 1.), 1., -.031*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
 	var rest: Vector3 = b.rest_pos[Body3D.B_HEAD] - b.rest_pos[Body3D.B_CHEST]
 	var head := neck + Human3D.Cervical.studio_offset(rest,r.neck_length,chest,Basis(ahead, crown, ahead.cross(crown)))
@@ -123,7 +126,7 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		var span := feet[s] - origin
 		var axis := span.normalized()
 		var normal := (axes[s] - axis * axis.dot(axes[s])).normalized()
-		var k := (span.length_squared() + r.thigh_length*r.thigh_length - r.shin_length*r.shin_length) / (2. * span.length())
+		var k := (span.length_squared() + r.thigh_length*r.thigh_length - shank*shank) / (2. * span.length())
 		var knee := origin + axis*k + normal*sqrt(maxf(0.,r.thigh_length*r.thigh_length-k*k))
 		b.pose_limb(Body3D.side_bone(s,2),origin,knee,axes[s])
 		b.pose_limb(Body3D.side_bone(s,3),knee,feet[s],axes[s])
@@ -144,7 +147,14 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		b.pose_limb(Body3D.side_bone(s,1),elbow,wrist,bend)
 		b.pose_hand(s, Vector3(.35 + .52*ease,0.,side),0.0 if r.boxing else .19 + .12*ease, .064 * ease)
 	b.settle(Vector3.INF, Vector3(40.0, hip.y + r.torso_length + 0.9, 0.0))
-	b.mood(0.0, 0.0, 0.0, .14 + .10 * sin(phase), .08 + .04 * cos(phase), .07 * maxf(cos(phase),0.0))
+	# A sombra do queixo desenhada na pele é a do refletor do teto. No estúdio a luz já faz a dela.
+	b.surface.set_shader_parameter("ceiling_lit", .22)
+	# Posando, a atleta olha para a lente de rosto solto; neles a testa pesa um pouco.
+	var set_face := .45 if r.fem else 1.
+	if r.outfit == "ring":
+		b.mood(0., 0., 0., 0., 0., .34)
+		return head.y
+	b.mood(0.0, 0.0, 0.0, (.14 + .10 * sin(phase)) * set_face, (.08 + .04 * cos(phase)) * set_face, .07 * maxf(cos(phase),0.0) + (.05 if r.fem else 0.))
 	return head.y
 
 
@@ -216,8 +226,9 @@ static func lighting(view: SubViewport, cam: Camera3D) -> Node3D:
 	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
 	env.background_color = Color("#1B202A")
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.02
-	env.ambient_light_energy = .23
+	# A pele do retrato ao lado tem um sexto a menos de cor: no estúdio o refletor é branco, não o dourado da arena.
+	env.adjustment_saturation = .87
+	env.ambient_light_energy = .30
 	env.tonemap_exposure = 1.13
 	ArenaRender.environment(env,level,false)
 	env.glow_enabled = false
@@ -230,8 +241,8 @@ static func lighting(view: SubViewport, cam: Camera3D) -> Node3D:
 	cam.environment = env
 	var lamps := Node3D.new()
 	view.add_child(lamps)
-	for panel: Array in [[Vector3(2.55,3.18,2.9),"FFF1E7",1.59,.95],
-			[Vector3(3.6,.18,-2.8),"CFDFFF",.37,.19],
+	for panel: Array in [[Vector3(2.95,2.62,2.45),"FFF1E7",1.46,.95],
+			[Vector3(3.6,.18,-2.8),"E2E6F2",.62,.19],
 			[Vector3(-2.85,1.05,-2.5),"A8CEFF",1.44,1.16]]:
 		var light := DirectionalLight3D.new()
 		lamps.add_child(light)

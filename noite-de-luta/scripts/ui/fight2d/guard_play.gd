@@ -35,20 +35,36 @@ const TASTE := {
 var _calm := [0.0, 0.0]
 ## Quanto do gesto está no corpo agora, para as provas.
 var weight := [0.0, 0.0]
+## O gesto em curso, a que velocidade ele corre (fases por segundo) e quanto dele já entrou.
+var _now := [[NADA, 0.0, 0.0, 0.0], [NADA, 0.0, 0.0, 0.0]]
+var _rate := [0.0, 0.0]
+var _enter := [1.0, 1.0]
+## O gesto interrompido no meio, que acaba de sair enquanto o novo entra, e quanto dele ainda sobra.
+var _gone := [[NADA, 0.0, 0.0, 0.0], [NADA, 0.0, 0.0, 0.0]]
+var _stay := [0.0, 0.0]
 
 
 func reset(i: int) -> void:
 	_calm[i] = 0.0
 	weight[i] = 0.0
+	_now[i] = [NADA, 0.0, 0.0, 0.0]
+	_gone[i] = [NADA, 0.0, 0.0, 0.0]
+	_rate[i] = 0.0
+	_enter[i] = 1.0
+	_stay[i] = 0.0
 
 
 static func _roll(n: int, i: int, salt: int) -> float:
 	return fposmod(sin(float(n) * 12.9898 + float(i) * 78.233 + float(salt) * 37.719) * 43758.5453, 1.0)
 
 
+## O gosto do atleta: o da escola dele, mexido na Oficina ou não.
+static func taste_of(r: Rig2D) -> Array:
+	return r.capture_style.get("taste", TASTE.get(r.family(), TASTE.mma))
+
+
 ## O gesto deste atleta no instante `t` do relógio dele: [qual, fase de 0 a 1, sorteio].
-static func planned(i: int, family: String, phase: float, t: float) -> Array:
-	var taste: Array = TASTE.get(family, TASTE.mma)
+static func planned(i: int, taste: Array, phase: float, t: float) -> Array:
 	var clock := t + phase * 1.7
 	var n := floori(clock / WINDOW)
 	var salt := i + roundi(phase * 100.0)
@@ -70,11 +86,45 @@ static func planned(i: int, family: String, phase: float, t: float) -> Array:
 	return [kind, p, _roll(n, salt, 4)] if p > 0.0 and p < 1.0 else [NADA, 0.0, 0.0]
 
 
+## O gesto deste quadro, sem salto: o que já corria quando foi chamado entra aos poucos, e o que foi cortado no meio acaba de
+## sair. A agenda segue andando por baixo de uma finta ou de uma entrada, e sem isto ela aparecia pela metade quando elas acabavam.
+## O aviso do rival na luta jogada não espera nada disso.
+func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
+	var fresh := _choose(i, r, foe, cue, dt, hurt)
+	var old: Array = _now[i]
+	var step := float(fresh[1]) - float(old[1])
+	if int(fresh[0]) == int(old[0]) and is_equal_approx(float(fresh[2]), float(old[2])) and step > -0.02:
+		if dt > 0.0001 and step > 0.0:
+			_rate[i] = minf(step / dt, 4.0)
+	else:
+		if int(old[0]) != NADA and float(old[1]) < 0.97:
+			_gone[i] = [old[0], old[1], old[2], float(old[3]) * smoothstep(0.0, 1.0, float(_enter[i]))]
+			_stay[i] = 1.0
+		_enter[i] = 1.0 if float(fresh[1]) < 0.10 or cue.has("player") else 0.0
+	_now[i] = fresh
+	_enter[i] = move_toward(float(_enter[i]), 1.0, dt / 0.26)
+	_stay[i] = move_toward(float(_stay[i]), 0.0, dt / 0.22)
+	_gone[i][1] = minf(1.0, float(_gone[i][1]) + float(_rate[i]) * dt * 0.5)
+	return [fresh[0], fresh[1], fresh[2], float(fresh[3]) * smoothstep(0.0, 1.0, float(_enter[i]))]
+
+
+## O que ainda sobra do gesto cortado.
+func _leaving(i: int) -> Array:
+	var g: Array = _gone[i]
+	return [g[0], g[1], g[2], float(g[3]) * smoothstep(0.0, 1.0, float(_stay[i]))]
+
+
+## Quanto a bacia do atleta `i` anda com o gesto em curso e com o que está saindo.
+func sit(i: int, gesture: Array) -> Vector3:
+	return seat(gesture) + (seat(_leaving(i)) if float(_stay[i]) > 0.0 else Vector3.ZERO)
+
+
 ## O gesto que manda neste quadro. A finta que o motor conta (`finta`) sempre aparece; fora dela vale a
 ## agenda, e quem viu a ameaça do outro responde um instante depois.
-func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
+func _choose(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
 	var kind := String(cue.get("type", ""))
-	var open: bool = kind in ["", "move", "pausa", "estudo"] and String(cue.get("pos", "")) == "solto"
+	# `quiet`: ele está no meio de um soco de `punch_flow_3d.gd`, e a guarda só espera a mão voltar.
+	var open: bool = kind in ["", "move", "pausa", "estudo"] and String(cue.get("pos", "")) == "solto" and not cue.has("quiet")
 	_calm[i] = move_toward(float(_calm[i]), 1.0 if open else 0.0, dt * (1.5 if open else 9.0))
 	if kind == "finta":
 		var p := clampf(float(cue.p), 0.0, 1.0)
@@ -88,7 +138,7 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 		return [REAGE, clampf((p - 0.22) / 0.78, 0.0, 1.0), 0.5, 1.0 if bool(cue.get("ok", false)) else 0.35]
 	# O atleta controlado nunca finge um ataque por conta própria.
 	# O rival também não deve reagir a uma finta que não aconteceu.
-	if boxing_or_done(r) or not cue.has("rhythm") or foe == null or int(cue.get("player", -1)) == i:
+	if boxing_or_done(r) or not cue.has("rhythm") or foe == null or int(cue.get("player", -1)) == i or cue.has("quiet"):
 		return [NADA, 0.0, 0.0, 0.0]
 	if cue.has("player"):
 		var tell: Vector3 = cue.tell
@@ -112,11 +162,11 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 			return [REAGE, clampf((step - 0.14) / 0.70, 0.0, 1.0), 0.5, 0.95]
 	var time: Vector2 = cue.rhythm
 	var free := smoothstep(0.25, 0.9, float(_calm[i])) * (1.0 - hurt) * (1.0 - 0.45 * clampf(r.winded, 0.0, 1.0))
-	var mine := planned(i, r.family(), float(r.manner.phase), time[i])
+	var mine := planned(i, taste_of(r), float(r.manner.phase), time[i])
 	if int(mine[0]) != NADA:
 		return [mine[0], mine[1], mine[2], free]
 	var o := 1 - i
-	var seen := planned(o, foe.family(), float(foe.manner.phase), time[o] - LAG)
+	var seen := planned(o, taste_of(foe), float(foe.manner.phase), time[o] - LAG)
 	if int(seen[0]) in [JAB, DIRETO, NIVEL] and float(seen[2]) < 0.72:
 		return [REAGE, seen[1], seen[2], free * 0.85]
 	return [NADA, 0.0, 0.0, 0.0]
@@ -149,8 +199,14 @@ static func _swing(gesture: Array) -> float:
 	return sin(TAU * p) * side * smoothstep(0.0,0.18,p) * (1.0-smoothstep(0.82,1.0,p))
 
 
-## Soma o gesto à guarda gravada. `C` é a camada de captura, dona dos ossos e das gravações.
+## Soma o gesto à guarda gravada, por cima do que ainda está saindo. `C` é a camada de captura, dona dos ossos e das gravações.
 func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> PackedVector3Array:
+	if float(_stay[i]) > 0.0:
+		pose = _add(i, pose, _leaving(i), C)
+	return _add(i, pose, gesture, C)
+
+
+func _add(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> PackedVector3Array:
 	var kind := int(gesture[0])
 	var amount := float(gesture[3])
 	weight[i] = 0.0

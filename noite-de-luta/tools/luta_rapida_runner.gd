@@ -2,6 +2,7 @@ extends "res://tools/menus_navegacao_runner.gd"
 ## Seleção de lutador da Luta rápida: peso, organização, competição, arena, regras, PRONTO e luta.
 ## Usar um diretório de dados isolado: grava a última escolha e os elencos montados.
 ## bash tools/ci_run.sh luta-rapida res://tools/design_shots.gd -- --runner=luta_rapida_runner
+## Em pé, o elenco é uma parede de rostos. Com --deitado, são as duas listas.
 const Screen := preload("res://scripts/ui/screens/select_screen.gd")
 
 
@@ -26,6 +27,8 @@ func _run() -> void:
 	if "--alta" in OS.get_cmdline_user_args():
 		AppSettings.fight_quality = 2
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Screen.PREFS))
+	if DisplayServer.get_name() == "headless":
+		get_tree().root.size = Vector2i(1280, 592) if "--deitado" in OS.get_cmdline_user_args() else Vector2i(390, 844)
 	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
 	await _frames(8)
 	await UIManager.screens_ready()
@@ -50,13 +53,17 @@ func _run() -> void:
 	s._change_weight("M70")
 	await _frames(3)
 	# Lutador: um passo do direcional troca só o lado em foco.
+	_check(s._tall != ("--deitado" in OS.get_cmdline_user_args()), "A disposição segue a tela")
 	s._wheels[0].grab_focus()
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	_check(s._wheels[0].index == 1 and s._wheels[1].index == 1 and s._wheels[0].has_focus(), "Direcional roda o elenco")
-	# Organização: esquerda e direita.
+	await _pad(JOY_BUTTON_DPAD_RIGHT if s._tall else JOY_BUTTON_DPAD_DOWN)
+	_check(s._wheels[0].index == 1 and s._wheels[1].index == 1 and s._wheels[0].has_focus(), "Direcional anda no elenco")
+	# Organização: nas listas, esquerda e direita; na parede de rostos, os gatilhos.
 	var before: String = s._org[0]
-	await _pad(JOY_BUTTON_DPAD_RIGHT)
-	_check(s._org[0] != before and s._org[1] == before, "Direcional troca a organização de um lado")
+	if s._tall:
+		await _pull(JOY_AXIS_TRIGGER_RIGHT)
+	else:
+		await _pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(s._org[0] != before and s._org[1] == before, "Troca a organização de um lado só")
 	_check(s._show.comp == "ufc", "Ligas diferentes ficam na competição maior")
 	s._change_org(1, s._org[0])
 	_check(Screen.Show.org_of(s._show.comp) == s._org[0], "Dupla da mesma liga leva a competição junto")
@@ -77,13 +84,20 @@ func _run() -> void:
 	await _shot("3-competicao")
 	UIManager.close_modal()
 	await _frames(20)
+	# A noite numa folha só: arena por cima dela, rounds e cinturão nas setas.
+	s._open_night()
+	await _frames(4)
+	await _shot("3-noite")
 	s._open_arenas()
 	await _frames(4)
 	await _tap(Screen.Show.arena_line(24))
 	_check(int(s._show.arena) == 24, "Troca a arena")
+	_check(UIManager.has_modal() and s._sheet_rows.arena.value_name() == Screen.Show.arena_name(24), "A folha da noite continua aberta com a arena nova")
 	for key: String in ["rounds", "belt"]:
-		s._tiles[key].pressed.emit()
+		s._sheet_rows[key].nudge(1)
 	_check(s._show.rounds == 5 and s._show.belt, "Rounds e cinturão")
+	UIManager.close_all_modals()
+	await _frames(4)
 	_check(s._portal == 2, "A apresentação completa é a de partida")
 	for shown: int in [0, 1, 2]:
 		s._cycle("portal", 1)
@@ -178,6 +192,16 @@ func _pad(button: int) -> void:
 		ev.pressed = down
 		Input.parse_input_event(ev)
 		await _frames(1)
+	await _frames(3)
+
+
+func _pull(axis: int) -> void:
+	for force: float in [1.0, 0.0]:
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = axis
+		ev.axis_value = force
+		Input.parse_input_event(ev)
+		await _frames(2)
 	await _frames(3)
 
 

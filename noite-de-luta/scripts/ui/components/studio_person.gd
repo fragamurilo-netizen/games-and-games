@@ -9,7 +9,7 @@ const Bank := preload("res://scripts/generation/face_bank.gd")
 const People := preload("res://scripts/generation/person_bank.gd")
 const Bodies := preload("res://scripts/generation/body_bank.gd")
 const SHADER := preload("res://assets/portrait/studio/pessoa.gdshader")
-const INK_AREA := Rect2(-0.70, -0.02, 1.40, 0.70)
+const INK_AREA := Bodies.INK_AREA
 ## Pontos da borda da malha em cada lado do quadro da cabeça.
 const SIDE := 9
 
@@ -130,6 +130,10 @@ func _material(px: int, photo: Image) -> ShaderMaterial:
 		var side := -1.0 if bool((params.body as Dictionary).get("mirror", false)) else 1.0
 		m.set_shader_parameter(&"ink_view", Vector4((view.position.x * side - INK_AREA.position.x) / INK_AREA.size.x, (view.position.y - INK_AREA.position.y) / INK_AREA.size.y,
 			view.size.x * side / INK_AREA.size.x, view.size.y / INK_AREA.size.y))
+	var face: Image = params.get("ink_face")
+	if face != null:
+		m.set_shader_parameter(&"has_face_ink", true)
+		m.set_shader_parameter(&"face_ink", ImageTexture.create_from_image(face))
 	for key: String in ["pigment", "marks", "scar_track", "healing", "garment"]:
 		m.set_shader_parameter(key, params[key])
 	var who: Dictionary = params.pessoa

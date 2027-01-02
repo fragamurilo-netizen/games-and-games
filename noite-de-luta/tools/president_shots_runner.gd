@@ -75,9 +75,8 @@ func _run() -> void:
 		await _shot("p06_marcar_adversario")
 		var sugg := Org.suggestions(w, ev, champ, 3)
 		if not sugg.is_empty():
-			bk.call("_offer_sheet", w, ev, champ, sugg[0])
+			bk.call("propose", champ, sugg[0])
 			await _shot("p07_oferta")
-			UIManager.close_modal()
 			Org.offer_bout(w, ev, champ, sugg[0], true, true, 1.5)
 	UIManager.back()
 	Org.auto_fill(w, ev)
@@ -157,9 +156,9 @@ func _run() -> void:
 	await _frames(4)
 	UIManager.current().refresh()
 	await _shot("p15_noite_completa")
-	UIManager.current().call("_bonus_sheet", w, ev)
+	# Os bônus da noite são escolhidos na própria página, embaixo do card.
+	UIManager.current().scroll().scroll_vertical = 900
 	await _shot("p16_bonus")
-	UIManager.close_modal()
 	Org.close_event(w, ev, Org.auto_bonuses(w, ev))
 	UIManager.current().refresh()
 	await _shot("p17_contas")

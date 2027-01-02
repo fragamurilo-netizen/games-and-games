@@ -290,7 +290,7 @@ static func opening(f: Fighter, e: Dictionary, lg: Dictionary, fights: Array, we
 		src = 0 if rows.is_empty() else 4
 	var facts := {}
 	if f.vida.has("ufcstats") or (e.get("org") == "one" and not e.has("chave_ligas")):
-		var record: Dictionary = Book.published().get(RealPhotos.slug(f.first, f.last), {})
+		var record: Dictionary = Book.published().get(RealPhotos.slug_of(f), {})
 		if f.vida.has("ufcstats") and record.get("ufcstats") == f.vida.ufcstats:
 			facts = record
 		elif e.get("org") == "one" and record.get("liga") == "ONE" and record.get("modalidade") == "MMA":

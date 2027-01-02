@@ -4,15 +4,29 @@ extends Node
 
 const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
+	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
+	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
+	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
+	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
+	"place": "res://scripts/ui/screens/place_screen.gd",
+	"promo": "res://scripts/ui/screens/promo_screen.gd",
+	"athlete_create": "res://scripts/ui/screens/athlete_create_screen.gd",
+	"amateur": "res://scripts/ui/screens/amateur_screen.gd",
+	"amateur_hall": "res://scripts/ui/screens/hall_screen.gd",
+	"turn_pro": "res://scripts/ui/screens/turn_pro_screen.gd",
+	"amateur_table": "res://scripts/ui/screens/amateur_table_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
+	"assistir": "res://scripts/ui/screens/watch_screen.gd",
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
 	"fighter_pick": "res://scripts/ui/screens/select_screen.gd",
 	"cup": "res://scripts/ui/screens/cup_screen.gd",
 	"campaign": "res://scripts/ui/screens/campaign_screen.gd",
 	"arcade": "res://scripts/ui/screens/arcade_screen.gd",
+	"historic": "res://scripts/ui/modes/historic_screen.gd",
+	"reign": "res://scripts/ui/modes/reign_screen.gd",
 	"card_builder": "res://scripts/ui/screens/card_builder_screen.gd",
 	"free_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
@@ -51,6 +65,7 @@ const SCREENS := {
 	"mods": "res://scripts/ui/screens/mods_screen.gd",
 	"mod_editor": "res://scripts/ui/screens/mod_editor_screen.gd",
 	"mod_guide": "res://scripts/ui/screens/mod_guide_screen.gd",
+	"workshop": "res://scripts/ui/screens/workshop_screen.gd",
 	"full_career": "res://scripts/ui/screens/full_career_screen.gd",
 	"credits": "res://scripts/ui/screens/credits_screen.gd",
 	"laboratorio": "res://scripts/ui/screens/lab_screen.gd",
@@ -94,7 +109,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -105,12 +120,12 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
-		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+	"atleta": {"hub": "athlete_home", "rankings": "athlete", "athlete_train": "athlete_camp",
+		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
 		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
 		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
 		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
-		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
+		"offer": "athlete_phone", "offer_set": "athlete_phone", "world_editor": "career_editor"},
 }
 
 var main: Node = null # scripts/ui/main.gd
@@ -160,6 +175,14 @@ func _warm_step() -> void:
 	_warm = ResourceLoader.load_threaded_get(WARMUP)
 	_warm_state = 2
 	get_tree().process_frame.disconnect(_warm_step)
+	read_rosters()
+
+
+## Com as telas compiladas e o menu na frente, os elencos da Luta rápida são lidos do disco em segundo
+## plano: a seleção de lutador abre sem espera.
+func read_rosters() -> void:
+	if _warm_state == 2 and not GameManager.has_career():
+		load("res://scripts/systems/exhibition_roster.gd").warm(get_tree())
 
 
 ## Espera, com os quadros correndo (o aviso girando), o aquecimento ter compilado as telas.
@@ -206,10 +229,9 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
-var _heavy_seen := false
 
 
 ## O jogo de verdade (não as ferramentas, que montam a raiz à mão e contam com a troca na hora).
@@ -231,7 +253,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real == "campaign":
+	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -244,9 +266,7 @@ func _open_later(name: String, params: Dictionary, open: Callable) -> void:
 	var heavy := _heavy(String(_resolve(name, params)[0]), params)
 	var veil: Control = null
 	if heavy:
-		veil = _veil(I18n.t("Preparando o ringue…" if name == "boxing_fight" else "Preparando o octógono…"),
-			"" if _heavy_seen else I18n.t("A primeira luta depois de abrir o jogo demora um pouco mais."))
-		_heavy_seen = true
+		veil = _veil(name, params)
 	else:
 		await busy(I18n.t("Carregando…"))
 	# Dois quadros: o aviso precisa estar desenhado antes de a tela travar na montagem.
@@ -268,34 +288,54 @@ func _open_later(name: String, params: Dictionary, open: Callable) -> void:
 	_opening = false
 
 
-## Cortina de carregamento da luta: cobre a tela inteira, segura o toque e diz o que está vindo.
-func _veil(text: String, hint: String) -> Control:
-	var layer := ColorRect.new()
-	layer.color = Color("#0B0B0D")
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	var holder := CenterContainer.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := UIKit.vbox(UITokens.S2)
+## Enquanto a luta se monta, a tela é o cartaz dela: os dois nomes enchendo a largura. Nada gira nem anda, porque
+## a montagem segura os quadros e uma animação parada parece travamento.
+func _veil(name: String, params: Dictionary) -> Control:
+	var layer := _curtain(UIColors.D_BG)
+	var view: Vector2 = main.get_viewport_rect().size
+	var width := minf(view.x - 48.0, 1000.0)
+	var v := UIKit.vbox(0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.custom_minimum_size.x = 420
-	var sp := Spinner.new()
-	sp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(sp)
-	var l := UIKit.label(text, "Section")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_color_override(&"font_color", Color.WHITE)
-	v.add_child(l)
-	if hint != "":
-		var hl := UIKit.label(hint, "Small", true)
-		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.62))
-		v.add_child(hl)
-	holder.add_child(v)
-	layer.add_child(holder)
-	main.modal_host.add_child(layer)
+	v.custom_minimum_size.x = width
+	var names := _corner_names(params)
+	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
+	if names.is_empty():
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
+	else:
+		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
+		var mid := UIKit.hbox(18)
+		mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tag := Control.new()
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.custom_minimum_size = Vector2(px * 0.62, px * 0.40)
+		tag.draw.connect(func():
+			TapeBox.paint(tag.get_canvas_item(), Rect2(Vector2.ZERO, tag.size), UIColors.L_RED, 7.0)
+			PosterLabel.print_line(tag, Rect2(Vector2.ZERO, tag.size).grow(-6.0), "VS", roundi(px * 0.34), Color.WHITE, 92.0, HORIZONTAL_ALIGNMENT_CENTER))
+		mid.add_child(tag)
+		var about := UIKit.colored(names[2], UIColors.D_MUTED, "Meta")
+		about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		about.size_flags_vertical = Control.SIZE_FILL
+		about.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		mid.add_child(about)
+		v.add_child(mid)
+		v.add_child(PosterLabel.make(names[1], px, UIColors.D_TEXT))
+	(layer.get_child(0) as Control).add_child(v)
 	return layer
+
+
+## Os dois nomes e o que está em jogo, tirados da luta que vai abrir.
+func _corner_names(params: Dictionary) -> Array:
+	var w: GameWorld = params.get("exhibition", GameManager.world)
+	if w == null or not params.has("bout"):
+		return []
+	var b := w.bout(int(params["bout"]))
+	if b == null or w.fighter(b.a) == null or w.fighter(b.b) == null:
+		return []
+	var stake := Matchmaker.division_short(b.division)
+	if b.title or b.interim:
+		stake += ", " + I18n.t("Cinturão" if b.title else "Interino").to_lower()
+	return [w.fighter(b.a).short_name(), w.fighter(b.b).short_name(), stake + ", " + Fmt.plural(b.rounds, "round", "rounds")]
 
 
 func _instance(name: String, params: Dictionary) -> BaseScreen:
@@ -307,7 +347,7 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	if not _script_cache.has(path):
 		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
 		_script_cache[path] = load(path)
-	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or (dedicated and real != "settings")
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or dedicated
 	_set_palette(dark)
 	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
@@ -610,7 +650,7 @@ func restyle() -> void:
 		goto(a if a in tabs() else "hub")
 	else:
 		goto("menu")
-	push("settings", {"tab": "tela"})
+	push("settings", {"tab": "jogo"})
 
 
 func _apply_chrome(screen: BaseScreen) -> void:
@@ -626,6 +666,12 @@ func refresh_chrome() -> void:
 	var cur := current()
 	if cur != null:
 		_apply_chrome(cur)
+
+
+## A tela rolou: a barra do alto mostra ou esconde o nome (ver `BaseScreen.big_title`).
+func hush_title(screen: BaseScreen) -> void:
+	if current() == screen and main != null and main.desktop == null:
+		main.top_bar.hush(screen.title_on_page())
 
 
 func _redraw_tree(n: Node) -> void:
@@ -655,6 +701,14 @@ func handle_back() -> void:
 	# nova leria o mundo no meio da conta.
 	if GameManager.turning or is_instance_valid(_busy) or _opening:
 		return
+	# Uma capa (a pausa da luta) volta uma página por vez antes de fechar. Com `hold`, nem isso.
+	var top := top_modal()
+	if top != null:
+		if top.get_meta(&"hold", false):
+			return
+		var cover: Control = top.get_child(0) if top.get_meta(&"cover", false) and top.get_child_count() > 0 else null
+		if cover != null and cover.has_method(&"step_back") and cover.call(&"step_back"):
+			return
 	var editor := current()
 	if not has_modal() and editor != null and editor.has_method(&"editor_back") and editor.call(&"editor_back"):
 		return
@@ -696,6 +750,10 @@ func handle_back() -> void:
 # Modais
 # ---------------------------------------------------------------------------
 
+## Folga de cada lado da rolagem de uma folha, para a fita não sair cortada.
+const SHEET_SPILL := 14
+
+
 ## Mostra um conteúdo como modal centralizado (dialog) ou folha inferior (sheet).
 func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = true) -> Control:
 	var layer: Control = main.modal_host
@@ -717,8 +775,12 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 		cap = 1080.0
 	if vw > cap + 2.0 * side:
 		side = int((vw - cap) / 2.0)
-	holder.add_theme_constant_override(&"margin_left", side)
-	holder.add_theme_constant_override(&"margin_right", side)
+	var right := side
+	if as_sheet and side > 0 and vw >= 1000.0 and vw > layer.get_viewport_rect().size.y * 1.15:
+		# Deitado e no computador, a folha abre sobre a coluna da direita: o cartaz da esquerda continua à vista.
+		right = UITokens.GUTTER + int(safe.size.x)
+	holder.add_theme_constant_override(&"margin_left", side * 2 - right)
+	holder.add_theme_constant_override(&"margin_right", right)
 	holder.add_theme_constant_override(&"margin_top", int(safe.position.y) + 60)
 	holder.add_theme_constant_override(&"margin_bottom", 0 if as_sheet else int(safe.size.y) + 60)
 	dim.add_child(holder)
@@ -739,23 +801,16 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	# Conteúdo maior que a tela rola dentro do modal em vez de vazar para fora dela.
 	var reserved := safe.position.y + 60.0 + (safe.size.y if as_sheet else safe.size.y + 60.0)
 	var body := _fit_to_screen(content, layer, panel, reserved)
+	var inner := MarginContainer.new()
+	if body != content:
+		# A fita passa dos lados da linha: a rolagem abre a mesma folga, sem mexer no alinhamento do texto.
+		inner.add_theme_constant_override(&"margin_left", -SHEET_SPILL)
+		inner.add_theme_constant_override(&"margin_right", -SHEET_SPILL)
+	inner.add_child(body)
+	panel.add_child(inner)
 	if as_sheet:
-		var inner := MarginContainer.new()
 		inner.add_theme_constant_override(&"margin_bottom", int(safe.size.y))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override(&"separation", 14)
-		# Alça da folha: o traço no topo que diz "isto desliza e fecha".
-		var grab := ColorRect.new()
-		grab.color = Color(UIColors.TEXT, 0.22)
-		grab.custom_minimum_size = Vector2(64, 6)
-		grab.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		grab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(grab)
-		col.add_child(body)
-		inner.add_child(col)
-		panel.add_child(inner)
 	else:
-		panel.add_child(body)
 		var bottom_spacer := Control.new()
 		bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -774,6 +829,28 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	tw.tween_property(dim, "modulate:a", 1.0, 0.09)
 	tw.tween_property(holder, "position:y", 0.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return dim
+
+
+## Abre um assunto numa folha. `build` devolve o bloco pronto; nulo não abre nada.
+func open_sheet(build: Callable) -> void:
+	var panel: Control = build.call()
+	if panel != null:
+		show_modal(UIKit.as_sheet(panel), true)
+
+
+## Cobre a tela inteira com um conteúdo próprio (a pausa da luta, a medição do aparelho). Entra na mesma pilha
+## dos diálogos: prende o foco e fecha com `close_modal`. Se tiver `step_back`, o voltar pergunta a ele primeiro.
+func show_cover(content: Control) -> Control:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.set_meta(&"cover", true)
+	layer.theme = dark_theme()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(content)
+	main.modal_host.add_child(layer)
+	_claim_modal(layer, content)
+	return layer
 
 
 ## Limita a altura do conteúdo do modal ao espaço da tela. Se o conteúdo já é uma rolagem
@@ -804,6 +881,10 @@ func _fit_to_screen(content: Control, layer: Control, panel: PanelContainer, res
 	# Não segue o foco: no toque, a folha rolava sob o dedo (main.gd rola no teclado).
 	sc.follow_focus = false
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var air := StyleBoxEmpty.new()
+	air.content_margin_left = SHEET_SPILL
+	air.content_margin_right = SHEET_SPILL
+	sc.add_theme_stylebox_override(&"panel", air)
 	sc.add_child(content)
 	var fit := func() -> void:
 		if is_instance_valid(sc) and is_instance_valid(content):
@@ -878,7 +959,7 @@ func _focus_modal(layer: Control, content: Control) -> void:
 		return
 	for button: BaseButton in content.find_children("*","BaseButton",true,false):
 		if button.is_visible_in_tree() and not button.disabled and button.get_focus_mode_with_override() == Control.FOCUS_ALL:
-			button.grab_focus()
+			button.grab_focus(not by_keys)
 			return
 	# Texto informativo sem botões também isola o teclado da tela ao fundo.
 	layer.focus_mode = Control.FOCUS_ALL
@@ -894,7 +975,8 @@ func _release_modal(layer: Control) -> void:
 	if ref_id != 0 and is_instance_id_valid(ref_id):
 		var prior := instance_from_id(ref_id) as Control
 		if is_instance_valid(prior) and prior.is_visible_in_tree() and prior.get_focus_mode_with_override() != Control.FOCUS_NONE:
-			prior.grab_focus()
+			# Com o dedo, a linha que abriu a folha não fica pintada depois que ela fecha.
+			prior.grab_focus(not by_keys)
 
 ## O diálogo que está por cima, para quem precisa saber quando ele fecha.
 ## A janela ainda está aberta (fechar tira da lista na hora; o nó some depois da animação).
@@ -923,7 +1005,7 @@ func close_modal() -> void:
 	var holder := m.get_child(0) as Control
 	var tw := m.create_tween().set_parallel()
 	tw.tween_property(m, "modulate:a", 0.0, 0.08)
-	if holder != null:
+	if holder != null and not m.get_meta(&"cover", false):
 		tw.tween_property(holder, "position:y", holder.position.y + 20.0, 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(m.queue_free)
 
@@ -986,7 +1068,16 @@ var _toast_at := 0
 
 
 ## Tocar em qualquer lugar tira o aviso da frente na hora, sem gastar o toque.
+## Quem joga está com o teclado ou o controle na mão? Só então a escolha aparece marcada ao abrir uma folha: no
+## toque e no mouse, a fita é de quem foi apertado.
+var by_keys := false
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		by_keys = true
+	elif event is InputEventMouseButton or event is InputEventScreenTouch:
+		by_keys = false
 	var press: bool = (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed
 	if press and is_instance_valid(_toast_live) and Time.get_ticks_msec() - _toast_at > 120:
 		var p := _toast_live
@@ -996,196 +1087,70 @@ func _input(event: InputEvent) -> void:
 		tw.tween_callback(p.queue_free)
 
 
-## Aviso curto no alto da tela. Um de cada vez: o novo toma o lugar do anterior.
-## É o retorno de cada decisão: a régua e o ícone dizem o tipo (verde = feito, vermelho = não deu,
-## vermelho da marca = neutro), o aviso desce do alto com um tranco curto e, no celular, o
-## aparelho dá um toque leve.
+## Aviso curto: o retorno de cada decisão (ver Notice). Um de cada vez: o novo toma o lugar do anterior.
+## Vermelho quando não deu; no celular o aparelho dá um toque leve.
 func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	if main == null:
 		print(text)
 		return
 	_toast_sound(color)
-	if is_instance_valid(_toast_live):
-		_toast_live.queue_free()
 	var good := color == UIColors.GREEN
 	var bad := color == UIColors.RED
-	var p := PanelContainer.new()
-	_toast_live = p
-	_toast_at = Time.get_ticks_msec()
-	p.theme_type_variation = "Toast"
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A mesma faixa grafite nos dois modos: a régua da esquerda diz se foi bom, ruim ou só aviso.
-	var sb := (p.get_theme_stylebox(&"panel", &"Toast") as StyleBoxFlat)
-	if sb != null:
-		sb = sb.duplicate()
-		sb.border_color = Color("#22C55E") if good else (Color("#FF3B3B") if bad else UIColors.L_RED)
-		p.add_theme_stylebox_override(&"panel", sb)
-	var row := UIKit.hbox(14)
-	var ic_name := "check" if good else ("cross" if bad else "info")
-	var ic_col := Color("#22C55E") if good else (Color("#FF5A5A") if bad else Color.WHITE)
-	var ic := UIKit.icon_rect(ic_name, 30, ic_col)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(ic)
-	var l := UIKit.label(text, "H3", true)
-	l.add_theme_font_size_override(&"font_size", UITokens.F_BODY_SMALL + 2)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	p.add_child(row)
-	_ink(p)
-	main.place_toasts()
-	main.toast_host.add_child(p)
-	main.toast_host.move_child(p, 0)
+	_notice(Notice.make(text, bad, _notice_room()), clampf(0.9 + text.length() * 0.016, 1.1, 2.4))
 	if (good or bad) and OS.has_feature("mobile") and AppSettings.vibration and not AppSettings.reduce_motion:
 		Input.vibrate_handheld(18 if good else 40)
-	p.modulate.a = 0.0
-	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.1)
-	if Anim.on():
-		# Vem da beira mais próxima e assenta (o VBox reposiciona os filhos; o tranco vai no deslocamento do
-		# desenho, sem mexer no layout).
-		if main.toasts_low:
-			p.resized.connect(func(): p.pivot_offset = Vector2(0, p.size.y))
-		p.scale = Vector2(1.0, 0.6)
-		p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# Recusa de luta vem em série quando se tenta fechar um card: o aviso passa rápido.
-	tw.tween_interval(clampf(0.7 + text.length() * 0.013, 0.9, 1.9))
-	tw.tween_property(p, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(p.queue_free)
 
 
-class Dot extends Control:
-	var color := Color.WHITE
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(12, 12)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		draw_circle(size * 0.5, 6.0, color, true, -1.0, true)
+func _notice_room() -> float:
+	main.place_toasts()
+	var box := main.toast_host.get_parent() as MarginContainer
+	return main.get_viewport_rect().size.x - box.get_theme_constant(&"margin_left") - box.get_theme_constant(&"margin_right")
 
 
-## Aviso no modo claro: a faixa é preta, então o texto vira branco (as cores de estado ficam,
-## clareadas para ler no preto) e o título pequeno fica no vermelho claro.
-func _ink(n: Node) -> void:
-	if not UIColors.light:
-		return
-	for c in n.get_children():
-		if c is Label:
-			var l := c as Label
-			if l.theme_type_variation == &"Kicker":
-				l.add_theme_color_override(&"font_color", Color("#FF5A5A"))
-			elif l.has_theme_color_override(&"font_color"):
-				var col := l.get_theme_color(&"font_color")
-				l.add_theme_color_override(&"font_color", UIColors.readable_on(col, [UIColors.INK], 4.5) if col.get_luminance() > 0.15 or col.s > 0.3 else UIColors.ON_INK)
-			else:
-				l.add_theme_color_override(&"font_color", UIColors.ON_INK)
-		elif c is TextureRect:
-			var t := c as TextureRect
-			if t.modulate.get_luminance() < 0.2:
-				t.modulate = UIColors.ON_INK
-		_ink(c)
+func _notice(n: Notice, hold: float) -> void:
+	if is_instance_valid(_toast_live):
+		_toast_live.queue_free()
+	_toast_live = n
+	_toast_at = Time.get_ticks_msec()
+	main.toast_host.add_child(n)
+	main.toast_host.move_child(n, 0)
+	n.leave(hold)
 
 
-## A semana que começou, com o que mudou, num aviso só: o título e, embaixo, os
-## itens lado a lado, cada um na sua cor. Não segura o toque e não cobre o conteúdo.
+## A semana que começou, com o que mudou, num aviso só. Não segura o toque e não cobre o conteúdo.
 func banner(title: String, lines: Array = []) -> void:
 	if main == null or DisplayServer.get_name() == "headless":
 		return
-	if is_instance_valid(_toast_live):
-		_toast_live.queue_free()
-	var p := PanelContainer.new()
-	_toast_live = p
-	_toast_at = Time.get_ticks_msec()
-	p.theme_type_variation = "Toast"
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := UIKit.vbox(0)
-	v.add_child(UIKit.kicker(title))
-	if not lines.is_empty():
-		# Os números curtos vão lado a lado; uma frase (a luta que o assistente levou) ganha a
-		# própria linha e quebra se precisar.
-		var row := UIKit.hbox(14)
-		var long: Array = []
-		for ln: Array in lines:
-			var l := UIKit.label(String(ln[0]), "H3", String(ln[0]).length() > 28)
-			l.add_theme_font_size_override(&"font_size", UITokens.F_BODY_SMALL + 1)
-			if ln.size() > 1 and (ln[1] as Color).a > 0.0:
-				l.add_theme_color_override(&"font_color", ln[1])
-			if String(ln[0]).length() > 28:
-				long.append(l)
-			else:
-				row.add_child(l)
-		if row.get_child_count() > 0:
-			v.add_child(row)
-		for l: Label in long:
-			v.add_child(l)
-	p.add_child(v)
-	_ink(p)
-	main.place_toasts()
-	main.toast_host.add_child(p)
-	main.toast_host.move_child(p, 0)
-	p.modulate.a = 0.0
-	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.1)
-	tw.tween_interval(1.7)
-	tw.tween_property(p, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(p.queue_free)
+	_notice(Notice.week(title, lines, _notice_room()), 2.0)
 
 
-## Aviso no meio da tela enquanto o jogo faz uma conta pesada (a virada da semana), para a
-## tela não parecer travada em celular fraco. Segura o toque. Use com `await`: a função volta
-## depois de o aviso ter sido desenhado, e quem chamou faz a conta e chama `busy_done`.
+## Aviso enquanto o jogo faz uma conta pesada (a virada da semana), para a tela não parecer travada em
+## celular fraco. Segura o toque. Use com `await`: a função volta depois de o aviso ter sido desenhado, e
+## quem chamou faz a conta e chama `busy_done`.
 var _busy: Control
-var _busy_label: Label
+var _busy_line: PosterLabel
 ## O jogador tocou no aviso enquanto ele estava na tela (quem adianta várias semanas para aqui).
 var busy_tapped := false
 
 
-## Com `key`, o aviso ganha uma barra que anda pelo tempo que essa mesma espera levou da última
-## vez neste aparelho (criar o mundo, abrir a carreira): dá para ver quanto falta.
+## `key` dá nome à espera: a fita anda pelo tempo que ela levou da última vez neste aparelho. Sem nome, a
+## própria frase serve.
 func busy(text: String, hint: String = "", key: String = "") -> void:
 	busy_done()
 	busy_tapped = false
 	if main == null or DisplayServer.get_name() == "headless":
 		return
-	_busy_key = key
+	_busy_key = key if key != "" else text
 	_busy_at = Time.get_ticks_msec()
-	# Fundo escurecido (segura o toque) e, no meio, o aviso com o arco dourado girando.
-	var layer := ColorRect.new()
-	layer.color = Color(UIColors.BG, 0.78)
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	var holder := CenterContainer.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := UIKit.vbox(UITokens.S2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.custom_minimum_size.x = 340
-	var sp := Spinner.new()
-	sp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(sp)
-	var l := UIKit.label(text, "Section")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	_busy_label = l
+	var layer := _curtain(Color(UIColors.D_BG, 0.9))
+	var view: Vector2 = main.get_viewport_rect().size
+	var v := WaitTape.board(I18n.t(text).trim_suffix("…"), I18n.t(hint), _wait_expect(_busy_key), minf(view.x - 48.0, 760.0))
+	_busy_line = v.get_node(^"Frase")
+	(layer.get_child(0) as Control).add_child(v)
 	if hint != "":
-		var hl := UIKit.label(hint, "Muted", true)
-		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(hl)
 		layer.gui_input.connect(func(ev: InputEvent):
 			if (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.is_pressed():
 				busy_tapped = true)
-	if key != "":
-		var bar := WaitBar.new()
-		bar.expect = _wait_expect(key)
-		v.add_child(bar)
-	var box := PanelContainer.new()
-	box.theme_type_variation = "Popover"
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(UIKit.margin(v, 20, 16, 20, 16))
-	holder.add_child(box)
-	layer.add_child(holder)
-	main.modal_host.add_child(layer)
 	_busy = layer
 	layer.modulate.a = 0.0
 	layer.create_tween().tween_property(layer, "modulate:a", 1.0, 0.08)
@@ -1193,22 +1158,18 @@ func busy(text: String, hint: String = "", key: String = "") -> void:
 	await get_tree().process_frame
 
 
-## Arco que gira enquanto o jogo faz uma conta comprida.
-class Spinner extends Control:
-	var _a := 0.0
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(72, 72)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _process(delta: float) -> void:
-		_a = fmod(_a + delta * 5.2, TAU)
-		queue_redraw()
-
-	func _draw() -> void:
-		var c := size * 0.5
-		draw_arc(c, 28.0, 0.0, TAU, 40, Color(1, 1, 1, 0.1), 6.0, true)
-		draw_arc(c, 28.0, _a, _a + 1.9, 20, UIColors.GOLD, 6.0, true)
+## Fundo que cobre a tela e segura o toque, com um centro para o que vai por cima.
+func _curtain(tint: Color) -> ColorRect:
+	var layer := ColorRect.new()
+	layer.color = tint
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(holder)
+	main.modal_host.add_child(layer)
+	return layer
 
 
 ## Congela as telas (e a barra de cima e de baixo) durante a virada da semana em outra thread:
@@ -1224,8 +1185,8 @@ func hold_screens(on: bool) -> void:
 
 ## Troca o texto do aviso sem tirá-lo da tela.
 func busy_text(text: String) -> void:
-	if is_instance_valid(_busy) and is_instance_valid(_busy_label):
-		_busy_label.text = text
+	if is_instance_valid(_busy) and is_instance_valid(_busy_line):
+		_busy_line.text = I18n.t(text).trim_suffix("…")
 
 
 func busy_done() -> void:
@@ -1234,7 +1195,7 @@ func busy_done() -> void:
 		if _busy_key != "":
 			_wait_store(_busy_key, Time.get_ticks_msec() - _busy_at)
 	_busy = null
-	_busy_label = null
+	_busy_line = null
 	_busy_key = ""
 
 
@@ -1242,12 +1203,12 @@ var _busy_key := ""
 var _busy_at := 0
 ## Quanto cada espera levou da última vez (ms), por chave. Arquivo à parte das opções.
 const WAIT_MEMO := "user://esperas.cfg"
-const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0}
+const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0}
 
 
 func _wait_expect(key: String) -> float:
 	var cfg := ConfigFile.new()
-	var base := float(WAIT_DEFAULT.get(key, 4000.0))
+	var base := float(WAIT_DEFAULT.get(key, 900.0))
 	if cfg.load(WAIT_MEMO) == OK:
 		base = float(cfg.get_value("ms", key, base))
 	return clampf(base, 400.0, 120000.0)
@@ -1262,29 +1223,8 @@ func _wait_store(key: String, ms: int) -> void:
 	cfg.save(WAIT_MEMO)
 
 
-## Barra de espera: anda pelo tempo previsto e desacelera perto do fim, sem nunca encostar.
-class WaitBar extends Control:
-	var expect := 4000.0
-	var _t0 := Time.get_ticks_msec()
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(0, 6)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var k := float(Time.get_ticks_msec() - _t0) / expect
-		var p := k * 0.9 if k < 1.0 else 0.9 + 0.09 * (1.0 - exp(-(k - 1.0) * 1.5))
-		draw_rect(Rect2(Vector2.ZERO, size), Color(UIColors.TEXT, 0.14))
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * p, size.y)), UIColors.L_RED)
-
-
-## Aviso de comemoração (meta cumprida, conquista): ícone, título e uma linha, com filete
-## dourado e o som de conquista. Fica um pouco mais na tela do que um aviso comum. Quando vários
-## saem juntos, aparecem dois por vez e os outros esperam na fila, para não cobrir a tela.
+## Aviso de comemoração (meta cumprida, conquista), com o som de conquista. Fica um pouco mais na tela do
+## que um aviso comum. Quando vários saem juntos, aparece um por vez e os outros esperam na fila.
 const AWARD_LIVE_MAX := 1
 var _award_queue: Array = []
 var _award_live := 0
@@ -1321,37 +1261,16 @@ func _award_done() -> void:
 		_award_pump.call_deferred()
 
 
-func _award_show(title: String, text: String, icon_name: String, hold: float) -> void:
+func _award_show(title: String, text: String, _icon_name: String, hold: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _award_sfx_at >= 1.0:
 		_award_sfx_at = now
 		Sfx.play("achievement", -6.0)
 	_award_live += 1
-	var p := PanelContainer.new()
-	p.tree_exited.connect(_award_done)
-	p.theme_type_variation = "Toast"
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row := UIKit.hbox(14)
-	var ic := UIKit.icon_rect(icon_name, 30, UIColors.GOLD)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(ic)
-	var v := UIKit.vbox(-2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIKit.kicker(title))
-	var tl := UIKit.label(text, "H3", true)
-	tl.add_theme_font_size_override(&"font_size", UITokens.F_BODY_SMALL + 1)
-	v.add_child(tl)
-	row.add_child(v)
-	p.add_child(row)
-	_ink(p)
-	main.place_toasts()
-	main.toast_host.add_child(p)
-	p.modulate.a = 0.0
-	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.1)
-	tw.tween_interval(hold)
-	tw.tween_property(p, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(p.queue_free)
+	var n := Notice.named(title, text, _notice_room())
+	n.tree_exited.connect(_award_done)
+	main.toast_host.add_child(n)
+	n.leave(hold)
 
 
 var _toast_sfx_at := -10.0

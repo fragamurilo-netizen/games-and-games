@@ -133,7 +133,8 @@ func _run() -> void:
 	screen._process(0.1)
 	_check(UIManager.has_modal() and e.t == stamp, "Pausa congela o relógio")
 	await _shot("pausa")
-	await _tap("Lutar com %s" % fb.short_name())
+	await _tap("Trocar de lado")
+	await _tap(fb.short_name())
 	_check(e.control_side == 1 - mine and screen._side == mine, "Trocar de lutador preserva o vínculo da academia")
 	_key(KEY_V)
 	_key(KEY_V, false)
@@ -143,6 +144,7 @@ func _run() -> void:
 	screen.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await _frames(2)
 	_check(UIManager.has_modal() and screen._desk_paused and pad.take_action().is_empty(), "Perder foco pausa e solta a guarda")
+	await _tap("Trocar de lado")
 	await _tap("Treinador")
 	_check(e.control_side == -1 and screen._pad == null, "Devolveu o controle à IA")
 	screen._speed = 0
@@ -176,7 +178,7 @@ func _run() -> void:
 		_check(screen._state == "round" and e.t == stopped and screen._pad != null and screen._pad.visible and not e.examining(), "O round volta do mesmo ponto, com o comando na mão")
 		hurt.clear()
 	AppSettings.reduce_motion = true
-	screen._control_menu()
+	screen._pause_menu("lado")
 	await _frames(2)
 	await _tap("Simular o resto do round")
 	for frame in 180:

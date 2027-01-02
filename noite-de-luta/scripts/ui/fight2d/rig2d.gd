@@ -56,12 +56,23 @@ var tee := false
 var tee_cap := Color("#1B1C20")
 var walk_name := "" ## sobrenome nas costas da camisa de entrada
 var tee_cap_brim := Color("#1B1C20")
+## Marca bordada no boné da equipe (a da noite). Sem ela vale o escudo do fabricante.
+var tee_cap_mark: Texture2D
 var tee_print: Texture2D
 var tee_ink := Color.WHITE
 var tee_cloth := Color("#17181C")
+## Camiseta de pano da vista 3D (shirt_3d.gd): o que vai escrito e o acabamento. Vazio na entrada é camiseta lisa; na equipe,
+## quem tem isto troca a polo por ela.
+var tee_look := {}
+## Gente de fundo: a camiseta acompanha o corpo sem passar pelo simulador.
+var tee_still := false
+## Entra já de luva (MMA).
+var gloved := false
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0
+## Calção desenhado na Oficina (ShortsDesign), inteiro. Vazio para quem usa o conjunto do jogo.
+var kit_own := {}
 var kit_cut := "medio":
 	set(value):
 		_cut_index = maxi(0, Wardrobe.CUT_IDS.find(value))
@@ -307,7 +318,10 @@ func age_pressure(dt: float) -> void:
 const CHEEK := 4
 ## Cinturão de campeão na cintura (0 a 1: entra no anúncio do vencedor).
 var belt := 0.0
-var league_belt := ""
+## A foto do cinturão na cintura, com a placa virada para onde o atleta olha (BeltStudio, "cintura").
+var belt_photo: Texture2D
+var _belt_quad := PackedVector2Array()
+var _belt_at := -1
 ## Castigo acumulado na luta (0 a 1): coxa da frente (chutes baixos) e costela.
 var leg_dmg := 0.0
 var body_dmg := 0.0
@@ -330,6 +344,8 @@ var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 ## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
 var capture_style := {}
+## Qual gravação este atleta usa em cada golpe (`StrikeFlow.options`). Sem a chave do golpe a escolha é pelo corpo dele.
+var strike_takes := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
@@ -424,11 +440,12 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		r.face["eye"] = HumanPortrait.iris_of(seen_eye, r.face.get("eye", seen_eye))
 	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).is_empty():
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
-		r.face["real_key"] = RealPhotos.slug(f.first, f.last)
+		r.face["real_key"] = RealPhotos.slug_of(f)
 		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(r.face.real_key)
 		if leg > 0.0 and r.face.has("anatomy") and f.look.get("an_torso") == f.look0.get("an_torso", f.look.get("an_torso")):
 			r.face.anatomy["perna"] = leg
 	AthleteAnatomy.apply_physique(r.face, model)
+	Sculpt.press(r.face, model)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))
@@ -452,9 +469,13 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 				r.beard_recipe = r.beard_recipe.duplicate()
 				r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
 		var label := PhotoHair.cut(f)
-		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
-		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown))
-	if r.tie == 0:
+		r.tie = int(f.look.placa) if f.look.has("placa") else PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
+		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown), PhotoHair.seen_size(f))
+	if r.face.has("real_key") and HumanPortrait.allowed(f, w) and HumanLikeness.has(r.face.real_key):
+		HumanLikeness.groom(r, r.face.real_key, f.is_female())
+	elif f.look.has("placa"):
+		r.tie = int(f.look.placa)
+	elif r.tie == 0:
 		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
@@ -497,7 +518,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.foot_size = anatomy.feet
 	r.tattoo = int(r.face.get("body_tat", 0))
 	r.body_hair = AthleteAnatomy.chest_hair(r.face)
-	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
+	r.height_k = f.height_cm / AthleteAnatomy.CM / float(skeleton.stand)
 	r.stature_scale = r.height_k
 	r.division_id = f.division
 	for axis: String in ["shoulders","ribs","waist","hips","upper","lower","calves","neck_width","forearms"]:
@@ -528,6 +549,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)
 	r.kit_brands = preload("res://scripts/ui/fight2d/kit_brands.gd").of(w, f)
 	r.glove = r._gear_color(f,"sh_glove",r.glove)
+	r.kit_own = kit.get("own", {})
+	if not r.kit_own.is_empty():
+		ShortsDesign.on_rig(r)
 	r.guard = guard_of(f)
 	# A guarda do atleta por cima da guarda da escola (OwnStyle), também no mundo fictício e na loja.
 	r.capture_style = OwnStyle.guard(f, r.family())
@@ -540,11 +564,19 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		+ (FightSkills.rating(f, "jab") - FightSkills.rating(f, "grade")) / 38.0, -1.0, 1.0)
 	r.manner["level_change"] = clampf((FightSkills.rating(f, "entrada") - f.a("chutes")) / 32.0, -1.0, 1.0)
 	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
+	# Passo, ritmo, distância e manias de cada um (4.63).
+	Movimento.no_boneco(r, f)
+	MovesDesign.on_rig(r, f)
+	var mood := NightDesign.mood(f)
+	if mood != "":
+		r.manner["cele"] = mood
 	r.pose = r.stance()
 	return r
 
 
 func piping_color() -> Color:
+	if not kit_own.is_empty():
+		return Color(String(kit_own.linha))
 	match kit_piping:
 		1: return trim
 		2: return Color("#F6ECD6")
@@ -632,7 +664,7 @@ func family() -> String:
 ## a personalidade dá. Sai do próprio lutador, então é sempre o mesmo de uma luta para a outra.
 static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([f.id, f.first, f.last, "jeito"])
+	rng.seed = hash([f.id, f.root_name()[0], f.root_name()[1], "jeito"])
 	var age := w.age_of(f)
 	var heavy := clampf((f.natural_kg - 66.0) / 50.0, 0.0, 1.0)
 	var m := {
@@ -768,6 +800,16 @@ func _read_face() -> void:
 		eye_col = PortraitView._iris_natural(ec as Color)
 
 
+## Altura em centímetros e índice de massa de cada função: média e desvio, homens e depois mulheres. O árbitro de MMA
+## costuma ser grande (Herb Dean tem 1,85 m e uns 100 kg, Marc Goddard 1,88 m, Jason Herzog 1,80 m); o segurança é maior
+## ainda; o locutor e o médico são gente de altura comum.
+const STAFF_SIZE := {
+	"arbitro": [183.5, 4.0, 28.2, 1.5, 169.0, 3.5, 24.2, 1.3], "seguranca": [188.0, 3.5, 29.0, 1.6, 173.0, 3.5, 25.5, 1.4],
+	"medico": [178.0, 4.5, 25.4, 1.5, 166.0, 4.0, 22.8, 1.4], "locutor": [178.5, 3.0, 25.6, 1.0, 168.0, 3.5, 22.5, 1.2],
+	"reporter": [176.0, 4.5, 25.4, 1.4, 168.0, 4.0, 22.2, 1.2], "promotor": [180.0, 3.5, 29.0, 1.5, 168.0, 3.5, 24.0, 1.4],
+	"tecnico": [176.5, 5.0, 27.8, 2.0, 165.0, 4.0, 24.4, 1.6], "auxiliar": [176.5, 5.0, 26.6, 1.8, 165.0, 4.0, 23.6, 1.5]}
+
+
 ## Varia o físico sem interferir na equipe sorteada, nos atletas ou na simulação.
 ## A mesma identidade conserva a altura e a constituição em toda a transmissão.
 func dress_staff(job: String) -> void:
@@ -778,19 +820,26 @@ func dress_staff(job: String) -> void:
 	fem = bool(face.get("fem", false))
 	var build := rng.randf_range(0.0, 1.0)
 	var broad := job == "seguranca"
-	height_k = rng.randf_range(0.95, 1.025) * (0.945 if fem else (1.045 if broad else 1.0))
-	neck_length = rng.randf_range(0.20, 0.265)
+	# Altura e peso de gente de verdade: é a mesma régua do atleta ao lado dele.
+	var size: Array = STAFF_SIZE.get(job, STAFF_SIZE.tecnico)
+	var of := 4 if fem else 0
+	var tall := float(size[of]) + clampf(rng.randfn(), -2.0, 2.0) * float(size[of + 1])
+	var mass := float(size[of + 2]) + (clampf(rng.randfn(), -2.0, 2.0) * 0.6 + (build - 0.5) * 2.0) * float(size[of + 3])
+	face["stature_cm"] = tall
+	face["weight_kg"] = mass * pow(tall * 0.01, 2.0)
 	arm_k = (0.81 if fem else 0.91) + build * 0.125 + (0.08 if broad else 0.0)
 	chest_k = (0.85 if fem else 0.93) + build * 0.14 + (0.055 if broad else 0.0)
 	leg_k = (0.82 if fem else 0.88) + build * 0.085
 	belly = 0.05 + build * (0.32 if job in ["tecnico", "promotor"] else 0.18)
-	# Variações de proporção independentes da luta e do sorteio da carreira.
-	# Preserva o alcance para revista, anúncio e entrega do cinturão.
-	var span := 0.052 * sin(staff_phase)
-	upper_arm = L_UARM + span
-	forearm = L_FARM - span
-	thigh_length = L_THIGH + span * 1.37
-	shin_length = L_SHIN - span * 1.37
+	# O mesmo esqueleto medido dos atletas, com a envergadura de gente comum.
+	var frame := AthleteAnatomy.measure(face, tall, tall * 1.01)
+	neck_length = frame.neck
+	torso_length = frame.torso
+	upper_arm = frame.upper_arm
+	forearm = frame.forearm
+	thigh_length = frame.thigh
+	shin_length = frame.shin
+	height_k = tall / AthleteAnatomy.CM / float(frame.stand)
 	hand_size = 1.012 if fem else 1.077
 	foot_size = 0.97 + 0.074 * build
 	if job == "arbitro":
@@ -845,72 +894,42 @@ static func referee(rng: RandomNumberGenerator, mixed: bool = false) -> Rig2D:
 	return r
 
 
-## Ring girl do intervalo (pedido do dono, 09/12): mulher adulta, bonita e atlética, de top curto,
-## shortinho e tênis nas cores do evento (o palco troca `shorts`/`trim` pela marca da casa), cabelo
-## longo solto e maquiagem de evento. Tudo sai de `rng`, que o palco semeia à parte para não mexer
-## nos sorteios da luta.
-static func ring_girl(rng: RandomNumberGenerator) -> Rig2D:
-	var r := Rig2D.new()
-	var eth: int = [FaceGen.E_LAT, FaceGen.E_LAT, FaceGen.E_EUR, FaceGen.E_MIX, FaceGen.E_MED, FaceGen.E_NOR, FaceGen.E_SLV, FaceGen.E_AFR, FaceGen.E_EAS][rng.randi() % 9]
-	var seed_v := rng.randi()
-	var age := rng.randi_range(22, 30)
-	var look := {"fem": 1, "mk": [2, 2, 3][rng.randi() % 3], "bu": rng.randf_range(0.31, 0.67), "ws": rng.randf_range(0.19, 0.52),
-		"hp": rng.randf_range(0.38, 0.73), "ms": rng.randf_range(0.38, 0.62), "bf": rng.randf_range(0.17, 0.25)}
-	var probe := FaceGen.features(seed_v, eth, age, look)
-	# Cabelo longo e solto (liso, ondulado ou cacheado conforme o fio dela).
-	var tex := int(probe.get("texture", 0))
-	var long_hair: Array = [8, 76, 142, 98, 210] if tex <= 1 else [32, 108, 151]
-	look["hs"] = long_hair[rng.randi() % long_hair.size()]
-	r.face = FaceGen.features(seed_v, eth, age, look)
-	var height := rng.randf_range(165.0, 176.0)
-	r.face["weight_kg"] = height - 107.0 + rng.randf_range(-4.0, 5.0)
-	# Linha do cabelo baixa e cheia: a testa alta do sorteio envelhecia o rosto no plano de perto.
-	r.face["hairline"] = -0.40
-	r.face["recession"] = 0.0
-	r.skin = r.face["skin"]
-	r.hair = r.face.get("hair", Color("#2A1D16"))
-	r.beard = r.hair
-	r._read_face()
-	r.fem = true
-	r.bust = float(r.face.get("bust", 0.7))
-	r.waist = float(r.face.get("waist", 0.1))
-	r.hips = float(r.face.get("hips", 0.75))
-	r.surface_row = physique_row(r.face)
-	var anatomy: Dictionary = r.face["anatomy"]
-	var sk := AthleteAnatomy.measure(r.face, height, height * 1.0)
-	r.torso_length = sk.torso
-	r.neck_length = sk.neck
-	r.upper_arm = sk.upper_arm
-	r.forearm = sk.forearm
-	r.thigh_length = sk.thigh
-	r.shin_length = sk.shin
-	var vol: Dictionary = sk.volumes
-	r.arm_k = float(vol.arm) / 0.25
-	r.leg_k = float(vol.thigh) / 0.36
-	r.chest_k = float(vol.chest) / 0.85 * 0.95
+## Quem leva a placa do round: uma das mulheres adultas do elenco (`ring_cast.gd`), de top e shortinho nas cores do evento
+## (o palco troca `shorts`/`trim` pela marca da casa), tênis, cabelo arrumado e maquiagem de evento. `rng` é do palco, à
+## parte do sorteio da luta; `who` escolhe a pessoa, e sem ele vem qualquer uma.
+static func ring_girl(rng: RandomNumberGenerator, w: GameWorld = null, who := {}) -> Rig2D:
+	var cast: Script = load("res://scripts/ui/fight2d/ring_cast.gd")
+	var roll := rng.randi()
+	if who.is_empty():
+		var all: Array = cast.everyone()
+		who = all[roll % all.size()]
+	var r: Rig2D = cast.figure(who, w)
 	r.belly = 0.0
-	r.hand_size = anatomy.hands
-	r.foot_size = anatomy.feet
-	r.height_k = height / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(sk.heads)
+	r.veins = 0.0
+	r.tattoo = 0
 	r.outfit = "ring"
 	# A modelagem usa a identidade da assistente e não altera o sorteio
 	# da equipe. As cores e a organização ficam a cargo do evento.
-	r.kit_pattern = int(seed_v % 3)
+	r.kit_pattern = roll % 3
 	r.kit_fabric = 4 if r.kit_pattern == 1 else 3
 	r.kit_cut = "curto"
 	r.kit_stripe = false
 	r.kit_band = true
+	r.kit_own = {}
+	r.kit_label = ""
+	r.kit_brands = {}
 	r.shorts = Color("#C8102E")
 	r.trim = Color("#F1F0EC")
 	r.hand = r.skin
 	r.step_k = 2.3
 	r.slide_max = 3.4
 	r.head_last = true
-	r.staff_phase = fmod(float(seed_v % 991) * 0.079, TAU)
+	r.staff_phase = fmod(float(roll % 991) * 0.079, TAU)
 	r.hair_len = rng.randf_range(1.6, 2.4)
 	r.dir = 1.0
 	# Lado da câmera: o peito fica aberto para o público enquanto ela anda.
 	r.southpaw = true
+	r.capture_style = {}
 	r.manner = {"tempo": 1.0, "bounce": 0.0, "sway": 0.0, "hands": 0.0, "habit": "", "every": 9.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 	r.pose = {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0, "torso": -3.0, "head": -2.0, "na_s": 160.0, "na_e": 26.0, "fa_s": 152.0, "fa_e": 30.0,
 		"nl_h": 6.0, "nl_k": 3.0, "fl_h": -6.0, "fl_k": 4.0, "tw": 0.0}
@@ -4280,6 +4299,8 @@ func _pass(j: Dictionary, layer: int) -> void:
 	if layer != 5:
 		_leg(j, "nl", hpo, sk, 1.0, Uh)
 		_shorts_leg(j, "nl", hpo, 1.0, Uh)
+	if not _belt_quad.is_empty() and _ol <= 0.0:
+		_belt_at = _mp.size()
 	if layer == 0:
 		_arm(j, "na", sk, 1.0, Uh)
 	if late:
@@ -7561,7 +7582,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		if not _inks.is_empty():
 			_torso_ink(open)
 	if belt > 0.0 and not is_ref:
-		_belt(Uh, tdir, tn)
+		_belt()
 	if _ol > 0.0:
 		return
 	var lw := maxf(1.0, Uh * 0.04)
@@ -8074,7 +8095,8 @@ func _ink_hw(i: int) -> float:
 	var d: Dictionary = _ink_data[i]
 	if not d.has("prep"):
 		var pc: Dictionary = _inks[i]
-		d["prep"] = RigInk.prepare(RigInk.motif(pc), float(pc.get("fade", 0.2)), clampf(float(face.get("skin_i", 3.0)) / 9.0, 0.0, 1.0))
+		var dark := clampf(float(face.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
+		d["prep"] = RigInk.plate(pc, dark) if pc.has("cm") else RigInk.prepare(RigInk.motif(pc), float(pc.get("fade", 0.2)), dark)
 	return float((d["prep"] as Dictionary).get("hw", 0.0))
 
 
@@ -8099,6 +8121,11 @@ func _shade_v(t: float) -> float:
 func _ink_put(i: int, t0: float, u0: float, ht: float, fit: float, smin: float, ydir: float, dim: float, surf: int) -> void:
 	ht *= float(_inks[i].get("scale", 1.0))
 	var hw := _ink_hw(i)
+	if _inks[i].has("cm") and hw > 0.0:
+		# Peça do catálogo: o tamanho e a distância do centro vêm em centímetros. Uma unidade da figura tem uns 23,5.
+		ht = float(_ink_data[i].prep.half) / 23.5
+		t0 += ydir * float(_inks[i].y) / 23.5
+		u0 = clampf(u0 + float(_inks[i].x) / (16.0 if surf in [0, 1, 2, 3] else 8.0 if surf == 5 else 5.5), -0.7, 0.7)
 	var ax3 := _ink_axes(t0, u0)
 	var c: Vector2 = ax3[0]
 	var X: Vector2 = ax3[1]
@@ -8428,63 +8455,29 @@ func _hood(j: Dictionary, Uh: float) -> void:
 	_pl(PackedVector2Array([T * Vector2(0.1, 1.29), T * Vector2(-0.6, 1.02), T * Vector2(-1.06, 0.3)]), Color(shirt.darkened(0.38), 0.7), maxf(0.7, r * 0.04))
 
 
-## Cinturão: tira de couro preto em volta da cintura, placas laterais douradas e a placa grande
-## na frente (aro, centro mais claro e a pedra vermelha), com o brilho da luz de cima.
-func _belt(Uh: float, tdir: Vector2, tn: Vector2) -> void:
-	var a := clampf(belt, 0.0, 1.0)
-	var gold := Color("#D2A12A")
-	var gold_hi := Color("#F6DA78")
-	var lift := (1.0 - a) * 0.5
-	var y0 := 0.28 + lift
-	var y1 := 0.66 + lift
-	_cquad(PackedVector2Array([_at(y1, -1.06), _at(y1, 1.06), _at(y0, 1.06), _at(y0, -1.06)]), Color(Color("#17120D"), a))
-	if _ol <= 0.0:
-		_ln(_at(y1 - 0.03, -1.0), _at(y1 - 0.03, 1.0), Color(gold, 0.9 * a), maxf(1.0, Uh * 0.035))
-		_ln(_at(y0 + 0.03, -1.0), _at(y0 + 0.03, 1.0), Color(gold, 0.9 * a), maxf(1.0, Uh * 0.035))
-		for u: float in [-0.62, -0.18]:
-			var c := _at((y0 + y1) * 0.5, u)
-			_cov(c, tdir * Uh * 0.13, tn * Uh * 0.11, 8, Color(gold.darkened(0.1), a))
-			_ov(c + tdir * Uh * 0.03, tdir * Uh * 0.05, tn * Uh * 0.05, 6, Color(gold_hi, 0.6 * a))
-	# Placa no desenho do cinturão oficial (1.25): octógono com aro cromado, aro dourado, fundo
-	# preto e a faixa dourada atravessada no meio.
-	var pc := _at((y0 + y1) * 0.5, 0.52)
-	if league_belt != "":
-		# Placa vista de lado, no lote do tronco. No ONE há abas douradas nas laterais.
-		var oval := league_belt == "one"
-		var width := 0.51 if oval else 0.43
-		var n := 20 if oval else 10
-		_cov(pc, tdir * Uh * 0.375, tn * Uh * width, n, Color("#835328",a))
-		if _ol <= 0.0:
-			_ov(pc, tdir * Uh * 0.345, tn * Uh * (width - 0.027), n, Color(gold_hi,a))
-			_ov(pc, tdir * Uh * 0.296, tn * Uh * (width - 0.076), n, Color("#4A2913",a))
-			_ov(pc, tdir * Uh * 0.26, tn * Uh * 0.286, n, Color(gold,a))
-			_ov(pc, tdir * Uh * 0.224, tn * Uh * 0.24, n, Color("#161317",a))
-			_ov(pc, tdir * Uh * 0.155, tn * Uh * (width - 0.117), 8, Color("#1F1912",a))
-			for i in 3:
-				var at := pc + tn * Uh * (i-1) * 0.12
-				var skew := tn * (0.026 if oval else 0.0)
-				_ln(at - Uh * (0.063 * tdir + skew), at + Uh * (0.063 * tdir + skew), Color(gold_hi,a), maxf(1.0, Uh * 0.072))
-			if not oval:
-				_ov(pc + Uh * 0.135 * tdir, tdir * Uh * 0.042, tn * Uh * 0.073, 5, Color(gold_hi,a))
+## Cinturão: a foto do cinturão 3D fechado na cintura, na altura do cós e na largura do tronco. Entra no meio da malha
+## do corpo (ver `_pass` e `_flush`), por cima do calção e por baixo do braço da frente.
+func _belt() -> void:
+	if belt_photo == null or _ol > 0.0:
 		return
-	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.44, 8, Color("#8E939B", a))
-	if _ol <= 0.0:
-		_ov(pc + tdir * Uh * 0.02, tdir * Uh * 0.3, tn * Uh * 0.37, 8, Color("#E3E6EA", a))
-		_ov(pc, tdir * Uh * 0.27, tn * Uh * 0.33, 8, Color(gold, a))
-		_ov(pc, tdir * Uh * 0.2, tn * Uh * 0.25, 8, Color("#0D0D0F", a))
-		_cquad(PackedVector2Array([pc - tn * Uh * 0.3 - tdir * Uh * 0.08, pc + tn * Uh * 0.3 - tdir * Uh * 0.08,
-			pc + tn * Uh * 0.3 + tdir * Uh * 0.08, pc - tn * Uh * 0.3 + tdir * Uh * 0.08]), Color(gold_hi, a))
-		_ln(pc - tn * Uh * 0.3 + tdir * Uh * 0.07, pc + tn * Uh * 0.3 + tdir * Uh * 0.07, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.02))
-		# Rebites dos aros e pedra na travessa da placa, no mesmo lote do tronco.
-		for i in 8:
-			var phi := i * TAU / 8.0
-			var stud := pc + (tdir * 0.318 * sin(phi) + tn * 0.398 * cos(phi)) * Uh
-			_ov(stud, tdir * Uh * 0.023, tn * Uh * 0.023, 6, Color("#614620", a))
-			_ov(stud + tdir * Uh * 0.008, tdir * Uh * 0.012, tn * Uh * 0.012, 5, Color("#FFF6DA", a))
-		_ov(pc, tdir * Uh * 0.106, tn * Uh * 0.119, 8, Color("#754418", a))
-		_ov(pc, tdir * Uh * 0.084, tn * Uh * 0.097, 8, Color("#F8DA80", a))
-		_ov(pc, tdir * Uh * 0.059, tn * Uh * 0.067, 6, Color("#860F1A", a))
-		_ov(pc + (tdir - tn) * Uh * 0.026, tdir * Uh * 0.015, tn * Uh * 0.019, 5, Color("#FFECE0", a))
+	var y := 0.47 + (1.0 - clampf(belt, 0.0, 1.0)) * 0.5
+	var back := _at(y, -1.0)
+	var half := (_at(y, 1.0) - back) * 0.5
+	_belt_quad = belt_frame(back + half, half * dir)
+
+
+## Os quatro cantos da foto "cintura" (BeltStudio) em volta de um tronco: `across` é meia largura dele, para a direita da
+## tela. A foto passa do corpo para a frente, que é onde a placa salta.
+func belt_frame(middle: Vector2, across: Vector2) -> PackedVector2Array:
+	var right := across * 1.42
+	var down := right.orthogonal() * -float(belt_photo.get_height()) / float(belt_photo.get_width())
+	var c := middle + right * (0.07 * dir)
+	return PackedVector2Array([c - right - down, c + right - down, c - right + down, c + right + down])
+
+
+static func draw_belt(ci: CanvasItem, tex: Texture2D, quad: PackedVector2Array, tint: Color) -> void:
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array([0, 1, 2, 1, 3, 2]), quad, PackedColorArray([tint, tint, tint, tint]),
+		PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]), PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 
 static func _skull(deg: float) -> Vector2:
@@ -13099,12 +13092,24 @@ func _push_flat(pts: PackedVector2Array, col: Color) -> void:
 
 
 func _flush(ci: CanvasItem) -> void:
-	var rows := _mp.size() >> 1
+	# O cinturão tem a textura dele: a fita do corpo é cortada ali e continua por cima.
+	if _belt_at >= 4:
+		_strip(ci, _mp.slice(0, _belt_at), _mc.slice(0, _belt_at), _mu.slice(0, _belt_at))
+		draw_belt(ci, belt_photo, _belt_quad, Color(Color.WHITE, clampf(belt * 1.6, 0.0, 1.0)))
+		_strip(ci, _mp.slice(_belt_at), _mc.slice(_belt_at), _mu.slice(_belt_at))
+		_belt_at = -1
+		_belt_quad = PackedVector2Array()
+		return
+	_strip(ci, _mp, _mc, _mu)
+
+
+func _strip(ci: CanvasItem, points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array) -> void:
+	var rows := points.size() >> 1
 	if rows < 2:
 		return
 	var need := (rows - 1) * 6
 	_ensure_idx(need)
-	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), _mp, _mc, _mu, PackedInt32Array(), PackedFloat32Array(), _shading())
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), _shading())
 
 
 ## Índices da fita (dois triângulos por fileira), crescendo quando precisa.

@@ -18,6 +18,9 @@ const STRANDS := preload("res://assets/corpo3d/fios.png")
 const CURLS := preload("res://assets/corpo3d/cachos.png")
 const FOLDS_SHADE := preload("res://assets/corpo3d/dobras_sombra.png")
 
+## O sorteio que pele, cabelo e pano leem (ruido.gdshaderinc). Vale para todo material desses shaders, sem cada um pedir.
+const NOISE := preload("res://assets/corpo3d/ruido.png")
+
 ## Folga extra sobre o molde justo (dm) e abertura lateral, em fração da coxa.
 ## O comprimento vem de Wardrobe.block, compartilhado com o uniforme 2D.
 const CUTS := {
@@ -40,13 +43,18 @@ static var _maps := {}
 static var _ink_cache := {}
 
 
+static func _static_init() -> void:
+	for shader: Shader in [SKIN, HAIR, CLOTH, HumanStrands.SHADER, preload("res://scripts/ui/fight2d/walk_hat.gdshader")]:
+		shader.set_default_texture_parameter(&"noise_map", NOISE)
+
+
 func _init(b: Human3D, rig: Rig2D) -> void:
 	body = b
 	r = rig
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
-	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff else {}
+	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff or r.outfit == "ring" else {}
 	if portrait.has("mapa"):
-		scan = {"tom": _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
+		scan = {"tom": _skin_seen(portrait.tom) if portrait.has("puro") else _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])
@@ -89,7 +97,7 @@ const PIGMENT := [Vector3(0.047, 0.575, 0.435), Vector3(0.062, 0.550, 0.398), Ve
 const PIGMENT_PULL := 0.72
 ## Medido com tools/rosto_confere.gd --luz=arena: com a cor medida a pele saía um quarto mais clara que no retrato e
 ## amarelada, porque os refletores somam e a curva de tom tira mais vermelho do que verde.
-const UNDER_LIGHTS := Vector3(0.90, 0.805, 0.835)
+const UNDER_LIGHTS := Vector3(0.90, 0.805, 0.790)
 
 ## Ganho por canal que leva o tom `l` (linear) à cor de pele medida, com a mesma claridade.
 static func pigment(l: Color) -> Vector3:
@@ -117,6 +125,43 @@ func _skin_unlit(c: Color) -> Color:
 	# No Compatibility o mapa chega ao material em sRGB, sem virar linear. Com o ganho linear a foto escurecia e esverdeava.
 	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
 	return out
+
+
+## Como a jaula devolve o tom do material, canal por canal: `teto * (1 - exp(-(força * tom ^ curva + sobra)))`.
+## Medido com tools/semelhanca_sheet.gd --tons: erro médio de 5 em 255 no vermelho e no verde e 8 no azul.
+const SEEN_TOP := Vector3(0.978, 0.876, 0.793)
+const SEEN_FORCE := Vector3(5.660, 5.820, 7.055)
+const SEEN_CURVE := Vector3(1.726, 1.633, 1.528)
+const SEEN_REST := Vector3(0.247, 0.250, 0.250)
+
+
+## O tom de material que aparece na luta com a cor `c`, a da pele na foto oficial. A televisão mostra a pele um pouco
+## mais escura e menos viva que o estúdio.
+func _skin_seen(c: Color) -> Color:
+	var out := skin_seen(c)
+	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
+	return out
+
+
+static func skin_seen(c: Color) -> Color:
+	var y := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+	var out := Color.BLACK
+	for i in 3:
+		var want: float = (y + (c[i] - y) * 0.95) * 0.94
+		out[i] = pow(maxf(-log(maxf(1.0 - want / SEEN_TOP[i], 0.02)) - SEEN_REST[i], 0.0001) / SEEN_FORCE[i], 1.0 / SEEN_CURVE[i])
+	# Na pele mais escura a conta deixaria o azul perto de zero, e a sombra viraria laranja.
+	out.g = maxf(out.g, out.r * 0.52)
+	out.b = maxf(out.b, out.r * 0.36)
+	return out
+
+
+## A mesma conta para a raiz do cabelo e da barba, pintada na pele.
+static func _root_seen(c: Color) -> Color:
+	var y := maxf(c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0.01)
+	var left := -log(maxf(1.0 - y * 0.86 / SEEN_TOP.y, 0.04)) - SEEN_REST.y
+	# Entre os fios chega menos luz: a raiz clara precisa de mais pigmento para não virar um fundo preto.
+	var l := clampf(pow(maxf(left, 0.0001) / SEEN_FORCE.y, 1.0 / SEEN_CURVE.y) * lerpf(1.0, 1.75, smoothstep(0.14, 0.28, y)), 0.022, 0.9)
+	return Color(minf(l * c.r / y, 1.0), minf(l * c.g / y, 1.0), minf(l * c.b / y, 1.0))
 
 
 ## A luz da arena e a curva de tom escurecem o que é escuro e tiram mais azul que vermelho: fio cinza aparece
@@ -157,7 +202,7 @@ static func fiber_unlit(c: Color) -> Color:
 
 ## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
 static func _map(name: String) -> Texture2D:
-	var small := Quality.current() < Quality.HIGH
+	var small := Quality.of("corpo") < Quality.HIGH
 	var key := name + ("-m" if small else "")
 	if not _maps.has(key):
 		var tex: Texture2D = load("res://assets/corpo3d/%s.png" % name)
@@ -187,20 +232,23 @@ func skin() -> ShaderMaterial:
 		if scan.has("mapa"):
 			m.set_shader_parameter("face_map", scan.mapa)
 			m.set_shader_parameter("scanned", 1.0)
-			m.set_shader_parameter("scan_gain", scan_gain)
+			m.set_shader_parameter("scan_gain", scan_gain * (portrait.get("ganho", Vector3.ONE) as Vector3))
 			if portrait.has("fino"):
 				m.set_shader_parameter("face_fine", portrait.fino)
 				m.set_shader_parameter("crisp", 1.0)
 			if portrait.has("mapa"):
 				m.set_shader_parameter("fine_map", 1.0)
+				m.set_shader_parameter("pure_map", float(portrait.get("puro", 0.0)))
 			else:
 				_sharpen(m)
 	# Três campos de altura em uma única leitura. O atlas de 512 já
 	# tem o tamanho do celular e é compartilhado por atletas do mesmo sexo.
 	var build := HumanShape.Build.profile(r)
-	var cut := .10 if staff else float(build.skin_cut)
+	# Quem leva a placa tem o corpo de quem treina, sem o corte de dia de luta.
+	var toned := .42 if r.outfit == "ring" else 0. if staff else 1.
+	var cut := lerpf(.10, float(build.skin_cut), toned)
 	m.set_shader_parameter("profiles", preload("res://assets/corpo3d/perfis_female.png") if r.fem else preload("res://assets/corpo3d/perfis_male.png"))
-	m.set_shader_parameter("relief_weights", Vector3.ZERO if staff else build.relief)
+	m.set_shader_parameter("relief_weights", build.relief * toned)
 	m.set_shader_parameter("regional", Vector4(build.core,build.back,build.arms,build.legs))
 	m.set_shader_parameter("padding", float(build.pad))
 	# O controle da ficha varia a vascularização em atletas secos.
@@ -211,13 +259,13 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("body_look", Vector4(cut, veins, clampf(r.body_hair, 0., 1.), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("flesh", _flesh(hair_tone(r.hair)))
-	var fine := Quality.current() >= Quality.BALANCED
+	var fine := Quality.of("corpo") >= Quality.BALANCED
 	m.set_shader_parameter("fine_skin", fine)
 	if fine:
 		# Gotas e caminhos do suor. A folha do computador tem o dobro da medida.
 		m.set_shader_parameter("water_map", PcAssets.take("imagem/suor.webp", "res://assets/corpo3d/suor.webp"))
 	if not staff and r.outfit in ["", "walk"]:
-		var maps := BloodMaps.get_all(int(Quality.current() < Quality.BALANCED))
+		var maps := BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED))
 		for key: String in maps:
 			m.set_shader_parameter(key, maps[key])
 	m.set_shader_parameter("shoes", staff)
@@ -236,14 +284,17 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("lip_look", Color(gloss.lightened(0.35), clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0) * 0.6))
 	if r.outfit == "ring":
 		m.set_shader_parameter("glam", 1.0)
-		m.set_shader_parameter("lip_look", Color(1.0, 0.56, 0.60, 0.78))
+		# Com o retrato a boca já tem a cor dela: o batom só puxa um pouco.
+		m.set_shader_parameter("lip_look", Color(1.0, 0.56, 0.60, 0.26 if portrait.has("mapa") else 0.78))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
-	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.45 if r.outfit == "ring" else 0.1))
-	if not staff and r.outfit == "" and not f.is_empty():
+	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.45 if r.outfit == "ring" and not portrait.has("mapa") else 0.1))
+	if not staff and r.outfit in ["", "walk", "suit"] and not f.is_empty():
 		var ink := ink_layer(r)
 		if ink != null:
 			m.set_shader_parameter("ink_map", ink)
 			m.set_shader_parameter("inked", true)
+			# Folha de dois para um: só as faixas do corpo. Mais alta que isso, com a parte de baixo.
+			m.set_shader_parameter("ink_fit", InkSkin.BODY if ink.has_meta("more") else 1.0)
 	return m
 
 
@@ -297,7 +348,7 @@ static func brow_style(r: Rig2D) -> Vector4:
 	return Vector4(clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12),
 		clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027),
 		clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017),
-		clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.92 if r.outfit == "ring" else 0.62 if r.fem else 1.0))
+		clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.62 if r.fem else 1.0))
 
 
 ## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
@@ -312,9 +363,14 @@ static func lit_down(c: Color) -> Color:
 	return Color(c.r * UNDER_LIGHTS.x, c.g * UNDER_LIGHTS.y, c.b * UNDER_LIGHTS.z, c.a)
 
 
+## As mechas soltas cobrem a cabeça toda? No mullet e no penteado para trás o alto continua a ser o fio curto.
+static func _veiled(face: Dictionary) -> bool:
+	return face.has("solto") and float((face.solto.get("corte", {}) as Dictionary).get("de", 0.0)) == 0.0
+
+
 func head_fields(m: ShaderMaterial) -> void:
 	var hs := HumanLocks.shape(r)
-	m.set_shader_parameter("ultra_groom", not staff and Quality.current() == Quality.ULTRA)
+	m.set_shader_parameter("ultra_groom", (not staff or r.outfit == "ring") and Quality.of("corpo") == Quality.ULTRA)
 	var f := r.face
 	var g := HairShape.growth(int(f.get("hair_seed", 0)))
 	var gray := float(f.get("gray", 0.0))
@@ -326,8 +382,9 @@ func head_fields(m: ShaderMaterial) -> void:
 		# A navalha apaga o fio, não a linha dele: testa e entradas continuam as da ficha.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(f.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
-	if f.has("solto"):
+	if _veiled(f):
 		m.set_shader_parameter("under_locks", 1.0)
+		m.set_shader_parameter("lock_root", lock_tones(r, portrait)[0])
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
@@ -346,7 +403,7 @@ func head_fields(m: ShaderMaterial) -> void:
 			top = minf(top, 0.05)
 			side = minf(side, 0.04)
 		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
-		if f.has("solto"):
+		if _veiled(f):
 			# As mechas soltas já fazem o volume; a raiz da testa sai rente, sem topete.
 			m.set_shader_parameter("hair_a", Vector4(0.05, 0.035, 0.0, 0.0))
 		# Linha da testa, entradas e coroa rala: as mesmas medidas do retrato.
@@ -362,11 +419,14 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("hair_b", Vector4(0.0 if drawn_back or (r.fem and tied) else float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
 		if rows == 0 and not drawn_back and bool(hs.get("strands", false)):
 			rows = 9
-		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
+		# Cabelo liso com onda medida na foto fica abaixo de meio; o cacho é 1.
+		m.set_shader_parameter("hair_c", Vector4(1.0 if bool(hs.get("curly", false)) else 0.45 * clampf(float(hs.get("wave", 0.0)), 0.0, 1.0), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
 	var p := r.beard_recipe
 	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
-		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
+		# No shader, bigode acima de 2 desce pelos cantos da boca: só a ferradura e o fu manchu fazem isso.
+		var lip_hair := int(p.get("mu", 0))
+		m.set_shader_parameter("beard_b", Vector4(float(lip_hair if lip_hair in [3, 7] else mini(lip_hair, 2)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
 		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
 		m.set_shader_parameter("beard_cut", Vector4(float(p.get("fd", 0.0)), float(p.get("bend", 0.0)), float(p.get("wave", 0.0)), float(p.get("cleft", 0.0))))
 		m.set_shader_parameter("beard_growth", Vector4(float(f.get("beard_flow", 0.0)), float(f.get("beard_grain", 1.0)),
@@ -384,19 +444,20 @@ func head_fields(m: ShaderMaterial) -> void:
 			var d: Vector4 = m.get_shader_parameter("hair_d")
 			m.set_shader_parameter("hair_d", Vector4(line.x + a.z * 0.10, (line.y - line.x - 0.06) / 0.26, d.z, d.w))
 	if portrait.has("pelo"):
-		m.set_shader_parameter("whole_fur", 1.0)
+		m.set_shader_parameter("whole_fur", 2.0 if portrait.has("puro") else 1.0)
 		m.set_shader_parameter("beard_off", float(portrait.get("dourada", 0.0)))
 		# Bigode ou cavanhaque: a foto dá a densidade, mas o desenho da ficha diz onde pode haver pelo.
-		m.set_shader_parameter("partial_beard", float(r.beard_kind in [HairShape.BD_MUSTACHE, HairShape.BD_GOATEE]))
+		m.set_shader_parameter("partial_beard", float(not portrait.has("puro") and r.beard_kind in [HairShape.BD_MUSTACHE, HairShape.BD_GOATEE]))
 	var bound := r.tie > 0 or int(hs.get("bun", 0)) != HairShape.BUN_NONE or int(hs.get("rows", 0)) > 0
-	if not r.bald and not body.crown.is_empty() and not bound:
+	# Preso também: na foto oficial quem luta de trança ou coque já está de trança ou coque.
+	if not r.bald and not body.crown.is_empty() and (not bound or (portrait.has("puro") and r.tie > 0)):
 		m.set_shader_parameter("hair_rim", body.crown.contorno)
 		m.set_shader_parameter("under_locks", float(portrait.has("casco") and not HumanPortrait.nape_only(hs) and float(r.hair_shape.get("back", 0.0)) >= 0.2 and not bool(r.hair_shape.get("strands", false)) and int(r.hair_shape.get("bun", 0)) == 0))
 		m.set_shader_parameter("rimmed", 1.0)
 		# O retrato mostra fio onde a ficha dizia só sombra de máquina. Na navalha a cabeça fica como a foto: quase lisa.
 		var c: Vector4 = m.get_shader_parameter("hair_c")
 		m.set_shader_parameter("hair_c", Vector4(c.x, c.y, maxf(c.z, 0.92) if c.z > 0.5 else c.z, c.w))
-	if portrait.has("fio_claro") and m.get_shader_parameter("fur_map") != null and not bound:
+	if portrait.has("fio_claro") and not portrait.has("puro") and m.get_shader_parameter("fur_map") != null and not bound:
 		# O cabelo visto na foto vale fio por fio na testa e na têmpora, na pele e nas camadas.
 		var lit: Color = portrait.fio_foto
 		var true_c: Color = portrait.fio_claro
@@ -409,8 +470,14 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("root_scale", Vector3(true_c.r / maxf(lit.r, 0.02), true_c.g / maxf(lit.g, 0.02), true_c.b / maxf(lit.b, 0.02)))
 		var root_lift := fiber_lift(true_c)
 		m.set_shader_parameter("root_c", Vector3(true_c.r + root_lift.x, true_c.g + root_lift.y, true_c.b + root_lift.z) * FIBER_PAINT)
-	m.set_shader_parameter("hair_tint", scan.get("cabelo", hair_tone(r.hair)))
+	m.set_shader_parameter("hair_tint", cooled(scan.get("cabelo", hair_tone(r.hair))))
 	m.set_shader_parameter("beard_tint", painted(portrait.barba_clara) if portrait.has("barba_clara") else scan.get("barba", hair_tone(r.beard)))
+	if portrait.has("puro"):
+		# A raiz pintada na pele leva a cor do fio que nasce nela, e a pele devolve mais luz que ele.
+		if portrait.has("cabelo"):
+			m.set_shader_parameter("hair_tint", _root_seen(portrait.cabelo))
+		if portrait.has("barba"):
+			m.set_shader_parameter("beard_tint", _root_seen(portrait.barba))
 
 
 ## Mapa dos fios e o caminho deles sobre o crânio. O penteado escolhe de onde saem: do redemoinho, atrás do
@@ -429,6 +496,9 @@ func _strands(m: ShaderMaterial, hs: Dictionary, g: Vector4) -> void:
 	elif int(hs.get("flow", -1)) == 0 or float(hs.get("lift", 0.0)) > 0.0:
 		from = Vector3(0.98, 0.10, 0.05 * g.x)
 		twist = 0.0
+	elif not bool(hs.get("curly", false)) and hs.has("sweep"):
+		# O fio sai do redemoinho e vai para o lado em que a franja cai na foto.
+		from.z -= 0.85 * float(hs.sweep)
 	from = from.normalized()
 	m.set_shader_parameter("swept", float(from.x > 0.5))
 	m.set_shader_parameter("strand_from", Vector4(from.x, from.y, from.z, twist))
@@ -442,7 +512,7 @@ func _strands(m: ShaderMaterial, hs: Dictionary, g: Vector4) -> void:
 	# O fio do mapa tem perto de 4 cm. Cabelo curto repete mais vezes, e o fio aparece no tamanho dele.
 	var run := func(length: float) -> float: return clampf(0.20 / maxf(0.04, length * 1.15), 1.0, 2.6)
 	m.set_shader_parameter("strand_map", STRANDS)
-	m.set_shader_parameter("strand_run", Vector3(run.call(float(hs.get("top", 0.1))), run.call(float(hs.get("side", 0.06))), 9.0 if Quality.current() >= Quality.HIGH else 6.0))
+	m.set_shader_parameter("strand_run", Vector3(run.call(float(hs.get("top", 0.1))), run.call(float(hs.get("side", 0.06))), 9.0 if Quality.of("corpo") >= Quality.HIGH else 6.0))
 
 
 static func hair_tone(c: Color) -> Color:
@@ -496,8 +566,52 @@ static func fiber_tone(pigment: Color) -> Color:
 	return Color(c.r * 0.97, c.g * 1.03, c.b, 1.0)
 
 
+## Como a jaula devolve a claridade do fio, na mesma conta de `SEEN_TOP` (teto, força, curva e sobra), e o quanto ela
+## esquenta a cor. Medido com tools/semelhanca_sheet.gd --fios. `fio` e `pelo` são o cabelo e a barba fio por fio;
+## `camada` e `pelo_camada`, os dos perfis leves; `mecha`, o cabelo solto e a trança.
+const FIBRE_BACK := {
+	"fio": [Vector4(0.707, 7.241, 2.373, 0.047), 1.0],
+	"pelo": [Vector4(0.723, 2.762, 1.799, 0.056), 0.8],
+	"camada": [Vector4(0.809, 4.618, 1.444, 0.049), 1.4],
+	"pelo_camada": [Vector4(1.000, 1.167, 1.408, 0.061), 1.0],
+	"mecha": [Vector4(0.831, 6.581, 1.630, 0.038), 0.6],
+}
+
+
+## O pigmento que aparece na luta com a cor `c`, a do cabelo na foto oficial.
+static func fibre_back(c: Color, kind: String) -> Color:
+	var k: Vector4 = FIBRE_BACK[kind][0]
+	var cast: float = FIBRE_BACK[kind][1]
+	var y := maxf(c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0.01)
+	var left := -log(maxf(1.0 - y * 0.92 / k.x, 0.04)) - k.w
+	var l := clampf(pow(maxf(left, 0.0004) / k.y, 1.0 / k.z), 0.02, 0.92)
+	return Color(clampf(l * c.r / y * (1.0 - 0.07 * cast), 0.0, 1.0), clampf(l * c.g / y * (1.0 + 0.02 * cast), 0.0, 1.0), clampf(l * c.b / y * (1.0 + 0.06 * cast), 0.0, 1.0))
+
+
+## Raiz, fio e ponta das mechas soltas (`hair_fall.gd`), já como pigmento. `corte.cor` traz as três cores como se veem no
+## retrato; sem ela vale a cor do fio que a foto mostra, com a raiz um pouco mais fechada.
+const LOCK_PAINT := 0.42
+
+
+static func lock_tones(r: Rig2D, shown: Dictionary) -> Array:
+	var given: Array = (r.face.get("corte", {}) as Dictionary).get("cor", [])
+	var seen: Color = shown.get("fio_claro", shown.get("cabelo", worn(r.hair)))
+	var out := [seen.darkened(0.22), seen, seen.lightened(0.04)]
+	for i in given.size():
+		out[i] = Color(String(given[i]))
+	for i in 3:
+		# O reflexo do fio clareia e lava a cor: o pigmento é mais fechado e mais vivo do que se vê.
+		var c: Color = out[i]
+		var l := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+		out[i] = Color(maxf(0.0, lerpf(l, c.r, 1.3)) * LOCK_PAINT, maxf(0.0, lerpf(l, c.g, 1.3)) * LOCK_PAINT, maxf(0.0, lerpf(l, c.b, 1.3)) * LOCK_PAINT, 1.0)
+	return out
+
+
 ## Cor das camadas de fio: a da foto quando ela mostra o fio, senão a da ficha.
 func shell_tone(beard: bool) -> Color:
+	var mean := "barba" if beard else "cabelo"
+	if portrait.has("puro") and portrait.has(mean):
+		return fibre_back(portrait[mean], "pelo_camada" if beard else "camada")
 	var key := "barba_clara" if beard else "fio_claro"
 	if portrait.has(key):
 		return shelled(portrait[key])
@@ -513,7 +627,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.shader = HAIR
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
-	m.set_shader_parameter("detail_fibers", Quality.current() >= Quality.HIGH)
+	m.set_shader_parameter("detail_fibers", Quality.of("corpo") >= Quality.HIGH)
 	m.set_shader_parameter("root_tone", Color((scan.get("tom", tone(r.skin)) as Color) * FIBER_SHELL, 1.0))
 	_pigments(m, beard)
 	return m
@@ -542,8 +656,16 @@ static func thread(seen: Color, lit: Color) -> Color:
 	# O claro saía rosado: a luz soma vermelho e a lona devolve azul. O preto continua neutro.
 	var c := painted(seen)
 	var fair := Color(seen.r * 0.84, seen.g * 0.80, seen.b * 0.68)
-	c = c.lerp(fair, smoothstep(0.10, 0.26, a))
+	c = cooled(c.lerp(fair, smoothstep(0.10, 0.26, a)))
 	return Color(c * clampf(maxf(a, b) / maxf(a, 0.02), 1.0, 1.35), 1.0)
+
+
+## Castanho de pouca cor: o refletor e a luz que atravessa o fio somam vermelho, e o moreno da foto saía quase ruivo.
+## O preto, o loiro e o ruivo de verdade ficam como estão.
+static func cooled(c: Color) -> Color:
+	var a := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+	var k := smoothstep(0.09, 0.15, a) * (1.0 - smoothstep(0.25, 0.34, a)) * (1.0 - smoothstep(1.42, 1.54, c.r / maxf(c.g, 0.01)))
+	return Color(c.r * (1.0 - 0.09 * k), c.g * (1.0 + 0.05 * k), c.b * (1.0 + 0.10 * k), c.a)
 
 
 func threaded(beard: bool) -> bool:
@@ -559,6 +681,17 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 	_pigments(m, kind == HumanStrands.Kind.BEARD)
 	if kind == HumanStrands.Kind.HAIR and portrait.has("cabelo") and int(r.hair_shape.get("dz", 0)) == 0:
 		m.set_shader_parameter("tint", thread(portrait.cabelo, portrait.get("fio_claro", portrait.cabelo)))
+	if portrait.has("puro") and kind != HumanStrands.Kind.BROW:
+		var beard := kind == HumanStrands.Kind.BEARD
+		var mean := "barba" if beard else "cabelo"
+		if portrait.has(mean) and (beard or int(r.hair_shape.get("dz", 0)) == 0):
+			# O pelo solto pega mais luz que a raiz: com a mesma cor a barba escura parecia grisalha.
+			var seen: Color = portrait[mean]
+			var fair := 0.66 if beard else 1.0
+			if not beard:
+				# A média da foto inclui o vão escuro entre as mechas; o fio em si é mais claro.
+				seen = seen.lerp(portrait.fio_claro, 0.45)
+			m.set_shader_parameter("tint", fibre_back(seen, "pelo" if beard else "fio") * fair)
 	if kind == HumanStrands.Kind.BROW:
 		var slit := int(r.face.get("brow_slit", 0))
 		m.set_shader_parameter("brow_style", brow_style(r))
@@ -566,7 +699,7 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 		m.set_shader_parameter("tips", Color(0, 0, 0, 0))
 		if scan.has("mapa"):
 			m.set_shader_parameter("face_map", scan.mapa)
-			m.set_shader_parameter("brow_photo", 1.0)
+			m.set_shader_parameter("brow_photo", 2.0 if portrait.has("puro") else 1.0)
 			var seen: Color = portrait.get("tom", scan.tom)
 			m.set_shader_parameter("photo_skin", seen.r * 0.3 + seen.g * 0.6 + seen.b * 0.1)
 			m.set_shader_parameter("root_gain", scan_gain)
@@ -617,9 +750,9 @@ func fibers(head: Array, beard: bool) -> Array:
 				tri.append(map[q])
 	if tri.is_empty():
 		return []
-	var layers: int = LAYERS[Quality.current()]
+	var layers: int = LAYERS[Quality.of("corpo")]
 	# O árbitro divide o quadro com os lutadores a luta inteira: cabelo e barba dele não são de figurante.
-	var extra := staff and not r.duty in ["arbitro", "medico"]
+	var extra := staff and r.outfit != "ring" and not r.duty in ["arbitro", "medico"]
 	if staff:
 		layers = mini(layers, 6 if extra else 12)
 	if not beard and bool(r.hair_shape.get("buzz", false)):
@@ -699,13 +832,13 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fios soltos com dois segmentos, na mesma superfície das camadas.
 	# Herdam o peso ósseo da raiz. A ponta curva e a espessura são
 	# resolvidas pelo material já na pose atual. Sem sorteio na carreira.
-	var loose := not extra and Quality.current() >= Quality.HIGH
+	var loose := not extra and Quality.of("corpo") >= Quality.HIGH
 	if beard:
 		loose = loose and r.beard_length > 0.066
 	else:
 		loose = loose and not bool(r.hair_shape.get("buzz", false)) and int(r.hair_shape.get("rows", 0)) == 0 and r.tie == 0
 	if loose:
-		var ultra := Quality.current() == Quality.ULTRA
+		var ultra := Quality.of("corpo") == Quality.ULTRA
 		var budget := 1040 if ultra else 640
 		var seed_value := int(r.face.get("beard_seed" if beard else "hair_seed", 0))
 		var roots := PackedInt32Array()
@@ -763,7 +896,9 @@ func shorts_cut() -> Vector4:
 	# quadril mesmo com o joelho alto. O modelo duplo só curva a barra.
 	var slit := minf(kit.y * length, (hem - 0.26) / 0.85) if kit.y > 0.1 else kit.y
 	# O cós assenta na crista do quadril, abaixo do umbigo, como em quem luta de bermuda. Em cima do umbigo ele encurtava o tronco.
-	return Vector4(hem, kit.x * ease, slit, -0.235 if r.fem else (-0.20 if r.kit_cut == "thai" else -0.18))
+	# Nelas a bermuda solta cai mais rente: com a folga deles, a perna do short virava uma saia.
+	var loose := kit.x * ease * (0.72 if r.fem and kit.x > 0.1 else 1.0)
+	return Vector4(hem, loose, slit, -0.235 if r.fem else (-0.20 if r.kit_cut == "thai" else -0.18))
 
 
 ## Altura no molde neutro, em dm. O recuo começa sob o elástico e
@@ -939,6 +1074,10 @@ func cloth() -> ShaderMaterial:
 	var stripe := 1.0 if r.kit_stripe else 0.0
 	var rough := 0.62
 	var shine := 0.32
+	if r.outfit in ["ref", "polo", "walk", "suit"]:
+		# Sarja, piquê, algodão e lã espalham a luz. Com o brilho do calção a calça do árbitro parecia de couro.
+		rough = 0.90 if r.outfit != "suit" else 0.80
+		shine = 0.09 if r.outfit != "suit" else 0.14
 	if r.outfit == "":
 		var weave := Wardrobe.weave(r.kit_fabric)
 		# Preservar a faixa especular do cetim de boxe. A trama técnica
@@ -965,6 +1104,10 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(2.0, 0.62, 0.16, 0.0)
 			main = Color("#17181C")
 			stripe = 0.0
+			if r.duty in WalkHat3D.CREW:
+				# A camiseta da equipe é a do atleta: por fora da calça, com a barra no quadril.
+				cut.w = -0.03
+				upper.z = 0.18
 			if r.duty in ["arbitro", "medico"]:
 				main = Color("#22242B") if r.duty == "arbitro" else r.shorts
 				m.set_shader_parameter("polo", 1.0)
@@ -999,7 +1142,7 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	if r.outfit == "" and upper.x > 0.5:
-		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
+		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"] else main.lightened(0.06))
@@ -1015,7 +1158,7 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("art_seed", float(absi(hash([r.kit_label, r.shorts, r.trim, r.face.get("seed", 0)])) % 97) / 97.0)
 	var slots := _sponsors(m, main, trim, stripe) if r.outfit == "" and not r.boxing else 0
 	# Com a marca na lateral inteira, o desenho da coxa sai: os dois juntos viravam um borrão.
-	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 else null
+	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 and r.kit_own.is_empty() else null
 	if print != null:
 		m.set_shader_parameter("print_map", print)
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
@@ -1024,34 +1167,21 @@ func cloth() -> ShaderMaterial:
 	elif r.outfit == "walk" and (r.walk_name if r.walk_name != "" else r.kit_label) != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name if r.walk_name != "" else r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
 		m.set_shader_parameter("lettered", true)
+	elif r.duty in ["tecnico", "auxiliar"] and r.walk_name != "":
+		# A equipe veste o nome do atleta dela.
+		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name, r.kit_nation, KitLabel.ink(r.shirt)))
+		m.set_shader_parameter("lettered", true)
 	elif r.duty == "medico":
 		# A função nas costas e, menor, no peito: de qualquer câmera se sabe quem entrou.
 		m.set_shader_parameter("badge", KitLabel.texture(MedicKit3D.word_of(), "+", r.trim))
 		m.set_shader_parameter("lettered", true)
-	if r.outfit == "walk" and r.tee_print != null:
+	if r.tee_print != null and (r.outfit == "walk" or r.duty in ["tecnico", "auxiliar"]):
 		m.set_shader_parameter("chest_map", r.tee_print)
 		m.set_shader_parameter("chest_on", 1.0)
 		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))
 	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
-	return m
-
-
-## O pano da camiseta do anúncio: algodão penteado, com a estampa do atleta no peito.
-static func tee(b: Human3D, rig: Rig2D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = CLOTH
-	m.set_shader_parameter("dm", b.unit)
-	m.set_shader_parameter("only_top", true)
-	m.set_shader_parameter("cut", Vector4(0.9, 0.0, 0.0, 0.10))
-	m.set_shader_parameter("upper", Vector4(2.0, 0.70, 0.27, 0.0))
-	m.set_shader_parameter("main_c", rig.tee_cloth)
-	m.set_shader_parameter("top_c", rig.tee_cloth)
-	m.set_shader_parameter("trim_c", rig.tee_cloth.darkened(0.12))
-	m.set_shader_parameter("fabric", Vector4(0.9, 0.16, 0.0, 0.0))
-	if rig.tee_print != null:
-		m.set_shader_parameter("chest_map", rig.tee_print)
-		m.set_shader_parameter("chest_on", 1.0)
-		m.set_shader_parameter("chest_ink", rig.tee_ink)
+	if r.outfit == "" and not r.kit_own.is_empty():
+		ShortsDesign.on_cloth(m, r, cut)
 	return m
 
 
@@ -1195,22 +1325,29 @@ func mitts(src: Array, d: HumanData) -> Array:
 	return out
 
 
-## Tatuagens da ficha abertas em faixas (tronco, braço e perna), as mesmas da vista 2D.
+## Tatuagens da ficha abertas em faixas (tronco, braço e perna), as mesmas da vista 2D. Com peça na cabeça, na nuca, na mão ou
+## no pé a folha ganha a parte de baixo (`InkSkin`) e fica mais densa, porque o rosto é visto de perto.
 static func ink_layer(rig: Rig2D) -> Texture2D:
 	var pieces := RigInk.for_face(rig.face)
 	if pieces.is_empty():
 		return null
-	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), Quality.current() >= Quality.HIGH])
+	var level := int(Quality.of("corpo"))
+	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), level >= Quality.HIGH])
 	if _ink_cache.has(key):
 		return _ink_cache[key]
-	var fine := Quality.current() >= Quality.HIGH
-	var image := Image.create(1024 if fine else 512, 2048 if fine else 1024, false, Image.FORMAT_RGBA8)
+	var fine := level >= Quality.HIGH
+	var more := pieces.any(func(pc: Dictionary) -> bool: return String(pc.z) in InkSkin.EXTRA)
+	var wide := 1024 if fine or more else 512
+	var tall := 2048 if fine else 1024
+	var image := Image.create(wide, roundi(tall / InkSkin.BODY) if more else tall, false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
-	if not Body3D.paint_ink(image, rig, pieces):
+	if not Body3D.paint_ink(image, rig, pieces, InkSkin.BODY if more else 1.0):
 		return null
 	image.convert(Image.FORMAT_RGB8)
 	image.generate_mipmaps()
 	if _ink_cache.size() > 8:
 		_ink_cache.clear()
 	_ink_cache[key] = ImageTexture.create_from_image(image)
+	if more:
+		_ink_cache[key].set_meta("more", true)
 	return _ink_cache[key]

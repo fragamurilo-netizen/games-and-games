@@ -4,8 +4,7 @@ extends Node
 
 const PREFS := "user://janela.cfg"
 const SIZES := [Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1360, 765)]
-const SCREENS := {"menu": "menu", "free_fight": "quick_fight", "new_career": "career", "hub": "hub", "org_hub": "hub",
-	"settings": "settings", "team": "team", "events": "events", "inbox": "inbox"}
+const SCREENS := {"menu": "menu", "new_career": "career"}
 const FRAME_LIMITS := [30, 60, 120, 0]
 var header: Control
 var _theme: Theme
@@ -146,34 +145,6 @@ func theme() -> Theme:
 	if _theme == null:
 		_theme = load("res://scripts/ui/pc/pc_kit.gd").game_theme(UIManager.dark_theme())
 	return _theme
-
-
-func add_options(card: VBoxContainer) -> void:
-	card.add_child(UIKit.button(I18n.t("Alternar tela cheia  ·  F11"), "InkButton", toggle_fullscreen))
-	card.add_child(UIKit.label(I18n.t("Tamanho da interface"), "Muted"))
-	var options := [["0", I18n.t("Compacto")], ["1", I18n.t("Normal")], ["2", I18n.t("Grande")]]
-	card.add_child(UIKit.segment(options, str(scale_index), func(k: String):
-		scale_index = int(k)
-		_save()
-		UIManager.main._update_layout()))
-	card.add_child(UIKit.button(I18n.t("Controles do PC  ·  F1"), "GhostButton", help))
-
-
-func add_frame_options(card: VBoxContainer) -> void:
-	card.add_child(UIKit.label(I18n.t("Limite de quadros por segundo"), "Muted"))
-	card.add_child(UIKit.segment([["0", "30"], ["1", "60"], ["2", "120"], ["3", I18n.t("Livre")]], str(frame_index), func(k: String):
-		frame_index = int(k)
-		apply_frame_limit()
-		_save()))
-	# A imagem avançada (refletores com sombra, pele, névoa) só existe na exportação do PC. Trocar
-	# vale na próxima abertura: é a engine que escolhe o renderizador antes de qualquer tela.
-	if OS.has_feature("cage_pc") or ArenaRender.advanced():
-		card.add_child(UIKit.label(I18n.t("Imagem da luta no computador"), "Muted"))
-		card.add_child(UIKit.segment([["0", I18n.t("Avançada")], ["1", I18n.t("Compatível")]], "1" if plain_image else "0", func(k: String):
-			plain_image = k == "1"
-			_save()
-			UIManager.toast(I18n.t("Vale na próxima vez que abrir o jogo."))))
-		card.add_child(UIKit.label(I18n.t("Avançada pede placa de vídeo com Vulkan ou DirectX 12. Se a luta ficar lenta, escolha Compatível."), "Meta", true))
 
 
 func _input(event: InputEvent) -> void:

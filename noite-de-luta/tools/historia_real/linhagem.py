@@ -4,12 +4,12 @@
 Mesmo formato de tools/historia/linhagem.py, mais:
 - ("promo", data, campeão, data_da_luta, adversário, tipo, round, extras): o campeão interino vira
   o linear (o cinturão estava vago); a luta é a do cinturão interino, na data dela.
-Fonte: Wikipedia (List of UFC champions, 2026 in UFC). Métodos de 2026 que a fonte não dá ficam
-como decisão (nota "método não confirmado").
+Fonte: Wikipedia (List of UFC champions, 2026 in UFC). Método e round de 2026 conferidos em
+01/01/2027 com a carreira datada de cada atleta (data/world/arquivo_mma.json e carreiras.json);
+tools/lutas_historicas.py avisa quando os dois discordam.
 """
 
 LIN = {}
-NC = {"nota": "método não confirmado"}
 
 LIN["M120"] = [
     ("cint", "1997-02", "coleman", "severn", "sub", 1, {"vago": True, "det": "estrangulamento",
@@ -70,7 +70,7 @@ LIN["M120"] = [
     ("promo", "2025-06", "aspinall", "2023-11", "N:Sergei Pavlovich|RUS", "ko", 1, {"nota": "Cinturão interino; virou linear quando Jon Jones se aposentou."}),
     ("vago", "2026-09", "aspinall", "lesões nos olhos o afastaram e o cinturão ficou vago"),
     ("promo", "2026-09", "gane", "2026-06", "pereira", "ko", 2, {"nota": "Cinturão interino na Casa Branca; virou linear em setembro."}),
-    ("def", "2026-11", "gane", "N:Josh Hokit|USA", "dec", 5, NC),
+    ("def", "2026-11", "gane", "N:Josh Hokit|USA", "dec", 5, {}),
 ]
 
 LIN["M93"] = [
@@ -135,12 +135,12 @@ LIN["M93"] = [
     ("cint", "2025-03", "ankalaev", "pereira", "dec", 5, {}),
     ("cint", "2025-10", "pereira", "ankalaev", "ko", 1, {}),
     ("vago", "2026-04", "pereira", "deixou o cinturão para subir aos pesados"),
-    ("cint", "2026-04", "ulberg", "prochazka", "ko", 2, {"vago": True, "nota": "Substituiu Khalil Rountree e venceu por nocaute."}),
+    ("cint", "2026-04", "ulberg", "prochazka", "ko", 1, {"vago": True, "nota": "Substituiu Khalil Rountree e venceu por nocaute."}),
 ]
 
 LIN["M84"] = [
     ("cint", "2001-09", "menne", "N:Gil Castillo|USA", "dec", 5, {"vago": True}),
-    ("cint", "2002-01", "bustamante", "menne", "ko", 1, {}),
+    ("cint", "2002-01", "bustamante", "menne", "ko", 2, {}),
     ("def", "2002-05", "bustamante", "N:Matt Lindland|USA", "sub", 3, {"det": "guilhotina"}),
     ("vago", "2002-10", "bustamante", "deixou o UFC para lutar no Pride"),
     ("cint", "2005-02", "tanner", "N:David Terrell|USA", "ko", 1, {"vago": True}),
@@ -182,7 +182,7 @@ LIN["M84"] = [
     ("def", "2024-08", "ddp", "adesanya", "sub", 4, {"det": "mata-leão"}),
     ("def", "2025-02", "ddp", "strickland", "dec", 5, {}),
     ("cint", "2025-08", "chimaev", "ddp", "dec", 5, {}),
-    ("cint", "2026-05", "strickland", "chimaev", "dec", 5, NC),
+    ("cint", "2026-05", "strickland", "chimaev", "dec", 5, {}),
 ]
 
 LIN["M77"] = [
@@ -283,7 +283,7 @@ LIN["M70"] = [
     ("def", "2025-01", "makhachev", "N:Renato Moicano|BRA", "sub", 1, {"det": "D'Arce"}),
     ("vago", "2025-06", "makhachev", "deixou o cinturão para subir aos meio-médios"),
     ("cint", "2025-06", "topuria", "oliveira", "ko", 1, {"vago": True}),
-    ("cint", "2026-06", "gaethje", "topuria", "ko", 3, {"nota": "Na Casa Branca, Topuria desistiu no corner. Round não confirmado."}),
+    ("cint", "2026-06", "gaethje", "topuria", "ko", 4, {"nota": "Na Casa Branca, Topuria desistiu no corner."}),
 ]
 
 LIN["M66"] = [
@@ -313,8 +313,8 @@ LIN["M66"] = [
     ("def", "2024-10", "topuria", "holloway", "ko", 3, {"nota": "O primeiro nocaute da carreira de Max Holloway."}),
     ("vago", "2025-04", "topuria", "deixou o cinturão para subir aos leves"),
     ("cint", "2025-04", "volk", "N:Diego Lopes|BRA", "dec", 5, {"vago": True}),
-    ("def", "2026-02", "volk", "N:Diego Lopes|BRA", "dec", 5, NC),
-    ("def", "2026-10", "volk", "N:Movsar Evloev|RUS", "dec", 5, NC),
+    ("def", "2026-02", "volk", "N:Diego Lopes|BRA", "dec", 5, {}),
+    ("def", "2026-10", "volk", "N:Movsar Evloev|RUS", "ko", 2, {"det": "socos no chão"}),
 ]
 
 LIN["M61"] = [
@@ -348,7 +348,7 @@ LIN["M61"] = [
     ("def", "2025-06", "merab", "omalley", "sub", 3, {"det": "estrangulamento norte-sul"}),
     ("def", "2025-10", "merab", "N:Cory Sandhagen|USA", "dec", 5, {}),
     ("cint", "2025-12", "yan", "merab", "dec", 5, {}),
-    ("def", "2026-10", "yan", "merab", "dec", 5, NC),
+    ("def", "2026-10", "yan", "merab", "dec", 5, {}),
 ]
 
 LIN["M57"] = [
@@ -380,8 +380,8 @@ LIN["M57"] = [
     ("def", "2024-12", "pantoja", "N:Kai Asakura|JPN", "sub", 2, {"det": "mata-leão"}),
     ("def", "2025-06", "pantoja", "N:Kai Kara-France|NZL", "sub", 3, {"det": "mata-leão"}),
     ("cint", "2025-12", "van", "pantoja", "ko", 1, {"nota": "Pantoja machucou o braço numa queda nos primeiros segundos."}),
-    ("def", "2026-05", "van", "N:Tatsuro Taira|JPN", "dec", 5, NC),
-    ("def", "2026-09", "van", "pantoja", "dec", 5, NC),
+    ("def", "2026-05", "van", "N:Tatsuro Taira|JPN", "ko", 5, {"det": "socos"}),
+    ("def", "2026-09", "van", "pantoja", "dec", 5, {}),
 ]
 
 LIN["F52"] = [
@@ -405,8 +405,8 @@ LIN["F52"] = [
     ("def", "2024-04", "zhang", "N:Yan Xiaonan|CHN", "dec", 5, {}),
     ("def", "2025-02", "zhang", "N:Tatiana Suarez|USA", "dec", 5, {}),
     ("vago", "2025-10", "zhang", "subiu ao peso-mosca e deixou o cinturão"),
-    ("cint", "2025-10", "dern", "N:Virna Jandiroba|BRA", "sub", 1, {"vago": True, "det": "chave de braço"}),
-    ("def", "2026-08", "dern", "N:Gillian Robertson|CAN", "dec", 5, NC),
+    ("cint", "2025-10", "dern", "N:Virna Jandiroba|BRA", "dec", 5, {"vago": True}),
+    ("def", "2026-08", "dern", "N:Gillian Robertson|CAN", "dec", 5, {}),
 ]
 
 LIN["F57"] = [
@@ -426,7 +426,7 @@ LIN["F57"] = [
     ("def", "2025-05", "shevchenko", "N:Manon Fiorot|FRA", "dec", 5, {}),
     ("def", "2025-11", "shevchenko", "zhang", "dec", 5, {}),
     ("vago", "2026-10", "shevchenko", "machucou-se e deixou o cinturão vago"),
-    ("cint", "2026-10", "natalia", "N:Wang Cong|CHN", "dec", 5, {"vago": True, "nota": "método não confirmado"}),
+    ("cint", "2026-10", "natalia", "N:Wang Cong|CHN", "dec", 5, {"vago": True}),
 ]
 
 LIN["F61"] = [
@@ -452,7 +452,7 @@ LIN["F61"] = [
     ("cint", "2024-01", "pennington", "N:Mayra Bueno Silva|BRA", "dec", 5, {"vago": True}),
     ("cint", "2024-10", "pena", "pennington", "dec", 5, {}),
     ("cint", "2025-06", "harrison", "pena", "sub", 2, {"det": "kimura"}),
-    ("def", "2026-11", "harrison", "nunes", "dec", 5, NC),
+    ("def", "2026-11", "harrison", "nunes", "sub", 4, {"det": "mata-leão"}),
 ]
 
 # Torneios de uma noite (só a final): (data, campeão, vice, tipo, golpe, nota)

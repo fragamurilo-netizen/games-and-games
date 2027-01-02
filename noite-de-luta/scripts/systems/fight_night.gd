@@ -9,6 +9,21 @@ const MAX_BOUTS := 13
 ## No nome do arquivo, as noites com arena escolhida usam o número da arena a partir daqui.
 const ARENA_CODE := 100
 const DIVS := ["M70", "F57", "M77", "M93", "F61", "M66", "M84"]
+## Como a luta abre quando não começa do zero. Fica no mundo da luta, nunca no save:
+##   "corpo"   o que cada um traz da última luta (ver `body_of`), no Grand Prix e no Reinado
+##   "round"   a luta abre neste round, com os anteriores já disputados, nas Lutas históricas
+##   "placar"  quem chega na frente a esse round: 1 o vermelho, -1 o azul, 0 tudo igual
+##   "rixa"    rivalidade, de 0 a 1
+##   "regras"  o que muda no regulamento daquela noite
+##   "kg"      peso de cada um na noite, para luta sem categoria
+const START := &"inicio"
+## Como cada um saiu da luta, depois de `settle`.
+const BODIES := &"corpos"
+## Do fim de uma luta para outra: o que fica no corpo.
+const WEAR := ["head", "body", "legs", "calf", "cut", "swell"]
+## Vantagem de quem fez a história nos rounds já disputados. Sai antes de o jogador assumir.
+const LEAD := 14.0
+const ENDURE := 30.0
 
 
 static func create(city: int, count: int, world_seed: int, cast := true) -> GameWorld:
@@ -69,13 +84,167 @@ static func replace_pair(w: GameWorld, b: Bout, pair: Array[Fighter], rounds: in
 
 static func engine(w: GameWorld, b: Bout, broadcast := true) -> FightEngine:
 	var e := FightEngine.new()
-	# A ordem em que o jogador assiste ou simula as lutas não muda as demais.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([w.seed, b.id])
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title or b.belt != "" or b.lg in ["zen:t", "vfl:f"], rng, {
+	var start: Dictionary = w.get_meta(START, {})
+	var opts := {
 		"ko": DataDB.division(b.division).get("ko", 1.0), "rules": Promotions.rules(w, w.event(b.event_id)),
-		"narrate": broadcast, "diagnostics": broadcast, "timeline": true, "capture": true, "adjustments": true})
+		"narrate": broadcast, "diagnostics": broadcast, "timeline": true, "capture": true, "adjustments": true}
+	if not start.is_empty():
+		opts["grudge"] = float(start.get("rixa", 0.0))
+		opts["night_kg"] = start.get("kg", [])
+		(opts.rules as Dictionary).merge(start.get("regras", {}), true)
+		if int(start.get("round", 1)) > 1 and _play_to(e, w, b, start, opts):
+			return e
+	# A ordem em que o jogador assiste ou simula as lutas não muda as demais.
+	_open(e, w, b, opts, hash([w.seed, b.id]))
+	var bodies: Array = start.get("corpo", [])
+	for i in bodies.size():
+		_wear(e, i, bodies[i])
 	return e
+
+
+static func _open(e: FightEngine, w: GameWorld, b: Bout, opts: Dictionary, run_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = run_seed
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title or b.belt != "" or b.lg in ["zen:t", "vfl:f"], rng, opts)
+
+
+## O corpo de um lado no fim da luta, no formato que `engine` aceita de volta.
+static func body_of(e: FightEngine, i: int) -> Dictionary:
+	var out := {"marks": (e.s[i].marks as Array).duplicate(), "sites": (e.s[i].sites as Array).duplicate()}
+	for key: String in WEAR:
+		out[key] = float(e.s[i][key])
+	out["head"] += float(e.s[i].edema) * 0.3
+	out["gas"] = 1.0 - float(e.s[i].st)
+	return out
+
+
+## Quanto do dano ainda está no corpo depois de um descanso. `rest` vai de 0 (mal saiu do
+## octógono) a 1 (inteiro). Perna e costela demoram mais; fôlego volta primeiro.
+static func rested(body: Dictionary, rest: float) -> Dictionary:
+	var out := {}
+	for key: String in body:
+		var keep := 1.0 - rest
+		match key:
+			"legs", "calf", "body": keep = 1.0 - rest * rest
+			"gas": keep = 1.0 - sqrt(rest)
+		if body[key] is Array:
+			out[key] = (body[key] as Array).map(func(v: float) -> float: return v * keep)
+		else:
+			out[key] = float(body[key]) * keep
+	return out
+
+
+## De 0 (inteiro) a 1 (não devia lutar): o que a tela mostra e o médico olha.
+static func wear_of(body: Dictionary) -> float:
+	if body.is_empty():
+		return 0.0
+	return clampf(float(body.head) * 0.30 + float(body.body) * 0.34 + (float(body.legs) + float(body.calf)) * 0.34
+		+ float(body.cut) * 0.42 + float(body.swell) * 0.20 + float(body.gas) * 0.14, 0.0, 1.0)
+
+
+static func _wear(e: FightEngine, i: int, body: Dictionary) -> void:
+	if body.is_empty():
+		return
+	for key: String in WEAR:
+		e.s[i][key] = float(body[key])
+	for k in 4:
+		e.s[i].marks[k] = float(body.marks[k])
+		e.s[i].sites[k] = float(body.sites[k])
+	# Sem ar e com o corpo moído ninguém volta com o tanque cheio.
+	e.s[i].st = clampf(1.0 - float(body.gas) * 0.5 - float(body.body) * 0.18, 0.45, 1.0)
+	e.mods[i]["cardio"] = float(e.mods[i].get("cardio", 0.0)) - 9.0 * wear_of(body)
+	e._reread()
+
+
+## Disputa os rounds anteriores de verdade, com os dois no automático, até sobrar uma luta viva com
+## o placar pedido. Dano, fôlego, cartões e estatística do jogador saem daí, sem número inventado.
+static func _play_to(e: FightEngine, w: GameWorld, b: Bout, start: Dictionary, opts: Dictionary) -> bool:
+	var done := clampi(int(start.round), 2, b.rounds) - 1
+	var lead := int(start.get("placar", 0))
+	var quiet := opts.duplicate()
+	quiet.merge({"narrate": false, "diagnostics": false, "capture": false}, true)
+	var best := -1
+	var gap := 99
+	# No empate, um juiz pode ter visto um round diferente.
+	var close := 2 if lead == 0 else 0
+	for attempt in 6:
+		var miss := _rehearse(e, w, b, quiet, attempt, done, lead)
+		if miss < gap:
+			gap = miss
+			best = attempt
+		if miss <= close:
+			break
+	if best < 0:
+		return false
+	if gap > close:
+		_rehearse(e, w, b, quiet, best, done, lead)
+	e.narrate = bool(opts.narrate)
+	e.enable_diagnostics(bool(opts.diagnostics))
+	e.reel = FightEngine.Reel.new()
+	e.events.clear()
+	e.beats.clear()
+	return true
+
+
+## Quanto o placar ficou longe do pedido (0 é exato, 99 é luta que acabou antes). Em cada round um
+## dos lados leva a vantagem: quem está na frente, ou um de cada vez quando o placar é igual.
+static func _rehearse(e: FightEngine, w: GameWorld, b: Bout, opts: Dictionary, attempt: int, done: int, lead: int) -> int:
+	_open(e, w, b, opts, hash([w.seed, b.id, "antes", attempt]))
+	# A luta tem de chegar viva ao round pedido: ninguém apaga, bate ou joga a toalha antes.
+	var ko := e.ko_factor
+	var sub := e.sub_factor
+	e.ko_factor *= 0.6
+	e.sub_factor = 0.0
+	e.own_towel = [true, true]
+	for i in 2:
+		e.mods[i]["queixo"] = float(e.mods[i].get("queixo", 0.0)) + ENDURE
+	# A forma do dia já foi sorteada. O empurrão cobre essa diferença e mais a vantagem do round.
+	var gap := _strength(e, 0) - _strength(e, 1)
+	for n in done:
+		var side := (n + attempt) % 2
+		if lead != 0:
+			# No terceiro round quem perde mostra que está na luta.
+			side = (0 if lead > 0 else 1) if n != 2 or done < 4 else (1 if lead > 0 else 0)
+		var push := LEAD + clampf(gap if side == 1 else -gap, -6.0, 26.0)
+		_lean(e, side, push)
+		e.run_round()
+		_lean(e, side, -push)
+		if not e.finished:
+			e.between_rounds()
+		if e.finished:
+			return 99
+		for i in 2:
+			e.apply_corner(i)
+	e.ko_factor = ko
+	e.sub_factor = sub
+	e.own_towel = [false, false]
+	for i in 2:
+		e.mods[i]["queixo"] -= ENDURE
+	e._reread()
+	var miss := 0
+	for card: Array in e.cards:
+		var edge := 0
+		for row: Array in card:
+			edge += signi(int(row[0]) - int(row[1]))
+		if lead == 0:
+			miss += maxi(0, absi(edge) - done % 2)
+		elif edge * lead <= 0:
+			miss += 2 - edge * lead
+	return miss
+
+
+static func _strength(e: FightEngine, side: int) -> float:
+	var sum := 0.0
+	for key: String in Fighter.ATTRS:
+		sum += float(e.f[side].attrs.get(key, 50.0)) + (float(e.mods[side].get(key, 0.0)) if key != "queixo" else 0.0)
+	return sum / Fighter.ATTRS.size()
+
+
+static func _lean(e: FightEngine, side: int, by: float) -> void:
+	for key: String in Fighter.ATTRS:
+		if key not in ["queixo", "potencia"]:
+			e.mods[side][key] = float(e.mods[side].get(key, 0.0)) + by
+	e._reread()
 
 
 static func settle(w: GameWorld, b: Bout, e: FightEngine, res: Dictionary) -> void:
@@ -86,6 +255,8 @@ static func settle(w: GameWorld, b: Bout, e: FightEngine, res: Dictionary) -> vo
 	var winner := int(res.get("winner", -1))
 	b.result["winner_id"] = e.f[winner].id if winner >= 0 else -1
 	b.reel = e.reel.pack()
+	# Quem vai lutar de novo leva daqui o que ficou no corpo. Não entra no arquivo da noite.
+	w.set_meta(BODIES, [body_of(e, 0), body_of(e, 1)])
 	load("res://scripts/systems/exhibition_show.gd").crown(w, b)
 	Archive.capture(w, b, e)
 	w.event(b.event_id).done = w.bouts.values().all(func(matchup: Bout): return matchup.status == "feita")

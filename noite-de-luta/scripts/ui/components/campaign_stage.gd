@@ -94,6 +94,8 @@ func _ready() -> void:
 			else:
 				face = -.19 if i == 0 else PI + .19
 		member.mount(room, _place, _hero if i == 0 else _rival, i, pos, face)
+		if _place == "belt" and i == 0:
+			member.crown(_hero, _quality.level == Quality.PERFORMANCE)
 		_cast.append(member)
 	resized.connect(_resize)
 	_resize()
@@ -110,6 +112,8 @@ func _resize() -> void:
 func _camera_finish(surface: TextureRect) -> void:
 	var grade := ShaderMaterial.new()
 	grade.shader = preload("res://scripts/ui/fight2d/broadcast_grade.gdshader")
+	# Sem a tabela de cores a cena inteira sai branca.
+	preload("res://scripts/ui/fight2d/arena_grade.gd").new().bind(grade)
 	surface.material = grade
 	if _quality.level < Quality.HIGH:
 		grade.set_shader_parameter(&"sharp", -.09)
@@ -195,7 +199,7 @@ func _direct(cut: bool) -> void:
 			aim = Vector3(-3.7 + 6.5 * smoothstep(.35, 4.1, t), 8.5, 9.)
 		var talking := _speaker == "player" if actor.side == 0 else _speaker in ["coach", "rival"]
 		actor.perform(t, age, not still and talking, aim, cover, _cast[0].pad_mark)
-	_set.advance(t, _cast[0].waist)
+	_set.advance(t)
 	var ratio := maxf(.3, size.x / maxf(1., size.y))
 	var glide := .54 if still else smoothstep(.0, 4.5, age)
 	var gaze := _cast[focus].head

@@ -1,0 +1,210 @@
+# Como cada lutador real se posta e anda. Lido por tools/movimento_real.py, que escreve data/world/movimento_real.json.
+# Este arquivo não vai no jogo. As colunas dizem o que se vê na transmissão; os números são de leitura, não de medida.
+#   mao_f, mao_t   altura da mão da frente e da de trás: 0 cintura, 1 peito, 2 queixo, 3 alta
+#   longe_f        mão da frente: 0 colada, 1 solta, 2 esticada
+#   perfil         0 de frente para o outro, 3 todo de lado
+#   tronco         0 para trás, 1 reto, 2 um pouco à frente, 3 curvado
+#   base           pés: 0 curta, 1 comum, 2 comprida
+#   altura         0 agachado, 2 em pé
+#   passo          p anda e planta, d desliza, q quica, e dispara
+#   vai            -2 espera, 2 vai para cima
+#   gira           0 anda em linha, 3 sempre de lado
+#   lado           -1 gira para a esquerda dele, 1 para a direita dele
+#   dist           -1 colado, 1 longe
+#   cabeca         0 parada, 3 sempre se mexendo; r puxa para trás, s sai da linha, o rola por baixo
+#   finta          0 quase não finge, 3 o tempo todo: jab, mao (tateia), dir, niv (queda), cab, omb, chu
+#   entra          jab, dir, ovr (overhand), raj (rajada), niv (queda), chu, cli, mao, esp (espera o outro)
+#   sai            reto, ang (pelo lado), fica, agarra
+#   troca          0 não troca de base, 2 troca o tempo todo
+#   fontes         análises publicadas lidas (endereços em FONTES, no .py); "-" quando a linha é só leitura de luta
+#   visto          as colunas que essas análises confirmam
+atleta	mao_f	longe_f	mao_t	perfil	tronco	base	altura	passo	vai	gira	lado	dist	cabeca	finta	entra	sai	troca	mania	fontes	visto
+alex-pereira	0.8	1.8	1	1.2	0.5	1	2	d	1	0.7	0	1	1r	2:jab,chu	chu,jab	reto	0	-	EV1,ES,FL1,BE1,SH3	mao_f,mao_t,longe_f,perfil,base,passo,cabeca,dist,entra,vai,troca
+ilia-topuria	2.2	0	3	1.3	3	1	0	d	2	0.4	-1	-0.3	3s	3:jab,niv,omb	jab,dir	ang	0	-	FP1,MD1,UC1,SH2	mao_t,tronco,base,altura,passo,vai,gira,lado,cabeca,finta,entra,sai
+sean-strickland	1	0	2.6	2.2	0	1	2	p	2	1	-1	0.4	0.7r	2:jab,chu	jab,chu	reto,ang	0.4	-	FL2,SH1	mao_f,longe_f,mao_t,tronco,altura,passo,vai,lado,cabeca,entra,sai,troca
+islam-makhachev	2	1.1	2.1	0.9	1	1	1.8	d	-0.2	0.8	0	0.5	0.5s	1:jab,niv	chu,esp,cli,niv	reto,agarra	0	-	MD2,UC2,SH4	vai,perfil,tronco,altura,finta,entra
+tom-aspinall	1	0.8	1.3	1.5	1.1	1	1.3	q	1	2	0	0.5	2s	3:jab,niv	jab,niv,raj	reto,ang	0.7	-	ES2	mao_f,mao_t,passo,cabeca,finta,entra,sai
+alexander-volkanovski	1.9	0.5	2.1	1.1	2.1	1.6	0.5	d	1	2	1	0.6	2r	3:omb,chu,jab,niv	chu,dir,jab	reto,ang	1.6	-	FP2,MD3,UC3	passo,gira,lado,cabeca,finta,entra,sai,troca
+petr-yan	3	0	3	0.4	1.6	0.7	1	d	0.8	1	0	0	1s	1.6:omb,jab	jab,dir	fica,ang	1.8	-	UC4,FL3	mao_f,mao_t,vai,entra,troca
+merab-dvalishvili	0.9	1.1	1	1.1	2.5	1	0.9	e	2	2	0	0.5	2s	3:dir,niv,jab	niv,ovr	reto,agarra	1	-	UC4,BE2,FL4	vai,passo,finta,entra
+ciryl-gane	1	1.1	1.1	2	0.7	1	2	q	0	3	0	1	1r	3:jab,omb,chu	chu,jab	ang,reto	2	-	UC5,FL5	passo,gira,dist,finta,entra,sai,troca
+josh-hokit	2	0.8	2	1	2	1	1	d	1.5	1	0	0	1s	2:niv,dir	ovr,niv	ang	1	-	UC5	finta,entra,sai,troca
+jiri-prochazka	0	1.1	0	1.3	1.7	2	1	e	1	2	-1	0.5	3s	3:cab,dir,mao	raj,dir	ang,fica	1.6	-	UC6,FP3	passo,vai,lado,cabeca,finta,entra,troca
+carlos-ulberg	1.8	1	2	2	1	1	1.8	d	0	1.5	0	1	1r	1.6:jab,chu	jab,chu	reto,ang	0	-	UC6	vai,dist,entra
+joshua-van	2.5	0	3	1	1.5	1	1	d	1.7	1	0	-0.1	2s	1:jab	jab	fica,ang	0	-	UC7	vai,base,entra
+alexandre-pantoja	1.5	0.4	1.4	0.9	3	1	1	e	2	0	0	-0.2	0s	0.5:dir	dir,niv,cli	agarra,fica	0	-	UC7,FP4	tronco,passo,vai,cabeca,entra,sai,mao_f
+steve-erceg	1.7	0.7	2	1.5	1	0.8	1.5	d	0.7	0.7	0	0.4	0.5r	2:jab	jab	reto	0	-	MD4	base,passo,vai,finta,entra
+paddy-pimblett	1.1	1	1.4	1.2	0.7	1	2	q	1	2	0	0.8	0r	1:chu,jab	chu,cli,raj	reto	1	-	UC8	dist,entra
+justin-gaethje	3	0	3	0.2	2.9	1.4	0.5	d	2	0.7	0	0	3o	1:mao,dir	chu,raj	ang	0	luvas	UC8,BE3	mao_f,mao_t,passo,vai,finta,entra
+charles-oliveira	2.5	0.9	3	0	1	0.3	2	p	2	0	0	0.3	0r	1:jab	jab,chu,cli	fica	1	-	UC1,BE4	mao_f,mao_t,tronco,altura,vai,cabeca,entra
+michael-chandler	2.1	0.1	2.3	1.1	2.4	1.6	0.3	e	2	1	0	0.2	1o	2:jab,niv	raj,niv	reto	0	-	BE4	mao_t,passo,vai,entra,dist
+max-holloway	1.4	0.8	1.6	1.3	1	1	2	q	1.3	2	1	0	2s	3:jab,dir,mao	jab	ang	2	aponta	BE5,MD1	passo,vai,gira,lado,dist,cabeca,finta,entra,sai,troca,tronco
+israel-adesanya	1.3	2	2	3	0.2	1.7	1.8	d	-0.5	2	0	1	3r	3:jab,omb,chu,mao	chu,jab	reto,ang	1.8	ombros	BE6	mao_f,longe_f,mao_t,perfil,cabeca,finta,entra,troca
+valentina-shevchenko	1.6	0.9	2	1.9	1	1.5	1.2	d	0	1	0	0.7	1r	2:jab,chu,cab	esp,chu,cli	reto	0	-	UC10,BE7	passo,vai,finta,entra,sai,dist
+manon-fiorot	1.5	1	1.5	2.5	1	1.5	1.2	q	1	2	0	1	1r	2:chu	chu,dir	reto,ang	0	-	UC10	vai,gira,dist,sai
+conor-mcgregor	1.1	2	0.9	3	0.1	2	1	q	0.5	1	0	1	2r	2:mao,chu	esp,dir,chu	reto	0.5	ombros	EV2	base,passo,entra
+jon-jones	2	2.2	1.3	2	1.4	1.8	1.3	d	1	2	-1	1	1r	2:mao,chu,niv	chu,cli,mao	reto,agarra	1.8	-	EV3,FP5	mao_f,longe_f,perfil,gira,lado,dist,finta,entra,sai,troca
+khabib-nurmagomedov	1.8	1.2	2	0.9	1.3	1	1.8	p	2	0	0	0	1s	1:jab,omb	jab,niv,cli	agarra	0	-	EV4	vai,entra
+sean-omalley	0.6	2	1	3	0.2	1.8	1.7	q	-0.5	3	0	1	2r	3:jab,omb,cab	dir,jab	ang,reto	1.8	mao_baixa	MD5	longe_f,perfil,base,gira,dist,finta,entra,sai,troca
+dustin-poirier	3	0.2	2.4	0.3	2	1	1	p	1.5	0	-1	-0.2	2s	1:jab	dir	ang,fica	1.3	-	FP6	mao_f,perfil,tronco,passo,vai,dist,cabeca,entra,sai,troca
+sharabutdin-magomedov	1	1	1	2.6	1	1	2	q	-0.5	3	0	1	1r	2:chu	chu,esp	ang	2	-	FP7	perfil,passo,gira,dist,finta,entra,sai,troca
+ian-machado-garry	1.3	1.6	2	2	0.5	1	2	q	-0.3	3	0	1	2r	3:jab,chu,mao	jab,chu	ang	1.6	-	UC2	longe_f,passo,gira,vai,dist,finta,entra
+dricus-du-plessis	1.1	1.2	1	0.6	1.8	1.7	1	e	2	0	0	0	0.5s	1.5:dir	raj,niv,chu	fica	1.5	-	MD6	passo,vai,entra,sai
+robert-whittaker	1.1	1.4	1.4	2.5	1	1.8	1	e	0.5	2	0	1	2s	3:jab,dir,niv	raj,jab,chu	reto	0	-	MD6,FL6	perfil,passo,cabeca,entra,sai
+reinier-de-ridder	2	0.8	2	1	1	1	2	p	2	0	0	-1	0s	0.3:jab	cli,jab	agarra	0	-	FL6	dist,entra,sai
+cory-sandhagen	1.1	1.2	1.2	1.6	0.8	1	2	e	0.7	3	0	0.7	2r	3:jab,chu,niv	jab,chu	ang,reto	2	-	FP8	passo,dist,finta,entra,sai,troca
+leon-edwards	2.1	1.8	2.2	1.8	1	1.8	1.1	d	-0.4	1.7	-1	0.9	1r	1.5:dir,jab	dir,cli	ang,reto	0.7	-	BE8	longe_f,base,vai,lado,entra,sai,troca
+kamaru-usman	2	0.9	2.1	1.1	1.8	1	1	d	2	0	0	0	1s	2:jab,niv,mao	jab,niv	reto	0.8	-	BE8,BE9	vai,cabeca,finta,entra
+colby-covington	2	0.8	2	1	2	1	1	d	2	1	0	0	1s	1:niv	jab,niv,cli	agarra	1	-	BE9	vai,entra
+dominick-cruz	0	1	0.7	1.3	3	1	0.4	e	0	3	1	0.8	3s	3:omb,cab,niv	raj,niv	ang	2	-	BE10	mao_f,tronco,altura,passo,gira,finta,entra,sai
+magomed-ankalaev	1.9	0.9	2	1.2	1.1	1	1.8	d	0.5	1.3	0	0.5	0.8r	1:jab	jab,esp	reto	0.8	-	BE1	gira,troca,entra
+song-yadong	2.5	0.5	2.8	2	2	1.8	1	e	0.5	1	0	0	2s	1:jab	raj,chu	ang	0	-	FL3	mao_f,mao_t,perfil,base,passo,dist,cabeca
+amanda-nunes	1.8	1.2	2	1	1	1	1.3	p	0.7	0.7	0	0.7	0.7s	1:jab	chu,jab,raj	reto	0.4	-	MD7	dist,passo,entra
+rose-namajunas	1.1	0.9	1.5	2	1.2	0.5	1.2	d	0	3	0	0.8	2s	3:cab,omb,chu	jab,chu	ang,reto	0.8	-	BE11	base,passo,finta,entra
+weili-zhang	1.6	0.7	2	1.5	1.6	1.6	0.5	q	1.3	1	0	0.4	1s	1:jab	chu,raj,niv	reto	0.7	-	BE11,BE12	vai,finta,entra
+joanna-jedrzejczyk	2	0.8	1.6	1	1	1	1.8	q	0.5	2	0	0.8	1s	2:jab,omb	jab,chu	ang	1	-	BE12	mao_t,dist,entra
+natalia-silva	1	1	1	3	1	1	2	q	-0.5	3	0	1	1r	3:chu	chu,raj	ang,reto	1.7	-	FL7	gira,vai,dist,entra
+cong-wang	1.7	0.7	2	1	1	1	1.5	d	1.5	0.5	0	0.2	0.7s	1:jab	raj,jab	fica	0	-	FL7	vai,dist,entra
+jean-silva	0.5	0	2	2	0.3	1.9	1	e	1	1	1	0.3	3r	2:omb,cab	raj	ang,reto	1	mao_baixa	FP9	mao_f,longe_f,base,tronco,cabeca,vai,passo,entra,sai
+movsar-evloev	1.9	0.8	2	1	2	1	1	d	1.3	1	0	0	1s	2:niv	niv,jab	agarra	1	-	UC3,FL8	vai,entra,troca
+khamzat-chimaev	1.1	1.2	1.4	0.8	3	1.7	0	e	2	0.5	0	0	1s	2:dir,niv,mao	niv	agarra	0.8	-	FL9	vai,finta,entra,sai
+tatsuro-taira	2	0.9	2	1	1	1	1.8	d	1	1	0	0.3	0.7s	1:niv	niv,jab	agarra	0	-	FL10	vai,entra
+stipe-miocic	2	0.3	2	1	1.7	1	1.1	q	1	1	0	0	2s	2:jab,niv	jab,niv	ang	0	-	BE13	vai,entra
+francis-ngannou	1.2	0.9	2	1.8	1	1.6	1.2	p	0	0.7	0	0.9	0.3r	1:jab	esp,raj	reto	0.8	-	BE13	vai,dist,entra
+stephen-thompson	0.3	1.3	0.6	3	0	2	1.5	q	-1	3	0	1	2r	3:chu,jab	esp,chu,raj	reto,ang	1.5	-	BE14	perfil,tronco,vai,dist,entra,sai
+tony-ferguson	1	1	1	0.6	0.8	1	1.9	p	2	2	0	0.4	1o	2:jab,chu	chu,raj,jab	ang	1.6	-	BE3	perfil,tronco,vai,entra
+mateusz-gamrot	1	1	1.5	1	3	1.6	0.2	q	1	2	0	0.5	2s	3:niv	niv	ang	1	-	-	-
+rafael-fiziev	2.5	0	3	0.4	0.8	1	1.5	q	1	1	0	0.5	3r	2:chu,jab	chu,raj	reto	0.8	-	-	-
+arman-tsarukyan	1.9	0.9	2	1	1.5	1	1	q	1	2	0	0.5	2s	2:niv,jab	niv,chu	ang	1	-	-	-
+diego-lopes	1.6	0.7	2	1	1.6	1	1	d	1.5	0	0	0.2	1s	1:jab	raj	fica	0	-	-	-
+benoit-saint-denis	2	0	2	1	2	1	1	p	2	0	0	0	0s	1:jab	chu,raj,cli	fica	0	-	-	-
+mauricio-ruffy	1	1	1.5	2	0.5	1	2	d	0.3	1	0	1	2r	2:chu,omb	chu,dir	reto	1	mao_baixa	-	-
+dan-hooker	2	1.8	2	1	1	1	2	d	0.5	1	0	1	1s	1:jab	jab,chu	reto	0.8	-	-	-
+renato-moicano	2	0.9	2	1	1	1	1.8	d	0.5	1	0	0.7	1s	1:jab	jab,chu,cli	reto	0	-	-	-
+carlos-prates	1	1.1	1.3	1	0	0.5	2	p	1	0	0	0.5	1r	1:jab	chu,dir	reto	1	mao_baixa	-	-
+michael-morales	1.5	0.9	2	2	1	1	1.9	q	1	1	0	0.9	1s	2:jab	jab,raj	reto	1	-	-	-
+jack-della-maddalena	2.2	0	2.6	1	2	1	1	d	1	1	0	-0.2	2s	2:jab,omb	jab	fica,ang	1.8	-	-	-
+sean-brady	2.8	0	3	1	2	1	1	d	1.5	1	0	-0.3	1s	1:niv	jab,niv,cli	agarra	0	-	-	-
+belal-muhammad	2.4	0.2	2.8	1.1	2	1	1	d	2	1	0	0	2s	2:niv,jab	jab,niv	ang	0.8	-	-	-
+shavkat-rakhmonov	2	0.9	2.1	1.4	0.9	1	1.9	d	1.5	1	0	0.5	1r	2:chu,omb	chu,jab,cli	reto	1.3	-	-	-
+joaquin-buckley	1.5	0.1	2	1	2	1.6	1	e	1.5	1	0	0.3	2o	2:jab,chu	raj,chu	fica	1.5	-	-	-
+kevin-holland	0.6	1.5	1	2.4	0.1	1	2	p	0	1	0	1	2r	1:jab	jab,dir	reto	1	mao_baixa	-	-
+nate-diaz	1.9	1.7	2	2.1	0.8	1.4	2	p	1.5	0	0	0.4	1r	0.5:mao	jab,dir	fica,agarra	0.7	aponta	-	-
+gilbert-burns	2	0.2	2	1	2	1	1	d	1	1	0	0	1s	1:dir	ovr,niv	fica	0	-	-	-
+georges-st-pierre	1.2	1	2	2	1	1.8	1	e	1	1	0	0.8	1s	3:jab,niv	jab,niv	reto,ang	0	-	-	-
+jorge-masvidal	1.5	0.8	2	1.5	1	1	1.6	q	0.5	1	0	0.4	1s	1.5:jab,omb	jab,chu	ang	1	mao_baixa	-	-
+gabriel-bonfim	2	0.5	2	1	1.5	1	1.3	d	1	0.5	0	0.2	1s	1:jab	jab,dir	reto	0	-	-	-
+daniel-rodriguez	1.7	0.8	2	1	1	1	1.5	d	1	1	0	0.2	1s	1:jab	jab,raj	fica	0	-	-	-
+uros-medic	2	0.5	2	1	1	1	1.6	d	1.5	0	0	0.2	0s	1:jab	raj,chu	fica	0	-	-	-
+geoff-neal	2.4	0	2.5	1	1.5	1	1	p	0.3	0.5	0	0	0.5s	0.7:jab	dir,raj	fica	0	-	-	-
+vicente-luque	2.5	0	2.5	0.5	1.5	1	1	p	1.3	0	0	-0.2	0.5s	0.5:jab	raj,chu	fica	0	-	-	-
+neil-magny	2	1	2	1	1	1	2	q	1	1	0	0.5	0.5s	1:jab	jab,cli	agarra	0	-	-	-
+khalil-rountree-jr	2	0	2.8	0.2	1	0.3	2	p	1	1	0	0.5	1s	1:chu	chu,raj	fica	0.4	-	-	-
+jamahal-hill	1	1	1.2	1	1	1	1.9	d	1	1	0	0.5	1r	2:jab	jab	reto	0	-	-	-
+jan-blachowicz	2	0.8	2	1	1	1	1.2	p	0	0.8	0	0.5	0s	1:jab	chu,raj	reto	0	-	-	-
+dominick-reyes	1	1	2	2	1	1	1.9	q	0	2	0	1	1r	2:chu	dir,chu	ang	0	-	-	-
+paulo-costa	2.8	0	3	0.3	1	1	1.2	p	2	0	0	0.4	0s	1:chu	chu,raj	fica	0	aponta	-	-
+johnny-walker	0.6	1	1	2	1	1	2	q	0	2	0	1	1r	2:chu	raj,chu	reto	0.8	-	-	-
+glover-teixeira	2	0.1	2	1	2.5	1	0.5	p	1.5	0	0	-0.2	2o	1:jab	ovr,niv	fica	0	-	-	-
+azamat-murzakanov	2	0.1	2	1	2	1	0.6	p	0.7	0.5	0	-0.1	1s	1:jab	raj	fica	0	-	-	-
+bogdan-guskov	2	0.5	2	1	1	1	1.5	p	1	0	0	0.2	0s	0.5:jab	raj,jab	fica	0	-	-	-
+nikita-krylov	1.5	0.8	1.6	1.5	1	1	1.5	d	1.5	0.3	0	0	0.2s	1:chu	chu,raj	fica	0	-	-	-
+alonzo-menifield	2	0.1	2	1	2	1	1	p	0.5	0.2	0	0	0.3s	1:dir	ovr,raj	fica	0	-	-	-
+aleksandar-rakic	2	0.8	2	1	1	1	1.9	d	0.3	0.6	0	0.7	0.2r	1:chu	chu,jab	reto	0.8	-	-	-
+volkan-oezdemir	2.4	0	2.5	1	1.5	1	1	d	0.7	0.5	0	0	0.8s	1:jab	jab,chu	fica	0	-	-	-
+alexander-volkov	2	0.9	2	1	1	1	2	d	0.5	1	0	1	0r	1:jab	jab,chu	reto	0.7	-	-	-
+sergei-pavlovich	2	0	2	0.3	2	1	1	d	2	0	0	0	0s	0.3:dir	raj	fica	0	-	-	-
+curtis-blaydes	2	0.8	2	1	2	1.6	1	d	1	1	0	0.1	1s	2:niv,jab	niv,jab	reto	0	-	-	-
+derrick-lewis	1.2	0.6	1.3	0.8	1.4	1	1	p	0	0	0	0.4	0s	1:chu	raj	reto	0	-	-	-
+jairzinho-rozenstruik	2	0.7	2	1	1	1	1.2	p	-1	0.8	0	0.2	0s	1:jab	esp,raj	reto	0	-	-	-
+tai-tuivasa	1	0.1	2	1	1.9	1	1	p	2	0	0	0	0s	0.3:jab	chu,raj	fica	0	-	-	-
+waldo-cortes-acosta	1	1	1.2	2	1	1	1.9	q	1	2	0	0.9	1r	1:jab	jab	reto	0	-	-	-
+serghei-spivac	2	0.8	2	1	1	1	1.5	d	1	0.2	0	0	0s	0.5:jab	jab,cli	agarra	0	-	-	-
+jailton-almeida	1.5	0.8	1.6	1	2	1	1	e	1.5	0.8	0	-0.4	0.8s	1:niv	niv	agarra	0	-	-	-
+nassourdine-imavov	1.5	0.9	2	2	1	1	1.9	d	0.5	2	0	0.9	1r	2:jab,omb	jab,dir	reto	0.8	-	-	-
+brendan-allen	2	0.8	2	1	1	1	1.2	d	1	1	0	0	1s	1:jab	jab,cli	fica	0	-	-	-
+caio-borralho	1	1	2	2.5	1	1.8	1	q	0	2	0	1	1r	3:chu,jab	chu,jab	reto	0	-	-	-
+joe-pyfer	2	0.1	2	1	2	1	1	p	1	0	0	0	0s	1:jab	raj	fica	0	-	-	-
+anthony-hernandez	2	0.2	2	1	2	1	0.9	d	2	1	0	-0.8	1s	1:niv	niv,cli	agarra	0	-	-	-
+bo-nickal	2	0.9	2	1	2	1	1	d	1	1	0	0	1s	1:niv	niv	agarra	0	-	-	-
+gregory-rodrigues	2	0.5	2	1	1.5	1	1	d	1.3	0.5	0	-0.1	1s	1:jab	jab,raj	fica	0	-	-	-
+roman-kopylov	1.5	0.8	2	1.5	1	1	1.7	d	0.3	1	0	0.5	1r	1:chu	chu,dir	reto	0	-	-	-
+jared-cannonier	2	0.5	2	1	1.5	1	1	d	0.7	0.5	0	0.2	0.8s	1:jab	chu,ovr	fica	0.8	-	-	-
+marvin-vettori	2.4	0	2.5	0.6	1.5	1	1	p	1.5	0	0	0	0s	0.5:jab	jab,raj	fica	0	-	-	-
+michel-pereira	1	1	1.1	1.5	1	1	1.7	q	0.5	2	0	0.7	0.8r	2:jab,chu	raj,cli	reto	0.9	-	-	-
+christian-leroy-duncan	1	1	1.5	2	0.6	1	1.9	q	0	2	0	0.9	1r	2:chu	chu	ang	1.4	-	-	-
+beneil-dariush	2.4	0	2.5	1	1.5	1	1	d	1.3	0.2	0	0	0.8s	1:jab	chu,ovr	fica	0	-	-	-
+michael-johnson	1.5	0.5	2	1.5	1	1	1	q	0.7	1	0	0.2	1s	1.5:jab	dir,raj	reto	0	-	-	-
+king-green	0.5	0.5	1.4	2	0.5	1	1.5	d	0.5	1	0	0	3s	2:omb,cab	jab	ang	1.8	mao_baixa	-	-
+drew-dober	2.4	0	2.5	0.6	1.5	1	1	d	1.3	0.5	0	-0.1	0.8s	0.7:jab	dir	fica	0	-	-	-
+terrance-mckinney	1.5	0.5	1.6	1	1.5	1	1.3	e	2	0	0	0	0s	0.5:jab	raj	fica	0.8	-	-	-
+jalin-turner	1.7	0.9	2	1	1	1	2	d	0.5	0.6	0	0.7	0.2r	1:jab	dir,chu	reto	0	-	-	-
+manuel-torres	2	0.5	2	1	1	1	1.6	e	1.7	0	0	0	0s	0.7:dir	raj	fica	0	-	-	-
+lerone-murphy	1.5	0.9	2	2	1	1	1.8	d	0	2	0	0.7	2s	2:jab	jab,chu	ang	0.9	-	-	-
+aljamain-sterling	1	1	1.2	2	1	1	1.9	q	1	2	0	0.8	1s	2:chu,niv	chu,niv	reto,ang	0.8	-	-	-
+arnold-allen	2	0.8	2	1	1	1	1	q	0	1	0	0.7	1s	2:dir,jab	dir,jab	reto	0	-	-	-
+yair-rodriguez	1	1	1.1	2	0.2	1	1.9	q	-0.5	2	0	1	1r	2:chu	chu	ang	1.7	-	-	-
+jose-aldo	2	0.2	2.8	1	1.5	1	1	d	0	1	0	0	3s	1:jab	jab,esp	ang	0	-	-	-
+umar-nurmagomedov	1.4	1.1	1.8	2.1	0.9	1	1.9	q	0.5	2	0	0.9	1r	2:chu,jab	chu,niv	reto	1.6	-	-	-
+mario-bautista	2	0.5	2	1	1.5	1	1.1	q	1.3	1	0	0.2	1s	1:jab	jab,niv,cli	fica	0.8	-	-	-
+payton-talbott	1	1	1.1	1.5	1	1	1.9	q	0.7	1	0	0.7	1s	2:jab	jab,raj	ang	1.7	-	-	-
+marlon-vera	2	0.5	2.5	1	1	1	1.8	p	0.7	0.5	0	0.5	1s	1:chu	chu	fica	1.6	-	-	-
+deiveson-figueiredo	1	0.9	1.2	2	2	1	1	p	0.3	1	0	0.3	1s	1:dir	esp,raj	reto	0	-	-	-
+henry-cejudo	1	1	1.2	2.5	1	1.8	0.3	q	1	1	0	0.5	1s	2:jab,niv	raj,niv	reto	0	-	-	-
+demetrious-johnson	1	1	1.5	1	1	1	1	e	0.7	3	0	0.5	1s	3:niv,jab,chu	niv,jab	ang,agarra	1.8	-	-	-
+manel-kape	1	1	1.2	2	1	1	1	q	0.7	2	0	0.5	2r	2:omb,jab	raj	reto	1.6	mao_baixa	-	-
+brandon-royval	1	1	1.2	1	1	1	1.8	q	1.5	1	0	0.5	0.8s	1:jab	chu,raj	fica	1.6	-	-	-
+kyoji-horiguchi	1	1	1.1	3	1	1.8	0.9	q	0	2	0	1	1s	2:jab	raj	reto	0	-	-	-
+brandon-moreno	1.5	0.8	2	1.5	1	1	1.1	q	1	1.5	0	0.3	1s	2:jab	jab	ang	0.8	-	-	-
+josh-emmett	2	0.1	2	1	2.5	1	0.7	e	0.5	1	0	0.2	1s	1:dir	ovr	reto	0	-	-	-
+patricio-pitbull	2	0.3	2	1	1.5	1	0.8	d	0.3	0.5	0	0.1	1s	1:jab	raj,esp	reto	0.4	-	-	-
+youssef-zalal	1.5	0.9	1.7	1.7	1	1	1.6	q	0.3	2	0	0.6	1s	1.5:jab,chu	jab,niv	ang	1.3	-	-	-
+aaron-pico	2	0.1	2	1	2	1	0.8	d	1.7	0.5	0	-0.2	1.5s	1.5:niv	raj,niv	fica	0	-	-	-
+steve-garcia	1.7	0.7	2	1	1	1	1.7	d	1.5	0.5	0	0.1	0.5s	1:jab	raj	fica	0.4	-	-	-
+bryce-mitchell	1.7	0.8	1.7	1.3	1.7	1	1	d	1	1	0	0.2	0.8s	1.5:niv	niv	agarra	0	-	-	-
+brian-ortega	2	0.5	2	1	1.5	1	1	p	0.8	0.3	0	0	0.7s	1:jab	jab	fica	0.8	-	-	-
+chan-sung-jung	2	0.3	2	1	1.5	1	1	d	1	0.5	0	0	1s	1:jab	dir,esp	fica	0	-	-	-
+giga-chikadze	1	1.2	1.5	2	0.3	1.2	1.8	d	0	1	0	1	1r	2:chu	chu	reto	1.4	-	-	-
+edson-barboza	2	0.3	2.5	1	1	1	1.5	q	0.3	1	0	0.7	0.5s	1:chu	chu	reto	0	-	-	-
+calvin-kattar	2	0.5	2.3	1.5	1.3	1	1.3	d	0.8	0.5	0	0.2	1s	1:jab	jab,dir	reto	0	-	-	-
+dan-ige	2	0.1	2	1	2	1	0.7	d	0.8	0.5	0	-0.1	1s	1:jab	dir	fica	0	-	-	-
+raul-rosas-jr	1.5	0.5	1.7	1	2	1	0.8	e	1.5	1	0	0	0.8s	1.5:niv	niv	agarra	0.8	-	-	-
+aiemann-zahabi	2	0.7	2	1.5	1	1	1.4	d	-0.2	0.7	0	0.5	0.5s	1:jab	dir,chu	reto	0	-	-	-
+raoni-barcelos	2	0.5	2	1	1.3	1	1.1	d	0.7	0.7	0	0.2	0.8s	1:jab	raj,chu	reto	0	-	-	-
+rob-font	2	0.9	2.2	1	1	1	1.6	d	1	0.5	0	0.2	0.5s	1:jab	jab	reto	0	-	-	-
+kyler-phillips	1.3	0.7	1.5	1.5	1	1	1.4	q	0.5	2	0	0.5	1s	2:chu,jab	chu,niv	ang	1.4	-	-	-
+montel-jackson	1.7	1.1	2	1.5	0.7	1	1.8	d	0	0.7	0	0.9	0.5r	1:jab	dir	reto	0	-	-	-
+kai-kara-france	1.7	0.3	2	1	1.5	1	1	q	0.7	1	0	0.1	1s	1.5:jab	raj,dir	reto	0	-	-	-
+amir-albazi	2	0.3	2	1	1.5	1	1	d	1	0.5	0	0	0.8s	1:jab,niv	jab,niv	fica	0	-	-	-
+tim-elliott	1	1	1	1	2.3	1.3	0.8	e	1.3	2	0	0.3	2s	2:niv,cab	niv,raj	ang	1.7	-	-	-
+alex-perez	2	0.3	2	0.7	1.7	1	0.9	p	1.3	0.3	0	0	0.5s	0.7:jab	chu,niv	fica	0	-	-	-
+asu-almabayev	1.7	0.5	1.7	1	2	1	0.8	e	1.3	1	0	0.2	0.8s	1.5:niv	niv	agarra	0	-	-	-
+tagir-ulanbekov	2	0.7	2	1	1.3	1	1.3	d	0.6	0.5	0	0.2	0.5s	1:jab	jab,niv	agarra	0	-	-	-
+su-mudaerji	1.3	0.9	1.7	1.5	1	1	1.7	q	0.5	1	0	0.8	0.5r	1:jab	dir,jab	reto	0	-	-	-
+kayla-harrison	2	0.9	2	0.2	1.5	1	1	d	2	0	0	-1	0s	0.5:mao	cli,jab	agarra	0	-	-	-
+julianna-pena	1.5	0.8	1.6	0.3	1.5	1	1.1	p	2	0	0	0	0s	0.3:jab	raj,cli	fica	0	-	-	-
+alexa-grasso	2	0.5	2	1	1.5	1	1.1	d	0.5	1	0	0.2	1s	1:jab	jab	ang	0.4	-	-	-
+erin-blanchfield	2	0.5	2	1	2	1	1	p	1.7	0	0	-0.5	0s	1:jab	jab,niv,cli	agarra	0	-	-	-
+tatiana-suarez	2	0.9	2	1	2	1	0.6	d	1.5	0	0	-0.5	0s	1:niv	niv,cli	agarra	0	-	-	-
+xiaonan-yan	1.5	0.9	2	2	1	1	1.1	q	0.5	1	0	0.7	0.8s	1:jab	raj,chu	reto	0	-	-	-
+mackenzie-dern	1.5	0.8	1.6	0.3	1	1	1.1	p	1.7	0	0	0	0s	0.3:dir	raj,cli	fica	0	-	-	-
+virna-jandiroba	2	0.8	2	1	2	1	1	d	1.5	0	0	-0.3	0s	1:niv	niv,cli	agarra	0	-	-	-
+jessica-andrade	2	0	2	0.5	3	1	0	p	2	0	0	-0.2	1o	0.3:dir	raj,niv	fica	0	-	-	-
+holly-holm	1	1	1.2	3	1	1	1.8	q	-0.7	3	0	1	1r	2:chu	raj,chu	ang,agarra	0	-	-	-
+ronda-rousey	2	0.9	2	0.4	2	1	1	p	2	0	0	-1	0s	0.3:mao	jab,cli	agarra	0	-	-	-
+maycee-barber	2	0.5	2	0.7	1.3	1	1.2	d	1.6	0.2	0	-0.3	0.3s	0.7:jab	raj,cli	fica	0	-	-	-
+jasmine-jasudavicius	2	0.7	2	1	1.3	1	1.5	p	1.4	0.2	0	0	0.2s	0.7:jab	jab,cli,niv	agarra	0	-	-	-
+tracy-cortez	1.7	0.5	2	1	1.5	1	1.1	q	1	1	0	0.1	0.7s	1:jab,niv	jab,niv	agarra	0	-	-	-
+amanda-lemos	1.7	0.5	2	1	1	1	1.3	d	0	0.7	0	0.4	0.5s	1:jab	esp,chu	reto	0	-	-	-
+amanda-ribas	1.7	0.5	1.7	1	1.2	1	1.3	q	1	1	0	0.1	0.7s	1:jab	jab,cli	fica	0	-	-	-
+angela-hill	2	0.4	2	1	1	1	1.4	q	0.7	1	0	0.3	0.7s	1:jab	jab,chu	reto	0	-	-	-
+tabatha-ricci	2	0.4	2	1	1.5	1	0.9	d	1	0.6	0	0	0.6s	1:jab,niv	jab,niv	fica	0	-	-	-
+loopy-godinez	2	0.3	2	0.8	1.7	1	0.8	d	1.3	0.5	0	-0.1	0.7s	1:niv	raj,niv	fica	0	-	-	-
+gillian-robertson	1.7	0.7	1.7	1	1.5	1	1	d	1	0.4	0	0	0.2s	0.6:niv	niv	agarra	0	-	-	-
+denise-gomes	2	0.2	2	0.8	1.5	1	0.9	p	1.5	0.2	0	-0.1	0.3s	0.5:jab	raj	fica	0	-	-	-
+marina-rodriguez	2	0.8	2	1	0.6	1	1.8	d	0.3	0.5	0	0.5	0r	0.7:jab	jab,raj	reto	0	-	-	-
+raquel-pennington	2	0.4	2	1	1.3	1	1	p	0.9	0.2	0	-0.1	0.6s	0.6:jab	jab,cli	fica	0	-	-	-
+ailin-perez	1.8	0.5	1.8	0.8	1.5	1	1	d	1.6	0.2	0	-0.3	0.2s	0.6:jab	raj,cli	agarra	0	-	-	-
+karol-rosa	2	0.4	2	0.8	1.2	1	1.3	d	1.2	0.3	0	0	0.3s	0.6:jab	raj,chu	fica	0	-	-	-
+yana-santos	1.9	0.5	2	1	1	1	1.4	d	0.7	0.5	0	0.3	0.4s	0.8:jab	chu,jab	reto	0	-	-	-
+norma-dumont	1.6	0.8	1.8	1.4	1	1	1.5	d	0	1	0	0.7	0.4r	1:jab	jab,cli	reto	0	-	-	-

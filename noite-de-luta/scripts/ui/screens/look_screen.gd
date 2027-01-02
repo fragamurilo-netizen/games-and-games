@@ -284,6 +284,7 @@ func _build_preview() -> void:
 	v.add_child(_turntable)
 	var modes := [["todos", I18n.t("Geral")], ["frente", I18n.t("Retrato")], ["perfil", I18n.t("Perfil")], ["corpo", I18n.t("Corpo")], ["guarda", I18n.t("Guarda")], ["3d", "3D"]]
 	_modes = UIKit.segment(modes, _view, _set_view)
+	UIKit.fit_row(_modes.get_child(0), 15)
 	v.add_child(_modes)
 	top.add_child(v)
 	_columns.add_child(top)
@@ -564,7 +565,7 @@ func _save() -> void:
 
 ## Uma entrada por gesto, inclusive quando o controle dispara dezenas de valores.
 func _remember() -> void:
-	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true),
+	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true), "card": Workshop.card_of(_f),
 		"keep": _studio_keep.duplicate(), "h": _f.height_cm, "r": _f.reach_cm, "kg": _f.natural_kg})
 	if _undo.size() > 32:
 		_undo.pop_front()
@@ -580,6 +581,7 @@ func _undo_last() -> void:
 	_studio_selected = -1
 	_f.look = old.look
 	_f.look0 = old.original
+	Workshop.set_card(_f, old.card)
 	_f.height_cm = old.h
 	_f.reach_cm = old.r
 	_f.natural_kg = old.kg
@@ -687,8 +689,16 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		_f.reach_cm = int(value)
 	elif key == "natural_kg":
 		_f.natural_kg = float(value)
+	elif key == "calcao":
+		ShortsDesign.put_on(_f, value)
 	else:
 		_f.look[key] = value
+		# O corte e a barba escolhidos aqui valem mais que os da foto de outra pessoa.
+		if key in ["hs", "bd"]:
+			_f.look.erase("rosto_corte" if key == "hs" else "rosto_pelos")
+		# O gesto e a roupa escolhidos aqui passam por cima dos que vieram da Oficina.
+		if key in ["victory", "sh_walk"]:
+			NightDesign.forget(_f, "festa" if key == "victory" else "roupa")
 	# A cor da roupa de apresentação deixou de pintar o calção (1.25): quem tinha as duas juntas
 	# fica com o calção da equipe até escolher um na aba Calção.
 	if key == "kit_color" and not _f.look.has("sh_c"):
@@ -734,6 +744,12 @@ func _randomize() -> void:
 		_ink_page = options.find(chosen) / 12
 		_ink_edit("m", chosen)
 		return
+	if _tab in ["calcao", "roupa"] and not ShortsDesign.of(_f.look).is_empty():
+		var drawn := ShortsDesign.full(ShortsDesign.of(_f.look))
+		for group: String in ["Cores", "Estampa", "Desenho"]:
+			drawn = ShortsDesign.shuffle(group, rng, drawn)
+		_put("calcao", drawn)
+		return
 	if _tab in ["calcao", "roupa"]:
 		_remember()
 		_grouped = true
@@ -747,6 +763,9 @@ func _randomize() -> void:
 		_put("kit_cut", rng.randi_range(0, Wardrobe.CUTS.size() - 1), false)
 		_grouped = false
 		refresh()
+		return
+	if _photo_face() and _tab != "corpo":
+		_wear_face(Workshop.shuffle("rosto", "Pessoa", rng, FaceDesign.full(FaceDesign.taken_from(_f, world()))))
 		return
 	var target := {"cabelo":"hair", "corpo":"body", "barba":"beard", "maquiagem":"makeup"}
 	_studio_area = target.get(_tab, {"olhos":"eyes","centro":"nose"}.get(_face_area, "face"))
@@ -865,6 +884,9 @@ func _catalog_mode(c: VBoxContainer, hair: bool) -> bool:
 
 
 func _tab_hair(c: VBoxContainer, fem: bool) -> void:
+	if _photo_face():
+		_face_desk(c)
+		return
 	if _catalog_mode(c, true):
 		_axis(c, "Densidade", "density")
 		_axis(c, "Volume", "volume")
@@ -900,6 +922,9 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 
 
 func _tab_beard(c: VBoxContainer) -> void:
+	if _photo_face():
+		_face_desk(c)
+		return
 	if _catalog_mode(c, false):
 		_axis(c, "Crescimento da barba", "growth")
 		_stepper(c, "Contorno", "beard_edge", FaceGen.BEARD_EDGE, int(_f.look.get("beard_edge", 0)))
@@ -946,7 +971,31 @@ func _photo_apply(changes: Dictionary, full: bool) -> void:
 	refresh()
 
 
+## Com a foto de uma pessoa não há traço, corte nem barba para regular aqui: o rosto muda na Oficina.
+func _photo_face() -> bool:
+	return int(_f.look.get("rosto", 0)) == FaceDesign.PHOTO
+
+
+func _face_desk(c: VBoxContainer) -> void:
+	var mine := FaceDesign.touched(_f)
+	c.add_child(_to_workshop("rosto", "Editar o rosto" if mine else "Montar o rosto", "PrimaryButton" if mine else "GhostButton"))
+	if mine:
+		c.add_child(UIKit.button(I18n.t("Voltar ao rosto de antes"), "GhostButton", _wear_face.bind({})))
+
+
+func _wear_face(data: Dictionary) -> void:
+	_remember()
+	Workshop.put_on("rosto", _f, data)
+	if not params.has("sample"):
+		FaceDesign.reserve(world(), _f)
+	_changed()
+	refresh()
+
+
 func _tab_face(c: VBoxContainer) -> void:
+	_face_desk(c)
+	if _photo_face():
+		return
 	if _face_area == "forma":
 		_modeling(c,false)
 		if Portraits.Studio.eligible(_f, _f.look, RealPhotos.eligible(_f, world())) and not RealPhotos.has_photo(_f, world()):
@@ -998,6 +1047,9 @@ func _axes(c: VBoxContainer, items: Array) -> void:
 
 
 func _tab_makeup(c: VBoxContainer) -> void:
+	if _photo_face():
+		_face_desk(c)
+		return
 	var mk := int(_feat.get("makeup", 1))
 	c.add_child(_title("Maquiagem", FaceGen.MAKEUP_NAMES[mk]))
 	c.add_child(UIKit.segment(MAKEUP_OPTS, str(mk), func(k: String): _put("mk", int(k))))
@@ -1679,9 +1731,11 @@ func _tab_clothes(c: VBoxContainer) -> void:
 	c.add_child(UIKit.label("Apresentação", "Section"))
 	var card := UIKit.card("Card", 0)
 	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
-	_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
-	_stepper(card, I18n.t("Vitória"), "victory", RosterLook.VICTORIES, int(_f.look.get("victory", 0)))
+	if not Workshop.has_own("noite", _f):
+		_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
+		_stepper(card, I18n.t("Vitória"), "victory", RosterLook.VICTORIES, int(_f.look.get("victory", 0)))
 	c.add_child(UIKit.card_panel(card))
+	c.add_child(_to_workshop("noite", "Entrada e comemoração"))
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
 
 
@@ -1852,8 +1906,47 @@ func _locker(c: VBoxContainer) -> void:
 		c.add_child(UIKit.label("%s · %s · %s" % [Wardrobe.CUTS[saved.kit_cut], Wardrobe.PRINTS[saved.sh_print], Wardrobe.FABRICS[saved.sh_fabric]], "Muted"))
 
 
+func _to_workshop(kind: String, words: String, look := "GhostButton") -> Button:
+	var b := UIKit.button(I18n.t(words), look, _design.bind(kind), "palette")
+	b.name = "Oficina_" + kind
+	return b
+
+
+## A Oficina aberta neste atleta, com o que ele já usa. Aplicar volta para cá e entra no Desfazer.
+func _design(kind: String) -> void:
+	UIManager.push("workshop", {"kind": kind, "fighter": _f, "world": world(), "accept": func(data: Dictionary):
+		_built_stamp = ""
+		if kind == "calcao":
+			_preview_walk = false
+			_put("calcao", data, false)
+			return
+		if kind == "rosto":
+			_wear_face(data)
+			return
+		_remember()
+		Workshop.put_on(kind, _f, data)
+		_changed()})
+
+
+## Calção desenhado na Oficina: ele manda no conjunto inteiro, luvas incluídas, até ser tirado.
+func _drawn_shorts(c: VBoxContainer) -> void:
+	var own := ShortsDesign.of(_f.look)
+	var sheet := TextureRect.new()
+	sheet.texture = ShortsDesign.thumb(own, Vector2i(528, 384), Wardrobe.fight_kit(world(), _f).get("own", {}))
+	sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sheet.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sheet.custom_minimum_size.y = 300
+	c.add_child(sheet)
+	c.add_child(_to_workshop("calcao", "Editar o calção", "PrimaryButton"))
+	c.add_child(UIKit.button(I18n.t("Voltar ao conjunto do jogo"), "GhostButton", _put.bind("calcao", {})))
+	_tab_clothes(c)
+
+
 ## O calção de luta e a roupa de apresentação conservam ajustes independentes.
 func _tab_shorts(c: VBoxContainer) -> void:
+	if not ShortsDesign.of(_f.look).is_empty():
+		_drawn_shorts(c)
+		return
 	var w := world()
 	var design := Wardrobe.design_of(w, _f)
 	var kit := Wardrobe.fight_kit(w, _f)
@@ -1864,10 +1957,9 @@ func _tab_shorts(c: VBoxContainer) -> void:
 		_preview_walk = false
 		scroll().scroll_vertical = 0
 		refresh())
-	if not _wide():
-		for b: Button in strip.get_child(0).get_children():
-			b.add_theme_font_size_override(&"font_size",19)
+	UIKit.fit_row(strip.get_child(0), 15)
 	c.add_child(strip)
+	c.add_child(_to_workshop("calcao", "Desenhar o calção"))
 	if _kit_section == "gear":
 		_equipment(c,ring)
 		return
@@ -1970,10 +2062,15 @@ func _protect(key: String) -> void:
 		_studio_keep[group] = true
 
 
+## Numa foto só o corpo tem o que variar.
+func _studio_groups() -> Array:
+	return ["body"] if _photo_face() else Studio.areas(_f.is_female())
+
+
 func _studio_active() -> Array:
 	if _studio_area != "":
 		return [_studio_area]
-	var groups := Studio.areas(_f.is_female())
+	var groups := _studio_groups()
 	for key: String in _studio_keep:
 		groups.erase(key)
 	return groups
@@ -2066,15 +2163,18 @@ func _studio_apply(continue_editing := true) -> void:
 
 
 func _studio(c: VBoxContainer) -> void:
-	var groups := Studio.areas(_f.is_female())
+	var groups := _studio_groups()
+	if groups.size() == 1:
+		_studio_area = groups[0]
 	var active := _studio_active()
 	var selectors := [["", "Conjunto"]]
 	for key: String in groups:
 		selectors.append([key, Studio.AREAS[key]])
 	var bank := UIKit.vbox(3)
 	c.add_child(bank)
-	for i in [0,4]:
-		bank.add_child(UIKit.segment(selectors.slice(i, i + 4), _studio_area, _studio_isolate))
+	if groups.size() > 1:
+		for i in [0,4]:
+			bank.add_child(UIKit.segment(selectors.slice(i, i + 4), _studio_area, _studio_isolate))
 	var bar := UIKit.hbox(8)
 	var intensity := UIKit.segment([["35","Sutil"],["70","Média"],["100","Forte"]], str(_studio_power), _studio_intensity)
 	intensity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2118,13 +2218,26 @@ func _studio(c: VBoxContainer) -> void:
 		_update_preview())
 	compare.add_child(before)
 	c.add_child(compare)
-	var header := _title("Fixar no conjunto", "%d / %d" % [_studio_keep.size(), groups.size()])
-	c.add_child(header)
+	if groups.size() > 1:
+		c.add_child(_title("Fixar no conjunto", "%d / %d" % [_studio_keep.size(), groups.size()]))
+		c.add_child(_studio_pins(groups))
+	var row := UIKit.hbox(8)
+	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo_last)
+	_undo_button.disabled = _undo.is_empty()
+	_studio_apply_btn = UIKit.button("", "PrimaryButton", _studio_apply)
+	var done := UIKit.button(I18n.t("Aplicar" if params.has("sample") else "Pronto"), "GhostButton", _done)
+	for b: Button in [_undo_button, _studio_apply_btn, done]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	footer().add_child(row)
+	_studio_highlight()
+
+
+func _studio_pins(groups: Array) -> Control:
 	var pins := GridContainer.new()
 	pins.columns = 4
 	pins.add_theme_constant_override(&"h_separation", 5)
 	pins.add_theme_constant_override(&"v_separation", 5)
-	c.add_child(pins)
 	for key: String in groups:
 		var locked := _studio_keep.has(key)
 		var b := UIKit.chip(I18n.t(Studio.AREAS[key]), locked, null, _studio_pin.bind(key))
@@ -2136,16 +2249,7 @@ func _studio(c: VBoxContainer) -> void:
 			b.icon = UIKit.icon("shield")
 			b.add_theme_constant_override(&"icon_max_width", 22)
 		pins.add_child(b)
-	var row := UIKit.hbox(8)
-	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo_last)
-	_undo_button.disabled = _undo.is_empty()
-	_studio_apply_btn = UIKit.button("", "PrimaryButton", _studio_apply)
-	var done := UIKit.button(I18n.t("Aplicar" if params.has("sample") else "Pronto"), "GhostButton", _done)
-	for b: Button in [_undo_button, _studio_apply_btn, done]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
-	footer().add_child(row)
-	_studio_highlight()
+	return pins
 
 
 func _studio_card(index: int, active: Array) -> Button:

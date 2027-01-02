@@ -26,6 +26,9 @@ if "GodotGooglePlayBilling" not in text:
 P
 mkdir -p "$dir/build"; rm -f "$dir/build/CagePulse-MMA.aab"
 [[ -d "$dir/.godot/imported" ]] || godot --headless --path "$dir" --import
+# Os elencos prontos da Luta rápida, montados com os dados desta cópia (25 s). Sem eles a primeira luta espera a montagem.
+perfil="$(mktemp -d)"; trap 'rm -rf "$perfil"' EXIT
+XDG_DATA_HOME="$perfil" godot --headless --path "$dir" --script res://tools/elencos.gd -- --gravar
 # MAVEN_ESPELHO: endereço consultado antes do Maven Central, que na nuvem responde "429" às vezes. Ex.:
 # https://maven-central.storage-download.googleapis.com/maven2/ (espelho do Google). Vale com o modelo já instalado:
 # se a primeira tentativa falhar com 429, rode de novo com a variável.

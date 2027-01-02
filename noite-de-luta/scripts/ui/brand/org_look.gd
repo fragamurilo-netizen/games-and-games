@@ -320,8 +320,12 @@ static func draw_pattern(ci: CanvasItem, r: Rect2, pattern: String, col: Color, 
 
 ## O pacote da organização de topo do jogo (o UFC licenciado, a LGC ou a liga do presidente).
 static func top(w: GameWorld) -> Dictionary:
+	return of(top_ident(w))
+
+
+static func top_ident(w: GameWorld) -> Dictionary:
 	if w != null and w.is_president() and not w.plays_ufc():
 		var t := w.user_team()
 		if t != null:
-			return of({"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"})
-	return of(Promotions.ident_of_name(w, Promotions.top_short() + " 1"))
+			return {"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"}
+	return Promotions.ident_of_name(w, Promotions.top_short() + " 1")

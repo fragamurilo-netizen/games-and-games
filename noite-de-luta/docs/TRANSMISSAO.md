@@ -1,6 +1,6 @@
 # A transmissão da luta (4.46)
 
-Leia antes de mexer em narração, comentário, tela de confronto ou placas. O que cada placa antiga faz está em [TRANSMISSAO_4_13_0.md](TRANSMISSAO_4_13_0.md) e a noite de boxe em [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
+Leia antes de mexer em narração, comentário, tela de confronto ou placas. As cenas com câmera própria e o locutor da arena estão em [CENAS_DE_TV.md](CENAS_DE_TV.md). O que cada placa antiga faz está em [TRANSMISSAO_4_13_0.md](TRANSMISSAO_4_13_0.md) e a noite de boxe em [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
 
 Pedidos do dono (31/12/2026): "melhore muito a transmissao" e, com oito imagens do UFC Undisputed 3, "Introduçoes oficiais tbm + isso aqui com fotos de vdd e tal, 3d ou retratos".
 

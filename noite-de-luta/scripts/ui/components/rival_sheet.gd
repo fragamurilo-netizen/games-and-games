@@ -63,7 +63,7 @@ static func _dates(w: GameWorld, rr: Dictionary, done: Callable) -> void:
 		var o := w.fighter(int(item.opp))
 		var text := UIKit.vbox(UITokens.S1)
 		text.add_child(UIKit.label(ev.name,"H3",true))
-		var detail := "%s · %s%s" % [o.short_name(),GameWorld.fight_date_text(ev.week)," · cinturão" if bool(item.title) else ""]
+		var detail := "%s · %s%s" % [o.short_name(),GameWorld.fight_date_text(ev.week, true, ev.weekday())," · cinturão" if bool(item.title) else ""]
 		text.add_child(UIKit.label(detail,"Small",true))
 		var row := UIKit.tap_row(text,_confirm.bind(w,rr,item,done))
 		row.custom_minimum_size.y = UITokens.H_ROW

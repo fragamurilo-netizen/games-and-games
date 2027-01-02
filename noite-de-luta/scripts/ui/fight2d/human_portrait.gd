@@ -62,7 +62,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 20
+const VERSION := 21
 const MAPS := ["mapa", "pelo", "cor_fios", "fino"]
 const STUDIO_PX := 640
 
@@ -74,16 +74,21 @@ static var _missed := {}
 ## O retrato deste atleta serve para o boneco? Quem o jogador editou, a reprise com visual antigo e o
 ## modo de retrato desenhado seguem a ficha.
 static func allowed(f: Fighter, w: GameWorld) -> bool:
-	if f == null or w == null or not f.replay_look.is_empty() or f.look.has("bx_div"):
+	if f == null or w == null or not f.replay_look.is_empty() or f.look.has("bx_div") or int(f.look.get("rosto", 0)) == FaceDesign.DRAWN:
 		return false
 	if RealPhotos.real_identity(f, w):
 		return RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty()
 	return AppSettings.portrait_style != "2d" and not RealPhotos.show_photo(f, w)
 
 
-## Dá para ler agora? O atleta real precisa da foto no aparelho.
+## Dá para ler agora? O atleta real precisa da foto no aparelho ou das medidas dele (`HumanLikeness`).
 static func usable(f: Fighter, w: GameWorld) -> bool:
-	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w))
+	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w) or HumanLikeness.has(RealPhotos.slug_of(f)))
+
+
+## O pacote guardado não vale mais: a foto chegou ou saiu depois dele.
+static func _stale(p: Dictionary, f: Fighter, w: GameWorld) -> bool:
+	return RealPhotos.eligible(f, w) and p.has("sem_foto") == RealPhotos.has_photo(f, w)
 
 
 ## Deixa o retrato pronto para `Rig2D.from_fighter`. Volta true se ele já está na memória ou no
@@ -92,7 +97,7 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	if DisplayServer.get_name() == "headless" or not usable(f, w):
 		return false
 	var key := key_of(f, w)
-	if not pack(key).is_empty():
+	if not pack(key).is_empty() and not pack(key).has(SKETCH) and not _stale(pack(key), f, w):
 		return true
 	var kept := _open_file(key, f, w)
 	if not kept.is_empty():
@@ -106,7 +111,7 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 			return false
 	var job := {"key": key, "then": [then], "fem": f.is_female(), "real": RealPhotos.eligible(f, w)}
 	if job.real:
-		job["path"] = RealPhotos.path_of(f)
+		job["path"] = RealPhotos.path_of(f) if RealPhotos.has_photo(f, w) else ""
 		var rig := Rig2D.from_fighter(w, f, 1.0)
 		job["shaven"] = rig.beard_kind <= HairShape.BD_STUBBLE
 		job["careca"] = rig.bald
@@ -120,6 +125,43 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	_queue.append(job)
 	_next()
 	return false
+
+
+# --- Esboço ----------------------------------------------------------------------------------------
+
+## No criador de personagem a régua anda mais rápido que a leitura do retrato. O pacote já lido serve de molde: a pele é a
+## mesma, e a forma, o tom e o fio acompanham a ficha nova. Fica só na memória, um por vez, até a leitura de verdade.
+const SKETCH := "esboco"
+## O que a leitura diz do cabelo e da barba. Trocado o corte, vale o da ficha enquanto o retrato novo não chega.
+const OF_HAIR := ["camadas", "fio_claro", "fio_foto", "cor_fios", "cabelo", "casco", "franja"]
+const OF_BEARD := ["camadas", "barba", "barba_clara", "barba_queda", "barba_vista", "dourada"]
+static var _sketched := ""
+
+
+## `from` é um pacote lido; `tone`, quanto o tom novo da pele é do antigo. Pode rodar fora da linha principal.
+static func sketch(key: String, from: Dictionary, spec: Dictionary, tone := Vector3.ONE, cut := false, shave := false) -> void:
+	if from.is_empty():
+		return
+	var p := from.duplicate()
+	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
+	var recipe: Dictionary = studio.recipe(spec)
+	if not recipe.is_empty():
+		var still := recipe.duplicate()
+		still["pose"] = Vector2.ZERO
+		p["forma"] = shape_of(still)
+		p["pontos"] = ruled(studio.ruler_mesh(recipe, studio.mesh_of(recipe)))
+	if tone != Vector3.ONE and p.get("tom") is Color:
+		p["tom"] = Color(p.tom.r * tone.x, p.tom.g * tone.y, p.tom.b * tone.z)
+		p["ganho"] = tone * (p.get("ganho", Vector3.ONE) as Vector3)
+	for k: String in (OF_HAIR if cut else []) + (OF_BEARD if shave else []):
+		p.erase(k)
+	p[SKETCH] = true
+	_lock.lock()
+	if _sketched != key and (_packs.get(_sketched, {}) as Dictionary).has(SKETCH):
+		_packs.erase(_sketched)
+	_sketched = key
+	_packs[key] = p
+	_lock.unlock()
 
 
 ## Números das tarefas no WorkerThreadPool. Toda tarefa precisa ser recolhida: as que ficavam soltas
@@ -151,7 +193,15 @@ static func _next() -> void:
 
 static func _work(job: Dictionary) -> void:
 	if job.real:
+		if job.path == "":
+			_finish.call_deferred(job, HumanLikeness.build(job.key, null, null))
+			return
 		var photo := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(job.path))
+		# A foto oficial já medida vira pele sem a luz do estúdio. Outra foto segue a leitura de sempre.
+		var sheet := HumanLikeness.lay(photo, job.key)
+		if not sheet.is_empty():
+			HumanLikeness.draw.call_deferred(sheet, _cleaned.bind(job, photo))
+			return
 		var seen := read(photo, PackedVector2Array(), job.fem, job.key, {"sem_barba": job.shaven, "careca": job.careca})
 		_level(seen, 0.0, 0.0)
 		_finish.call_deferred(job, seen)
@@ -165,6 +215,10 @@ static func _work(job: Dictionary) -> void:
 	recipe["ink_mask"] = studio.ink_for(recipe)
 	recipe["mesh"] = studio.mesh_of(recipe)
 	_draw.call_deferred(job, recipe, studio.load_pages(job.fem, recipe, STUDIO_PX))
+
+
+static func _cleaned(img: Image, job: Dictionary, photo: Image) -> void:
+	_task(func() -> void: _finish.call_deferred(job, HumanLikeness.build(job.key, img, photo)), "retrato 3D")
 
 
 static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> void:
@@ -183,9 +237,10 @@ static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> voi
 
 static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void:
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
-	var out := read(img, studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX), job.fem, "", {"sem_barba": not job.barbado, "careca": job.careca,
+	var even: PackedVector2Array = studio.ruler_mesh(recipe, recipe.mesh)
+	var out := read(img, studio_points(even, studio.FRAMING, STUDIO_PX), job.fem, "", {"sem_barba": not job.barbado, "careca": job.careca,
 			"claro": PhotoHair.NAMED.has(job.cor) and job.cor != "gray", "cacho": job.cacho,
-			"malha": studio_mesh(recipe.mesh, studio.FRAMING, STUDIO_PX)})
+			"malha": studio_mesh(even, studio.FRAMING, STUDIO_PX), "olhar": studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX)})
 	if not out.is_empty():
 		var still := recipe.duplicate()
 		still["pose"] = Vector2.ZERO
@@ -195,7 +250,7 @@ static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void
 		if out.has("fio_claro"):
 			out["fio_claro"] = PhotoHair.true_tone(out.fio_claro, job.cor)
 		out["forma"] = shape_of(still)
-		out["pontos"] = ruled(recipe.mesh)
+		out["pontos"] = ruled(even)
 		_level(out, out.barbado, out.careca)
 	_finish.call_deferred(job, out)
 
@@ -287,10 +342,10 @@ static func _open_file(key: String, f: Fighter, w: GameWorld) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	# Uma foto trocada depois invalida a leitura.
-	if RealPhotos.eligible(f, w) and FileAccess.get_modified_time(RealPhotos.path_of(f)) > FileAccess.get_modified_time(path):
+	if RealPhotos.has_photo(f, w) and FileAccess.get_modified_time(RealPhotos.path_of(f)) > FileAccess.get_modified_time(path):
 		return {}
 	var got: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path))
-	if not (got is Dictionary) or not (got as Dictionary).has("mapa"):
+	if not (got is Dictionary) or not (got as Dictionary).has("mapa") or _stale(got, f, w):
 		return {}
 	for map: String in MAPS:
 		var raw: Variant = got.get(map)
@@ -331,7 +386,7 @@ static func read(src: Image, pts := PackedVector2Array(), female := false, slug 
 	var out := {"camadas": field.camadas}
 	out.merge(_skin(flat, img, pts, field, female, slug == "", about))
 	if out.has("mapa"):
-		_look(img, pts, out)
+		_look(img, about.get("olhar", pts), out)
 		_hair(flat, img, pts, field, out)
 		if slug != "":
 			_neck(img, pts, field, out)
@@ -1483,6 +1538,22 @@ static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array,
 	var pk := pack(key)
 	if not pk.has("pescoco") or float(pk.get("queixo", 0.0)) < 0.5:
 		return
+	if pk.has("puro"):
+		# A foto oficial foi medida inteira: a malha é lida do mesmo jeito, e o pescoço anda até a silhueta bater.
+		var want := float(pk.pescoco)
+		var eye := spans(d, p)
+		var chin := eye.x - eye.y
+		for turn in 3:
+			var at := _neck_seen(d, p, chin)
+			var q := p.duplicate()
+			var k := j.duplicate()
+			var step := 0.5 if want > at else -0.5
+			d.morph(q, k, "neck-circ", step)
+			var gain := (_neck_seen(d, q, chin) - at) / step
+			if absf(want - at) < 0.008 or gain < 0.01:
+				break
+			d.morph(p, j, "neck-circ", clampf((want - at) / gain, -1.0, 1.0))
+		return
 	var goal: float = float(pk.pescoco) * clampf(span / float(pk.queixo), 0.9, 1.12)
 	var ids: PackedInt32Array = HumanFit.bands(d).neck
 	var now := 0.0
@@ -1493,6 +1564,31 @@ static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array,
 		return
 	# A lente e o trapézio da foto são outros: vai metade do caminho, com limite.
 	d.morph(p, j, "neck-circ", clampf((goal / now - 1.0) * 0.6 / slope, -0.8, 0.8))
+
+
+static var _nape := PackedInt32Array()
+
+
+## Meia largura do pescoço como a foto de frente a vê (dm), da altura do queixo a um dedo embaixo dele.
+static func _neck_seen(d: HumanData, p: PackedVector3Array, chin: float) -> float:
+	if _nape.is_empty():
+		var found := {}
+		for part: String in ["body", "head"]:
+			for q in d.tris[part]:
+				var v: int = d.rpos[q]
+				# Do trapézio para baixo é ombro: quem tem o trapézio alto não tem por isso o pescoço grosso.
+				if d.pos[v].y > 5.92 and d.pos[v].y < 6.75 and absf(d.pos[v].z) < 0.62 and d.pos[v].x < 1.2:
+					found[v] = true
+		_nape = PackedInt32Array(found.keys())
+	var rows := PackedFloat32Array()
+	rows.resize(3)
+	for v in _nape:
+		var q := p[v]
+		var row := roundi((q.y - chin + 0.12) / 0.06)
+		for r in range(maxi(0, row - 1), mini(3, row + 2)):
+			if absf(q.y - chin + 0.12 - r * 0.06) < 0.05:
+				rows[r] = maxf(rows[r], absf(q.z) * CAMERA / (CAMERA + 1.3 - q.x))
+	return (rows[0] + rows[1] + rows[2]) / 3.0
 
 
 # --- Cabelo --------------------------------------------------------------------------------------
@@ -1800,7 +1896,7 @@ static func studio_mesh(mesh: PackedVector2Array, framing: Vector2, px: int) -> 
 ## quando o cabelo é alto); as pupilas voltam ao lugar da cabeça média antes da conta.
 static func shape_of(recipe: Dictionary) -> PackedVector3Array:
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
-	var mesh: PackedVector2Array = studio.mesh_of(recipe)
+	var mesh: PackedVector2Array = studio.ruler_mesh(recipe, studio.mesh_of(recipe))
 	var canon: PackedVector2Array = studio.Bank.canon
 	if recipe.has("pessoa") and mesh.size() > PUPILS[1]:
 		var a := mesh[PUPILS[0]]
@@ -1886,8 +1982,9 @@ static func _turn(v: PackedFloat64Array) -> Basis:
 	return Basis.IDENTITY if w.length() < 1e-9 else Basis(w.normalized(), w.length())
 
 
-## Giro, lente e posição da cabeça no retrato, pelos pontos de osso (Gauss-Newton).
-static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Array) -> PackedFloat64Array:
+## Giro, lente e posição da cabeça no retrato, pelos pontos de osso (Gauss-Newton). `level` segura a inclinação quando ela já
+## é conhecida: a conta confunde nariz curto e arrebitado com queixo erguido.
+static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Array, level := NAN) -> PackedFloat64Array:
 	var wide := absf(now[33].z - now[263].z) / maxf(0.1, goal[33].distance_to(goal[263]))
 	var v := PackedFloat64Array([0.0, 0.0, 0.0, CAMERA / maxf(0.1, wide), 0.0, 0.0])
 	for step in 8:
@@ -1919,6 +2016,9 @@ static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Ar
 		for c in 3:
 			a[c][c] += 0.10
 			b[c] -= 0.10 * v[c]
+		if not is_nan(level):
+			a[2][2] += 400.0
+			b[2] -= 400.0 * (v[2] - level)
 		var x6 := _solve(a, b)
 		for c in 6:
 			v[c] += x6[c]
@@ -1957,8 +2057,8 @@ static func _solve(a: Array, b: PackedFloat64Array) -> PackedFloat64Array:
 
 ## Leva a malha já pronta até os pontos do retrato, vistos pela câmera dele. As formas anteriores dão a profundidade;
 ## esta conta acerta a altura do queixo, a boca fechada, a sobrancelha e o contorno, que erravam até 9 mm.
-## `hair` é a altura do fio no alto da cabeça (dm).
-static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk: Dictionary, hair: float) -> void:
+## `hair` é a altura do fio no alto da cabeça (dm); `level`, a inclinação do retrato quando é conhecida.
+static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk: Dictionary, hair: float, level := NAN) -> void:
 	var goal: PackedVector2Array = pk.get("pontos", PackedVector2Array())
 	var m := HumanScan._load_mesh()
 	if m.is_empty() or goal.size() <= PUPILS[1]:
@@ -1970,7 +2070,7 @@ static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk
 	for turn_no in 2:
 		var now := HumanScan._on(m, p)
 		eye = (j[d.joint_id["l-eye"]] + j[d.joint_id["r-eye"]]) * 0.5
-		v = pose_in(now, eye, goal)
+		v = pose_in(now, eye, goal, level)
 		var turn := _turn(v)
 		var back := turn.inverse()
 		var left := PackedVector3Array()
@@ -2022,13 +2122,15 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 	if f == null:
 		return ""
 	if RealPhotos.eligible(f, w):
-		return RealPhotos.slug(f.first, f.last)
+		return RealPhotos.slug_of(f)
 	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
 	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
 	var face_look := f.look
-	if face_look.has("physique"):
-		face_look = face_look.duplicate()
-		face_look.erase("physique")
+	for key: String in ["physique", "calcao", Sculpt.BODY]:
+		if face_look.has(key):
+			if is_same(face_look, f.look):
+				face_look = face_look.duplicate()
+			face_look.erase(key)
 	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, face_look, f.look0])]
 
 
@@ -2122,7 +2224,7 @@ const CASK_C := Vector3(0.42, 7.50, 0.0)
 ## `p` são os vértices do molde já no tamanho da luta e `origin` o osso da cabeça.
 static func cask(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, key: String) -> void:
 	var pk := pack(key)
-	if pk.has("franja") and pk.has("cor_fios"):
+	if pk.has("franja") and (pk.has("cor_fios") or pk.has("puro")):
 		pk["casco"] = cask_of(d, p, origin, unit)
 
 
@@ -2188,6 +2290,38 @@ static func styled(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: f
 		fringe[x] = 8.40 - absf(x + 0.5 - part) * 0.006
 	var low := 4.95 + 0.35 * float(posmod(seed_v, 7)) / 6.0
 	return {"casco": cask_of(d, p, origin, unit), "franja": fringe, "queda": Vector2(low, low)}
+
+
+## Cabelo solto pelas medidas do barbeiro (`HairShape.barber`): a risca e a franja viram a linha da testa que
+## `HumanLocks._curtain` lê, e o comprimento de cada lado cai do ponto em que o fio nasce.
+static func barbered(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, cut: Dictionary) -> Dictionary:
+	var fringe := PackedFloat32Array()
+	fringe.resize(64)
+	var full := String(cut.franja) == "cheia"
+	var aside := String(cut.franja) == "lateral"
+	var tip := 8.12 - 0.088 * float(cut.frente)
+	for x in fringe.size():
+		var u := (x + 0.5) / fringe.size() - 0.5
+		if full:
+			fringe[x] = maxf(7.56, tip) + 0.10 * absf(u) + 0.035 * sin(x * 2.3) * (0.4 + float(cut.solta))
+		elif aside:
+			fringe[x] = clampf(lerpf(8.30, maxf(7.50, tip), smoothstep(-0.20, 0.16, u)), 7.50, 8.30)
+		else:
+			fringe[x] = 8.40 - absf(u - float(cut.risca)) * 0.4
+	var skull := cask_of(d, p, origin, unit)
+	return {"casco": skull, "franja": fringe, "queda": Vector2.ONE * cut_low(cut, 1.57), "corte": cut,
+		"tronco": preload("res://scripts/ui/fight2d/hair_fall.gd").drape(d, p, skull.centro + origin, unit)}
+
+
+## Altura (dm do molde) em que a mecha acaba naquele azimute.
+static func cut_low(cut: Dictionary, az: float) -> float:
+	var side := 8.20 - 0.095 * float(cut.lado)
+	var nape := 7.35 - 0.098 * float(cut.nuca)
+	var front := 8.15 - 0.090 * float(cut.frente)
+	if cut.franja == "lateral":
+		# A franja varrida passa por cima da sobrancelha e acaba na maçã do rosto: o olho fica livre.
+		front = maxf(front, 7.42)
+	return lerpf(lerpf(front, side, smoothstep(0.55, 1.10, az)), nape, smoothstep(1.75, 2.45, az))
 
 
 static func _smooth_ring(g: PackedFloat32Array) -> PackedFloat32Array:

@@ -1,5 +1,4 @@
 extends RefCounted
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Gravuras de placar originais do Cage Pulse. Um bake por emblema; sem shader, fontes
 ## externas, animações ou marcas de promotora. 112 px de fonte para mostrar em 40/64 UI px.
 const WARM := Color("#FFE0A3")
@@ -92,13 +91,17 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 		UIKit.backdrop(p, UIKit.ARENA, 0.0, Vector2(0.0, 0.0))
 	var row := UIKit.hbox(9)
 	p.add_child(row)
-	var emblem := TextureRect.new()
+	var emblem: Control
+	if kind in ["current", "past", "won", "defended", "retained"] and BeltStudio.available():
+		emblem = BeltArt.plate(OrgLook.top(Autoloads.world()), 78.0 if compact else 96.0)
+	else:
+		var icon := TextureRect.new()
+		icon.texture = texture(kind)
+		icon.custom_minimum_size = Vector2(42,42) if compact else Vector2(64,64)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		emblem = icon
 	emblem.name = "Emblema"
-	var photo := UfcArt.plate() if kind in ["current", "past", "won", "defended", "retained"] else null
-	emblem.texture = photo if photo != null else texture(kind)
-	emblem.custom_minimum_size = (Vector2(78, 70) if compact else Vector2(96, 88)) if photo != null else (Vector2(42,42) if compact else Vector2(64,64))
-	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(emblem)

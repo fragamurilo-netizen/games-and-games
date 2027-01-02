@@ -78,7 +78,7 @@ static func skill_caps(f: Fighter) -> Dictionary:
 	var key := hash([potential,f.base,f.base2])
 	if not f.has_meta(&"skill_caps") or f.get_meta(&"skill_caps_key",0)!=key:
 		var r := RandomNumberGenerator.new()
-		r.seed = hash([f.id,f.first,f.last,"aptitude-v1"])
+		r.seed = hash([f.id,f.root_name()[0],f.root_name()[1],"aptitude-v1"])
 		var bias := Styles.attr_bias(f.base,f.base2)
 		var caps := {}
 		for attr: String in Fighter.ATTRS:
@@ -283,7 +283,7 @@ static func month(w: GameWorld) -> void:
 				p *= 0.3 if rk0 <= 5 else 0.5
 			# No elenco completo, o contrato e a boa fase dão fôlego a quem ainda
 			# luta regularmente. Desgaste, inatividade e o limite de idade continuam abaixo.
-			if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and age < 41:
+			if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and age < 42:
 				p *= 0.22 if f.streak > 0 else (0.38 if f.streak >= -1 else 0.60)
 				# 3.19: no UFC de verdade, uns 30 a 40 por ano se aposentam saindo do elenco; os
 				# veteranos que perdem são mais dispensados do que aposentados.
@@ -314,8 +314,12 @@ static func month(w: GameWorld) -> void:
 			# Com contrato e lutando, dinheiro e nocautes pesam menos: a maioria só para depois de sair.
 			p *= 0.5
 		if age >= 42:
-			# Quem ainda tem contrato e luta todo ano (Jim Miller aos 44) segue um pouco mais.
-			p = 0.07 if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and f.streak >= -1 else 0.6
+			# Quem ainda tem contrato e luta todo ano (Jim Miller aos 44) segue um pouco mais. Depois dos 40, um em cada três para
+			# quando perde.
+			p = (0.05 if f.streak >= -1 else 0.14) if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 else 0.6
+		elif age >= 36 and idle <= 4 and f.streak > 0 and Promotions.expanded(w) and Promotions.on_roster(w, f) and w.rank_of(f) != 0:
+			# Parar por cima: no UFC, um em cada quinze veteranos sai depois de uma vitória.
+			p += 0.035 + 0.01 * (age - 36)
 		# Quem parou de lutar e não tem academia acaba largando.
 		if f.is_pro() and idle > 78 and f.team_id < 0 and age >= 26:
 			p = maxf(p, 0.12)
@@ -471,8 +475,60 @@ static func _maybe_change_division(w: GameWorld, f: Fighter, age: int) -> void:
 		to = idx - 1
 		why = "desce de categoria para lutar no %s" % Promotions.top_short()
 	if to < 0:
-		return
+		var pick := _peso_depois_da_luta(w, f, age, idx, divs)
+		if pick.is_empty():
+			return
+		to = int(pick[0])
+		why = String(pick[1])
+		# Quem troca de categoria troca o corpo: desce mais seco, sobe mais cheio.
+		var limit_to := float(divs[to].get("limit_kg", 70.0))
+		f.natural_kg = snappedf(maxf(f.natural_kg * 0.93, minf(f.natural_kg, limit_to * 1.13)) if to < idx else minf(f.natural_kg * 1.05, maxf(f.natural_kg, limit_to * 1.07)), 0.1)
 	WeightPlan.change(w, f, String((divs[to] as Dictionary)["id"]), why)
+
+
+const DESCE_MAX := 0.18
+
+
+## A conversa da semana seguinte. No UFC, 13% mudam de peso depois de perder e 6% depois de vencer, metade para cima e metade
+## para baixo, mais ainda na primeira luta; três em cada dez estão voltando para a categoria de antes. Uma vez por luta, com
+## sorteio próprio. Devolve [posição da categoria, motivo] ou [].
+static func _peso_depois_da_luta(w: GameWorld, f: Fighter, age: int, idx: int, divs: Array) -> Array:
+	if w.is_user_fighter(f) or not Promotions.on_roster(w, f) or f.history.is_empty() or w.week - f.last_fight_week > 20 or w.is_interim(f) or f.bout_id >= 0:
+		return []
+	var cats: Array = f.vida.get("cats", [])
+	if not cats.is_empty() and int((cats.back() as Array)[0]) >= f.last_fight_week:
+		return [] # Já trocou depois desta luta.
+	var up_ok := idx < divs.size() - 1 and Promotions.has_division(w, String(divs[idx + 1]["id"]))
+	# Para descer, ele seca antes: cabe quem anda até uns 22% acima do limite de baixo.
+	var down_ok := idx > 0 and Promotions.has_division(w, String(divs[idx - 1]["id"])) and WeightPlan.cut_for(f, String(divs[idx - 1]["id"])) < DESCE_MAX
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, f.id, f.last_fight_week, "peso"])
+	var lost := f.streak < 0
+	var p := (0.115 if lost else 0.055) * (1.5 if Ritmo.experiencia(w, f) <= 1 else 1.0)
+	# A vaga no ranking prende: no UFC, 5 em cada 100 atletas do top 15 trocam de peso em um ano.
+	var rank := w.rank_of(f)
+	if rank >= 1 and rank <= 15:
+		p *= 0.35
+	if r.randf() >= p:
+		return []
+	if not cats.is_empty() and r.randf() < 0.8:
+		for i in [idx - 1, idx + 1]:
+			if i >= 0 and i < divs.size() and String((divs[i] as Dictionary)["id"]) == String((cats.back() as Array)[1]) and (up_ok if i > idx else down_ok):
+				return [i, I18n.t("volta para a categoria onde rendia mais") if lost else I18n.t("volta para a categoria de antes")]
+	var cut := WeightPlan.cut_for(f, f.division)
+	# Quem corta muito sobe, quem corta pouco desce; no meio, os dois caminhos existem.
+	var up := clampf(0.2 + (cut - 0.088) * 14.0 + (0.12 if age >= 32 else 0.0), 0.05, 0.95)
+	if not down_ok:
+		up = 1.0
+	if not up_ok:
+		up = 0.0
+	if not up_ok and not down_ok:
+		return []
+	if r.randf() < up:
+		var a: Array = [I18n.t("cansou de brigar com a balança"), I18n.t("quer lutar mais forte e cortar menos peso")] if lost else [I18n.t("quer testar o tamanho na categoria de cima"), I18n.t("quer subir enquanto vem ganhando")]
+		return [idx + 1, a[r.randi_range(0, 1)]]
+	var d: Array = [I18n.t("quer ser o maior da categoria"), I18n.t("tenta um recomeço na categoria de baixo")] if lost else [I18n.t("vê o caminho mais curto na categoria de baixo"), I18n.t("acertou o peso com o nutricionista e vai descer")]
+	return [idx - 1, d[r.randi_range(0, 1)]]
 
 
 ## Uma vez por ano: o visual muda (penteado, barba, careca assumida) e o corpo acompanha a idade

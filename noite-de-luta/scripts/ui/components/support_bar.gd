@@ -1,10 +1,9 @@
 @tool
 class_name SupportBar
 extends Control
-## Termômetro do apoio da cidade (academia) ou da confiança dos sócios (presidente): quatro
-## faixas separadas nos limites que mudam alguma coisa (crise, sem benefício, benefício),
-## preenchidas até o valor na cor da faixa atual, com um marcador em cima. `need` desenha a
-## marca do ultimato.
+## Termômetro do apoio da cidade (academia) ou da confiança dos sócios (presidente): quatro faixas separadas nos
+## limites que mudam alguma coisa (crise, sem benefício, benefício), cheias até o valor. A cor só aparece na crise e no
+## benefício. `need` desenha a marca do ultimato.
 
 const BOUNDS := [0.0, 20.0, 40.0, 75.0, 100.0]
 
@@ -39,9 +38,7 @@ static func tone(v: float) -> Color:
 		return UIColors.RED
 	if v < 40.0:
 		return UIColors.ORANGE
-	if v < 75.0:
-		return UIColors.BLUE
-	return UIColors.GREEN
+	return UIColors.GREEN if v >= 75.0 else UIColors.TEXT
 
 
 func _draw() -> void:
@@ -49,7 +46,7 @@ func _draw() -> void:
 	var y := size.y - bar_h
 	var gap := 4.0
 	var back := StyleBoxFlat.new()
-	back.bg_color = UIColors.SURFACE_3
+	back.bg_color = UIColors.LINE
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = tone(value)
 	for i in 4:

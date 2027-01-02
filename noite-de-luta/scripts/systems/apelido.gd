@@ -64,7 +64,7 @@ static func _candidates(f: Fighter, wt: float, age: int) -> Dictionary:
 ## terra. `current`: o que a lista deu ("" = não ia ter apelido).
 static func contextual(w: GameWorld, f: Fighter, wt: float, age: int, current: String) -> String:
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([f.id, f.first, f.last, "apelido"])
+	r.seed = hash([f.id, f.root_name()[0], f.root_name()[1], "apelido"])
 	var cand := _candidates(f, wt, age)
 	if cand.is_empty():
 		return current

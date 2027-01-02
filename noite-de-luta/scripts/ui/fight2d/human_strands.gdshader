@@ -9,6 +9,7 @@ uniform int kind = 0; // 0 cabelo, 1 barba, 2 sobrancelha
 uniform sampler2D roots : filter_nearest, repeat_disable;
 uniform sampler2D mould : filter_nearest, repeat_disable; // 0 posição e orelha, 1 boca aberta e pescoço, 2 dentes, 3 sorriso, 4 testa, 5 olho apertado
 uniform sampler2D form : filter_nearest, repeat_disable; // 0 posição deste atleta, 1 normal
+uniform float was = 0.; // criador de personagem: quanto vale a cabeça de antes, nas páginas 2 e 3 de `form`
 uniform int block = 67;
 uniform float girth = .0030; // grossura do fio, em dm
 uniform float dm = .44;
@@ -55,7 +56,12 @@ void vertex() {
 	vec3 p = m.xyz;
 	float ear = m.w;
 	vec3 at = MIX3(form, 0).xyz;
-	vec3 nn = normalize(MIX3(form, 1).xyz);
+	vec3 nn = MIX3(form, 1).xyz;
+	if (was != 0.) {
+		at = mix(at, MIX3(form, 2).xyz, was);
+		nn = mix(nn, MIX3(form, 3).xyz, was);
+	}
+	nn = normalize(nn);
 	// Cada fio tem a sua sorte; a da mecha é a do fio do meio dela.
 	float n = float(id);
 	vec3 luck = fract(n * vec3(.61803399, .75487767, .56984029) + vec3(.13, .57, .31));
@@ -116,11 +122,14 @@ void vertex() {
 			// O desenho é o da foto: nasce fio onde ela está mais escura que a testa.
 			// O mapa é aberto pelos pontos do rosto, então a sobrancelha cai sempre na mesma faixa: a têmpora escura fica fora.
 			vec2 uv = face_uv(p);
-			float here = dot(textureLod(face_map, uv, 1.).rgb, vec3(.3, .6, .1));
+			vec4 seen = textureLod(face_map, uv, 1.);
+			float here = dot(seen.rgb, vec3(.3, .6, .1));
 			float side = abs(uv.x - .5);
 			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
-			shade = smoothstep(.26, .54, 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
+			shade = smoothstep(mix(.26, .17, soft_line), mix(.54, .50, soft_line), 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
 				* smoothstep(.030, .044, side) * smoothstep(.172, .142, side);
+			// O fio acaba onde acaba o rosto da foto: passada a borda o mapa só tem a sombra do cabelo, e a ponta abria em garfo.
+			shade *= smoothstep(.45, .90, seen.a);
 			d = p.y - 7.50 - .05 * u;
 		}
 		float slit = (p.z > 0. ? brow_trim.x : brow_trim.y) * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
@@ -131,19 +140,23 @@ void vertex() {
 		dir = normalize(dir - nn * dot(dir, nn));
 		rise = normalize(dir + nn * .13 + (luck - .5) * .15);
 		lie = (dir - nn * .30) * .30;
-		len = .058 * (.62 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .5, cover);
+		len = .058 * (.62 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .5, cover) * mix(1., .66, smoothstep(.42, .60, abs(p.z)));
 		hold = .12;
 		fine = .80;
 	} else {
 		float bent = MIX3(mould, 1).w;
 		at = mix(at, (neck_turn * vec4(at, 1.)).xyz, bent);
-		cover = hair_cover(p, ear);
-		len = hair_length(p);
+		float edge_at = hair_edge(p);
+		cover = hair_cover_at(p, ear, edge_at);
+		len = hair_length_at(p, edge_at);
 		// As camadas precisavam afinar na linha da testa para não virar degrau. O fio não: na frente ele nasce quase inteiro
 		// e cai sobre a pele, e é isso que desfaz a cara de capacete.
-		float edge_at = hair_edge(p);
 		float brink = smoothstep(.55, .95, p.x) * smoothstep(7.60, 7.90, p.y) * (1. - tie.w);
 		len *= mix(1., mix(.62, 1., smoothstep(-.02, .09, edge_at)) / max(smoothstep(-.02, mix(.30, .42, soft_line), edge_at), .10), brink);
+		// O fio da costeleta puxado para trás atravessava a orelha: perto dela fica só a penugem pintada na pele.
+		float ear_side = soft_line * smoothstep(-.05, .15, p.x) * smoothstep(7.58, 7.44, p.y);
+		len *= mix(1., .30, ear_side * smoothstep(1.00, .84, p.x));
+		cover *= 1. - ear_side * smoothstep(.82, .74, p.x);
 		float long_k = smoothstep(.07, .30, len);
 		vec3 way = strand_flow(p);
 		float top = smoothstep(7.7, 8.2, p.y);
@@ -162,9 +175,11 @@ void vertex() {
 			curl_a = vec3(lock.y * 6.283 + luck.z * .9);
 			hold = .80;
 		} else {
-			radius = .012 * loose;
-			turns = .6 + .5 * luck.x;
-			curl_a = vec3(luck.z * 6.283);
+			// `hair_c.x` abaixo de meio é a onda do cabelo liso, medida na foto: a mecha inteira faz o mesmo S.
+			float wave = min(hair_c.x * 2.2, 1.) * long_k;
+			radius = .012 * loose + wave * mix(.020, .038, lock.x) * smoothstep(.05, .20, len);
+			turns = mix(.6 + .5 * luck.x, clamp(len * mix(4.2, 2.8, lock.x), .4, 1.7), wave);
+			curl_a = vec3(mix(luck.z * 6.283, lock.y * 6.283 + luck.z * 1.1, wave));
 		}
 		// Na beira o fio é penugem: fino, curto e fora de ordem. É o que tira a cara de peruca.
 		float rim = 1. - smoothstep(.02, .30, edge_at);
@@ -179,10 +194,16 @@ void vertex() {
 		vec3 athwart = normalize(cross(nn, way) + vec3(1e-4));
 		rise *= mix(1., .60, drape);
 		lie += (way * .42 + athwart * (1.15 * tuft + .35 * small) + vec3(0., -.30, 0.) * bangs) * drape;
+		// O fio comprido acompanha a volta do crânio e cai com o próprio peso. Sem isto a franja saía reta para a frente, como aba de boné.
+		float heavy = smoothstep(.10, .30, len) * drape;
+		lie -= nn * min(1.1, 1.9 * len) * heavy;
+		lie += vec3(0., -1., 0.) * heavy * (.25 + .75 * (1. - clamp(nn.y, 0., 1.))) * min(1.2, 3.2 * len);
+		// Subir e deitar não pode esticar o fio: a ponta fica à distância do comprimento dele.
+		len *= mix(1., min(1., 1.12 / max(length(rise + lie), .01)), heavy);
 		if (tie.w > .5) {
 			// Cabelo preso: o fio sai rente ao couro, estica até o elástico e acompanha a volta do crânio. O volume é
 			// só a pilha de fios, e perto da testa sobra uma penugem que não alcançou o rabo.
-			float pile = clamp(len, .016, .085) * (.25 + .80 * luck.y);
+			float pile = clamp(len, .016, mix(.085, .19, rimmed)) * (.25 + .80 * luck.y);
 			float baby = (1. - smoothstep(.0, .14, edge_at)) * step(.84, luck.z);
 			len = mix(.27 + .09 * lock.x, .10, baby);
 			// O pente corre sobre uma esfera; a cabeça é mais comprida que ela, e sem assentar no couro o fio da nuca entrava no crânio.
@@ -263,6 +284,9 @@ void vertex() {
 	// Na raiz chega pouca luz; a ponta e a mecha mais alta recebem tudo.
 	float shade_k = mix(.74 + .36 * s, (.44 + .66 * smoothstep(.02, .95, s)) * (.84 + .32 * lock.x), body);
 	deep = mix(shade_k, 1., .6 * rare);
+	// Entre uma mecha e outra a luz não entra: o fio da beira da mecha é o fundo do sulco.
+	float gap = smoothstep(.006, .034, length(rb.xyz - nn * dot(rb.xyz, nn)));
+	deep *= 1. - .46 * gap * body * (1. - .5 * s) * (kind == 0 ? 1. : .5);
 	if (kind == 2) deep = .84 + .2 * s;
 	grain = luck.z;
 	float lum = dot(pig, vec3(.3, .6, .1));
@@ -273,7 +297,7 @@ void vertex() {
 	pig = mix(pig, tips.rgb * (.8 + .4 * luck.y), tips.a * smoothstep(.3, .8, s));
 	float skin_k = (1. - smoothstep(.25, .95, cover)) * (1. - smoothstep(.06, .24, len));
 	pig = mix(pig, root_tone.rgb, (kind == 1 ? .34 : .40) * skin_k * (1. - .6 * s));
-	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, .55);
+	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, brow_photo > 1.5 ? .82 : .55);
 	// O pelo escuro guarda um resto de castanho: preto puro vira um buraco na barba.
 	if (kind == 1) pig += (1. - smoothstep(.056, .14, lum)) * vec3(.036, .025, .022) * (.5 + .7 * luck.y);
 	pigment = pig;
@@ -303,6 +327,9 @@ void light() {
 	float a2 = dot(t2, h);
 	float tl = dot(t, LIGHT);
 	float wrap = kind == 1 ? clamp(dot(NORMAL, LIGHT) * .56 + .44, 0., 1.) : clamp(dot(NORMAL, LIGHT) * .70 + .30, 0., 1.);
+	// O fio escuro engole a luz que entra nele; o claro espalha. Sem isto o cabelo preto saía cinza debaixo do refletor.
+	float pale = smoothstep(.012, .16, dot(ALBEDO, vec3(.3, .6, .1)));
+	wrap *= mix(.34, 1., pale);
 	DIFFUSE_LIGHT += wrap * mix(.72, 1.12, sqrt(max(0., 1. - tl * tl))) * .92 * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		DIFFUSE_LIGHT += vec3(.69, .79, .88) * (kind == 1 ? .20 : .047) * LIGHT_COLOR / PI;

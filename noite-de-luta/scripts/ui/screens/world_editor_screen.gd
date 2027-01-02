@@ -324,7 +324,7 @@ func _orgs_line(row: Dictionary) -> String:
 
 func _edited(id: String) -> bool:
 	var entry: Dictionary = _personal.get(id, {})
-	return entry.has("edit") or entry.has("look")
+	return Index.edited(entry)
 
 
 func _roster(c: VBoxContainer, base: GameWorld) -> void:
@@ -333,7 +333,7 @@ func _roster(c: VBoxContainer, base: GameWorld) -> void:
 	for row: Dictionary in _catalog.values():
 		if params.has("edited"):
 			var e: Dictionary = _personal.get(row.id, {})
-			if not e.has("edit") and not e.has("look"):
+			if not Index.edited(e):
 				continue
 		elif not row.orgs.has(_org):
 			continue
@@ -608,7 +608,7 @@ func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, c
 	]
 	c.add_child(UIKit.menu_group(rows))
 	var edits := Index.edits_of(String(row.id))
-	if not edits.is_empty() or ((_personal.get(row.id, {}) as Dictionary).has("look")):
+	if Index.edited(_personal.get(row.id, {})):
 		var id := String(row.id)
 		c.add_child(UIKit.button("Desfazer edições", "GhostButton", func():
 			UIManager.confirm(I18n.t("Restaurar %s?") % f.display_name(), I18n.t("O perfil, os atributos e a aparência serão restaurados. Suas notas serão mantidas."), I18n.t("Restaurar"), _reset_record.bind(id)), "back"))

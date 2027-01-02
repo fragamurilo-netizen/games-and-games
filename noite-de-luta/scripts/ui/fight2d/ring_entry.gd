@@ -19,10 +19,13 @@ const PASS_GATE := 1.4
 const CENTRE := 2.4
 const SALUTE := 2.1
 const CORNER := 3.7
-## Degraus da escada (a plataforma é o sexto apoio), piso e espelho em unidades do palco.
+## Degraus da escada (a plataforma é o sexto apoio): piso de 28 cm e espelho de 20 cm numa plataforma de 1,20 m, em
+## unidades do palco. `TOP` é a queda da plataforma ao degrau de cima e `STEP` a distância da beira ao meio dele.
 const TREADS := 5
-const RUN := 1.3
-const RISE := 1.08
+const RUN := 1.08
+const RISE := 0.77
+const TOP := 0.77
+const STEP := 0.74
 ## Até onde as duas cordas do meio abrem para ele passar.
 const ROPE_LOW := 1.95
 const ROPE_HIGH := 5.45
@@ -53,7 +56,7 @@ static func opening(at: float, ropes: bool) -> float:
 ## Medidas da casa: `edge` é a beira da plataforma, `barrier` as cordas ou a grade, `ground` o piso da arena.
 static func site(apothem: float, walkway: float, ground: float) -> Dictionary:
 	var edge := apothem + walkway
-	return {"edge": edge, "barrier": apothem, "ground": ground, "foot": edge + 0.9 + (TREADS - 1) * RUN + 1.15}
+	return {"edge": edge, "barrier": apothem, "ground": ground, "foot": edge + STEP + (TREADS - 1) * RUN + 1.15}
 
 
 ## Apoio `k` da escada (0 = o piso, 1 a 5 os degraus, 6 a plataforma), no mundo.
@@ -63,7 +66,7 @@ static func tread(s: Dictionary, k: int) -> Vector3:
 	if k > TREADS:
 		return Vector3(-float(s.edge) + 0.75, 0.03, 0)
 	var n := TREADS - k
-	return Vector3(-(float(s.edge) + 0.9 + n * RUN), -0.44 - n * RISE, 0)
+	return Vector3(-(float(s.edge) + STEP + n * RUN), -TOP - n * RISE, 0)
 
 
 ## A cena do instante. Devolve a raiz no mundo (`root`), a pose (`walk`, no formato do `Gait.solve`), o trecho
@@ -77,6 +80,7 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 	var foot_x := -float(s.foot)
 	var gone := pace * Walkout.stride_time(Walkout.WALK_S)
 	var out := {"part": "aquece", "inside": 0.0, "turn": 0.0}
+	var me := str(r.get_instance_id())
 	if at < WARM:
 		# Diante da equipe, já sem a camisa: solta o corpo do jeito dele.
 		out.root = Transform3D(Basis.IDENTITY, Vector3(stop_x, floor_y, 0))
@@ -91,7 +95,7 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 		out.root = Transform3D(Basis.IDENTITY, Vector3(x, floor_y, 0))
 		if k < 0.16:
 			var was := Transform3D(Basis.IDENTITY, Vector3(stop_x, floor_y, 0))
-			out.walk = Cena3D.step(Cena3D.rebase(_warm(r, u, entry, gone, WARM), was, out.root), out.walk, k / 0.16, u)
+			out.walk = Cena3D.step(Cena3D.rebase(_warm(r, u, entry, gone, WARM), was, out.root), out.walk, k / 0.16, u, me + "vai")
 		return out
 	if at < float(m[1]):
 		out.part = "escada"
@@ -99,7 +103,7 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 		out.root = Transform3D(Basis.IDENTITY, Vector3(foot_x, floor_y, 0))
 		out.walk = _climb(r, u, k, s)
 		if k < 0.10:
-			out.walk = Cena3D.step(_walk(r, u, entry, gone + foot_x - stop_x, 1.0, at), out.walk, k / 0.10, u)
+			out.walk = Cena3D.step(_walk(r, u, entry, gone + foot_x - stop_x, 1.0, at), out.walk, k / 0.10, u, me + "sobe")
 		return out
 	var gate_x := -float(s.barrier)
 	if at < float(m[2]):
@@ -117,21 +121,21 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 				var x := lerpf(0.1, rope - 0.9, smoothstep(0.0, 1.0, kk))
 				out.walk = _walk(r, u, entry, x, maxf(smoothstep(0.66, 1.0, kk), 1.0 - smoothstep(0.0, 0.22, kk)), at)
 				out.root = Transform3D(Basis.IDENTITY, base + Vector3(x, 0, 0))
-				out.walk = Cena3D.step(Cena3D.rebase(_climb(r, u, 1.0, s), stairs, out.root), out.walk, kk / 0.45, u)
+				out.walk = Cena3D.step(Cena3D.rebase(_climb(r, u, 1.0, s), stairs, out.root), out.walk, kk / 0.45, u, me + "avental")
 			else:
 				var kd := (k - ka) / (1.0 - ka)
 				out.walk = _duck(r, u, leg, sole, kd, rope)
 				out.root = Transform3D(Basis.IDENTITY, base)
 				if kd < 0.14:
 					var was := Transform3D(Basis.IDENTITY, base + Vector3(rope - 0.9, 0, 0))
-					out.walk = Cena3D.step(Cena3D.rebase(_walk(r, u, entry, rope - 0.9, 1.0, at), was, out.root), out.walk, kd / 0.14, u)
+					out.walk = Cena3D.step(Cena3D.rebase(_walk(r, u, entry, rope - 0.9, 1.0, at), was, out.root), out.walk, kd / 0.14, u, me + "corda")
 			out.inside = smoothstep(0.5, 0.92, k)
 		else:
 			var x := lerpf(-float(s.edge) + 0.75, gate_x + 2.6, k)
 			out.walk = _walk(r, u, entry, x + float(s.edge), 0.0, at)
 			out.root = Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0))
 			if k < 0.34:
-				out.walk = Cena3D.step(Cena3D.rebase(_climb(r, u, 1.0, s), stairs, out.root), out.walk, k / 0.34, u)
+				out.walk = Cena3D.step(Cena3D.rebase(_climb(r, u, 1.0, s), stairs, out.root), out.walk, k / 0.34, u, me + "portao")
 		return out
 	out.inside = 1.0
 	var in_x := gate_x + (3.1 if ropes else 2.6)
@@ -152,7 +156,7 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 		if ropes and k < 0.2:
 			var was := Transform3D(Basis.IDENTITY, Vector3(-float(s.edge) + 0.75, 0.03, 0))
 			var rope := float(s.edge) - float(s.barrier) - 0.75
-			out.walk = Cena3D.step(Cena3D.rebase(_duck(r, u, leg, sole, 1.0, rope), was, out.root), out.walk, k / 0.2, u)
+			out.walk = Cena3D.step(Cena3D.rebase(_duck(r, u, leg, sole, 1.0, rope), was, out.root), out.walk, k / 0.2, u, me + "dentro")
 		return out
 	if at < float(m[4]):
 		# Parado, de braço erguido para a casa: a câmera é que dá a volta nele.
@@ -180,10 +184,10 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 		if w < 1.0 and who == 1:
 			# A meia-volta gira a raiz junto, para o corpo não passar por dentro dele mesmo.
 			var spin := Transform3D(Basis(Vector3.UP, yaw * smoothstep(0.0, 1.0, w)), Vector3(end_x, 0.0, 0))
-			out.walk = Cena3D.step(out.walk, busy, w, u)
+			out.walk = Cena3D.step(out.walk, busy, w, u, me + "gira")
 			out.root = spin
 		else:
-			out.walk = Cena3D.step(Cena3D.rebase(out.walk, out.root, home), busy, w, u)
+			out.walk = Cena3D.step(Cena3D.rebase(out.walk, out.root, home), busy, w, u, me + "canto")
 			out.root = home
 		out.turn = yaw * w
 	return out
@@ -192,7 +196,7 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 ## Aquecendo: da parada no corredor para o trecho gravado, com os pés andando de um para o outro.
 static func _warm(r: Rig2D, u: float, entry: String, gone: float, at: float) -> Dictionary:
 	var busy := Cena3D.warm(r, u, entry, at, false)
-	return Cena3D.step(_walk(r, u, entry, gone, 1.0, at), busy, at / 0.6, u)
+	return Cena3D.step(_walk(r, u, entry, gone, 1.0, at), busy, at / 0.6, u, str(r.get_instance_id()) + "solta")
 
 
 ## Arranca, anda em passo constante e freia: `edge` é a fração do trecho gasta em cada ponta.
@@ -222,7 +226,7 @@ static func _walk(r: Rig2D, u: float, entry: String, moved: float, still: float,
 	if still <= 0.0:
 		return go
 	var rest := Gait.solve(r, u, entry, moved, 0.0, 0.0, 1.0, 0.0, 100.0 + clock)
-	return Cena3D.step(go, rest, still, u)
+	return Cena3D.step(go, rest, still, u, str(r.get_instance_id()) + "para")
 
 
 ## A subida gravada nos degraus da casa. `k` vai de 0 a 1; a raiz fica no pé da escada.

@@ -250,7 +250,7 @@ func _up_next(c: VBoxContainer, w: GameWorld) -> void:
 				var b := w.bout(int(ev.bouts[i]))
 				if b == null or b.status != "marcada" or w.fighter(b.a) == null or w.fighter(b.b) == null:
 					continue
-				var info := "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(ev.week)]
+				var info := "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 				rows.append(TV.listing(w, b, TV.names(w, b), info, _card.bind(w, ev), "forward"))
 				break
 			if rows.size() == 2:
@@ -381,7 +381,7 @@ func _events(c: VBoxContainer, w: GameWorld, bouts: Array) -> void:
 	var rows := []
 	for id: int in ids.slice(_page * PAGE, (_page + 1) * PAGE):
 		var ev := w.event(id)
-		var info := "%s  ·  %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
+		var info := "%s  ·  %s" % [ev.city, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 		rows.append(TV.listing(w, nights[id], ev.name, info, TV.browse.bind({"event": id, "filter": _filter}), "forward"))
 	c.add_child(UIKit.menu_group(rows))
 	_pager(c, ids.size())
