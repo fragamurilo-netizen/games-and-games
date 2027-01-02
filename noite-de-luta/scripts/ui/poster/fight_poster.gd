@@ -141,6 +141,14 @@ func cut_low() -> FightPoster:
 	return self
 
 
+## O resultado chegou com o cartaz na tela: quem perdeu gasta a tinta (`won` já diz quem venceu).
+func fade_loser() -> void:
+	for i in _faces.size():
+		if won >= 0 and _sides[i] != won:
+			_faces[i].modulate.a = 0.42
+	_type.queue_redraw()
+
+
 func _spoken() -> String:
 	var who := "%s vs %s" % [a.display_name(), b.display_name()] if a != null and b != null else ""
 	return " · ".join([title, who, foot, date].filter(func(x: String) -> bool: return x != ""))

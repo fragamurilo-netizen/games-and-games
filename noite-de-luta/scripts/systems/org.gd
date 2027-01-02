@@ -662,6 +662,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		return ev.report
 	var t := w.user_team()
 	var pr := projection(w, ev)
+	Memoria.noite(w, ev)
 	# Bolsas de verdade (o bônus de vitória só de quem ganhou).
 	var purses := 0.0
 	var finishes := 0

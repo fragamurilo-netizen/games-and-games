@@ -71,7 +71,10 @@ func _initialize() -> void:
 
 func _world(path: String, seed_v: int, role: String) -> GameWorld:
 	if path != "" and FileAccess.file_exists(path):
-		return GameWorld.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
+		var saved := GameWorld.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
+		# Sem isto as casas de verdade não montam card nenhum e a metade de baixo do mundo para de lutar.
+		RealWorld.sync(saved)
+		return saved
 	RealWorld.pending = true
 	var w: GameWorld
 	if role == "presidente":

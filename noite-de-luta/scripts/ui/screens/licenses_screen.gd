@@ -53,6 +53,10 @@ func _doc(c: VBoxContainer, which: String) -> void:
 		var ff := FileAccess.open(FLUID, FileAccess.READ)
 		_text(c, ff.get_as_text() if ff != null else "FluidR3_GM, Copyright (c) 2000-2002, 2008 Frank Wen. MIT License.")
 		return
+	if which == "mapa":
+		c.add_child(UIKit.label("O mapa do mundo usa a costa, as fronteiras e as cidades da Natural Earth, em domínio público, pelo pacote world-atlas, de Michael Bostock. As cidades que ela não traz vêm da GeoNames, sob a licença Creative Commons Attribution 4.0, com a posição arredondada.", "Muted", true))
+		_text(c, "Made with Natural Earth. https://www.naturalearthdata.com\n\nGeoNames, https://www.geonames.org. Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/\n\nworld-atlas, Copyright 2013-2019 Michael Bostock\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.")
+		return
 	if which == "vozes":
 		c.add_child(UIKit.label("A narração da luta usa vozes sintéticas. As vozes em inglês e a do narrador em espanhol vêm do modelo Kokoro-82M, de hexgrad, sob a licença Apache 2.0. As demais vêm do Piper, treinadas em gravações CC0. O texto da licença segue abaixo.", "Muted", true))
 		var vf := FileAccess.open(VOICES, FileAccess.READ)

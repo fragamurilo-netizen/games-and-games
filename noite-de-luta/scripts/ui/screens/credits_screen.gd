@@ -49,6 +49,7 @@ func refresh() -> void:
 		UIKit.menu_row("book", "Saira", "Fonte da marca, de Omnibus-Type. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "saira"})),
 		UIKit.menu_row("book", "Noto Sans", "Fontes do russo e do chinês, do Google. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "noto"})),
 		UIKit.menu_row("book", "FluidR3_GM", "Instrumentos gravados da trilha e dos sons, de Frank Wen. Licença MIT.", func(): UIManager.push("licenses", {"doc": "fluid"})),
+		UIKit.menu_row("book", "Mapa do mundo", "Costa, fronteiras e cidades da Natural Earth (domínio público) e da GeoNames (CC BY 4.0).", func(): UIManager.push("licenses", {"doc": "mapa"})),
 		UIKit.menu_row("book", "Vozes da cabine", "Narração da luta com vozes sintéticas do Kokoro (Apache 2.0) e do Piper (gravações CC0).", func(): UIManager.push("licenses", {"doc": "vozes"})),
 		UIKit.menu_row("archive", "Componentes da Godot", "Avisos de direitos autorais e licenças de terceiros.", func(): UIManager.push("licenses")),
 	]))

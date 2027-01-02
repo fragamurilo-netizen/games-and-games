@@ -38,6 +38,12 @@ func refresh() -> void:
 	if why != "":
 		parts.append([HubKit.ACT, DuelSheet.warn(why, UIColors.RED)])
 	parts.append([HubKit.ACT, DuelSheet.facts(_money(w, o, f, opp))])
+	var tie := Memoria.laco(w, f, opp, ev)
+	if tie != "":
+		parts.append([HubKit.ACT, DuelSheet.warn(tie, UIColors.TEXT)])
+	var last := LastTime.sheet(w, f, opp)
+	if last != null:
+		parts.append([HubKit.ACT, last])
 	for line: Control in _warnings(w, o, f, opp):
 		parts.append([HubKit.ACT, line])
 	parts.append([HubKit.ACT, DuelSheet.facts(_terms(w, o, f, ev))])
@@ -49,6 +55,7 @@ func refresh() -> void:
 		[I18n.t("Recusar"), "GhostButton", func():
 			# Recusar não tem volta: pede um segundo toque.
 			UIManager.confirm("Recusar a proposta?", I18n.t("%s vs %s sai da mesa e não volta.") % [f.short_name(), opp.short_name()], "Recusar", func():
+				Memoria.recusou(w, o)
 				w.offers.erase(o)
 				GameManager.save_now()
 				UIManager.toast("Proposta recusada.")
