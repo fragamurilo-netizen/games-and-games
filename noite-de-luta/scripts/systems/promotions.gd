@@ -146,12 +146,17 @@ static func circuit_of(f: Fighter) -> String:
 ## O circuito de uma noite continental pelo nome dela ("Southern Cross FC 114" é da Oceania
 ## mesmo em Sydney, que no mapa do jogo é da Ásia); sem nome conhecido, pelo país da noite.
 static func circuit_of_event(ev: FightEvent) -> String:
+	var named := _circuit_named(ev)
+	return named if named != "" else circuit_of_nation(ev.nation)
+
+
+static func _circuit_named(ev: FightEvent) -> String:
 	var cont: Dictionary = DataDB.mma().get("continental", {})
 	for confed: String in cont:
 		var circuit := String(cont[confed])
 		if ev.name.begins_with(circuit + " ") or (MirrorWorld.active() and ev.name.begins_with(MirrorBrands.real_name(circuit) + " ")):
 			return confed
-	return circuit_of_nation(ev.nation)
+	return ""
 
 
 static func circuit_name(confed: String) -> String:
@@ -177,6 +182,9 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 	if ev.kind == "reality":
 		return "reality"
 	if ev.tier == 1:
+		# KSW, Oktagon, ACA e RIZIN também fazem noites deste tamanho, com a marca e o regulamento deles.
+		if _circuit_named(ev) == "" and not RealOrgs.of_name(_series(ev)).is_empty():
+			return "reg"
 		return circuit_of_event(ev)
 	return "reg"
 

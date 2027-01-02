@@ -66,10 +66,8 @@ func _ready() -> void:
 	page._section("p4p")
 	_check(page.hits[0].weight == "F61" and page.hits[0].div == "F61", "Categoria no P4P feminino")
 	await _shot("05-p4p", page)
-	page.cards = true
 	page._section("champs")
 	await _shot("06-cinturoes", page)
-	page.cards = false
 	page._section("all")
 	page.field.text = "brasil"
 	page.field.text_changed.emit(page.field.text)
