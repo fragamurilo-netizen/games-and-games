@@ -12,6 +12,7 @@ uniform float unit = 3.85; // unidades do palco por metro
 uniform float fine = 1.;   // 0 no celular mais simples
 uniform float lift = 1.;   // quanto da luz assada aparece
 uniform float sun = .30;   // quanto das luzes do motor cai no cenário (em quem anda elas caem inteiras)
+uniform mat4 undo = mat4(1.); // desfaz o giro do lugar inteiro (sparring: o salão gira com a lona), para o desenho não correr
 varying vec3 wp;
 varying vec3 lp;
 varying vec3 span;
@@ -35,7 +36,7 @@ float cn(vec2 p) {
 }
 
 void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz / unit;
+	wp = (undo * MODEL_MATRIX * vec4(VERTEX, 1.)).xyz / unit;
 	if (sheet) {
 		baked = COLOR.rgb * 2.;
 		paint = tint.rgb;
@@ -57,6 +58,7 @@ void vertex() {
 void fragment() {
 	int m = int(mat_id + .5);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz);
+	nw = mat3(undo) * nw;
 	vec3 a = abs(nw);
 	// Plano de desenho: o eixo mais de frente para a normal.
 	vec2 p = a.y > a.x && a.y > a.z ? wp.xz : (a.x > a.z ? wp.zy : wp.xy);

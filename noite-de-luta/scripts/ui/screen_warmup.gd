@@ -500,6 +500,7 @@ const S_PHOTO_GALLERY := preload("res://scripts/ui/screens/photo_gallery_screen.
 const S_SCOUT := preload("res://scripts/ui/screens/scout_screen.gd")
 const S_OFFER_SET := preload("res://scripts/ui/screens/offer_set_screen.gd")
 const S_CHALLENGE := preload("res://scripts/ui/screens/challenge_screen.gd")
+const S_SPARRING := preload("res://scripts/ui/screens/sparring_screen.gd")
 const S_SETTINGS := preload("res://scripts/ui/screens/settings_screen.gd")
 const S_CAREER_EDITOR := preload("res://scripts/ui/screens/career_editor_screen.gd")
 const S_ATHLETE_EDIT := preload("res://scripts/ui/screens/athlete_edit_screen.gd")
