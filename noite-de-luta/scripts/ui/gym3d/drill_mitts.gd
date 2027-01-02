@@ -63,36 +63,56 @@ func _setup() -> void:
 	coach.gaze = Vector3.INF
 	_profile(coach.at, [coach], true, 0.96)
 	for s in 2:
-		var pad_mesh := MeshInstance3D.new()
-		var ball := SphereMesh.new()
-		ball.radius = 0.5
-		ball.height = 1.0
-		ball.radial_segments = 20
-		ball.rings = 10
-		pad_mesh.mesh = ball
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("#16171A")
-		mat.roughness = 0.42
-		mat.metallic_specular = 0.5
-		pad_mesh.material_override = mat
+		var pad_mesh := _make_pad()
 		view.room.add_child(pad_mesh)
-		var dot := MeshInstance3D.new()
-		var disc := CylinderMesh.new()
-		disc.top_radius = 0.26
-		disc.bottom_radius = 0.26
-		disc.height = 0.08
-		disc.radial_segments = 24
-		disc.rings = 0
-		dot.mesh = disc
-		var red := StandardMaterial3D.new()
-		red.albedo_color = Color("#C8202A")
-		red.roughness = 0.5
-		dot.material_override = red
-		dot.rotation.x = PI * 0.5
-		dot.position.z = 0.47
-		pad_mesh.add_child(dot)
 		_pads.append(pad_mesh)
 	_hold()
+
+
+func _leather(tint: Color, rough: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = rough
+	mat.metallic_specular = 0.5
+	return mat
+
+
+## A peça que ele segura em cada mão, com a face de bater em +Z.
+func _make_pad() -> MeshInstance3D:
+	var pad_mesh := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 20
+	ball.rings = 10
+	pad_mesh.mesh = ball
+	pad_mesh.material_override = _leather(Color("#16171A"), 0.42)
+	var dot := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.26
+	disc.bottom_radius = 0.26
+	disc.height = 0.08
+	disc.radial_segments = 24
+	disc.rings = 0
+	dot.mesh = disc
+	dot.material_override = _leather(Color("#C8202A"), 0.5)
+	dot.rotation.x = PI * 0.5
+	dot.position.z = 0.47
+	pad_mesh.add_child(dot)
+	return pad_mesh
+
+
+## Largura, altura e grossura da peça, em metros, e quanto ela fica à frente da mão.
+func _pad_size() -> Vector3:
+	return Vector3(0.20, 0.25, 0.075)
+
+
+func _calls() -> Array:
+	return SERIES
+
+
+func _lessons() -> Array:
+	return LESSONS
 
 
 func _exit_tree() -> void:
@@ -136,26 +156,45 @@ func _hold() -> void:
 	var face: Basis = coach.root.global_transform.basis.orthonormalized()
 	for s in 2:
 		var palm := Vector3(1, 0, 0)
-		if cue != "" and cue != "esquiva" and _hand(cue) == s:
+		if cue != "" and cue != "esquiva" and _holds(cue, s):
 			var v := _palm(cue)
 			palm = Vector3(-v.x, v.y, v.z)
 		var out := (face * palm).normalized()
 		var up := Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT
 		var b := Basis.looking_at(-out, up)
-		_pads[s].global_transform = Transform3D(b.scaled_local(Vector3(0.20, 0.25, 0.075) * M), (coach.hands[s] as Vector3) + out * 0.10 * M)
+		_pads[s].global_transform = Transform3D(b.scaled_local(_pad_size() * M), (coach.hands[s] as Vector3) + out * 0.10 * M)
+
+
+## Esta mão dele recebe o golpe pedido?
+func _holds(key: String, s: int) -> bool:
+	return _hand(key) == s
+
+
+## Onde ele põe cada mão para este pedido.
+func _offer(key: String) -> Array:
+	var marks: Array = [null, null]
+	marks[_hand(key)] = _mark(key)
+	return marks
+
+
+## Quanto tempo ele espera por este golpe: um chute demora mais do que um jab.
+func _patience(_key: String) -> float:
+	return 1.0
 
 
 func _next() -> void:
 	if combo.is_empty() or combo_i >= combo.size():
-		var top := clampi(3 + int((1.0 - left / length) * 9.0) + roundi(2.0 * skill_k()), 3, SERIES.size())
+		var calls := _calls()
+		var lessons := _lessons()
+		var top := clampi(3 + int((1.0 - left / length) * 9.0) + roundi(2.0 * skill_k()), 3, calls.size())
 		_turn = not _turn
 		if _turn and not study.is_empty():
-			_order(LESSONS[rng.randi() % clampi(2 + int((1.0 - left / length) * 6.0), 2, LESSONS.size())], 1.0)
+			_order(lessons[rng.randi() % clampi(2 + int((1.0 - left / length) * 6.0), 2, lessons.size())], 1.0)
 		else:
-			_order(SERIES[rng.randi() % top], 1.0)
+			_order(calls[rng.randi() % top], 1.0)
 	cue = String(combo[combo_i])
 	# O golpe em treino pede três dedos ao mesmo tempo: o técnico segura a mão ali um pouco mais.
-	cue_len = lerpf(1.30, 0.72, 1.0 - left / length) * lerpf(0.94, 1.12, skill_k()) * (1.45 if cue == ARM else 1.0)
+	cue_len = lerpf(1.30, 0.72, 1.0 - left / length) * lerpf(0.94, 1.12, skill_k()) * (1.45 if cue == ARM else 1.0) * _patience(cue)
 	cue_t = 0.0
 	cues += 1
 	hands.ask = cue if cues < 14 or cue == ARM else ""
@@ -164,9 +203,7 @@ func _next() -> void:
 		_swing = 0.0
 		coach.act_data.marks = [null, null]
 	else:
-		var marks: Array = [null, null]
-		marks[_hand(cue)] = _mark(cue)
-		coach.act_data.marks = marks
+		coach.act_data.marks = _offer(cue)
 
 
 func _want(move: String) -> void:

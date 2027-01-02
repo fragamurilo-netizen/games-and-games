@@ -158,7 +158,7 @@ static func finish(w: GameWorld, f: Fighter, id: String, score: float, extra := 
 
 
 ## Aparelhos com placar: a marca de referência de quem tem nível médio e as habilidades que fazem diferença ali.
-const BOARDS := {"saco": [17000.0, ["maos", "potencia", "cardio"]], "pera": [9000.0, ["maos", "velocidade"]], "teto": [12000.0, ["maos", "defesa", "velocidade"]], "manopla": [14000.0, ["maos", "defesa", "movimentacao"]], "sparring": [5000.0, ["maos", "defesa", "qi"]]}
+const BOARDS := {"saco": [17000.0, ["maos", "potencia", "cardio"]], "pera": [9000.0, ["maos", "velocidade"]], "teto": [12000.0, ["maos", "defesa", "velocidade"]], "manopla": [14000.0, ["maos", "defesa", "movimentacao"]], "chutes": [13000.0, ["chutes", "movimentacao"]], "sparring": [5000.0, ["maos", "defesa", "qi"]]}
 
 
 ## Marca de um colega neste aparelho. Treina como todo mundo: de tempos em tempos ela sobe um pouco.

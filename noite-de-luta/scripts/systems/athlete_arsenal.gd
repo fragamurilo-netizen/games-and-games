@@ -60,6 +60,8 @@ const USE := {
 	"chute_frontal_rosto": "Vem por baixo, por dentro da guarda, no queixo.", "chute_obliquo": "Trava o joelho de quem quer andar para a frente.", "palmada": "De mão aberta, por fora da guarda.",
 	"soco_curto": "Agarrado, com o braço que sobrou.", "chute_escora": "Segura no peito quem vem com pressa.", "chute_pontape": "Trava o quadril e mata a entrada."}
 
+const BASICS := {"mf": "jab", "mt": "direto", "pf": "chute_frontal", "pt": "chute_baixo", "queda": "duas_pernas", "fin": "mata_leao"}
+
 const LESSON_KO := ["Foi com isso que #opp te parou. Ninguém leva o mesmo golpe duas vezes, e agora ele é seu.", "Você caiu nesse aqui. Então vamos desmontar ele até você saber fazer melhor do que #opp.",
 	"Dói ver de novo, eu sei. Mas quem entende o golpe que levou aprende a dar."]
 const LESSON := ["#opp te acertou isso a luta inteira. Está na hora de saber fazer.", "Você passou a noite levando esse. Agora é a sua vez de usar.", "Vi a luta com #opp três vezes. Era sempre o mesmo golpe. Vamos roubar."]
@@ -187,6 +189,22 @@ static func stations(k: String) -> Array:
 	return out
 
 
+## Onde se treina este golpe, em palavras: os aparelhos da academia ou a sessão do quadro da semana.
+static func where(k: String) -> String:
+	match kind_of(k):
+		"queda":
+			return I18n.t("Sessão de quedas, no quadro da semana")
+		"fin":
+			return I18n.t("Sessão de chão, no quadro da semana")
+	return Pauta.list(stations(k).slice(0, 2).map(func(id: String) -> String: return I18n.t(String(Day.STATIONS[id].name))))
+
+
+## Semanas que faltam para o golpe em treino, em palavras.
+static func left_words(f: Fighter, now: Dictionary) -> String:
+	var n := weeks_left(f, String(now.k), float(now.x), float(now.k2))
+	return I18n.t("Mais %d semanas") % n if n > 1 else (I18n.t("Falta pouco") if float(now.x) >= 70.0 else I18n.t("Mais uma semana"))
+
+
 static func fit(k: String, station: String) -> float:
 	return float((WHERE[kind_of(k)] as Dictionary).get(station, 0.0))
 
@@ -278,6 +296,13 @@ static func _first(w: GameWorld, f: Fighter) -> Dictionary:
 		know[k] = {"x": snappedf(x, 0.1), "w": -1}
 		var at := slot_of(k)
 		if not own.has(at):
+			own[at] = k
+	# O básico que qualquer treino ensina, para quem já tem um mínimo daquele lado. O resto é lugar vazio a preencher.
+	for at: String in BASICS:
+		var k := String(BASICS[at])
+		var skill := f.a(skill_of(k))
+		if not own.has(at) and skill >= 43.0:
+			know[k] = {"x": snappedf(clampf((skill - 38.0) * 1.1, 4.0, 52.0), 0.1), "w": -1}
 			own[at] = k
 	return {"own": own, "know": know, "now": {}, "half": {}, "offer": {}, "lesson": {}, "seen": f.history.size(), "log": [], "deals": 0, "w0": w.week}
 
@@ -735,6 +760,12 @@ static func pitch(f: Fighter, row: Dictionary) -> String:
 			tem = tem.left(1).to_upper() + tem.substr(1)
 		t = t.replace("#tem", tem)
 	return t
+
+
+## Põe o nome do golpe numa fala: #g no meio, #G no começo da frase.
+static func put_name(t: String, k: String, f: Fighter) -> String:
+	var n := name_in(k, f)
+	return t.replace("#G", n.left(1).to_upper() + n.substr(1)).replace("#g", n)
 
 
 ## "O técnico", "Vídeo", ou o nome de quem ensina.

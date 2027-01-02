@@ -484,7 +484,7 @@ func cue(on: CanvasItem, move: String, c: Vector2, h: float, tint: Color) -> voi
 	var widths: Array = []
 	var total := 0.0
 	for part: String in parts:
-		var w := h * 0.8
+		var w := h * (0.8 if part == "seta" or not LIMBS.has(part) else 1.0)
 		if part != "seta" and not touch:
 			w = PadIcons.width(part, h) if pad else maxf(h, _mid.get_string_size(String(KEY_NAMES[part]), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(h * 0.64)).x + h * 0.4)
 		widths.append(w)
