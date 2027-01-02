@@ -3266,6 +3266,27 @@ func corner_face_at(at: Vector2) -> Vector2:
 	return _tv.corner.face_at(at / size.max(Vector2.ONE))
 
 
+## Onde um ponto do rosto aparece nesta vista.
+func corner_point(at: Vector2) -> Vector2:
+	return _tv.corner.on_screen(at) * size
+
+
+## De que lado do rosto cada lesão está: -1 é a direita do atleta, no sentido de `corner_aim`.
+func corner_sides(side: int) -> Vector4:
+	return -ArenaEffects.sides(_figs[side].rig) if side < _figs.size() else -Vector4.ONE
+
+
+## O gelo que ainda há no ferro e o sangue que o algodão já puxou, de 0 a 1.
+func corner_state(cold: float, soak: float) -> void:
+	_tv.corner.cold = cold
+	_tv.corner.soak = soak
+
+
+## A mão pesou: ele se encolhe.
+func corner_hurt() -> void:
+	_tv.corner.sting = 1.0
+
+
 func corner_close() -> void:
 	_tv.corner.close()
 

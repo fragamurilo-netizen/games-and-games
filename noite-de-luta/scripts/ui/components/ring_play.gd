@@ -8,11 +8,16 @@ extends Control
 signal round_over
 ## A pessoa larga o controle no meio do round. `watch`: acompanha o resto em vez de só saber o resultado.
 signal gave_up(watch: bool)
+## O minuto do canto acabou. `care` é o trabalho da mão (`cutman.gd`), vazio se ninguém encostou; `onward`, tocar o gongo já.
+signal tended(care: Array, onward: bool)
+## Do canto para o painel de instruções.
+signal plan
 
 const Bout := preload("res://scripts/systems/boxing_bout.gd")
 const PlayPad := preload("res://scripts/ui/components/play_pad.gd")
 const FightPad := preload("res://scripts/ui/components/fight_pad.gd")
 const Gauge := preload("res://scripts/ui/components/count_gauge.gd")
+const Hands := preload("res://scripts/ui/components/corner_hands.gd")
 ## Depois do gongo o último golpe termina na imagem antes de o palco ir para o canto.
 const TAIL_S := 1.3
 const MINE := 0
@@ -35,6 +40,7 @@ var _down := false
 var _tail := 0.0
 var _clap := false
 var _held := false
+var _hands: Hands
 
 
 func _init() -> void:
@@ -258,7 +264,9 @@ func _on_impact(beat: Dictionary, blocked: bool) -> void:
 # --- Comando e pausa ----------------------------------------------------------------------
 
 func handle(event: InputEvent) -> bool:
-	return pad != null and not _held and pad.handle(event)
+	if _held:
+		return false
+	return _hands.handle(event) if _hands != null else pad != null and pad.handle(event)
 
 
 func _command(key: String) -> void:
@@ -272,6 +280,8 @@ func hold(on: bool) -> void:
 	_held = on
 	if pad != null:
 		pad.clear_input()
+	if _hands != null:
+		_hands.hold(on)
 	if stage != null:
 		stage.set_process(not on)
 		stage.ring_voice.pause(on)
@@ -280,15 +290,16 @@ func hold(on: bool) -> void:
 
 
 func pause_menu() -> void:
-	if _held or UIManager.has_modal() or _phase == "":
+	if _held or UIManager.has_modal() or _phase == "" and _hands == null:
 		return
 	hold(true)
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 524
 	v.add_child(UIKit.label(I18n.t("Luta pausada"), "H2"))
 	v.add_child(UIKit.button(I18n.t("Continuar"), "PrimaryButton", UIManager.close_modal))
-	v.add_child(UIKit.button(I18n.t("Assistir o resto do round"), "InkButton", _give.bind(true)))
-	v.add_child(UIKit.button(I18n.t("Simular o resto do round"), "GhostButton", _give.bind(false)))
+	if _hands == null:
+		v.add_child(UIKit.button(I18n.t("Assistir o resto do round"), "InkButton", _give.bind(true)))
+		v.add_child(UIKit.button(I18n.t("Simular o resto do round"), "GhostButton", _give.bind(false)))
 	v.add_child(UIKit.button(I18n.t("Ver comandos"), "GhostButton", ControlGuide.open))
 	v.add_child(ControlGuide.options(_swap_pad))
 	UIManager.show_modal(v, true).tree_exited.connect(func():
@@ -319,22 +330,43 @@ func _swap_pad() -> void:
 
 ## Voltar do Android e Esc param a luta. Entre os rounds não há o que parar.
 func back() -> void:
-	if playing():
+	if playing() or _hands != null:
 		pause_menu()
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and pad != null and is_inside_tree() and is_visible_in_tree():
-		pad.clear_input()
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and (pad != null or _hands != null) and is_inside_tree() and is_visible_in_tree():
 		pause_menu()
 
 
 # --- Depois do gongo ----------------------------------------------------------------------
 
-## O intervalo: cada um vai para o seu canto e a pessoa decide quando voltar.
-func rest(items: Array) -> void:
-	offer(items)
+## O intervalo nas mãos de quem joga: a câmera vai para os olhos do cutman. `boxers` são os dois do circuito, como
+## saíram do round.
+func tend(w: GameWorld, boxers: Array) -> void:
+	offer([])
+	stage.cut_replay()
+	if not stage._best.is_empty():
+		# O melhor momento do round passa quando ninguém está cuidando do rosto dele.
+		stage._best["played"] = true
+	_hands = Hands.new()
+	add_child(_hands)
+	if UIManager.main != null:
+		UIManager.main.controller.release()
+	_hands.done.connect(_leave_corner)
+	_hands.plan.connect(func():
+		_leave_corner(_hands.cut.care(), false)
+		plan.emit())
+	_hands.open(view, stage, w, boxers, MINE, e.round_no)
 
+
+func _leave_corner(care: Array, onward: bool) -> void:
+	var worked := _hands.cut.worked
+	_hands.close()
+	remove_child(_hands)
+	_hands.queue_free()
+	_hands = null
+	tended.emit(care if worked else [], onward)
 
 
 ## Um botão no pé da imagem, sem placa: seguir, ver o resultado.

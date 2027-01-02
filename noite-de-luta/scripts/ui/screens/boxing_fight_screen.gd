@@ -18,6 +18,7 @@ const EchoStrip := preload("res://scripts/ui/components/fight_echo.gd")
 const MomentCard := preload("res://scripts/ui/components/fight_moment.gd")
 const Options := preload("res://scripts/ui/components/fight_options.gd")
 const RingPlay := preload("res://scripts/ui/components/ring_play.gd")
+const CornerHands := preload("res://scripts/ui/components/corner_hands.gd")
 ## O nome curto de cada ordem, do jeito que se grita do canto.
 const SHOUTS := [["sair","Jab!"],["cortar","Cerca!"],["pare","Amarra!"],["baixo","Corpo!"],["agora","Acelera!"]]
 ## Segundos de luta até a faixa contar o que a ordem rendeu.
@@ -120,6 +121,8 @@ var _live: RingPlay
 var _duel: FightEngine
 var _orders_open: Array = []
 var _reels := {}
+## O gelo e o cotonete na mão de quem só assiste, aberto pelo painel.
+var _hands: CornerHands
 
 
 func setup(p: Dictionary) -> void:
@@ -180,6 +183,7 @@ func _rebuild() -> void:
 
 func on_hide() -> void:
 	set_process(false)
+	_close_hands()
 	if _live != null:
 		_live.hold(true)
 	if _full:
@@ -194,6 +198,9 @@ func on_hide() -> void:
 func editor_back() -> bool:
 	if is_instance_valid(_moment_card):
 		_moment_card.leave()
+		return true
+	if _hands != null:
+		_hands.finish()
 		return true
 	if _live != null:
 		_live.back()
@@ -344,6 +351,13 @@ func _corner_card(c: VBoxContainer) -> void:
 				tile.add_child(UIKit.bar(value,1.0,spec[2],7))
 				metrics.add_child(tile)
 			box.add_child(metrics)
+			if _mode != "replay":
+				# Uma vez por intervalo: o minuto é um só.
+				var cared: bool = _engine.record(_engine.round_no+1).has("care")
+				var treat := UIKit.button(I18n.t("Rosto tratado neste intervalo" if cared else "Tratar o rosto com a mão"),"GhostButton" if cared else "InkButton",_tend_here)
+				treat.name = "Tratar"
+				treat.disabled = cared
+				box.add_child(treat)
 	, 8))
 
 
@@ -642,6 +656,8 @@ func _fight_round() -> void:
 	_live.mount(_stage,_display)
 	_live.round_over.connect(_played_over)
 	_live.gave_up.connect(_gave_up)
+	_live.tended.connect(_tended)
+	_live.plan.connect(_leave_ring)
 	_live.begin(_engine,_duel)
 
 
@@ -683,7 +699,48 @@ func _played_over() -> void:
 		return
 	_store_damage()
 	_keep_career()
-	_live.rest([["Round %d" % (_engine.round_no+1),"PrimaryButton",_play_on],["Painel do canto","InkButton",_leave_ring]])
+	_live.tend(_world,[_engine.boxer(0),_engine.boxer(1)])
+
+
+## O trabalho da mão entra no round que vem. Quem não encostou fica com o cuidado da equipe, como sempre.
+func _tended(care: Array, onward: bool) -> void:
+	_keep_care(care)
+	if onward:
+		_play_on()
+	else:
+		_live.offer([["Round %d" % (_engine.round_no+1),"PrimaryButton",_play_on],["Painel do canto","InkButton",_leave_ring]])
+
+
+func _keep_care(care: Array) -> void:
+	if care.is_empty():
+		return
+	_engine.write(_engine.round_no+1,{"care":care})
+	_row.played = _engine.played.duplicate(true)
+	_keep_career()
+
+
+## Do painel: o canto abre por cima da tela, o trabalho fica guardado para o próximo round e a pessoa volta para o plano.
+func _tend_here() -> void:
+	if _state != "corner" or _hands != null or _round.is_empty() or not _engine.result.is_empty():
+		return
+	_hands = CornerHands.new()
+	_hands.label_go = I18n.t("Pronto")
+	add_child(_hands)
+	if UIManager.main != null:
+		UIManager.main.controller.release()
+	_hands.done.connect(func(care: Array, _onward: bool):
+		_keep_care(care if _hands.cut.worked else [])
+		_close_hands()
+		refresh())
+	_hands.open_alone(_world,_f[0],_f[1],"ranked",[_engine.boxer(0),_engine.boxer(1)],0,_engine.round_no)
+
+
+func _close_hands() -> void:
+	if _hands == null:
+		return
+	_hands.close()
+	_hands.queue_free()
+	_hands = null
 
 
 ## O próximo round sem sair do ringue.
@@ -760,6 +817,10 @@ func _fit_ring() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _hands != null:
+		if UIManager.current() == self and not UIManager.has_modal() and _hands.handle(event):
+			get_viewport().set_input_as_handled()
+		return
 	if _live != null:
 		if UIManager.current() == self and not UIManager.has_modal() and _live.handle(event):
 			get_viewport().set_input_as_handled()

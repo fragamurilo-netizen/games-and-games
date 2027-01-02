@@ -11,8 +11,8 @@ const SIZE := 26
 const GRAIN := 0.0001
 const STOPS := ["KO", "TKO"]
 const FALLS := ["", "em_pe", "corpo", "desaba", "cara", "costas"]
-## O cuidado feito com a mão no intervalo: ferro gelado, cotonete com pressão, vaselina e fôlego. De 0 (nada) a 1 (perfeito).
-const CARES := 4
+## O cuidado feito com a mão no intervalo, lesão por lesão (`cutman.gd`).
+const Cutman := preload("res://scripts/systems/cutman.gd")
 
 
 # --- Do canto para o ringue ---------------------------------------------------------------
@@ -150,7 +150,7 @@ static func valid(rec: Variant, limit := 180.0) -> bool:
 		return false
 	if rec.is_empty():
 		return true
-	if rec.has("care") and not _cared(rec.care):
+	if rec.has("care") and not Cutman.valid(rec.care):
 		return false
 	if not rec.has("b"):
 		return rec.size() == int(rec.has("care"))
@@ -174,15 +174,6 @@ static func valid(rec: Variant, limit := 180.0) -> bool:
 			if not rec.s[i].has(key):
 				return false
 	return _stopped(rec.stop)
-
-
-static func _cared(care: Variant) -> bool:
-	if not care is Array or care.size() != CARES:
-		return false
-	for value: Variant in care:
-		if not (value is float or value is int) or not is_finite(value) or value < 0.0 or value > 1.0:
-			return false
-	return true
 
 
 static func _stopped(stop: Dictionary) -> bool:

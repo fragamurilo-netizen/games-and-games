@@ -9,6 +9,7 @@ const CALLS := {"sair":"Jab e saída", "cortar":"Feche as saídas", "pare":"Queb
 const MOMENTS := {"acabar":"Ir para acabar", "trocar":"Trocar no meio", "aposta":"Tudo no nocaute"}
 const Ring := preload("res://scripts/systems/boxing_ring.gd")
 const Bout := preload("res://scripts/systems/boxing_bout.gd")
+const Cutman := preload("res://scripts/systems/cutman.gd")
 const LEADS := ["livre", "duplo", "isca", "tronco"]
 const EXITS := ["livre", "pivo", "cerco", "amarrar"]
 const TRIGGERS := ["livre", "salvar", "ferir", "roubar"]
@@ -255,18 +256,22 @@ class Boxer:
 		elif pace == "medido":
 			tactic += Vector4(-0.024, -0.146, 0, -0.09)
 
-	## O minuto trabalhado com a mão: gelo, cotonete, vaselina e fôlego, cada um de 0 a 1. Entra por cima do cuidado da
-	## equipe, então um intervalo bem feito vale mais que a ordem automática e nunca menos.
+	## O minuto trabalhado com a mão (`cutman.gd`). Entra por cima do cuidado da equipe, então um intervalo bem feito vale
+	## mais que a ordem automática e nunca menos.
 	func tend(care: Array) -> void:
-		swell *= 1.0 - 0.34 * float(care[0])
-		var dry := 1.0 - 0.86 * float(care[1])
+		swell = Cutman.eased(swell, marked, care)
+		var before := 0.0
+		var after := 0.0
+		for site in 4:
+			before += flows[site]
+			flows[site] *= Cutman.open(site, care)
+			after += flows[site]
+			sites[site] *= Cutman.edge(site, care)
+		# Sem lesão localizada, o sangue segue a mão que mais segurou.
+		var dry := after / before if before > 0.0 else 1.0
 		bleed *= dry
 		active *= dry
-		for site in 4:
-			flows[site] *= dry
-			# A vaselina fecha a beirada: a mesma luva reabre menos aquele corte.
-			sites[site] *= 1.0 - 0.30 * float(care[2])
-		stamina = minf(1.0, stamina + 0.034 * float(care[3]) * (1.0 - 0.46 * body))
+		stamina = minf(1.0, stamina + Cutman.wind(care) * (1.0 - 0.46 * body))
 
 	func face_hit(site: int, impulse: float, quality: float, new_cut: float) -> void:
 		# Mais contatos com luvas acolchoadas. A marca cresce aos poucos
