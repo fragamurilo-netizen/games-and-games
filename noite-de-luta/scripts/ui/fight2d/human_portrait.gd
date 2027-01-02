@@ -135,11 +135,6 @@ static func at_hand(f: Fighter, w: GameWorld) -> bool:
 	return true
 
 
-## A leitura desta chave está na fila ou andando.
-static func reading(key: String) -> bool:
-	return _queue.any(func(job: Dictionary) -> bool: return job.key == key)
-
-
 # --- Esboço ----------------------------------------------------------------------------------------
 
 ## No criador de personagem a régua anda mais rápido que a leitura do retrato. O pacote já lido serve de molde: a pele é a

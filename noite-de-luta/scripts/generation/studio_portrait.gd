@@ -792,13 +792,17 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 		return {}
 	var side := Bank.tile if px > 256 else (512 if px > 144 else 320)
 	var pages := {}
+	# Várias linhas abrem páginas ao mesmo tempo. Com tipo em cada conta, não há o que o motor gravar na primeira passada.
+	var marks: Vector4 = params.marks
+	var cap: int = params.get("cap", -1)
+	var whiskers: int = params.get("whiskers", -1)
 	if params.has("pessoa"):
 		var who: Dictionary = People.people[params.pessoa.id]
 		pages["base_map"] = People.image(who.foto, side)
 		pages["parts_map"] = People.image(who.marca)
 		if int(params.pessoa.other) >= 0:
 			pages["second_map"] = People.image(People.people[params.pessoa.other].foto, side)
-		if params.marks.w > 0.01:
+		if marks.w > 0.01:
 			pages["age_map"] = Bank.image(Bank.people[params.elder].pele, side)
 		return pages
 	var cache := {}
@@ -808,12 +812,12 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 		if not cache.has(p[i]):
 			cache[p[i]] = Bank.image(Bank.people[p[i]].pele, side)
 		pages[names[i]] = cache[p[i]]
-	if params.marks.w > 0.01:
+	if marks.w > 0.01:
 		pages["age_map"] = Bank.image(Bank.people[params.elder].pele, side)
-	if params.cap >= 0:
-		pages["hair_map"] = Bank.image(Bank.people[params.cap].cabelo, side)
-	if params.whiskers >= 0:
-		pages["beard_map"] = Bank.image(Bank.people[params.whiskers].barba, side)
+	if cap >= 0:
+		pages["hair_map"] = Bank.image(Bank.people[cap].cabelo, side)
+	if whiskers >= 0:
+		pages["beard_map"] = Bank.image(Bank.people[whiskers].barba, side)
 	if params.has("tracos"):
 		pages["tracos"] = PortraitTraits.image(params.tracos)
 	pages.merge(Bodies.pages(params.body, px))

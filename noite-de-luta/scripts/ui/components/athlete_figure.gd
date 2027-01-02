@@ -32,6 +32,8 @@ static var _job := {}
 ## Chaves que não deram imagem: não tentar de novo a cada quadro.
 static var _spoiled := {}
 static var _saves: Array[int] = []
+## Figuras cujo atleta escolhido ainda falta: os vizinhos da outra esperam.
+static var _urgent := {}
 
 ## Na seleção horizontal de PC a câmera sobe até a face e o lutador
 ## confirmado vira de perfil. A régua de altura segue comum aos dois.
@@ -48,8 +50,6 @@ var _wait := 0.0
 var _fade: Tween
 var _flat: Control
 var _soon: Array = []
-## O retrato que está sendo lido para o próximo corpo.
-var _reading := ""
 ## Altura do rival: os dois corpos dividem a mesma régua.
 var rival_cm := 0:
 	set(v):
@@ -89,6 +89,7 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 	_guard = guard
 	if f == null:
 		_key = ""
+		_urgent.erase(get_instance_id())
 		_tex = null
 		_drop_flat()
 		queue_redraw()
@@ -107,6 +108,7 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 		if _tex != null or _flat != null:
 			_to(0.0, 0.10)
 		waiting.emit(solid())
+	_urgent[get_instance_id()] = true
 	_wait = REST
 	set_process(true)
 
@@ -140,9 +142,13 @@ func _process(delta: float) -> void:
 		return
 	if _cache.has(_key) and _tex != _cache[_key]:
 		_use(_cache[_key])
-	if busy() or _reading != "" and HumanPortrait.reading(_reading):
+	# Nem com um corpo na montagem nem com um retrato na leitura: os dois passam pelas mesmas contas.
+	if busy() or not HumanPortrait._queue.is_empty():
 		return
-	_reading = ""
+	if _cache.has(_key) or _spoiled.has(_key):
+		_urgent.erase(get_instance_id())
+		if not _urgent.is_empty():
+			return
 	var next := _next_up()
 	if next.is_empty():
 		set_process(false)
@@ -151,10 +157,8 @@ func _process(delta: float) -> void:
 	var f: Fighter = next[2]
 	# O corpo usa o rosto lido do retrato, que sai em poucos décimos. Montar antes dele era montar duas vezes.
 	var settled := HumanPortrait.ensure(f, w) or not HumanPortrait.usable(f, w)
-	if not settled:
-		_reading = HumanPortrait.key_of(f, w)
-		if HumanPortrait.reading(_reading):
-			return
+	if not HumanPortrait._queue.is_empty():
+		return
 	_start(next[0], w, f, next[3], settled)
 
 
@@ -245,6 +249,7 @@ func _use(tex: Texture2D) -> void:
 	queue_redraw()
 	self_modulate.a = 0.35
 	_to(1.0, 0.16)
+	_urgent.erase(get_instance_id())
 	waiting.emit(false)
 
 
@@ -287,6 +292,10 @@ func _draw() -> void:
 	draw_texture_rect(_tex, Rect2((size.x - w) * 0.5, size.y - h, w, h), false)
 
 
+func _exit_tree() -> void:
+	_urgent.erase(get_instance_id())
+
+
 # --- Montagem -----------------------------------------------------------------------------------
 
 ## A imagem não depende da figura que pediu: trocada a escolha ou fechada a tela, ela vai para a memória e para o disco.
@@ -313,7 +322,10 @@ static func _prepare(w: GameWorld, f: Fighter, named: Rig2D, rig: Rig2D, view: S
 			out["foto"] = kept
 			return
 	var box := Node3D.new()
+	# A vez vale até a pose: ninguém passa pelas mesmas contas em outra linha enquanto isso (ver `studio_portrait._turn`).
+	Human3D.gate.lock()
 	Studio.build(w, f, box, corner, 0.0, rig)
+	Human3D.gate.unlock()
 	out["caixa"] = box
 
 

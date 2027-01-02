@@ -34,7 +34,7 @@ const SHOULDER := [
 static var _skin_bones := PackedInt32Array()
 static var _skin_weights := PackedFloat32Array()
 static var _hinge_lock := Mutex.new()
-static var _gate := Mutex.new()
+static var gate := Mutex.new()
 const Cervical := preload("res://scripts/ui/fight2d/cervical_3d.gd")
 const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 const EXPR := ["blink", "open", "grit", "frown", "slit", "smile"]
@@ -95,13 +95,13 @@ static func make(r: Rig2D, parent: Node) -> Human3D:
 	# A seleção e o criador montam corpos fora da linha principal, e as tabelas são as mesmas: um por vez. A linha
 	# principal não pode só parar e esperar, porque a outra pede coisas ao servidor de vídeo.
 	if OS.get_thread_caller_id() == OS.get_main_thread_id():
-		while not _gate.try_lock():
+		while not gate.try_lock():
 			RenderingServer.force_sync()
 			OS.delay_msec(1)
 	else:
-		_gate.lock()
+		gate.lock()
 	b._make(r, parent)
-	_gate.unlock()
+	gate.unlock()
 	return b
 
 
