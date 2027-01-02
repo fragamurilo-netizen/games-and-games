@@ -101,6 +101,10 @@ func _same(kind: String, name_: String, d: Dictionary, got: Dictionary) -> void:
 			if f.k != BodyDesign.BASE and DesignSpec.visible(f, a):
 				check(FaceDesign._alike(a[f.k], b[f.k]), "%s: %s volta igual (%s, %s)" % [name_, f.k, a[f.k], b[f.k]])
 		return
+	if kind == "tinta":
+		# As escolhas sobre as tatuagens antigas são do atleta que veste, não da criação.
+		check(FaceDesign._alike(InkDesign.full(d).pecas, InkDesign.full(got).pecas), "%s: volta igual\n      %s\n      %s" % [name_, d, got])
+		return
 	if kind != "rosto":
 		check(JSON.stringify(got, "", true) == JSON.stringify(d, "", true), "%s: volta igual\n      %s\n      %s" % [name_, d, got])
 		return
