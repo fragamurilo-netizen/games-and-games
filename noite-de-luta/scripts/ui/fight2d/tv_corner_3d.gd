@@ -59,6 +59,10 @@ var gaze := Vector2.ZERO
 var lamp_at := Vector2.ZERO
 
 
+## Quanto o técnico de cada lado recuou para dar lugar à cabeça e ao braço do atleta, sem tranco (-1 = ainda não chegou).
+var _yield := [-1.0, -1.0]
+
+
 func _init(view: FightView3D) -> void:
 	super(view)
 	_card = Placa.new(view)
@@ -187,6 +191,7 @@ func begin() -> void:
 	_seen = [0, 0]
 	_shot = ""
 	_exam = 0.0
+	_yield = [-1.0, -1.0]
 
 
 ## O canto de cada um: a espuma vermelha de um lado, a azul do outro, e o banco a um palmo dela.
@@ -466,13 +471,20 @@ func _coach(i: int, near: float) -> void:
 	var c := corner(i)
 	var hand := _hand(i)
 	# Curvado para a frente, com a cabeça abaixo da do atleta: quem fala olha para cima, e o rosto dele fica livre.
-	var at: Vector3 = c.seat + c.ahead * 3.05 * u + c.right * hand * 2.55 * u
+	var at: Vector3 = c.seat + c.ahead * 3.15 * u + c.right * hand * 2.68 * u
 	var to: Vector3 = (_heads[i] - at) * FLAT
 	var look := knelt(r, fig.body, at, Actor.yaw_of(to), clock + i * 2.0, 0.30)
-	# Perto do rosto dele, nunca colado: quando o tronco sobe na gravação, o corpo inteiro recua o que passou.
+	# Perto do rosto dele, nunca colado: quando o tronco sobe na gravação, o corpo inteiro recua o que passou. O braço de
+	# quem bebe ou gesticula também pede lugar.
 	var gap: Vector3 = (look.p[P.HEAD] - _heads[i]) * FLAT
-	if gap.length() < 2.15 * u:
-		move(look.p, gap.normalized() * (2.15 * u - gap.length()))
+	var need := maxf(0.0, 2.25 * u - gap.length())
+	var mine: PackedVector3Array = v._figs[i].spots[0]
+	for a: Vector2i in [Vector2i(P.SH, P.EL), Vector2i(P.EL, P.WR), Vector2i(P.SH + 1, P.EL + 1), Vector2i(P.EL + 1, P.WR + 1)]:
+		var near_arm := Geometry3D.get_closest_point_to_segment(look.p[P.HEAD], mine[a.x], mine[a.y])
+		need = maxf(need, 0.74 * u - near_arm.distance_to(look.p[P.HEAD]))
+	var gave := float(_yield[i])
+	_yield[i] = need if gave < 0.0 else move_toward(gave, need, maxf(0.0, v._film_dt) * (2.6 if need > gave else 0.7) * u)
+	move(look.p, gap.normalized() * float(_yield[i]))
 	borrow_arms(look, r, "fala_solta" if i == 0 else "fala_outro", clock * 1.1 + i * 3.0, 0.9, hand < 0.0)
 	# Uma mão volta e meia segura o joelho dele.
 	var hold := smoothstep(0.2, 0.7, sin(clock * 0.9 + i)) * near

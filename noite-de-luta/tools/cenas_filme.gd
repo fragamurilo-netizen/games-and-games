@@ -14,6 +14,7 @@ extends SceneTree
 ## `--foto` na `cerimonia` abre a ficha dos dois com a foto ou o retrato, e não com o modelo 3D.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
 ## `--raio` não filma: mede cada quadro do trecho com `raio_x.gd` e escreve a lista de defeitos. Roda com `--headless`.
+## `--olha=nome:de:ate`, junto do `--raio`, escreve quadro a quadro onde estão cabeça, quadril, mãos e pés daquela pessoa.
 
 var _next := 0
 var _ray: RefCounted
@@ -23,6 +24,7 @@ var _ray: RefCounted
 func _measure(view: FightView3D, t: float) -> void:
 	if _ray == null:
 		_ray = preload("res://tools/raio_x.gd").new()
+		_ray.watching = _arg("olha", "").split(":", false)
 	_ray.step(view, t, 1.0 / 60.0)
 
 
@@ -417,6 +419,8 @@ func _initialize() -> void:
 			continue
 		if _has("raio") and clock >= from:
 			_measure(view, clock)
+		if _has("eixo") and guard % 6 == 0:
+			print("EIXO %.2f cx=%.2f x0=%.2f px=%.2f %.2f ref=%.2f pos=%s flat=%.2f live=%s w=%.2f act=%s p=%.2f mat=%s spot=%s %s" % [clock, st._cx, st._ground_x0(st.st) if st.st.get("pos","") == "chao" else 99.0, st.rigs[0].px, st.rigs[1].px, st.ref.px, st.st.get("pos",""), view._floor._flat.x, view._floor.live, view._floor.weight, st._act.get("type","-"), float(st._act.get("p",0.0)), st.mat_turn, view._figs[0].frame_hip, view._figs[1].frame_hip])
 		if _has("diario") or _has("raio"):
 			clock += dt
 			if clock > to:

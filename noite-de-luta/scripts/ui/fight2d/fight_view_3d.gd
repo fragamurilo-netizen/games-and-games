@@ -2737,9 +2737,11 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 		var u := float(r.joints(0.0, 0.0, 1.0).U)
 		var still := smoothstep(Walkout.SLOW_AT, Walkout.STOP_AT, lt)
 		var acts := {}
+		# A equipe leva o braço no tempo de gente: com a conta curta do atleta a mão do segurança ia ao ouvido num tranco.
+		var calm := 2.4 if gait.has("role") else 1.0
 		for sd: String in ["na", "fa"]:
-			var far := absf(float(r.pose[sd + "_s"]) - float(plain[sd + "_s"])) / 26.0
-			var bent := maxf(0.0, float(r.pose[sd + "_e"]) - float(gait.sty.elbow) - 11.0) / 34.0
+			var far := absf(float(r.pose[sd + "_s"]) - float(plain[sd + "_s"])) / (26.0 * calm)
+			var bent := maxf(0.0, float(r.pose[sd + "_e"]) - float(gait.sty.elbow) - 11.0) / (34.0 * calm)
 			# O gesto é um momento da caminhada, não a caminhada inteira de guarda armada: o resto do corredor o braço
 			# é o de quem anda. A parada no fim é da gravação.
 			var brief := 1.0 if entry == "oracao" or gait.has("role") else 0.0
@@ -3013,6 +3015,10 @@ func _ref_watch(loose: bool) -> void:
 		var foe := mid
 		if brain._winner in [0, 1]:
 			foe.x = brain.rigs[brain._winner].px
+			if brain.ref_mark.is_finite() and _figs.size() == 2 and _figs[0].has("frame_hip") and _figs[1].has("frame_hip"):
+				# No chão em volume os dois estão onde os corpos estão, e não na linha do palco.
+				foe = (_figs[brain._winner].frame_hip as Vector3) * Vector3(1, 0, 1)
+				mid = (foe + (_figs[1 - brain._winner].frame_hip as Vector3) * Vector3(1, 0, 1)) * 0.5
 		var lens := (_cam.global_position - at) * Vector3(1, 0, 1)
 		var table := lens.normalized() if lens.length() > 0.5 else Vector3.BACK
 		var near := mid.lerp(foe, approach) - (at + slide)
@@ -3029,6 +3035,55 @@ func _ref_watch(loose: bool) -> void:
 	var spin := Basis(Vector3.UP, turn)
 	f.root.transform = Transform3D(spin, at + slide - spin * at)
 	f.ground = at + slide
+
+
+## Onde o árbitro trabalha na finalização: fora dos dois corpos, ao alcance do ombro de quem aperta e do lado de onde ele
+## vem.
+func _mark_ref(live: bool) -> void:
+	if not brain._ended or not live or brain._method != "FIN" or brain._winner not in [0, 1]:
+		if not brain._ended:
+			brain.ref_mark = Vector2.INF
+		return
+	if not brain.mat_spot.is_finite() or AppSettings.reduce_motion or not _ref_fig.has("ground") or _floor.weight < 0.9 or _tv.release.arrived():
+		return
+	var bodies: Array[PackedVector3Array] = []
+	for f: Dictionary in _figs:
+		var seen: Array = f.get("spots", [])
+		if seen.size() != 3:
+			return
+		bodies.append(seen[0])
+	var u: float = _ref_fig.rig.height_k
+	var won := bodies[brain._winner]
+	var chest := won[LooseBody.NECK].lerp(won[LooseBody.HIP], 0.25) * Vector3(1, 0, 1)
+	var here: Vector3 = (_ref_fig.ground as Vector3) * Vector3(1, 0, 1)
+	var was := Vector3(brain.ref_mark.x, 0.0, brain.ref_mark.y) if brain.ref_mark.is_finite() else here
+	var best := INF
+	var spot := was
+	for n in 24:
+		for ring in 5:
+			var at := chest + Vector3.RIGHT.rotated(Vector3.UP, TAU * n / 24.0) * (1.9 + 0.3 * ring) * u
+			if Vector2(at.x, at.z).length() > brain.bounds - 1.2:
+				continue
+			var cost := at.distance_to(here) * 0.25 + at.distance_to(was) * 0.5 + absf(at.distance_to(chest) - 2.3 * u) * 1.2
+			# Ajoelhado ali, os joelhos dele ficam um palmo antes do corpo.
+			var knees := at + (chest - at).normalized() * 1.45 * u
+			for body: PackedVector3Array in bodies:
+				for one: Array in SCREENS:
+					var a := body[one[0]] * Vector3(1, 0, 1)
+					var b := body[one[1]] * Vector3(1, 0, 1) + Vector3.RIGHT * 0.001
+					# De pé na marca os dois pés dele cabem, e o caminho até ela não passa por cima de ninguém.
+					var gap := Geometry3D.get_closest_point_to_segment(at, a, b).distance_to(at) / u - float(one[2])
+					cost += 9.0 * maxf(0.0, 0.62 - gap)
+					cost += 3.0 * maxf(0.0, 0.30 - (Geometry3D.get_closest_point_to_segment(knees, a, b).distance_to(knees) / u - float(one[2])))
+					var near := Geometry3D.get_closest_points_between_segments(here, at, a, b)
+					cost += 3.0 * maxf(0.0, 0.40 - (near[0].distance_to(near[1]) / u - float(one[2])))
+			if cost < best:
+				best = cost
+				spot = at
+	# Os dois ainda rolam enquanto ele corre: a marca vai com eles até ele chegar, sem trocar de lado à toa.
+	if brain.ref_mark.is_finite():
+		spot = was.move_toward(spot, 9.0 * _dt)
+	brain.ref_mark = Vector2(spot.x, spot.z)
 
 
 ## Rituais que o desenho faz inteiro, de joelho ou de mãos juntas. Nos outros o atleta segue aquecendo.
@@ -3061,7 +3116,7 @@ func _present(i: int) -> Dictionary:
 	if p < MEET[0]:
 		if drawn >= 1.0:
 			return {}
-		out = warm if drawn <= 0.0 else Cena3D.step(warm, Cena3D.from_rig(r, 0.0), drawn, u)
+		out = warm if drawn <= 0.0 else Cena3D.step(warm, Cena3D.from_rig(r, 0.0), drawn, u, "%dchama" % i)
 		if not solemn and ep > 0.68:
 			# Chamado pelo nome: ergue o braço para a casa.
 			RingEntry._arms(out, r, entry, Walkout._gesture(ep, 0.70, 0.78, 0.90, 0.98), clock, r.boxing)
@@ -3070,13 +3125,13 @@ func _present(i: int) -> Dictionary:
 		var k := (p - MEET[0]) / (MEET[1] - MEET[0])
 		var way := RingEntry._walk(r, u, entry, gone, maxf(1.0 - smoothstep(0.0, 0.12, k), smoothstep(0.84, 1.0, k)), clock)
 		way = Cena3D.rebase(way, Transform3D(Basis.IDENTITY, Vector3(r.px, 0, 0)), Transform3D.IDENTITY)
-		out = Cena3D.step(warm, way, k / 0.16, u)
+		out = Cena3D.step(warm, way, k / 0.16, u, "%dmeio" % i)
 		# De olho no outro desde o primeiro passo.
 		out.look = Cena3D._turn(out.look, Vector3(r.dir, -0.04, 0), 0.75 * smoothstep(0.1, 0.5, k))
 		# Ao firmar a base, o último apoio da marcha cede à pose da
 		# encarada, inclusive a diferença de altura entre os dois rigs.
 		if p > .654:
-			out = Cena3D.step(out, Cena3D.from_rig(r, 0.0), (p - .654) / .046, u)
+			out = Cena3D.step(out, Cena3D.from_rig(r, 0.0), (p - .654) / .046, u, "%dguarda" % i)
 	return {"walk": out, "acts": {"na": 0.0, "fa": 0.0}}
 
 
@@ -3105,6 +3160,9 @@ func _stage_cast() -> void:
 			var back := 1.25
 			var down := bool(_figs[0].rig.ko) or bool(_figs[1].rig.ko)
 			var loose := false
+			# No chão a dupla não fica na linha do meio: a profundidade dele conta de onde os dois estão.
+			var deep := brain.mat_spot.y if live and brain.mat_spot.is_finite() else 0.0
+			_mark_ref(live)
 			if not brain._ended or (brain.in_replay() and not down):
 				back = {"chao": 7.0, "clinch": 8.4}.get(String(brain.st.get("pos", "solto")), 11.6)
 				loose = brain.ref_free()
@@ -3142,6 +3200,10 @@ func _stage_cast() -> void:
 				# linha deles, o corpo dele atravessava os braços de quem se encarava.
 				back = 4.3
 				loose = true
+			if brain.ref_mark.is_finite():
+				back = -brain.ref_mark.y
+			elif not down and check < 0 and not yields:
+				back -= deep
 			if _mat_was.y < 0.0 and back > 4.0:
 				back = minf(back, brain.bounds - 1.6 + _mat_was.y)
 			var rush := brain._ref_rushes() and not brain.boxing and not yields
@@ -3150,7 +3212,7 @@ func _stage_cast() -> void:
 				# A arrancada em profundidade parte no mesmo sinal que a lateral. Quem acelera e freia
 				# o corpo é `RefSteps.arrive`.
 				pace = FightStage2D.REF_SPRINT * 1.4 * float(brain._end_t >= brain._ref_leaves())
-			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * pace)
+			_ref_back = back if _snap or _ref_back <= 0.0 and not brain.ref_mark.is_finite() else move_toward(_ref_back, back, _dt * pace)
 			var apart := 1.0 if (brain.ref_hands_apart() or brain._intro_p() >= 0.44) and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
 			# Na parada, no anúncio e na revista quem manda nos pés é o palco.
@@ -3221,6 +3283,10 @@ func _stage_cast() -> void:
 		_floor.step(brain, _figs)
 	elif live:
 		_floor.clear()
+	if live and _floor.weight > 0.0 and (not brain._ended or _floor.live):
+		brain.mat_spot = Vector2(_floor._at.x, _floor._at.z)
+	elif live and not brain._ended:
+		brain.mat_spot = Vector2.INF
 	if live and paired:
 		_tie.step(brain, _figs)
 	elif live:
@@ -4269,9 +4335,14 @@ func _open_side(want: float, pitch: float) -> float:
 					var gap := near[0].distance_to(near[1]) / u
 					score -= 0.9 * (1.0 - smoothstep(float(one[2]) * 0.7, float(one[2]) + 0.45, gap)) * (1.0 if float(one[2]) > 0.3 else 0.45)
 			if not _ref_fig.is_empty() and _ref_fig.root.visible and _ref_fig.has("ground"):
-				var foot: Vector3 = _ref_fig.ground
-				var man := Geometry3D.get_closest_points_between_segments(head, far, foot, foot + Vector3.UP * 7.0)
-				score -= 2.0 * (1.0 - smoothstep(0.8, 1.7, man[0].distance_to(man[1])))
+				var posts: Array[Vector3] = [_ref_fig.ground]
+				if brain._ended and brain.ref_mark.is_finite():
+					# Ele ainda vem correndo: vale onde vai trabalhar, e é melhor tê-lo atrás dos dois.
+					posts = [Vector3(brain.ref_mark.x, 0.0, brain.ref_mark.y)]
+					score += 0.5 * (head - posts[0]).normalized().dot(axis)
+				for foot: Vector3 in posts:
+					var man := Geometry3D.get_closest_points_between_segments(head, far, foot, foot + Vector3.UP * 7.0)
+					score -= 2.0 * (1.0 - smoothstep(0.8, 1.7, man[0].distance_to(man[1])))
 		if score > top:
 			top = score
 			best = yaw
@@ -4632,7 +4703,8 @@ func _direct(delta: float) -> void:
 	if live and _shot == "rosto" and _face_of >= 0 and not _last_ground:
 		_follow_face(delta, cut, aspect)
 		return
-	if live and _shot != "cima" and not _last_ground and box.size.y > 5.5:
+	# "aperto" é só do chão: com os dois já se levantando ele não tem ângulo de luta em pé.
+	if live and _shot != "cima" and LIVE.has(_shot) and not _last_ground and box.size.y > 5.5:
 		_follow_pair(delta, cut or _live_distance <= 0.0, aspect)
 		return
 	# A dupla caiu: a câmera segue do ângulo em que já estava, sem girar em volta dela.
@@ -4981,7 +5053,7 @@ func _aim(delta: float) -> void:
 		var ctr: Vector3 = fs[1]
 		# Teste no plano da própria grade evita mostrar a coluna em primeiro
 		# plano quando a luta encosta numa lateral ou no canto do ringue.
-		var hide := outside and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 \
+		var hide := outside and (fs.size() < 3 or lflat.length() < _oct) and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 \
 			and (high < FENCE_H + 6.0 or chasing and _rail_crosses(eye, cflat, lflat, ctr))
 		# Só o arame fica. O poste e o acolchoado saem da frente da lente.
 		var mesh_stays := hide and pressed and (fs[0][0] as MeshInstance3D).mesh is QuadMesh and lflat.dot(ctr.normalized()) > _oct - 6.0

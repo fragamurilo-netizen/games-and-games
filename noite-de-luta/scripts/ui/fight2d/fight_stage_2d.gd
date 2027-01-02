@@ -1445,6 +1445,11 @@ var _azimuth := 0.0
 ## quanto ela saiu do meio para o lado, em U. O palco continua desenhando os dois numa linha; quem gira embaixo deles é a
 ## lona, e os pés presos nela pedem passo. Com isto a dupla circula e ocupa o octógono em vez de ir e voltar num trilho.
 var mat_turn := Vector2.ZERO
+## Em volume, onde a dupla está de verdade na lona (x e z): a queda gravada leva os dois alguns passos para longe de onde o
+## palco os pôs. O palco vai atrás, e com ele o árbitro e quem se levanta. `INF` sem chão em volume.
+var mat_spot := Vector2.INF
+## Em volume, a marca do árbitro na finalização: ao lado dos dois, onde alcança a pegada sem pisar em ninguém.
+var ref_mark := Vector2.INF
 var _mat_tape := Vector2.INF
 var mat_cuts := 0
 ## O que a vista 3D sabe e o palco não: onde parou a cabeça de quem apagou, e se alguém ainda está se levantando da lona.
@@ -4394,7 +4399,7 @@ func _near_contact() -> bool:
 
 func _record(dt: float) -> void:
 	_rec_clock += dt
-	if spatial_view and _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and _end_t > 2.3):
+	if spatial_view and _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and fin_clock() > 2.3):
 		# A reprise mostra o golpe, a queda e a parada. A festa que vem depois não empurra o começo do lance para fora da fita.
 		return
 	var fr := _frame(dt)
@@ -5211,7 +5216,18 @@ func _stop_time() -> float:
 		return _follow_end()
 	if _method == "TKO" and (_ko_kind == 4 or _fall.is_empty()):
 		return 0.62
+	if _method == "FIN" and tv_scenes():
+		return 0.65 / FIN_PACE
 	return maxf(0.5, float(_fall.get("end", 0.55)) + 0.1) + (HUNT_WAIT if _hunt > 0 else 0.0)
+
+
+## O relógio da finalização. Com as cenas de TV ela tem o tempo de gente: quem bateu segue batendo enquanto o árbitro corre,
+## as mãos chegam, a pegada se desfaz e só então vem o sinal. Sem elas, tudo acaba antes da reprise.
+const FIN_PACE := 0.62
+
+
+func fin_clock() -> float:
+	return _end_t * (FIN_PACE if tv_scenes() else 1.0)
 
 
 ## Quando o árbitro dispara. Com golpes ainda entrando ele chega junto com o último, nem antes
@@ -5455,14 +5471,19 @@ func _animate_ref(dt: float) -> void:
 		if _method == "FIN":
 			# Separa primeiro. O sinal só vem depois das batidas e da
 			# chegada do árbitro. O braço do vencedor espera o anúncio.
-			var release := smoothstep(0.49, 0.84, _end_t)
-			_ref_grab = smoothstep(0.11, 0.42, _end_t) * (1.0 - release)
+			var clock := fin_clock()
+			var release := smoothstep(0.49, 0.84, clock)
+			_ref_grab = smoothstep(0.11, 0.42, clock) * (1.0 - release)
 			var toward := signf(wr.px - lr.px + 0.001)
 			tx = lerpf(mid - 0.6 * toward, lr.px + 1.72 * toward, release)
+			if ref_mark.is_finite():
+				# Em volume ele trabalha de uma marca só, ao lado dos dois.
+				tx = ref_mark.x
 			if _cross_t >= 0.0:
 				# Com as cenas de TV o sinal tem o tempo dele; sem elas, acaba antes da reprise.
 				_cross_t += dt * (1.2 if tv_scenes() else 1.76)
-			elif _end_t >= 0.69 and absf(ref.px - tx) < 1.65:
+			elif clock >= (1.50 if tv_scenes() and ref_mark.is_finite() else 0.69) and absf(ref.px - tx) < 1.65:
+				# Nas cenas de TV ele antes ajoelha, tira a pegada com as mãos e se levanta (`tv_release_3d.gd`).
 				_cross_t = 0.0
 			var care := smoothstep(CROSS_END - 0.30, CROSS_END, _cross_t)
 			face = toward if care < 0.52 else -toward
@@ -8654,13 +8675,14 @@ func _sub_stage(out: Array) -> void:
 		release = escape
 	elif _ended:
 		var sleep := _fin_how == "sleep"
-		if _method != "FIN" or _end_t > (2.1 if sleep else 1.25):
+		var clock := fin_clock()
+		if _method != "FIN" or clock > (2.1 if sleep else 1.25):
 			return
 		# A pegada solta ao sinal do árbitro e a pose recupera a posição
 		# de descanso. Só há batida quando esse foi o desfecho registrado.
-		release = smoothstep(1.13, 2.08, _end_t) if sleep else smoothstep(0.54, 1.21, _end_t)
+		release = smoothstep(1.13, 2.08, clock) if sleep else smoothstep(0.54, 1.21, clock)
 		p = lerpf(float(_sub.get("peak", 0.79)), 1.0, smoothstep(0.0, 0.20, _end_t))
-		tapping = _fin_how in ["", "tap"] and _end_t < 0.65
+		tapping = _fin_how in ["", "tap"] and clock < 0.65
 	elif not _act.is_empty():
 		return
 	elif direct_side() >= 0 and lock:
@@ -9641,6 +9663,10 @@ func _ground_base(s: Dictionary) -> Array:
 	dirs[bt] = dB
 	dirs[tp] = dB * float(pair["tf"])
 	var target_cx := 0.0
+	var follow := _center_mix if direct_side() < 0 else 0.02
+	if mat_spot.is_finite() and not bool(s["cage"]):
+		target_cx = mat_spot.x + dB * (-2.4 if String(s["g"]) == "costas" else 0.8)
+		follow = 0.16
 	if bool(s["cage"]):
 		# A raspagem troca quem está por cima, não o painel do octógono.
 		var wall := signf(_cx) if absf(_cx) > bounds*0.5 else _cage_side
@@ -9651,7 +9677,7 @@ func _ground_base(s: Dictionary) -> Array:
 		if _act.get("type","") in ["queda","mat_return","puxa_guarda"] and _act.b.get("ok",true):
 			var turn := smoothstep(0.45,0.64,float(_act.p))
 			_cx = wall * minf(wall*_cx, bounds-lerpf(1.6,room,turn))
-	_cx = lerpf(_cx, target_cx, _center_mix if direct_side() < 0 else 0.02)
+	_cx = lerpf(_cx, target_cx, follow)
 	pxs[bt] = _ground_x0(s)
 	pxs[tp] = pxs[bt] + dB * float(pair["off"])
 	poses[bt] = pair["B"]

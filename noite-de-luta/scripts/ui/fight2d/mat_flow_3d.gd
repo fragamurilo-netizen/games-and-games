@@ -694,7 +694,7 @@ func _squeeze(out: Array) -> void:
 				spot = at
 	var skin := 0.0 if spot.y < 0.05 else 0.55 * _build[_prey].u
 	var out_of := (mine[SH + hand] - spot).normalized()
-	prey.hand[hand] = prey.hand[hand].lerp(spot + out_of * skin + (out_of + Vector3.UP) * FightStage2D._tap_distance(_tap) * 1.6, smoothstep(0.0, 0.12, _tap))
+	prey.hand[hand] = prey.hand[hand].lerp(spot + out_of * skin + (out_of + Vector3.UP) * FightStage2D._tap_distance(_tap) * 1.6, smoothstep(0.0, 0.12, _tap) * _tap_on)
 	prey.open[hand] = 0.9
 
 
@@ -707,7 +707,7 @@ func _suffer(bodies: Array, t: float) -> void:
 	var b := (bodies[i] as Stance).mixed(bodies[i], 1.0)
 	var u := _build[i].u
 	var foe: PackedVector3Array = shown[1 - i]
-	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else 0.4)
+	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else lerpf(1.0, 0.4, _tap_on))
 	if foe.size() > TO + 1 and _take == null:
 		for s in 2:
 			var near := INF

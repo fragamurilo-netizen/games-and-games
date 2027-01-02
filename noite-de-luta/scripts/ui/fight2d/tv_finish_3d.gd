@@ -663,6 +663,8 @@ func _stopped() -> void:
 	var h := Steady.points(hurt)
 	if h.size() != P.COUNT:
 		return
+	if st._method == "FIN":
+		v._tv.release.beaten()
 	var u: float = hurt.rig.height_k
 	if st._method == "KO" and st._ko_kind in [0, 1, 2] and st._end_t > st._stop_time() + 0.2:
 		var body := seen(hurt)

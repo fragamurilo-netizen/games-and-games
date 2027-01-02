@@ -11,7 +11,7 @@ const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
 
 ## Cada plano e quando começa, em segundos de quem está na vez. Da volta em diante o ringue soma o que as cordas demoram a
 ## mais que o portão.
-const PLANS := [["rosto", 0.0], ["bastidor", 1.6], ["boca", Walkout.REVEAL], ["frente", 5.9], ["costas", 8.2], ["abraco", 10.4],
+const PLANS := [["rosto", 0.0], ["bastidor", 1.6], ["boca", Walkout.REVEAL], ["frente", 5.9], ["costas", 8.2], ["abraco", 10.1],
 	["cutman", Walkout.STRIP_AT], ["luvas", 15.0], ["fora", 17.0], ["escada", 18.3], ["volta", 22.75], ["gesto", 24.7], ["canto", 27.8]]
 const ROOM := ["rosto", "bastidor"]
 const STREET := ["bastidor", "boca", "frente", "costas"]
@@ -519,11 +519,13 @@ func _play_hug(hero: Dictionary) -> void:
 	if mate.is_empty():
 		wear(hero, stand(hero, mid, mid + Vector3.RIGHT, "fala_calma", 0.0))
 	else:
-		var looks := hug(hero, mate, mid, ahead, _t, smoothstep(1.25, 1.95, _t), 0.0, pats(_t + 0.3))
-		looks[0].mood = face_of(FOCUS, 0.05, maxf(wink(0.4), 1.0 - smoothstep(1.05, 1.35, _t)))
+		var looks := hug(hero, mate, mid, ahead, _t, smoothstep(1.15, 2.45, _t), 0.0, pats(_t + 0.3))
+		looks[0].mood = face_of(FOCUS, 0.05, maxf(wink(0.4), 1.0 - smoothstep(1.15, 1.6, _t)))
 		looks[1].mood = face_of(URGE, chatter())
 		wear(hero, looks[0])
 		wear(mate, looks[1])
+		# Dois homens no mesmo quadro: a câmera mede as duas cabeças.
+		v._subjects.append(mate)
 	var aide := _mate("aide")
 	if not aide.is_empty() and aide != mate:
 		wear(aide, stand(aide, mid + Vector3(-4.4, 0, 2.6 * _side), mid, "fala_solta", 1.0, 0.5))
@@ -551,7 +553,7 @@ func _play_cutman(hero: Dictionary) -> void:
 	if cuts != null:
 		var fig := _ready(v._guest(cuts, -1.0))
 		var cu := cuts.height_k
-		var at := mid + Vector3(1.05, 0, 1.95 * _side) * u
+		var at := mid + Vector3(1.22, 0, 2.08 * _side) * u
 		var who := idle(fig, at, rad_to_deg(Actor.yaw_of((look.p[P.HEAD] - at) * FLAT)), "fala_calma", clock, 0.5, 0.1, false)
 		lean(who.p, P.chest_of(who.p).z, -0.10)
 		var path: Array[Vector2] = [Vector2(-0.52, 0.48), Vector2(0.52, 0.48), Vector2(0.0, 0.06), Vector2(-0.66, -0.10), Vector2(0.66, -0.10)]
@@ -885,12 +887,14 @@ func lens(dt: float, cut: bool) -> void:
 			_yaw = (0.30 - 0.05 * _t) * -_side
 			var q := _mark() + Vector3.UP * base
 			var half := 1.9 if not narrow else 1.45
-			var list := PackedVector3Array([head + Vector3.UP * 0.7 * u, q + Vector3.UP * 4.3 * u, q + Vector3(0, 5.6, half) * u, q + Vector3(0, 5.6, -half) * u])
+			var list := PackedVector3Array([head + Vector3.UP * 0.7 * u, q + Vector3.UP * 4.3 * u, q + Vector3(0, 5.6, half) * u, q + Vector3(0, 5.6, -half) * u,
+				_top(1, head) + Vector3.UP * 0.7 * u])
 			var aim := q + Vector3.UP * 5.85 * u
 			frame_in(list, aim, eye(_yaw, 0.02), 0.15 * u, 23.0, 11.6)
 			shoot(list, aim, eye(_yaw, 0.02), 0.15 * u, 4.0, dt, cut, 7.5)
 		"cutman":
-			_yaw = (-0.26 + 0.05 * _t) * _side
+			# Do outro lado do abraço: dois planos parecidos seguidos davam um tranco em vez de um corte.
+			_yaw = (-0.62 + 0.06 * _t) * _side
 			var far := 2.35 if not narrow else 1.5
 			var list := PackedVector3Array([head + Vector3.UP * 0.70 * u, _top(1, head) + Vector3.UP * 0.5 * u, p[P.NECK] - Vector3.UP * 0.55 * u, head + Vector3(0.6, 0, far * _side) * u, head - Vector3(0, 0, 0.9 * _side) * u])
 			var aim := head + Vector3(0, -0.10, (far - 0.9) * 0.5 * _side) * u

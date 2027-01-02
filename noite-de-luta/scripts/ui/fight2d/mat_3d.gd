@@ -191,6 +191,8 @@ var _stage := "lock"
 var _taut := 0.0
 var _limp := 0.0
 var _tap := -1.0
+## A mão que bate volta devagar para a pegada quando o árbitro chega.
+var _tap_on := 0.0
 
 
 ## Onde cada mão deste corpo encosta no outro (`solid_bodies_3d.gd`).
@@ -229,7 +231,7 @@ func _held(brain: FightStage2D, type: String, p: float) -> String:
 	if brain._sub.is_empty() or not Fins.V.has(String(brain._sub.key)) and String(brain._sub.key) not in ["darce_s", "anaconda"]:
 		return ""
 	if brain._ended:
-		if brain._method != "FIN" or brain._end_t > (1.7 if brain._fin_how == "sleep" else 1.0):
+		if brain._method != "FIN" or brain.fin_clock() > (1.7 if brain._fin_how == "sleep" else 1.0):
 			return ""
 	elif type not in HOLDS or type == "fin" and not bool(brain._sub.lock) and p > 0.66:
 		return ""
@@ -543,7 +545,7 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 func _tighten(brain: FightStage2D, type: String, p: float, dt: float, locked: bool) -> void:
 	var goal := 0.0
 	if brain._ended:
-		goal = 1.0 if brain._end_t < 0.55 or brain._fin_how == "sleep" and brain._end_t < 1.1 else 0.0
+		goal = 1.0 if brain.fin_clock() < 0.55 or brain._fin_how == "sleep" and brain.fin_clock() < 1.1 else 0.0
 	elif type == "aperta":
 		# Cada etapa aperta um pouco mais, com o esforço subindo e cedendo dentro dela.
 		goal = clampf((float(brain._sub.get("peak", 0.62)) - 0.62) / 0.2, 0.0, 1.0) * 0.72 + 0.28 * sin(PI * p)
@@ -552,7 +554,8 @@ func _tighten(brain: FightStage2D, type: String, p: float, dt: float, locked: bo
 	_taut = move_toward(_taut, goal, dt * 2.6)
 	var slept := brain._ended and brain._fin_how == "sleep"
 	_limp = smoothstep(0.1, 0.8, brain._end_t) if slept else 0.0
-	_tap = brain._end_t if brain._ended and brain._fin_how in ["", "tap"] and brain._end_t < 0.7 else -1.0
+	_tap = brain._end_t if brain._ended and brain._fin_how in ["", "tap"] and brain.fin_clock() < 0.7 else -1.0
+	_tap_on = 1.0 - smoothstep(0.52, 0.70, brain.fin_clock())
 
 
 ## A ficha com o aperto somado e, na hora de bater, com a mão de quem está preso no lugar da batida.
@@ -1922,7 +1925,7 @@ func _suffer(bodies: Array, t: float) -> void:
 	var b := (bodies[i] as Stance).mixed(bodies[i], 1.0)
 	var u := _build[i].u
 	var legs: Array = _fin[_stage]["T" if i == _top else "B"].leg
-	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else 0.4)
+	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else lerpf(1.0, 0.4, _tap_on))
 	for s in 2:
 		var n := (1 - s) if _mirror() < 0.0 else s
 		# Nas chaves de perna a âncora F.an0 está nas mãos de quem
