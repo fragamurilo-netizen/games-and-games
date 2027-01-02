@@ -48,7 +48,7 @@ static func opening(w: GameWorld) -> void:
 			_body_delta(f, before)
 			finish(f, age, level, w.week, d)
 			Profile.training_build(f, w.week)
-			InkStudio.design(f,age)
+			InkWear.design(f, age)
 			continue
 		FighterGenerator._make_attrs(f, local, level, age, d, true)
 		var gift: Dictionary = Bio.gift(f).get("attrs", {})
@@ -62,7 +62,7 @@ static func opening(w: GameWorld) -> void:
 			f.wear = f.fights() * local.randf_range(0.02, 0.06)
 		finish(f, age, level, w.week, d)
 		Profile.training_build(f, w.week)
-		InkStudio.design(f,age)
+		InkWear.design(f, age)
 
 
 ## A experiência amadora varia inclusive entre estreantes da mesma idade.
