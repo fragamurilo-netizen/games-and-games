@@ -3289,16 +3289,20 @@ func _mark_ref(live: bool) -> void:
 				cost += 5.0 * maxf(0.0, lens.dot((at - chest).normalized()) + 0.20) + at.distance_to(here) * 0.45
 			# Ajoelhado ali, os joelhos dele ficam um palmo antes do corpo.
 			var knees := at + (chest - at).normalized() * 1.45 * u
+			var reach := INF
 			for body: PackedVector3Array in bodies:
 				for one: Array in SCREENS:
 					var a := body[one[0]] * Vector3(1, 0, 1)
 					var b := body[one[1]] * Vector3(1, 0, 1) + Vector3.RIGHT * 0.001
 					# De pé na marca os dois pés dele cabem, e o caminho até ela não passa por cima de ninguém.
 					var gap := Geometry3D.get_closest_point_to_segment(at, a, b).distance_to(at) / u - float(one[2])
+					reach = minf(reach, gap + float(one[2]))
 					cost += 9.0 * maxf(0.0, 0.62 - gap)
 					cost += 6.0 * maxf(0.0, 0.42 - (Geometry3D.get_closest_point_to_segment(knees, a, b).distance_to(knees) / u - float(one[2])))
 					var near := Geometry3D.get_closest_points_between_segments(here, at, a, b)
 					cost += 3.0 * maxf(0.0, 0.40 - (near[0].distance_to(near[1]) / u - float(one[2])))
+			# Longe do braço ele teria de se esticar para soltar os dois.
+			cost += 4.0 * maxf(0.0, reach - 1.7)
 			if cost < best:
 				best = cost
 				spot = at

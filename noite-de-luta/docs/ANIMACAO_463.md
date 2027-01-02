@@ -41,6 +41,20 @@ Quando o vídeo ou o jogador pulava um lance, ou a fila de lances enchia, a qued
 chão. Agora `FightStage2D._bridge()` desenha uma queda ou uma levantada no lugar. Ela não conta na estatística.
 Um corte pedido de propósito (`skip()`) troca a cena inteira de uma vez, sem deslizar.
 
+## Tremores e saltos que tinham causa
+
+- Chute giratório: `steady_3d.gd` guarda para onde a figura estava virada. Sem isso, a virada do corpo no fim do giro era lida
+  como meia volta e a perna andava 2,5 U em um quadro.
+- Chute machado: o pé livre larga antes do contato o que sobrava do passo (`biomech_3d.gd`, `feet`).
+- Ida ao chão: `mat_3d.gd` começa da pose que estava na tela (`_left`), e `apart_3d.gd` não empurra para baixo da lona quem já
+  está deitado (`lies`).
+- Dois corpos no chão: o tronco que abre espaço para o outro tem massa (`SETTLE` e `HEAVE` em `solid_bodies_3d.gd`). Com alguém
+  grudado nas costas a pegada continua direta, porque ali os dois andam juntos.
+- Recuo em guarda: `combat_motion.gd` limita quanto o tronco cai para trás (`LEAN`). Esquiva, pêndulo e cobertura ficam de fora.
+- Queda derrubando o outro: aí o tronco não espera (`hauled`), porque o ombro vai colado no quadril até a lona.
+- Quem acorda do nocaute: a canela dobrada abre rente à lona, sempre pelo mesmo lado (`_swept`, em `tv_release_3d.gd`).
+- Parada no chão: o árbitro escolhe um lugar de onde o braço alcança os dois (`_mark_ref`, em `fight_view_3d.gd`).
+
 ## Três provas em que a medida mudou
 
 Nenhum teto foi aumentado. O que mudou foi o ponto ou a cena da medida, e isso precisa ficar claro:
@@ -62,6 +76,8 @@ Nenhum teto foi aumentado. O que mudou foi o ponto ou a cena da medida, e isso p
 ## Limites
 
 - O clinch na nuca ainda joga o tronco de quem leva a joelhada de 44 para menos 5 graus em 0,1 s.
+- Nos atletas sorteados com os nomes novos, algumas duplas ainda passam um pouco do teto de `biomecanica_probe.gd`: torção do
+  tronco e mão solta no chão, cintura e cotovelo no chute. Com os atletas de referência (`CAGEPULSE_ATLETAS=referencia`) passam.
 - As posições de clinch e de grade são desenhadas, porque não há gravação livre de dois corpos em pé agarrados.
 - Nada foi visto em celular de verdade nem em PC com placa de vídeo.
 

@@ -2,7 +2,10 @@
 # Regressão de apresentação. Isola os perfis para não mudar a carreira do jogador.
 set -euo pipefail
 for prova in panel_lines venue_design audience exchange_motion stance_broadcast impact_sequence drape_motion range_response fight_light circuit_generation studio_identity strike_chain ufc_fightwear portrait_cast; do
-  bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
+  # As guardas comparam cinco atletas sorteados: com os de referência a amostra é sempre a mesma.
+  atletas="${CAGEPULSE_ATLETAS:-}"
+  if [[ "$prova" == stance_broadcast ]]; then atletas=referencia; fi
+  CAGEPULSE_ATLETAS="$atletas" bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
 done
 for tela in celular pc; do
   perfil="$(mktemp -d)"
