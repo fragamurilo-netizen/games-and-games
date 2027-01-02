@@ -433,6 +433,9 @@ func _cast(raw: PackedVector3Array, nudge: Array) -> Array:
 		var pel := LooseBody._basis(q[Clips.CORE] - hips, q[Clips.HIP] - q[Clips.HIP + 1])
 		var che := LooseBody._basis(q[Clips.NECK] - q[Clips.CORE], q[Clips.SHOULDER] - q[Clips.SHOULDER + 1])
 		var sway := (n[1] as Vector3) * calm
+		var loin := Biomech.loin(pel, che)
+		pel = loin[0]
+		che = loin[1]
 		che = Basis(che.y, sway.x) * Basis(che.x, sway.y) * Basis(che.z, sway.z) * che
 		pel = Basis(pel.y, sway.x * 0.5) * Basis(pel.z, sway.z * 0.4) * pel
 		b.pel = pel.orthonormalized().get_rotation_quaternion()
