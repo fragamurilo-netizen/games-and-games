@@ -43,6 +43,9 @@ static func sources(fem: bool, expanded := true) -> Array:
 ## A foto salva tem prioridade na ficha. Sem foto, a origem do
 ## atleta não deve impor uma cabeça desenhada ao corpo do estúdio.
 static func eligible(f: Fighter, look: Dictionary, real: bool) -> bool:
+	# O rosto da Oficina diz como quer sair: foto, montagem ou desenho.
+	if int(look.get("rosto", 0)) > 0:
+		return int(look.rosto) != FaceDesign.DRAWN
 	if look.get("drawn_portrait", 0) == 1:
 		return false
 	# Os perfis do elenco podem incluir medidas e a marca de edição
@@ -467,6 +470,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	f["eth"] = f.get("eth", int(spec.eth))
 	var dna: Dictionary = f.dna
 	var fem := bool(f.fem)
+	# Corte, barba e fios acompanham a cabeça, que pode ter vindo de outro atleta.
+	var head := int(look.get("rosto_semente", person))
 	var parts := stored_parts(look, fem)
 	var roster := bool(spec.get("roster", false))
 	# Atleta real medido nas fotos: a malha, os doadores e os fios são os dele.
@@ -491,8 +496,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var morphology := _anatomy(f, dna, chin)
 	var pigment: Vector3 = scan.tone if scan.has("tone") else photo_skin(grooming.skin)
 	var goal := _luma(pigment)
-	var cap := _cap(person, grooming, goal)
-	var beard := _whiskers(person, grooming)
+	var cap := _cap(head, grooming, goal)
+	var beard := _whiskers(head, grooming)
 	var cut: Dictionary = PortraitView.STYLE_P[int(grooming.style)]
 	var bp: Dictionary = FaceGen.BEARD_PARTS[clampi(int(grooming.beard), 0, FaceGen.BEARD_PARTS.size() - 1)]
 	# Corte ou barba trocados na carreira voltam a seguir a ficha. Quando a
@@ -513,7 +518,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	if cap < 0:
 		stubble_scalp = clampf(float(cut.get("op", 0.0)) * 0.92, 0.0, 0.86)
 		if cut.is_empty() and not fem:
-			stubble_scalp = 0.05 + 0.10 * float(hash([person, "careca"]) % 100) / 100.0
+			stubble_scalp = 0.05 + 0.10 * float(hash([head, "careca"]) % 100) / 100.0
 	elif int(cut.get("fd", 0)) >= 1:
 		# Lado passado na máquina: no moicano a pele raspada fica à mostra.
 		stubble_scalp = 0.42 if String((Bank.people[cap].cabeleira as Dictionary).get("tipo", "")) == "moicano" else 0.20
@@ -556,7 +561,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		scar = Vector4(float(f.get("scar_brow", 0.0)), point.x * 0.232, point.y * 0.21, 1.0)
 	var mole: Vector2 = f.get("mole_pos", Vector2.ZERO)
 	var lip := _rgb(grooming.get("lip_tint", Color.BLACK))
-	var hues := HairShape.growth(hash([person, "subtom"]))
+	var hues := HairShape.growth(hash([head, "subtom"]))
 	pigment += Vector3(0.007 * hues.x, 0.004 * hues.y, -0.007 * hues.x)
 	var iris := _rgb(f.eye)
 	# Olho claro de verdade é acinzentado: a cor cheia da ficha parece lente.
@@ -579,7 +584,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"lip_shave": 1.0 if float(bp.get("mu", 1)) <= 0.0 else 0.0,
 		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, brow_ink),
 		"lip_color": Vector4(lip.x, lip.y, lip.z, float(grooming.get("lip_tint_k", 0.0)) * lerpf(0.42, 0.85, smoothstep(0.2, 0.6, goal)) if fem else 0.0),
-		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
+		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.25 * mature, 0.0, 1.0), float(hash([head, "fios"]) % 997) / 997.0),
 		"marks": Vector4(0.85 if f.get("freckles", false) else 0.0, 0.501 + mole.x * 0.225, 0.445 + 0.165 * mole.y if f.get("mole", false) else -1.0, 0.95 * mature),
 		"scar_track": scar,
 		"optics": Vector4(grooming.skin_gloss, grooming.skin_flush, grooming.skin_roughness, grooming.skin_transmission),
@@ -644,7 +649,15 @@ static func _whole_person(params: Dictionary, look: Dictionary, fem: bool, age: 
 		other = -1
 	params["pessoa"] = {"id": id, "other": other, "mouth": other >= 0 and who.barba == People.people[other].barba, "flip": bool(code & 1), "tom": who.tom, "fio": who.fio, "tinta": Vector4.ZERO,
 		"grisalho": {"gray": 0.0, "graying dark": 0.45}.get(who.cor, 1.0) * clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.22 * mature, 0.0, 1.0)}
-	params.pigment = who.tom
+	if int(look.get("rosto", 0)) == FaceDesign.PHOTO:
+		# Na Oficina dá para tingir o cabelo e mudar o tom de pele da pessoa escolhida.
+		if int(look.get("tinge", 0)) == 1:
+			var ink: Vector3 = params.hair
+			params.pessoa.tinta = Vector4(ink.x, ink.y, ink.z, 0.92)
+		if int(look.get("pele_propria", 0)) == 0:
+			params.pigment = who.tom
+	else:
+		params.pigment = who.tom
 	params.marks = Vector4(0.0, 0.0, -1.0, 0.92 * mature)
 	params.pose = Vector2.ZERO
 	params.erase("eye_focus")

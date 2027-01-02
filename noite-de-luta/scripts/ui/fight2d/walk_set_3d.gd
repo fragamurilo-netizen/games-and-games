@@ -61,6 +61,8 @@ var _jog := false
 var _x := 0.0
 ## Força dos fachos na névoa: a câmera dentro deles pede menos.
 var haze := 1.0
+## A cor do corredor de quem entra: a do canto, ou a que ele escolheu.
+var _tint := Color.WHITE
 
 
 func setup(host: FightView3D, pace: float) -> void:
@@ -426,7 +428,8 @@ func dress(who: int, data: Dictionary) -> void:
 	_side = who
 	_cut = -1
 	var f: Fighter = data.f
-	var color := UIColors.CORNER_RED if who == 0 else UIColors.CORNER_BLUE
+	var color := NightDesign.light(f, UIColors.CORNER_RED if who == 0 else UIColors.CORNER_BLUE)
+	_tint = color
 	_wash.color = color.darkened(0.25)
 	_track.set_shader_parameter("corner", color.lightened(0.08))
 	if _face != null:
@@ -491,7 +494,7 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 		_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for m: ShaderMaterial in [_led, _ribbon]:
 		m.set_shader_parameter("pulse", Vector2(clock, beat))
-	var color := UIColors.CORNER_RED if _side == 0 else UIColors.CORNER_BLUE
+	var color := _tint
 	_strips.albedo_color = color.lightened(0.18).lerp(Color.WHITE, 0.15 + beat * 0.45)
 	_door.albedo_color = color.lerp(Color.WHITE, 0.55) * (0.75 + 0.35 * beat)
 	_track.set_shader_parameter("chase", Vector4(_x, clock, beat, float(champion)))

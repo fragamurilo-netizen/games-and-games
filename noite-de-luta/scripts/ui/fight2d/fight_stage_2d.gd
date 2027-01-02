@@ -10123,7 +10123,7 @@ func _pick_victory() -> void:
 	var wr: Rig2D = rigs[_winner]
 	var seed_v := hash([f.face_seed, f.first, f.last, "vitória"])
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
-	_signature = int(f.look.get("victory", 0))
+	_signature = int(f.look.get("victory", 0)) if NightDesign.party(f) == "" else 0
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
 		var style := RealStyle.of(f)
 		var night := hash([seed_v, _method, result_info.get("round",0), int(result_info.get("secs",0)), _ann_belt])

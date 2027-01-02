@@ -1055,7 +1055,7 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("art_seed", float(absi(hash([r.kit_label, r.shorts, r.trim, r.face.get("seed", 0)])) % 97) / 97.0)
 	var slots := _sponsors(m, main, trim, stripe) if r.outfit == "" and not r.boxing else 0
 	# Com a marca na lateral inteira, o desenho da coxa sai: os dois juntos viravam um borrão.
-	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 else null
+	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 and r.kit_own.is_empty() else null
 	if print != null:
 		m.set_shader_parameter("print_map", print)
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
@@ -1073,6 +1073,8 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("chest_on", 1.0)
 		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))
 	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
+	if r.outfit == "" and not r.kit_own.is_empty():
+		ShortsDesign.on_cloth(m, r, cut)
 	return m
 
 

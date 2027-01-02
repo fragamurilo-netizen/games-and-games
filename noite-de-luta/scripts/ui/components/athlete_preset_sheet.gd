@@ -8,6 +8,7 @@ const GROUP_LABELS := {
 	"estilo": "Estilo, guarda e personalidade",
 	"atributos": "Atributos",
 	"perfil": "Nome, origem e idade",
+	"oficina": "Golpes, guarda e entrada",
 }
 const PAGE := 8
 var current: Dictionary
@@ -140,6 +141,8 @@ func _select(p: Dictionary, path: String = "") -> void:
 	add_child(UIKit.label(p.nome, "H2", true))
 	var picks := {}
 	for key: String in GROUP_LABELS:
+		if key == "oficina" and not p.has("oficina"):
+			continue
 		var b := CheckButton.new()
 		b.custom_minimum_size.y = 58
 		b.text = I18n.t(GROUP_LABELS[key])

@@ -1,0 +1,296 @@
+extends "res://tools/mods_shots_runner.gd"
+## Telas da Oficina e da lista do mod.io, uma cena por vez para ser rápido.
+## xvfb-run -a -s "-screen 0 600x1300x24" godot --audio-driver Dummy --fixed-fps 60 --path . --resolution 600x1300
+##   --script res://tools/design_shots.gd -- --runner=oficina_telas_runner --out=DIR --cena=comunidade
+
+const FAKE := [["Liga do Farol", "fulana", "Fighters"], ["Calções dos anos 90", "ze_do_ringue", "Shorts"], ["Circuito Asiático completo, com juízes e cinturões", "kimura77", "Leagues"],
+	["Academias do Sul", "gaucho", "Gyms"], ["Rostos 4K", "pixelpunch", "Photos"], ["Pacote Total", "octaman", "Full pack"], ["Cinema Noir", "lenteazul", "Filters"]]
+
+
+func _arg(key: String, other := "") -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % key):
+			return a.substr(key.length() + 3)
+	return other
+
+
+func _run() -> void:
+	RenderingServer.render_loop_enabled = false
+	AppSettings.appearance = "claro" if "--claro" in OS.get_cmdline_user_args() else "escuro"
+	AppSettings.world_real = false
+	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
+	await _frames(10)
+	await UIManager.screens_ready()
+	for scene: String in _arg("cena", "comunidade").split(","):
+		await call("_cena_" + scene)
+	print("Oficina na tela · %d falhas" % fails)
+	get_tree().quit(int(fails > 0))
+
+
+## A lista de verdade, lida agora do mod.io, e uma cheia, de mentira, para ver a grade.
+func _cena_comunidade() -> void:
+	UIManager.goto("mods", {"tab": "explorar"})
+	for i in 1200:
+		await get_tree().process_frame
+		if not ModioHub.loading and i > 30:
+			break
+	await get_tree().create_timer(1.5).timeout
+	await _shot("comunidade_real")
+	print("mod.io: %d de %d · %s" % [ModioHub.rows.size(), ModioHub.total, ModioHub.problem])
+	var shots := MenuShots.KEYS
+	for i in FAKE.size():
+		var url := "https://exemplo/%d.png" % i
+		ModioHub._covers[url] = MenuShots.photo(shots[i % shots.size()]) if i != 3 else null
+		ModioHub.rows.append({"id": 100 + i, "nome": FAKE[i][0], "autor": FAKE[i][1], "resumo": "Um pacote de exemplo para ver a folha do mod por inteiro.", "texto": "", "pagina": ModioHub.page(), "capa": url,
+			"baixados": 1234 * (i + 1), "votos": 40, "gostaram": 93, "etiquetas": [FAKE[i][2]], "arquivo": {"id": 1, "nome": "x.cagemod", "tamanho": 2400000 * (i + 1), "versao": "1.0", "novidades": "", "md5": "", "link": "https://x", "vence": 0, "quando": 0}})
+	await _frames(6)
+	await _shot("comunidade_cheia")
+	UIManager.current()._mod(ModioHub.rows[-5])
+	await _shot("comunidade_folha")
+	UIManager.close_all_modals()
+	ModioHub.problem = ModioHub.OFFLINE
+	ModioHub.rows = []
+	UIManager.current().refresh()
+	await _shot("comunidade_sem_rede")
+
+
+## Quadros com a luta do palco desenhando: o palco entra alguns quadros depois da tela.
+func _live(n := 40) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _cena_entrada() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop")
+	await _live(30)
+	await _shot("oficina_entrada")
+
+
+func _cena_filtro() -> void:
+	await _kind("filtro")
+
+
+func _cena_camera() -> void:
+	await _kind("camera")
+
+
+## A lista, uma pronta escolhida, o editor numa aba do meio e a página de um campo.
+func _kind(kind: String) -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": kind})
+	await _live(60)
+	await _shot("oficina_%s_lista" % kind)
+	var s: BaseScreen = UIManager.current()
+	var preset: Dictionary = Workshop.presets(kind)[mini(2, Workshop.presets(kind).size() - 1)]
+	s._choose(preset.id)
+	s._list.current = null
+	s.refresh()
+	await _live(40)
+	await _shot("oficina_%s_escolha" % kind)
+	s._open_editor(preset)
+	await _live(30)
+	await _shot("oficina_%s_editor" % kind)
+	var groups := DesignSpec.groups(Workshop.fields(kind))
+	if groups.size() > 1:
+		s._turn_to(groups[1])
+		await _live(30)
+		await _shot("oficina_%s_editor2" % kind)
+	for f: Dictionary in Workshop.fields(kind):
+		if f.tipo in ["cor", "varios"]:
+			s._turn_to(f.grupo)
+			s._open_page(f)
+			await _live(20)
+			await _shot("oficina_%s_campo" % kind)
+			break
+
+
+## A lista com miniaturas, o editor em cada grupo, a camada aberta e as grades dela.
+func _cena_calcao() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "calcao"})
+	await _live(50)
+	await _shot("oficina_calcao_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.presets("calcao")[2]
+	s._choose(row.id)
+	s._open_editor(row)
+	await _live(30)
+	await _shot("oficina_calcao_cores")
+	s._turn_to("Desenho")
+	await _live(30)
+	await _shot("oficina_calcao_desenho")
+	s._enter_item(DesignSpec.field(Workshop.fields("calcao"), "camadas"), 1)
+	await _live(40)
+	await _shot("oficina_calcao_camada")
+	for k: String in ["motivo", "perna"]:
+		var f := DesignSpec.field(s._target_fields(), k)
+		if SpecList.wide(f):
+			s._open_page(f)
+			await _live(40)
+			await _shot("oficina_calcao_grade")
+			s.editor_back()
+	s.editor_back()
+	s._go_to(DesignSpec.field(Workshop.fields("calcao"), "camadas"))
+	await _live(10)
+	await _shot("oficina_calcao_nova")
+	s._add_item(DesignSpec.field(Workshop.fields("calcao"), "camadas"), {"tipo": "bandeira"})
+	s._open_page(DesignSpec.field(s._target_fields(), "pais"))
+	await _live(40)
+	await _shot("oficina_calcao_paises")
+	s.editor_back()
+	s.editor_back()
+	for i in 3:
+		s._shuffle()
+	await _live(30)
+	await _shot("oficina_calcao_sorteado")
+	s._turn_to("Corte")
+	await _live(20)
+	await _shot("oficina_calcao_corte")
+
+
+## O treino repetindo golpe, combinação e queda, e as grades de golpes.
+func _cena_golpes() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "golpes"})
+	await _live(70)
+	await _shot("oficina_golpes_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.presets("golpes")[2]
+	s._choose(row.id)
+	s._open_editor(row)
+	await _live(50)
+	await _shot("oficina_golpes_jeito")
+	s._turn_to("Combinações")
+	await _live(50)
+	await _shot("oficina_golpes_combos")
+	s._add_item(DesignSpec.field(Workshop.fields("golpes"), "combos"), {"g1": "jab", "g2": "direto", "g3": "gancho_figado", "b3": false})
+	await _live(44)
+	await _shot("oficina_golpes_combo")
+	s._open_page(DesignSpec.field(s._target_fields(), "g4"))
+	await _live(30)
+	await _shot("oficina_golpes_grade")
+	s._change("g4", "chute_alto")
+	await _live(70)
+	await _shot("oficina_golpes_grade2")
+	s.editor_back()
+	s.editor_back()
+	s._turn_to("Agarrado")
+	await _live(70)
+	await _shot("oficina_golpes_agarrado")
+
+
+func _cena_movimento() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "movimento"})
+	await _live(70)
+	await _shot("oficina_movimento_lista")
+	var s: BaseScreen = UIManager.current()
+	for n in [0, 9]:
+		var row: Dictionary = Workshop.presets("movimento")[n]
+		s._choose(row.id)
+		s._open_editor(row)
+		await _live(60)
+		await _shot("oficina_movimento_%s" % row.id)
+		s._turn_to("Pés")
+		await _live(20)
+		await _shot("oficina_movimento_%s_pes" % row.id)
+		s._leave()
+		await _live(4)
+
+
+func _cena_noite() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "noite"})
+	await _live(90)
+	await _shot("oficina_noite_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.presets("noite")[int(_arg("noite", "8"))]
+	s._choose(row.id)
+	s._open_editor(row)
+	await _live(150)
+	await _shot("oficina_noite_entrada")
+	s._turn_to("Antes da luta")
+	await _live(60)
+	await _shot("oficina_noite_canto")
+	s._turn_to("Vitória")
+	await _live(70)
+	await _shot("oficina_noite_vitoria")
+	await _live(50)
+	await _shot("oficina_noite_vitoria2")
+
+
+const Sample := preload("res://tools/career_editor_probe.gd")
+const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
+
+
+func _career() -> Fighter:
+	var w: GameWorld = Sample.scene_world()
+	w.tut = {"on": false, "tips_on": false, "skipped": true}
+	GameManager.world = w
+	return w.fighter((w.bouts.values()[0] as Bout).a)
+
+
+## Os editores abertos num atleta da carreira, a volta para a ficha e para onde vai uma criação.
+func _cena_atleta() -> void:
+	var f := _career()
+	var w := GameManager.world
+	UIManager.goto("menu")
+	UIManager.push("fighter", {"id": f.id})
+	await _frames(20)
+	UIManager.current()._edit_menu(w, f)
+	await _shot("atleta_editar")
+	UIManager.close_all_modals()
+	for kind: String in ["calcao", "golpes", "noite"]:
+		WhoSheet.edit(kind, f, w)
+		await _live(70)
+		await _shot("atleta_%s" % kind)
+		var s: BaseScreen = UIManager.current()
+		_check(s._lent() and not Workshop.has_own(kind, f), "%s abre com o que o atleta já usa" % kind)
+		s._lent_more()
+		if kind == "calcao":
+			await _shot("atleta_mais")
+		UIManager.close_all_modals()
+		s._borrow()
+		if kind == "calcao":
+			await _live(30)
+			await _shot("atleta_trazer")
+		s._choose(Workshop.presets(kind)[2].id)
+		s._main_action()
+		s._save()
+		await _frames(20)
+		_check(Workshop.has_own(kind, f), "%s aplicado no atleta" % kind)
+	_check(UIManager.current().screen_name == "fighter", "Aplicar volta para a página do atleta")
+	UIManager.push("look", {"id": f.id, "tab": "calcao"})
+	await _frames(20)
+	await _shot("visual_calcao_da_oficina")
+	var look := UIManager.current()
+	look._randomize()
+	look._undo_last()
+	look._put("calcao", {})
+	await _frames(10)
+	_check(not Workshop.has_own("calcao", f), "voltar ao conjunto do jogo")
+	await _shot("visual_calcao_do_jogo")
+	look._undo_last()
+	_check(Workshop.has_own("calcao", f), "desfazer traz o desenho de volta")
+	UIManager.push("career_editor", {"fighter": f.id})
+	await _frames(20)
+	await _shot("ficha_linhas")
+
+
+## "Usar em…": carreira, próximas carreiras e pacote.
+func _cena_destino() -> void:
+	var f := _career()
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "calcao"})
+	await _live(30)
+	var row: Dictionary = Workshop.presets("calcao")[1]
+	WhoSheet.open("calcao", row)
+	await _shot("destino_carreira")
+	WhoSheet._to_career(GameManager.world, "calcao", row, f.id)
+	_check(Workshop.has_own("calcao", f), "a criação chega ao atleta da carreira")
+	WhoSheet.open("calcao", row)
+	await _tap("Novas carreiras")
+	await _shot("destino_novas")
+	await _tap("Pacote")
+	await _shot("destino_pacote")
