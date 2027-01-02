@@ -7,6 +7,7 @@ extends SceneTree
 ## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida tko_chao fin decisao empate intervalo canto
 ## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
 ## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
+## `--acordado` e `--apagado` dizem se quem caiu no nocaute perdeu a consciência; sem eles vale a conta do jogo.
 ## `--fita` num nocaute ou finalização pula a comemoração e abre direto na reprise do fim: o tempo conta dela.
 ## `--equipe` pula também a reprise: o tempo conta do abraço da equipe. `--voltas=3` guarda cada quadro de mais três lados,
 ## dando a volta em quem está em cena, para conferir o contato entre os corpos.
@@ -271,6 +272,8 @@ static func beats(caso: String) -> Array:
 		more = {"walk": true, "shock": 2.0}
 	var k: String = {"costas": "direto", "cara": "gancho", "desaba": "uppercut", "apaga": "chute_alto", "corpo": "chute_corpo", "perna": "chute_baixo", "em_pe": "gancho"}.get(style, "direto")
 	var z := "body" if style == "corpo" else ("leg" if style == "perna" else "head")
+	if "--acordado" in OS.get_cmdline_user_args() or "--apagado" in OS.get_cmdline_user_args():
+		more["awake"] = "--acordado" in OS.get_cmdline_user_args()
 	return [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 		_b("golpe", 0, "solto", {"k": k, "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
 		_b("fim", 0, "solto", {"m": "TKO" if style == "em_pe" else "KO", "ko": style}.merged(more))]
