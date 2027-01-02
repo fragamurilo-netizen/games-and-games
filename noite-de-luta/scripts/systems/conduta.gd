@@ -69,6 +69,8 @@ static func luta(f: Fighter, prof: Dictionary = {}) -> Dictionary:
 	for i in KEYS.size():
 		var k := String(KEYS[i])
 		out[k] = float(mean[i]) * exp(clampf(rng.randfn(), -2.2, 2.2) * float(SPREAD[k]))
+		if LIMITES.has(k):
+			out[k] = clampf(float(out[k]), LIMITES[k].x, LIMITES[k].y)
 	var luck := clampf(rng.randfn(), -2.0, 2.0)
 	var traits: Dictionary = (prof if not prof.is_empty() else Archetype.profile(f)).get("traits", {})
 	out["levanta"] = clampf(0.5 + (f.a("por_baixo") * 0.5 + f.a("velocidade") * 0.2 + f.a("forca") * 0.3 - f.level()) / 60.0

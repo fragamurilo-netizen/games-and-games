@@ -86,6 +86,7 @@ func _drafts() -> void:
 
 
 func _initialize() -> void:
+	NameGenerator.reference = false
 	_names()
 	_drafts()
 	print("%d verificações, %d falhas" % [checked, failures])

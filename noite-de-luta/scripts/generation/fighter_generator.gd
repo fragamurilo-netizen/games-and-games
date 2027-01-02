@@ -81,10 +81,16 @@ static func _circuit_school(f: Fighter, original: String, name_seed: int) -> Str
 	if not CIRCUIT_SCHOOLS.has(confed):
 		return original
 	var local := RandomNumberGenerator.new()
-	local.seed = hash(["circuito", name_seed, f.id])
+	local.seed = hash(["circuito", f.first, f.last, f.id] if NameGenerator.reference else ["circuito", name_seed, f.id])
 	if local.randf() >= 0.19:
 		return original
 	return String(RngUtil.weighted_key(local, CIRCUIT_SCHOOLS[confed]))
+
+
+static func _named(f: Fighter, nm: Dictionary) -> void:
+	f.first = String(nm["first"])
+	f.last = String(nm["last"])
+	f.family_first = bool(nm.get("family_first", false))
 
 
 ## Um lutador da categoria `div` com nível alvo `level` e idade `age_` (0 = sorteia).
@@ -104,13 +110,17 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not placeholder
 	# O nome sai lá embaixo, quando a cidade e a idade já se conhecem. A semente é daqui, e é ela que
 	# alimenta os sorteios à parte: mudar uma lista de nomes não muda a pessoa.
-	var name_seed := rng.randi()
+	var name_seed := 0
+	if NameGenerator.reference:
+		_named(f, NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation if generated else ""))
+	else:
+		name_seed = rng.randi()
 	var cities: Array = DataDB.cities(f.nation)
 	if not cities.is_empty():
 		f.city = String((cities[rng.randi_range(0, mini(cities.size() - 1, 14))] as Array)[0])
 	# Sorteio à parte para a terra, a arte rara e o dom (não mexe no resto do mundo gerado).
 	var vr := RandomNumberGenerator.new()
-	vr.seed = hash([f.id, name_seed, "vida"])
+	vr.seed = hash([f.id, f.first, f.last, "vida"] if NameGenerator.reference else [f.id, name_seed, "vida"])
 	var hm := Bio.home(vr, f.nation, String(origin["c"]))
 	if hm != "":
 		f.city = hm
@@ -136,11 +146,9 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 			age = GenReal.age_for(rng, level, div, fem)
 	f.birth_month = rng.randi_range(1, 12)
 	f.birth_year = w.year() - age - (1 if f.birth_month > w.month() else 0)
-	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation,
-		{"seed": name_seed, "born": f.birth_year, "eth": f.eth, "city": f.city})
-	f.first = String(nm["first"])
-	f.last = String(nm["last"])
-	f.family_first = bool(nm.get("family_first", false))
+	if not NameGenerator.reference:
+		_named(f, NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation,
+			{"seed": name_seed, "born": f.birth_year, "eth": f.eth, "city": f.city}))
 	f.peak_age = clampi(int(round(rng.randfn(29.5 + float(d.get("wt", 0.5)) * 1.5, 1.6))), 26, 34)
 	if generated:
 		Profile.body(f, rng, d)
