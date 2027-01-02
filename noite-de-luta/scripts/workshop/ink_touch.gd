@@ -168,8 +168,8 @@ static func of(skins: Array, bones: Array[Transform3D], rests: Array) -> InkTouc
 	return out
 
 
-## O lugar da pele que o raio encontra primeiro. {} quando passa ao lado do atleta.
-func hit(from: Vector3, dir: Vector3) -> Dictionary:
+## O lugar da pele que o raio encontra primeiro, na parte do corpo `only` quando ela vem. {} quando passa ao lado dela.
+func hit(from: Vector3, dir: Vector3, only := "") -> Dictionary:
 	dir = dir.normalized()
 	var best := INF
 	var out := {}
@@ -190,7 +190,7 @@ func hit(from: Vector3, dir: Vector3) -> Dictionary:
 		best = along
 		var k := Geometry3D.get_triangle_barycentric_coords(spot, a, b, c)
 		out = {"p": _mold[_tri[i]] * k.x + _mold[_tri[i + 1]] * k.y + _mold[_tri[i + 2]] * k.z, "part": _part[_tri[i]]}
-	return place(out.p, out.part) if not out.is_empty() else {}
+	return place(out.p, out.part, only) if not out.is_empty() else {}
 
 
 ## Onde a peça está no corpo do palco: [ponto, direção para fora, [[ponto, centímetros], ...] em volta]. [] quando a pele dela não está à vista.

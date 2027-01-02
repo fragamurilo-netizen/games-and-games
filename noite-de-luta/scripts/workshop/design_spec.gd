@@ -288,12 +288,20 @@ static func random(fields: Array, rng: RandomNumberGenerator, now: Dictionary, k
 
 
 ## Nome da opção que está valendo, já no idioma do jogo.
+## Uma palavra das fichas no idioma do jogo. Muitas têm outro sentido no resto dele: "Placar" aqui é o relógio da
+## luta, não a papeleta; "Faixa" é uma listra, não o degrau da divisão. Por isso o contexto.
+## Nas opções com retrato (olhos, nariz, cabelo) vale antes o sentido que a palavra tem no rosto.
+static func word(text: String, face := false) -> String:
+	var own := I18n.ctx("visual" if face else "oficina", text)
+	return own if own != text or face else I18n.tc("visual", text)
+
+
 static func shown(f: Dictionary, v: Variant) -> String:
 	match String(f.tipo):
 		"lista":
 			for op: Array in f.ops:
 				if same(op[0], v):
-					return I18n.t(String(op[1]))
+					return I18n.tc("tinta", String(op[1])) if f.has("tinta") else word(String(op[1]), f.has("retrato"))
 		"varios":
 			return "%d/%d" % [(v as Array).size(), (f.ops as Array).size()]
 		"chave":

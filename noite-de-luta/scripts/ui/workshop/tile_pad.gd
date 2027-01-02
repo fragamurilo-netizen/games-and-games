@@ -52,7 +52,7 @@ func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
 	b.theme_type_variation = "ChipButton"
 	b.toggle_mode = true
 	b.button_pressed = DesignSpec.same(op[0], _now)
-	var words := I18n.t(String(op[1]))
+	var words := DesignSpec.word(String(op[1]))
 	b.accessibility_name = words
 	b.tooltip_text = words
 	b.focus_mode = Control.FOCUS_ALL

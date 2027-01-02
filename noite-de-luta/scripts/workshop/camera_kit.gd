@@ -8,7 +8,7 @@ extends RefCounted
 
 const KIND := "camera"
 const SHOTS := [["aberto", "Principal"], ["lateral", "De lado"], ["fechado", "Fechada"], ["ombro", "No ombro"], ["baixa", "Da lona"], ["grua", "Do alto"], ["rosto", "Nos rostos"]]
-const MAT_SHOTS := [["cima", "De cima"], ["lateral", "De lado"], ["fechado", "Fechada"], ["aberto", "Aberta"]]
+const MAT_SHOTS := [["cima", "De cima"], ["lateral", "De lado"], ["fechado", "Plano fechado"], ["aberto", "Plano aberto"]]
 
 static var _fields: Array = []
 
