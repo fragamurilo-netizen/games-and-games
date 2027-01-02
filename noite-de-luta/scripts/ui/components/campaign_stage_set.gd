@@ -1,7 +1,6 @@
 extends Node3D
 ## Cenários dos intervalos da campanha. Toda a cenografia fixa compartilha
 ## três lotes de instâncias. Só o que pode se mover ganha um nó próprio.
-const Ceremony := preload("res://scripts/ui/fight2d/ceremony_props_3d.gd")
 const DARK := Color("#101219")
 const METAL := Color("#465263")
 const RED := Color("#96232E")
@@ -12,7 +11,7 @@ const CABLE := Color("#0A0B0D")
 var _poses: Array[Array] = [[], [], []]
 var _inks: Array[Array] = [[], [], []]
 var _beams: Array[ShaderMaterial] = []
-var _belt: Node3D
+var _victory := false
 var _stands: ShaderMaterial
 var _volume := false
 
@@ -32,11 +31,9 @@ func build(room: String, seed_value: int, level: int) -> void:
 	_flush()
 
 
-func advance(t: float, waist: Transform3D) -> void:
-	if _belt:
-		_belt.transform = Transform3D(Basis(-waist.basis.z, waist.basis.y, waist.basis.x), waist.origin)
+func advance(t: float) -> void:
 	if _stands:
-		var cheer := .32 if not _belt else .48 + .39 * smoothstep(.12, 1.7, t)
+		var cheer := .32 if not _victory else .48 + .39 * smoothstep(.12, 1.7, t)
 		_stands.set_shader_parameter(&"reaction", Vector2(t, cheer + .055 * sin(3.8 * t)))
 	for beam in _beams:
 		beam.set_shader_parameter(&"clock", t)
@@ -289,30 +286,4 @@ func _arena(seed_value: int, victory: bool) -> void:
 		var lamp := Vector3(i*2.39, 11.93, -16.2)
 		_box(lamp, Vector3(.93, .21, .27), tone, true)
 		_shine(lamp+Vector3.BACK*.17, Vector2(5., 4.3), tone)
-	if victory:
-		_champion()
-
-
-func _champion() -> void:
-	_belt = Node3D.new()
-	add_child(_belt)
-	var leather := StandardMaterial3D.new()
-	leather.albedo_color = Color("#161215")
-	leather.roughness = .44
-	var strap := SphereMesh.new()
-	_piece(_belt, Vector3.ZERO, strap, leather).scale = Vector3(1.72,.7,1.34)
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color("#F2BD54")
-	gold.metallic = .31
-	gold.roughness = .21
-	for i in 3:
-		var plate := CylinderMesh.new()
-		plate.radial_segments = 8
-		plate.height = .13
-		plate.top_radius = .49
-		plate.bottom_radius = .54
-		var part := _piece(_belt, Vector3(0., 0., .65+i*.061), plate, leather if i==1 else gold)
-		var width := 1. - .205*i
-		part.rotation.x = PI*.5
-		part.scale = Vector3(width*1.26, 1., width)
-	Ceremony.relief(_belt, "MMA")
+	_victory = victory

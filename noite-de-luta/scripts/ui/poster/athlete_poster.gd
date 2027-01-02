@@ -16,6 +16,8 @@ var over := ["", ""]
 var foot := ["", "", ""]
 var flag := ""
 var torn := Vector4(0, 7, 0, 9)
+## Uma peça no lugar dos rostos (o cinturão vago).
+var emblem: Control
 ## Cartaz pequeno de parede: só o que se ganhou, o sobrenome e uma linha no pé, em letra maior.
 var brief := false
 
@@ -98,6 +100,21 @@ static func of_crew(w: GameWorld, club: Team) -> AthletePoster:
 	return p
 
 
+## Cinturão sem dono: a peça apagada no lugar do rosto.
+static func of_vacant(w: GameWorld, belt_look: Dictionary, tag: String, why: String) -> AthletePoster:
+	var p := AthletePoster.new()
+	p.world = w
+	p.look = belt_look
+	p.brief = true
+	p.torn = Vector4(0, 3, 0, 4)
+	p.headline = I18n.t("Vago")
+	p.high = [tag, ""]
+	p.foot = [why, "", ""]
+	p.emblem = BeltArt.make(belt_look, 240.0, true)
+	p._make()
+	return p
+
+
 func open(go: Callable, named := "") -> AthletePoster:
 	var tap := Button.new()
 	tap.name = "Tap"
@@ -148,6 +165,10 @@ func _make() -> void:
 		face.custom_minimum_size = Vector2.ZERO
 		_faces[i] = face
 		add_child(face)
+	if emblem != null:
+		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		emblem.custom_minimum_size = Vector2.ZERO
+		add_child(emblem)
 	_sheet = _layer(Control.new(), false)
 	_sheet.material = _paper()
 	_sheet.draw.connect(func(): _sheet.draw_rect(Rect2(Vector2.ZERO, _sheet.size), Color.WHITE))
@@ -204,6 +225,10 @@ func _place() -> void:
 		var mid := size.x * 0.5 if n == 1 else lerpf(side * 0.46, size.x - side * 0.46, float(i) / (n - 1))
 		_faces[i].size = Vector2(side, side).round()
 		_faces[i].position = Vector2(mid - side * 0.5, _fold - side * (0.965 if n == 1 else 0.915)).round()
+	if emblem != null:
+		var wide := size.x * 0.84
+		emblem.size = Vector2(wide, wide * 0.36).round()
+		emblem.position = Vector2((size.x - wide) * 0.5, (_fold + 30.0 * u - wide * 0.36) * 0.5).round()
 	_sheet.position = Vector2(0, _fold)
 	_sheet.size = Vector2(size.x, size.y - _fold)
 	for one: Array in [[self, Vector2.ZERO], [_sheet, _sheet.position]]:
@@ -250,8 +275,9 @@ func _draw_type() -> void:
 		_line(Rect2(pad + room * 0.5, y, room * 0.5, 26.0 * u), over[1], 26.0, second, 84.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 28.0 * u
 	var accent := PaperStrip._accented(headline)
-	_line(Rect2(pad, y + (7.0 * u if accent else 0.0), room, 78.0 * u), headline, 90.0 if accent else 102.0, FightPoster.INK, 118.0)
-	y += 82.0 * u
+	var tall := 92.0 if brief else 102.0
+	_line(Rect2(pad, y + (7.0 * u if accent else 0.0), room, 78.0 * u), headline, tall - 12.0 if accent else tall, FightPoster.INK, 118.0)
+	y += (86.0 if brief else 82.0) * u
 	var each := room * (0.36 if foot[1] != "" else (0.62 if foot[2] != "" else 1.0))
 	_line(Rect2(pad, y, each, 26.0 * u), foot[0], 27.0, FightPoster.INK, 78.0)
 	_line(Rect2(pad + room * 0.36, y, room * 0.16, 26.0 * u), foot[1], 27.0, second, 74.0, HORIZONTAL_ALIGNMENT_CENTER)

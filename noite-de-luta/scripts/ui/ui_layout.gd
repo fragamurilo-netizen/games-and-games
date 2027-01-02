@@ -26,6 +26,11 @@ static func is_wide() -> bool:
 	return size_class() != COMPACT
 
 
+## A largura da navegação lateral. No computador ela fica no alto e não tira largura da tela.
+static func rail() -> float:
+	return RAIL_W if is_wide() and not AppSettings.only_3d() else 0.0
+
+
 static func is_landscape() -> bool:
 	return viewport.x > viewport.y
 

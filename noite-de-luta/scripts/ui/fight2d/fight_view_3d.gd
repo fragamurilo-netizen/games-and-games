@@ -1077,17 +1077,8 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f["locks"] = HumanLocks.make(r, _building)
 	f["hat"] = WalkHat3D.make(r, f["body"], _building)
 	if not is_ref:
-		f["strap"] = _part(sph, _mat(Color("#1A1816")))
-		var gold := _mat(Color("#F7BD4B"), 0.25)
-		gold.metallic = 0.45
-		var belt_plate := CylinderMesh.new()
-		belt_plate.top_radius = 0.49
-		belt_plate.bottom_radius = 0.54
-		belt_plate.radial_segments = 8
-		belt_plate.height = 0.13
-		f["plate"] = _part(belt_plate,gold)
-		f["inlay"] = _part(belt_plate,_mat(Color("#14151D"),0.4))
-		f["center"] = _part(belt_plate,gold)
+		# O cinturão (BeltProp) nasce vazio: o desenho da casa só é lido quando o atleta vai usar.
+		f["strap"] = BeltProp.make(_building, {}, BeltProp.MM * r.height_k, _quality != null and _quality.level == FightQuality.PERFORMANCE)
 	elif r.duty in ["locutor","reporter"]:
 		f["mic"] = _part(_taper(0.75), dark)
 		f["mic_flag"] = _part(_padded(),_mat(_org,0.56))
@@ -2183,18 +2174,6 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var chest_c := neck - up * Uh * 0.6
 	if is_ref:
 		_ell(f["badge"], chest_c + up * Uh * 0.1 + fw * depth * 0.5 + side * sw * 0.5, fw, up, side, Vector3(0.05, Uh * 0.28, Uh * 0.36))
-	if f.has("strap"):
-		var belt := r.belt > 0.05
-		f.strap.visible = belt
-		f.plate.visible = belt
-		f.inlay.visible = belt
-		f.center.visible = belt
-		if belt:
-			var waist := hip + up * Uh * 0.52
-			var facing := (fw*(0.62+fronted*2.0)+side*(1.0-0.85*fronted)).normalized()
-			_pose_belt(f, waist, facing, up, Uh)
-		elif f.has("relief"):
-			f.relief.visible = false
 	if f.has("mic"):
 		var hand: Vector3 = f.fa_hand
 		var mouth := head + fw * 0.46 * Uh - up * 0.26 * Uh
@@ -2274,6 +2253,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	f.settled = [waist_pt, pair.get("head",head+hf*30.0*hr)]
 	body.settle(f.settled[0], f.settled[1])
 	body.bound()
+	if f.has("strap"):
+		# Depois da coluna assentada, para o couro não atrasar um quadro em relação ao corpo.
+		f.strap.visible = r.belt > 0.05
+		for more: BeltProp in (f.get("straps", {}) as Dictionary).values():
+			more.visible = false
+		if f.strap.visible:
+			_pose_belt(f, f.settled[0], fw, up, Uh)
 	# A rigidez depende da carga deste quadro. Avaliar antes da expressão,
 	# mas após a correção dos pés e da guarda, inclusive ao rebobinar.
 	if not is_ref and not f.walking:
@@ -2874,19 +2860,30 @@ func _pair_targets() -> Array:
 	return targets
 
 
-func _pose_belt(f: Dictionary, waist: Vector3, facing: Vector3, up: Vector3, unit: float) -> void:
-	if not f.has("relief"):
-		f.relief = CeremonyProps.relief(f.root, _logo.to_upper())
-	var right := up.cross(facing)
-	f.relief.visible = true
-	f.relief.transform = Transform3D(Basis(right,up,facing).scaled(Vector3.ONE*unit),waist)
-	f.strap.visible = true
-	_ell(f.strap, waist, facing, up, right, Vector3(1.35,0.68,1.71)*unit)
-	for i in 3:
-		var piece: MeshInstance3D = [f.plate,f.inlay,f.center][i]
-		piece.visible = true
-		var width := 1.0 - 0.205 * i
-		_ell(piece,waist + facing * (0.65+i*0.061)*unit,up,facing,right,Vector3(width,1.0,width*1.26)*unit)
+## O cinturão na cintura de quem usa, justo no corpo e preso à coluna (chamar depois de `body.settle`). Quem sai com mais
+## de um (campeão unificado do boxe) leva o segundo e o terceiro nos ombros.
+func _pose_belt(f: Dictionary, _waist: Vector3, _facing: Vector3, _up: Vector3, _unit: float) -> void:
+	var prop := belt_of(f)
+	prop.put(prop.waist(f.body))
+	if brain.rigs.has(f.rig):
+		for k in range(1, mini(3, brain.belts.size())):
+			var more := belt_of(f, k)
+			more.put(more.shoulder(f.body, 2 - k))
+
+
+## O cinturão `which` da figura, com o desenho da casa e o que vai gravado (ver `FightStage2D.belts`). Nasce na primeira
+## chamada; quem dirige a cena escolhe o jeito com `put`. Ver BeltProp.
+func belt_of(f: Dictionary, which := 0) -> BeltProp:
+	var prop: BeltProp = f.strap
+	if which > 0:
+		var more: Dictionary = f.get_or_add("straps", {})
+		if not more.has(which):
+			more[which] = BeltProp.make(f.root, {}, prop.mm, prop.small)
+		prop = more[which]
+	if prop.spec.is_empty():
+		prop.spec = brain.belt_spec(brain.rigs.find(f.rig), which)
+		prop.prepare()
+	return prop
 
 
 ## O árbitro olha para a dupla. Na vista lateral ele encara só o eixo da luta; aqui, recuado no
@@ -3201,21 +3198,24 @@ func _stage_cast() -> void:
 			_subjects = [_figs[brain._winner]]
 		elif brain._end_t > brain._stop_time() - 0.35 and not _ref_fig.is_empty() and _ref_fig.has("ground"):
 			_subjects = [_figs[0], _figs[1], _ref_fig]
+	if brain._ann_on and brain._ann_belt and brain._winner in [0, 1]:
+		# O desenho é lido fora da linha principal enquanto os cartões ainda estão na tela.
+		for k in clampi(brain.belts.size(), 1, 3):
+			belt_of(_figs[brain._winner], k)
 	if brain.promoter != null and brain._ann >= 0.0 and brain._ann < 7.2:
 		var official := _guest(brain.promoter, -1.0)
 		if brain._ann_belt and brain._winner in [0,1] and brain._ann < 3.03:
-			# Uma única peça viaja das palmas para a cintura. Só os
-			# nós visuais se deslocam, sem antecipar o título no estado.
-			var carrier: Vector3 = (official.na_hand+official.fa_hand)*0.5
+			# Uma única peça viaja das mãos do dirigente para a cintura. Só os nós visuais se deslocam, sem
+			# antecipar o título no estado. Ele está atrás do campeão: o cinturão corre em volta do corpo.
 			var champ: Dictionary = _figs[brain._winner]
-			var unit := float(champ.joints.U)
-			var fit := smoothstep(2.36,3.03,brain._ann)
-			var turned: Transform3D = champ.root.transform
-			var fronted := LineUp.facing(brain, champ.rig)
-			carrier = turned.affine_inverse() * carrier
-			var direction := Vector3(float(champ.rig.dir)*(0.62+2.0*fronted),0,1.0-0.85*fronted).normalized()
-			var dest := _v(champ.joints.hip,0.0) + Vector3.UP * unit*0.52
-			_pose_belt(champ, carrier.lerp(dest,fit), (turned.basis.inverse() * Vector3.BACK).lerp(direction,fit).normalized(),Vector3.UP,unit)
+			var prop := belt_of(champ)
+			var back: Transform3D = champ.root.transform.affine_inverse()
+			var left: Vector3 = back * (official.na_hand as Vector3)
+			var right: Vector3 = back * (official.fa_hand as Vector3)
+			var chest: Basis = (champ.body as Human3D).block(Body3D.B_CHEST).basis
+			var flank := -1 if ((left + right) * 0.5 - _v(champ.joints.hip, 0.0)).dot(chest.z) > 0.0 else 1
+			var open := prop.hands(left, right, Vector3.UP, back.basis * Vector3.BACK)
+			prop.put(prop.mix(open, prop.wrap(champ.body, smoothstep(2.28, 3.03, brain._ann), flank), smoothstep(2.20, 2.40, brain._ann)))
 	if brain._iv != null and brain._iv.active():
 		_scene = "entrevista"
 		_subjects = [_figs[brain._iv.side], _guest(brain._iv.rep, -0.8)]

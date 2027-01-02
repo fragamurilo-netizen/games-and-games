@@ -144,7 +144,7 @@ func _fit_footer() -> void:
 
 ## Largura útil do conteúdo (para decidir quantas colunas cabem).
 func content_width() -> float:
-	var host := UILayout.viewport.x - (UILayout.RAIL_W if UILayout.is_wide() else 0.0)
+	var host := UILayout.viewport.x - UILayout.rail()
 	var full := minf(host, _max_width()) - UITokens.GUTTER * 2
 	return (full - SPLIT) / (1.0 + _look_share) if _look_share > 0.0 else full
 

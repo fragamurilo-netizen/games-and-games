@@ -1,7 +1,7 @@
 class_name FightTicket
 extends Control
-## Proposta de luta em papel de ingresso: o canhoto na cor da liga com os dois rostos, e no corpo quem, quando e
-## quanto. Irmão pequeno do FightPoster, com as mesmas tintas.
+## Uma luta em papel de ingresso: o canhoto na cor da liga com os dois rostos, e no corpo quem, quando e quanto (na
+## proposta) ou o que está em jogo (na luta marcada). Irmão pequeno do FightPoster, com as mesmas tintas.
 
 const STUB := 0.36
 
@@ -28,6 +28,22 @@ static func of_offer(w: GameWorld, offer: Dictionary) -> FightTicket:
 	t._pay = I18n.t("%s + %s por vitória") % [Fmt.money(float(offer.show)), Fmt.money(float(offer.win))]
 	t._tag = I18n.t("Cinturão") if bool(offer.get("title", false)) else (I18n.t("Cinturão interino") if bool(offer.get("interim", false)) else Matchmaker.division_short(me.division))
 	t._make(w, me, opp)
+	return t
+
+
+## Uma luta marcada: os dois nomes, o evento com a data e `stake`, o que ela vale.
+static func of_bout(w: GameWorld, b: Bout, stake: String) -> FightTicket:
+	var ev := w.event(b.event_id)
+	var left := w.fighter(b.a)
+	var right := w.fighter(b.b)
+	if ev == null or left == null or right == null:
+		return null
+	var t := FightTicket.new()
+	t._inks = FightPoster.inks(OrgLook.of_event(w, ev))
+	t._head = "%s VS %s" % [left.short_name(), right.short_name()]
+	t._when = " · ".join([RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false)])
+	t._pay = stake
+	t._make(w, left, right)
 	return t
 
 

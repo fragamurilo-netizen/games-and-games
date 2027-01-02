@@ -331,7 +331,14 @@ func set_profile_belt() -> void:
 		_belt.queue_redraw()
 
 
-## Marca gravada na placa do cinturão (o logo do UFC no campeão do UFC licenciado).
+## De quem é o cinturão: o pacote da casa (OrgLook) e, nas entidades do boxe e no desafio do mais duro, o jeito dele.
+func set_belt_look(look: Dictionary, kind := "") -> void:
+	if _belt != null:
+		_belt.kind = kind
+		_belt.look = look
+
+
+## Marca gravada na placa do desenho simples (o logo do UFC no campeão do UFC licenciado).
 func set_belt_logo(tex: Texture2D) -> void:
 	if _belt != null:
 		_belt.logo = tex

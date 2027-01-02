@@ -27,6 +27,10 @@ func hold(sc: ScrollContainer, page: Control) -> void:
 
 
 func put(head: Control) -> void:
+	# A mesma peça, só com outro conteúdo (a vitrine do cinturão), continua no lugar.
+	if _head == head:
+		settle.call_deferred()
+		return
 	if is_instance_valid(_head):
 		_head.queue_free()
 	_head = head

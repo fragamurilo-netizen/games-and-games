@@ -23,6 +23,21 @@ static func make(words: String, high: Array, low: Array, look := {}) -> PaperStr
 	return p
 
 
+## A tira inteira vira botão.
+func open(go: Callable) -> PaperStrip:
+	var tap := Button.new()
+	tap.name = "Tap"
+	tap.theme_type_variation = "RowOverlay"
+	tap.accessibility_name = accessibility_name
+	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tap.pressed.connect(func():
+		Sfx.click()
+		go.call())
+	add_child(tap)
+	return self
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
