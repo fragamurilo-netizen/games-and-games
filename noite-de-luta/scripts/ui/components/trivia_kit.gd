@@ -14,7 +14,7 @@ static func card(w: GameWorld, f: Fighter, open: bool, toggle: Callable) -> Cont
 	for i in facts.size() if open else mini(FIRST, facts.size()):
 		if i > 0:
 			box.add_child(UIKit.separator())
-		box.add_child(UIKit.label(String(facts[i].t), "", true))
+		box.add_child(BiographyKit.prose(String(facts[i].t)))
 	if facts.size() > FIRST:
 		box.add_child(_more(open, toggle))
 	return UIKit.card_panel(box)

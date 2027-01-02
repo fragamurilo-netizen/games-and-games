@@ -68,7 +68,7 @@ static func tx(text: String, args: Variant = null) -> String:
 	if args == null:
 		return t
 	var a: Array = args if args is Array else [args]
-	if t.contains("{1}") or t.contains("{2}") or t.contains("{3}"):
+	if t.contains("{1}") or t.contains("{2}") or t.contains("{3}") or t.contains("{4}"):
 		for i in a.size():
 			t = t.replace("{%d}" % (i + 1), str(a[i]))
 		return t
