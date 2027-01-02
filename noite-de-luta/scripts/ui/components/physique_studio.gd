@@ -1,8 +1,8 @@
 extends VBoxContainer
-## Escolha reversível. A ficha original só é alterada ao confirmar.
+## Escolha reversível do físico: o corpo gira no estúdio e a linha embaixo troca o tipo. A ficha original só é alterada
+## ao confirmar.
 const Fit := preload("res://scripts/ui/components/fit_preview_3d.gd")
 const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
-const K := preload("res://scripts/ui/components/campaign_kit.gd")
 const Backdrop := preload("res://scripts/ui/components/physique_backdrop.gdshader")
 const TYPES := AthleteAnatomy.PHYSIQUES
 const NOTES := [
@@ -20,9 +20,7 @@ var _actor: Fighter
 var _save: Callable
 var _id: int
 var _previous: int
-var _name: Label
 var _notes: Label
-var _index: Label
 var _model: Fit
 var _flat: BodyView
 var _surface: ColorRect
@@ -36,57 +34,48 @@ func open(w: GameWorld, f: Fighter, save: Callable) -> void:
 	_world = w
 	_actor = f
 	_save = save
-	_id = clampi(int(f.look.get("physique",0)),0,TYPES.size()-1)
+	_id = clampi(int(f.look.get("physique", 0)), 0, TYPES.size() - 1)
 	_previous = _id
 	var solid := Figure.solid()
-	add_theme_constant_override(&"separation", 10)
-	custom_minimum_size.x = minf(560., UILayout.viewport.x-128.)
-	# Em paisagem, manter a silhueta e a confirmação visíveis ao mesmo tempo.
-	var split := UILayout.viewport.x >= 740. and UILayout.is_landscape()
-	var controls: VBoxContainer = self
-	var row := UIKit.hbox(8)
-	var title := UIKit.label(I18n.t("Físico"),"H2")
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	row.add_child(title)
-	_index = UIKit.label("","Meta")
-	row.add_child(_index)
+	add_theme_constant_override(&"separation", 12)
+	# Com a tela deitada, a silhueta fica de um lado e as escolhas do outro.
+	var split := UILayout.viewport.x >= 740.0 and UILayout.is_landscape()
+	custom_minimum_size.x = 860.0 if split else minf(560.0, UILayout.viewport.x - 60.0)
 	_surface = ColorRect.new()
 	_background.shader = Backdrop
 	_surface.material = _background
 	_surface.clip_contents = true
-	_surface.custom_minimum_size.y = clampf(UILayout.viewport.y - (480. if solid else 416.), 206., 590.)
 	_surface.resized.connect(_resize_studio)
+	var title := UIKit.label(I18n.t("Físico"), "Title")
+	var controls: VBoxContainer = self
 	if split:
-		var columns := UIKit.hbox(16)
+		var columns := UIKit.hbox(28)
 		add_child(columns)
-		_surface.custom_minimum_size = Vector2(222.,clampf(UILayout.viewport.y-192.,290.,580.))
+		_surface.custom_minimum_size = Vector2(300.0, clampf(UILayout.viewport.y - 210.0, 290.0, 640.0))
 		columns.add_child(_surface)
-		controls = UIKit.vbox(15)
+		controls = UIKit.vbox(14)
 		controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		controls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		columns.add_child(controls)
-		controls.add_child(row)
+		controls.add_child(title)
 	else:
-		add_child(row)
+		add_child(title)
+		_surface.custom_minimum_size.y = clampf(UILayout.viewport.y - 560.0, 206.0, 640.0)
 		add_child(_surface)
-	var change := UIKit.hbox(8)
-	change.add_child(_arrow("‹",-1))
-	_name = UIKit.label("", "H3")
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name.size_flags_horizontal = SIZE_EXPAND_FILL
-	_name.size_flags_vertical = SIZE_SHRINK_CENTER
-	change.add_child(UIKit.fit_font(_name,16))
-	change.add_child(_arrow("›",1))
-	controls.add_child(change)
-	_notes = UIKit.label("","Muted",true)
-	_notes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var kinds := []
+	for i in TYPES.size():
+		kinds.append([i, I18n.t(TYPES[i])])
+	var row := OptionRow.pick(I18n.t("Tipo"), kinds, _id, _choose)
+	row.name = "PhysiqueKind"
+	controls.add_child(row)
+	_notes = UIKit.label("", "Muted", true)
 	controls.add_child(_notes)
 	if solid:
 		_model = Fit.new()
 		_surface.add_child(_model)
 		_surface.mouse_default_cursor_shape = Control.CURSOR_DRAG
 		_surface.gui_input.connect(_drag)
-		controls.add_child(UIKit.segment([["frente","Frente"],["perfil","Perfil"],["costas","Costas"],["tronco","Tronco"]],"frente",_view))
+		controls.add_child(UIKit.segment([["frente", "Frente"], ["perfil", "Perfil"], ["costas", "Costas"], ["tronco", "Tronco"]], "frente", _view))
 	else:
 		_flat = BodyView.new()
 		_flat.mouse_filter = MOUSE_FILTER_IGNORE
@@ -96,16 +85,12 @@ func open(w: GameWorld, f: Fighter, save: Callable) -> void:
 	_timer.wait_time = .115
 	_timer.timeout.connect(_show_draft)
 	add_child(_timer)
-	var actions := UIKit.hbox(9)
-	actions.add_child(K.action(I18n.t("Cancelar"),UIManager.close_modal,false,56,true))
-	var accept := K.action(I18n.t("Usar físico"),_accept,true,56,true)
-	accept.name = "ConfirmPhysique"
-	actions.add_child(accept)
-	controls.add_child(actions)
+	DuelSheet.answers(controls, [[I18n.t("Cancelar"), "GhostButton", UIManager.close_modal], [I18n.t("Usar este físico"), "PrimaryButton", _accept]])
+	(controls.get_child(-1).get_child(-1) as Button).name = "ConfirmPhysique"
 	_describe()
 	UIManager.show_modal(self)
 	if solid:
-		_model.setup(w,f,{},160.,_angle,false)
+		_model.setup(w, f, {}, 160.0, _angle, false)
 		_model._viewport.transparent_bg = true
 		_model.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	else:
@@ -121,26 +106,14 @@ func _resize_studio() -> void:
 		_flat.position.x = (fit.x-_flat.size.x)*.5
 
 
-func _arrow(text: String, step: int) -> Button:
-	var b := K.action(text, _switch.bind(step), false,56,true)
-	b.name = "NextPhysique" if step==1 else "PreviousPhysique"
-	b.accessibility_name = I18n.t("Próximo físico" if step==1 else "Físico anterior")
-	b.size_flags_horizontal = SIZE_SHRINK_CENTER
-	b.custom_minimum_size.x = 62.
-	b.add_theme_font_size_override(&"font_size",28)
-	return b
-
-
-func _switch(step: int) -> void:
-	_id = posmod(_id+step, TYPES.size())
+func _choose(kind: int) -> void:
+	_id = kind
 	_describe()
 	# Ao segurar uma seta no controle, montar apenas a escolha final.
 	_timer.start()
 
 
 func _describe() -> void:
-	_index.text = "%02d / %02d" % [_id+1,TYPES.size()]
-	_name.text = I18n.t(TYPES[_id])
 	_notes.text = I18n.t(NOTES[_id])
 
 

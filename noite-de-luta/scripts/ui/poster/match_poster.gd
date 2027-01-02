@@ -203,7 +203,7 @@ func _draw_type() -> void:
 	var who := [a, b]
 	var y := _fold + 9.0 * u
 	var h := (92.0 if wide else 70.0) * u
-	var each := room * 0.46
+	var each := room * 0.452
 	_name_px = roundi((116.0 if wide else 90.0) * u)
 	for i in 2:
 		if who[i] == null:
@@ -225,15 +225,20 @@ func _draw_type() -> void:
 	var line := Rect2(pad, y + 3.0 * u, room, 26.0 * u)
 	var end := room * 0.30
 	var dot := 15.0 * u
+	# O peso fica no meio do que os dois cartéis deixam livre.
+	var free := [line.position.x, line.end.x]
 	for i in 2:
 		if who[i] == null:
 			continue
 		var right := i == 1
+		var low := (who[i] as Fighter).short_name() if titles.size() == 2 else (who[i] as Fighter).record_text()
+		var taken := dot + 21.0 * u + PosterLabel.span(low.to_upper(), maxi(11, roundi(25.0 * u)), end, 78.0)
+		free[i] += -taken if right else taken
 		var c := Vector2(line.end.x - dot if right else line.position.x, line.get_center().y - dot * 0.5)
 		_type.draw_rect(Rect2(c, Vector2(dot, dot)), CORNERS[i])
 		_line(Rect2(line.end.x - end - dot - 7.0 * u if right else line.position.x + dot + 7.0 * u, line.position.y, end, line.size.y),
-			(who[i] as Fighter).short_name() if titles.size() == 2 else (who[i] as Fighter).record_text(), 25.0, INK, 78.0, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT)
-	_line(Rect2(line.position.x + end, line.position.y, room - end * 2.0, line.size.y), foot, 25.0, second, 78.0, HORIZONTAL_ALIGNMENT_CENTER)
+			low, 25.0, INK, 78.0, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT)
+	_line(Rect2(free[0], line.position.y, free[1] - free[0], line.size.y), foot, 25.0, second, 78.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if mine in [0, 1]:
 		_you(mine)
 

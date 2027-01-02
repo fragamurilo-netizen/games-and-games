@@ -28,7 +28,7 @@ func _head() -> float:
 
 
 func _row() -> float:
-	return 46.0 if AppSettings.only_3d() else 54.0
+	return 44.0 if AppSettings.only_3d() else 54.0
 
 
 func _draw() -> void:

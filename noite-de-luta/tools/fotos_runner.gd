@@ -7,7 +7,7 @@ extends Node
 ## Cada item da LISTA (separados por vírgula): `nome`, `area.nome` (troca a aba), com opções coladas:
 ##   `:chave=valor` (repete) · `~600` rola até 600 · `!metodo` chama um método da tela depois de abrir ·
 ##   `?Texto` aperta o botão que tem esse texto (repete: `?Equipe?Miller` aperta um e depois o outro).
-## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @offer.
+## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @offer, @alvo (quem aceita ouvir um desafio).
 ## Com --fixed-fps 60 o desenho fica desligado nas esperas. Não use partículas de GPU nas telas fotografadas.
 
 const AthleteCareer := preload("res://scripts/systems/athlete_career.gd")
@@ -163,6 +163,13 @@ func _value(v: String) -> Variant:
 			return next.id if next != null else -1
 		"@offer":
 			return int(w.offers[0]["id"]) if not w.offers.is_empty() else -1
+		"@alvo":
+			# Alguém que aceitaria ouvir o desafio de um atleta da casa.
+			for mine: Fighter in w.user_fighters():
+				for f: Fighter in w.fighters.values():
+					if f.division == mine.division and Matchmaker.challenge_block_reason(w, mine, f) == "":
+						return f.id
+			return -1
 		"@set":
 			for o: Dictionary in w.offers:
 				if int(o.get("set", -1)) >= 0:

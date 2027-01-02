@@ -15,8 +15,14 @@ static func open(pair: Array) -> void:
 	var b: Fighter = pair[1]
 	var v := UIKit.vbox(UITokens.S3)
 	v.custom_minimum_size.x = 600
-	v.add_child(DuelTable.make(a.short_name(), b.short_name(), body(a, b) + skills(a, b)))
+	v.add_child(table(a, b))
 	UIManager.show_modal(v, true)
+
+
+## `facts` é o quanto da ficha entra antes dos atributos: 2 é ela inteira, 1 só as medidas, 0 nada.
+static func table(a: Fighter, b: Fighter, facts := 2) -> Control:
+	var first := body(a, b) if facts == 2 else (body(a, b).slice(1, 3) if facts == 1 else [])
+	return DuelTable.make(a.short_name(), b.short_name(), first + skills(a, b))
 
 
 static func body(a: Fighter, b: Fighter) -> Array:

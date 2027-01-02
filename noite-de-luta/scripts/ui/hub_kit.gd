@@ -37,7 +37,7 @@ static func arrange(c: VBoxContainer, parts: Array) -> void:
 
 ## Deitado e no computador, a altura livre entre o topo e a barra de baixo, com ou sem a fileira de abas.
 static func free_height(tabs := false) -> float:
-	var bars := 200.0 if AppSettings.only_3d() else 186.0
+	var bars := 222.0 if AppSettings.only_3d() else 212.0
 	return UILayout.viewport.y - bars - (96.0 if tabs else 0.0)
 
 

@@ -43,21 +43,22 @@ func _run() -> void:
 		await _close()
 		return
 	_check(not GameManager.has_career(),"Modo independente da carreira")
-	await _shot("01-capa")
 	seed(73)
-	await _press(c, "PCDefault")
-	_check(c._page == "create", "Escolha de personagem")
+	_check(c._page == "create", "Sem campanha salva, a tela já abre no atleta")
 	await _shot("02-atleta")
 	var identity := [c._newcomer.face_seed, c._newcomer.height_cm, c._newcomer.reach_cm, c._newcomer.attrs.duplicate()]
 	await _press(c,"Physique")
 	var studio := UIManager.top_modal()
-	await _press(studio,"PreviousPhysique")
+	var kind := studio.find_child("PhysiqueKind", true, false) as OptionRow
+	_check(kind != null, "Linha do tipo de físico")
+	kind.nudge(-1)
 	await _tap(I18n.t("Cancelar"))
 	_check(c._physique==0, "Cancelar mantém o físico")
 	await _press(c,"Physique")
 	studio = UIManager.top_modal()
+	kind = studio.find_child("PhysiqueKind", true, false) as OptionRow
 	for i in 3:
-		await _press(studio,"NextPhysique")
+		kind.nudge(1)
 	await get_tree().create_timer(.20).timeout
 	await _frames(5)
 	await _shot("02a-fisico")
@@ -106,6 +107,8 @@ func _run() -> void:
 	_check(c._run.state.phase == "offer", "Propostas no fim da cena")
 	await _shot("04-propostas")
 	await _press(c,"ShortNotice")
+	_check(c._run.state.phase == "offer" and c._poster.b.display_name() == c._run.opponent(1).display_name(), "Tocar na proposta põe o rival no cartaz, sem aceitar")
+	await _press(c,"PCDefault")
 	_check(c._run.state.selected == 1, "Oferta de substituição")
 	await _shot("05-treino")
 	await _press(c, "Camp1")
@@ -138,7 +141,8 @@ func _run() -> void:
 	c._auto = false
 	var watch := "--assistir" in args
 	if "--sem-entrada" in args:
-		c._toggle_walk()
+		c._walk = false
+		c.refresh()
 		await _frames()
 	await _press(c,"Watch" if watch else "PCDefault")
 	var fight := UIManager.current() as FightScreen
@@ -196,11 +200,11 @@ func _run() -> void:
 	await _press(c,"Skip")
 	await _shot("14-recap")
 	await _tap(I18n.t("Cartel"))
-	_check(c._page == "history","Histórico")
+	_check(UIManager.has_modal(), "O cartel abre numa folha")
 	await _shot("15-cartel")
 	UIManager.handle_back()
 	await _frames()
-	_check(c._page == "run","Voltar do cartel")
+	_check(not UIManager.has_modal() and c._page == "run", "Voltar do cartel")
 	await _press(c,"PCDefault")
 	_check(c._run.state.phase == "opening" and Run.restore().state.week == c._run.state.week,"Calendário da segunda luta")
 	await _shot("16-proximo")

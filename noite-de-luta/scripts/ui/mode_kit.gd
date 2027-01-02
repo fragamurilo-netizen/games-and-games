@@ -71,4 +71,9 @@ static func cover(words: String, key: String, part: float, low := "") -> CoverPo
 
 
 static func compare_line(a: Fighter, b: Fighter) -> ProgrammeLine:
-	return ProgrammeLine.make(I18n.t("Comparar"), "", Compare.open.bind([a, b]))
+	return ProgrammeLine.make(I18n.t("Comparar"), I18n.t("Atributos"), Compare.open.bind([a, b]))
+
+
+## No computador sobra altura: a comparação já aparece na tela. No celular ela fica atrás de uma linha.
+static func compare(a: Fighter, b: Fighter, facts := 1) -> Control:
+	return Compare.table(a, b, facts) if AppSettings.only_3d() else compare_line(a, b)

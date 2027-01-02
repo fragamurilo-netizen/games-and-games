@@ -241,7 +241,7 @@ func _paper_material() -> ShaderMaterial:
 
 
 func _wide() -> bool:
-	return size.x > size.y * 1.5
+	return size.x > size.y * 1.28
 
 
 func _place() -> void:
@@ -334,13 +334,13 @@ func _draw_type() -> void:
 	var first := Color(INK, 0.38) if won == 1 else INK
 	var other := Color(INK, 0.38) if won == 0 else INK
 	if _wide():
-		var each := room * 0.455
+		var each := room * 0.445
 		var h := 92.0 * u
 		_names = [Rect2(pad, y, each, h), Rect2(size.x - pad - each, y, each, h)]
 		_name_px = roundi(118.0 * u)
 		_line(Rect2(pad, y, each, h), one, 118.0, first, 112.0)
 		_line(Rect2(size.x - pad - each, y, each, h), two, 118.0, other, 112.0, HORIZONTAL_ALIGNMENT_RIGHT)
-		_line(Rect2(size.x * 0.5 - room * 0.04, y, room * 0.08, h), "VS", 40.0, second, 90.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_line(Rect2(size.x * 0.5 - room * 0.035, y, room * 0.07, h), "VS", 38.0, second, 90.0, HORIZONTAL_ALIGNMENT_CENTER)
 		y += h
 	else:
 		var h := 82.0 * u
