@@ -968,7 +968,7 @@ func bridge(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
 		var line := front if x > 0.0 else back
 		var gap := lerpf(line[i],line[i+1],row-i) - absf(p[k].x)
 		out[k].x += signf(x) * weight * clampf(gap,0.0,lerpf(0.35, 0.62, slack)*body.unit)
-	if r.fem and not r.boxing:
+	if r.fem:
 		_seat_straps(d, p, out)
 	return out
 
