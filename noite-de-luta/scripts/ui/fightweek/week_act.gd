@@ -7,7 +7,7 @@ signal finished(result: Dictionary)
 
 const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
 const Stage := preload("res://scripts/ui/fightweek/week_stage.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 const RED := Color("#D20A0A")
 const PAPER := Color("#ECEAE4")
 const INK := Color("#121110")

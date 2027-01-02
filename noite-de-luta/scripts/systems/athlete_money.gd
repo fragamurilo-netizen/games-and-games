@@ -18,6 +18,11 @@ const IDLE_MAX := 6.0
 
 
 static func begin(w: GameWorld, f: Fighter) -> void:
+	if w.athlete.has("am"):
+		# Amador ainda não deve a ninguém: paga a mensalidade e trabalha por fora.
+		w.athlete["dues"] = true
+		w.athlete["dues_from"] = w.week
+		return
 	# Duas bolsas médias para o nível dele: pesa igual para quem começa e para quem já é grande.
 	var per := 3000.0 + pow(maxf(0.0, float(f.level()) - 40.0), 2.2) * 9.0
 	var left := snappedf(per * 2.0, 100.0)
@@ -43,6 +48,8 @@ static func dues(w: GameWorld, f: Fighter) -> float:
 
 ## Quantas vezes a mensalidade normal ele paga por estar parado.
 static func idle_rate(w: GameWorld, f: Fighter) -> float:
+	if int((w.athlete.get("am", {"pro": 0}) as Dictionary).get("pro", -1)) < 0:
+		return 1.0
 	var idle := w.week - maxi(f.last_fight_week, int(w.athlete.get("dues_from", w.week)))
 	if idle < IDLE or not f.injury.is_empty():
 		return 1.0

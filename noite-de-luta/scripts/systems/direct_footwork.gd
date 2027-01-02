@@ -259,6 +259,16 @@ func reset_step() -> void:
 	_ready = false
 
 
+## De volta ao meio, cada um do seu lado, como no gongo. O árbitro recomeça assim depois do médico.
+func recenter() -> void:
+	reset_step()
+	floor_turn = Vector2.ZERO
+	athlete = [Vector2.ZERO, Vector2.ZERO]
+	facing = Vector2(0.0, PI)
+	fence_gap = Vector2(FENCE, FENCE)
+	_bound = FENCE
+
+
 func metres(closeness: float) -> float:
 	return 1.24 - 0.34 * closeness
 

@@ -14,6 +14,7 @@ var sub := ""
 var open_n := 0 ## sessões que ainda cabem
 var total := 3
 var unread := 0
+var tool := "" ## desenho do botão do alto; vazio é o celular
 var touch := true
 var pad := false ## o último comando veio do controle
 var hint := "" ## fala curta no rodapé
@@ -132,9 +133,12 @@ func _draw() -> void:
 	# Celular e sessões que restam.
 	_phone = Rect2(size.x - side - 50 * s, top - 2 * s, 50 * s, 50 * s)
 	_plate(_phone, INK if _press != "phone" else RED)
-	var body := Rect2(_phone.get_center() - Vector2(9.5, 15) * s, Vector2(19, 30) * s)
-	draw_rect(body, Color.WHITE, false, 2.4 * s)
-	draw_line(body.position + Vector2(6, 25) * s, body.position + Vector2(13, 25) * s, Color.WHITE, 2.0 * s)
+	if tool != "":
+		_glyph(_phone.get_center(), tool, 15.0 * s)
+	else:
+		var body := Rect2(_phone.get_center() - Vector2(9.5, 15) * s, Vector2(19, 30) * s)
+		draw_rect(body, Color.WHITE, false, 2.4 * s)
+		draw_line(body.position + Vector2(6, 25) * s, body.position + Vector2(13, 25) * s, Color.WHITE, 2.0 * s)
 	if unread > 0:
 		var dot := Vector2(_phone.end.x - 3 * s, _phone.position.y + 3 * s)
 		draw_circle(dot, 12 * s, RED, true, -1.0, true)
@@ -190,7 +194,7 @@ func _anchor() -> Vector2:
 	if near.has("who"):
 		world = near.who.head + Vector3(0, 1.9, 0)
 	else:
-		world = Vector3(near.mark.x, 1.55, near.mark.y) * 4.08
+		world = Vector3(near.mark.x, 1.55, near.mark.y) * ArenaBowl.METER
 	var p: Vector2 = view.on_screen(world)
 	return p if p != Vector2.INF else size * 0.5
 
@@ -199,10 +203,10 @@ func _marks(s: float, a: float) -> void:
 	for spot: Dictionary in view.place.spots:
 		if String(spot.name) == "" or spot.get("at") == near.get("at"):
 			continue
-		var gap: float = (spot.mark as Vector2).distance_to(view.hero.at / 4.08)
+		var gap: float = (spot.mark as Vector2).distance_to(view.hero.at / ArenaBowl.METER)
 		if gap > 9.0:
 			continue
-		var p: Vector2 = view.on_screen(Vector3(spot.mark.x, 1.75, spot.mark.y) * 4.08)
+		var p: Vector2 = view.on_screen(Vector3(spot.mark.x, 1.75, spot.mark.y) * ArenaBowl.METER)
 		if p == Vector2.INF or p.x < 20 or p.x > size.x - 20 or p.y < 92 * s or p.y > size.y - 60 * s:
 			continue
 		var fade := (1.0 - smoothstep(6.0, 9.0, gap)) * a
@@ -211,15 +215,27 @@ func _marks(s: float, a: float) -> void:
 		if gap < 5.5:
 			var near_a := (1.0 - smoothstep(4.2, 5.5, gap)) * a
 			_label(_text, p + Vector2(-90 * s, -13 * s), String(spot.name), roundi(16 * s), Color(1, 1, 1, 0.92 * near_a), 180 * s, HORIZONTAL_ALIGNMENT_CENTER)
+	# Nome de gente: do mais perto para o mais longe, e quem ficaria escrito em cima de outro espera a vez.
+	var crowd: Array = []
 	for b in view.people:
 		if b.role == "" or near.get("who") == b or b.act_data.get("mute", false):
 			continue
-		var gap: float = b.at.distance_to(view.hero.at) / 4.08
-		if gap > 7.0:
-			continue
+		var gap: float = b.at.distance_to(view.hero.at) / ArenaBowl.METER
+		if gap <= 7.0:
+			crowd.append([gap, b])
+	crowd.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	var taken: Array[Rect2] = []
+	for one: Array in crowd:
+		var b: RefCounted = one[1]
+		var gap := float(one[0])
 		var p: Vector2 = view.on_screen(b.head + Vector3(0, 1.7, 0))
 		if p == Vector2.INF or p.y < 92 * s:
 			continue
+		var w := _text.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(16 * s)).x
+		var box := Rect2(p.x - w * 0.5, p.y - 18 * s, w, 24 * s)
+		if taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
+			continue
+		taken.append(box)
 		var fade := (1.0 - smoothstep(4.6, 7.0, gap)) * a
 		_label(_text, p + Vector2(-110 * s, 0), b.label, roundi(16 * s), Color(1, 1, 1, 0.92 * fade), 220 * s, HORIZONTAL_ALIGNMENT_CENTER)
 		if b.act_data.get("news", false):

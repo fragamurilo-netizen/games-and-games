@@ -74,6 +74,8 @@ jobs:
           bash tools/ci_run.sh chutes-jogo res://tools/chutes_jogo_probe.gd
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh boxe-jogo res://tools/boxe_jogo_probe.gd
+          bash tools/ci_run.sh canto-jogado res://tools/cutman_probe.gd
+          bash tools/ci_run.sh medico-jogado res://tools/doctor_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
@@ -559,7 +561,7 @@ jobs:
       - name: Biomecânica nas 14 situações
         env:
           CI_TIMEOUT: "1500"
-        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=55 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
+        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=59 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
       - name: Posturas do chão, nocaute e andada no octógono
         run: |
           bash tools/ci_run.sh posturas res://tools/posturas_probe.gd

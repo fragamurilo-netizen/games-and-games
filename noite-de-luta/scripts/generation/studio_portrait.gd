@@ -13,6 +13,7 @@ const Head := preload("res://scripts/ui/components/studio_head.gd")
 const People := preload("res://scripts/generation/person_bank.gd")
 const Person := preload("res://scripts/ui/components/studio_person.gd")
 const Choice := preload("res://scripts/generation/person_cast.gd")
+const Bold := preload("res://scripts/generation/bold_traits.gd")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
 const FRAMING := Bodies.FRAMING
@@ -285,9 +286,42 @@ static func _anatomy(f: Dictionary, dna: Dictionary, chin: float) -> Dictionary:
 static func _cap(person: int, f: Dictionary, goal: float) -> int:
 	var shade := clampf(f.hair.get_luminance(), 0.03, 0.75)
 	var style := int(f.style)
+	var ask := cut_goal(style, f.get("balding", false))
+	if ask.is_empty():
+		return -1
+	var tag: String = ask.tag
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([person, "corte", style])
+	var choice := -1
+	var best := INF
+	for i in Bank.people.size():
+		var who: Dictionary = Bank.people[i]
+		if not who.has("cabelo"):
+			continue
+		var h: Dictionary = who.cabeleira
+		var score := rng.randf() * 1.15 + cut_gap(ask, h)
+		if tag != "moicano":
+			score += 3.0 * smoothstep(0.45, 0.75, float(h.get("vazio", 0.0)))
+		if bool(who.fem) != bool(f.fem):
+			score += 1.5 if f.fem else 3.4
+		score += absf(_luma(tone_of(i)) - goal) * 2.6
+		# Fio preto tingido de loiro vira metal: preferir foto já clara.
+		score += absf(sqrt(shade) - sqrt(_luma(Vector3(h.cor[0], h.cor[1], h.cor[2])))) * 4.2
+		if score < best:
+			best = score
+			choice = i
+	return choice
+
+
+const TEXTURES := {"liso": 0, "ondulado": 1, "cacho": 2, "crespo": 3, "tranca": 5, "locs": 6}
+
+
+## O que um corte do catálogo pede de uma foto: massa no alto, laterais, franja, queda, textura e o tipo. {} para
+## cabeça raspada.
+static func cut_goal(style: int, balding := false) -> Dictionary:
 	var cut: Dictionary = PortraitView.STYLE_P[style]
 	if cut.is_empty() or style == FaceGen.H_BALD or cut.has("stubble") or cut.get("tx", "") == "dots":
-		return -1
+		return {}
 	var tp := float(cut.get("tp", 0.1))
 	var fade := int(cut.get("fd", 0))
 	var back := String(cut.get("bk", ""))
@@ -317,55 +351,35 @@ static func _cap(person: int, f: Dictionary, goal: float) -> int:
 		tag = "mullet"
 	elif back in ["long", "long_short", "curly_long"]:
 		tag = "longo"
-	elif f.get("balding", false):
+	elif balding:
 		tag = "ralo"
 	var mass := 0.042 + 0.25 * minf(tp, 0.52)
 	var sides := 0.31 if fade >= 2 else (0.38 if fade == 1 else 0.40 + 1.6 * minf(0.25, float(cut.get("sd", 0.05))))
 	var bangs := 0.34 if front in ["fringe", "edgar", "crop", "curl_fringe", "curtain", "side_fringe_long"] else 0.0
 	var drop := 0.22 if tag == "longo" or back in ["dreads", "braids"] else 0.0
-	const RANK := {"liso": 0, "ondulado": 1, "cacho": 2, "crespo": 3, "tranca": 5, "locs": 6}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([person, "corte", style])
-	var choice := -1
-	var best := INF
-	for i in Bank.people.size():
-		var who: Dictionary = Bank.people[i]
-		if not who.has("cabelo"):
-			continue
-		var h: Dictionary = who.cabeleira
-		var score := rng.randf() * 1.15
-		score += absf(float(h.massa) - mass) * 26.0 + absf(float(h.lado) - sides) * 2.6
-		score += absf(float(h.testa) - bangs) * 5.5 + absf(float(h.queda) - drop) * 4.0
-		score += minf(4.0, 1.25 * absf(float(RANK[h.tex]) - float(RANK[want])))
-		var mark := String(h.get("tipo", ""))
-		if tag != "" and mark == tag:
-			score -= 1.8
-		elif mark in ["moicano", "topo", "ralo", "mullet", "afro"]:
-			score += 2.4
-		elif tag == "moicano":
-			score += 1.0
-		if tag != "moicano":
-			score += 3.0 * smoothstep(0.45, 0.75, float(h.get("vazio", 0.0)))
-		if bool(who.fem) != bool(f.fem):
-			score += 1.5 if f.fem else 3.4
-		score += absf(_luma(tone_of(i)) - goal) * 2.6
-		# Fio preto tingido de loiro vira metal: preferir foto já clara.
-		score += absf(sqrt(shade) - sqrt(_luma(Vector3(h.cor[0], h.cor[1], h.cor[2])))) * 4.2
-		if score < best:
-			best = score
-			choice = i
-	return choice
+	return {"massa": mass, "lado": sides, "testa": bangs, "queda": drop, "tex": want, "tag": tag}
+
+
+## Distância entre o que o corte pede (`cut_goal`) e o cabelo de uma foto do banco.
+static func cut_gap(ask: Dictionary, h: Dictionary) -> float:
+	var score := absf(float(h.massa) - float(ask.massa)) * 26.0 + absf(float(h.lado) - float(ask.lado)) * 2.6
+	score += absf(float(h.testa) - float(ask.testa)) * 5.5 + absf(float(h.queda) - float(ask.queda)) * 4.0
+	score += minf(4.0, 1.25 * absf(float(TEXTURES[h.tex]) - float(TEXTURES[ask.tex])))
+	var mark := String(h.get("tipo", ""))
+	if ask.tag != "" and mark == ask.tag:
+		score -= 1.8
+	elif mark in ["moicano", "topo", "ralo", "mullet", "afro"]:
+		score += 2.4
+	elif ask.tag == "moicano":
+		score += 1.0
+	return score
 
 
 ## Barba mais parecida com a da ficha: bigode, queixo, laterais e comprimento.
 static func _whiskers(person: int, f: Dictionary) -> int:
 	if f.fem or int(f.beard) <= 0 or int(f.beard) >= FaceGen.BEARD_PARTS.size():
 		return -1
-	var p: Dictionary = FaceGen.BEARD_PARTS[int(f.beard)]
-	var lip := minf(1.0, float(p.get("mu", 0)) * 0.62)
-	var chin := clampf(maxf(float(p.get("cn", 0.0)), float(p.get("jw", 0.0)) * 0.75), 0.0, 1.0)
-	var cheek := clampf(maxf(float(p.get("ch", 0.0)), maxf(float(p.get("sd", 0.0)) * 0.55, float(p.get("jw", 0.0)) * 0.5)), 0.0, 1.0)
-	var length := clampf(float(p.get("ln", 0.0)) * 2.7, 0.0, 1.0) * chin
+	var ask := beard_goal(int(f.beard))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([person, "barba", int(f.beard)])
 	var choice := -1
@@ -374,15 +388,26 @@ static func _whiskers(person: int, f: Dictionary) -> int:
 		var who: Dictionary = Bank.people[i]
 		if not who.has("barba"):
 			continue
-		var b: Dictionary = who.pelos
-		var score := rng.randf() * 0.42
-		# Sem bigode na ficha: o do doador é raspado no shader.
-		score += absf(minf(1.0, float(b.bigode) * 1.7) - lip) * (1.9 if lip > 0.0 else 0.0) + absf(minf(1.0, float(b.queixo) * 1.8) - chin) * 1.6
-		score += absf(minf(1.0, float(b.lado) * 2.2) - cheek) * 1.7 + absf(minf(1.0, float(b.baixo) * 1.25) - (0.25 * chin + 0.75 * length)) * 1.0
+		var score := rng.randf() * 0.42 + beard_gap(ask, who.pelos)
 		if score < best:
 			best = score
 			choice = i
 	return choice
+
+
+## O que uma barba do catálogo pede de uma foto: bigode, queixo, laterais e comprimento.
+static func beard_goal(beard: int) -> Vector4:
+	var p: Dictionary = FaceGen.BEARD_PARTS[beard]
+	var chin := clampf(maxf(float(p.get("cn", 0.0)), float(p.get("jw", 0.0)) * 0.75), 0.0, 1.0)
+	return Vector4(minf(1.0, float(p.get("mu", 0)) * 0.62), chin,
+		clampf(maxf(float(p.get("ch", 0.0)), maxf(float(p.get("sd", 0.0)) * 0.55, float(p.get("jw", 0.0)) * 0.5)), 0.0, 1.0),
+		clampf(float(p.get("ln", 0.0)) * 2.7, 0.0, 1.0) * chin)
+
+
+static func beard_gap(ask: Vector4, b: Dictionary) -> float:
+	# Sem bigode na ficha: o do doador é raspado no shader.
+	var score := absf(minf(1.0, float(b.bigode) * 1.7) - ask.x) * (1.9 if ask.x > 0.0 else 0.0) + absf(minf(1.0, float(b.queixo) * 1.8) - ask.y) * 1.6
+	return score + absf(minf(1.0, float(b.lado) * 2.2) - ask.z) * 1.7 + absf(minf(1.0, float(b.baixo) * 1.25) - (0.25 * ask.y + 0.75 * ask.w)) * 1.0
 
 
 ## Deslocamentos da malha a partir das medidas da ficha. `gain` é maior no
@@ -498,6 +523,11 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var goal := _luma(pigment)
 	var cap := _cap(head, grooming, goal)
 	var beard := _whiskers(head, grooming)
+	# Montagem da Oficina: o cabelo e a barba também podem ser os da foto de alguém.
+	if int(look.get("rosto_corte", -1)) in Bank.haired():
+		cap = int(look.rosto_corte)
+	if not fem and int(look.get("rosto_pelos", -1)) in Bank.bearded():
+		beard = int(look.rosto_pelos)
 	var cut: Dictionary = PortraitView.STYLE_P[int(grooming.style)]
 	var bp: Dictionary = FaceGen.BEARD_PARTS[clampi(int(grooming.beard), 0, FaceGen.BEARD_PARTS.size() - 1)]
 	# Corte ou barba trocados na carreira voltam a seguir a ficha. Quando a
@@ -566,7 +596,11 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var iris := _rgb(f.eye)
 	# Olho claro de verdade é acinzentado: a cor cheia da ficha parece lente.
 	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.60)
-	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.50)
+	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster or look.get("rosto_forte", 0) == 1 else 0.50)
+	# Montagem da Oficina com os traços marcados: cada escolha aparece de verdade.
+	var bold := {}
+	if int(look.get("rosto_forte", 0)) == 1:
+		bold = Bold.press(values, f, dna, float(look.get("fm", 0.0)))
 	if not scan.is_empty():
 		for key: String in scan.values:
 			values[key] = scan.values[key]
@@ -589,13 +623,13 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"scar_track": scar,
 		"optics": Vector4(grooming.skin_gloss, grooming.skin_flush, grooming.skin_roughness, grooming.skin_transmission),
 		"key_light": Vector4(rng.randf_range(-0.22, 0.22), rng.randf_range(0.975, 1.03), rng.randf_range(-0.03, 0.06), 0.0),
-		"lids": Vector4(clampf(float(f.get("under_line", 0.0)) * 0.8 + 0.5 * mature, 0.0, 1.0), clampf(morphology.canthus.z, 0.0, 1.0),
+		"lids": Vector4(clampf(float(f.get("under_line", 0.0)) * 0.8 + 0.5 * mature + float(bold.get("olheira", 0.0)), 0.0, 1.0), clampf(morphology.canthus.z, 0.0, 1.0),
 			clampf(float(f.get("cauli", 0.0)), 0.0, 1.0), float(dna.density)),
 		"healing": Vector3(recovery),
 		"garment": _rgb(spec.get("gear", Color("16161a"))), "trim": _rgb(spec.get("trim", Color("b52735"))),
 		"planes": Vector4(morphology.canthus.z, morphology.nasal_root.y, morphology.cheekbone.w, values.bochecha),
-		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, morphology.jaw_plane.w, morphology.jaw_plane.y),
-		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat),
+		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, float(bold.get("furo", morphology.jaw_plane.w)), morphology.jaw_plane.y),
+		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat), "solta": not bold.is_empty(),
 	}
 	# Apenas na composição de fictícios. A leve rotação usa a profundidade
 	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.

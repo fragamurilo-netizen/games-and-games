@@ -99,6 +99,8 @@ static var photo_cutout: bool = true
 static var portrait_style := "realista"
 ## Arte dos cartazes: "leve" (foto ou retrato do atleta), "3d" (boneco posado, mais pesado) ou "sem".
 static var poster_art := "leve"
+## Mundo fictício: o que se troca num atleta vale em todas as carreiras (vai para "Meu pacote") ou só na aberta.
+static var edit_everywhere := true
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
@@ -232,6 +234,7 @@ static func _read(path: String = PATH) -> void:
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	mat_shadows = bool(cfg.get_value("jogo", "sombras_lona", mat_shadows))
 	fight_image = clampi(int(cfg.get_value("jogo", "imagem_luta", 0)), 0, 2) as FightImage
+	edit_everywhere = bool(cfg.get_value("jogo", "edicao_em_todas", edit_everywhere))
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
 	if appearance not in APPEARANCES:
@@ -300,6 +303,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
 	GraphicsOptions.write(cfg)
 	cfg.set_value("jogo", "filtro_capa", cover_filter)
+	cfg.set_value("jogo", "edicao_em_todas", edit_everywhere)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.set_value("jogo", "visual_336", true)

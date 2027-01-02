@@ -39,8 +39,7 @@ func _initialize() -> void:
 			count += 1
 			var fat := AthleteAnatomy.fight_fat(r.face)
 			var kg := HumanFrame.kilos(r, d, b.shape_pos, b.H)
-			# A cabeça desenhada é maior que a da malha e responde por uns 2% do peso.
-			var off := kg / (0.98 * float(r.face.weight_kg)) - 1.0
+			var off := kg / float(r.face.weight_kg) - 1.0
 			mass += absf(off)
 			worst = maxf(worst, absf(off))
 			var got := HumanFrame.read(r, d, b.shape_pos, b.shape_joints, b.H)

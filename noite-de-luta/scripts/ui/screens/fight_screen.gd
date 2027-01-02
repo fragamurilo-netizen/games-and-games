@@ -34,6 +34,8 @@ const TableDeal := preload("res://scripts/systems/table_deal.gd")
 const EchoStrip := preload("res://scripts/ui/components/fight_echo.gd")
 const EssentialTV := preload("res://scripts/ui/fight2d/essential_tv.gd")
 const MomentCard := preload("res://scripts/ui/components/fight_moment.gd")
+const Exam := preload("res://scripts/ui/components/doctor_exam.gd")
+const Doctor := preload("res://scripts/systems/ring_doctor.gd")
 ## Quem só assiste em tela cheia não precisa tocar a cada intervalo: o round seguinte vem sozinho.
 const NEXT_S := [9.0, 5.0, 3.0]
 const TABS := [["lances", "Lances"], ["numeros", "Números"], ["placar", "Placar"]]
@@ -90,6 +92,8 @@ var _pad: Control
 var _play_side := -1
 var _after_walk := -1
 var _handover := false
+## O médico na tela (4.63). Enquanto ele examina, o resto da luta espera.
+var _exam: Exam
 var _e: FightEngine
 var _b: Bout
 var _side := 0
@@ -322,6 +326,8 @@ func _notification(what: int) -> void:
 			_stage.ring_voice.pause(false)
 			if is_instance_valid(_view3d):
 				_view3d.play_motion(true)
+	if _exam != null and _state == "exam" and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_exam.hold(what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT])
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if _pad != null and is_inside_tree() and is_visible_in_tree():
 			_pad.clear_input()
@@ -364,7 +370,7 @@ func editor_back() -> bool:
 	if is_instance_valid(_moment_card):
 		_moment_card.leave()
 		return true
-	if _e != null and _state in ["round", "recap", "corner"] and not _paused:
+	if _e != null and _state in ["round", "recap", "corner", "exam"] and not _paused:
 		_pause_menu()
 		return true
 	if not _cinema:
@@ -455,7 +461,7 @@ func _layout() -> void:
 ## A luta ocupa a tela enquanto há luta para ver: os rounds, a reprise, o intervalo de quem só
 ## assiste e a comemoração de quem venceu antes do gongo.
 func _cinema_fits() -> bool:
-	if _pad != null:
+	if _pad != null or _exam != null:
 		return true
 	if not _cinema_want or _stage == null or _stage_holder == null:
 		return false
@@ -488,7 +494,7 @@ func _sync_cinema() -> void:
 		_theater = null
 		_next_button = null
 	if _theater != null:
-		_theater.visible = _pad == null
+		_theater.visible = _pad == null and _exam == null
 	var body_edge := Theater.spread(_body, on and _pad == null)
 	_board_holder.visible = not on
 	if _side_col != null:
@@ -503,8 +509,9 @@ func _sync_cinema() -> void:
 		_stage.theater_gas = _side >= 0 or _pad != null
 		if _pad is PlayPad:
 			(_pad as PlayPad).belt_fight = _b.title or _b.interim or _b.belt != ""
-		_stage.set_theater(on, AppSettings.theater_score and _pad == null, body_edge.position,
-			body_edge.size.y + (_theater.calls_height() if _theater != null and _pad == null else 0.0))
+			(_pad as PlayPad).tv = _stage
+		_stage.set_theater(on, AppSettings.theater_score and _pad == null and _exam == null, body_edge.position,
+			body_edge.size.y + (_theater.calls_height() if _theater != null and _pad == null and _exam == null else 0.0))
 	if _pad != null:
 		_fit_pad()
 	if _desk != null:
@@ -518,7 +525,7 @@ func _sync_cinema() -> void:
 	_footer_node.visible = not on and _footer_box.get_child_count() > 0
 	if on and _pad == null:
 		_theater_buttons()
-		_theater.clear_foot(EssentialTV.foot(size.x, size.y) if AppSettings.tv_graphics() == 0 and _state in ["round", "recap"] else 0.0)
+		_theater.clear_foot(EssentialTV.foot(size.x, size.y) if AppSettings.theater_score and not TvSkin.complete() and _state in ["round", "recap"] else 0.0)
 	_size_stage()
 
 
@@ -575,7 +582,7 @@ func _theater_buttons() -> void:
 		if _next_left <= 0.0:
 			_next_left = NEXT_S[clampi(_speed, 0, 2)]
 		set_process(true)
-		_next_button = UIKit.button("", "PrimaryButton", _start_round)
+		_next_button = UIKit.button("", "PrimaryButton", _next_round)
 		_theater.extra.add_child(_next_button)
 		_theater.extra.visible = true
 		_tick_next(0.0)
@@ -709,8 +716,8 @@ func _set_view(key: String) -> void:
 func _pause_menu(jump := "") -> void:
 	if _paused or _e == null or _state == "done" or UIManager.has_modal() or is_instance_valid(_moment_card):
 		return
-	if _state == "round":
-		if not _e.round_live:
+	if _state == "round" or _exam != null:
+		if not _e.round_live and _exam == null:
 			_hold(false)
 			return
 		if _pad != null:
@@ -718,9 +725,8 @@ func _pause_menu(jump := "") -> void:
 		_hold(true)
 	elif _state == "recap" and not _recap_pause:
 		_pause_recap()
-	_gfx_rev = GraphicsOptions.rev
 	PauseMenu.open({"stage": _fight_picture, "head": "%s  %s" % [I18n.t("%dº round") % _e.round_no, _clock_lbl.text],
-		"lines": _pause_lines(), "jump": jump, "hide": [_pad, _theater, _cue_host, _caption], "closed": _unpause})
+		"lines": _pause_lines(), "jump": jump, "hide": [_pad, _theater, _cue_host, _caption, _exam], "closed": _unpause})
 
 
 func _fight_picture() -> Control:
@@ -735,14 +741,17 @@ func _unpause() -> void:
 	if _pad != null:
 		_swap_pad()
 		_fit_pad()
-	if _view3d != null and _gfx_rev != GraphicsOptions.rev and _view3d.retune():
-		# Corpo, cabelo, torcida e refletores nascem com a cena: a vista é refeita no mesmo instante da luta.
-		_view3d.release()
-		_stage_holder.remove_child(_view3d)
-		_view3d.queue_free()
-		_view3d = null
-		_mount_view()
-	if _state == "round":
+		_pad.visible = _exam == null
+	if _exam == null and _view3d != null and _gfx_rev != GraphicsOptions.rev:
+		_gfx_rev = GraphicsOptions.rev
+		if _view3d.retune():
+			# Corpo, cabelo, torcida e refletores nascem com a cena: a vista é refeita no mesmo instante da luta.
+			_view3d.release()
+			_stage_holder.remove_child(_view3d)
+			_view3d.queue_free()
+			_view3d = null
+			_mount_view()
+	if _state == "round" or _exam != null:
 		_hold(false)
 	elif _state == "recap" and _recap_pause:
 		_pause_recap()
@@ -751,7 +760,8 @@ func _unpause() -> void:
 
 
 func _pause_lines() -> Array:
-	var live := _state == "round"
+	# Enquanto o médico examina, ninguém troca de lado, joga a toalha nem pula o round.
+	var live := _state == "round" and _exam == null
 	var playing := _pad != null
 	var out: Array = [{"title": I18n.t("Continuar")}]
 	if playing and _pad is PlayPad:
@@ -777,7 +787,7 @@ func _pause_lines() -> Array:
 	elif live and not playing:
 		out.append({"title": I18n.t("Pular apresentação") if _held else I18n.t("Pular o round"), "go": _advance_broadcast})
 	if _exhibition == null:
-		if _side >= 0 and not _e.finished:
+		if _side >= 0 and not _e.finished and _exam == null:
 			out.append(PauseMenu.ask_line(I18n.t("Jogar a toalha"), I18n.t("Jogar a toalha"), _throw_towel, false))
 	elif params.has("series"):
 		var score: Vector2i = params.series
@@ -826,6 +836,8 @@ func _live_options() -> Dictionary:
 func _option_changed(what: String) -> void:
 	match what:
 		"placar":
+			if _stage != null:
+				EssentialTV.tune(_stage)
 			_sync_cinema()
 		"assistir":
 			_cinema_want = _opens_clean()
@@ -877,6 +889,8 @@ func _pause_numbers(_menu: PauseMenu, tab: String) -> Control:
 ## Para e solta a luta inteira: relógio, palco e câmera.
 func _hold(on: bool) -> void:
 	_desk_paused = on
+	if _exam != null:
+		_exam.hold(on)
 	if _stage != null:
 		_stage.set_process(not on)
 		_stage.ring_voice.pause(on)
@@ -893,7 +907,7 @@ func _tick_next(delta: float) -> void:
 	_next_left -= delta
 	_next_button.text = "%s  ·  %d" % [(I18n.t("%dº round") % (_e.round_no + 1)).to_upper(), maxi(1, ceili(_next_left))]
 	if _next_left <= 0.0:
-		_start_round()
+		_next_round()
 
 
 ## Em pé, durante o round, o octógono fica com tudo o que sobra do placar e dos gritos.
@@ -1210,7 +1224,7 @@ func _prepare_stage(w: GameWorld) -> void:
 	if ev0 != null:
 		_stage.bout_info = {"event": RealOrgs.title_of(w, ev0, false), "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
 			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
-			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"]}
+			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"], "interim": _b.interim}
 	if _b.bmf and not _b.title:
 		_stage.belts = [{"look": OrgLook.top(w), "kind": "duro", "holder": _champ_before}]
 
@@ -1248,6 +1262,7 @@ func _mount_view() -> void:
 			if _stage.get_parent() != null:
 				_stage_holder.remove_child(_stage)
 			_view3d = FightView3D.new()
+			_gfx_rev = GraphicsOptions.rev
 			_view3d.setup(_stage, _stage._org, _stage.logo)
 			_stage_holder.add_child(_view3d)
 		elif not spatial and _stage.get_parent() == null:
@@ -1286,8 +1301,7 @@ func _feed_stage() -> void:
 		var next: Dictionary = _e.beats[_cue_i]
 		if float(next.get("cue", next.t)) > _clock:
 			break
-		if _stage != null:
-			_stage.add_beat(next)
+		_to_stage(next)
 		_cue_i += 1
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
@@ -1622,8 +1636,8 @@ func _controls() -> void:
 
 func _fit_pad() -> void:
 	if _pad != null:
-		_stage_holder.add_theme_constant_override(&"margin_top", ceili(_pad.header_height()))
-		_stage_holder.add_theme_constant_override(&"margin_bottom", ceili(_pad.tray_height()))
+		_stage_holder.add_theme_constant_override(&"margin_top", ceili(_pad.header_height()) if _exam == null else 0)
+		_stage_holder.add_theme_constant_override(&"margin_bottom", ceili(_pad.tray_height()) if _exam == null else 0)
 
 
 func _pad_command(key: String) -> void:
@@ -1687,6 +1701,7 @@ func _set_control(side: int) -> void:
 		_stage.intro = false
 	_e.play_rules = true
 	_e.set_control(side)
+	_e.doctor.hands_on = true
 	_pad.setup(_e, _view3d != null)
 	_sync_pad(0.0)
 	_controls()
@@ -1743,10 +1758,90 @@ func _direct_frame(delta: float) -> void:
 		_e.direct_lean(_pad.lean())
 		_e.direct_spin(_pad.spin())
 		_e.direct_step(minf(delta, 0.2), axis, action)
+		if _e.examining():
+			_time_out()
 	_clock = _e.t
 	_stage.set_direct_state(_e.direct_state())
 	for i in 2:
 		_stage.stamina[i] = float(_e.s[i].st)
+
+
+# --- Médico -------------------------------------------------------------------------------
+
+## O médico examina `found` na tela e a luta espera por ele. Na vista em texto a resposta sai na hora.
+func _examine(found: Dictionary, then: Callable) -> void:
+	var follows: float = Doctor.reads(found.chart, _e.rng.randfn(0.0, 1.0))
+	if _stage == null:
+		UIManager.toast(I18n.t(String(_e.examined(found, follows).text)))
+		then.call()
+		return
+	var live := _e.examining()
+	_exam = Exam.new()
+	_exam.clock_text = Fmt.clock(maxf(0.0, _round_s() - _e.t)) if live else ""
+	add_child(_exam)
+	if _pad != null:
+		_pad.clear_input()
+		_pad.visible = false
+	elif UIManager.main != null:
+		UIManager.main.controller.release()
+	_stage.cut_replay()
+	_sync_cinema()
+	_exam.done.connect(func(_answer: Dictionary):
+		_exam.close()
+		remove_child(_exam)
+		_exam.queue_free()
+		_exam = null
+		if _pad != null and not _e.finished:
+			_pad.visible = true
+		then.call())
+	_exam.open(_view3d if _view3d != null else _stage, _stage, found, int(found.side) == _play_side, live,
+		func(score: float) -> Dictionary: return _e.examined(found, score), follows)
+
+
+## O árbitro para o relógio por causa de um corte e leva o atleta até o médico. Liberado, os dois recomeçam do meio.
+func _time_out() -> void:
+	_examine(_e.doctor.call, func():
+		_sync_cinema()
+		if not _e.finished:
+			_stage.set_direct_state(_e.direct_state())
+			_stage.restart())
+
+
+## Depois do trabalho do canto, e antes do gongo, o médico olha quem ele quer ver.
+func _next_round() -> void:
+	if _e.doctor == null or not _e.doctor.rounds(_e):
+		_start_round()
+		return
+	_state = "exam"
+	set_process(false)
+	_visit()
+
+
+func _visit() -> void:
+	if _e.finished:
+		_feed_rest()
+		_finish()
+		return
+	for found: Dictionary in _e.doctor.due:
+		if not found.is_empty():
+			_examine(found, _visit)
+			return
+	# O relógio volta a zero no gongo: o que o médico disse no intervalo não pode segurar a fila do round novo.
+	_feed_rest()
+	_start_round()
+
+
+## O exame já passou na tela: o palco não o repete.
+func _to_stage(beat: Dictionary) -> void:
+	if _stage != null and not (beat.type == "medico" and beat.get("shown", false)):
+		_stage.add_beat(beat)
+
+
+## Lances de depois do gongo, sem relógio para esperar.
+func _feed_rest() -> void:
+	while _bi < _e.beats.size():
+		_to_stage(_e.beats[_bi])
+		_bi += 1
 
 
 ## Teclas de transmissão do PC. Os diálogos e a tela de intervalo mantêm
@@ -1758,6 +1853,10 @@ func _input(event: InputEvent) -> void:
 		# Com a folha aberta só valem as escolhas dela: nada de pausar, trocar vista ou pular por baixo.
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1, KEY_2, KEY_3]:
 			_moment_card.pick_index(event.keycode - KEY_1)
+			get_viewport().set_input_as_handled()
+		return
+	if _exam != null:
+		if not _desk_paused and _exam.handle(event):
 			get_viewport().set_input_as_handled()
 		return
 	if _pad != null:
@@ -2038,7 +2137,7 @@ func _process(delta: float) -> void:
 	if _state == "done":
 		_watch_show()
 		return
-	if _state != "round" or _paused or _desk_paused:
+	if _state != "round" or _paused or _desk_paused or _exam != null:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
@@ -2219,13 +2318,16 @@ func _sync_caption(held: bool) -> void:
 		_caption.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.7))
 		_caption.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
 		add_child(_caption)
-	if line != _caption.text or _caption.get_meta(&"screen", Vector2.ZERO) != size:
+	# O tamanho e o fundo da legenda são do pacote de transmissão em uso.
+	var look := [size, TvSkin.now()]
+	if line != _caption.text or _caption.get_meta(&"screen", []) != look:
 		_caption.text = line
-		_caption.set_meta(&"screen", size)
+		_caption.set_meta(&"screen", look)
 		var u := EssentialTV.unit(size.x, size.y)
 		var room := size.x * (0.70 if size.x > size.y else 0.9)
 		var font := _caption.get_theme_font(&"font")
-		var px := roundi(25.0 * u)
+		var skin := TvSkin.now()
+		var px := roundi(25.0 * u * float(skin.pick("legenda_tam", 1.0)))
 		var rows := EssentialTV.fold(font, line, px, room)
 		while rows.size() > 2 and px > 13:
 			px -= 1
@@ -2235,7 +2337,21 @@ func _sync_caption(held: bool) -> void:
 			wide = maxf(wide, font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 		_caption.add_theme_font_size_override(&"font_size", px)
 		_caption.add_theme_constant_override(&"outline_size", maxi(4, roundi(6.0 * u)))
-		_caption.size = Vector2(minf(ceilf(wide) + 6.0, size.x), ceilf(font.get_height(px)) * rows.size())
+		var pad := Vector2(12.0, 4.0) * u if bool(skin.pick("legenda_caixa", false)) else Vector2.ZERO
+		_caption.size = Vector2(minf(ceilf(wide) + 6.0, size.x), ceilf(font.get_height(px)) * rows.size()) + pad * 2.0
+		if pad == Vector2.ZERO:
+			_caption.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+			_caption.add_theme_color_override(&"font_color", Color.WHITE)
+		else:
+			var back := StyleBoxFlat.new()
+			back.bg_color = Color(skin.night, 0.82)
+			back.content_margin_left = pad.x
+			back.content_margin_right = pad.x
+			back.content_margin_top = pad.y
+			back.content_margin_bottom = pad.y
+			_caption.add_theme_stylebox_override(&"normal", back)
+			_caption.add_theme_color_override(&"font_color", skin.ink(skin.night))
+			_caption.add_theme_constant_override(&"outline_size", 0)
 	var y := 0.0
 	if _pad == null:
 		y = size.y - EssentialTV.foot(size.x, size.y) - (_theater.calls_height() if _theater != null else 0.0) - _caption.size.y
@@ -2320,10 +2436,7 @@ func _end_round() -> void:
 	if not _e.finished and _e.round_no < _e.rounds:
 		_e.between_rounds()
 		# Avaliação médica acontece depois do gongo e também precisa chegar ao palco.
-		while _bi < _e.beats.size():
-			if _stage != null:
-				_stage.add_beat(_e.beats[_bi])
-			_bi += 1
+		_feed_rest()
 	# Sem interrupção, o gongo abre a janela da TV antes da próxima
 	# decisão. Uma avaliação médica na fila do palco tem prioridade.
 	# No último, a janela mostra os melhores momentos da luta inteira antes do resultado.
@@ -2562,6 +2675,9 @@ func _corner() -> void:
 	var marks := Minute.marks(_e, _side)
 	if marks != null:
 		card.add_child(marks)
+	if _e.doctor != null and _e.doctor.rounds(_e) and not _e.doctor.due[_side].is_empty():
+		# Quem vai ser examinado sabe antes de escolher o cuidado.
+		card.add_child(UIKit.colored(I18n.t("O médico vai examinar antes do próximo round. %s") % I18n.t(_e.doctor.due[_side].text), UIColors.INK_LOSS, "", true))
 	# Um minuto de banco, duas escolhas. O resto do trabalho fica para o próximo intervalo.
 	card.add_child(UIKit.label("Um minuto. Escolha duas.", "Caps"))
 	var minute := Minute.new()
@@ -2594,7 +2710,7 @@ func _corner() -> void:
 		_e.apply_corner(_side)
 		_plan = _e.plans[_side].duplicate()
 		_e.apply_corner(1 - _side)
-		_start_round())
+		_next_round())
 	c.add_child(delegate)
 	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func():
 		if not pc_panel.visible:
@@ -2604,7 +2720,7 @@ func _corner() -> void:
 		_e.set_plan(_side, _plan)
 		Corner.apply(_e, _side, minute.picks)
 		_e.apply_corner(1 - _side)
-		_start_round()))
+		_next_round()))
 	scroll().scroll_vertical = 0
 	Anim.stagger(c.get_children())
 
@@ -2640,7 +2756,7 @@ func _corner_both() -> void:
 	_interval_details(c)
 	var foot := footer()
 	UIKit.clear(foot)
-	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func(): _start_round()))
+	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", _next_round))
 	scroll().scroll_vertical = 0
 	Anim.stagger(c.get_children())
 

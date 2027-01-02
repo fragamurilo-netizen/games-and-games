@@ -3,7 +3,7 @@ extends "res://scripts/ui/gym3d/drill.gd"
 ## e as marcas da casa para ir passando uma a uma. Cada aparelho diz só o que acontece quando o golpe chega.
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
 const Hands := preload("res://scripts/ui/gym3d/strike_pad.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 ## Golpes emendados para cada degrau do embalo: x1, x2, x3, x4, x5.
 const STEPS := [0, 6, 14, 26, 42]
 const SOUND := {"jab": "golpe_jab", "jab_corpo": "golpe_jab", "corpo": "golpe_corpo", "corpo_tras": "golpe_corpo", "direto_corpo": "golpe_corpo",

@@ -1,6 +1,6 @@
 extends Node3D
 ## Saco de pancada: couro com costura, cintas e corrente. Balança como pêndulo e cede onde a mão entra.
-const M := 4.08
+const M := ArenaBowl.METER
 const SEGMENTS := 22
 ## Atrito da corrente e do ar, por segundo.
 const DRAG := 0.75

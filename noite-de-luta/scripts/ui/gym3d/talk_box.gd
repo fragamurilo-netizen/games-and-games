@@ -113,6 +113,7 @@ func _next() -> void:
 	var mine := row is Dictionary and bool((row as Dictionary).get("me", false))
 	_text = String((row as Dictionary).t) if row is Dictionary else String(row)
 	_shown = 0.0
+	_line.visible = true
 	_line.text = _text
 	_line.visible_characters = 0
 	_line.add_theme_color_override(&"font_color", Color("#FFD9A8") if mine else Color(1, 1, 1, 0.97))
@@ -129,6 +130,8 @@ func _ask() -> void:
 		return
 	_asking = true
 	_tip.text = ""
+	# Pergunta sem fala: só o nome e as respostas.
+	_line.visible = not (_scene.get("lines", []) as Array).is_empty()
 	var first: Button = null
 	for i in options.size():
 		var o: Dictionary = options[i]

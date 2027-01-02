@@ -20,6 +20,7 @@ Base na 4.62.0, na mesma branch das Lutas históricas. Pedido do dono com foto: 
 - Do sinal até o alcance do outro cada um anda com passada gravada e pé pisado (`corner_walk_3d.gd`). [Como funciona](LUTA_3D.md#do-canto-até-o-outro).
 - A volta em torno do outro, o passeio da dupla e os passos de medir distância esperam os dois chegarem (`FightStage2D._arrived`).
 - `andar_probe -- --modo=canto` mede oito atletas, de 52 a 120 kg, com limite para cada um. A 4.62.0 reprova nos oito. A prova entrou na automação.
+- Na entrada de queda o calcanhar sobe aos poucos desde que o joelho está a um palmo da lona (`Clinch3D._kneel_down`). Antes ele só subia com o joelho já pousado, e a separação dos corpos podia pousar o joelho no mesmo quadro.
 - `andar_probe`, nos modos com direcional, e `direct_stage_probe` agora esperam a saída do canto antes de passar comandos ao motor, como a tela da luta já fazia. Os limites não mudaram.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
@@ -38,6 +39,9 @@ Base na 4.61.1 (PR #384, contido aqui). [Prompt para quem seguir](PROXIMO_PASSO_
 - Chão: entre os golpes, quem apanha se fecha em casulo (`_shell` e `_cower` em `mat_3d.gd`) e quem bate olha para onde bate.
 - Luta rápida: o campo Apresentação escolhe Completa, Só no octógono ou Direto ao sino. O placar ficou maior e com placa escura.
 - Windows: só 3D (`AppSettings.only_3d()`), com as câmeras Transmissão, Perto e Alta (tecla V). A imagem 3D de cada atleta da seleção fica guardada em `user://elenco3d` e abre em cerca de 30 ms na segunda vez. Os vizinhos da roda são preparados antes. `tools/assar_elenco.gd` prepara `data/elenco3d` para ir no pacote, antes de `tools/export_windows.py`. O pacote ainda não foi gerado com ela.
+- Passada calibrada em dados limpos nas quatro direções (`andar_probe`) e na guarda (`pernas_tremor_probe`, 2,58 passos por segundo). Quem vai chutar solta a base em dois tempos, para o pé de apoio não escorregar. Corpos que ainda se atravessam na queda separam mais depressa (`HASTE` em `solid_bodies_3d.gd`), menos com a pegada nas costas.
+- O corte de caminho usa a velocidade do comando (`ACROSS`), e a dupla anda na tela a 80% dela (`DRAWN`), menos durante a esquiva. O chicote contorna as costelas na volta (`ShinContact.whip`), a canela bloqueada encosta no antebraço, e o cotovelo muito torcido no chão se solta mais depressa. `WORN` ficou em 1,50 para o portão de dez anos.
+- Provas: rode cada uma com `XDG_DATA_HOME` vazio. As preferências salvas por uma captura mudam o resultado de várias. `biomecanica` usa `FightEngine.flat_chin` para medir as mesmas lutas de antes do dano novo, e 59 s em vez de 55 s por causa da saída do canto. `reel_probe` distingue dois lances de clinch no mesmo instante pela força. Nenhum limite mudou.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
 ## Rodada 291 de 01/01/2027 — CagePulse MMA 4.61.1 (versionCode 325) — Mão no fim do soco

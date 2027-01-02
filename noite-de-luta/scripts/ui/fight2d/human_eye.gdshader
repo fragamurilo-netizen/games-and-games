@@ -30,7 +30,7 @@ void fragment() {
 	// Cantos da esclera sob as pálpebras. O contraste cai nas
 	// extremidades sem fechar o olhar com uma borda preta.
 	float corner = smoothstep(.077, .149, abs(d.z));
-	vec3 white = vec3(.60, .582, .556) * (1. - .25 * smoothstep(.57, 1., r));
+	vec3 white = vec3(.515, .485, .455) * (1. - .25 * smoothstep(.57, 1., r));
 	white *= 1. - corner * vec3(.20, .30, .29);
 	float vessel = pow(abs(sin(a * 9. + phase + 5. * sin(r * 7. + a * 3.))), 22.) * smoothstep(.55, 1.1, r);
 	vessel *= 1. - smoothstep(.003, .021, length(fwidth(d.yz)));
@@ -51,6 +51,8 @@ void fragment() {
 	// da esclera. Comprimir só os tons altos, preservando castanhos.
 	vec3 iris = mix(pigment, vec3(lightness), .32);
 	iris *= .92 / (1. + 1.36 * max(0.,lightness - .235));
+	// O refletor da arena devolve quase o dobro da claridade do material: o olho castanho saía cor de mel.
+	iris *= mix(.74, .90, smoothstep(.13, .46, lightness));
 	// Colarete irregular em volta da pupila. O estroma é côncavo e
 	// concentra a luz na parte oposta à imagem do painel na córnea.
 	float pupil = .161 - .024 * clamp(state.z, 0., 1.);
@@ -58,7 +60,7 @@ void fragment() {
 	float collarette = 1. - smoothstep(.0, .046, abs(ring));
 	float cup = smoothstep(-.042, .044, -d.y) * (1. - smoothstep(.30, .418, r));
 	iris *= (.73 + .55 * smoothstep(.15, .32, r) + .39 * cup) * ray;
-	iris += (vec3(.052,.038,.027)*cup + vec3(.046,.032,.021)*collarette) * (1.-smoothstep(.19,.54,lightness));
+	iris += (vec3(.020,.014,.010)*cup + vec3(.018,.012,.008)*collarette) * (1.-smoothstep(.19,.54,lightness));
 	// Criptas do estroma e um anel quente junto à pupila. A borda
 	// externa escurece primeiro sob a pálpebra superior.
 	float crest = sin(19.*a + 14.*r + phase + .72*fiber);

@@ -30,8 +30,8 @@ func run() -> void:
 		check(absf(span*m.unit_cm-f.reach_cm)<0.1,"envergadura não corresponde aos dados: "+f.last)
 		var r := Rig2D.from_fighter(w,f,1)
 		check_movement(r)
-		var stature := (r.torso_length+r.neck_length+1.0+r.thigh_length+r.shin_length+0.2)*r.height_k
-		check(absf(stature/AthleteAnatomy.REFERENCE_HEADS*178-f.height_cm)<0.01,"altura do rig")
+		var stature := (r.torso_length+r.thigh_length+r.shin_length+float(AthleteAnatomy.CROWN[1 if r.fem else 0]))*r.height_k
+		check(absf(stature*AthleteAnatomy.CM-f.height_cm)<0.01,"altura do rig")
 		var kit := Wardrobe.fight_kit(w,f)
 		check(r.shorts==kit.color and r.trim==kit.trim,"equipamentos divergentes")
 		check(JSON.stringify(f.look)==stored,"desenho alterou dados salvos")

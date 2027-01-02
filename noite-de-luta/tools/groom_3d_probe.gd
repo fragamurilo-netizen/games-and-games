@@ -83,7 +83,7 @@ func _fibers(r: Rig2D, level: int) -> void:
 			_check((own.get_shader_parameter("roots") as Texture2D).get_height() * 128 >= count, "Fio sem raiz")
 		blade_counts.append(count)
 		print("Perfil %d, %s, %d fios" % [level, label, count])
-		_check(count <= HumanStrands.FULL[kind], "Limite de fios em " + label)
+		_check(count <= (HumanStrands._full[kind] if count > 0 else 0), "Limite de fios em " + label)
 		_check((count > 0) == (level >= Quality.BALANCED), "Perfil inadequado em " + label)
 	# Mesmo rabo de cavalo nos quatro níveis. A malha da trança comprida
 	# usa um material próprio e precisa respeitar a mesma preferência.

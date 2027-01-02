@@ -127,6 +127,10 @@ func _star() -> int:
 
 # --- Gente ----------------------------------------------------------------------------------
 
+func cue() -> String:
+	return _now + _shot
+
+
 func play() -> void:
 	_read()
 	for fig: Dictionary in v._figs:
