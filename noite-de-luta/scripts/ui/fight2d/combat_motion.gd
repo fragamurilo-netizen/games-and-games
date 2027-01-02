@@ -1028,7 +1028,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		var gone := smoothstep(0.04, 0.16, (cue.heads[i] as Vector3).length()) * upright
 		var fall := float(cue.over[i]) * upright
 		var wing := clampf(place.y / 1.12, -1.0, 1.0)
-		hip += Vector2(-0.16*place.x + 0.15*fall, 0.58*place.z + 0.10*fall)
+		hip += Vector2(-0.16*place.x + 0.15*fall, 0.50*place.z + 0.10*fall)
 		chest += Vector2(0.84*place.x + 0.48*fall, 0.88*place.z + 0.24*fall)
 		chin += Vector2(0.16*place.x + 0.13*fall, 0.12*place.z + 0.10*fall)
 		shift -= 0.22*r.dir*place.y*u
