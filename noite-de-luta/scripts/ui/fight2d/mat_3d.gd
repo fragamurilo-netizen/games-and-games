@@ -94,6 +94,33 @@ class Stance extends RefCounted:
 		return out
 
 
+	## A entrada nas pernas: primeiro o corpo desce de nível com o peito à frente e as mãos baixas, aí o pé da frente pisa longe,
+	## entre os pés do outro, e a perna de trás empurra e vem depois.
+	func lunge(to: Stance, u: float, unit: float) -> Stance:
+		var out := Stance.new()
+		var low := smoothstep(0.0, 0.52, u)
+		var go := smoothstep(0.06, 1.0, u)
+		out.hip = hip.lerp(to.hip, go)
+		out.hip.y = lerpf(hip.y, to.hip.y, low)
+		out.pel = pel.slerp(to.pel, low)
+		out.che = che.slerp(to.che, smoothstep(0.0, 0.60, u))
+		out.head = head.slerp(to.head, smoothstep(0.0, 0.80, u))
+		var way := (to.hip - hip) * Vector3(1, 0, 1)
+		var first := 0 if (foot[0] - foot[1]).dot(way) > 0.0 else 1
+		for s in 2:
+			var h := smoothstep(0.02, 0.66, u)
+			out.hand[s] = hand[s].lerp(to.hand[s], h)
+			out.elbow[s] = elbow[s].lerp(to.elbow[s], h)
+			out.open[s] = lerpf(open[s], to.open[s], h) + 0.35 * sin(PI * h)
+			var f := smoothstep(0.02, 0.60, u) if s == first else smoothstep(0.36, 1.0, u)
+			var stride := foot[s].distance_to(to.foot[s])
+			out.foot[s] = foot[s].lerp(to.foot[s], f) + Vector3.UP * sin(PI * f) * minf(0.42 * unit, stride * (0.14 if s == first else 0.07))
+			out.kneel[s] = lerpf(kneel[s], to.kneel[s], f)
+			out.knee[s] = knee[s].lerp(to.knee[s], f)
+			out.toe[s] = toe[s].lerp(to.toe[s], f)
+		return out
+
+
 	## Mistura simples, sem levantar mão nem pé.
 	func mixed(to: Stance, w: float) -> Stance:
 		var out := Stance.new()

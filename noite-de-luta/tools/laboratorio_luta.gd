@@ -13,11 +13,13 @@ extends SceneTree
 ##   rival     no modo jogo: true deixa o rival lutar, false o deixa parado
 ##   roteiro   [[t, x, y, "ação"], ...]: direcional e ação a partir de t; x positivo avança, y circula
 ##   lances    [[t, {beat}], ...]
-##   fotos     {"de": 1.0, "ate": 3.0, "cada": 4, "cam": "um0|um1|dupla|cima|frente0|..."}; só com tela. O zero é quando os
+##   fotos     {"de": 1.0, "ate": 3.0 (ou "janelas": [[1.0, 1.8], [4.0, 4.6]]), "cada": 4, "cam": "um0|um1|dupla|cima|frente0|..."}; só com tela. O zero é quando os
 ##             dois saem do canto. Para instantes soltos, "em": [1.2, 3.5] no lugar de "de", "ate" e "cada"
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const DT := 1.0 / 60.0
+## Raio em que a câmera das fotos ainda está do lado de dentro da grade.
+const INSIDE := 19.0
 const OWNERS := ["desenho", "base", "canto", "clinch", "chao", "levanta", "solto", "fim"]
 const KINDS := ["", "pausa", "move", "estudo", "golpe", "gnp", "queda", "clinch", "levanta", "kd", "fim", "passa", "repoe", "fin", "aperta", "escapa", "troca", "empurra", "solta", "raspa"]
 
@@ -256,7 +258,22 @@ func _record(out: StreamPeerBuffer, view: FightView3D, st: FightStage2D) -> void
 func _due(photos: Dictionary, now: float, total: float) -> bool:
 	if photos.has("em"):
 		return (photos.em as Array).any(func(at: float) -> bool: return now >= at and now - DT < at)
-	return now >= float(photos.get("de", 0.0)) and now <= float(photos.get("ate", total)) and roundi(now / DT) % int(photos.get("cada", 6)) == 0
+	var spans: Array = photos.get("janelas", [[photos.get("de", 0.0), photos.get("ate", total)]])
+	return roundi(now / DT) % int(photos.get("cada", 6)) == 0 and spans.any(func(w: Array) -> bool: return now >= float(w[0]) and now <= float(w[1]))
+
+
+## De que lado a câmera está olhando os dois, para ela não trocar de lado no meio de um golpe.
+var _flank := 1.0
+
+
+## Até onde a câmera recua de `look` na direção `off` sem sair do octógono.
+static func _room(look: Vector3, off: Vector3) -> float:
+	var flat := Vector2(off.x, off.z)
+	var from := Vector2(look.x, look.z)
+	if flat.length() < 0.05:
+		return 22.0
+	var b := from.dot(flat)
+	return (-b + sqrt(maxf(0.0, b * b + flat.length_squared() * (INSIDE * INSIDE - from.length_squared())))) / flat.length_squared()
 
 
 func _shoot(view: FightView3D, path: String, cam: String, n: int) -> void:
@@ -301,7 +318,16 @@ func _shoot(view: FightView3D, path: String, cam: String, n: int) -> void:
 	var look := Vector3(spot.x, 3.7, spot.z)
 	if cam.begins_with("baixo"):
 		look.y = 2.4
-	view._cam.look_at_from_position(look + off * far, look)
+	var back := off * Vector3(-1, 1, -1)
+	if not cam.begins_with("frente") and not cam.begins_with("costas"):
+		if _room(look, off if _flank > 0.0 else back) < 9.0:
+			_flank = -_flank
+		if _flank < 0.0:
+			off = back
+	# De dentro da grade, abrindo a lente o que faltar de distância: por fora os postes ficavam na frente.
+	var near := clampf(_room(look, off), 6.0, far)
+	view._cam.fov = minf(70.0, rad_to_deg(2.0 * atan(tan(deg_to_rad(fov * 0.5)) * far / near)))
+	view._cam.look_at_from_position(look + off * near, look)
 	await _save(view, path, n)
 
 

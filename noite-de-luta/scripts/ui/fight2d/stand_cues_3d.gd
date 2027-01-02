@@ -98,6 +98,9 @@ static func read(s: Stand.Scene, i: int, brain: FightStage2D, r: Rig2D, f: Dicti
 	var type := String(cue.get("type", ""))
 	if int(cue.get("player", -1)) == i:
 		_played(s, cue, brain)
+	elif int(cue.get("player", -1)) == 1 - i:
+		# O golpe ou a queda que o rival arma aparece no corpo dele, e não no de quem joga.
+		_load(s, cue.get("tell", Vector3.ZERO))
 	if type == "golpe":
 		if int(cue.side) == 1 - i:
 			_answer(s, i, cue, brain, r, other)
@@ -142,18 +145,21 @@ static func _played(s: Stand.Scene, cue: Dictionary, brain: FightStage2D) -> voi
 			s.slip += Vector3(lean.y, -lean.x * 0.8, 0.25) * high.y * room
 		else:
 			s.slip += Vector3(0.55 * (signf(float(cue.get("slip_side", 0.0))) if float(cue.get("slip_side", 0.0)) != 0.0 else 1.0), 0.55, 0.35) * high.y * room
-	var tell: Vector3 = cue.get("tell", Vector3.ZERO)
-	_load(s, tell)
 
 
-## O golpe que ele arma, antes de sair: ombro, quadril ou nível.
+## O golpe que ele arma, antes de sair: ombro, quadril ou nível. Quem vai entrar nas pernas desce a base inteira, leva o peito à
+## frente e baixa as mãos para a altura das coxas do outro: é o aviso de que a queda vem.
 static func _load(s: Stand.Scene, tell: Vector3) -> void:
 	if tell == Vector3.ZERO:
 		return
-	s.dip += 0.035 * tell.x + 0.03 * tell.y + 0.11 * tell.z
-	s.tilt += 0.05 * tell.x + 0.24 * tell.z
+	s.dip += 0.035 * tell.x + 0.03 * tell.y + 0.17 * tell.z
+	s.tilt += 0.05 * tell.x + 0.46 * tell.z
 	s.twist += 0.16 * tell.x - 0.20 * tell.y
-	s.ahead += 0.03 * tell.x + 0.05 * tell.y
+	s.ahead += 0.03 * tell.x + 0.05 * tell.y + 0.11 * tell.z
+	if tell.z > 0.0:
+		s.quick = maxf(s.quick, 0.7 * tell.z)
+		for n in 2:
+			s.hold[n] = Vector4(1.20 if n == s.lead else 0.98, -0.98 if n == s.lead else -1.12, 0.26, 0.85 * tell.z)
 
 
 ## Ele mesmo bate. O soco e o chute têm corpo próprio; aqui fica o que o corpo faz antes de eles assumirem.

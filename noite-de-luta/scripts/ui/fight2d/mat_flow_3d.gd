@@ -26,6 +26,8 @@ const GRIP_FAR := 1.7
 
 var _take: Clips.Take = null
 var _take_t := 0.0
+## O instante da gravação em que ela começa: quem já desceu a base para entrar não volta a ficar ereto.
+var _take_from := 0.0
 var _take_act := -1
 ## Segundos da gravação por segundo de luta, até a lona e depois dela.
 var _rate := 1.0
@@ -36,6 +38,8 @@ var _force := 1.0
 var _lead := 0.0
 ## Qual atleta está no corpo 0 da gravação.
 var _who := 0
+## Ele entrou nas pernas vindo de longe, e não de uma pegada.
+var _shot := false
 ## Da gravação (metros) para a lona.
 var _spot := Transform3D.IDENTITY
 ## A pose em que a gravação parou, em metros. Vazia quando a dupla está nas fichas.
@@ -63,9 +67,10 @@ const QUIET: Array[String] = ["", "pausa", "estudo", "move"]
 const COMMIT := 1.25
 const STROLL := 0.85
 const FASTEST := 2.1
-## O mais que um lance de queda pode durar: assistindo e no controle, em que o próximo golpe do jogador espera por ele.
+## O mais que um lance de queda pode durar: assistindo e no controle, em que o próximo golpe do jogador espera por ele
+## (`FightPilot.FALL`, que tem de ser o mesmo tempo).
 const LONGEST := 2.5
-const LONGEST_DIRECT := 1.25
+const LONGEST_DIRECT := 2.1
 
 
 func clear() -> void:
@@ -82,6 +87,74 @@ func _drop_flow() -> void:
 	_seen.clear()
 	_seized = false
 	_since = INF
+	_heft.clear()
+
+
+## As poses gravadas são chaves ligadas por linhas: o corpo chegava à lona a três metros por segundo e parava num quadro. Cada junta
+## segue o caminho por uma mola que já sabe a velocidade dele. No meio do movimento ela não atrasa nada; quando o caminho freia de
+## repente a junta ainda anda um palmo e volta, o tronco menos do que a cabeça e os pés.
+const TRUNK_W := 15.0
+const MIDDLE_W := 12.5
+const TIP_W := 10.5
+const DAMP := 0.80
+## Em metros: abaixo daqui a junta está deitada na lona e não desce mais. E o salto em que o caminho é outro, e não o mesmo andando.
+const LYING := 0.17
+const ANOTHER := 0.30
+
+var _heft := PackedVector3Array()
+var _heft_v := PackedVector3Array()
+var _heft_was := PackedVector3Array()
+var _heft_dt := 0.0
+
+
+func _weighed(raw: PackedVector3Array) -> PackedVector3Array:
+	var dt := minf(_heft_dt, 0.05)
+	_heft_dt = 0.0
+	if _heft.size() != raw.size() or _heft_was[Clips.HIP].distance_to(raw[Clips.HIP]) > ANOTHER or _heft_was[J + Clips.HIP].distance_to(raw[J + Clips.HIP]) > ANOTHER:
+		_heft = raw.duplicate()
+		_heft_was = raw.duplicate()
+		_heft_v.resize(raw.size())
+		_heft_v.fill(Vector3.ZERO)
+		if dt <= 0.0:
+			return raw
+	if dt <= 0.0:
+		return _heft.duplicate()
+	for who in 2:
+		for j in J:
+			if j < Clips.ANKLE:
+				continue
+			var n := who * J + j
+			var w := TRUNK_W
+			if j in [Clips.ANKLE, Clips.ANKLE + 1, Clips.WRIST, Clips.WRIST + 1, Clips.HEAD]:
+				w = TIP_W
+			elif j in [Clips.KNEE, Clips.KNEE + 1, Clips.ELBOW, Clips.ELBOW + 1]:
+				w = MIDDLE_W
+			var go := (raw[n] - _heft_was[n]) / dt
+			var x := _heft[n]
+			var v := _heft_v[n]
+			# A conta exata da mola para este passo: não treme com o quadro lento do celular.
+			var off := x - _heft_was[n]
+			var rel := v - go
+			var wd := w * sqrt(1.0 - DAMP * DAMP)
+			var fade := exp(-DAMP * w * dt)
+			var b := (rel + off * DAMP * w) / wd
+			var now := (off * cos(wd * dt) + b * sin(wd * dt)) * fade
+			rel = (rel * cos(wd * dt) - (off * w * w + rel * DAMP * w) / wd * sin(wd * dt)) * fade
+			x = raw[n] + now
+			v = go + rel
+			if x.y < raw[n].y and raw[n].y < LYING:
+				x.y = raw[n].y
+				v.y = maxf(v.y, go.y)
+			_heft[n] = x
+			_heft_v[n] = v
+		for s in 2:
+			# O pé é uma peça só: calcanhar e ponta vão com o tornozelo.
+			var off := _heft[who * J + Clips.ANKLE + s] - raw[who * J + Clips.ANKLE + s]
+			for j: int in [Clips.TOE, Clips.HEEL]:
+				var n := who * J + j + s
+				_heft[n] = raw[n] + Vector3(off.x, maxf(off.y, -maxf(0.0, raw[n].y)), off.z)
+	_heft_was = raw.duplicate()
+	return _heft.duplicate()
 
 
 ## A dupla está numa pose da gravação, andando ou parada.
@@ -142,17 +215,20 @@ func _start_throw(brain: FightStage2D, figs: Array, type: String, act: Dictionar
 		var spec: Dictionary = list[n]
 		for mirror: bool in [false, true]:
 			var take := Clips.throw_of(spec, mirror)
-			var first := take.frames[0]
+			var from := _already_low(take, (seen[a] as PackedVector3Array)[HIP].y / k)
+			var first := take.at(from)
 			var far := gap.length() - _hips_apart(first) * k
-			var lead := clampf((far / CLOSE_V - take.grab * 0.5) / hurry, 0.0, 0.35)
-			var down := minf(lead + take.secs(0.0, take.mat, natural), most)
-			var rate := natural * maxf(1.0, take.secs(0.0, take.mat, natural) / maxf(0.2, down - lead))
+			var lead := clampf((far / CLOSE_V - (take.grab - from) * 0.5) / hurry, 0.0, 0.35)
+			var whole := take.secs(from, take.mat, natural)
+			var down := minf(lead + whole, most)
+			var rate := natural * maxf(1.0, whole / maxf(0.2, down - lead))
 			var cost := (rate / natural - 1.0) * 1.1 + brain._hash01(brain._act_n * 3 + n, 19) * 1.1 + _misfit(first, seen, a, gap, k) * 0.25
 			if g not in (spec.para as Array):
 				cost += 0.7
 			if cost < best:
 				best = cost
 				_take = take
+				_take_from = from
 				_lead = lead
 				_rate = rate
 				hit = down
@@ -162,7 +238,7 @@ func _start_throw(brain: FightStage2D, figs: Array, type: String, act: Dictionar
 	_g = g
 	_hold_name = String(brain.st.get("hold", ""))
 	_salt = brain._act_n
-	_take_t = -_lead * _rate
+	_take_t = _take_from - _lead * _rate
 	_force = maxf(1.0, _rate / natural)
 	_tail = clampf(natural / maxf(_rate, 0.01), 0.6, 1.0) * _rate
 	_settle_in(brain)
@@ -172,6 +248,7 @@ func _start_throw(brain: FightStage2D, figs: Array, type: String, act: Dictionar
 	_was = [_carried(seen[0]), _carried(seen[1])]
 	_was_t = 0.0
 	_was_s = BLEND_S + _lead + minf(take_reach(), 0.22)
+	_shot = type == "queda" and String(brain._prev.get("pos", "solto")) == "solto"
 	_key = ""
 	_fin = {}
 	_now = [null, null]
@@ -216,7 +293,20 @@ func _goal_of(g: String, hold: String, top: int, hits := false) -> Callable:
 
 
 func take_reach() -> float:
-	return _take.grab / maxf(_rate, 0.2) if _take != null else 0.0
+	return maxf(0.0, _take.grab - _take_from) / maxf(_rate, 0.2) if _take != null else 0.0
+
+
+## O primeiro instante em que o quadril de quem derruba já está tão baixo quanto o de quem vai entrar agora (`high`, em metros), sem
+## passar da primeira pegada.
+static func _already_low(take: Clips.Take, high: float) -> float:
+	var last := maxf(take.grab * 0.9, take.mat * 0.22)
+	var t := 0.0
+	while t < last:
+		var p := take.at(t)
+		if (p[Clips.HIP].y + p[Clips.HIP + 1].y) * 0.5 <= high + 0.03:
+			return t
+		t += 0.03
+	return 0.0 if high > TALL * 0.86 else last
 
 
 static func _hips_apart(p: PackedVector3Array) -> float:
@@ -258,7 +348,9 @@ func _any_throw(td: String) -> Array:
 
 
 func _drift(dt: float, type: String) -> void:
+	_heft_dt += dt
 	if not flowing():
+		_heft.clear()
 		super(dt, type)
 		return
 	_u = minf(1.0, _u + dt / _span)
@@ -266,7 +358,7 @@ func _drift(dt: float, type: String) -> void:
 	_life = move_toward(_life, 1.0 if _take == null else 0.35, dt * 1.6)
 	if _take != null:
 		var rate := _rate if _take_t < _take.mat else _tail
-		_take_t += dt * (rate if _take_t < 0.0 else _take.pace(_take_t, rate / _force) * _force if _take_t < _take.mat else _take.pace(_take_t, rate))
+		_take_t += dt * (rate if _take_t < _take_from else _take.pace(_take_t, rate / _force) * _force if _take_t < _take.mat else _take.pace(_take_t, rate))
 		if _take_act == _act_n:
 			_since = (_take_t - _take.mat) / maxf(rate, 0.1)
 		if _take_t >= _take.length():
@@ -297,7 +389,7 @@ func _rest_here() -> void:
 func _aim(sheet: Dictionary, nudge: Array) -> Array:
 	if not flowing():
 		return super(sheet, nudge)
-	var raw := _take.at(_take_t) if _take != null else _still
+	var raw := _weighed(_take.at(maxf(_take_t, _take_from)) if _take != null else _still)
 	var out := _cast(raw, nudge)
 	if not _was.is_empty():
 		var w := _was_t / _was_s
@@ -306,7 +398,10 @@ func _aim(sheet: Dictionary, nudge: Array) -> Array:
 			_was.clear()
 		else:
 			for i in 2:
-				out[i] = (_was[i] as Stance).toward(out[i], w, _build[i].u)
+				if i == _who and _shot:
+					out[i] = (_was[i] as Stance).lunge(out[i], w, _build[i].u)
+				else:
+					out[i] = (_was[i] as Stance).toward(out[i], w, _build[i].u)
 	_catch_self(out)
 	_track(out)
 	if _seized:
@@ -1013,6 +1108,7 @@ func _play(next: Clips.Take) -> void:
 	Clips.onto(next, _still)
 	_take = next
 	_take_t = 0.0
+	_take_from = 0.0
 
 
 ## Das fichas para a gravação: a posição mais parecida com a pose de agora, no lugar em que os dois estão.

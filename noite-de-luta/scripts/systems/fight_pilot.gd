@@ -15,8 +15,11 @@ const Rhythm := preload("res://scripts/systems/rival_rhythm.gd")
 const Level := preload("res://scripts/systems/fight_level.gd")
 const CageWork := preload("res://scripts/systems/cage_work.gd")
 const OPEN_TIME := 0.60
-## Tempo de a dupla chegar à lona depois de uma queda que entrou.
-const FALL := 1.25
+## Tempo de a dupla chegar à lona depois de uma queda que entrou: o mesmo que o palco leva para a mostrar
+## (`mat_flow_3d.gd`, `LONGEST_DIRECT`). Com menos a queda era espremida em oito décimos.
+const FALL := 2.1
+## O que cada lance de antes dela acrescenta quando a queda entra na segunda tentativa: a defesa e a amarração também são mostradas.
+const LINKED := 0.85
 const REPLIES := ["contra", "pivot", "pull", "weave"]
 ## O que a cabeça fez de errado quando a luva a encontrou.
 const MISTAKES := {"uppercut": "Baixou em cima do uppercut", "gancho": "Foi ao encontro do gancho", "tarde": "Saiu tarde", "parado": "Cabeça parada"}
@@ -1527,6 +1530,7 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 		_striking.break_series(i)
 	var duration := 1.25
 	var lock := 0.92
+	var told := e.beats.size()
 	fell = false
 	var linked: bool = _link[i] > 0.0 or from_angle
 	if i == side and e.play_rules:
@@ -1910,7 +1914,7 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 		_striking.connect_strike(e, i, a, landed, duration, _striking.target[i])
 	if e.play_rules and e.pos == "chao" and (old_pos != "chao" or fell):
 		# A dupla ainda está caindo. Ninguém trabalha no chão antes de chegar a ele.
-		lock = maxf(lock, FALL)
+		lock = maxf(lock, FALL + LINKED * float(clampi(e.beats.size() - told - 1, 0, 2)))
 	_cool[i] = duration
 	_shared = lock
 	if old_pos != e.pos or old_top != e.top or old_hold != e.gpos or e._submission != null:
