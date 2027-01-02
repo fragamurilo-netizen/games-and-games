@@ -18,7 +18,7 @@ const LISTS := {
 		"testa_larg 1.6, maxilar 0.5", "malar_y -1.9, malar_larg 0.8", "malar_larg 1.3, maxilar 0.5, queixo_quad 0.9, testa_larg -0.5", "rosto_alt 1.3, queixo_larg 1.6",
 		"bochecha 1.3, testa_larg 1.3, rosto_alt -0.7"],
 	"chin_type": ["", "furo 0.9", "queixo_y -1.2, queixo_larg -0.7", "queixo_y 1.1, queixo_larg 0.6", "queixo_larg -2, queixo_quad -1.2", "queixo_larg 2", "furo 0.9, queixo_larg 1.7",
-		"queixo_y -1.2, queixo_quad -1.3", "queixo_quad 1.8, queixo_larg 1", "queixo_larg -1.6, queixo_y 1.3", "queixo_y -0.7", "queixo_y 1.1, queixo_larg 1.7"],
+		"queixo_y -1.2, queixo_quad -1.3", "queixo_quad 1.8, queixo_larg 1", "queixo_larg -1.6, queixo_y 1.3", "queixo_y -0.9, queixo_larg -0.3", "queixo_y 1.1, queixo_larg 1.7"],
 	"eye_shape": ["", "olho_alt 2, olho_larg 1.4", "olho_alt -1.8", "olho_incl -1.9", "olho_incl 2.1, olho_alt -0.5", "sobr_y -1.2, palpebra 0.7, olho_alt -0.5", "olho_dist 2", "olho_dist -2",
 		"palpebra 1.8, sobr_y -0.6", "olho_alt 2.1, palpebra -1.2, olho_larg 0.6", "olho_larg -1.8, olho_alt -1.2", "olho_incl -2.1, palpebra 0.8, sobr_incl -1.6",
 		"olho_incl 2.3, olho_alt -0.6, olho_larg 0.9, canto 0.8", "aperto 1.3, palpebra 0.7", "olho_larg 1.7, olho_alt 1, olho_incl 0.6", "olho_alt 2.2, olho_larg -0.6", "olho_incl -1.1",
@@ -93,6 +93,10 @@ static func press(values: Dictionary, f: Dictionary, dna: Dictionary, full_face:
 	for k: String in add:
 		if k not in EXTRA:
 			values[k] = clampf(float(values.get(k, 0.0)) + float(add[k]), -LIMIT, LIMIT)
+	# Um traço empurra o outro: o nariz comprido desce a boca, e a boca cheia pede queixo.
+	values["asa"] = clampf(values.asa, -1.5, 1.5)
+	values["boca_y"] = maxf(values.boca_y, 1.15 * values.nariz_y + 0.25 * maxf(0.0, values.labio_s) - 1.55)
+	values["queixo_y"] = maxf(values.queixo_y, 0.5 * values.boca_y + 0.3 * maxf(0.0, values.labio_i) - 1.55)
 	return {"olheira": clampf(float(add.get("olheira", 0.0)), 0.0, 1.0), "furo": clampf(float(add.get("furo", 0.0)), 0.0, 1.0)}
 
 

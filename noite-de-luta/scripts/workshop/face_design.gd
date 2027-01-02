@@ -781,5 +781,19 @@ static func _style(d: Dictionary, fem: bool, rng: RandomNumberGenerator) -> void
 
 # --- Prontos -----------------------------------------------------------------------------------
 
+## Gente do banco, que não é ninguém de verdade, e montagens que mostram o que dá para misturar.
 static func presets() -> Array:
-	return []
+	var who := func(key: String, title: String, sex: String, id: int) -> Array: return [key, title, {"tipo": "foto", "sexo": sex, "pessoa": id}]
+	return [
+		["guerra", "Velho de guerra", {"tipo": "montagem", "sexo": "m", "cabeca": 109, "olhos": 54, "nariz": 61, "boca": 80, "ns": 30, "bw": 9, "fs": 13, "cauliflower": 1.0, "marks": 1, "gris": 0.55, "hs": 84, "hc": 2, "bd": 41, "ey": 10}],
+		who.call("gigante", "Gigante barbudo", "m", 1494), who.call("rabo_ruivo", "Rabo de cavalo ruivo", "f", 267), who.call("dreads", "Dreads soltos", "m", 719),
+		["granito", "Queixo de granito", {"tipo": "montagem", "sexo": "m", "cabeca": 13, "olhos": 62, "nariz": 17, "boca": 77, "fs": 10, "cn": 6, "an_jaw": 0.7, "bw": 6, "ns": 7, "hs": 17, "hc": 1, "bd": 10, "ey": 1}],
+		who.call("trancas", "Tranças longas", "f", 178), who.call("careca", "Careca de barba cheia", "m", 1198), who.call("nuca", "Cabelo na nuca", "m", 769),
+		["felina", "Olhar felino", {"tipo": "montagem", "sexo": "f", "cabeca": 120, "olhos": 48, "nariz": 120, "boca": 48, "es": 12, "bw": 2, "fs": 12, "mt": 11, "hc": 1, "ey": 2}],
+		who.call("cachos_longos", "Cachos no ombro", "m", 174), who.call("chanel", "Chanel loiro", "f", 1019), who.call("ruivo", "Ruivo de cachos", "m", 24),
+		who.call("coque", "Coque loiro", "m", 491), who.call("raspada", "Cabeça raspada", "f", 225), who.call("afro", "Black power", "m", 653),
+		["claros", "Olhos claros", {"tipo": "montagem", "sexo": "m", "cabeca": 75, "olhos": 58, "nariz": 75, "boca": 75, "ey": 3, "es": 14, "fs": 12, "hs": 121, "hc": 0, "bd": 36}],
+		who.call("cacheada", "Cachos cor de cobre", "f", 754), who.call("cavanhaque", "Cavanhaque", "m", 1358), who.call("lisa", "Cabelo liso solto", "f", 744),
+		who.call("novato", "Novato", "m", 1414), who.call("mullet", "Mullet de cachos", "m", 446), who.call("platinada", "Platinado curto", "f", 80),
+		["pedra", "Rosto de pedra", {"tipo": "montagem", "sexo": "f", "cabeca": 50, "olhos": 64, "nariz": 24, "boca": 121, "fs": 13, "cn": 8, "ns": 29, "bw": 9, "es": 2, "marks": 2, "cauliflower": 0.5, "hc": 2, "ey": 9}],
+		who.call("veterano", "Veterano", "m", 365)]

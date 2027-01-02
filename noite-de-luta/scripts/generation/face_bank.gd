@@ -312,6 +312,77 @@ static func _seat_iris(out: PackedVector2Array) -> void:
 		out[i] = at
 
 
+## Pálpebras que quase se encontram: a íris e as duas pontas dela ficam dentro da fresta.
+const SLITS := [[[468, 469, 471], [161, 160, 159, 158, 157], [163, 144, 145, 153, 154]], [[473, 474, 476], [384, 385, 386, 387, 388], [381, 380, 374, 373, 390]]]
+## Triângulos de pele do meio do rosto, os vizinhos de cada ponto e o lado para o qual cada um olha.
+static var _skin := PackedInt32Array()
+static var _near := {}
+
+
+static func _level_at(out: PackedVector2Array, line: Array, x: float) -> float:
+	for k in line.size() - 1:
+		var b := out[line[k + 1]]
+		if x <= b.x or k == line.size() - 2:
+			var a := out[line[k]]
+			return lerpf(a.y, b.y, clampf((x - a.x) / maxf(0.5, b.x - a.x), 0.0, 1.0))
+	return out[line[0]].y
+
+
+static func _find_skin() -> void:
+	var near := {}
+	var found := PackedInt32Array()
+	for t in range(0, triangles.size(), 3):
+		var three := [triangles[t], triangles[t + 1], triangles[t + 2]]
+		for a: int in three:
+			for b: int in three:
+				if a != b:
+					near.get_or_add(a, {})[b] = true
+		var mid := (canon[three[0]] + canon[three[1]] + canon[three[2]]) / 3.0
+		var size := absf((canon[three[1]] - canon[three[0]]).cross(canon[three[2]] - canon[three[0]]))
+		# Ficam de fora a orelha, o encontro dos lábios e o escuro das narinas, que já nascem dobrados.
+		var nostril := mid.y > 532.0 and mid.y < 560.0 and absf(mid.x - 513.0) < 76.0 and size < 260.0
+		var seam := mid.y > 614.0 and mid.y < 634.0 and size < 30.0
+		if mid.x > 305.0 and mid.x < 715.0 and size >= 12.0 and not nostril and not seam:
+			found.append(t)
+	for a: int in near:
+		_near[a] = PackedInt32Array((near[a] as Dictionary).keys())
+	_skin = found
+
+
+## Traço puxado demais dobra a malha sobre ela mesma (lábio de baixo cheio num queixo curto), e a dobra aparece como
+## uma mancha. Os pontos do triângulo virado vão para perto de onde os vizinhos foram, até ele abrir.
+static func _unfold(out: PackedVector2Array) -> void:
+	if _skin.is_empty():
+		_lock.lock()
+		if _skin.is_empty():
+			_find_skin()
+		_lock.unlock()
+	for side: Array in SLITS:
+		for i: int in side[0]:
+			var top := _level_at(out, side[1], out[i].x)
+			var room := maxf(1.0, _level_at(out, side[2], out[i].x) - top)
+			out[i].y = clampf(out[i].y, top + 0.22 * room, top + 0.78 * room)
+	for step in 10:
+		var turned := {}
+		for t in _skin:
+			var a := triangles[t]
+			var b := triangles[t + 1]
+			var c := triangles[t + 2]
+			var was := (canon[b] - canon[a]).cross(canon[c] - canon[a])
+			if (out[b] - out[a]).cross(out[c] - out[a]) * signf(was) < 0.08 * absf(was):
+				turned[a] = true
+				turned[b] = true
+				turned[c] = true
+		if turned.is_empty():
+			return
+		var was_at := out.duplicate()
+		for i: int in turned:
+			var to := Vector2.ZERO
+			for k in _near[i]:
+				to += was_at[k] - canon[k]
+			out[i] = was_at[i].lerp(canon[i] + to / _near[i].size(), 0.6)
+
+
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
 	var out := shape(params.parts, params.own, params.values)
 	if params.has("eye_focus"):
@@ -325,5 +396,7 @@ static func mesh_of(params: Dictionary) -> PackedVector2Array:
 			out[top].x = lerpf(out[top].x, mid.x - side * 17.0, 0.65)
 			out[top].y = lerpf(out[top].y, mid.y - 43.0, 0.53)
 	_seat_iris(out)
+	if params.get("solta", false):
+		_unfold(out)
 	turn(out, params.pose.x, params.pose.y)
 	return out

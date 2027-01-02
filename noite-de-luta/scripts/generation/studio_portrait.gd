@@ -628,8 +628,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"healing": Vector3(recovery),
 		"garment": _rgb(spec.get("gear", Color("16161a"))), "trim": _rgb(spec.get("trim", Color("b52735"))),
 		"planes": Vector4(morphology.canthus.z, morphology.nasal_root.y, morphology.cheekbone.w, values.bochecha),
-		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, maxf(morphology.jaw_plane.w, float(bold.get("furo", 0.0))), morphology.jaw_plane.y),
-		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat),
+		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, float(bold.get("furo", morphology.jaw_plane.w)), morphology.jaw_plane.y),
+		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat), "solta": not bold.is_empty(),
 	}
 	# Apenas na composição de fictícios. A leve rotação usa a profundidade
 	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.

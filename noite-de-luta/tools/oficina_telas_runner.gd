@@ -300,9 +300,22 @@ func _cena_destino() -> void:
 func _cena_rosto() -> void:
 	UIManager.goto("menu")
 	UIManager.push("workshop", {"kind": "rosto"})
-	await _live(120)
+	for i in 600:
+		await get_tree().process_frame
+		if i > 120 and Portraits.pending() == 0:
+			break
 	await _shot("rosto_lista")
 	var s: BaseScreen = UIManager.current()
+	if "--so-lista" in OS.get_cmdline_user_args():
+		for box: ScrollContainer in s.find_children("*", "ScrollContainer", true, false):
+			if box.get_v_scroll_bar().max_value > box.size.y + 200.0:
+				box.scroll_vertical = int(box.size.y * 0.9)
+		for i in 400:
+			await get_tree().process_frame
+			if i > 60 and Portraits.pending() == 0:
+				break
+		await _shot("rosto_lista_2")
+		return
 	s._open_editor({"id": "", "nome": "Rosto", "origem": "", "dados": {"tipo": "foto", "sexo": "m", "pessoa": 42}})
 	await _live(60)
 	s._open_page(DesignSpec.field(FaceDesign.fields(), "pessoa"))
