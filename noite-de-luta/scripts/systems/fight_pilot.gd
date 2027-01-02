@@ -810,6 +810,8 @@ func _circle(e: FightEngine, i: int, dt: float) -> float:
 ## Passo de luta: frente e trás e, para o lado, o pé que cruza mais devagar do que avança.
 const WALK := 0.80
 const ACROSS := 0.45
+## E o quanto disso a dupla anda na tela: o pé que cruza leva mais tempo que a decisão de cortar o caminho.
+const DRAWN := 0.80
 const GROUND := 0.16
 
 
@@ -872,6 +874,8 @@ func _move(e: FightEngine, dt: float) -> void:
 	pressure[side] = step.x
 	pressure[ai] = chase
 	_step.intercept(across, pressure)
+	if _slip <= 0.0:
+		across[side] *= DRAWN
 	# O desenho anda no passo de gente; a vantagem de ângulo e a saída da grade seguem o comando do jogador.
 	var route := e._edge(side, step.y) * 0.80 / WALK * dt
 	e.lane = clampf(e.lane + route + arc, -1.0, 1.0)

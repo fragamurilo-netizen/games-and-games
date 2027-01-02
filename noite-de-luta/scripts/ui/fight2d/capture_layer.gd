@@ -102,7 +102,6 @@ const OWN := {
 ## Base de cada escola: comprimento (um pé à frente do outro) e largura (para o lado), em pernas; até onde a perna mais
 ## esticada estica, no quadrado da fração do osso (0,95 deixa o joelho com uns 25 graus); e a altura mínima da bacia,
 ## em pernas. O caratê fica comprido e de lado, o muay thai curto e alto, o wrestler aberto e baixo.
-const PUSH_OFF := 1.0 ## quanto o calcanhar sobe no fim do empurrão, em radianos
 const BASES := {
 	"mma": Vector4(0.66, 0.33, 0.958, 0.896),
 	"boxe": Vector4(0.64, 0.31, 0.954, 0.892),
@@ -183,7 +182,7 @@ const SETTLE_TALL := 0.940
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.038
+const RHYTHM_DIP := 0.027
 const RHYTHM_LEAN := 0.14
 ## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
 const CENTER := 0.050
@@ -728,7 +727,10 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	else:
 		goal = maxf(goal, 0.0 if goal <= 0.0 else back) * back
 	goal *= 1.0 - smoothstep(0.45, 0.90, float(r.pose.get("crouch", 0.0)) - float(r.stance().get("crouch", 0.0)))
-	_firm[i] = goal if _cold[i] else lerpf(float(_firm[i]), goal, 1.0 - exp(-dt * (14.0 if goal < float(_firm[i]) or back > 0.0 else 7.0)))
+	# Quem vai chutar solta a base aos poucos: o pé de apoio vai da base larga para a do golpe sem escorregar na lona.
+	# Depois de o peso sair dela, o resto some depressa.
+	var let_go := 14.0 if back != 0.0 else (8.0 if float(_firm[i]) > 0.35 else 20.0)
+	_firm[i] = goal if _cold[i] else lerpf(float(_firm[i]), goal, 1.0 - exp(-dt * (let_go if goal < float(_firm[i]) or back > 0.0 else 7.0)))
 	if not Footwork.ready() or (goal <= 0.0 and float(_firm[i]) < 0.01):
 		walk.reset()
 		_firm[i] = 0.0
@@ -789,8 +791,6 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 				var raised := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
 				if sole.y < raised.y:
 					sole = raised
-		if not leaving and blow.is_empty() and back < 0.0:
-			sole = _push_off(root + spin * Vector3((got.hip as Vector3).x, maxf((got.hip as Vector3).y, base.w), (got.hip as Vector3).z) * legs, toe, sole, legs * sqrt(base.z), u)
 		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)
@@ -855,22 +855,6 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 			var spot := Vector2(toe.x - flat, toe.z - float(r.pose.get("zz", 0.0)) - (0.12 if sd == "nl" else -0.12) * u)
 			r.tread[sd] = Vector2(float(r.feet[sd]), float(r.feet_depth[sd])).lerp(spot, firm)
 	_plant(r, j, feet, firm)
-
-
-## Quem fica para trás na passada sobe na ponta do pé: o calcanhar levanta até a perna alcançar, em vez de a bacia
-## afundar atrás dele. É assim que a perna empurra o corpo.
-static func _push_off(hip: Vector3, toe: Vector3, sole: Vector3, reach: float, u: float) -> Vector3:
-	var flat := Vector3(sole.x, 0.0, sole.z)
-	if flat.length_squared() < 0.0001 or hip.distance_to(toe + sole * 0.55 * u) <= reach:
-		return sole
-	flat = flat.normalized()
-	var low := asin(clampf(sole.y, 0.0, 1.0))
-	for n in 5:
-		low = minf(low + PUSH_OFF / 5.0, PUSH_OFF)
-		sole = flat * cos(low) + Vector3.UP * sin(low)
-		if hip.distance_to(toe + sole * 0.55 * u) <= reach:
-			break
-	return sole
 
 
 ## O pé de trás apoiado na bola: o calcanhar sobe, e sobe mais quando o joelho cede no balanço. Cansado ou com a
@@ -1063,6 +1047,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	# A passada larga abaixa o desenho uns 20 cm: isso não é mergulho, e soltar os pés aí só fazia afundar mais.
 	var goal := smoothstep(1.35, 2.30, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
 	var kind := String(cue.get("type", ""))
+	_walk[i].roaming = cue.get("pos", "") == "solto" and kind in ["", "move", "estudo", "finta", "pausa"]
 	if cue.is_empty() or r.ko or cue.get("pos", "") != "solto" or kind not in ["", "golpe", "move", "estudo", "finta", "pausa"] or not r.plant:
 		goal = 0.0
 	var mine := int(cue.get("side", -1)) == i
