@@ -181,7 +181,11 @@ func _run() -> void:
 	screen._pause_menu("lado")
 	await _frames(2)
 	await _tap("Simular o resto do round")
-	for frame in 180:
+	# O exame do médico anda no relógio de verdade: numa máquina rápida ele passa de 180 quadros. Só os outros contam.
+	var spent := 0
+	var limit := Time.get_ticks_msec() + 40000
+	while spent < 180 and Time.get_ticks_msec() < limit:
+		spent += int(screen._state != "exam")
 		if screen._state == "done":
 			break
 		if screen._state == "corner":

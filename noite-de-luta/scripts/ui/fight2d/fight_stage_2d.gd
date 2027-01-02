@@ -2611,7 +2611,7 @@ func skip() -> void:
 			_apply_frame(snap)
 		else:
 			# O último quadro ao vivo inteiro (a tomada espelhada não pode ficar na tela).
-			_apply_frame(replay["frames"][-1])
+			_apply_frame(replay.get("back", replay["frames"][-1]))
 	_settle_strike()
 	_drop_flights()
 	var last_big: Dictionary = {}
@@ -4889,7 +4889,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 				wn[6] if wn.size() > 6 else {}])
 	if ws.is_empty():
 		return
-	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws}
+	# A fita para de gravar antes do replay entrar, e o caído já pode ter começado a acordar: a volta é ao quadro ao vivo de agora.
+	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws, "back": _frame(0.0)}
 	replay.merge(extra)
 	if not AppSettings.reduce_motion:
 		# A faixa entra por cima do ao vivo; o replay começa quando ela cobre a tela.
@@ -5274,6 +5275,7 @@ func _replay_wide() -> bool:
 func _end_replay() -> void:
 	var snap: Dictionary = replay.get("snap", {})
 	var frames: Array = replay.get("frames", [])
+	var back: Dictionary = replay.get("back", {})
 	replay = {}
 	_fx = []
 	_trail = []
@@ -5284,7 +5286,7 @@ func _end_replay() -> void:
 	else:
 		# Volta ao último quadro ao vivo, do lado de sempre (a segunda tomada pode ter sido espelhada).
 		if not frames.is_empty():
-			_apply_frame(frames[-1])
+			_apply_frame(frames[-1] if back.is_empty() else back)
 			_fx = []
 			_trail = []
 		_caption_t = 99.0
@@ -7363,7 +7365,7 @@ func _body_kick_guide(k: String, jd: Dictionary, hip: Vector2, dir: float, dt: f
 	var out := Vector2(up.y, -up.x) * dir
 	var side := k.begins_with("chute_lateral")
 	var diagonal := k in ["chute_diagonal", "chute_costela"]
-	var gap := 0.61 if side or _straight_kick(k) else (0.69 if k == "chute_chicote" else 0.29)
+	var gap := 0.61 if side or _straight_kick(k) else (0.64 if k == "chute_chicote" else 0.29)
 	var height := 0.52 if diagonal else (0.34 if side or _straight_kick(k) else 0.44)
 	var anchor := Vector2(jd.hip).lerp(jd.neck, height) + out * gap * float(jd.U)
 	if dt < 0.0:
@@ -9200,6 +9202,12 @@ func _base(s: Dictionary) -> Array:
 	# região da lona. A dupla retoma a circulação após o contato.
 	if pos == "solto" and s.has("space") and _act.get("type") == "golpe":
 		var contact_at := _contact_time(String(_act.b.get("k", "")))
+		if spatial_view and not boxing and replay.is_empty() and not AppSettings.reduce_motion and not _act.has("rooted"):
+			# Quem vinha atravessando a lona para no lugar quando o golpe sai. A dupla ainda devia o resto do caminho, e os
+			# dois andavam um metro com a perna no ar.
+			_act.rooted = true
+			var owed := (float(rigs[0].px) + float(rigs[1].px)) * 0.5 - _cx
+			_cx += owed - clampf(owed, -0.8, 0.8)
 		target_cx = lerpf(_cx, target_cx, smoothstep(contact_at, contact_at + 0.23, float(_act.p)))
 	_cx = lerpf(_cx, target_cx, _center_mix)
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]

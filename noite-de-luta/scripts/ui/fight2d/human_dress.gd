@@ -726,7 +726,8 @@ func fibers(head: Array, beard: bool) -> Array:
 		return []
 	var seen := not body.crown.is_empty()
 	if beard:
-		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE:
+		# A equipe do córner fica sem camada: a barba aparada sai da raiz pintada na pele. Com seis camadas ela virava musgo no plano fechado.
+		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE or r.duty in WalkHat3D.CREW:
 			return []
 	elif r.bald or r.hair_shape.is_empty() or (bool(r.hair_shape.get("buzz", false)) and float(r.hair_shape.get("op", 1.0)) < 0.5 and not seen):
 		# A máquina zero é só a sombra da raiz na pele.
