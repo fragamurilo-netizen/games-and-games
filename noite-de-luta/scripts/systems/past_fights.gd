@@ -240,6 +240,7 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 	# 4. Cada luta.
 	var fem := f.is_female()
 	var used := {f.display_name(): true}
+	var fresh := w.event_counters.has(NameGenerator.MARK)
 	var confed := String(DataDB.nation(f.nation).get("confed", "UEFA"))
 	var cont := String((DataDB.mma()["continental"] as Dictionary).get(confed, "Circuito Continental"))
 	var pats: Array = DataDB.mma()["regional_patterns"]
@@ -262,7 +263,8 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 		# Adversário: no começo, gente da terra; mais para cima, do mundo todo.
 		var nat := f.nation if rng.randf() < [0.78, 0.4][tier] else FighterGenerator.pick_nation(rng, fem)
 		var origin := NameGenerator.pick_origin(rng, nat, fem)
-		var nm := NameGenerator.generate(rng, String(origin["c"]), used, fem, null, nat if f.vida.has("estreia_mma") else "")
+		var nm := NameGenerator.generate(rng, String(origin["c"]), used, fem, null, nat if fresh or f.vida.has("estreia_mma") else "",
+			NameGenerator.recall(w, {"eth": origin.eth, "born": f.birth_year}, true))
 		var opp_name := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 		var o_w := maxi(0, int(float(i) * rng.randf_range(0.55, 1.15)) + rng.randi_range(0, 3) + tier * 2)
 		var o_l := int(float(o_w) * rng.randf_range(0.08, 0.6)) + (rng.randi_range(0, 2) if tier == 0 else 0)

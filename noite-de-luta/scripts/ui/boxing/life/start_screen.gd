@@ -258,7 +258,7 @@ func _names() -> void:
 	DuelSheet.answers(v, [[I18n.t("Sortear"), "GhostButton", func():
 		var n: Dictionary = maker.borrow(func() -> Dictionary:
 			var o := NameGenerator.pick_origin(_rng, String(who.nation), bool(who.fem), 0.0)
-			return NameGenerator.generate(_rng, String(o["c"]), {}, bool(who.fem), null, String(who.nation)))
+			return NameGenerator.generate(_rng, String(o["c"]), {}, bool(who.fem), null, String(who.nation), {"eth": o.eth, "born": 2005}))
 		first.text = String(n.first)
 		last.text = String(n.last)], [I18n.t("Usar"), "PrimaryButton", func():
 		if first.text.strip_edges() != "":

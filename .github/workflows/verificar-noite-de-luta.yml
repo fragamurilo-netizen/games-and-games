@@ -249,6 +249,8 @@ jobs:
           bash tools/ci_run.sh leitura-atleta res://tools/design_shots.gd -- --runner=leitura_atleta_runner
           bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
           bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
+          python3 tools/nomes/gera_gente.py --check
+          bash tools/ci_run.sh nomes-de-gente res://tools/nomes_gente_probe.gd
           bash tools/ci_run.sh fichas res://tools/roster_scale_probe.gd -- --n=250 --seed=2027 --samples=120 --limit-mb=4000
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:

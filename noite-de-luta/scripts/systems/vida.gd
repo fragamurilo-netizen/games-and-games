@@ -939,7 +939,7 @@ static func head_coach(w: GameWorld, t: Team) -> String:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, t.id, t.name, "treinador"])
 	var origin := NameGenerator.pick_origin(r, t.nation)
-	var nm := NameGenerator.generate(r, String(origin["c"]), {}, false)
+	var nm := NameGenerator.generate(r, String(origin["c"]), {}, false, null, t.nation, NameGenerator.recall(w, {"eth": origin.eth, "city": t.city, "born": 1974}))
 	var full := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 	t.set_meta("coach", full)
 	return full

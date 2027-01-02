@@ -136,7 +136,7 @@ static func sketch(from: String, style: String, noise: Array) -> PackedFloat32Ar
 func _person(fem_one: bool, nation: String = "") -> Dictionary:
 	var land := nation if nation != "" else home
 	var o := NameGenerator.pick_origin(w.rng, land, fem_one, 0.0)
-	var n := NameGenerator.generate(w.rng, String(o["c"]), used, fem_one, null, land)
+	var n := NameGenerator.generate(w.rng, String(o["c"]), used, fem_one, null, land, {"eth": o.eth, "born": 1994})
 	return {"first": String(n["first"]), "last": String(n["last"]), "fem": fem_one, "seed": int(w.rng.randi())}
 
 

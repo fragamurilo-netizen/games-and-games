@@ -1,0 +1,265 @@
+@afam 100
+m70: Michael, Anthony, James, Derrick, Reginald, Darryl, Terrence, Kevin, Maurice, Tyrone, Rodney, Marcus, Antonio, Dwayne, Jerome, Cedric, Calvin, Curtis
+m80: Michael, Christopher, Anthony, Brandon, Marcus, Terrance, Antoine, Derrick, Corey, Andre, Jermaine, Demetrius, Darius, Travis, Jamal, Kendrick, Tyrone, Rashad, Cedric, Lamar, Aaron, Kevin, Curtis, Tyron, Reginald
+m90: Marcus, Brandon, Darius, Malik, Isaiah, Xavier, Jalen, Terrance, Trevon, Devin, Jordan, Andre, Deandre, Tyrell, Jamal, Dominique, Khalil, Darnell, Kendall, Julian, Dashawn, Christian, Elijah, Cameron, Bryce, Terrell, Micah, Devonte, Javon, Donte, Alonzo, Keith, Joshua, Jeremiah, Randy, Ronnie, Marquis, Kevin, Derrick
+m00: Isaiah, Elijah, Jaylen, Malik, Jeremiah, Xavier, Josiah, Cameron, Jalen, Tyrese, Amari, Khalil, Jordan, Julian, Christian, Micah, Caleb, Tre'von, Jayden, Zion, Kameron, Trevon, Kobe, Kyrie, Donovan, Nasir, Devin, Jabari, Kaleb, Damani, Bryson, Tyree, Keyshawn
+f80: Angela, Tiffany, Crystal, Ebony, Kimberly, Latoya, Danielle, Jasmine, Erica, Monique, Candace, Shana, Tamika, Nicole, Brittany
+f90: Jasmine, Brianna, Alexis, Danielle, Kiara, Raven, Aaliyah, Sydney, Brittney, Jada, Kayla, Ashley, Dominique, Tiara, Angel, Imani, Taylor, Destiny, Alexandria, Gabrielle, Ebony, Candace
+f00: Destiny, Aaliyah, Kennedy, Jada, Imani, Trinity, Nia, Alexis, Kayla, Makayla, Zoe, Jordyn, Sydney, Gabrielle, Morgan, Skylar, Amari, Ashanti
+l: ##US_BLACK
+@us+afam 100 como=afam
+@us 74 eth=nor,eur,med,slv,cel,bal,cau
+m: ##US
+l: ##US_WHITE
+@us 26 eth=afr,mix,nil,sah,hae como=afam
+@latam 40 como=co
+@latam 20 como=mx
+@latam 20 como=pe
+@latam 20 como=cam
+@nordic 40 como=se
+@nordic 30 como=no
+@nordic 30 como=dk
+@west_slav 70 como=pl
+@west_slav 20 como=cz
+@west_slav 10 como=sk
+@east_slav 55 como=ua
+@east_slav 45 como=ru
+@eus 100
+m80: Mikel, Iker, Aitor, Jon, Ander, Xabier, Unai, Asier, Gorka, Iñigo, Julen, Joseba, Íñigo, Koldo, Ibon
+m90: Mikel, Iker, Jon, Ander, Unai, Julen, Aitor, Xabier, Asier, Eneko, Gorka, Beñat, Markel, Iñaki, Oier, Kerman, Imanol, Igor, Alain, Urko, Egoitz
+m00: Julen, Iker, Mikel, Unai, Jon, Oihan, Ander, Aimar, Beñat, Markel, Peio, Ekaitz, Eneko, Xabi, Hodei, Ibai, Aritz, Adur
+f*: Ane, Maialen, Nerea, Leire, Amaia, Irati, Uxue, Garazi, Ainhoa, Maite, Itziar, Naiara, Olatz, Nahia, Miren, June, Lorea, Eider, Oihane, Janire
+l: Etxeberria, Aguirre, García, Mendizabal, Goikoetxea, Urrutia, Ibarra, Zabala, Agirre, Arrieta, Elorza, Garmendia, Larrañaga, Echeverría, Otxoa, Bilbao, Aranburu, Iturbe, Zubeldia, Fernández, Lasa, Azkarate, Olabarria, Uriarte, Zubiaurre, Ugarte, Arregi, Alberdi, Urkiola, Bengoetxea, Sagasti, Beloki, Oiartzabal, Gorostiza, Intxausti, Mugica, Odriozola, Artetxe, Aldalur, Zarraga, Landa, Altuna, Barrenetxea, Egaña, Irureta, Muñoz, Sarasola, Galarraga, Ortiz de Zárate
+@molucca 100
+m*: Jeremy, Kevin, Ricardo, Marvin, Simon, Joël, Dennis, Jordy, Leroy, Steven, Glenn, Nino, Roy, Raymond, Mitchell, Delano, Justin, Giovanni, Domingus, Jerry
+f*: Nadia, Melissa, Chantal, Michelle, Sharon, Priscilla, Tamara, Daphne, Cheryl, Naomi, Denise, Joyce, Vanessa, Romy
+l: Latuheru, Matulessy, Pattiasina, Sahetapy, Tahitu, Nanlohy, Lekatompessy, Manuhutu, Tehupuring, Supusepa, Leatemia, Salampessy, Pattinama, Latuperissa, Tuhuteru, Siahaya, Papilaja, Hehanussa, Wattimena, Soumokil, Lawalata, Ririhena, Tamaela, Pelupessy, Metekohy
+@sur 60 eth=afr,mix
+m*: Ricardo, Glenn, Clyde, Ewald, Roché, Gerrel, Stefano, Ivenzo, Sigourney, Dwayne, Jerrel, Romano, Tyrone, Donovan, Djoram, Gleofilo, Cerilio, Dimitri, Marlon, Ruben, Delano, Jaïro, Murenzo, Rayen, Winston
+f*: Sharon, Cheryl, Naomi, Jerrelyn, Sharda, Jessica, Melissa, Kimberley, Vanessa, Cynthia, Letitia, Muriël, Ginaya
+l: Pinas, Biervliet, Breeveld, Zeefuik, Emanuelson, Burleson, Kembel, Landveld, Amiemba, Eduards, Haatrecht, Doekoe, Misiedjan, Pique, Riedewald, Plet, Alberg, Hooi, Vlijter, Kenswil, Comvalius, Becker, Sabajo, Wijngaarde, Linger, Ferrier, Bottse, Esajas, Dors, Axwijk, Leeflang, Overman, Blokland, Vreden, Redan, Amoksi, Apai, Dinge, Sanches, Anijs, Tjon, Hoever, Nooitmeer, Kwasie, Abena, Huiswoud, Vrede, Lieveld
+@sur 28 eth=sas
+m*: Radjen, Vikash, Ashwin, Sandro, Rishi, Anil, Rakesh, Dinesh, Sanjay, Robby, Sherwin, Amit, Vinod, Kishan, Avinash
+f*: Priya, Shanti, Reshma, Sarita, Anuradha, Kavita, Sabrina, Ashwini, Sharda, Varsha
+l: Ramdin, Jagessar, Bhagwandin, Ramlal, Soekhoe, Gopal, Kalpoe, Mahabier, Sewnath, Autar, Ganpat, Bihari, Ramautar, Jhinkoe, Chotkan, Ramcharan, Sital, Mangal, Baldew, Mohan, Oedairajsing, Biharie, Raghoebarsing, Girdhari, Lachman
+@sur 12 eth=sea
+m*: Kenneth, Raymond, Steven, Michael, Harvey, Ronny, Patrick, Sylvano, Marciano, Jerry
+f*: Sylvia, Mariska, Angela, Melissa, Sarina, Wilma, Jennifer
+l: Kartosoewito, Sastrodimedjo, Somohardjo, Moestadja, Pawiro, Kromosoeto, Martosoewikromo, Soemita, Kasantaroeno, Amatirsat, Karsodikromo, Djojodikromo, Wongsoredjo, Ronokarijo, Atmowirono
+@TRI:* 62 eth=afr,mix
+m*: Kevin, Marcus, Kern, Jerome, Kareem, Keston, Andre, Akeem, Shervon, Machel, Joevin, Levi, Khaleem, Curtis, Anthony, Dwight, Kerron, Cornell, Sheldon, Nicholas, Aubrey, Jabari, Tyrone, Gary, Nigel, Jelani
+f*: Keisha, Michelle-Lee, Kimberly, Camille, Cleopatra, Akeela, Natasha, Kennya, Semoy, Ayanna, Renelle, Jasmine, Crystal
+l: Joseph, Charles, Williams, Alexander, Baptiste, Thomas, Pierre, James, Phillip, George, Jones, Peters, Roberts, Hyland, Samuel, Francis, Lewis, Marcano, Garcia, Noel, Hernandez, Guerra, John, Cato, Andrews, Theobald, Edwards, Boucaud, David, Paul, Gonzales, St. Louis, Sealy, De Silva, Cummings, Huggins, Duncan, Bostic, Mitchell, Winchester, Telesford, Lezama, Alleyne
+@TRI:* 38 eth=sas
+m*: Ravi, Anil, Rishi, Darren, Kevin, Imran, Vishnu, Rajiv, Navin, Shiva, Sunil, Kerwin, Daren, Yannic, Jason, Ryan, Rayad, Nicholas
+f*: Anisa, Karishma, Shivana, Anjali, Reshma, Priya, Michelle, Nadia, Vidya, Savita
+l: Ramnarine, Mohammed, Ali, Persad, Singh, Maharaj, Ramdin, Ganga, Ramkissoon, Seepersad, Rampersad, Khan, Hosein, Boodram, Samaroo, Mahabir, Baksh, Sookdeo, Gopaul, Ramlogan, Bissoon, Dookeran, Seecharan, Jaggernauth, Roopnarine, Rambally, Bridgemohan, Sankar, Cariah, Rahim
+@GUY:* 50 eth=afr,mix como=jm
+@GUY:* 50 eth=sas como=TRI:*/2
+@MRI:* 68 eth=sas
+m*: Kevin, Ashvin, Vikash, Rajesh, Yashin, Kavish, Pravin, Adrien, Ravi, Nitish, Avinash, Irshaad, Akash, Yuvraj
+f*: Priya, Anjali, Kavita, Reshma, Ashna, Nisha, Yashna, Sabrina, Diksha
+l: Ramdin, Gopaul, Seebaluck, Jugurnauth, Bhunjun, Ramsamy, Veerasamy, Appadoo, Mootoosamy, Chellen, Beeharry, Dookhun, Ramdhony, Boodhoo, Luchmun, Soobrayen, Pillay, Hurdoyal, Ramburrun, Auckburally, Peerally, Joomun, Goburdhun
+@MRI:* 32
+m*: Jean-Pierre, Fabrice, Jonathan, Kevin, Christopher, Jean-Marie, Bruno, Stéphane, Richarno, Merven, Kennedy, Cédric, Mickaël, Ludovic
+f*: Marie, Marie-Laure, Stéphanie, Sandra, Roilya, Aurélie, Christelle, Emmanuelle, Noémie
+l: Colin, Julie, Clair, Milazar, St Pierre, Perrine, Augustin, L'Aimable, Labonne, Félicité, Marie, François, Bru, Lafleur, Antoine, Armand, Louis, Jean-Louis, Catherine, Rose, Pierre-Louis, Étienne
+@SEY:* 100 como=MRI:*/2
+@HAI:* 100
+m*: Jean, Wilson, Duckens, Ricardo, Jeff, Kervens, Johny, James, Mechack, Carlens, Emmanuel, Jean-Kévin, Steeven, Reginal, Peterson, Stanley, Woodensky, Frantz, Wendy, Kevin, Derrick, Ronaldo, Bryan, Carnejy, Hervé, Ralph, Evens, Robenson
+f*: Nérilia, Sabrina, Roselord, Melchie, Claire, Marie-Ange, Fabiola, Nadège, Kethna, Widline, Guerline, Mirlande, Ruthny, Batcheba, Dayana
+l: Jean, Pierre, Joseph, Louis, Charles, François, Jean-Baptiste, Saint-Louis, Étienne, Michel, Pierre-Louis, Jean-Louis, Augustin, Alexis, Dorvil, Desir, Desmarais, Antoine, Jerome, Estimé, Lafleur, Cadet, Duverger, Exantus, Metellus, Toussaint, Philippe, Bazile, Casimir, Dorcelus, Célestin, Saint-Vil, Noel, Sanon, Placide, Dumornay, Borgella, Petit-Frère, Mondésir, Éliazer, Louissaint, Fils-Aimé, Saint-Jean, Théodore, Delva, Guerrier, Belizaire, Beauvais, Laguerre, Valcourt, Simon, Francillon
+@MAD:* 100
+m*: Andry, Tojo, Hery, Faneva, Lalaina, Carolus, Anicet, Njiva, Rayan, Rado, Toky, Fetra, Ando, Jean-Claude, Tsiry, Mamy, Solofo, Haja, Nomena, Lova
+f*: Lalaina, Voahirana, Fanja, Haingo, Miora, Hanitra, Mialy, Vola, Nirina, Sahondra, Tiana, Rosina
+l: Rakotomalala, Randrianarisoa, Rasoanaivo, Rabemananjara, Andriamanitra, Razafindrakoto, Ramanantsoa, Rakotoarisoa, Andrianarimanana, Raveloson, Randriamanantena, Rakotondrabe, Rajaonarivelo, Ratsimbazafy, Andriatsima, Razafimahatratra, Rasolofonirina, Ravelomanana, Rabarijaona, Rakotonirina, Andriamahefa, Raharimanana, Ramaroson
+@SRI:* 100
+m*: Nuwan, Kasun, Dinesh, Chamara, Lahiru, Sanjaya, Dilshan, Rukmal, Anuruddha, Sudesh, Ruwan, Tharindu, Isuru, Dushan, Nimesh, Saman, Pradeep, Suresh, Kushal
+f*: Anusha, Nadeesha, Dilhani, Keshani, Chamari, Sanduni, Nirmala, Tharushi, Ishara, Hansika
+l: Perera, Fernando, de Silva, Bandara, Jayasuriya, Dissanayake, Herath, Gunawardena, Ratnayake, Wickramasinghe, Rajapaksha, Weerasinghe, Mendis, Jayawardena, Karunaratne, Senanayake, Kumara, Liyanage, Samarasinghe, Ekanayake, Abeysekara, Wijesinghe, Silva, Pathirana, Amarasinghe, Sivakumar, Selvarajah, Nadarajah, Hettiarachchi, Gamage
+@BAN:* 100
+m*: Mohammad, Rakib, Sohel, Sajib, Ruman, Shakib, Hasan, Rubel, Abdul, Jahid, Tanvir, Imran, Ariful, Mehedi, Nazmul, Saiful, Sabbir, Shariful, Rony, Mosharraf, Selim
+f*: Shanta, Sharmin, Sultana, Nasrin, Mabia, Farzana, Ruma, Jannat, Tania, Salma, Afroza
+l: Rahman, Hossain, Islam, Ahmed, Khan, Miah, Chowdhury, Uddin, Ali, Hasan, Alam, Sarkar, Mondal, Sheikh, Das, Haque, Karim, Sikder, Talukder, Roy, Molla, Mahmud, Kabir, Biswas, Bhuiyan, Howlader, Mia, Chakma, Marma
+@BHU:* 100
+m*: Tashi, Karma, Sonam, Ugyen, Dorji, Chencho, Jigme, Kinley, Pema, Tshering, Namgay, Phuntsho, Lhendup
+f*: Karma, Pema, Sonam, Deki, Tshering, Choki, Dechen, Kinzang, Yangchen
+l: Dorji, Wangchuk, Tshering, Tenzin, Gyeltshen, Penjor, Namgyel, Wangdi, Norbu, Rinzin, Tobgay, Phuntsho, Zangpo, Rabgay, Dukpa, Chophel
+@MDV:* 100
+m*: Ali, Ahmed, Ibrahim, Mohamed, Hassan, Hussain, Ismail, Adam, Hamza, Asadhulla, Naiz, Akram
+f*: Aishath, Fathimath, Mariyam, Aminath, Khadheeja, Hawwa, Shifa
+l: Ashfaq, Waheed, Rasheed, Naseer, Shareef, Ibrahim, Mohamed, Hassan, Abdulla, Zahir, Fasir, Umair, Ghani, Latheef, Shifau, Nashid, Saeed, Haisham, Didi, Manik
+@CAM:* 100 ff=1 como=KAM:*
+@VIE:* 100 como=vn
+@GUM:* 60 eth=pac,mix
+m*: Jason, Frank, Joe, Josh, Trevin, Baki, Ryan, Alex, Brandon, Shawn, Marcus, John, Kyle, Ethan, Roque
+f*: Jessica, Maria, Tiana, Arisa, Mia, Brianna, Nicole, Tasi, Kiana
+l: Cruz, Santos, Camacho, Taitano, Quitugua, Aguon, Blas, San Nicolas, Perez, Mendiola, Quichocho, Borja, Castro, Duenas, Chargualaf, Salas, Torres, Cepeda, Manibusan, Concepcion, Pangelinan, Leon Guerrero, Sablan, Tenorio, Charfauros, Naputi, Mafnas, Babauta
+@GUM:* 40 como=ph
+@NMI:* 100 como=GUM:*/1
+@FIJ:* 30 eth=sas
+m*: Ashneel, Roneel, Praneel, Rajesh, Vikash, Avinesh, Krishneel, Shalvin, Farhan, Imran, Zulfikar
+f*: Shayal, Priya, Ashika, Ronita, Sangeeta, Kajal
+l: Prasad, Singh, Chand, Kumar, Lal, Sharma, Ram, Khan, Ali, Reddy, Naidu, Nair, Krishna, Narayan, Maharaj, Gounder, Deo, Raj, Sami, Chandra
+@TGA:* 100
+m*: Sione, Viliami, Semisi, Siosaia, Tevita, Sosaia, Mosese, Ma'afu, Sitaleki, Sekope, Lopeti, Penisimani, Solomone, Feleti, Tuifio'opo, Siua, Folau
+f*: Mele, Ana, 'Ana, Losa, Sela, Salote, Malia, Lupe, Ofa, Akosita, Kato
+l: Vaka, Moala, Taufa, Fifita, Latu, Tupou, Finau, Vea, Havili, Tuipulotu, Mahe, Kaufusi, Lolohea, Fonua, Taumoepeau, Ma'afu, Fainga'a, Pauga, Piutau, Lutui, Tonga, Manu, Faleafa, Ngata, Tau'atevalu, Mafi, Vunipola, Halafihi
+@SAM:* 100
+m*: Tavita, Ioane, Faitala, Sione, Junior, Afa, Losivale, Ele, Petelo, Tanielu, Fa'afetai, Lani, Mikaele, Lagi, Filipo, Pule, Iosefa, Pita, Sefo, Ato, Ropati
+f*: Sina, Mele, Lagi, Ana, Feagaiga, Iuniarra, Tiresa, Malia, Lupe, Moana, Teuila, Leilani, Salamasina
+l: Tuilagi, Leota, Faleolo, Fa'asavalu, Tuala, Lauaki, Seiuli, Tanuvasa, Lemalu, Toleafoa, Moananu, Ah Kuoi, Pua, Opeloge, Leiataua, Fuimaono, Su'a, Alofa, Tamaseu, Lilo, Ioane, Matagi, Tafuna, Faumuina, Sapolu, Leavasa, Tago, Mailata, Pouono, Auva'a, Vaifale, Taulapapa, Aiono
+@ASA:* 100 como=SAM:*
+@COK:* 100
+m*: Tere, Tua, Metua, Teariki, Ngatokorua, Junior, Taina, Tuakana, Maara, Teina, Nga, John, Tamatoa
+f*: Ngatokorua, Moana, Tereapii, Mii, Vaine, Tiare, Teuira, Patricia
+l: Taripo, Tuakana, Pukeiti, Marsters, Taio, Tangaroa, Mataio, Strickland, Ngamata, Tamarua, Vakatini, Williams, Tereora, Pokino, Kapi, Teokotai, Kauvai, Maoate
+@TAH:* 100
+m*: Teva, Teiva, Heimanu, Tamatoa, Steevy, Teaonui, Raimana, Manea, Tauhiti, Moana, Heiarii, Jean-Claude, Hauragi, Matatia, Keanu, Tearii
+f*: Vaimiti, Hinatea, Poerava, Maeva, Vahine, Heiata, Tiare, Moeata, Vaea, Hereiti
+l: Tehau, Vahirua, Teriitehau, Tetuanui, Tehiva, Teihotu, Tamatai, Atani, Maono, Teriitua, Chong Hue, Tuheiava, Temarii, Labaste, Bourebare, Faatau, Tinirauarii, Hauata, Li Fung Kuee, Tefaaora, Mahuta, Utia
+@NCL:* 100
+m*: Jean-Claude, Bertrand, Georges, César, Roy, Jacques, Iamel, Joël, Emile, Patrick, Christian, Morgan, Richard, Cédric, Loïc
+f*: Marie-Noëlle, Jessica, Christelle, Isabelle, Kamene, Anaïs, Vanessa, Rose, Lydie
+l: Kaï, Wajoka, Hmaé, Lolohea, Waïa, Kaudre, Wabealo, Gope, Nekiriai, Dounehote, Waitronyie, Haeko, Kenon, Poatinda, Martin, Xulue, Wamytan, Naisseline, Trupit, Sinedo, Watrone
+@PNG:* 100
+m*: David, Steven, John, Michael, Raymond, Dika, Morea, Ryan, Charles, Thadius, Jack, Magiri, Nigel, Stanley, Alwin, Kila, Allan
+f*: Dika, Loa, Thelma, Debbie, Rita, Grace, Meagen, Cathy, Ramona
+l: Toua, Katapa, Kambeng, Muta, Foster, Semmy, Dabinyaba, Lepani, Joe, Komolong, Gunemba, Kassman, Oa, Raka, Kaupa, Kamo, Wari, Mea, Tau, Vagi, Nou, Siaka, Simbiken, Aquila, Mai, Wak
+@SOL:* 50
+m*: Benjamin, Henry, George, Micah, Joses, Judd, James, David, Gagame, Philip, Jerry, Edmond, Haddis, Alvin
+f*: Jenly, Ileen, Mary, Sharon, Betty, Grace, Rose
+l: Totori, Fa'arodo, Suri, Lea'alafa, Nawo, Molea, Feni, Wini, Pegi, Kaua, Aefi, Mango, Hou, Donga, Tuhaika, Ramo, Tahi, Waita
+@SOL:* 50 como=SOL:*/1
+@VAN:* 100
+m*: Brian, Kensi, Fenedy, Mitch, Bong, Jason, Andre, Nemani, Tony, Dalong, Philip, Lutu, Warren, Boe, Ronal, Jean
+f*: Lizzy, Miller, Majabelle, Rolenas, Leisale, Marie, Anolyn, Linda
+l: Kaltack, Tangis, Masauvakalo, Kalo, Cooper, Thomas, Iwai, Alick, Lop, Nalau, Tari, Bule, Molisa, Natapei, Kalsakau, Toa, Obed, Regenvanu, Warawara, Garae
+@LBR:* 100
+m*: George, James, Emmanuel, Prince, Joseph, Sampson, Moses, Samuel, William, Sam, Zah, Francis, Allison, Solomon, Terrence, Oscar, Sylvanus, Theo, Marcus
+f*: Mary, Princess, Martha, Comfort, Oretha, Hawa, Patience, Ellen, Josephine, Angie
+l: Johnson, Kollie, Flomo, Jebor, Dolo, Sherman, Toe, Cooper, Gbowee, Kamara, Williams, Sackie, Nyanfor, Freeman, Karmo, Dennis, Roberts, Wilson, Kpoto, Dorbor, Zeon, Jabateh, Massaquoi, Mulbah, Tokpah, Barclay, Wleh, Quiah, Nimely, Saah, Gaye
+@SLE:* 100
+m*: Mohamed, Ibrahim, Alhaji, Abu, Umaru, Kei, Musa, John, Alusine, Alhassan, Foday, Sheriff, Emmanuel, Osman, Kwame, Amara, Saidu, Sulaiman, Hassan, Steven
+f*: Fatmata, Isatu, Mariatu, Kadiatu, Hawa, Aminata, Adama, Zainab, Haja, Mabinty
+l: Kamara, Sesay, Koroma, Bangura, Conteh, Kargbo, Turay, Kanu, Mansaray, Jalloh, Bundu, Fofanah, Barrie, Kallon, Samura, Johnson, Dumbuya, Caulker, Tarawallie, Kabia, Cole, Williams, Lahai, Vandi, Bah, Marah, Sillah, Massaquoi
+@GAM:* 100
+m*: Lamin, Ousman, Ebrima, Modou, Musa, Omar, Alieu, Bakary, Assan, Saidy, Sulayman, Pa, Muhammed, Abdoulie, Momodou, Yankuba, Buba, Sheriff
+f*: Fatou, Isatou, Mariama, Awa, Binta, Gina, Ola, Adama, Haddy, Jainaba, Sainabou
+l: Ceesay, Jallow, Touray, Jobe, Njie, Jatta, Camara, Sanneh, Manneh, Darboe, Colley, Bojang, Saidykhan, Badjie, Sowe, Trawally, Marong, Jammeh, Drammeh, Gomez, Fofana, Minteh, Sillah, Cham, Joof, Bah, Sarr, Faye, Saho, Kuyateh, Danso
+@GUI:* 100
+m*: Mohamed, Ibrahima, Mamadou, Alpha, Amadou, Aboubacar, Ousmane, Abdoulaye, Naby, Sékou, Fodé, Thierno, Boubacar, Facinet, Alseny, Mamady, Morgan, Moussa, Ismaël, Mory, Saïdou
+f*: Mariama, Fatoumata, Aïssatou, Aminata, Kadiatou, Hadja, M'Balia, Oumou, Fanta, Djénabou, Mama, Aïcha
+l: Diallo, Barry, Bah, Sow, Camara, Soumah, Sylla, Condé, Keïta, Bangoura, Touré, Cissé, Traoré, Kaba, Baldé, Conté, Diawara, Kourouma, Doumbouya, Diakité, Fofana, Kanté, Yansané, Sidibé, Konaté, Sako, Youla, Dioubaté, Guilavogui, Haba, Loua, Koivogui, Kolié
+@BEN:* 100
+m*: Stéphane, Rodrigue, Steve, Mickaël, Jodel, Sessi, Olivier, Jordan, Cédric, Romaric, Imorou, Yohan, Khaled, Désiré, Fabien, Saturnin, Emmanuel, Gildas, Landry
+f*: Odile, Noélie, Nafissath, Sylvie, Reine, Chantal, Solange, Carine, Adjaratou
+l: Hountondji, Sessègnon, d'Almeida, Dossou, Adéoti, Ahouangbo, Adénon, Kiki, Verdon, Gbaguidi, Houngbédji, Soglo, Zinsou, Agossou, Hounkpatin, Kpadé, Adjovi, Imorou, Dossa, Azankpo, Ahissou, Tossou, Houngnibo, Akplogan, Fassinou, Agbo, Koutché, Dansou, Salami, Chabi, Orou
+@TOG:* 100
+m*: Kodjo, Komlan, Kossi, Koffi, Kokou, Yao, Serge, Mathieu, Floyd, Alaixys, Djené, Kevin, Dove, Jonathan, Kodjovi, Ihlas, Moustapha, Mani, Edem
+f*: Afi, Akouvi, Abla, Ama, Essi, Adjo, Mazalo, Yawa, Akossiwa, Claire
+l: Mensah, Amegan, Adjovi, Agbo, Ayité, Dossevi, Akakpo, Gakpé, Dakonam, Romao, Amouzou, Koudjo, Lawson, Adzoh, Senaya, Laba, Amah, Dogbé, Kpodar, Tchagouni, Nassirou, Agassa, Akoété, Sodji, Attiogbé, Bodjona, Tchalla, Kossivi, Atakora
+@NIG:* 100
+m*: Abdoul, Moussa, Issoufou, Ibrahim, Abdou, Souleymane, Ousmane, Mahamadou, Amadou, Oumarou, Hassane, Boubacar, Youssouf, Seydou, Zakari, Adamou, Kassim
+f*: Aïchatou, Fatouma, Zeinabou, Ramatou, Hadiza, Balkissa, Mariama, Haoua, Rahila
+l: Issoufou, Moussa, Ibrahim, Hassane, Abdou, Garba, Oumarou, Adamou, Mahamane, Seyni, Alfaga, Maâzou, Daouda, Souley, Harouna, Hamidou, Saley, Djibo, Tahirou, Soumaïla, Yacouba, Amadou, Sidikou, Idrissa, Hima, Kimba
+@CHA:* 100
+m*: Mahamat, Ahmat, Abakar, Ousmane, Hassan, Idriss, Ezechiel, Casimir, Marius, Brahim, Moussa, Djimadoum, Youssouf, Adoum, Léger, Issa, Kévin
+f*: Fatimé, Achta, Halimé, Mariam, Zara, Amina, Denise, Solange
+l: Mahamat, Ahmat, Abakar, Idriss, Hassan, Moussa, Djimrangar, Ndouassel, Mbaïlassem, Ngarlem, Djerabé, Adoum, Oumar, Saleh, Brahim, Ousmane, Mbaiam, Nassaradine, Allamine, Djiongar, Ninga, Abdelkerim, Haroun, Labbo, Youssouf
+@CGO:* 100
+m*: Thievy, Delvin, Férébory, Christopher, Prince, Bradley, Fabrice, Dominique, Sylver, Prestige, Gaïus, Chris, Arnold, Francis, Jordan, Juvhel, Merveil, Durel, Hardy
+f*: Franck, Grâce, Divine, Natacha, Belvina, Audrey, Flore, Yolande, Prisca
+l: Bifouma, Ndinga, Oniangué, Doré, Mbemba, Massengo, Makouta, Ngoma, Nkounkou, Malonga, Samba, Mabiala, Loemba, Itoua, Ibara, Okombi, Ganvoula, Mouandza, Massamba, Bouanga, Moukila, Ngatsé, Elenga, Oba, Ondongo, Kimbembé, Makosso, Tchicaya, Nsondé, Milandou, Bemba
+@CTA:* 100
+m*: Geoffrey, Foxi, Cédric, Amos, Eudes, Vianney, Junior, Salif, Eloge, Louis, Saint-Cyr, Fernander, Karl, Thibault, Franklin, Trésor
+f*: Chantal, Marie, Francine, Judith, Sandrine, Laure, Béatrice, Clarisse
+l: Kondogbia, Kéthévoama, Yambéré, Mabidé, Dagoulou, Mafouta, Toropité, Momi, Lémbet, Zimbo, Namnganda, Ngakoutou, Yakité, Grengba, Ngoma, Manga, Ndokoyo, Gbazou, Koyama, Enza-Yamissi, Mandaba, Nzapayeke, Kossi
+@RWA:* 100
+m*: Jean-Claude, Eric, Patrick, Olivier, Innocent, Emmanuel, Jean-Paul, Thierry, Aimable, Fabrice, Didier, Claude, Kevin, Christian, Yves, Djihad, Pacifique, Bonheur
+f*: Jeannette, Claudine, Solange, Diane, Alice, Chantal, Aline, Grâce, Josiane, Clarisse, Divine
+l: Niyonzima, Habimana, Nshimiyimana, Hakizimana, Mugisha, Uwimana, Iradukunda, Nsengiyumva, Ndayishimiye, Bizimana, Tuyisenge, Mukunzi, Manzi, Rutanga, Byiringiro, Sugira, Kagere, Rwatubyaye, Nizeyimana, Kayitare, Muhire, Ishimwe, Niyigena, Mutabazi, Gasana, Karekezi, Imanishimwe, Twagiramungu, Munyaneza
+@BDI:* 100
+m*: Jean-Marie, Saido, Fiston, Gaël, Cédric, Éric, Olivier, Pierre, Christophe, Youssouf, Hussein, Jospin, Bienvenu, Parfait, Frédéric, Shassiri
+f*: Francine, Chantal, Alice, Divine, Ornella, Belyse, Diane, Claudine, Sandrine
+l: Ndayishimiye, Niyonkuru, Hakizimana, Nduwimana, Ndikumana, Nkurikiye, Nahimana, Bigirimana, Berahino, Amissi, Abdul Razak, Ntibazonkiza, Nshimirimana, Irakoze, Manirakiza, Kwizera, Nzeyimana, Mpawenayo, Nizigiyimana, Ndayiragije, Nimubona, Sabimana, Bimenyimana, Niyongabo
+@ZAM:* 100
+m*: Joseph, Emmanuel, Kennedy, Patson, Patrick, Enock, Rainford, Kabaso, Isaac, Stoppila, Fashion, Lubambo, Evans, Given, Benson, Mwape, Kelvin, Chisamba, Hastings, Charles, Moses, Gift, Alick, Nathan
+f*: Catherine, Barbra, Racheal, Grace, Esther, Hellen, Margaret, Mary, Chanda, Mutale, Ireen, Natasha, Prisca
+l: Phiri, Banda, Mwape, Chanda, Mulenga, Tembo, Zulu, Mwanza, Mumba, Kalaba, Sakala, Daka, Mbewe, Lungu, Musonda, Sunzu, Katongo, Mweene, Chama, Bwalya, Kangwa, Mwila, Nyirenda, Simukonda, Ngoma, Sinkala, Kabwe, Chongo, Siame, Mutale, Sichone, Ng'andu, Hachilensa, Mweemba, Lubasi, Nyambe, Silwamba
+@MWI:* 100
+m*: Chisomo, Limbikani, John, Peter, Frank, Yamikani, Richard, Lawrence, Patrick, Isaac, Dennis, Stanley, Gerald, Robin, Chiukepo, Chikoti, Hellings, Gabadinho, Blessings, Innocent, Mphatso, Kondwani, Tiyamike
+f*: Temwa, Tabitha, Chisomo, Mercy, Tiwonge, Memory, Loveness, Thokozani, Grace, Anastasia
+l: Mhango, Banda, Phiri, Msowoya, Mzava, Ng'ambi, Mkandawire, Nyirenda, Chirwa, Gondwe, Kamwendo, Chembezi, Lanjesi, Mbulu, Kaunda, Mwale, Chawinga, Sanudi, Petro, Idana, Chimodzi, Munthali, Kumwenda, Zakazaka, Mwase, Chisale
+@BOT:* 100
+m*: Kabelo, Mosimanegape, Thabang, Onkabetse, Lesego, Mogakolodi, Joel, Tebogo, Kgosi, Thatayaone, Letsile, Tumisang, Oabona, Gift, Rajab, Lemponye, Mothusi, Kagiso
+f*: Keamogetse, Boitumelo, Lesego, Naledi, Oratile, Tshepiso, Refilwe, Amantle, Gaone, Sethunya
+l: Ngele, Mogorosi, Gaolaolwe, Seakanyeng, Kgosietsile, Moloi, Sesinyi, Ditsele, Mohutsiwa, Gabonamong, Selolwane, Motlhabane, Ramatlapeng, Moatlhaping, Keitumetse, Makgopela, Johannes, Kelebonye, Modise, Molefhe, Seretse, Kgari, Mosinyi, Orebonye, Tau, Dube, Phiri, Masire, Ntshingane
+@NAM:* 72 eth=afr
+m*: Peter, Deon, Paulus, Petrus, Ryan, Willem, Lazarus, Hendrik, Benson, Joslin, Mathias, Jonas, Immanuel, Sakaria, Jeremiah, Harry, Julius, Vitalis, Tuhafeni, Ananias
+f*: Ndapewa, Selma, Johanna, Helalia, Hilma, Christine, Zenatha, Maria, Beatha, Tulimelila
+l: Shalulile, Hotto, Shilongo, Nghishidimbwa, Haimbodi, Indongo, Nakathila, Amutenya, Nangolo, Shivute, Kambindu, Hamutenya, Iipinge, Uushona, Ndjavera, Kamatuka, Katjiuongua, Shikongo, Munyika, Nambala, Haufiku, Iita, Amukwelele, Shaningwa, Moses, Jonas, Simon, Mbaeva, Kavendjii, Gariseb, Goagoseb, Hanadaob
+@NAM:* 28 como=rsa/3
+@SWZ:* 100 como=rsa/1
+@LES:* 100 como=rsa/2
+@STP:* 100 como=cv
+@EQG:* 100
+m*: Emilio, Pedro, Iban, Carlos, Javier, José, Federico, Pablo, Basilio, Santiago, Juan, Rubén, Rafael, Luis, Salomón, Dorian, Josete, Máximo, Saúl, Ángel
+f*: Genoveva, Jade, Carolina, Dorine, Gloria, Ruth, Lucrecia, Verónica, Felicidad, Emilia
+l: Nsue, Obiang, Nguema, Ndong, Ela, Mba, Ondo, Esono, Edu, Engonga, Salvador, Akapo, Ganet, Owono, Micha, Bikoro, Nchama, Asumu, Mangue, Eyama, Bolekia, Boleko, Oyono, Obono, Edjogo, Balboa, Buyla, Nve, Abeso, Bela, Mosibe, Machín, Coco
+@ETH:* 100 como=horn/2
+@ERI:* 100 como=horn/2
+@SOM:* 100 como=horn/1
+@DJI:* 100 como=horn/1
+@MTN:* 100
+m*: Mohamed, Ahmed, Sidi, Cheikh, Aboubakar, Moctar, El Hacen, Abdallahi, Bakary, Oumar, Ismaël, Hemeya, Adama, Khassa, Moulaye, Mamadou, Ely
+f*: Mariem, Fatimetou, Aïchetou, Khadijetou, Houleye, Aminata, Salka
+l: Ould Ahmed, Ould Mohamed, Ould Cheikh, Diallo, Ba, Sy, Camara, N'Diaye, Coulibaly, Tanjy, El Id, Abeid, Bessam, Diakité, Ould Sidi, Ould Vall, Ould Bilal, Soumaré, Sarr, Gaye, Mbareck, Khalil, Dellahi, El Abd
+@SDN:* 100
+m*: Mohamed, Ahmed, Abdelrahman, Ali, Muhannad, Salah, Omer, Khalid, Mudather, Yasir, Nasreldin, Altayeb, Bakri, Mustafa, Hassan, Osman, Ramadan, Abdalla
+f*: Amna, Fatima, Alaa, Salma, Hiba, Sara, Rania, Islam, Nawal
+l: Ahmed, Osman, Ali, Mohamed, Abdalla, Elhassan, Ibrahim, Adam, El Tayeb, Bashir, Idris, Abdelrahman, Hamid, Khamis, El Amin, Mahmoud, Abbas, Eltahir, Yousif, Agab, Haroun, Hamdan, El Khidir, Babiker, Elbashir, Musa, Gasim, Siddig
+@LBY:* 100
+m*: Mohamed, Ahmed, Ali, Hamdou, Muaid, Motasem, Ahmad, Faisal, Sanad, Anis, Moataz, Salem, Khaled, Osama, Malik, Abdulsalam, Naser, Yousef
+f*: Hala, Retaj, Amina, Fatma, Salma, Nour, Sara, Hajer
+l: El Warfalli, Elhouni, Ellafi, Almaqrif, Zuway, El Fituri, Shallabi, Ben Ali, Triki, Benghuzi, El Mahdi, Al Badri, Elmangoush, El Trhoni, Saltou, Zentani, El Ghariani, Shtewi, Swesi, El Gheryani, Salama, Omar, Abushnaf, Aboud, El Sharif
+@COM:* 100
+m*: Ahmed, Mohamed, Saïd, Ali, Youssouf, Faïz, El Fardou, Nakibou, Ibrahim, Kassim, Abdallah, Fouad, Salim, Halifa, Abdou
+f*: Fatima, Zaïnaba, Mariama, Salima, Raïssa, Moinaecha, Hadidja
+l: Mohamed, Ahmed, Saïd, Ali, Abdallah, Mchangama, Soilihi, Youssouf, M'Dahoma, Boina, Mogni, Ahamada, Bacar, Abdou, Attoumani, Djoudja, Chaker, Mmadi, Hassani, Selemani, Alfonsi, Ibouroi
+@TLS:* 100
+m*: João, José, Domingos, Francisco, Manuel, Filomeno, Jorge, Pedro, Rufino, Anizo, Agostinho, Natalino, Paulo, Nelson, Elias
+f*: Maria, Nélia, Ana, Domingas, Filomena, Rosa, Juvita, Imaculada
+l: da Costa, Soares, Ximenes, dos Santos, Pereira, da Silva, Gusmão, Freitas, de Jesus, Belo, Amaral, Martins, Guterres, da Cruz, Sarmento, Viegas, Cabral, Gama, Lopes, Correia, Pinto, Alves, Pires, Almeida
+@PRK:* 100 ff=1
+m*: Yong-su, Chol-hyok, Kwang-song, Un-chol, Il-gwan, Jong-hyok, Myong-guk, Chol-myong, Kum-chol, Yong-jik, Nam-chol, Song-chol, Kuk-chol, Hyok-chol, Ju-song, Jin-hyok
+f*: Un-sim, Kum-hui, Un-ha, Chol-mi, Hyang-mi, Jong-sim, Kyong-hui, Myong-sun, Ok-sim
+l: Kim, Kim, Kim, Ri, Ri, Pak, Pak, Choe, Jong, Kang, Jo, Jang, Rim, Han, O, So, Sin, Kwon, Hwang, An, Ryu, Hong, Jon, Ko, Mun, Yang, Son, Pae, Ro, Ho
+@MAC:* 100 ff=1 como=HKG:*
+@BRU:* 100
+m*: Muhammad, Mohd, Abdul, Awangku, Hakeme, Faiq, Azwan, Adi, Najib, Helmi, Rosmin, Hendra, Shah, Razimie, Khairil, Fakharrazi
+f*: Nurul, Siti, Dayangku, Nur, Basma, Norhasnah, Hafizah
+l: Said, Ramlli, Ismail, Salleh, Hasnan, Abdullah, Yusof, Haji Ali, Haji Ahmad, Kamis, Tarip, Jamaluddin, Matali, Besar, Jumat, Othman, Tuah, Damit, Lamit
+@LVA:ru 100 como=ru
+@KGZ:uz 100 como=uz
+@NED:jm 100 como=sur/1
+@GUF:* 100 como=FRA:waf_fr/2
+@MTQ:* 100 como=FRA:waf_fr/2
+@GLP:* 100 como=FRA:waf_fr/2
+@CUW:* 100
+m*: Gino, Roly, Juninho, Leandro, Cuco, Jarchinio, Vurnon, Shurandy, Elson, Rangelo, Jurickson, Jonathan, Ozzie, Andrelton, Kenley, Jeremy, Roshon, Gevaro, Gersinio, Juriën, Tyrick
+f*: Jurgita, Marielly, Sharon, Migmar, Jeanine, Rosangela, Shalini, Naomi, Gwendolyn
+l: Bacuna, Martina, Antonia, Maria, Janga, Felida, Cijntje, Hooi, Isenia, Lasten, Rojer, Rosario, Profar, Schoop, Simmons, Albertus, Statia, Pieternella, Winklaar, Martis, Bernadina, Jansen, Doran, Kastaneer, Cicilia, Balentien, Goeloe, Koeiman, Obispo, Everts, Sambo, Kwidama
+@ARU:* 100
+m*: Joshua, Frederick, Erik, Glenbert, Edward, Rensy, Diederick, Xander, Jean-Luc, Chadwick, Sidney, Calvin, Kevin, Gilbert, Terence, Walter
+f*: Nicole, Allyson, Jemal, Mariana, Vanessa, Kiara, Michelle
+l: Croes, Maduro, Kock, Tromp, Geerman, Kelly, Ponson, Werleman, Dijkhoff, Wever, Thiel, Arends, Oduber, Figaroa, Lampe, Ridderstap, Ruiz, Mansur, Gomez, Henriquez, Koolman, de Cuba, Angela, Solognier
+@NCA:latam 100 como=cam
+@SLV:latam 100 como=cam
+@BLZ:latam 50 como=cam
+@BLZ:latam 50 como=jm
+@GUA:latam 50 eth=lat,mix como=cam
+@GUA:latam 50 eth=and
+m*: José, Juan, Luis, Carlos, Edwin, Byron, Marvin, Selvin, Wilson, Henry, Elmer, Mynor, Edgar, Diego, Miguel, Oscar, Jonathan, Kevin, Domingo, Pedro, Manuel, Brandon, Rudy
+f*: María, Ana, Sandra, Mirna, Lesbia, Glenda, Heidy, Wendy, Karla, Dulce, Juana, Floridalma, Mayra, Ingrid
+l: Caal, Choc, Pop, Tzoc, Chub, Ixcoy, Cuc, Tum, Coc, Xol, Ajú, Tzul, Ixchop, Sacul, Batz, Cojtí, Quej, Morales, López, García, Pérez, Méndez, Velásquez, Hernández, Ramírez, Vásquez, Ordóñez, Raxón, Tecú, Chávez, Gómez, Xicay, Yaxcal, Toj

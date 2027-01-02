@@ -189,7 +189,7 @@ static func _old_marks(w: GameWorld, id: String, count: int) -> Array:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([w.seed, t.id, id, i, "quadro"])
 		var origin := NameGenerator.pick_origin(r, t.nation if t.nation != "" else "BRA")
-		var nm := NameGenerator.generate(r, String(origin["c"]), {}, false)
+		var nm := NameGenerator.generate(r, String(origin["c"]), {}, false, null, t.nation, NameGenerator.recall(w, {"eth": origin.eth, "city": t.city}))
 		out.append([String(nm.last if String(nm.main) == "" else nm.main), int(float(BOARDS[id][0]) * (0.52 + 0.21 * i + r.randf_range(0.0, 0.14)) / 10.0) * 10, false])
 	return out
 

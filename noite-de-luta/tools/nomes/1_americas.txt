@@ -1,0 +1,147 @@
+# @pool peso [chave=valor]   m70/m80/m90/m00/m10 = homens por década de nascimento; m* = qualquer idade; f = mulheres; l = sobrenomes; mc/fc = compostos
+@USA:mx 100
+m70: Jose, Luis, Carlos, Juan, Jesus, Robert, Richard, Michael, David, Mario, Ruben, Hector, Raymond, Ernesto, Arturo, Rudy, Gilbert, Albert
+m80: Jose, Luis, Carlos, Juan, Daniel, David, Michael, Anthony, Gabriel, Ricardo, Jesus, Alex, Miguel, Eric, Christopher, Steven, Joseph, Marco, Jorge, Adrian, Ray, Hector, Javier, Robert, Andrew, Roberto, Gilbert, Rudy, Alejandro, Fernando
+m90: Anthony, Daniel, Jose, Christian, David, Adrian, Alex, Jonathan, Luis, Gabriel, Michael, Joseph, Christopher, Andrew, Kevin, Eric, Brandon, Andres, Isaac, Jesus, Marcus, Julian, Carlos, Miguel, Ricky, Vincent, Edgar, Oscar, Ivan, Cristian, Angel, Bryan, Erik, Victor, Manuel, Eddie, Joey, Johnny, Raul, Matthew, Nathan, Armando, Omar, Javier, Rene, Albert
+m00: Angel, Anthony, Daniel, Isaiah, Adrian, Christian, Gabriel, Elijah, Diego, Isaac, Julian, Jose, Aaron, Nathan, Xavier, Joshua, Jesus, Alexander, Ethan, Sebastian, Jayden, Andres, Luis, Damian, Mateo, Dominic, Noah, Kevin, Leonardo, Ivan, Alejandro, Fabian, Josiah, Cruz, Santiago, Aiden, Eli, Ezekiel, Emiliano, Max
+f70: Maria, Lisa, Sandra, Monica, Veronica, Patricia, Yolanda, Michelle, Sylvia
+f80: Jessica, Vanessa, Melissa, Maria, Monica, Erica, Veronica, Christina, Stephanie, Diana, Cynthia, Sandra, Priscilla, Angelica, Crystal, Claudia
+f90: Jessica, Alexandra, Stephanie, Vanessa, Samantha, Victoria, Ashley, Jennifer, Alexis, Karina, Brenda, Cynthia, Marissa, Angelica, Jasmine, Desiree, Yesenia, Gabriela, Natalie, Andrea, Tatiana, Cassandra, Daniela, Adriana, Alyssa, Brianna, Erika, Sabrina
+f00: Alexa, Isabella, Jasmine, Emily, Alyssa, Destiny, Valeria, Natalia, Mia, Ariana, Daniela, Camila, Leslie, Aaliyah, Samantha, Angelina, Ximena, Victoria, Genesis, Arianna, Yaretzi, Jocelyn, Serenity
+l: Garcia, Rodriguez, Martinez, Hernandez, Lopez, Gonzalez, Perez, Sanchez, Ramirez, Torres, Flores, Rivera, Gomez, Diaz, Cruz, Morales, Reyes, Gutierrez, Ortiz, Ramos, Ruiz, Alvarez, Mendoza, Castillo, Vasquez, Romero, Moreno, Jimenez, Chavez, Medina, Herrera, Aguilar, Vargas, Guzman, Mendez, Munoz, Salazar, Garza, Soto, Vazquez, Alvarado, Delgado, Pena, Contreras, Rios, Sandoval, Guerrero, Ortega, Estrada, Nunez, Maldonado, Dominguez, Vega, Santiago, Espinoza, Silva, Padilla, Marquez, Rojas, Acosta, Figueroa, Luna, Juarez, Navarro, Campos, Molina, Avila, Ayala, Carrillo, Cervantes, Trujillo, Valdez, Cabrera, Robles, Lara, Montoya, Solis, Orozco, Pacheco, Ochoa, Fuentes, Cardenas, Salinas, Trevino, Velasquez, Cortez, Camacho, Rosales, Meza, Villarreal, Zamora, Gallegos, Serrano, Escobar, Cantu, Leon, Barrera, Lozano, Tapia, Saenz, Quintero, Rosario, Archuleta, Gallardo, Esquivel, Cisneros, Baca, Arellano, Olivares, Montes, Aguirre, Velez, Villa, Casillas, Lucero, Valenzuela, Macias, Zuniga, Duran, Benavidez, Arroyo, Bustamante, Ledesma, Rubio, Galindo, Parra, Sosa, Tovar, Quintana, Sepulveda, Arredondo, Lujan, Ybarra, Apodaca, Chacon, Madrid
+
+@USA:es 100 como=USA:mx
+
+@mx 100
+m70: José Luis, Juan Carlos, Jorge, Francisco, Javier, Arturo, Gerardo, Alejandro, Héctor, Raúl, Sergio, Martín, Guillermo, Alfredo, Jaime, Rubén, Enrique, Gilberto, Humberto, Rogelio, Armando, Ramón, Salvador
+m80: Juan Carlos, Luis, Carlos, Alejandro, Miguel Ángel, Jorge, Ricardo, Francisco, Israel, Óscar, Édgar, Iván, Omar, Daniel, Roberto, Erik, César, Marco Antonio, Hugo, Fernando, Julio César, Gabriel, Eduardo, Víctor, Raúl, Alberto, Jesús, Héctor, Adrián, José Antonio, Rafael, Abel
+m90: Luis, Daniel, Jesús, Juan, Alejandro, Carlos, Miguel, Brandon, José, Irwin, Diego, Jonathan, Kevin, Christian, Édgar, Jorge, Iván, Fernando, Víctor, Alan, Erick, Ricardo, Manuel, Aldo, Rodrigo, Bryan, Cristian, Marco, Eduardo, Óscar, Raúl, Omar, Ulises, Gustavo, Saúl, Josué, Uriel, Sergio, Édson, Alexis, Abraham, Joel, Ronaldo, Isaac, Heriberto, Fabián, Ángel, Francisco, Roberto, Marcelo, Adrián, Luis Ángel, Juan Pablo, José Alberto, José Manuel
+m00: Ángel, Diego, Santiago, Luis, Emiliano, Alexis, José, Daniel, Sebastián, Leonardo, Alan, Jesús, Juan Pablo, Kevin, Brayan, Gael, Axel, Cristian, Iván, Yahir, Carlos, Miguel Ángel, Alejandro, Jair, Uriel, Irving, Rodrigo, Erick, Isaac, Adrián, Joel, Jorge, Aarón, Saúl, Maximiliano, Emmanuel, Fernando, Josué, Johan, Luis Ángel, Ian, Mateo, Ramiro, Iker, Abdiel, Gibrán, Osvaldo, Eduardo
+m10: Santiago, Mateo, Sebastián, Leonardo, Matías, Emiliano, Diego, Miguel Ángel, Daniel, Alexander, Gael, Iker, Maximiliano, Jesús, Ian, Liam, Ángel, Dylan, Rodrigo, Nicolás
+f70: Patricia, Verónica, Leticia, Claudia, Gabriela, Martha, Adriana, Rosa María, Silvia, Alejandra, Norma
+f80: Claudia, Alejandra, Gabriela, Karina, Diana, Adriana, Mónica, Jéssica, Erika, Brenda, Yadira, Lizbeth, Irene, Ana Laura, Mariana, Karla, Araceli
+f90: Alexa, Yazmín, Diana, Karla, Fernanda, Mariana, Karen, Daniela, Brenda, Andrea, Melissa, Jessica, Stephanie, Alejandra, Lupita, Montserrat, Ana Karen, Paola, Itzel, Lorena, Cynthia, Denisse, Abril, Estefanía, Marcela, Silvana, Ariadna, Nayeli, Vanessa, Viridiana, Lizeth, Mayra
+f00: Valeria, Ximena, Fernanda, Daniela, María Fernanda, Andrea, Melanie, Camila, Regina, Yaretzi, Natalia, Renata, Jimena, Abigail, Evelyn, Danna Paola, Frida, Alondra, Naomi, Dulce María, Vanessa, Jade, Ashley, Mía, Valentina, Kenia, Itzel
+l: Hernández, García, Martínez, López, González, Pérez, Rodríguez, Sánchez, Ramírez, Cruz, Flores, Gómez, Morales, Vázquez, Reyes, Jiménez, Torres, Díaz, Gutiérrez, Ruiz, Mendoza, Aguilar, Ortiz, Moreno, Castillo, Romero, Álvarez, Méndez, Chávez, Rivera, Juárez, Ramos, Domínguez, Herrera, Medina, Castro, Vargas, Guzmán, Velázquez, Rojas, Contreras, Salazar, Luna, Ortega, Guerrero, Estrada, Bautista, Cortés, Soto, Alvarado, Espinoza, Lara, Ávila, Ríos, Cervantes, Silva, Delgado, Vega, Márquez, Sandoval, Fernández, León, Carrillo, Mejía, Solís, Núñez, Rosas, Valdez, Ibarra, Campos, Santos, Camacho, Navarro, Maldonado, Peña, Rosales, Acosta, Miranda, Trejo, Valencia, Nava, Pacheco, Robles, Molina, Cabrera, Meza, Ayala, Padilla, Huerta, Zamora, Cárdenas, Salas, Tapia, Cabral, Beltrán, Arellano, Macías, Galindo, Valenzuela, Villegas, Montes, Orozco, Quintero, Lozano, Barrera, Téllez, Serrano, Zavala, Zepeda, Ochoa, Duarte, Franco, Félix, Olvera, Escobedo, Arroyo, Ponce, Bravo, Leyva, Saucedo, Corona, Barajas, Partida, Andrade, Murillo, Rentería, Uribe, Cázares, Verdugo, Inzunza, Moctezuma, Xicoténcatl, Tlapanco, Cocom, Canul, Balam, Yocupicio
+
+@rio 100
+m70: Marcelo, Gustavo, Claudio, Daniel, Fabián, Sergio, Walter, Pablo, Alejandro, Jorge, Carlos, Hugo, Ariel, Gabriel, Fernando, Javier, Guillermo, Rubén, Oscar
+m80: Pablo, Diego, Martín, Sebastián, Cristian, Hernán, Leandro, Gastón, Mariano, Alejandro, Damián, Javier, Maximiliano, Matías, Guido, Emiliano, Facundo, Ezequiel, Mauro, Juan Manuel, Gonzalo, Germán, Federico, Ramiro, Laureano, Nicolás, Santiago, Walter, Luciano
+m90: Matías, Nicolás, Juan, Facundo, Lucas, Franco, Gonzalo, Ezequiel, Emiliano, Leandro, Federico, Agustín, Marcos, Maximiliano, Sebastián, Mauro, Alan, Cristian, Martín, Braian, Nahuel, Kevin, Santiago, Esteban, Jonathan, Joaquín, Darío, Iván, Julián, Francisco, Tomás, Alexis, Luciano, Brian, Emanuel, Rodrigo, Fabricio, Leonel, Walter, Marcelo, Elías, Axel, Ramiro, Damián, Pablo
+m00: Thiago, Lautaro, Santiago, Valentín, Joaquín, Tomás, Franco, Agustín, Facundo, Nahuel, Matías, Ignacio, Lucas, Juan Cruz, Juan Ignacio, Bautista, Benjamín, Mateo, Ramiro, Lucio, Luca, Axel, Tobías, Gianluca, Ian, Gonzalo, Nicolás, Kevin, Uriel, Bruno, Manuel, Jeremías, Tiziano, Dylan, Brandon, Ciro, Santino
+m10: Benjamín, Bautista, Thiago, Santino, Valentino, Joaquín, Felipe, Lautaro, Mateo, Ciro, Bastián, Máximo, Dante, Francesco, Lorenzo
+f70: Claudia, Patricia, Karina, Sandra, Marcela, Silvia, Andrea, Alejandra, Gabriela
+f80: Natalia, Vanesa, Romina, Paola, Carolina, Laura, Silvina, Lorena, Ana Laura, Marina, Verónica, Mariana, Gisela, Yésica
+f90: Florencia, Micaela, Ailín, Camila, Melina, Daiana, Agustina, Belén, Yamila, Macarena, Rocío, Gisele, Julieta, Carla, Victoria, Brenda, Antonella, Noelia, Magalí, Aldana, Milagros, Jésica, Nadia, Soledad, Sabrina, Leila, Ayelén, Lucía
+f00: Sofía, Martina, Valentina, Milagros, Lucía, Agustina, Camila, Abril, Julieta, Luana, Morena, Candela, Malena, Zoe, Brisa, Bianca, Oriana, Lara, Maia, Ludmila, Tiziana, Guadalupe, Juana, Renata
+l: González, Rodríguez, Gómez, Fernández, López, Díaz, Martínez, Pérez, García, Sánchez, Romero, Sosa, Álvarez, Torres, Ruiz, Ramírez, Flores, Acosta, Benítez, Medina, Suárez, Herrera, Aguirre, Pereyra, Gutiérrez, Giménez, Molina, Silva, Castro, Rojas, Ortiz, Núñez, Luna, Juárez, Cabrera, Ríos, Ferreyra, Godoy, Morales, Domínguez, Moreno, Peralta, Vega, Carrizo, Quiroga, Castillo, Ledesma, Muñoz, Ojeda, Ponce, Vera, Vázquez, Villalba, Cardozo, Navarro, Ramos, Arias, Coronel, Córdoba, Figueroa, Correa, Cáceres, Vargas, Maldonado, Mansilla, Farías, Rivero, Paz, Miranda, Roldán, Méndez, Guzmán, Agüero, Hernández, Lucero, Cruz, Páez, Escobar, Mendoza, Barrios, Bustos, Ávila, Ayala, Blanco, Soria, Maidana, Acuña, Leiva, Duarte, Moyano, Campos, Soto, Martín, Valdez, Bravo, Chávez, Velázquez, Olivera, Toledo, Franco, Rossi, Russo, Ferrari, Bianchi, Romano, Colombo, Esposito, Marino, Bruno, Gallo, Greco, Conti, Costa, Lombardi, Rinaldi, Moretti, Caputo, Fontana, Basile, Vitale, Parisi, Cattaneo, Etcheverry, Aramburu, Iriarte, Zalazar, Cabral, Gauna, Ibáñez, Barreto, Alegre, Quinteros, Galeano, Chamorro, Insaurralde, Zabala, Oviedo, Schneider, Wagner, Weber, Kowalczuk, Ivanovich
+
+@co 100
+m70: Carlos, Jorge, Luis, Jairo, Fernando, Jaime, Álvaro, Germán, Hernán, Wilson, William, Edgar, Henry, John Jairo
+m80: Andrés, Carlos, Juan Carlos, Diego, Jhon, Alejandro, Óscar, Wilmar, Fredy, Edwin, Mauricio, Alexánder, Javier, Jhonny, Nelson, Fabián, Yeison, Harold, Édison
+m90: Andrés, Juan David, Cristian, Diego, Sebastián, Camilo, Jhon, Carlos, Juan Camilo, Daniel, Brayan, Jefferson, Felipe, Julián, David, Edwin, Juan Pablo, Óscar, Kevin, Yeison, Santiago, Alejandro, Duván, Deiver, Luis, Jonathan, Mateo, Esteban, Steven, Fabián, Stiven, Jeison, Michael, Nicolás, Ronaldo
+m00: Santiago, Juan David, Juan Sebastián, Samuel, Sebastián, Mateo, Nicolás, Daniel, Alejandro, Juan José, Kevin, Tomás, Miguel Ángel, Andrés Felipe, Brayan, Esteban, Jhon Alexánder, Simón, Jerónimo, Cristian, Dilan, Juan Esteban, Emmanuel
+f80: Sandra, Paola, Diana, Yuliana, Claudia, Ángela, Natalia, Lina María, Marcela, Viviana, Yenny, Leidy
+f90: Sabina, Laura, Daniela, Paula Andrea, Leidy, Natalia, Diana, Alejandra, Yuliana, Tatiana, Andrea, Angie, Carolina, Manuela, Juliana, Estefanía, Camila, Ingrid, Yesica, Vanessa, Catalina
+f00: Valentina, María José, Mariana, Sofía, Laura Sofía, Daniela, Isabella, Karol, Sara, Luisa Fernanda, Dayana, Natalia, Nicole, Salomé, Juliana, Michelle, Manuela
+l: Rodríguez, Gómez, González, Martínez, García, López, Hernández, Sánchez, Ramírez, Pérez, Díaz, Muñoz, Rojas, Moreno, Jiménez, Vargas, Torres, Gutiérrez, Ortiz, Castro, Suárez, Álvarez, Romero, Restrepo, Quintero, Giraldo, Ospina, Valencia, Mosquera, Zapata, Cárdenas, Herrera, Arango, Mejía, Ríos, Castaño, Córdoba, Palacios, Parra, Osorio, Cardona, Marín, Montoya, Vélez, Arias, Medina, Guerrero, Rincón, Murillo, Caicedo, Rivera, Salazar, Bedoya, Londoño, Molina, Duque, Agudelo, Henao, Hurtado, Angulo, Rentería, Asprilla, Hinestroza, Cuesta, Ibargüen, Perea, Cuero, Preciado, Riascos, Lozano, Bermúdez, Beltrán, Barrios, Polo, Pacheco, Contreras, Cely, Sogamoso, Pulido, Forero, Chaparro, Pinzón, Patiño, Echeverri, Jaramillo, Betancur, Cano, Gallego, Franco, Galvis, Carvajal, Pardo, Velasco, Camargo, Mena, Banguera
+
+@pe 100
+m70: José Luis, Carlos, Juan Carlos, Luis Alberto, César, Jorge, Walter, Víctor, Percy, Wilfredo
+m80: Luis, Carlos, José, Juan Carlos, Jorge, Miguel, Percy, Claudio, Javier, Rolando, Martín, Enrique, Fernando, Alex, Wilmer, Edwin
+m90: Luis, Carlos, José, Kevin, Jorge, Anthony, Christian, Daniel, Diego, Jhonatan, Humberto, Miguel, Renzo, Bryan, Alonso, Joel, Marcelo, Erick, Gianfranco, Rodrigo, Jesús, Víctor, Enrique, César, Junior, Jean Carlos, Piero, Alexis, Martín, Johnny, Sergio, Gustavo, Franco
+m00: Diego, Fabrizio, Sebastián, Piero, Adrián, Luis, Anthony, Rodrigo, Joaquín, Jefferson, Mathías, José, Marcelo, Ángel, Gabriel, Renato, Leonardo, Jhon, Alessandro, Álvaro, Bruno, Renzo, Stefano, Kenyi, Jair, Aarón, Franco, Dayron
+f80: Rosa, Carla, Milagros, Karina, Patricia, Katherine, Cecilia, Giuliana, Antonella
+f90: Valentina, Diana, Milagros, Lucero, Estefanía, Karen, Brenda, Fiorella, Andrea, Melissa, Katherine, Yesenia, Alexandra, Claudia, Kimberly, Lizbeth, Greta, Kiara, Rosa, Angie
+f00: Camila, Valeria, Nicole, Daniela, Ariana, Ximena, Fátima, Luciana, Mía, Alessandra, Angela, Brianna, Mariana, Jhoana, Sofía, Kiara, Nayeli
+l: Quispe, Flores, Sánchez, García, Rodríguez, Rojas, Huamán, Mamani, Vásquez, Ramos, Torres, Chávez, Ramírez, López, Gonzales, Díaz, Pérez, Espinoza, Castillo, Mendoza, Fernández, Cruz, Castro, Gutiérrez, Condori, Romero, Vargas, Ruiz, Salazar, Cárdenas, Huanca, Silva, Medina, Delgado, Zapata, Córdova, Aguilar, Reyes, Ortiz, Salas, Campos, Paredes, Vega, Guerrero, Palomino, Cabrera, Carrasco, Rivera, Herrera, Soto, Choque, Ccahuana, Yupanqui, Apaza, Chura, Cusi, Alvarado, Bravo, Farfán, Villanueva, Tello, Benavides, Zegarra, Valdivia, Alarcón, Ayala, Cáceres, Cueva, Chumpitaz, Cotrina, Chambilla, Loayza, Bustamante, Lazo, Portocarrero, Ríos, Saavedra, Meza, Ascencio, Ñaupari, Solís, Barzola, Guevara, Luján, Higa, Arakaki, Nakamura, Chiang, Wong
+
+@ec 100
+m80: Luis, Carlos, Marlon, Jorge, Ángel, Segundo, Wilson, Édison, Franklin, Washington, Javier, Fernando, Ítalo, Fausto
+m90: Marlon, Andrés, Cristian, Jefferson, Aaron, Michael, Carlos, Luis, Bryan, Jonathan, David, Kevin, Javier, Adrián, Jhon, Joel, Ángelo, Jordy, Byron, Ronny, Darwin, Steven, Erick, Álex, Stalin, Wellington
+m00: Joao, Anthony, Jeremy, Mateo, Sebastián, Jordan, Joel, Kevin, Dylan, Moisés, Erick, Justin, Jostin, Ariel, Alan, Alejandro, Josué, Emilio, Byron, Piero, Kendry
+f80: Diana, Verónica, Andrea, Jenny, Gabriela, Mónica, Karina
+f90: Andrea, Karina, Gabriela, Diana, Angie, Jessica, Michelle, Génesis, Katherine, Lisbeth, Erika, Nathaly, Joselyn, Evelyn, Tamara
+f00: Melany, Emily, Domenica, Doménica, Angie, Nicole, Valentina, Camila, Allison, Génesis, Ashley, Nayeli, Emilia, Lucía
+l: Zambrano, Sánchez, García, Rodríguez, Cedeño, López, Vera, Mendoza, Torres, Flores, Ramírez, Morales, Espinoza, Castillo, Guerrero, Castro, Jiménez, Macías, Moreira, Vargas, Quishpe, Chávez, Ortiz, Aguilar, Romero, Mora, Alvarado, Bravo, Delgado, Herrera, Intriago, Loor, Pincay, Quiñónez, Preciado, Caicedo, Estupiñán, Angulo, Arroyo, Valencia, Mina, Guamán, Chicaiza, Toapanta, Tipán, Caiza, Yánez, Andrade, Villacís, Cevallos, Ponce, Salazar, Suárez, Ordóñez, Montaño, Corozo, Plúas, Tomalá, Borbor, Reasco, Carcelén, Chalá, Viteri, Naranjo, Paredes, Proaño, Almeida, Figueroa, Cañarte, Briones
+
+@ve 100
+m70: José Gregorio, Carlos, Luis, Jesús, Pedro, Rafael, Alexis, Freddy, Nelson, Wilmer
+m80: José, Carlos, Luis, Jesús, Juan, Johan, Ángel, Richard, Edgar, Jhonny, Rafael, Omar, Gregory, Alberto, Ronald, William, Wilmer, Yoel
+m90: José, Omar, Jesús, Carlos, Luis, Daniel, Ángel, Gabriel, Anthony, Kevin, Víctor, Jean Carlos, Jhonder, Wuilmer, Alejandro, Ronny, Jonathan, Yorman, Junior, Kelvin, Leandro, Rafael, Eduardo, Yohandry, Ronald, Argenis, Yeferson, Ricardo, Darwin, Eliézer, Héctor
+m00: Jesús, José, Ángel, Santiago, Sebastián, Diego, Samuel, Alejandro, Gabriel, Yeferson, Wilker, Jeanpier, Andrés, Moisés, Emerson, Kervin, Saúl, Abraham, Brayan, Darwin, Luis Ángel, Yoandry, Telasco, Jhoan, Leonel
+f80: Veronica, Marianela, Yuleisy, Carolina, Johana, Yelitza, Mariela, Norma, Yaneth
+f90: Verónica, Andreína, Génesis, Mariana, Stefany, Gabriela, Yuliana, Oriana, Daniela, Rosángela, Roselyn, Karla, Yorgelis, Anyelín, Mariángel, Irismar, Yusmary
+f00: Valentina, María José, Daniela, Victoria, Andrea, Sofía, Bárbara, Gabriela, Anyelis, Yerliane, Sabrina, Génesis, Oriana, Ana Gabriela
+l: González, Rodríguez, Pérez, Hernández, García, Martínez, Sánchez, López, Díaz, Rojas, Ramírez, Fernández, Gómez, Torres, Romero, Medina, Mendoza, Rivas, Morales, Castillo, Salazar, Marcano, Guerra, Blanco, Márquez, Suárez, Contreras, Moreno, Rivero, Briceño, Gutiérrez, Álvarez, Ramos, Colmenares, Urdaneta, Chirinos, Bracho, Villalobos, Montilla, Parra, Zambrano, Figueroa, Silva, Aponte, Peña, Flores, Bolívar, Guevara, Escalona, Linares, Mújica, Carrasco, Quintero, Montiel, Ferrer, Barrios, Arteaga, Graterol, Machado, Graciano, Azuaje, Piña, Lugo, Colina, Camacaro, Peraza, Ochoa, Leal, Nava, Atencio, Añez, Tovar, Hurtado, Oropeza, Brito, Cordero, Guanipa, Petit
+
+@cl 100
+m70: Juan Carlos, Luis, Claudio, Marcelo, Patricio, Mauricio, Jorge, Víctor, Sergio, Héctor, Ricardo
+m80: Cristián, Rodrigo, Claudio, Marcelo, Felipe, Mauricio, Sebastián, Pablo, Diego, Andrés, Patricio, Gonzalo, Álvaro, Jorge
+m90: Felipe, Sebastián, Diego, Ignacio, Nicolás, Matías, Vicente, Cristóbal, Bastián, Rodrigo, Francisco, Camilo, Gonzalo, Esteban, Cristopher, Jonathan, Maximiliano, Fabián, Michael, Claudio, Yerko, Alexis, Kevin, Daniel, Joaquín, Eduardo, Ángelo, Iván
+m00: Benjamín, Matías, Martín, Vicente, Joaquín, Sebastián, Bastián, Cristóbal, Nicolás, Diego, Ignacio, Tomás, Felipe, Lucas, Alonso, Maximiliano, Javier, Agustín, Franco, Renato, Gabriel, Alexánder, Dante, Lautaro
+f80: Carolina, Claudia, Paola, Daniela, Karen, Macarena, Lorena, Marcela
+f90: Camila, Daniela, Constanza, Javiera, Francisca, Valentina, Karina, Fernanda, Natalia, Catalina, Bárbara, Nicole, Paulina, Macarena, Tamara, Stephanie, Génesis, Belén, Victoria
+f00: Martina, Antonia, Sofía, Catalina, Isidora, Florencia, Valentina, Javiera, Antonella, Constanza, Fernanda, Millaray, Monserrat, Trinidad, Maite, Emilia, Josefa
+l: González, Muñoz, Rojas, Díaz, Pérez, Soto, Contreras, Silva, Martínez, Sepúlveda, Morales, Rodríguez, López, Fuentes, Hernández, Torres, Araya, Flores, Espinoza, Valenzuela, Castillo, Tapia, Reyes, Gutiérrez, Castro, Pizarro, Álvarez, Vásquez, Sánchez, Fernández, Ramírez, Carrasco, Gómez, Cortés, Herrera, Núñez, Jara, Vergara, Rivera, Figueroa, Riquelme, García, Miranda, Bravo, Vera, Molina, Vega, Campos, Sandoval, Orellana, Cárdenas, Olivares, Alarcón, Gallardo, Ortiz, Garrido, Salazar, Guzmán, Henríquez, Saavedra, Navarro, Aguilera, Parra, Romero, Aravena, Vargas, Cáceres, Yáñez, Leiva, Escobar, Ruiz, Valdés, Vidal, Salinas, Zúñiga, Peña, Godoy, Lagos, Maldonado, Bustos, Medina, Pino, Palma, Moreno, Sanhueza, Carvajal, Navarrete, Sáez, Alvarado, Donoso, Poblete, Bustamante, Toro, Ortega, Venegas, Guerrero, Paredes, Farías, San Martín, Ulloa, Huenchumilla, Painemal, Catrileo, Llanquileo, Curiqueo
+
+@py 100
+m80: Carlos, Luis, Juan Carlos, Derlis, Cristhian, Óscar, Víctor, Édgar, Hugo, Nelson
+m90: Derlis, Cristian, Juan, Diego, Jorge, Marcos, Fernando, Iván, Julio César, Óscar, Rodrigo, Alan, Hernán, Alex, Richard, Blas, Miguel, Santiago, Gustavo, Fabián
+m00: Mathías, Matías, Alan, Diego, Enzo, Iván, Fernando, Sebastián, Ángel, Hugo, Tobías, Rodrigo, Marcelo, Julio, Thiago, Santiago, Kevin, Jonathan
+f90: Alejandra, Jessica, Liz, Camila, Fátima, Natalia, Verónica, Noelia, Lorena, Rebeca, Larissa, Rocío
+f00: Camila, Jazmín, Fátima, Lucía, Fiorella, Araceli, Belén, Sofía, Agustina, Liz Paola
+l: González, Benítez, Martínez, López, Giménez, Vera, Gómez, Duarte, Ramírez, Rojas, Villalba, Fernández, Acosta, Ayala, Ortiz, Cáceres, Ríos, Báez, Romero, Núñez, Sanabria, Galeano, Villasboa, Cabrera, Torres, Almirón, Alonso, Ovelar, Riveros, Gamarra, Cardozo, Samudio, Espínola, Espinoza, Franco, Britez, Enciso, Aquino, Arce, Maidana, Bogado, Colmán, Insfrán, Mareco, Recalde, Caballero, Peralta, Ojeda, Florentín, Sosa, Candia, Ferreira, Paredes, Bareiro, Centurión, Chamorro, Amarilla, Valdez, Notario, Zárate
+
+@bo 100
+m80: Juan Carlos, Luis, Marco Antonio, Jorge, Rubén, Ronald, Wálter, Freddy, Limber
+m90: José, Bismark, Luis, Diego, Cristhian, Carlos, Rodrigo, Alejandro, Ramiro, Limberg, Juan, Erwin, Boris, Jhasmani, Henry, Moisés, Leonel, Edson
+m00: Miguel, Gabriel, Moisés, Diego, Jeyson, Ervin, Sebastián, Jaime, Ramiro, Adriel, José María, Luis Fernando, Jhon, Yomar
+f90: Carla, Noelia, Gabriela, Daniela, Jhoselin, Wendy, Maribel, Verónica, Lizeth, Brenda, Ximena
+f00: Camila, Nicole, Valeria, Micaela, Fernanda, Jhoselin, Abigail, Nayra, Alison
+l: Mamani, Flores, Quispe, Choque, Condori, Vargas, Rojas, Gutiérrez, Rodríguez, Fernández, Mendoza, Suárez, Cruz, Justiniano, Vaca, Gonzáles, Apaza, López, Chávez, García, Huanca, Romero, Ortiz, Torrico, Salvatierra, Algarañaz, Ribera, Saucedo, Cuéllar, Roca, Paz, Villca, Colque, Limachi, Ticona, Calle, Nina, Cusicanqui, Céspedes, Arce, Camacho, Terrazas, Zeballos, Áñez, Montaño, Parada, Melgar, Peredo, Soliz, Antelo
+
+@cam 100
+m80: José, Luis, Carlos, Mario, Óscar, Marvin, Jorge, Walter, Edwin, Wilmer, Erick
+m90: Kevin, José, Carlos, Luis, Jonathan, Bryan, Ariel, Alejandro, Mario, Josué, Daniel, Marvin, Érick, Jorge, David, Óscar, Yeltsin, Jafet, Randall, Allan, Cristian, Esteban, Gerson
+m00: José, Kevin, Brandon, Josué, Diego, Jeremy, Anthony, Alexander, Sebastián, Joshua, Ángel, Warren, Manfred, Santiago, Dylan, Fabricio, Denilson, Aarón, Jefferson
+f90: Karla, Andrea, Stephanie, María José, Gabriela, Tatiana, Melissa, Yokasta, Katherine, Daniela, Jennifer, Fabiola
+f00: Valeria, María Fernanda, Nicole, Camila, Ashley, Fiorella, Sofía, Priscila, Daniela, Génesis, Emily
+l: Hernández, López, Martínez, García, Rodríguez, González, Pérez, Ramírez, Mejía, Flores, Castillo, Rojas, Jiménez, Mora, Vargas, Morales, Reyes, Solano, Sánchez, Méndez, Chaves, Quesada, Alvarado, Cruz, Castro, Arias, Brenes, Aguilar, Campos, Ortiz, Rivera, Gómez, Zelaya, Cáceres, Orellana, Ramos, Vásquez, Molina, Alfaro, Calderón, Bonilla, Guzmán, Salazar, Córdoba, Murillo, Madrigal, Araya, Umaña, Cordero, Batista, Atencio, Barría, Quintero, Batres, Barrios, Chacón, Maradiaga, Turcios, Portillo, Discua, Bodden, Suazo, Caal, Tzoc, Coc, Xol, Ixcoy
+
+@CUB:latam 100
+m70: Lázaro, Juan Carlos, Alexis, Orestes, Jorge Luis, Roberto, Félix, Pedro Luis, Idalberto
+m80: Yoel, Yordenis, Yunier, Osmany, Yasmany, Maikel, Yuniel, Alexei, Yosvany, Lázaro, Yandry, Reinier, Yoandy, Odlanier, Ángel, Michel, Yusnier, Ariel, Yordanis, Noel
+m90: Yunior, Dayron, Yasiel, Lázaro, Yordan, Ariel, Maikel, Livan, Reineris, Yoandry, Yosbel, Arlen, Erislandy, Andy, Alejandro, Raidel, Yusmel, Yainier, Dariel, Luis Alberto, Leinier, Osmani, Adrián, Yuniesky, Yadier, Roniel, Daniel, Oscar, Julio César, Frank
+m00: Dayán, Kevin, Cristian, Brayan, Leodán, Yoenlis, Alejandro, Fabio, Ernesto, Marlon, Jorge Félix, Adriel, Harold, Dylan, Yojarlin
+f80: Yusneylis, Driulis, Yanet, Yarelis, Idalys, Yurisleidy, Mireya, Lisandra, Yaimé
+f90: Yaimara, Lisandra, Yusleidy, Dayana, Yanelis, Ariadna, Yarisley, Arlenis, Lianet, Yamile, Yenisel, Danay, Idelannis, Leidys, Maylín, Yudaris
+f00: Melany, Liz, Leyanis, Milaimys, Claudia, Daniela, Yailín, Samantha, Rocío, Laura, Gretel
+l: Rodríguez, Pérez, González, Hernández, García, Fernández, Martínez, Díaz, López, Álvarez, Sánchez, Romero, Valdés, Gómez, Torres, Ramírez, Cruz, Castillo, Suárez, Gutiérrez, Herrera, Ramos, Domínguez, Guerra, Peña, Reyes, Delgado, Castro, Ortiz, Medina, Mesa, Morales, Matos, Lescay, Savón, Hechavarría, Despaigne, Betancourt, Céspedes, Figueredo, Arencibia, Carbonell, Marrero, Sardiñas, Borrero, Pichardo, Linares, Quesada, Leyva, Garlobo, Iglesias, Toledo, Cabrera, Santana, Rizo, Duvergel, Montalvo, Zayas, O'Farrill, Calderón, Cobas, Espinosa, Batista, Revé, Sotolongo, Armenteros
+
+@DOM:latam 100
+m80: José, Juan, Ramón, Francisco, Rafael, Félix, Santiago, Juan Carlos, Pedro, Wilson, Jhonny, Claudio, Luis
+m90: Jhonatan, Jeison, Wander, Juan Carlos, Luis Miguel, Starlin, Yoel, Kelvin, Waldo, Ronny, Emmanuel, Jairo, Brayan, Luis, Rafael, Yordano, Amaury, Francis, José Luis, Robinson, Alberto, Miguel Ángel, Edwin, Gregory, Ramón
+m00: Jeremy, Junior, Yefri, Leury, Jhoan, Adonis, Starling, Ángel, Emil, Randy, Yohan, Luis Ángel, Elvis, Jordany, Ronald, Dariel, Jasson, Elly
+f90: Marileidy, Yudelka, Yokasta, Dahiana, Yamilet, Massiel, Génesis, Carolina, Yulissa, Estefany, Rosanna, Altagracia, Lisvel
+f00: Camila, Nicole, Brayelin, Niverka, Esmeralda, Génesis, Ashly, Yafreisy, Perla, Angelina
+l: Rodríguez, Martínez, García, Pérez, Sánchez, Ramírez, Peña, González, Reyes, Jiménez, Hernández, Rosario, Santana, Díaz, Cruz, Castillo, Núñez, De la Cruz, Guzmán, Santos, Ramos, Vásquez, Mejía, Gómez, Méndez, Encarnación, Feliz, Polanco, Almonte, Batista, De los Santos, Mercedes, Báez, Tavárez, Ventura, Medina, Familia, Montero, Lara, Marte, Paulino, Taveras, Abreu, Cabrera, Heredia, Mateo, Valdez, Beltré, Peralta, Contreras, Castro, Florentino, Bautista, Ogando, Cuevas, Severino, Suero, Brito, Frías, Paniagua
+
+@PUR:latam 100
+m70: Félix, Juan, Miguel, Ángel, Wilfredo, Héctor, Luis, Edwin
+m80: Juan, José, Carlos, Luis, Alberto, Jorge, Héctor, Javier, Orlando, Ángel, Iván, Roberto
+m90: Christian, Luis, Jonathan, Carlos, José, Kevin, Gabriel, Omar, Emmanuel, Alexis, Xavier, Jean Carlos, Ángel, Héctor, Jomar, Giovanni, Félix, Bryan, Joshua
+m00: Jean, Sebastián, Diego, Yadiel, Adrián, Ángel, Xander, Kevin, Edgar, Jeremy, Juan, Joseph, Gustavo, Jadiel
+f90: Amanda, Stephanie, Kiria, Nicole, Karla, Génesis, Melissa, Adriana, Jasmine, Gabriela, Paola, Ashley
+f00: Alondra, Andrea, Paola, Camila, Yarimar, Krystal, Natalia, Adriana, Valeria
+l: Rivera, Rodríguez, González, Díaz, Torres, Ortiz, Cruz, Pérez, Vázquez, Ramos, Colón, López, Santiago, Martínez, Hernández, Morales, Sánchez, García, Reyes, Ramírez, Rosario, Figueroa, Alvarado, Ruiz, Vega, Román, Medina, Santos, Nieves, Otero, Maldonado, Meléndez, Rosa, Soto, Acevedo, Negrón, Ayala, Burgos, Quiñones, Velázquez, Feliciano, Irizarry, Cotto, Collazo, Marrero, Cordero, Pagán, Matos, Carrasquillo, Cintrón, Serrano, Arroyo, Caraballo, Verdejo, Camacho, Lebrón, Concepción, Zayas, Cartagena
+
+@jm 100
+m70: Anthony, Michael, Donovan, Winston, Errol, Patrick, Glen, Courtney, Paul, Trevor
+m80: Andre, Jermaine, Ricardo, Nicholas, Omar, Kevin, Richard, Uriah, Shane, Leon, Kemar, Dwayne, Michael, Damian, Garfield, Christopher
+m90: Andre, Jermaine, Kemar, Javon, Tevin, Romario, Jahmar, Ricardo, Omar, Oshane, Dujuan, Nickoy, Damion, Travis, Kadeem, Akeem, Rohan, Dane, Andrew, Orville, Jevaughn, Ramone
+m00: Tyrese, Jahiem, Javier, Dujon, Rasheed, Tajay, Jaheel, Tyreke, Dexter, Kobe, Marlon, Akeem, Raheem, Demario, Renaldo
+f80: Simone, Nicole, Tanya, Kerry-Ann, Sharlene, Marsha, Sherone
+f90: Shanique, Kimberly, Tameka, Shericka, Janelle, Khadija, Natalia, Shelly-Ann, Tia, Danielle, Rhonda, Kaliese, Stephenie, Jodian, Nicola, Keisha
+f00: Briana, Tia, Kerrica, Ackera, Serena, Shanoya, Jody, Kishane, Alana, Tina
+l: Brown, Williams, Smith, Campbell, Johnson, Thompson, Gordon, Reid, Clarke, Grant, Morgan, Stewart, Wright, Scott, Francis, Green, Davis, Lewis, Powell, Bailey, Palmer, Henry, Walker, Allen, Dixon, Robinson, Morrison, Graham, Samuels, Blake, Edwards, Taylor, Anderson, Bennett, Barrett, Murray, Simpson, McKenzie, Ricketts, Watson, Whyte, Myers, Wallace, Hall, Foster, Lawrence, Burke, Forbes, McFarlane, Gayle, Pinnock, Bolt, Fraser, Hylton, Spence, Levy, Beckford, Malcolm, Shaw, Downer, Lindo, Nembhard, Facey, Bogle, Dacres, Lumsden, Salmon, Gillespie, Minott, Headley, Whitter

@@ -706,7 +706,7 @@ static func _name_only(w: GameWorld, div: String, rng: RandomNumberGenerator, us
 	var fem := String(DataDB.division(div).get("sex", "m")) == "f"
 	var nat := FighterGenerator.pick_nation(rng, fem, 80.0)
 	var origin := NameGenerator.pick_origin(rng, nat, fem)
-	var nm := NameGenerator.generate(rng, String(origin["c"]), used, fem)
+	var nm := NameGenerator.generate(rng, String(origin["c"]), used, fem, null, nat, {"eth": origin.eth, "born": w.year() - 42})
 	var full := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 	return [full, nat]
 

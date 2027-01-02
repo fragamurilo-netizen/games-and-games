@@ -98,7 +98,7 @@ static func _card(w: GameWorld, f: Fighter, kind: String, known := {}) -> Dictio
 		c.merge({"name": known.name, "first": known.first, "last": known.get("last", ""), "fem": known.fem, "age": People.age(w, known), "eth": known.get("eth", 0), "face": known.get("face", 0), "nation": known.get("nation", f.nation), "amigo": int(known.id)})
 		return c
 	var fem := r.randf() < 0.42
-	var nm := People._named(r, f, fem)
+	var nm := People._named(r, f, fem, "", w.year() - 48)
 	c.merge({"name": nm.name, "first": nm.first, "last": nm.last, "fem": 1 if fem else 0, "age": r.randi_range(36, 61), "eth": f.eth, "face": r.randi() & 0x7fffffff, "nation": f.nation})
 	return c
 
