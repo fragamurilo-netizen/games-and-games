@@ -101,6 +101,8 @@ static func official_url(key: String) -> String:
 ## história, sem a marca de lutador ativo. A chave da história vale só
 ## dentro do próprio mundo, inclusive em carreiras de versões anteriores.
 static func eligible(f: Fighter, w: GameWorld = null) -> bool:
+	if FaceDesign.touched(f):
+		return false
 	# A chave de outra liga distingue homônimos. Não emprestar ao
 	# atleta do ONE a foto, o estudo ou o rosto do atleta da PFL.
 	if f != null and (f.vida.has("chave_ligas") or f.vida.has("espelho")):
@@ -122,11 +124,14 @@ static func likeness_key(f: Fighter, w: GameWorld = null) -> String:
 
 ## Personagem da loja com o rosto do próprio jogo. O homônimo de outra liga fica de fora.
 static func worn(f: Fighter) -> bool:
-	return Edition.faces and f != null and f.vida.has("espelho") and not f.vida.has("chave_ligas")
+	return Edition.faces and f != null and f.vida.has("espelho") and not f.vida.has("chave_ligas") and not FaceDesign.touched(f)
 
 
 ## Alguns homônimos têm ficha real, mas não podem compartilhar uma foto por nome.
 static func real_identity(f: Fighter, w: GameWorld = null) -> bool:
+	# Quem ganhou outro rosto na Oficina deixa de usar a foto, a silhueta e as medidas do atleta real.
+	if FaceDesign.touched(f):
+		return false
 	return eligible(f, w) or (RealWorld.is_real_fighter(f) and not f.vida.has("espelho") and not MirrorWorld.is_mirror(w))
 
 
@@ -641,7 +646,7 @@ static func _available(path: String) -> bool:
 static func show_photo(f: Fighter, w: GameWorld = null) -> bool:
 	# O retrato particular continua disponível depois de aplicar as guias.
 	# A preferência por desenho não substitui uma foto oficial.
-	return has_photo(f, w) and (real_identity(f, w) or int(f.look.get("drawn_portrait", 0)) != 1)
+	return has_photo(f, w) and not FaceDesign.touched(f) and (real_identity(f, w) or int(f.look.get("drawn_portrait", 0)) != 1)
 
 
 static func count() -> int:

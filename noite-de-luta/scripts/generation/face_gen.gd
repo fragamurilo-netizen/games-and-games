@@ -1819,6 +1819,23 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	eth = int(look.get("base_visual", eth))
 	var f := features_base(seed_value, eth, age, look)
 	features_finish(f, seed_value, age, look)
+	if look.has("rosto_semente") and int(look.rosto_semente) != seed_value:
+		return _other_head(f, int(look.rosto_semente), eth, age, look)
+	return f
+
+
+## O que continua do dono quando a cabeça vem de outra semente.
+const BODY_KEYS := ["ink_seed", "texture_seed", "tattoo", "tattoo_seed", "tattoo_side", "body_tat", "ink_options", "chest_hair", "build", "muscle", "body_fat",
+	"collar", "neck_w", "trap", "stature_cm", "weight_kg", "heavy", "bust", "waist", "hips", "anatomy"]
+
+
+## Rosto copiado de outro atleta na Oficina: a cabeça segue a semente de lá; corpo, pelos e tinta seguem os dele.
+static func _other_head(own: Dictionary, seed_value: int, eth: int, age: int, look: Dictionary) -> Dictionary:
+	var f := features_base(seed_value, eth, age, look)
+	features_finish(f, seed_value, age, look)
+	for k: String in BODY_KEYS:
+		if own.has(k):
+			f[k] = own[k]
 	return f
 
 
@@ -2420,6 +2437,13 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 ## medidas secundárias, sem alterar o DNA usado para distinguir os atletas.
 ## A ficha manual (incluindo o ajuste fino) continua tendo precedência.
 static func _balance_features(f: Dictionary, look: Dictionary) -> void:
+	if int(look.get("rosto", 0)) > 0:
+		# No rosto da Oficina toda régua tem valor: ela se acomoda como a de quem nasceu no jogo.
+		var chosen := {}
+		for k: String in ["es", "bw", "ns", "mt", "ex", "deviation"]:
+			if look.has(k):
+				chosen[k] = look[k]
+		look = chosen
 	var fem := bool(f.get("fem", false))
 	var mature := clampf(float(f.aging), 0.0, 1.0)
 	var lateral := float(f.lid_bias) / 0.041
@@ -2507,7 +2531,8 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	var geo: Variant = look.get("geo")
 	if geo is Dictionary and geo.has("ch"):
 		f["chin_len"] = clampf(float(f.get("chin_len", 0.0)) + clampf(float(geo.ch), -0.15, 0.2), -0.12, 0.3)
-	if not (look.has("an_mouth") or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
+	var own_mouth := look.has("an_mouth") and int(look.get("rosto", 0)) == 0
+	if not (own_mouth or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
 		# A base do nariz e o vermelhão limitam o filtro em conjunto.
 		# Comprimentos extremos eram comuns ao combinar um nariz curto
 		# com mandíbula longa. Com a idade o lábio ainda pode descer.
@@ -2723,6 +2748,10 @@ static func _regional(f: Dictionary, seed_value: int, look: Dictionary) -> void:
 	for c: String in cus:
 		cauc = cauc or c in CAUCASUS_CU
 		asia = asia or c in EAST_ASIA_CU
+	if look.has("rosto_regiao"):
+		# Rosto da Oficina: os traços são de onde a cabeça veio, não da terra do atleta.
+		cauc = int(look.rosto_regiao) == 1
+		asia = int(look.rosto_regiao) == 2
 	if not cauc and not asia:
 		return
 	var r := RandomNumberGenerator.new()

@@ -35,6 +35,24 @@ static func open(kind: String, row: Dictionary) -> void:
 	UIManager.show_modal(v, true)
 
 
+## O editor aberto num atleta da carreira: Aplicar já vale e vai para o save.
+static func edit(kind: String, f: Fighter, w: GameWorld) -> void:
+	if GameManager.turning:
+		UIManager.toast(I18n.t("Aguarde o fim da semana."))
+		return
+	UIManager.push("workshop", {"kind": kind, "fighter": f, "world": w, "accept": func(data: Dictionary):
+		if GameManager.world == w and w.fighter(f.id) == f:
+			_wear(kind, w, f, data)})
+
+
+static func _wear(kind: String, w: GameWorld, f: Fighter, data: Dictionary) -> void:
+	Workshop.put_on(kind, f, data)
+	if w.has_meta(&"visual_index"):
+		w.remove_meta(&"visual_index")
+	GameManager.rev += 1
+	GameManager.save_now()
+
+
 # --- Quem aparece ------------------------------------------------------------------------------
 
 ## [{key, nome, info, busca, peso, face}], do mais provável para o menos: os do jogador primeiro.
@@ -121,11 +139,7 @@ static func _to_career(w: GameWorld, kind: String, row: Dictionary, id: int) -> 
 		UIManager.toast(I18n.t("Aguarde o fim da semana."))
 		return
 	var wear := func():
-		Workshop.put_on(kind, f, row.dados)
-		if w.has_meta(&"visual_index"):
-			w.remove_meta(&"visual_index")
-		GameManager.rev += 1
-		GameManager.save_now()
+		_wear(kind, w, f, row.dados)
 		_told(f.short_name(), row.nome)
 	# Trocar o que o próprio jogador já tinha feito nele pede um sim.
 	if Workshop.has_own(kind, f):

@@ -81,6 +81,13 @@ static func clean(kind: String, raw: Variant) -> Dictionary:
 	return book(kind).clean(raw)
 
 
+## O campo `k` da ficha inteira acabou de mudar no editor: o tipo que tem campos ligados entre si acerta o resto.
+static func settle(kind: String, data: Dictionary, k := "") -> void:
+	var b := book(kind)
+	if b.has_method(&"settle"):
+		b.call(&"settle", data, k)
+
+
 ## Troca o que está no grupo aberto por uma combinação sorteada. Tipo com sorteio próprio combina melhor.
 static func shuffle(kind: String, group: String, rng: RandomNumberGenerator, now: Dictionary) -> Dictionary:
 	var b := book(kind)
@@ -90,6 +97,23 @@ static func shuffle(kind: String, group: String, rng: RandomNumberGenerator, now
 
 
 # --- No atleta ---------------------------------------------------------------------------------
+
+## O atleta de amostra dos palcos e das miniaturas.
+static func sample(sex: String) -> Fighter:
+	var f := Fighter.new()
+	f.id = 3 if sex == "m" else 4
+	f.first = "Davi" if sex == "m" else "Lia"
+	f.last = "Silva"
+	f.nation = "BRA"
+	f.sex = sex
+	f.face_seed = 77123 if sex == "m" else 40211
+	f.height_cm = 178 if sex == "m" else 168
+	f.reach_cm = 182 if sex == "m" else 170
+	f.natural_kg = 80.0 if sex == "m" else 61.0
+	f.base = "muay_thai"
+	f.birth_year = 2026 - 27
+	return f
+
 
 ## Os tipos que moram num atleta. O calção e o rosto ficam no visual dele; os outros, na vida.
 const WORN := ["calcao", "rosto", "golpes", "movimento", "noite"]

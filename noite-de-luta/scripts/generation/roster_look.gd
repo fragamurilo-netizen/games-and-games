@@ -24,7 +24,10 @@ const OPTIONS := {
 	"sh_t": Wardrobe.SHORTS_COLORS, "sh_ink": Wardrobe.SHORTS_COLORS, "sh_thread":Wardrobe.WEIGHTS, "sh_print": Wardrobe.PRINTS,
 	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
-const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1, "fab": 4294967295}
+const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1, "fab": 4294967295,
+	"rosto": 3, "rosto_semente": 4294967295, "rosto_regiao": 2, "tinge": 1, "pele_propria": 1, "drawn_portrait": 1}
+## Quem empresta a foto do rosto. O número é conferido contra o banco na hora de desenhar.
+const CAST := {"gente": 1 << 28, "studio_cast": 1 << 41}
 
 
 static func _controls(source: Dictionary) -> Dictionary:
@@ -106,6 +109,9 @@ static func _controls(source: Dictionary) -> Dictionary:
 			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink","sh_glove","sh_boot"] else 0, OPTIONS[k].size() - 1)
 		elif k in MAXIMUM:
 			out[k] = clampi(int(v), 0, MAXIMUM[k])
+		elif k in CAST:
+			if int(v) >= -1 and int(v) < int(CAST[k]):
+				out[k] = int(v)
 		elif k in FRACTIONS:
 			out[k] = clampf(float(v), 0.0, 1.0)
 		elif k == "sk":

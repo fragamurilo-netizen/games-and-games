@@ -326,7 +326,9 @@ static func taken_from(f: Fighter, w: GameWorld) -> Dictionary:
 	var trim: Color = kit.trim
 	var ink: Color = kit.thread
 	var edge := clampi(int(f.look.get("sh_edge", 0)), 0, 3)
-	var tones := Wardrobe.tones(cloth, ink, kit.pattern) if int(kit.pattern) >= Wardrobe.ALL_OVER else []
+	var tones: Array[Color] = []
+	if int(kit.pattern) >= Wardrobe.ALL_OVER:
+		tones = Wardrobe.tones(cloth, ink, kit.pattern)
 	var hex := func(c: Color) -> String: return "#" + c.to_html(false)
 	return clean({"pano": hex.call(cloth), "pano2": hex.call(trim), "cos": hex.call(trim if kit.band else cloth.lightened(0.05)), "vivo": hex.call(trim),
 		"linha": hex.call([ink, trim, Color("#F6ECD6"), Color("#DCAD49")][edge]), "topo": hex.call(cloth.darkened(0.1)), "corte": kit.cut, "tecido": kit.fabric,

@@ -69,19 +69,7 @@ func cast(w: GameWorld, f: Fighter) -> void:
 
 
 static func sample(sex: String) -> Fighter:
-	var f := Fighter.new()
-	f.id = 3 if sex == "m" else 4
-	f.first = "Davi" if sex == "m" else "Lia"
-	f.last = "Silva"
-	f.nation = "BRA"
-	f.sex = sex
-	f.face_seed = 77123 if sex == "m" else 40211
-	f.height_cm = 178 if sex == "m" else 168
-	f.reach_cm = 182 if sex == "m" else 170
-	f.natural_kg = 80.0 if sex == "m" else 61.0
-	f.base = "muay_thai"
-	f.birth_year = 2026 - 27
-	return f
+	return Workshop.sample(sex)
 
 
 ## O parceiro de treino do atleta da cena: do mesmo sexo e porte, com outra cara.

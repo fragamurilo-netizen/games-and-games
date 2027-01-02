@@ -1,5 +1,6 @@
 extends BaseScreen
 const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
+const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
 const WeeklyReviewKit := preload("res://scripts/ui/components/weekly_review_kit.gd")
 const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
@@ -488,9 +489,14 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 				UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
 				return
 			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id}))))
+	var made: Array = []
+	for part: Array in [["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
+		["movimento", "Guarda e passada", "Base, mãos, passos e manias"], ["noite", "Entrada e comemoração", "Música, roupa, gesto no canto e festa"]]:
+		made.append(UIKit.menu_row("palette", part[1], part[2], go.bind(WhoSheet.edit.bind(part[0], f, w))))
 	var v := UIKit.vbox(UITokens.S1)
 	v.add_child(UIKit.section_header(f.display_name()))
 	v.add_child(UIKit.menu_group(rows))
+	v.add_child(UIKit.menu_group(made))
 	UIManager.show_modal(v, true)
 
 
@@ -1107,6 +1113,7 @@ func _night_card(f: Fighter) -> Control:
 	card.add_child(UIKit.label("Noite de luta", "Section"))
 	card.add_child(UIKit.kv("Música de entrada", Walkout.song_line(n)))
 	card.add_child(UIKit.button("Trocar música", "", func(): SongPicker.open(f, refresh)))
+	card.add_child(UIKit.button("Entrada e comemoração", "GhostButton", WhoSheet.edit.bind("noite", f, world())))
 	var ph := UIKit.label("“%s”" % String(n["phrase"]), "H3", true)
 	ph.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	card.add_child(ph)

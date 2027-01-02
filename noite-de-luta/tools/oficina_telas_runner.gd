@@ -218,3 +218,79 @@ func _cena_noite() -> void:
 	await _shot("oficina_noite_vitoria")
 	await _live(50)
 	await _shot("oficina_noite_vitoria2")
+
+
+const Sample := preload("res://tools/career_editor_probe.gd")
+const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
+
+
+func _career() -> Fighter:
+	var w: GameWorld = Sample.scene_world()
+	w.tut = {"on": false, "tips_on": false, "skipped": true}
+	GameManager.world = w
+	return w.fighter((w.bouts.values()[0] as Bout).a)
+
+
+## Os editores abertos num atleta da carreira, a volta para a ficha e para onde vai uma criação.
+func _cena_atleta() -> void:
+	var f := _career()
+	var w := GameManager.world
+	UIManager.goto("menu")
+	UIManager.push("fighter", {"id": f.id})
+	await _frames(20)
+	UIManager.current()._edit_menu(w, f)
+	await _shot("atleta_editar")
+	UIManager.close_all_modals()
+	for kind: String in ["calcao", "golpes", "noite"]:
+		WhoSheet.edit(kind, f, w)
+		await _live(70)
+		await _shot("atleta_%s" % kind)
+		var s: BaseScreen = UIManager.current()
+		_check(s._lent() and not Workshop.has_own(kind, f), "%s abre com o que o atleta já usa" % kind)
+		s._lent_more()
+		if kind == "calcao":
+			await _shot("atleta_mais")
+		UIManager.close_all_modals()
+		s._borrow()
+		if kind == "calcao":
+			await _live(30)
+			await _shot("atleta_trazer")
+		s._choose(Workshop.presets(kind)[2].id)
+		s._main_action()
+		s._save()
+		await _frames(20)
+		_check(Workshop.has_own(kind, f), "%s aplicado no atleta" % kind)
+	_check(UIManager.current().screen_name == "fighter", "Aplicar volta para a página do atleta")
+	UIManager.push("look", {"id": f.id, "tab": "calcao"})
+	await _frames(20)
+	await _shot("visual_calcao_da_oficina")
+	var look := UIManager.current()
+	look._randomize()
+	look._undo_last()
+	look._put("calcao", {})
+	await _frames(10)
+	_check(not Workshop.has_own("calcao", f), "voltar ao conjunto do jogo")
+	await _shot("visual_calcao_do_jogo")
+	look._undo_last()
+	_check(Workshop.has_own("calcao", f), "desfazer traz o desenho de volta")
+	UIManager.push("career_editor", {"fighter": f.id})
+	await _frames(20)
+	await _shot("ficha_linhas")
+
+
+## "Usar em…": carreira, próximas carreiras e pacote.
+func _cena_destino() -> void:
+	var f := _career()
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "calcao"})
+	await _live(30)
+	var row: Dictionary = Workshop.presets("calcao")[1]
+	WhoSheet.open("calcao", row)
+	await _shot("destino_carreira")
+	WhoSheet._to_career(GameManager.world, "calcao", row, f.id)
+	_check(Workshop.has_own("calcao", f), "a criação chega ao atleta da carreira")
+	WhoSheet.open("calcao", row)
+	await _tap("Novas carreiras")
+	await _shot("destino_novas")
+	await _tap("Pacote")
+	await _shot("destino_pacote")

@@ -15,8 +15,12 @@ extends RefCounted
 ##   musica [nome, artista, número da faixa, batidas por minuto]
 ##   itens  uma lista de peças, cada uma com a ficha que `ficha` (peça -> campos) devolve; `novos` são as que
 ##          dá para criar [[peça, nome]], `rotulo` (peça -> texto) é o nome na lista e `max` é quantas cabem
+##   gente  o número de uma pessoa de um banco de rostos (`banco`); -1 quando `vazio` tem um nome para "ninguém"
 ##
-## `so` = [campo, valores]: a linha só aparece no editor quando o outro campo tem um destes valores.
+## `so` = [[campo, valores], ...]: a linha só aparece no editor quando todos estes campos têm um destes valores.
+## `mostra` (ficha -> sim ou não) é a mesma coisa para regras que não cabem numa lista.
+## `sempre`: o valor vai na criação mesmo igual ao de partida. `solto`: a linha some com a criação num atleta.
+## `retrato`: a grade da lista mostra o próprio rosto em cada opção (PortraitPad).
 
 const Names := preload("res://scripts/systems/career_edit.gd")
 
@@ -61,24 +65,52 @@ static func song(k: String, title: String, group := "", hint := "") -> Dictionar
 	return {"k": k, "nome": title, "tipo": "musica", "ini": [], "grupo": group, "dica": hint}
 
 
+static func person(k: String, title: String, bank: String, count: Callable, start: int, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "gente", "banco": bank, "quantos": count, "ini": start, "grupo": group, "dica": hint}
+
+
+## O valor fica escrito na criação mesmo quando é o de partida.
+static func always(f: Dictionary) -> Dictionary:
+	f["sempre"] = true
+	return f
+
+
 static func items(k: String, title: String, most: int, fresh: Array, sheet: Callable, label: Callable, group := "", hint := "") -> Dictionary:
 	return {"k": k, "nome": title, "tipo": "itens", "max": most, "novos": fresh, "ficha": sheet, "rotulo": label, "ini": [], "grupo": group, "dica": hint}
 
 
-## O campo `f` só aparece quando `k` vale um de `values`.
+## O campo `f` só aparece quando `k` vale um de `values`. Chamar de novo soma outra condição.
 static func when(f: Dictionary, k: String, values: Array) -> Dictionary:
-	f["so"] = [k, values]
+	f["so"] = f.get("so", []) + [[k, values]]
+	return f
+
+
+## O campo só aparece quando `test` (a ficha -> sim ou não) deixa: para regras que não são uma lista de valores.
+static func seen(f: Dictionary, test: Callable) -> Dictionary:
+	f["mostra"] = test
+	return f
+
+
+## A linha some quando a criação está num atleta: quem decide é ele.
+static func loose(f: Dictionary) -> Dictionary:
+	f["solto"] = true
 	return f
 
 
 static func visible(f: Dictionary, data: Dictionary) -> bool:
-	return not f.has("so") or (f.so[1] as Array).any(func(v: Variant) -> bool: return same(v, data.get(f.so[0])))
+	if f.has("mostra") and not (f.mostra as Callable).call(data):
+		return false
+	for rule: Array in f.get("so", []):
+		if not (rule[1] as Array).any(func(v: Variant) -> bool: return same(v, data.get(rule[0]))):
+			return false
+	return true
 
 
-static func groups(fields: Array) -> Array[String]:
+## Os grupos da ficha. Com `data`, só os que têm alguma linha para mostrar.
+static func groups(fields: Array, data: Dictionary = {}) -> Array[String]:
 	var out: Array[String] = []
 	for f: Dictionary in fields:
-		if String(f.grupo) not in out:
+		if String(f.grupo) not in out and (data.is_empty() or not bool(f.get("fixo", false)) and visible(f, data)):
 			out.append(String(f.grupo))
 	return out
 
@@ -116,6 +148,11 @@ static func value(f: Dictionary, v: Variant) -> Variant:
 			return hex(v)
 		"chave":
 			return v if v is bool else null
+		"gente":
+			if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
+				return null
+			var who := int(v)
+			return who if who >= (-1 if f.has("vazio") else 0) and who < int((f.quantos as Callable).call()) else null
 		"texto":
 			if not v is String:
 				return null
@@ -196,7 +233,7 @@ static func full(fields: Array, raw: Variant) -> Dictionary:
 static func trim(fields: Array, raw: Variant) -> Dictionary:
 	var out := clean(fields, raw)
 	for f: Dictionary in fields:
-		if out.has(f.k) and not bool(f.get("fixo", false)) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
+		if out.has(f.k) and not bool(f.get("fixo", false)) and not bool(f.get("sempre", false)) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
 			out.erase(f.k)
 		elif out.has(f.k) and f.tipo == "itens":
 			out[f.k] = (out[f.k] as Array).map(func(it: Dictionary) -> Dictionary: return trim((f.ficha as Callable).call(it), it))
@@ -246,6 +283,8 @@ static func shown(f: Dictionary, v: Variant) -> String:
 			return String(v[0]) if (v as Array).size() == 4 else I18n.t("Do atleta")
 		"itens":
 			return "%d/%d" % [(v as Array).size(), int(f.max)]
+		"gente":
+			return I18n.t(String(f.get("vazio", ""))) if int(v) < 0 else ""
 		"num":
 			return number(f, float(v))
 	return ""
