@@ -54,7 +54,7 @@ static func of_bout(w: GameWorld, bout: Bout, ev: FightEvent, compact := false) 
 		p.foot = _foot(bout.title, bout.interim, bout.division)
 		if bout.status == "feita" and p.a != null and p.b != null:
 			p.over = true
-			p.won = [p.a.id, p.b.id].find(int(bout.result.get("winner_id", -1)))
+			p.won = [p.a.id, p.b.id].find(bout.winner())
 			p.foot = " · ".join([I18n.t("Cinturão") if bout.title else "", RosterKit._middle_text(w, bout, p.a, p.b)].filter(func(x: String) -> bool: return x != ""))
 	return p._print(w, ev, compact)
 
@@ -170,13 +170,15 @@ static func inks(look: Dictionary) -> Dictionary:
 	return {"block": block, "on": OrgLook.ink_on(block) if block.get_luminance() > 0.34 else PAPER.lightened(0.35), "second": second}
 
 
-## "Northern Cage Championship 154" não cabe no cartaz pequeno: a sigla e o número.
+## "Northern Cage Championship 154" não cabe no cartaz pequeno: a sigla e o número. A marca já está impressa no fundo,
+## então "LGC Fight Night 154" perde só ela e não se confunde com a LGC 154.
 static func _short(words: String, look_: Dictionary) -> String:
 	var logo := String(look_.get("logo", ""))
 	var number := words.get_slice(" ", words.get_slice_count(" ") - 1)
 	if words.length() <= 15 or logo == "" or not number.is_valid_int():
 		return words
-	return "%s %s" % [logo, number]
+	var rest := words.trim_prefix(logo + " ")
+	return rest if rest != words and rest.length() <= 15 else "%s %s" % [logo, number]
 
 
 func _make() -> void:

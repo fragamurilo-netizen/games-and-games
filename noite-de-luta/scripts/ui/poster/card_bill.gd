@@ -101,8 +101,10 @@ class Row extends TapedButton:
 		if b.lg.begins_with("vfl:"):
 			_under = I18n.t(String(Leagues.STAGE_NAMES.get(b.lg.get_slice(":", 1), ""))) + " · " + Matchmaker.division_short(b.division)
 		if b.status == "feita":
-			_won = [b.a, b.b].find(int(b.result.get("winner_id", -1)))
-			_mid = RosterKit._middle_text(w, b, two[0], two[1]).replace(" · R", " ") + ("R" if String(b.result.get("method", "")) not in ["DEC", "EMP", "SR"] else "")
+			_won = [b.a, b.b].find(b.winner())
+			_mid = RosterKit._middle_text(w, b, two[0], two[1]).replace(" · R", " ")
+			if " " in _mid and _mid.right(1).is_valid_int():
+				_mid += "R"
 		if go.is_valid():
 			pressed.connect(func():
 				Sfx.click()
@@ -160,7 +162,8 @@ class Row extends TapedButton:
 			TapeBox.paint(get_canvas_item(), Rect2(Vector2(6, 2), size - Vector2(12, 4)), tape, 5.0, 0.0, 0.0, on, Vector2.ZERO, _grow if on else 1.0)
 		var big := not _faces.is_empty()
 		var pad := 18.0 + (FACE - 2.0 if big else 0.0)
-		var gap := 78.0 if big else 62.0
+		var mid_px := 23 if _won >= 0 or _mid != "VS" else (26 if big else 21)
+		var gap := maxf(78.0 if big else 62.0, PosterLabel.span(_mid.to_upper(), mid_px, 118.0, 92.0) + 22.0)
 		var half := (size.x - pad * 2.0 - gap) * 0.5
 		var tall := 40 if big else 30
 		var y := size.y * (0.40 if big else 0.5)
@@ -177,6 +180,6 @@ class Row extends TapedButton:
 				write(_small[i], Rect2(x, size.y * 0.66, half, 20.0), 18, 640.0, Color(ink, 0.75), side, 90.0)
 		var tone := Color.WHITE if on else _tint
 		var middle := Rect2(size.x * 0.5 - gap * 0.5 + 3.0, y - 16.0, gap - 6.0, 32.0)
-		PosterLabel.print_line(self, middle, _mid.to_upper(), 23 if _won >= 0 or _mid != "VS" else (26 if big else 21), tone, 92.0, HORIZONTAL_ALIGNMENT_CENTER)
+		PosterLabel.print_line(self, middle, _mid.to_upper(), mid_px, tone, 92.0, HORIZONTAL_ALIGNMENT_CENTER)
 		if big:
 			write(_under, Rect2(size.x * 0.5 - 75.0, size.y * 0.66, 150.0, 20.0), 17, 700.0, Color(tone, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 86.0)

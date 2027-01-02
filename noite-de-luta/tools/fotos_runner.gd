@@ -7,7 +7,7 @@ extends Node
 ## Cada item da LISTA (separados por vírgula): `nome`, `area.nome` (troca a aba), com opções coladas:
 ##   `:chave=valor` (repete) · `~600` rola até 600 · `!metodo` chama um método da tela depois de abrir ·
 ##   `?Texto` aperta o botão que tem esse texto (repete: `?Equipe?Miller` aperta um e depois o outro).
-## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @offer, @alvo (quem aceita ouvir um desafio).
+## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @noite, @bonus, @fechada, @offer, @alvo (quem aceita ouvir um desafio).
 ## Com --fixed-fps 60 o desenho fica desligado nas esperas. Não use partículas de GPU nas telas fotografadas.
 
 const AthleteCareer := preload("res://scripts/systems/athlete_career.gd")
@@ -161,6 +161,18 @@ func _value(v: String) -> Variant:
 				if not e.done and (next == null or e.week < next.week):
 					next = e
 			return next.id if next != null else -1
+		"@noite", "@bonus", "@fechada":
+			# A noite de luta: o mundo anda até a semana do card. Em @bonus as lutas já aconteceram; em @fechada, as contas.
+			var ev := w.event(int(_value("@event")))
+			w.week = ev.week
+			FightWeek.resolve_default(w, ev)
+			if v != "@noite":
+				for b: Bout in Org.event_bouts(w, ev):
+					if b.status == "marcada":
+						Career.simulate(w, b)
+			if v == "@fechada":
+				Org.close_event(w, ev, Org.auto_bonuses(w, ev))
+			return ev.id
 		"@offer":
 			return int(w.offers[0]["id"]) if not w.offers.is_empty() else -1
 		"@alvo":
