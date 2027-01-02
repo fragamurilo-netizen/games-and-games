@@ -23,6 +23,8 @@ FACE = os.path.join(JOGO, "scripts/generation/face_gen.gd")
 RETRATO = os.path.join(JOGO, "scripts/ui/components/portrait_view.gd")
 ABRE = "\t# cortes 2026/27: inicio (tools/cortes/gera.py)"
 FECHA = "\t# cortes 2026/27: fim"
+# Índice do primeiro corte desta leva (FaceGen.HS_V27).
+PRIMEIRO = 448
 
 
 def perto(v, a, b):
@@ -273,6 +275,35 @@ def grava(t, nome, linhas):
     return t[:j] + corpo + "\n" + ABRE + "\n" + "\n".join(linhas) + "\n" + FECHA + "\n" + t[k:]
 
 
+# Peso do corte no sorteio das lutadoras: preso e trançado é como se luta; solto e comprido é da foto, mais raro.
+MULHER = {"tranca": 2.1, "preso": 1.7, "twist": 1.3, "locs": 1.1, "bob": .75, "curto": .75, "mullet": .8, "afro": .7, "medio": .55, "cacho": .55,
+          "longo": .45}
+# (× 1,8 em todos: perto de três em cada dez lutadoras geradas saem com um corte de 2026/27.)
+
+
+def pesos_mulher(t, primeiro):
+    """Acrescenta os cortes novos no fim de cada um dos quatro dicionários de FEM_STYLE_W (liso, ondulado, cacheado, crespo)."""
+    j, k = fim_da_tabela(t, "FEM_STYLE_W")
+    corpo = t[j:k]
+    marca = "\t\t# cortes 2026/27 (tools/cortes/gera.py)\n"
+    partes, i = [], 0
+    for fio_i in range(4):
+        fim = corpo.index("}", i)
+        bloco = corpo[i:fim]
+        if marca in bloco:
+            bloco = bloco[:bloco.index(marca)]
+        bloco = bloco.rstrip().rstrip(",")
+        pares = []
+        for n, c in enumerate(CABELOS):
+            w = 0.0 if c["sexo"] == "m" else c["pesos"][fio_i] * MULHER[c["familia"]] * 1.8
+            if w >= .005:
+                pares.append("%d: %s" % (primeiro + n, gd(round(w, 2) or .01)))
+        linhas = ["\t\t" + ", ".join(pares[q:q + 11]) for q in range(0, len(pares), 11)]
+        partes.append(bloco + ",\n" + marca + ",\n".join(linhas))
+        i = fim + 1
+    return t[:j] + "}".join(partes) + "}" + corpo[i:] + t[k:]
+
+
 def main():
     nomes = [c["nome"] for c in CABELOS] + [b["nome"] for b in BARBAS]
     assert len(set(nomes)) == len(nomes), "nome repetido: %s" % [n for n in nomes if nomes.count(n) > 1]
@@ -284,7 +315,9 @@ def main():
         return
     t = open(FACE, encoding="utf-8").read()
     t = grava(t, "HAIR_STYLES", ["\t%s," % gd(c["nome"]) for c, _ in cab])
-    t = grava(t, "STYLE_TEX_W", ["\t%s, # %s" % (gd([float(x) for x in c["pesos"]]), c["nome"]) for c, _ in cab])
+    # Corte de mulher não entra no sorteio dos homens.
+    t = grava(t, "STYLE_TEX_W", ["\t%s, # %s" % (gd([float(x) * (c["sexo"] != "f") for x in c["pesos"]]), c["nome"]) for c, _ in cab])
+    t = pesos_mulher(t, PRIMEIRO)
     t = grava(t, "BEARDS", ["\t%s," % gd(b["nome"]) for b, _ in bar])
     t = grava(t, "BEARD_PARTS", ["\t%s, # %s" % (gd(p), b["nome"]) for b, p in bar])
     t = grava(t, "BEARD_MIN_CAP", ["\t%s, # %s" % (gd(float(b["genetica"])), b["nome"]) for b, _ in bar])

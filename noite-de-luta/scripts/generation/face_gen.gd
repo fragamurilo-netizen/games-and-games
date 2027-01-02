@@ -1025,9 +1025,9 @@ const STYLE_TEX_W: Array = [
 	[0.0, 0.0, 0.2, 1.3], # Afro redondo com degradê temporal
 	[0.0, 0.02, 0.25, 1.0], # Nagô de costura em curva até a nuca
 	[0.0, 0.0, 0.25, 1.1], # Twists de duas pernas na altura da orelha
-	[1.0, 0.6, 0.05, 0.0], # Bob reto na linha do queixo
-	[0.5, 0.5, 0.5, 0.5], # Quatro tranças de luta em dois coques baixos
-	[0.8, 1.0, 0.2, 0.0], # Camadas borboleta com franja cortina
+	[0.0, 0.0, 0.0, 0.0], # Bob reto na linha do queixo
+	[0.0, 0.0, 0.0, 0.0], # Quatro tranças de luta em dois coques baixos
+	[0.0, 0.0, 0.0, 0.0], # Camadas borboleta com franja cortina
 	[1.2, 1.2, 0.8, 1.2], # Buzz de 6 mm com degradê em gota
 	[1.3, 1.2, 0.8, 0.9], # Buzz de 3 mm sem degradê
 	[0.35, 0.3, 0.25, 0.4], # Buzz platinado com raiz escura crescida
@@ -1117,64 +1117,64 @@ const STYLE_TEX_W: Array = [
 	[0.0, 0.0, 0.0, 0.25], # Wicks: locs grossas espetadas
 	[0.0, 0.0, 0.05, 0.5], # Locs torcidas em nagô para trás
 	[0.0, 0.0, 0.1, 0.7], # Freeform curto com burst
-	[0.9, 0.8, 0.05, 0.0], # Bob francês na boca com franja reta
-	[0.7, 0.8, 0.05, 0.0], # Bob italiano volumoso de lado
-	[0.9, 0.4, 0.0, 0.0], # Bob em A com nuca batida
-	[0.7, 0.9, 0.05, 0.0], # Bob rasgado com pontas separadas
-	[0.0, 0.2, 1.1, 0.4], # Halo de cachos no queixo
-	[0.9, 0.2, 0.0, 0.0], # Bob espelhado com ponta virada para fora
-	[0.6, 0.5, 0.1, 0.0], # Micro bob na altura da orelha
-	[1.2, 0.7, 0.05, 0.0], # Long bob de ponta reta na clavícula
-	[0.7, 1.1, 0.1, 0.0], # Long bob desfiado com franja cortina
-	[0.8, 0.8, 0.1, 0.0], # Bixie anos 90 com mechas separadas
-	[0.9, 0.7, 0.05, 0.0], # Pixie esculpido com franja varrida
-	[0.7, 0.6, 0.3, 0.1], # Pixie rente polido
-	[0.4, 0.4, 0.05, 0.0], # Pixie de franja micro
-	[0.6, 0.5, 0.1, 0.0], # Pixie com undercut na lateral
-	[0.0, 0.0, 0.2, 1.2], # Crespo curtinho com contorno
-	[0.45, 0.6, 0.1, 0.0], # Mixie: pixie com nuca longa
-	[0.12, 0.12, 0.15, 0.35], # Raspada na máquina 4
-	[0.5, 1.1, 0.2, 0.0], # Shag moderno com franja cheia
-	[0.0, 0.4, 1.1, 0.2], # Shag de cachos com franja
-	[0.6, 0.9, 0.1, 0.0], # Wolf cut longo com pontas ralas
-	[0.6, 0.05, 0.0, 0.0], # Hime: lateral reta no rosto e longo atrás
-	[0.25, 0.05, 0.0, 0.0], # Água-viva: bob por cima do longo
-	[1.3, 0.3, 0.0, 0.0], # Liso comprido com risca no meio
-	[0.6, 0.5, 0.0, 0.0], # Comprido com franja pesada anos 60
-	[0.5, 0.8, 0.0, 0.0], # Camadas anos 70 viradas para trás
-	[0.9, 0.7, 0.0, 0.0], # Pontas em C com camadas invisíveis
-	[0.0, 0.6, 1.1, 0.2], # Cachos longos em U com risca de lado
-	[0.35, 0.3, 0.1, 0.0], # Longo de lado com sidecut
-	[0.0, 0.0, 0.2, 0.8], # Afro redondo grande
-	[0.0, 0.0, 0.4, 0.8], # Twist out na altura do ombro
-	[0.9, 0.8, 0.4, 0.2], # Trança central embutida com rabo trançado
-	[0.5, 0.5, 0.5, 0.4], # Três nagôs e rabo alto liso
-	[0.5, 0.6, 0.6, 0.7], # Seis nagôs de luta com trança única na nuca
-	[0.6, 0.6, 0.4, 0.4], # Duas boxeadoras com coque em cada ponta
-	[0.45, 0.4, 0.05, 0.0], # Espinha de peixe de lado
-	[0.35, 0.35, 0.2, 0.2], # Coroa de trança em volta da cabeça
-	[0.4, 0.4, 0.1, 0.1], # Rabo de bolhas
-	[0.8, 0.7, 0.2, 0.2], # Rabo alto com trança enrolada na base
-	[0.7, 0.8, 0.1, 0.0], # Rabo baixo com mechas no rosto
-	[0.6, 0.8, 0.3, 0.0], # Coque alto bagunçado com fios soltos
-	[0.6, 0.5, 0.2, 0.4], # Coque baixo esticado com risca de lado
-	[0.4, 0.35, 0.15, 0.1], # Undercut na nuca com coque alto
-	[0.5, 0.9, 0.2, 0.0], # Meio preso com nó no alto e ondas
-	[0.3, 0.3, 0.2, 0.3], # Dois coques altos com risca em zigue-zague
-	[0.0, 0.05, 0.3, 0.9], # Nagô lateral até o ombro
-	[0.0, 0.05, 0.25, 0.9], # Fulani com trança no meio e contas
-	[0.0, 0.05, 0.25, 1.0], # Knotless finas até a cintura
-	[0.0, 0.05, 0.2, 0.7], # Box braids em bob no queixo
-	[0.0, 0.05, 0.3, 0.9], # Boho braids com cachos soltos
-	[0.0, 0.05, 0.25, 0.7], # Passion twists na altura do peito
-	[0.0, 0.02, 0.15, 0.6], # Faux locs com cachos na ponta
-	[0.0, 0.0, 0.1, 0.4], # Nós bantu
-	[0.0, 0.0, 0.15, 0.5], # Nagô em coração com puff alto
-	[0.05, 0.1, 0.35, 1.0], # Oito nagôs de costura em rabo alto
-	[0.0, 0.0, 0.25, 0.7], # Flat twists com coque baixo
-	[0.2, 0.4, 0.5, 0.3], # Rabo baixo com laterais em twist
-	[0.0, 0.1, 0.4, 0.6], # Topo solto com nuca em nagô
-	[0.5, 0.5, 0.3, 0.2], # Duas tranças com nó torcido na nuca
+	[0.0, 0.0, 0.0, 0.0], # Bob francês na boca com franja reta
+	[0.0, 0.0, 0.0, 0.0], # Bob italiano volumoso de lado
+	[0.0, 0.0, 0.0, 0.0], # Bob em A com nuca batida
+	[0.0, 0.0, 0.0, 0.0], # Bob rasgado com pontas separadas
+	[0.0, 0.0, 0.0, 0.0], # Halo de cachos no queixo
+	[0.0, 0.0, 0.0, 0.0], # Bob espelhado com ponta virada para fora
+	[0.0, 0.0, 0.0, 0.0], # Micro bob na altura da orelha
+	[0.0, 0.0, 0.0, 0.0], # Long bob de ponta reta na clavícula
+	[0.0, 0.0, 0.0, 0.0], # Long bob desfiado com franja cortina
+	[0.0, 0.0, 0.0, 0.0], # Bixie anos 90 com mechas separadas
+	[0.0, 0.0, 0.0, 0.0], # Pixie esculpido com franja varrida
+	[0.0, 0.0, 0.0, 0.0], # Pixie rente polido
+	[0.0, 0.0, 0.0, 0.0], # Pixie de franja micro
+	[0.0, 0.0, 0.0, 0.0], # Pixie com undercut na lateral
+	[0.0, 0.0, 0.0, 0.0], # Crespo curtinho com contorno
+	[0.0, 0.0, 0.0, 0.0], # Mixie: pixie com nuca longa
+	[0.0, 0.0, 0.0, 0.0], # Raspada na máquina 4
+	[0.0, 0.0, 0.0, 0.0], # Shag moderno com franja cheia
+	[0.0, 0.0, 0.0, 0.0], # Shag de cachos com franja
+	[0.0, 0.0, 0.0, 0.0], # Wolf cut longo com pontas ralas
+	[0.0, 0.0, 0.0, 0.0], # Hime: lateral reta no rosto e longo atrás
+	[0.0, 0.0, 0.0, 0.0], # Água-viva: bob por cima do longo
+	[0.0, 0.0, 0.0, 0.0], # Liso comprido com risca no meio
+	[0.0, 0.0, 0.0, 0.0], # Comprido com franja pesada anos 60
+	[0.0, 0.0, 0.0, 0.0], # Camadas anos 70 viradas para trás
+	[0.0, 0.0, 0.0, 0.0], # Pontas em C com camadas invisíveis
+	[0.0, 0.0, 0.0, 0.0], # Cachos longos em U com risca de lado
+	[0.0, 0.0, 0.0, 0.0], # Longo de lado com sidecut
+	[0.0, 0.0, 0.0, 0.0], # Afro redondo grande
+	[0.0, 0.0, 0.0, 0.0], # Twist out na altura do ombro
+	[0.0, 0.0, 0.0, 0.0], # Trança central embutida com rabo trançado
+	[0.0, 0.0, 0.0, 0.0], # Três nagôs e rabo alto liso
+	[0.0, 0.0, 0.0, 0.0], # Seis nagôs de luta com trança única na nuca
+	[0.0, 0.0, 0.0, 0.0], # Duas boxeadoras com coque em cada ponta
+	[0.0, 0.0, 0.0, 0.0], # Espinha de peixe de lado
+	[0.0, 0.0, 0.0, 0.0], # Coroa de trança em volta da cabeça
+	[0.0, 0.0, 0.0, 0.0], # Rabo de bolhas
+	[0.0, 0.0, 0.0, 0.0], # Rabo alto com trança enrolada na base
+	[0.0, 0.0, 0.0, 0.0], # Rabo baixo com mechas no rosto
+	[0.0, 0.0, 0.0, 0.0], # Coque alto bagunçado com fios soltos
+	[0.0, 0.0, 0.0, 0.0], # Coque baixo esticado com risca de lado
+	[0.0, 0.0, 0.0, 0.0], # Undercut na nuca com coque alto
+	[0.0, 0.0, 0.0, 0.0], # Meio preso com nó no alto e ondas
+	[0.0, 0.0, 0.0, 0.0], # Dois coques altos com risca em zigue-zague
+	[0.0, 0.0, 0.0, 0.0], # Nagô lateral até o ombro
+	[0.0, 0.0, 0.0, 0.0], # Fulani com trança no meio e contas
+	[0.0, 0.0, 0.0, 0.0], # Knotless finas até a cintura
+	[0.0, 0.0, 0.0, 0.0], # Box braids em bob no queixo
+	[0.0, 0.0, 0.0, 0.0], # Boho braids com cachos soltos
+	[0.0, 0.0, 0.0, 0.0], # Passion twists na altura do peito
+	[0.0, 0.0, 0.0, 0.0], # Faux locs com cachos na ponta
+	[0.0, 0.0, 0.0, 0.0], # Nós bantu
+	[0.0, 0.0, 0.0, 0.0], # Nagô em coração com puff alto
+	[0.0, 0.0, 0.0, 0.0], # Oito nagôs de costura em rabo alto
+	[0.0, 0.0, 0.0, 0.0], # Flat twists com coque baixo
+	[0.0, 0.0, 0.0, 0.0], # Rabo baixo com laterais em twist
+	[0.0, 0.0, 0.0, 0.0], # Topo solto com nuca em nagô
+	[0.0, 0.0, 0.0, 0.0], # Duas tranças com nó torcido na nuca
 	# cortes 2026/27: fim
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
@@ -3543,7 +3543,12 @@ const FEM_STYLE_W := [
 		416: 0.01, 417: 0.01, 418: 0.02, 420: 0.22, 421: 0.16, 422: 0.22, 423: 0.25, 424: 0.08,
 		425: 0.14, 429: 0.33, 431: 0.19, 432: 1.49, 433: 1.06, 434: 0.48, 435: 1.02, 436: 1.27,
 		437: 0.59, 438: 0.34, 439: 0.55, 440: 1.37, 441: 1.02, 442: 0.25, 443: 1.02, 444: 0.98,
-		445: 0.062, 446: 0.73, 447: 0.041},
+		445: 0.062, 446: 0.73, 447: 0.041,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		455: 1.35, 456: 1.89, 457: 0.65, 547: 1.22, 548: 0.94, 549: 1.22, 550: 0.94, 552: 1.22, 553: 0.81, 554: 1.62, 555: 0.94,
+		556: 1.08, 557: 1.22, 558: 0.94, 559: 0.54, 560: 0.81, 562: 0.65, 563: 0.16, 564: 0.5, 566: 0.49, 567: 0.49, 568: 0.2,
+		569: 1.05, 570: 0.49, 571: 0.41, 572: 0.73, 574: 0.28, 577: 3.4, 578: 1.89, 579: 1.89, 580: 2.27, 581: 1.7, 582: 1.32,
+		583: 1.22, 584: 2.45, 585: 2.14, 586: 1.84, 587: 1.84, 588: 1.22, 589: 1.53, 590: 0.92, 600: 0.19, 602: 0.47, 604: 1.89},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.3, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.6,
 		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.6, 274: 2.6, 275: 1.7, 265: 0.7, 303: 0.72, 305: 1.4, 307: 1.3, 309: 1.4, 310: 2.6,
 		312: 0.21, 313: 0.31, 314: 0.34, 315: 0.16, 318: 0.74, 319: 0.09, 320: 0.38, 321: 0.54, 323: 0.68, 324: 0.62,
@@ -3561,7 +3566,13 @@ const FEM_STYLE_W := [
 		416: 0.03, 417: 0.08, 418: 0.04, 419: 0.01, 420: 0.15, 421: 0.16, 422: 0.31, 423: 0.13,
 		424: 0.09, 425: 0.22, 426: 0.055, 427: 0.01, 428: 0.011, 429: 0.45, 430: 0.02, 431: 0.39,
 		432: 1.71, 433: 1.23, 434: 0.84, 435: 1.23, 436: 1.61, 437: 0.95, 438: 0.65, 439: 0.69,
-		440: 1.23, 441: 1.31, 442: 0.52, 443: 0.91, 444: 1.21, 445: 0.74, 446: 0.92, 447: 0.37},
+		440: 1.23, 441: 1.31, 442: 0.52, 443: 0.91, 444: 1.21, 445: 0.74, 446: 0.92, 447: 0.37,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		455: 0.81, 456: 1.89, 457: 0.81, 547: 1.08, 548: 1.08, 549: 0.54, 550: 1.22, 551: 0.27, 552: 0.27, 553: 0.68, 554: 0.94,
+		555: 1.49, 556: 1.08, 557: 0.94, 558: 0.81, 559: 0.54, 560: 0.68, 562: 0.86, 563: 0.16, 564: 1.09, 565: 0.4, 566: 0.73,
+		567: 0.04, 568: 0.04, 569: 0.24, 570: 0.41, 571: 0.65, 572: 0.57, 573: 0.59, 574: 0.24, 577: 3.02, 578: 1.89, 579: 2.27,
+		580: 2.27, 581: 1.51, 582: 1.32, 583: 1.22, 584: 2.14, 585: 2.45, 586: 2.45, 587: 1.53, 588: 1.07, 589: 2.75, 590: 0.92,
+		591: 0.19, 592: 0.19, 593: 0.19, 594: 0.19, 595: 0.19, 596: 0.12, 597: 0.04, 600: 0.38, 602: 0.94, 603: 0.38, 604: 1.89},
 	# cacheado
 	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8,
 		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4, 270: 1.6, 272: 1.4, 273: 1.2, 275: 2.4, 279: 2.0, 303: 1.4, 304: 1.4, 305: 1.8, 308: 1.4, 311: 1.7,
@@ -3581,7 +3592,14 @@ const FEM_STYLE_W := [
 		416: 0.08, 417: 0.05, 418: 0.11, 419: 0.2, 421: 0.07, 422: 0.1, 423: 0.02, 424: 0.015,
 		425: 0.019, 426: 0.51, 427: 0.21, 428: 0.3, 429: 0.22, 430: 0.37, 431: 0.72, 432: 1.44,
 		433: 1.15, 434: 1.31, 435: 1.49, 436: 1.04, 437: 1.35, 438: 1.29, 439: 0.92, 440: 0.43,
-		441: 0.69, 442: 1.25, 443: 0.18, 444: 0.31, 445: 1.29, 446: 0.38, 447: 1.03},
+		441: 0.69, 442: 1.25, 443: 0.18, 444: 0.31, 445: 1.29, 446: 0.38, 447: 1.03,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		454: 0.59, 455: 0.07, 456: 1.89, 457: 0.16, 543: 0.1, 545: 0.1, 547: 0.07, 548: 0.07, 550: 0.07, 551: 1.49, 553: 0.14,
+		554: 0.07, 555: 0.14, 556: 0.14, 557: 0.07, 558: 0.4, 559: 0.07, 560: 0.14, 561: 0.27, 562: 0.14, 563: 0.2, 564: 0.2,
+		565: 1.09, 566: 0.08, 573: 1.09, 574: 0.08, 575: 0.25, 576: 0.5, 577: 1.51, 578: 1.89, 579: 2.27, 580: 1.51, 581: 0.19,
+		582: 0.76, 583: 0.31, 584: 0.61, 585: 0.31, 586: 0.92, 587: 0.61, 588: 0.46, 589: 0.61, 590: 0.61, 591: 1.13, 592: 0.95,
+		593: 0.95, 594: 0.76, 595: 1.13, 596: 0.59, 597: 0.3, 598: 0.38, 599: 0.57, 600: 1.32, 601: 0.59, 602: 1.17, 603: 1.51,
+		604: 1.13},
 	# crespo
 	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2,
 		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4, 271: 2.0, 272: 1.6, 273: 1.0, 276: 1.8, 277: 1.7, 302: 1.4, 303: 1.4, 304: 2.1, 306: 1.8, 308: 1.9, 311: 2.4,
@@ -3600,7 +3618,12 @@ const FEM_STYLE_W := [
 		416: 0.17, 417: 0.16, 418: 0.13, 419: 0.25, 426: 0.26, 427: 0.56, 428: 0.72, 429: 0.028,
 		430: 0.66, 431: 0.94, 432: 1.67, 433: 1.34, 434: 1.42, 435: 1.34, 436: 0.87, 437: 1.22,
 		438: 1.34, 439: 1.19, 440: 0.15, 441: 0.21, 442: 1.31, 443: 0.04, 444: 0.02, 445: 1.14,
-		446: 0.012, 447: 0.83},
+		446: 0.012, 447: 0.83,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		454: 2.57, 456: 1.89, 543: 0.99, 545: 0.99, 551: 0.54, 558: 0.14, 561: 1.62, 563: 0.47, 565: 0.2, 573: 0.2, 575: 1.01,
+		576: 1.01, 577: 0.76, 578: 1.51, 579: 2.65, 580: 1.51, 582: 0.76, 583: 0.31, 584: 0.61, 587: 1.22, 588: 0.31, 590: 0.92,
+		591: 3.4, 592: 3.4, 593: 3.78, 594: 2.65, 595: 3.4, 596: 1.64, 597: 1.19, 598: 1.51, 599: 1.89, 600: 3.78, 601: 1.64,
+		602: 0.7, 603: 2.27, 604: 0.76},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
@@ -3691,7 +3714,17 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 		var table: Dictionary = FEM_STYLE_W[tex]
 		var hr := RandomNumberGenerator.new()
 		hr.seed = hash([seed_value, "penteado_mulher", int(floor(age / 5.0))])
-		var st: int = int(RngUtil.weighted_key(hr, table))
+		# Os cortes de 2026/27 entram num sorteio à parte, na proporção do peso: o resto do elenco não troca de cabelo.
+		var old := {}
+		var fresh := {}
+		var share := Vector2.ZERO
+		for id: int in table:
+			(old if id < HS_V27 else fresh)[id] = table[id]
+			share += Vector2(float(table[id]), float(table[id]) if id >= HS_V27 else 0.0)
+		var st: int = int(RngUtil.weighted_key(hr, old))
+		hr.seed = hash([seed_value, "salao_mulher", int(floor(age / 5.0))])
+		if hr.randf() * share.x < share.y:
+			st = int(RngUtil.weighted_key(hr, fresh))
 		f["style"] = st
 		f["crown"] = 0.0
 	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.68, float(f["fh"]) * 0.91)
@@ -5045,6 +5078,9 @@ const BD_V1 := 141
 # Limites históricos fixos para preservar o fluxo local mesmo se a vitrine "Novos" avançar.
 const HS_V24 := 416
 const BD_V24 := 260
+## Primeiro corte e primeira barba da leva de 2026/27 (tools/cortes/catalogo.py).
+const HS_V27 := 448
+const BD_V27 := 276
 
 
 ## Troca a escolha por um estilo acrescentado depois (índice >= first) com a chance que o peso
@@ -5105,11 +5141,76 @@ const BEARD_GROWN := [B_SHORT, B_FULL, B_BOXED, B_MEDIUM, B_TRIMMED, B_SQUARE, B
 	B_HEAVY_STUBBLE, B_DENSE_STUBBLE, B_WEEK, B_FADED, B_GOATEE, B_VANDYKE, B_CHINSTRAP, B_LUMBERJACK, B_HOLLYWOOD, 211, 214, 215, 218, 219, 221, 226, 227, 229, 230, 231, 244, 247, 248, 249, 251, 252, 254]
 
 
+## Quem usa cada família dos cortes de 2026/27: antes dos 24 anos, até os 31, até os 39 e depois.
+const TREND_AGE := {"franja": [1.7, 1.1, 0.3, 0.05], "mullet": [1.6, 1.2, 0.4, 0.15], "moicano": [1.4, 1.1, 0.35, 0.1], "crop": [1.6, 1.3, 0.7, 0.35],
+	"cacho": [1.5, 1.2, 0.7, 0.4], "flow": [1.2, 1.1, 0.6, 0.3], "medio": [1.2, 1.1, 0.6, 0.35], "topete": [1.3, 1.2, 0.8, 0.45], "twist": [1.6, 1.2, 0.5, 0.25],
+	"tranca": [1.5, 1.3, 0.7, 0.35], "locs": [1.2, 1.2, 0.9, 0.5], "afro": [1.4, 1.2, 0.8, 0.5], "longo": [0.8, 1.0, 0.8, 0.5], "preso": [0.9, 1.1, 0.9, 0.5],
+	"repartido": [1.5, 1.1, 0.4, 0.15], "raspado": [1.1, 1.2, 1.4, 1.7], "militar": [1.0, 1.1, 1.3, 1.5], "curto": [0.9, 1.1, 1.5, 1.9],
+	"social": [0.8, 1.1, 1.5, 1.9], "para tras": [0.8, 1.1, 1.4, 1.5]}
+## Cortes com endereço: palavra do nome, onde ele é comum e o peso fora dali.
+const TREND_PLACE := [
+	["Edgar", {E_LAT: 3.2, E_AND: 2.2, E_MIX: 1.5}, 0.45],
+	["two block", {E_EAS: 4.0, E_SEA: 2.2, E_CAS: 1.3}, 0.25],
+	["Two block", {E_EAS: 4.0, E_SEA: 2.2, E_CAS: 1.3}, 0.25],
+	["Tigela", {E_EAS: 1.8, E_LAT: 1.3, E_AND: 1.3}, 0.4],
+	["Permanente", {E_EAS: 2.6, E_SEA: 1.8, E_LAT: 1.2, E_CEL: 1.3}, 0.5],
+	["viking", {E_NOR: 3.0, E_CEL: 2.0, E_SLV: 1.5}, 0.25],
+	["australiano", {E_CEL: 1.8, E_NOR: 1.5, E_PAC: 1.6}, 0.8],
+	["peaky", {E_CEL: 2.2, E_NOR: 1.4, E_EUR: 1.3}, 0.8],
+	["Buzz", {E_SLV: 1.5, E_CAU: 1.6, E_CAS: 1.5, E_BAL: 1.4, E_AFR: 1.3, E_NIL: 1.5}, 1.0],
+	["High and tight", {E_SLV: 1.5, E_CAU: 1.4, E_EUR: 1.3}, 0.9],
+	["Para trás", {E_ARB: 1.7, E_MED: 1.7, E_CAU: 1.5, E_NAF: 1.4, E_BAL: 1.5, E_SAS: 1.4}, 1.0],
+]
+static var _trends := {}
+static var _trend_lock := Mutex.new()
+
+
+## Peso de cada corte de 2026/27 para esta gente e esta idade (as famílias são as de GroomCatalog).
+static func _trend(e: int, age: int) -> PackedFloat32Array:
+	var phase := 0 if age < 24 else (1 if age < 32 else (2 if age < 40 else 3))
+	var key := e * 4 + phase
+	_trend_lock.lock()
+	if not _trends.has(key):
+		var m := PackedFloat32Array()
+		m.resize(HAIR_STYLES.size() - HS_V27)
+		for i in m.size():
+			var id := i + HS_V27
+			var k := float((TREND_AGE.get(GroomCatalog.hair(id).familia, [1.0, 1.0, 1.0, 1.0]) as Array)[phase])
+			for place: Array in TREND_PLACE:
+				if HAIR_STYLES[id].contains(place[0]):
+					k *= float((place[1] as Dictionary).get(e, place[2]))
+					break
+			m[i] = 1.35 * k * (AFRO_STYLE_KEEP[e] if is_afro_style(id) and GroomCatalog.hair(id).fio == "crespo" else 1.0)
+		_trends[key] = m
+	var out: PackedFloat32Array = _trends[key]
+	_trend_lock.unlock()
+	return out
+
+
+static var _style_kept := {}
+
+
+## Pesos do sorteio do cabelo. Só mudam em seis idades: a conta das seiscentas linhas é feita uma vez para cada grupo.
 static func _style_weights(e: int, tex: int, age: int) -> Array:
+	var phase := int(age >= 22) + int(age >= 24) + int(age >= 30) + int(age >= 32) + int(age >= 40)
+	var key := (e * 4 + tex) * 6 + phase
+	_trend_lock.lock()
+	var kept: Variant = _style_kept.get(key)
+	_trend_lock.unlock()
+	if kept == null:
+		kept = _weigh_styles(e, tex, age)
+		_trend_lock.lock()
+		_style_kept[key] = kept
+		_trend_lock.unlock()
+	return (kept as Array).duplicate()
+
+
+static func _weigh_styles(e: int, tex: int, age: int) -> Array:
 	var sw: Array = []
 	var real := _style_realism()
+	var trend := _trend(e, age)
 	for i in HAIR_STYLES.size():
-		var w: float = float((STYLE_TEX_W[i] as Array)[tex]) * real[i]
+		var w: float = float((STYLE_TEX_W[i] as Array)[tex]) * (real[i] if i < HS_V27 else trend[i - HS_V27])
 		sw.append(w)
 	if e == E_EAS or e == E_SEA or e == E_CAS:
 		for i in [H_FRINGE, H_SPIKY, H_MIDPART, H_BOWL, H_CROP, H_TEXT_FRINGE, H_LONG_SIDE_FRINGE, H_CURTAIN, H_LONG_FRINGE, H_BOB]:
@@ -5196,6 +5297,8 @@ static func _beard_realism() -> PackedFloat32Array:
 			m[i] = 1.0
 		elif i in beards:
 			m[i] = 1.5
+		elif i >= BD_V27:
+			m[i] = float({"limpo": 1.0, "por fazer": 1.0, "barba": 1.5, "costeleta": 0.3}.get(GroomCatalog.beard(i).familia, 0.7))
 		elif i in classic:
 			m[i] = 0.6 # 1.41.0: cavanhaque e bigode sozinhos são minoria no UFC (era 0,9)
 		else:
