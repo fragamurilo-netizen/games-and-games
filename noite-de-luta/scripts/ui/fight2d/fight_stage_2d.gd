@@ -11647,6 +11647,12 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 	var retreat: bool = b.get("move", "") in ["recuar", "sair"]
 	var style := (rigs[lead] as Rig2D).family()
 	var v := posmod(n / 2 + int(float((rigs[lead] as Rig2D).manner.phase) * 5.0), 3)
+	# A finta de joelho sobe em cima de um apoio parado. De quem está andando o pé de trás ficava para trás e o corpo
+	# afundava na passada: andando, a ameaça é da mão ou do passo.
+	if not _act.has("apoio"):
+		_act["apoio"] = absf(float(_stride_speed[lead])) + absf(float(_side_speed[lead])) < 0.6
+	if not bool(_act.apoio) and style in ["thai", "kyokushin", "karate", "tkd", "kick"]:
+		v = {"thai": maxi(v, 1), "kyokushin": maxi(v, 1), "karate": 2 if v == 1 else v, "tkd": 2, "kick": 0}[style]
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var pe: Dictionary = poses[i]

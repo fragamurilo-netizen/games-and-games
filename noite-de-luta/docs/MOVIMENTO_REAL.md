@@ -81,14 +81,26 @@ Por tipo: quem luta de longe fica de lado, circula, espera, finge muito e troca 
 `tools/movimento_palco_probe.gd` põe 24 lutadores na luta 3D, mede o corpo quadro a quadro e compara com o perfil. O número é a correlação
 de postos: 1 quer dizer que a ordem dos lutadores na tela é a ordem da tabela.
 
-@@PALCO@@
+| O que se vê | Antes | Agora |
+| --- | --- | --- |
+| Altura da mão da frente | 0,67 | 0,87 |
+| Altura da mão de trás | 0,59 | 0,94 |
+| Distância que mantém | 0,60 | 0,70 |
+| Quanto fica de lado | 0,38 | 0,94 |
+| Inclinação do tronco | 0,71 | 0,79 |
+| Altura da base | -0,14 | 0,52 |
+| Quica | 0,22 | 0,46 |
+| Fintas | 0,02 | 0,54 |
+
+`-- --check` reprova se alguma cair abaixo do piso (`PISO`), para uma junção não apagar o jeito de cada um sem ninguém ver.
 
 ## O que não dá para afirmar
 
 - A tabela é leitura, não medida. Vídeo de luta do UFC não foi medido atleta por atleta: o que foi medido em vídeo são lutas de domínio
   público, sem nome, e elas dão a régua geral.
 - Quem entrou no UFC há pouco tem poucos números, e o perfil dele fica perto da média.
-- A altura do quadril aparece pouco na tela, porque as gravações de guarda têm quase todas a mesma flexão.
+- A altura da base e o quicar aparecem pela metade: as gravações de guarda têm quase todas a mesma flexão, e quem golpeia ou é golpeado
+  sai da própria altura por alguns instantes.
 
 ## Medir de novo
 

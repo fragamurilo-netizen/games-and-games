@@ -1770,6 +1770,7 @@ func _rate(i: int) -> float:
 	r *= float((ROUND_PACE if _by_ufc() else ROUND_PACE_PLAYED)[clampi(round_no - 1, 0, 4)])
 	if _by_ufc() and round_no != 2:
 		r *= float(_habit[i]["inicio" if round_no == 1 else "fim"])
+	r *= _estudo()
 	# Do segundo round em diante o fôlego curto aparece. Quem tem cardio de cinco rounds
 	# segura o ritmo; quem não tem, solta menos a cada round (teto de 22%).
 	if round_no >= 2:
@@ -4017,7 +4018,18 @@ const HEAD_SOFT := 0.45
 
 
 func _round_danger() -> float:
-	return float((ROUND_DANGER if _by_ufc() else ROUND_DANGER_PLAYED)[clampi(round_no - 1, 0, 4)])
+	return float((ROUND_DANGER if _by_ufc() else ROUND_DANGER_PLAYED)[clampi(round_no - 1, 0, 4)]) * _estudo()
+
+
+## Os primeiros segundos são de estudo. Em 6.495 lutas do UFC, o risco de nocaute é de 1,2 por cento nos primeiros 30 s e de
+## 1,5 a 2,3 em cada meio minuto daí até o gongo: ninguém acha o queixo do outro antes de medir a distância.
+const ESTUDO := Vector4(0.48, 1.0, 1.12, 60.0)
+
+
+func _estudo() -> float:
+	if round_no != 1 or not _by_ufc():
+		return 1.0
+	return lerpf(ESTUDO.x, ESTUDO.y, smoothstep(0.0, ESTUDO.w, t)) * lerpf(1.0, ESTUDO.z, clampf((t - ESTUDO.w) / (ROUND_S - ESTUDO.w), 0.0, 1.0))
 
 
 ## Parada do árbitro: balançado e apanhando sem responder.

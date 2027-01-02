@@ -164,7 +164,8 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 	_kind = int(how.kind)
 	_face = Vector3(how.get("face", Vector3.RIGHT))
 	_give = PackedFloat32Array(WEIGHT)
-	var ahead := bool(how.get("ahead", _kind == 1))
+	# Quem levou o golpe já dobrado para a frente cai para a frente: empurrado para trás, o tronco ficaria de pé outra vez.
+	var ahead := bool(how.get("ahead", _kind == 1)) or _kind == 3 and (points[NECK] - points[HIP]).normalized().dot(_face) > 0.60
 	var force := clampf(float(how.get("force", 1.0)), 0.4, 1.8)
 	var side := _face.cross(Vector3.UP)
 	# O corpo entra na queda com a velocidade que tinha, sem o tranco de um quadro só.
