@@ -20,6 +20,7 @@ Base na 4.62.0, na mesma branch das Lutas históricas. Pedido do dono com foto: 
 - Do sinal até o alcance do outro cada um anda com passada gravada e pé pisado (`corner_walk_3d.gd`). [Como funciona](LUTA_3D.md#do-canto-até-o-outro).
 - A volta em torno do outro, o passeio da dupla e os passos de medir distância esperam os dois chegarem (`FightStage2D._arrived`).
 - `andar_probe -- --modo=canto` mede oito atletas, de 52 a 120 kg, com limite para cada um. A 4.62.0 reprova nos oito. A prova entrou na automação.
+- Na entrada de queda o calcanhar sobe aos poucos desde que o joelho está a um palmo da lona (`Clinch3D._kneel_down`). Antes ele só subia com o joelho já pousado, e a separação dos corpos podia pousar o joelho no mesmo quadro.
 - `andar_probe`, nos modos com direcional, e `direct_stage_probe` agora esperam a saída do canto antes de passar comandos ao motor, como a tela da luta já fazia. Os limites não mudaram.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
