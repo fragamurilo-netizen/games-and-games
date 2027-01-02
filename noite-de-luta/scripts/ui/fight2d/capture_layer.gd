@@ -182,7 +182,7 @@ const SETTLE_TALL := 0.940
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.038
+const RHYTHM_DIP := 0.027
 const RHYTHM_LEAN := 0.14
 ## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
 const CENTER := 0.050

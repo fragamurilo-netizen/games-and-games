@@ -3654,7 +3654,7 @@ func _come_round(i: int, dt: float) -> void:
 
 ## Quanto do abalo passa num queixo inteiro (golpe comum, golpe de nocaute) e num queixo já castigado.
 const FRESH := Vector2(0.10, 0.50)
-const WORN := 1.60
+const WORN := 1.50
 ## Só para prova de corpo: luta sem o queixo que se gasta, para a amostra de quedas e de chão ser a mesma entre versões.
 static var flat_chin := false
 
