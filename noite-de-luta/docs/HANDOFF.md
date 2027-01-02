@@ -2,7 +2,7 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
-## Rodada 293 de 02/01/2027 — CagePulse MMA 4.63.0 (versionCode 327) — O salto para o nível de console
+## Rodada 293 de 02/01/2027 — CagePulse MMA 4.63.0 (versionCode 328) — O salto para o nível de console
 
 Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0. Cada frente tem o seu guia:
 

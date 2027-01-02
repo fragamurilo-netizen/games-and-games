@@ -88,6 +88,7 @@ var choke := Vector2i(-1, -1)
 ## Enquanto os dois se movem por um caminho gravado o desvio acompanha de perto; parados, ele assenta devagar.
 var brisk := 1.0
 var grab := -1
+var hauled := false ## Um derruba o outro: quem entra está com o ombro colado nele até a lona.
 ## A joelhada: quem bate, com qual perna, e quanto ela já entrou (0 a 1). A perna afunda no alvo em vez de abrir espaço.
 var knee := Vector2i(-1, -1)
 var knee_in := 0.0
@@ -300,7 +301,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		# O tronco tem massa: ganha e perde velocidade aos poucos até o lugar em que os dois cabem. Ir direto ao pedido de cada
 		# quadro, que muda com a mão e o joelho do outro, fazia a cabeça e a bacia tremerem na lona.
 		var spot := to[HIP] - raw[i][HIP]
-		if grab >= 0 or _held != Vector2.ZERO:
+		if grab >= 0 or hauled or _held != Vector2.ZERO:
 			# Com o peito colado nas costas os dois são um corpo só: a pegada não espera.
 			var moved := (_shift[i] + (spot - _shift[i]) * soft).limit_length(CARRY * units[i])
 			_pace[i] = (moved - _shift[i]) / maxf(dt, 0.001)
