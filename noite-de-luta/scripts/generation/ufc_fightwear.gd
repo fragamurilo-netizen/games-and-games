@@ -22,7 +22,7 @@ const LEGACY := {
 static func overrides(f: Fighter) -> Dictionary:
 	if not f.look.has("sh_c") or f.look.has("sh_saved"):
 		return f.look
-	var preset: Array = LEGACY.get(RealPhotos.slug(f.first, f.last), [])
+	var preset: Array = LEGACY.get(RealPhotos.slug_of(f), [])
 	if preset.is_empty():
 		return f.look
 	for i in LEGACY_KEYS.size():
@@ -53,8 +53,7 @@ static func profile(w: GameWorld, f: Fighter) -> Dictionary:
 				return {}
 	if _roster.is_empty():
 		_roster = DataDB._load(SOURCE).get("atletas", {})
-	var key := RealPhotos.slug(f.first, f.last)
-	return _roster.get(key, {})
+	return _roster.get(RealPhotos.slug_of(f), {})
 
 
 ## Apenas as cores observadas e a categoria do corte são referências

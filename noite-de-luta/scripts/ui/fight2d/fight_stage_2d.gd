@@ -1616,6 +1616,12 @@ var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
 ## tomada e a volta ao vivo.
 const WIPE_S := 0.55
+
+
+## A duração da vinheta: a do jogo ou a do pacote de transmissão. O corte seco não gasta tempo.
+func wipe_s() -> float:
+	var s := TvPackage.skin(_look.get("real", {}))
+	return 0.05 if s.pick("vinheta", "") == "seco" else float(s.pick("vinheta_tempo", WIPE_S))
 ## Melhores momentos (intervalo e antes da decisão): pontuação mínima do lance (um golpe na
 ## cabeça com 30% de dano; o knockdown vale 10), segundos antes e depois do contato e a
 ## velocidade da tomada. Na 3.22 a tomada ficou quase no ritmo da luta: a câmera lenta funda
@@ -1829,6 +1835,10 @@ var _plan_len := 4.0
 
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
+	_tv_world = w
+	if _tv_faces != null:
+		_tv_faces.queue_free()
+		_tv_faces = null
 	# Uma nova dupla pode aproveitar o palco. Nem o piso, nem o replay, nem
 	# a fração de uma gota pertencem à próxima luta.
 	stains.clear()
@@ -2121,6 +2131,7 @@ func apply_identity(ident: Dictionary) -> void:
 	_venue_colors(ident)
 	_look = OrgLook.of(ident)
 	_broadcast.configure(_look)
+	EssentialTV.tune(self)
 	_brand = null
 	_brand_w = null
 	_brand_tv = null
@@ -4682,8 +4693,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 	replay.merge(extra)
 	if not AppSettings.reduce_motion:
 		# A faixa entra por cima do ao vivo; o replay começa quando ela cobre a tela.
-		_wipe = WIPE_S
-		replay["hold"] = WIPE_S * 0.5
+		_wipe = wipe_s()
+		replay["hold"] = wipe_s() * 0.5
 		replay["pend"] = "start"
 
 
@@ -5002,8 +5013,8 @@ func _play_replay(delta: float) -> void:
 			return
 		elif not AppSettings.reduce_motion and not cut_short:
 			# A vinheta cobre a troca de tomada (e a volta ao vivo): o corte sai embaixo dela.
-			_wipe = WIPE_S
-			replay["hold"] = WIPE_S * 0.5
+			_wipe = wipe_s()
+			replay["hold"] = wipe_s() * 0.5
 			replay["pend"] = "next" if more else "end"
 		elif more:
 			_next_take()
@@ -9953,7 +9964,7 @@ func _animate_promoter(dt: float) -> void:
 func _tee_words(i: int) -> Array:
 	var f: Fighter = _fgt[i]
 	var name := f.nickname if f.nickname != "" and f.nickname.length() < 13 else f.last
-	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.first, f.last, "camiseta"]))]
+	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.root_name()[0], f.root_name()[1], "camiseta"]))]
 
 
 ## Veste a camiseta e o boné que a equipe entrega antes da leitura do resultado.
@@ -10208,7 +10219,7 @@ func _pick_victory() -> void:
 		return
 	var f: Fighter = _fgt[_winner]
 	var wr: Rig2D = rigs[_winner]
-	var seed_v := hash([f.face_seed, f.first, f.last, "vitória"])
+	var seed_v := hash([f.face_seed, f.root_name()[0], f.root_name()[1], "vitória"])
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
 	_signature = int(f.look.get("victory", 0)) if NightDesign.party(f) == "" else 0
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
@@ -15433,8 +15444,9 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 	_air = target
 	_ci = target
 	_U = minf(frame.y / 9.6, frame.x / 12.5)
+	EssentialTV.tune(self)
 	_draw_graphics(frame.x, frame.y, interval)
-	if AppSettings.tv_full:
+	if TvSkin.complete():
 		BoothGfx.draw(self, _ci, frame.x, frame.y)
 	_U = unit
 	_ci = previous
@@ -15444,7 +15456,7 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
 		return
-	if not AppSettings.tv_full:
+	if not TvSkin.complete():
 		EssentialTV.draw(self, _ci, w, h)
 		return
 	if on_tape():
@@ -15509,8 +15521,8 @@ func _draw_boxing_count(w: float) -> void:
 ## tela da esquerda para a direita e cobre o corte (para o replay, entre as tomadas e de volta ao
 ## vivo), como a vinheta de replay da TV.
 func _draw_wipe(w: float, h: float) -> void:
-	var k := 1.0 - _wipe / WIPE_S
-	if not AppSettings.tv_full:
+	var k := clampf(1.0 - _wipe / wipe_s(), 0.0, 1.0)
+	if not TvSkin.complete():
 		EssentialTV.wipe(self, _ci, w, h, k)
 		return
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
@@ -15626,7 +15638,7 @@ func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO, fo
 
 ## O placar largo ocupa o rodapé e a câmera abre espaço para ele. O enxuto cabe numa linha e não pede nada.
 func _low_bug() -> bool:
-	return not bug.is_empty() and not theater and AppSettings.tv_full
+	return not bug.is_empty() and not theater and TvSkin.complete()
 
 
 ## Nomes, relógio e fôlego em duas linhas, no alto à esquerda.
@@ -15944,6 +15956,21 @@ func _wrap_caption(font: Font, text: String, fs: int, maxw: float) -> PackedStri
 ## Noite do UFC licenciado (logo oficial): transmissão no estilo da casa, preta e vermelha.
 func _ufc() -> bool:
 	return _mark_w != null
+
+
+## Os rostos do placar com retratos. Só um pacote de transmissão pede; chegam quando ficam prontos.
+var _tv_faces: Node
+var _tv_world: GameWorld
+
+func tv_faces() -> Array:
+	if _fgt.size() != 2 or not is_inside_tree():
+		return [null, null]
+	if _tv_faces == null:
+		# Carregado na hora: quem roda o palco sem a interface não compila os retratos.
+		_tv_faces = (load("res://scripts/ui/fight2d/tv_faces.gd") as GDScript).new()
+		_tv_faces.call(&"ask", _fgt, _tv_world)
+		add_child(_tv_faces)
+	return _tv_faces.get(&"shown")
 
 
 ## A marca branca da casa para os gráficos de TV: o logo oficial, a marca da promoção ou o

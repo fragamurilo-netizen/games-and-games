@@ -78,7 +78,7 @@ static func skill_caps(f: Fighter) -> Dictionary:
 	var key := hash([potential,f.base,f.base2])
 	if not f.has_meta(&"skill_caps") or f.get_meta(&"skill_caps_key",0)!=key:
 		var r := RandomNumberGenerator.new()
-		r.seed = hash([f.id,f.first,f.last,"aptitude-v1"])
+		r.seed = hash([f.id,f.root_name()[0],f.root_name()[1],"aptitude-v1"])
 		var bias := Styles.attr_bias(f.base,f.base2)
 		var caps := {}
 		for attr: String in Fighter.ATTRS:

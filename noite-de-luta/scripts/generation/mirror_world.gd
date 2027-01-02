@@ -188,6 +188,12 @@ static func original(full_name: String) -> String:
 	return String(_reverse.get(full_name.strip_edges(), full_name))
 
 
+## O nome de origem deste personagem, com ou sem pacote por cima e mesmo depois de o jogador trocar o nome dele.
+static func source(f: Fighter) -> String:
+	var root := " ".join(f.root_name()).strip_edges()
+	return original(ModPacks.person(root))
+
+
 static func nickname_of(alias: String) -> String:
 	_load()
 	return String(_book.apelidos.get(alias, ""))

@@ -35,6 +35,10 @@ func _run() -> void:
 	var model := RealPhotos.model_look(a, w).duplicate(true)
 	var wkit := Wardrobe.fight_kit(w, a)
 	var age := w.age_of(a)
+	# Os golpes mudam a luta; a guarda e a entrada, só a imagem.
+	for kind: String in ["movimento", "noite"]:
+		Workshop.put_on(kind, a, Workshop.presets(kind)[1].dados)
+	var own := Workshop.card_of(a)
 	for broadcast in [false,true]:
 		var e := Night.engine(w,b,broadcast)
 		var witness := Witness.new()
@@ -63,6 +67,7 @@ func _run() -> void:
 				var file := FileAccess.open(path.trim_prefix("--json="),FileAccess.WRITE)
 				file.store_string(JSON.stringify({"seed":w.seed,"names":[a.display_name(),w.fighter(b.b).display_name()],"beats":tape,"result":result}))
 		w.week += 3*52
+		Workshop.set_card(a, {})
 		a.look["hs"] = 17
 		a.look["bd"] = 7
 		a.team_id = 73
@@ -70,6 +75,7 @@ func _run() -> void:
 		a.natural_kg += 8
 		var old := Recording.fighters(w,restored)[0]
 		_check(old != a and old.replay_look == model and old.replay_kit == wkit and w.age_of(old) == age and old.division == "M77" and old.team_id != 73, "Aparência e kit de três temporadas atrás")
+		_check(not own.is_empty() and Workshop.card_of(old) == own and Workshop.card_of(a).is_empty(), "A guarda e a entrada da Oficina como eram naquela noite")
 		restored.drop_diagnostics()
 		_check(not restored.to_dict().res.has("tape") and not restored.reel.is_empty() and restored.result.has("rcards"), "Tirar análise longa preserva fita curta e cartões")
 		restored.result.erase("cast")

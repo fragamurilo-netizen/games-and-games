@@ -83,7 +83,7 @@ static func allowed(f: Fighter, w: GameWorld) -> bool:
 
 ## Dá para ler agora? O atleta real precisa da foto no aparelho ou das medidas dele (`HumanLikeness`).
 static func usable(f: Fighter, w: GameWorld) -> bool:
-	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w) or HumanLikeness.has(RealPhotos.slug(f.first, f.last)))
+	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w) or HumanLikeness.has(RealPhotos.slug_of(f)))
 
 
 ## O pacote guardado não vale mais: a foto chegou ou saiu depois dele.
@@ -2080,7 +2080,7 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 	if f == null:
 		return ""
 	if RealPhotos.eligible(f, w):
-		return RealPhotos.slug(f.first, f.last)
+		return RealPhotos.slug_of(f)
 	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
 	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
 	var face_look := f.look

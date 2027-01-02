@@ -41,11 +41,12 @@ static func _links(f: Fighter) -> Array:
 		keys.append("u:" + String(f.vida.ufcstats))
 	if f.vida.has("ligas"):
 		keys.append("l:" + String(f.vida.ligas))
-	keys.append("r:" + String(f.vida.get("chave_ligas", f.first + "|" + f.last)))
+	var root := f.root_name()
+	keys.append("r:" + String(f.vida.get("chave_ligas", "|".join(root))))
 	for key: String in keys:
 		var found := []
 		for item: Dictionary in _index.get(key, []):
-			if item.first != f.first or item.last != f.last:
+			if item.first != root[0] or item.last != root[1]:
 				continue
 			if int(item.year) > 0 and int(item.year) != f.birth_year:
 				continue
@@ -65,8 +66,9 @@ static func links(w: GameWorld, f: Fighter) -> Array:
 	if history == "":
 		return out
 	directory()
+	var root := f.root_name()
 	for item: Dictionary in _index.get("h:" + history, []):
-		if f.first == item.first and f.last == item.last and f.birth_year == int(item.year):
+		if root[0] == item.first and root[1] == item.last and f.birth_year == int(item.year):
 			out.append(item)
 	return out
 

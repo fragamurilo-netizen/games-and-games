@@ -3,6 +3,9 @@ extends RefCounted
 ## entra um de cada vez, por poucos segundos, sempre na mesma letra e no mesmo lugar, e sai.
 ## Serve às duas vistas, ao controle de jogo e ao boxe. Só lê o palco: não guarda estado e não gasta sorteio.
 ## `AppSettings.tv_full` devolve o pacote completo (placas, abas de números e papeleta da cabine).
+## Aqui mora o desenho da transmissão do jogo. Com um pacote da Oficina no ar (`TvSkin.now().own`) cada gráfico passa a vez
+## para TvBoards, que o desenha com as cores, a letra e o modelo do pacote.
+const Boards := preload("res://scripts/ui/fight2d/tv_boards.gd")
 const Ink := preload("res://scripts/ui/fight2d/tv_ink.gd")
 const Runs := preload("res://scripts/ui/fight2d/broadcast_score.gd")
 const NIGHT := Color(0.022, 0.025, 0.031)
@@ -18,6 +21,8 @@ const STATS_S := 3.6
 ## O intervalo abre limpo no córner; os números entram depois destes segundos.
 const STATS_AT := 1.0
 const FINISH_S := 4.4
+## Na volta de cada round, o selo do canal de um pacote fica por este tempo.
+const MARK_S := 5.0
 ## Na volta de cada round a linha do placar diz o round por este tempo. Depois volta a dizer que luta é.
 const ROUND_S := 4.2
 ## No celular a linha da categoria sai depois destes segundos de round.
@@ -29,7 +34,13 @@ const BADGE := 19.0
 
 
 static func corner(i: int) -> Color:
-	return UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
+	return TvSkin.now().corner(i)
+
+
+## A transmissão desta luta: o pacote do jogador ou, sem ele, o da competição.
+static func tune(stage: FightStage2D) -> TvSkin:
+	TvSkin.on_air = TvPackage.skin(stage._look.get("real", {}))
+	return TvSkin.on_air
 
 
 ## Uma escala só para tudo. No celular deitado a letra não encolhe junto com a tela.
@@ -39,11 +50,17 @@ static func unit(w: float, h: float) -> float:
 
 ## Espaço que o placar ocupa embaixo, do pé da tela até o topo dele, com uma folga.
 static func foot(w: float, h: float) -> float:
+	var s := TvSkin.now()
+	if s.own:
+		return h * SAFE + (0.0 if s.high_up else float(Boards.TALL[s.board]) * s.size + 12.0) * unit(w, h)
 	return h * SAFE + 50.0 * unit(w, h)
 
 
 ## O mesmo, no alto, quando o placar sobe para dar o pé da tela aos dedos.
 static func head(w: float, h: float) -> float:
+	var s := TvSkin.now()
+	if s.own:
+		return h * SAFE * 0.6 + (float(Boards.TALL[s.board if s.board != "pontas" else "barra"]) * s.size + 10.0) * unit(w, h)
 	return h * SAFE * 0.6 + 48.0 * unit(w, h)
 
 
@@ -66,6 +83,9 @@ static func _mid(ci: CanvasItem, font: Font, box: Rect2, words: String, px: int,
 ## `top`: no alto, para o toque ter o pé da tela inteiro.
 static func score(ci: CanvasItem, w: float, h: float, d: Dictionary, k: float = 1.0, top: bool = false, inset: Vector2 = Vector2.ZERO) -> Rect2:
 	var u := unit(w, h)
+	var s := TvSkin.now()
+	if s.own:
+		return Boards.score(ci, w, h, d, s, u * s.size, k, top, inset)
 	var high := HIGH * u
 	# Em pé não cabe tudo: ficam os nomes, o relógio e o round.
 	var slim := w < 600.0 * u
@@ -294,6 +314,9 @@ static func finish(ci: CanvasItem, w: float, h: float, side: int, name: String, 
 	if k.x <= 0.0 or k.y >= 1.0 or side not in [0, 1]:
 		return
 	var u := unit(w, h)
+	if TvSkin.now().own:
+		Boards.finish(ci, w, h, side, name, how, k, lift, when, TvSkin.now(), u * TvSkin.now().size)
+		return
 	var high := 44.0 * u
 	var px := roundi(28.0 * u)
 	var small := roundi(19.0 * u)
@@ -332,6 +355,9 @@ static func lower(ci: CanvasItem, w: float, h: float, k: Vector2, tint: Color, n
 	if k.x <= 0.0 or k.y >= 1.0 or name.is_empty():
 		return
 	var u := unit(w, h)
+	if TvSkin.now().own:
+		Boards.lower(ci, w, h, k, tint, name, line, right, lift, kicker, nation, badge, TvSkin.now(), u)
+		return
 	var font := Ink.BOLD
 	var fade := 1.0 - k.y
 	var room := w * (0.52 if w > h else 0.86)
@@ -386,13 +412,17 @@ static func subtitle(ci: CanvasItem, w: float, h: float, words: String, who: Str
 	if k <= 0.0 or words.is_empty():
 		return
 	var u := unit(w, h)
+	var s := TvSkin.now()
 	var font: Font = Fonts.ui(620, 88)
-	var px := roundi((27.0 if w > h else 30.0) * u)
+	var px := roundi((27.0 if w > h else 30.0) * u * float(s.pick("legenda_tam", 1.0)))
 	var room := w * (0.70 if w > h else 0.9)
 	var lines := fold(font, words, px, room)
 	while lines.size() > 2 and px > 12:
 		px -= 1
 		lines = fold(font, words, px, room)
+	if s.own:
+		Boards.subtitle(ci, w, h, lines, font, px, who, tint, k, lift, s, u)
+		return
 	var gap := px * 1.24
 	var y := h - h * SAFE - lift - (lines.size() - 1) * gap - px * 0.3
 	if who != "":
@@ -506,6 +536,9 @@ static func cards(ci: CanvasItem, w: float, h: float, list: Array, ages: Array, 
 	if out >= 1.0 or list.is_empty():
 		return
 	var u := unit(w, h)
+	if TvSkin.now().own:
+		Boards.cards(ci, w, h, list, ages, out, lift, whose, TvSkin.now(), u)
+		return
 	var n := list.size()
 	var gap := 7.0 * u
 	var cell := minf(152.0 * u, (w * 0.94 - gap * (n - 1)) / n)
@@ -548,8 +581,11 @@ const REPLAY_NAME := 2.7
 
 
 ## A palavra REPLAY no alto, com o fio na cor da casa. `k` abre a etiqueta.
-static func tag(ci: CanvasItem, w: float, h: float, inset: Vector2, accent: Color, k: float) -> void:
+static func tag(ci: CanvasItem, w: float, h: float, inset: Vector2, accent: Color, k: float, busy := Rect2()) -> void:
 	var u := unit(w, h)
+	if TvSkin.now().own:
+		Boards.tag(ci, w, h, inset, accent, k, TvSkin.now(), u, busy)
+		return
 	var at := inset + Vector2(w * 0.05 * (1.0 if w > h else 0.8), h * SAFE * (1.0 if w > h else 0.6))
 	var px := roundi(20.0 * u)
 	var bar := 5.0 * u
@@ -572,7 +608,8 @@ static func replay(stage: FightStage2D, ci: CanvasItem, w: float, h: float, inse
 		what = I18n.t(String(Styles.sub(String(beat.sub)).get("name", "")))
 	if beat.has("t") and beat.has("r"):
 		what += "   ·   R%d  %s" % [int(beat.r), Fmt.clock(FightEngine.ROUND_S - float(beat.t))]
-	lower(ci, w, h, Ink.span(shown, 0.12, REPLAY_NAME + 0.26, 0.5), corner(side), stage.replay_name(side).to_upper(), what, false, stage.theater_foot)
+	var who := stage.replay_name(side)
+	lower(ci, w, h, Ink.span(shown, 0.12, REPLAY_NAME + 0.26, 0.5), corner(side), who.to_upper() if TvSkin.now().capital else who, what, false, stage.theater_foot)
 
 
 # --- A luta que vem -----------------------------------------------------------------------------
@@ -582,6 +619,9 @@ static func bout(ci: CanvasItem, w: float, h: float, k: Vector2, accent: Color, 
 	if k.x <= 0.0 or k.y >= 1.0 or slot.is_empty():
 		return
 	var u := unit(w, h)
+	if TvSkin.now().own:
+		Boards.bout(ci, w, h, k, accent, event, slot, line, mark, lift, TvSkin.now(), u)
+		return
 	var fade := 1.0 - k.y
 	var wide := w > h
 	var px := Ink.fit(Ink.BOLD, slot, roundi((78.0 if wide else 62.0) * u), w * 0.86)
@@ -611,6 +651,11 @@ static func bout(ci: CanvasItem, w: float, h: float, k: Vector2, accent: Color, 
 ## A lâmina que cobre um corte: entra pela esquerda, fecha a tela no meio do tempo (é aí que a imagem troca) e sai pela
 ## direita. Fundo quase preto, a cor da casa só no fio das bordas e a marca parada no centro. `k` vai de 0 a 1.
 static func wipe(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
+	var s := tune(stage)
+	if s.own:
+		var own := TvPackage.seal(s)
+		Boards.sweep(ci, w, h, k, _accent(stage), own if own != null else stage._package_logo(), stage.logo, stage.wipe_text, s)
+		return
 	sweep(ci, w, h, k, _accent(stage), stage._package_logo(), stage.logo, stage.wipe_text)
 
 
@@ -683,15 +728,25 @@ static func _blade(ci: CanvasItem, from: float, to: float, slant: float, h: floa
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(from + slant * 0.5, 0), Vector2(to + slant * 0.5, 0), Vector2(to - slant * 0.5, h), Vector2(from - slant * 0.5, h)]), ink)
 
 
+## Entra e sai com calma entre dois instantes.
+static func _window(t: float, from: float, to: float, ease_s: float = 0.32) -> float:
+	if t <= from or t >= to:
+		return 0.0
+	return 1.0 if AppSettings.reduce_motion else smoothstep(from, from + ease_s, t) * (1.0 - smoothstep(to - ease_s, to, t))
+
+
 # --- Quem está no ar ------------------------------------------------------------------------
 
 ## A cor da casa, para o fio do placar, a etiqueta do replay e a vinheta.
 static func _accent(stage: FightStage2D) -> Color:
+	if TvSkin.now().has_house:
+		return TvSkin.now().house
 	return stage._org if stage._ufc() else stage._broadcast.stripe
 
 
 ## Um gráfico por vez, na ordem em que a noite acontece.
 static func draw(stage: FightStage2D, ci: CanvasItem, w: float, h: float) -> void:
+	tune(stage)
 	if stage.on_tape():
 		if stage.theater_score or AppSettings.theater_score:
 			replay(stage, ci, w, h, stage.theater_inset)
@@ -705,7 +760,7 @@ static func draw(stage: FightStage2D, ci: CanvasItem, w: float, h: float) -> voi
 	if stage._walk_on():
 		_walk(stage, ci, w, h, lift)
 	elif stage._loc_on():
-		lower(ci, w, h, Ink.span(stage._loc_t, 0.2, 3.0), GOLD, stage.program.host.to_upper(), I18n.t("Locutor oficial"), false, lift)
+		lower(ci, w, h, Ink.span(stage._loc_t, 0.2, 3.0), TvSkin.now().gold, _staff("locutor", stage.program.host), I18n.t("Locutor oficial"), false, lift)
 	elif stage._intro_p() >= 0.0:
 		_intro(stage, ci, w, h, lift)
 	elif stage._corner_on():
@@ -715,18 +770,26 @@ static func draw(stage: FightStage2D, ci: CanvasItem, w: float, h: float) -> voi
 	_speech(stage, ci, w, h, lift)
 
 
+## Onde o placar do pacote foi desenhado neste quadro: a marca da casa e a palavra da reprise não caem em cima dele.
+static var _board := Rect2()
+
+
 static func _live(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
+	var s := TvSkin.now()
+	_board = Rect2()
 	# Com o jogador na lona a tela é só a contagem e o equilíbrio dele.
 	if (stage.theater_score or not stage.theater) and not stage._act.has("rise"):
-		score(ci, w, h, frame(stage), 1.0, false, Vector2(0.0, lift))
+		_board = score(ci, w, h, frame(stage), 1.0, false, Vector2(stage.theater_inset.x if s.own else 0.0, stage.theater_inset.y if s.high_up else lift))
 	if stage._act.has("count") and stage._boxing_count() >= 1.0:
 		stage._draw_boxing_count(w)
 		return
 	if stage.archive_clip:
-		tag(ci, w, h, stage.theater_inset, _accent(stage), 1.0)
+		tag(ci, w, h, stage.theater_inset, _accent(stage), 1.0, _board)
+	elif s.own:
+		_seal(stage, ci, w, h, 1.0 if s.pick("quando", "volta") == "sempre" else _window(stage.score_age, 0.5, MARK_S, 0.5))
 	# Ponto tirado, médico e advertência mudam a luta: ficam, em uma linha, enquanto valem.
 	if stage._caption_t > 0.0 and stage._cap_rule and stage._caption != "":
-		subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), GOLD, clampf(stage._caption_t * 3.0, 0.0, 1.0), lift + 62.0 * unit(w, h))
+		subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), s.gold, clampf(stage._caption_t * 3.0, 0.0, 1.0), lift + (62.0 if not s.own else (foot(w, h) - h * SAFE) / unit(w, h) + 12.0) * unit(w, h))
 
 
 static func frame(stage: FightStage2D) -> Dictionary:
@@ -742,7 +805,53 @@ static func frame(stage: FightStage2D) -> Dictionary:
 			d["label"] = I18n.t("ÚLTIMO ROUND")
 	if stage.theater_gas and not stage.archive_clip:
 		d["gas"] = [stage.stamina[0], stage.stamina[1]]
+	if TvSkin.now().own:
+		d.merge(card(stage), true)
 	return d
+
+
+## O que só um pacote mostra: nome inteiro, bandeira, rosto e quanto dura o round.
+static func card(stage: FightStage2D) -> Dictionary:
+	var out := {"accent": _accent(stage), "full": ["", ""], "dur": int(stage.bug.get("duration", 300)),
+		"na": stage._nat(0), "nb": stage._nat(1)}
+	for i in 2:
+		out.full[i] = named(stage, i) if stage._info.size() == 2 else ""
+		# O placar chega em caixa alta: o sobrenome como se escreve vem do atleta, quando é o mesmo nome.
+		if not TvSkin.now().capital and stage._fgt.size() == 2:
+			var key := "a" if i == 0 else "b"
+			var plain: String = (stage._fgt[i] as Fighter).short_name()
+			if plain.to_upper() == String(stage.bug.get(key, "")).to_upper():
+				out[key] = plain
+	if TvSkin.now().board == "retratos":
+		out["faces"] = stage.tv_faces()
+	return out
+
+
+## O nome como a placa pede: o palco guarda tudo em caixa alta.
+static func named(stage: FightStage2D, i: int) -> String:
+	var up := String((stage._info[i] as Dictionary).name).to_upper()
+	if TvSkin.now().capital or stage._fgt.size() != 2:
+		return up
+	var f: Fighter = stage._fgt[i]
+	for n: String in [f.display_name(), f.short_name(), f.ring_name()]:
+		if n.to_upper() == up:
+			return n
+	return up
+
+
+## Quem trabalha na noite: o nome do pacote ou o de sempre.
+static func _staff(role: String, usual: String) -> String:
+	var own := String(TvSkin.now().pick(role, ""))
+	if own != "":
+		usual = own
+	return usual.to_upper() if TvSkin.now().capital else usual
+
+
+## O selo do canal de um pacote. Sem pacote, a marca da noite já está no placar.
+static func _seal(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
+	var s := TvSkin.now()
+	var channel := String(s.pick("canal", ""))
+	Boards.seal(ci, w, h, k, stage._tv_mark(), channel if channel != "" else stage._tv_name, stage.direct_side() >= 0, stage.theater_inset, _board, s, unit(w, h))
 
 
 static func kit_pair(stage: FightStage2D) -> Array:
@@ -761,6 +870,8 @@ static func bout_line(stage: FightStage2D) -> String:
 
 
 static func _rank(stage: FightStage2D, i: int) -> String:
+	if not bool(TvSkin.now().pick("nome_rank", true)):
+		return ""
 	var tag_now := stage._rank_tag(i)
 	if tag_now in ["C", "IC"]:
 		var fem := bool((stage._info[i] as Dictionary).get("fem", false))
@@ -774,12 +885,41 @@ static func _rank(stage: FightStage2D, i: int) -> String:
 static func person(stage: FightStage2D, i: int) -> String:
 	var parts := PackedStringArray()
 	if stage._fgt.size() == 2:
-		var f: Fighter = stage._fgt[i]
-		parts.append(DataDB.nation_name(f.nation))
-		parts.append(f.record_text() if f.is_pro() else I18n.t("Amador"))
+		for what: String in TvSkin.now().pick("nome_mostra", ["pais", "cartel"]):
+			var words := about(stage, i, what)
+			if words != "":
+				parts.append(words)
 	else:
 		parts.append(String((stage._info[i] as Dictionary).get("sub", "")))
 	return "   ·   ".join(parts)
+
+
+## Um dado do atleta como sai na placa dele.
+static func about(stage: FightStage2D, i: int, what: String) -> String:
+	var f: Fighter = stage._fgt[i]
+	match what:
+		"cartel":
+			return f.record_text() if f.is_pro() else I18n.t("Amador")
+		"pais":
+			return DataDB.nation_name(f.nation)
+		"cidade":
+			return f.city
+		"equipe":
+			return String((stage._info[i] as Dictionary).get("team", ""))
+		"idade":
+			var age := String(stage._tape[i][1]) if i < stage._tape.size() else ""
+			return I18n.t("%d anos") % int(age) if int(age) > 0 else ""
+		"altura":
+			return Fmt.height(f.height_cm)
+		"alcance":
+			return I18n.t("Envergadura %d cm") % f.reach_cm
+		"peso":
+			return I18n.t(String(stage.bout_info.get("div", "")))
+		"base":
+			return I18n.t(Styles.name(f.base))
+		"apelido":
+			return "“%s”" % f.nickname if f.nickname != "" else ""
+	return ""
 
 
 ## Que luta é esta: o lugar dela na noite, a categoria e os rounds.
@@ -803,10 +943,10 @@ static func _walk(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 	var i := stage._wk.who()
 	if stage._wk.opening():
 		var words := headline(stage)
-		bout(ci, w, h, Ink.span(stage._wk.house, 0.30, stage._wk.house_s - 0.04, 0.9, 0.3), GOLD if bool(stage.bout_info.get("title", false)) else _accent(stage),
+		bout(ci, w, h, Ink.span(stage._wk.house, 0.30, stage._wk.house_s - 0.04, 0.9, 0.3), TvSkin.now().gold if bool(stage.bout_info.get("title", false)) else _accent(stage),
 			String(stage.bout_info.get("event", "")).to_upper(), words[0], words[1], null, lift)
 		return
-	lower(ci, w, h, Ink.span(t, stage._wk.name_at(), stage._wk.name_at() + NAME_S), corner(i), String((stage._info[i] as Dictionary).name).to_upper(),
+	lower(ci, w, h, Ink.span(t, stage._wk.name_at(), stage._wk.name_at() + float(TvSkin.now().pick("nome_tempo", NAME_S))), corner(i), named(stage, i),
 		person(stage, i), false, lift, _rank(stage, i), stage._nat(i))
 
 
@@ -814,23 +954,36 @@ static func _intro(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift
 	var p := stage._intro_p()
 	for i in 2:
 		var a0 := 0.02 if FightStage2D._slot(i) == 0 else 0.24
-		lower(ci, w, h, Ink.span(p, a0, a0 + 0.17, 0.034, 0.014), corner(i), String((stage._info[i] as Dictionary).name).to_upper(), person(stage, i), i == 1, lift, _rank(stage, i), stage._nat(i))
+		lower(ci, w, h, Ink.span(p, a0, a0 + 0.17, 0.034, 0.014), corner(i), named(stage, i), person(stage, i), i == 1, lift, _rank(stage, i), stage._nat(i))
 	if not stage.boxed():
 		# O nome dele entra quando ele está sozinho no quadro; sem esse plano, na encarada.
 		var at := Vector2(0.445, 0.496) if stage.tv_opens() and bool(stage._act.full) else Vector2(0.72, 0.84)
-		lower(ci, w, h, Ink.span(p, at.x, at.y, 0.018 if stage.tv_opens() else 0.03, 0.008), SNOW, stage.program.referee.to_upper(), I18n.t("Árbitro"), false, lift)
+		lower(ci, w, h, Ink.span(p, at.x, at.y, 0.018 if stage.tv_opens() else 0.03, 0.008), TvSkin.now().snow, _staff("arbitro", stage.program.referee), I18n.t("Árbitro"), false, lift)
 
 
 static func _corner(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
 	if stage._medical_side >= 0:
 		return
 	var t := stage._bt - 0.8 - stage._girl_span()
+	if TvSkin.now().own:
+		pack_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, t, lift, [stage._nat(0), stage._nat(1)])
+		return
 	round_stats(ci, w, h, stage._short_names(), three(stage), stage._stat_r, Ink.span(t, STATS_AT, STATS_AT + STATS_S, 0.7), lift, kit_pair(stage), t - STATS_AT)
+
+
+## Os números do intervalo no desenho do pacote que está no ar. `t`: segundos desde que o intervalo abriu.
+static func pack_stats(ci: CanvasItem, w: float, h: float, names: Array, rows: Array, round_no: int, t: float, lift: float, nations: Array) -> void:
+	var s := TvSkin.now()
+	var by := String(s.pick("oferece", ""))
+	Boards.stats(ci, w, h, names, rows, s.say(I18n.t("ROUND %d") % round_no + ("   ·   " + by if by != "" else "")),
+		Ink.span(t, 0.25, 0.25 + float(s.pick("numeros_tempo", 5.0)), 0.9), lift, nations, s, unit(w, h))
 
 
 ## Golpes certos, quedas e controle. Um knockdown toma o lugar do controle: é ele que decide o round.
 static func three(stage: FightStage2D) -> Array:
 	var s: Array = stage._stat
+	if TvSkin.now().own:
+		return figures(s, stage._rs_eng, stage.boxed(), TvSkin.now().pick("numeros", []))
 	var rows := [["GOLPES", str(int(s[0].g)), str(int(s[1].g)), int(s[0].g), int(s[1].g)]]
 	if not stage.boxed():
 		rows.append(["QUEDAS", str(int(s[0].q)), str(int(s[1].q)), int(s[0].q), int(s[1].q)])
@@ -841,6 +994,38 @@ static func three(stage: FightStage2D) -> Array:
 		var b := float(stage._rs_eng[1].get("ctrl", 0.0))
 		if a + b >= 10.0:
 			rows.append(["CONTROLE", Fmt.elapsed(a), Fmt.elapsed(b), a, b])
+	return rows
+
+
+## Os números que o pacote pediu, na ordem dele.
+static func figures(stat: Array, engine: Array, boxing: bool, want: Array) -> Array:
+	var rows := []
+	for what: String in want:
+		match what:
+			"golpes":
+				rows.append(["GOLPES", str(int(stat[0].g)), str(int(stat[1].g)), int(stat[0].g), int(stat[1].g)])
+			"precisao":
+				var hit := [0, 0]
+				for i in 2:
+					hit[i] = roundi(100.0 * float(stat[i].g) / maxf(1.0, float(stat[i].get("a", 0))))
+				rows.append(["PRECISÃO", "%d%%" % hit[0], "%d%%" % hit[1], hit[0], hit[1]])
+			"cabeca", "corpo", "pernas":
+				var key: String = {"cabeca": "h", "corpo": "c", "pernas": "p"}[what]
+				if what != "pernas" or not boxing:
+					rows.append([{"cabeca": "CABEÇA", "corpo": "CORPO", "pernas": "PERNAS"}[what], str(int(stat[0].get(key, 0))), str(int(stat[1].get(key, 0))), int(stat[0].get(key, 0)), int(stat[1].get(key, 0))])
+			"knockdowns":
+				rows.append(["KNOCKDOWNS", str(int(stat[0].kd)), str(int(stat[1].kd)), int(stat[0].kd), int(stat[1].kd)])
+			"quedas":
+				if not boxing:
+					rows.append(["QUEDAS", str(int(stat[0].q)), str(int(stat[1].q)), int(stat[0].q), int(stat[1].q)])
+			"finalizacoes":
+				if not boxing:
+					rows.append(["FINALIZAÇÕES", str(int(stat[0].get("sub", 0))), str(int(stat[1].get("sub", 0))), int(stat[0].get("sub", 0)), int(stat[1].get("sub", 0))])
+			"controle":
+				if engine.size() == 2 and not boxing:
+					var a := float(engine[0].get("ctrl", 0.0))
+					var b := float(engine[1].get("ctrl", 0.0))
+					rows.append(["CONTROLE", Fmt.elapsed(a), Fmt.elapsed(b), a, b])
 	return rows
 
 
@@ -879,13 +1064,15 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 		line += "   ·   " + String(info.when)
 	var title := I18n.t(String(info.get("caption", ""))).trim_suffix("!")
 	var name := String(info.get("name", "")).to_upper()
+	if side >= 0 and not TvSkin.now().capital and name == String((stage._info[side] as Dictionary).name).to_upper():
+		name = named(stage, side)
 	if side < 0:
 		name = title if title != "" else I18n.t("EMPATE")
 		title = ""
 	elif title.is_empty():
 		title = I18n.t("VENCEDORA") if bool((stage._info[side] as Dictionary).get("fem", false)) else I18n.t("VENCEDOR")
 	var until := minf(6.9, FightStage2D.GESTURE_AT + 0.42) if stage._signature > 0 or stage._party > 0.0 else 6.9
-	var ink := GOLD if stage._ann_belt else (corner(side) if side >= 0 else SNOW)
+	var ink := TvSkin.now().gold if stage._ann_belt else (corner(side) if side >= 0 else TvSkin.now().snow)
 	lower(ci, w, h, Ink.span(stage._ann, 2.75, until), ink, name, line, side == 1, lift, title, "", ink)
 
 
@@ -899,7 +1086,7 @@ static func _speech(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lif
 	var u := unit(w, h)
 	if said[1].is_empty():
 		if stage._cap_rule:
-			subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), GOLD, k, lift)
+			subtitle(ci, w, h, stage._caption, I18n.t("ARBITRAGEM"), TvSkin.now().gold, k, lift)
 		return
 	var up := lift
 	if stage._intro_p() >= 0.0 or stage._walk_on() or stage._loc_on():
@@ -907,4 +1094,4 @@ static func _speech(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lif
 		up += 118.0 * u
 	elif stage._corner_on():
 		up += 96.0 * u
-	subtitle(ci, w, h, said[1], said[0], GOLD, k, up)
+	subtitle(ci, w, h, said[1], said[0], TvSkin.now().gold, k, up)

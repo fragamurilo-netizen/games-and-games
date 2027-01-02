@@ -420,8 +420,10 @@ static func ring_tones(one: Color, two: Color, roll: int) -> Array[Color]:
 static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictionary:
 	const Fightwear := preload("res://scripts/generation/ufc_fightwear.gd")
 	var official := Fightwear.profile(w, f)
+	# Os sorteios saem do nome de origem: trocar o nome do atleta não troca o calção dele.
+	var root := f.root_name()
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([f.id,f.first,f.last,"kit"])
+	r.seed = hash([f.id,root[0],root[1],"kit"])
 	var t := w.team(f.team_id) if w != null else null
 	var main := Color("16171b")
 	var accent := Color("c8102e")
@@ -444,7 +446,7 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		band = true
 	elif not f.look.has("bx_div"):
 		# Rolagem própria, para não mexer na sequência que decide corte, estampa e tecido.
-		var wear := absi(hash([f.id, f.first, f.last, "paleta"]))
+		var wear := absi(hash([f.id, root[0], root[1], "paleta"]))
 		var tones_of := ring_tones(main, accent, wear % 100)
 		main = tones_of[0]
 		accent = tones_of[1]
@@ -483,7 +485,7 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 	# Segunda seleção local para os novos moldes. Personalizações e
 	# conjuntos gravados têm prioridade e o RNG da carreira é intocado.
 	var gear := RandomNumberGenerator.new()
-	gear.seed = hash([f.id,f.first,f.last,"fardamento"])
+	gear.seed = hash([f.id,root[0],root[1],"fardamento"])
 	var options := [0,1,2,3,5,7]
 	match f.base:
 		"muay_thai","muaythai": options = [1,1,4,4,4,7]
@@ -499,7 +501,7 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 			pattern = int(official.estampa)
 	cut = clampi(int(lk.get("kit_cut", cut)), 0, CUTS.size() - 1)
 	# Camuflado, tigrado e respingo saem de um sorteio à parte, quase só nas bermudas soltas.
-	var art := absi(hash([f.id, f.first, f.last, "estampa"]))
+	var art := absi(hash([f.id, root[0], root[1], "estampa"]))
 	if official.is_empty() and not lk.has("sh_print") and not f.look.has("bx_div") and art % 100 < (34 if cut in [0, 3, 7] else 12):
 		pattern = ALL_OVER + [0, 0, 0, 1, 1, 2, 2, 3][floori(art / 100.0) % 8]
 	var fabric := r.randi_range(0, 2)

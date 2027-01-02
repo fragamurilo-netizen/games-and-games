@@ -40,7 +40,7 @@ static func model(r: Dictionary) -> Fighter:
 	f.birth_month = int(e.get("mes", 1))
 	f.southpaw = bool(e.get("canhoto", false))
 	var local := RandomNumberGenerator.new()
-	local.seed = hash(["fundamentos", f.first, f.last, f.division])
+	local.seed = hash(["fundamentos", f.root_name()[0], f.root_name()[1], f.division])
 	GenReal.body(f, local, f.division, int(e.get("altura", 0)))
 	f.reach_cm = int(e.get("envergadura", f.reach_cm))
 	RealWorld._profile(f,e,75.0)
