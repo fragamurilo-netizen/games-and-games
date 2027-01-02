@@ -215,15 +215,27 @@ func _marks(s: float, a: float) -> void:
 		if gap < 5.5:
 			var near_a := (1.0 - smoothstep(4.2, 5.5, gap)) * a
 			_label(_text, p + Vector2(-90 * s, -13 * s), String(spot.name), roundi(16 * s), Color(1, 1, 1, 0.92 * near_a), 180 * s, HORIZONTAL_ALIGNMENT_CENTER)
+	# Nome de gente: do mais perto para o mais longe, e quem ficaria escrito em cima de outro espera a vez.
+	var crowd: Array = []
 	for b in view.people:
 		if b.role == "" or near.get("who") == b or b.act_data.get("mute", false):
 			continue
 		var gap: float = b.at.distance_to(view.hero.at) / ArenaBowl.METER
-		if gap > 7.0:
-			continue
+		if gap <= 7.0:
+			crowd.append([gap, b])
+	crowd.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	var taken: Array[Rect2] = []
+	for one: Array in crowd:
+		var b: RefCounted = one[1]
+		var gap := float(one[0])
 		var p: Vector2 = view.on_screen(b.head + Vector3(0, 1.7, 0))
 		if p == Vector2.INF or p.y < 92 * s:
 			continue
+		var w := _text.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(16 * s)).x
+		var box := Rect2(p.x - w * 0.5, p.y - 18 * s, w, 24 * s)
+		if taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
+			continue
+		taken.append(box)
 		var fade := (1.0 - smoothstep(4.6, 7.0, gap)) * a
 		_label(_text, p + Vector2(-110 * s, 0), b.label, roundi(16 * s), Color(1, 1, 1, 0.92 * fade), 220 * s, HORIZONTAL_ALIGNMENT_CENTER)
 		if b.act_data.get("news", false):

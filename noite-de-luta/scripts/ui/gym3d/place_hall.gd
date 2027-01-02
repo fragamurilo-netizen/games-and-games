@@ -3,7 +3,11 @@ extends "res://scripts/ui/gym3d/place_gym.gd"
 ## O mesmo caminho nos três: balança e mesa na entrada, chave na parede, tatame de aquecer, jaula no meio, maca, gelo e
 ## comida do outro lado, arquibancada na frente e o pódio no fundo.
 const Crowd := preload("res://scripts/ui/fightweek/week_crowd.gd")
-const PINE := Color("#B58650")
+const PINE := Color("#B07F49")
+const FENCE := preload("res://scripts/ui/gym3d/place_fence.gdshader")
+## Altura do tablado da jaula, e quanto ele sobra para fora da grade.
+const DECK := 0.34
+const APRON := 0.58
 
 var cage_at := Vector2(1.4, -0.9)
 var cage_r := 3.5
@@ -126,7 +130,8 @@ func _ice(wall: Vector2, out: Vector2) -> void:
 	var turn := atan2(out.x, out.y)
 	var seat := wall + out * 0.42
 	_seat(seat, 1.5, turn)
-	var pail := seat + out * 0.66
+	# O balde fica onde o pé direito de quem senta encosta: a canela entra no gelo.
+	var pail := seat + out * 0.50 + out.orthogonal() * 0.17
 	s.tube(Vector3(pail.x, 0.0, pail.y), Vector3(pail.x, 0.36, pail.y), 0.27, Color("#2C6EA8"), Place.PAINT)
 	s.tube(Vector3(pail.x, 0.345, pail.y), Vector3(pail.x, 0.365, pail.y), 0.245, Color("#CFE2EC"), Place.PAINT)
 	for i in 8:
@@ -138,8 +143,8 @@ func _ice(wall: Vector2, out: Vector2) -> void:
 	var box := seat + out.orthogonal() * 1.25
 	s.block(Vector3(box.x, 0.24, box.y), Vector3(0.72, 0.46, 0.44), Color("#B3262E"), Place.PAINT, turn)
 	s.box(Vector3(box.x, 0.49, box.y), Vector3(0.74, 0.07, 0.46), WHITE, Place.PAINT, turn)
-	s.spot("gelo", "Gelo", pail + out * 0.62, pail, 1.1)
-	s.props["gelo"] = {"at": seat + out * 0.06, "face": out.angle(), "seat": 0.44}
+	s.spot("gelo", "Gelo", pail + out * 0.66, pail, 1.1)
+	s.props["gelo"] = {"at": seat + out * 0.06, "face": out.angle(), "seat": 0.44, "pail": pail}
 
 
 ## Canto de deitar: colchonete, toalha enrolada e mochila.
@@ -148,8 +153,19 @@ func _rest(c: Vector2, turn := 0.0) -> void:
 	s.box(Vector3(c.x, 0.03, c.y), Vector3(2.0, 0.06, 0.95), tint, Place.MAT, turn)
 	var p := Vector2(-0.78, 0).rotated(-turn)
 	s.tube(Vector3(c.x + p.x, 0.12, c.y + p.y) - Vector3(sin(turn), 0, cos(turn)) * 0.24, Vector3(c.x + p.x, 0.12, c.y + p.y) + Vector3(sin(turn), 0, cos(turn)) * 0.24, 0.075, WHITE, Place.CLOTH)
-	var q := Vector2(1.25, 0.2).rotated(-turn)
-	s.ball(Vector3(c.x + q.x, 0.19, c.y + q.y), Vector3(0.62, 0.36, 0.34), _house(0.2), Place.CLOTH)
+	# A bolsa dele: o rolo de pano, as pontas pretas e as alças.
+	var q := Vector2(1.42, 0.1).rotated(-turn)
+	var along := Vector3(sin(turn), 0, cos(turn))
+	var bag := Vector3(c.x + q.x, 0.17, c.y + q.y)
+	s.tube(bag - along * 0.30, bag + along * 0.30, 0.165, _house(0.25), Place.CLOTH)
+	for k: float in [-1.0, 1.0]:
+		s.tube(bag + along * 0.30 * k, bag + along * 0.325 * k, 0.168, BLACK, Place.LEATHER)
+	for k: float in [-0.12, 0.12]:
+		var flat := Vector3(along.z, 0, -along.x) * k * 0.5
+		for i in 5:
+			var a := PI * i / 5.0
+			var b := PI * (i + 1) / 5.0
+			s.tube(bag + flat + along * cos(a) * 0.13 + Vector3(0, 0.14 + sin(a) * 0.11, 0), bag + flat + along * cos(b) * 0.13 + Vector3(0, 0.14 + sin(b) * 0.11, 0), 0.012, BLACK, Place.CLOTH)
 	s.shade(Vector3(c.x, 0.05, c.y), Vector3(2.0, 0.1, 1.0), turn)
 	s.props["colchonete"] = {"at": Vector3(c.x, 0.06, c.y), "turn": turn}
 
@@ -168,7 +184,7 @@ func _tripod(c: Vector2, look: Vector2) -> void:
 
 ## Pódio de quatro lugares: no MMA amador são dois bronzes.
 func _podium(c: Vector2) -> void:
-	var tone := Color("#E9E7E0")
+	var tone := Color("#C9C6BD")
 	var rows := [[0.0, 0.62, "1"], [-1.12, 0.44, "2"], [1.12, 0.30, "3"], [2.24, 0.30, "3"]]
 	steps = []
 	for r: Array in rows:
@@ -195,13 +211,162 @@ func _backdrop(c: Vector2, span: Vector2) -> void:
 			s.words(Vector3(x, 0.25 + span.y - tall * 3.1 * (r + 0.55), c.y + 0.045), name, tall, Color(_accent(), 0.92) if (r + int(k > 0.0)) % 2 == 0 else Color(_accent(), 0.42), 0.0)
 
 
+## Folha plana de oito lados com a luz assada por anel: a lona e a beirada do tablado.
+func _octo(c: Vector2, r0: float, r1: float, y: float, tint: Color, mat: int) -> void:
+	var rings := maxi(1, ceili((r1 - r0) / 0.55))
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	const SEG := 32
+	for j in rings + 1:
+		var r := lerpf(r0, r1, float(j) / rings)
+		for i in SEG:
+			var a := TAU * (float(i) / SEG) + TAU / 16.0
+			# Distância até o lado do octógono nesta direção.
+			var part := fposmod(a - TAU / 16.0, TAU / 8.0) - TAU / 16.0
+			var d := r * cos(PI / 8.0) / cos(part)
+			var p := Vector3(c.x + cos(a) * d, y, c.y + sin(a) * d)
+			points.append(p * Place.M)
+			normals.append(Vector3.UP)
+			var l := s.light_at(p, Vector3.UP) * 0.5
+			colors.append(Color(l.r, l.g, l.b, 1.0))
+	for j in rings:
+		for i in SEG:
+			var k := (i + 1) % SEG
+			index.append_array([j * SEG + i, (j + 1) * SEG + i, j * SEG + k, j * SEG + k, (j + 1) * SEG + i, (j + 1) * SEG + k])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var coat := s.surface_material(true)
+	coat.set_shader_parameter("kind", mat)
+	coat.set_shader_parameter("tint", tint)
+	coat.set_shader_parameter("second", tint)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = coat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(node)
+
+
+## Letra pintada na lona, lida de quem olha para o fundo do ginásio.
+func _painted(at: Vector3, text: String, tall: float, tint: Color, turn := 0.0) -> void:
+	var l := s.words(at, text, tall, tint, 0.0, true)
+	l.rotation = Vector3(-PI * 0.5, turn, 0.0)
+	l.render_priority = 1
+
+
+## A jaula do campeonato: tablado baixo com saia na cor do evento, lona clara, grade preta inteira e acolchoado. O atleta
+## dá a volta por fora e só sobe o degrau quando é chamado.
+func _octagon(c: Vector2, r: float, gate: int) -> void:
+	var out := r + APRON
+	var pad := Color("#17181C")
+	var tone := _house()
+	s.fences.append(Vector3(c.x, c.y, out))
+	var wire := ShaderMaterial.new()
+	wire.shader = FENCE
+	wire.set_shader_parameter("chain", FightView3D._chain_texture())
+	var tall := 1.76
+	var top := DECK + tall
+	var inner: Array[Vector2] = []
+	var outer: Array[Vector2] = []
+	for i in 8:
+		var way := Vector2.from_angle(TAU * (i + 0.5) / 8.0)
+		inner.append(c + way * r)
+		outer.append(c + way * out)
+	var side := inner[0].distance_to(inner[1])
+	wire.set_shader_parameter("repeats", Vector2(roundf(side / 0.062), roundf(tall / 0.062)))
+	wire.set_shader_parameter("light", clampf(s.light_at(Vector3(c.x, 1.4, c.y), Vector3.UP).get_luminance(), 0.35, 1.1))
+	# Lona e beirada.
+	_octo(c, 0.0, r, DECK, Color("#B9B6AC") if tier < 2 else Color("#C8C6BF"), Place.CLOTH)
+	_octo(c, r, out, DECK, Color("#1D1F24"), Place.RUBBER)
+	for i in 8:
+		var a := inner[i]
+		var b := inner[(i + 1) % 8]
+		var mid := (a + b) * 0.5
+		var turn := -(b - a).angle()
+		# Saia do tablado, com a faixa do evento.
+		var p := outer[i]
+		var q := outer[(i + 1) % 8]
+		var low := (p + q) * 0.5
+		s.box(Vector3(low.x, DECK * 0.5, low.y), Vector3(p.distance_to(q) + 0.03, DECK, 0.05), tone, Place.CLOTH, turn)
+		s.box(Vector3(low.x, DECK - 0.02, low.y), Vector3(p.distance_to(q) + 0.05, 0.05, 0.07), pad, Place.LEATHER, turn)
+		if tier == 2:
+			s.box(Vector3(low.x, DECK * 0.44, low.y) + Vector3(cos(-turn + PI * 0.5), 0, sin(-turn + PI * 0.5)) * 0.0, Vector3(p.distance_to(q) * 0.96, 0.035, 0.066), _accent(), Place.GLOW, turn)
+		# Dois postes têm a cor dos cantos; os outros são pretos.
+		var corner: Color = {1: Color("#B3121C"), 5: Color("#1C4FA8")}.get(i, pad)
+		s.tube(Vector3(a.x, DECK, a.y), Vector3(a.x, top + 0.09, a.y), 0.088, corner, Place.LEATHER)
+		s.tube(Vector3(a.x, top, a.y), Vector3(b.x, top, b.y), 0.066, pad, Place.LEATHER)
+		s.tube(Vector3(a.x, top + 0.045, a.y), Vector3(b.x, top + 0.045, b.y), 0.030, tone, Place.LEATHER)
+		s.tube(Vector3(a.x, DECK + 0.07, a.y), Vector3(b.x, DECK + 0.07, b.y), 0.062, pad, Place.LEATHER)
+		if i == gate:
+			# A porta: moldura de metal, ferrolho e o degrau na frente.
+			for k: float in [0.24, 0.76]:
+				var m := a.lerp(b, k)
+				s.tube(Vector3(m.x, DECK + 0.07, m.y), Vector3(m.x, top, m.y), 0.030, CHROME)
+			var bolt := a.lerp(b, 0.76)
+			s.box(Vector3(bolt.x, DECK + 0.95, bolt.y), Vector3(0.16, 0.10, 0.09), Color("#B7BCC2"), Place.METAL, turn)
+			var way := (mid - c).normalized()
+			var step := c + way * (out * cos(PI / 8.0) + 0.17)
+			s.block(Vector3(step.x, DECK * 0.25, step.y), Vector3(1.0, DECK * 0.5, 0.34), Color("#2A2D33"), Place.RUBBER, turn)
+		var panel := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(side, tall) * Place.M
+		panel.mesh = quad
+		panel.material_override = wire
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		panel.position = Vector3(mid.x, DECK + tall * 0.5, mid.y) * Place.M
+		panel.rotation.y = turn
+		s.add_child(panel)
+	s.post(c, out - 0.02)
+	s.shade(Vector3(c.x, DECK * 0.5, c.y), Vector3(out * 1.8, DECK, out * 1.8))
+	# O nome do campeonato no meio da lona e a faixa de aviso perto da grade.
+	_octo(c, 0.0, 1.18, DECK + 0.004, tone, Place.CLOTH)
+	_octo(c, r * 0.80, r * 0.80 + 0.07, DECK + 0.004, tone, Place.CLOTH)
+	_painted(Vector3(c.x, DECK + 0.010, c.y), String(info.get("short", "MMA")), 0.74, _accent())
+	var lit := clampf(s.light_at(Vector3(c.x, DECK, c.y), Vector3.UP).get_luminance(), 0.3, 1.0)
+	_painted(Vector3(c.x, DECK + 0.010, c.y + r * 0.60), String(info.get("name", "")).to_upper(), 0.30, Color(tone.r * lit, tone.g * lit, tone.b * lit))
+	# Banquinho de cada canto, esperando do lado de fora.
+	for i: int in [1, 5]:
+		var at := c + (inner[i] - c).normalized() * (r + APRON * 0.52)
+		var col := Color("#B3121C") if i == 1 else Color("#1C4FA8")
+		s.tube(Vector3(at.x, DECK, at.y), Vector3(at.x, DECK + 0.40, at.y), 0.03, STEEL)
+		s.tube(Vector3(at.x, DECK + 0.38, at.y), Vector3(at.x, DECK + 0.44, at.y), 0.17, col, Place.LEATHER)
+
+
+## Mesa dos jurados e do cronometrista, encostada na jaula.
+func _judges(c: Vector2, turn: float) -> void:
+	_table(c, 2.1, Color("#1B1D22"), turn)
+	var out := Vector2(sin(turn), cos(turn))
+	var side := out.orthogonal()
+	s.box(Vector3(c.x + out.x * 0.37, 0.42, c.y + out.y * 0.37), Vector3(2.0, 0.30, 0.02), _house(), Place.CLOTH, turn)
+	for k: float in [-0.62, 0.0, 0.62]:
+		var p := c + side * k + out * 0.10
+		s.box(Vector3(p.x, 0.772, p.y), Vector3(0.22, 0.012, 0.30), Color("#ECEAE2"), Place.PAINT, turn + 0.1 * k)
+	# O gongo.
+	var g := c + side * 0.92
+	s.tube(Vector3(g.x, 0.76, g.y), Vector3(g.x, 0.90, g.y), 0.09, Color("#C79A33"))
+	var seats: Array = []
+	for k: float in [-0.62, 0.0, 0.62]:
+		var p := c + side * k - out * 0.66
+		s.box(Vector3(p.x, 0.43, p.y), Vector3(0.42, 0.04, 0.42), BLACK, Place.PAINT, turn)
+		s.box(Vector3(p.x - out.x * 0.20, 0.72, p.y - out.y * 0.20), Vector3(0.42, 0.34, 0.03), BLACK, Place.PAINT, turn)
+		for q: float in [-0.17, 0.17]:
+			s.tube(Vector3(p.x + side.x * q, 0.0, p.y + side.y * q), Vector3(p.x + side.x * q, 0.42, p.y + side.y * q), 0.014, CHROME)
+		seats.append(p + out * 0.06)
+	s.props["jurados"] = [seats, out.angle()]
+
+
 ## O que existe em todo campeonato, na posição que o salão permite.
 func _works(hx: float, hz: float) -> void:
-	# Jaula no meio, com o acolchoado do evento e tatame em volta.
-	_mats(cage_at, Vector2(cage_r * 2.0 + 2.2, cage_r * 2.0 + 2.2), Color("#2B4C7E") if tier < 2 else Color("#22252B"))
-	_cage(cage_at, cage_r, 0.0, 3)
-	s.spots.pop_back()
-	s.spot("jaula", "Jaula", cage_at + Vector2(-cage_r - 0.75, 0), cage_at, 1.5)
+	_octagon(cage_at, cage_r, 3)
+	s.spot("jaula", "Jaula", cage_at + Vector2(-cage_r - APRON - 0.72, 0), cage_at, 1.4)
+	_judges(cage_at + Vector2(cage_r + APRON + 0.95, 0.9), -PI * 0.5)
 	# Mesa da organização e balança, perto da entrada.
 	var desk := Vector2(-hx + 2.3, front - 2.9)
 	_desk(desk, PI)
@@ -212,7 +377,7 @@ func _works(hx: float, hz: float) -> void:
 	s.spot("chave", "Chave", Vector2(-hx + 1.7, -1.5), Vector2(-hx, -1.5), 1.3)
 	# Aquecimento no fundo, à esquerda.
 	var warm := Vector2(-hx + 3.5, -hz + 2.6)
-	_mats(warm, Vector2(5.4, 3.9), _house(0.28))
+	_mats(warm, Vector2(5.4, 3.9), _house(0.40))
 	_wall_pads(Vector3(-hx + 1.4, 0.05, -hz + 0.06), Vector3(1.2, 0, 0), 4, _house(0.1), BLACK)
 	s.spot("aquece", "Aquecimento", warm + Vector2(0.5, 1.2), warm, 1.5)
 	s.props["aquece"] = warm
@@ -227,7 +392,7 @@ func _works(hx: float, hz: float) -> void:
 	s.spot("come", "Comida", Vector2(hx - 1.9, 1.8), Vector2(hx - 0.8, 1.8), 1.2)
 	_cooler(Vector2(hx - 0.5, 0.2))
 	# Câmera do técnico na beira da grade.
-	var tripod := cage_at + Vector2(cage_r + 0.55, -cage_r * 0.72)
+	var tripod := cage_at + Vector2(cage_r + 0.72, -cage_r * 0.84)
 	_tripod(tripod, cage_at)
 	s.spot("video", "Câmera do técnico", tripod + Vector2(0.75, -0.35), tripod, 1.0)
 	# Pódio no fundo, na frente do painel.
@@ -253,16 +418,25 @@ func _municipal() -> void:
 	front = 4.7
 	cage_r = 3.35
 	cage_at = Vector2(1.1, -0.9)
-	s.ambience = Color(0.30, 0.30, 0.31)
+	# A luz da janela muda com a hora: sol baixo de manhã, branco ao meio-dia, laranja no fim da tarde, azul à noite.
+	var h := float(info.get("hour", 9.0))
+	var day := clampf(minf((h - 5.5) / 2.0, (19.0 - h) / 1.6), 0.0, 1.0)
+	var low := maxf(smoothstep(10.5, 7.0, h), smoothstep(14.5, 17.6, h))
+	var sky := Color("#26364E").lerp(Color("#EDF0EE").lerp(Color("#FFC57E"), low), day)
+	s.ambience = Color(0.13, 0.15, 0.20).lerp(Color(0.25, 0.245, 0.24), day)
 	for x: float in [-7.0, -0.6, 5.8]:
 		for z: float in [-4.6, 0.6, 5.4]:
-			_pendant(Vector3(x, 5.9, z), Color(1.0, 0.95, 0.86), 1.05, 7.4)
+			_pendant(Vector3(x, 5.9, z), Color(1.0, 0.93, 0.82), 0.66, 6.6)
 	for i in 4:
-		_window(Vector3(-7.4 + 4.9 * i, 5.55, -hz + 0.03), Vector2(3.7, 1.15), 0.0, Color("#F3E3C4"), 2, 6)
-	s.shaft(Vector3(-2.5, 5.5, -hz + 0.1), Vector3(-0.6, 0.1, -2.6), Color("#FFE2B0"), 0.8, 1.9, 0.20)
-	s.shaft(Vector3(2.4, 5.5, -hz + 0.1), Vector3(4.3, 0.1, -2.9), Color("#FFE2B0"), 0.8, 1.9, 0.20)
-	_shell(Color("#C8C1AE"), Place.WALL, Color("#C8C1AE"), PINE, Place.WOOD, PINE.darkened(0.35), Color("#5B5F63"))
-	_band(0.85, 1.7, Color("#3E6A8F"))
+		var x := -7.4 + 4.9 * i
+		_window(Vector3(x, 5.55, -hz + 0.03), Vector2(3.7, 1.15), 0.0, sky, 2, 6)
+		s.lamp(Vector3(x, 4.9, -hz + 1.0), sky, 0.85 * day, 3.4)
+	if day > 0.3:
+		var lean := lerpf(1.9, -1.9, clampf((h - 7.0) / 11.0, 0.0, 1.0))
+		for x: float in [-7.4, -2.5, 2.4, 7.3]:
+			s.shaft(Vector3(x, 5.5, -hz + 0.1), Vector3(x + lean, 0.1, -2.8), sky, 0.8, 1.9, 0.17 * day)
+	_shell(Color("#B9B19C"), Place.WALL, Color("#B9B19C"), PINE, Place.COURT, PINE.darkened(0.35), Color("#4B4F53"))
+	_band(0.85, 1.7, Color("#2F587C"))
 	_band(1.74, 0.07, Color("#E3DCC8"))
 	for x: float in [-7.0, -2.3, 2.4, 7.1]:
 		s.box(Vector3(x, 6.55, 0), Vector3(0.16, 0.42, 16.2), Color("#3A3F45"), Place.METAL)
@@ -289,12 +463,15 @@ func _federation() -> void:
 	front = 5.2
 	cage_r = 3.75
 	cage_at = Vector2(1.4, -1.5)
-	s.ambience = Color(0.24, 0.25, 0.28)
+	s.ambience = Color(0.19, 0.20, 0.23)
 	for x: float in [-9.2, -3.1, 3.0, 9.1]:
 		for z: float in [-6.2, -0.4, 5.4]:
-			_strip(Vector3(x, 7.6, z), 2.6, true, Color(0.96, 0.98, 1.0), 1.25, 9.0)
-	_shell(Color("#5D646D"), Place.WALL, Color("#5D646D"), Color("#474C54"), Place.RUBBER, Color("#8B8F96"), Color("#2C3036"))
-	_band(1.0, 2.0, _house(0.35))
+			_strip(Vector3(x, 7.6, z), 2.6, true, Color(0.95, 0.98, 1.0), 0.40, 8.0)
+	# Três refletores sobre a jaula: o resto do ginásio fica um tom abaixo dela.
+	for k: float in [-1.0, 0.0, 1.0]:
+		s.lamp(Vector3(cage_at.x + 2.2 * k, 6.8, cage_at.y), Color(1.0, 0.97, 0.91), 1.5, 6.4, 0.66)
+	_shell(Color("#565C64"), Place.WALL, Color("#565C64"), Color("#3B3F46"), Place.RUBBER, Color("#7C8087"), Color("#24282D"))
+	_band(1.0, 2.0, _house(0.42))
 	# Pano preto atrás do pódio e o telão com o nome do campeonato.
 	s.box(Vector3(cage_at.x, 2.9, -hz + 0.10), Vector3(15.0, 5.8, 0.08), Color("#111216"), Place.CLOTH)
 	s.box(Vector3(cage_at.x, 5.0, -hz + 0.20), Vector3(7.6, 2.3, 0.14), BLACK, Place.METAL)
@@ -318,7 +495,7 @@ func _world() -> void:
 	front = 6.0
 	cage_r = 4.1
 	cage_at = Vector2(1.6, -1.9)
-	s.ambience = Color(0.15, 0.16, 0.20)
+	s.ambience = Color(0.10, 0.11, 0.15)
 	# Treliça quadrada sobre a jaula, com a luz toda nela.
 	var h := 7.2
 	for k: float in [-1.0, 1.0]:
@@ -331,10 +508,10 @@ func _world() -> void:
 		for x: float in [-3.6, -1.2, 1.2, 3.6]:
 			s.box(Vector3(cage_at.x + x, h - 0.16, cage_at.y + 5.0 * k), Vector3(0.34, 0.26, 0.34), BLACK, Place.METAL)
 			s.box(Vector3(cage_at.x + x, h - 0.30, cage_at.y + 5.0 * k), Vector3(0.26, 0.03, 0.26), Color(1.0, 0.97, 0.92), Place.GLOW)
-			s.lamp(Vector3(cage_at.x + x, h - 0.6, cage_at.y + 4.0 * k), Color(1.0, 0.97, 0.92), 1.15, 8.6)
+			s.lamp(Vector3(cage_at.x + x * 0.7, h - 0.4, cage_at.y + 1.6 * k), Color(1.0, 0.97, 0.92), 1.35, 7.0, 0.62)
 	for x: float in [-13.0, 13.0]:
 		for z: float in [-8.6, -2.6, 3.4]:
-			_strip(Vector3(x, 5.4, z), 2.2, false, Color(0.92, 0.95, 1.0), 1.05, 6.6)
+			_strip(Vector3(x, 8.6, z), 2.2, false, Color(0.80, 0.88, 1.0), 0.62, 6.6)
 	_shell(Color("#23262C"), Place.WALL, Color("#23262C"), Color("#2A2D33"), Place.VINYL, Color("#3A3D44"), Color("#101216"))
 	_band(1.3, 2.6, _house(0.55))
 	s.box(Vector3(cage_at.x, 5.4, -hz + 0.20), Vector3(13.2, 3.5, 0.2), BLACK, Place.METAL)
@@ -374,6 +551,9 @@ func _people() -> void:
 			if crowd.rng.randf() < fill * lerpf(1.1, 0.75, float(r) / rows) and not (r == 0 and absf(x - (cage_at.x - 3.2)) < 1.6):
 				crowd.put(Vector3(x + crowd.rng.randf_range(-0.10, 0.10), rise * (r + 1) - 0.02, front + deep * (r + 0.45)), -PI * 0.5 + atan2(-(x - cage_at.x), 9.0) * -0.6, 1 if crowd.rng.randf() < 0.86 else 0, lerpf(1.0, 0.62, float(r) / rows) * float([1.0, 0.92, 0.66][tier]))
 			x += 0.64
+	var bench: Array = s.props.get("jurados", [[], 0.0])
+	for p: Vector2 in bench[0]:
+		crowd.put(Vector3(p.x, 0.44, p.y), float(bench[1]), 1, float([0.95, 0.85, 0.7][tier]), 3)
 	if tier == 2:
 		# Balcão do outro lado, atrás do telão baixo: a arena fecha em volta.
 		for r in 3:

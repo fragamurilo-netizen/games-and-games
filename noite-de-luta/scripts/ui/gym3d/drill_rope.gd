@@ -186,12 +186,14 @@ func _paint(s: float) -> void:
 			var r := big * (1.0 + maxf(0.0, wait) * 2.1)
 			var near := absf(wait) <= _slack()
 			draw_arc(mid, r + 3 * s, 0, TAU, 56, Color.WHITE if not near else GREEN, (7.0 if near else 4.0) * s, true)
-	var y := (118.0 if tall else 92.0) * s
+	# Deitado, a conta fica ao lado do corpo; em pé, por cima da cabeça.
+	var y := (118.0 if tall else 250.0) * s
+	var mid2 := size.x * (0.5 if tall else 0.27)
 	if streak >= 3:
-		var px := roundi((58.0 + 16.0 * _bump) * s)
+		var px := roundi((58.0 if tall else 96.0) * s + 16.0 * _bump * s)
 		var words := str(streak)
-		draw_string(_bold, Vector2(0, y + 52 * s + 2), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(0, 0, 0, 0.5))
-		draw_string(_bold, Vector2(0, y + 52 * s), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color.WHITE)
+		draw_string(_bold, Vector2(mid2 - 200 * s, y + 52 * s + 2), words, HORIZONTAL_ALIGNMENT_CENTER, 400 * s, px, Color(0, 0, 0, 0.5))
+		draw_string(_bold, Vector2(mid2 - 200 * s, y + 52 * s), words, HORIZONTAL_ALIGNMENT_CENTER, 400 * s, px, Color.WHITE)
 	if off >= 0.0:
 		var score := 0.0
 		for p: Array in _parts():
@@ -199,7 +201,7 @@ func _paint(s: float) -> void:
 		var kg := "−" + Fmt.kg(lerpf(0.3, 0.95, score) * (1.0 - left / length))
 		var px := roundi(26 * s)
 		var w := _bold.get_string_size(kg, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 24 * s
-		var box := Rect2((size.x - w) * 0.5, y + 68 * s, w, 38 * s)
+		var box := Rect2(mid2 - w * 0.5, y + 68 * s, w, 38 * s)
 		draw_rect(box, INK)
 		draw_string(_bold, box.position + Vector2(12 * s, 28 * s), kg, HORIZONTAL_ALIGNMENT_LEFT, -1, px, GREEN)
 

@@ -245,7 +245,9 @@ func _stamp(k: float, m: float) -> void:
 	var z := 1.0 + 1.4 * pow(1.0 - s, 2.0)
 	var words := I18n.t("Melhor do campeonato").to_upper()
 	var wide := minf(250.0 * k, size.x * 0.42)
-	draw_set_transform(Vector2(size.x - m - wide * 0.52, 176 * k), -0.10, Vector2(z, z))
+	# Folha estreita: a colocação ocupa a linha toda, e o carimbo cai logo abaixo dela.
+	var narrow := size.x < 640.0 * k
+	draw_set_transform(Vector2(size.x - m - wide * 0.52, (234 if narrow else 176) * k), -0.05 if narrow else -0.10, Vector2(z, z) * (0.84 if narrow else 1.0))
 	draw_rect(Rect2(-wide * 0.5, -24 * k, wide, 48 * k), Color(PEN, 0.2 + 0.7 * s), false, 4.0 * k)
 	PosterLabel.print_line(self, Rect2(-wide * 0.5 + 9 * k, -24 * k, wide - 18 * k, 48 * k), words, roundi(28 * k), Color(PEN, 0.2 + 0.7 * s), 100.0, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_set_transform(Vector2.ZERO)

@@ -2,13 +2,14 @@ extends Node3D
 ## Oficina dos lugares por onde o atleta anda. Cada lugar descreve paredes, aparelhos e lâmpadas em METROS; aqui isso
 ## vira poucos lotes de desenho, com a luz e a sombra de contato assadas na montagem. Nada disso mexe no mundo.
 const M := ArenaBowl.METER
-enum { PAINT, RUBBER, MAT, WOOD, BRICK, CONCRETE, METAL, LEATHER, GLOW, CLOTH, WALL, SHEET_ROOF, VINYL, TILE }
+enum { PAINT, RUBBER, MAT, WOOD, BRICK, CONCRETE, METAL, LEATHER, GLOW, CLOTH, WALL, SHEET_ROOF, VINYL, TILE, COURT }
 const SURFACE := preload("res://scripts/ui/gym3d/place_surface.gdshader")
 
 ## Largura (X), altura e profundidade (Z) do salão, com o meio do piso na origem.
 var size := Vector3(16, 4.6, 12)
 var level := 1
-## Lâmpadas: {"p": Vector3, "c": Color, "e": força, "r": alcance, "n": direção (para baixo por padrão), "wide": bool}
+## Lâmpadas: {"p": Vector3, "c": Color, "e": força, "r": alcance, "cone": abertura do refletor apontado para o piso, em
+## radianos (0 = ilumina para todo lado)}
 var lamps: Array[Dictionary] = []
 ## Volumes que seguram a pessoa no lugar: {"c": Vector2, "h": Vector2} ou {"c": Vector2, "r": raio}. Em metros.
 var solids: Array[Dictionary] = []
@@ -77,8 +78,8 @@ func spot(id: String, name: String, at: Vector2, mark: Vector2, r := 1.1) -> voi
 	spots.append({"id": id, "name": name, "at": at, "mark": mark, "face": (mark - at).angle() if mark != at else 0.0, "r": r})
 
 
-func lamp(p: Vector3, c := Color(1.0, 0.95, 0.88), e := 1.0, r := 6.0) -> void:
-	lamps.append({"p": p, "c": c, "e": e, "r": r})
+func lamp(p: Vector3, c := Color(1.0, 0.95, 0.88), e := 1.0, r := 6.0, cone := 0.0) -> void:
+	lamps.append({"p": p, "c": c, "e": e, "r": r, "cone": cone})
 
 
 ## Plano grande (piso, parede, teto): `a` e `b` são os lados, em metros, a partir de `from`.
@@ -221,7 +222,11 @@ func light_at(p: Vector3, n: Vector3) -> Color:
 		if far > reach * 2.2:
 			continue
 		var fall := 1.0 / (1.0 + pow(far / reach * 1.9, 2.0))
-		var face := maxf(0.0, n.dot(d / maxf(far, 0.001)) * 0.82 + 0.18)
+		var way := d / maxf(far, 0.001)
+		var face := maxf(0.0, n.dot(way) * 0.82 + 0.18)
+		var cone := float(l.get("cone", 0.0))
+		if cone > 0.0:
+			fall *= smoothstep(cos(cone), cos(cone * 0.62), way.y)
 		sum += (l.c as Color) * (float(l.e) * fall * face)
 	return sum
 

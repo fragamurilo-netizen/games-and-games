@@ -71,6 +71,15 @@ func deal(w: GameWorld, f: Fighter, c: Dictionary) -> void:
 	queue_redraw()
 
 
+## Antes do sorteio: a folha está na parede com as linhas vazias.
+func blank(note: String) -> void:
+	sub = note
+	for r in cols.size():
+		(cols[r] as Array).fill({})
+		outs[r] = []
+	queue_redraw()
+
+
 static func _how(m: Array) -> String:
 	match String(m[3]):
 		"KO", "TKO":
@@ -236,6 +245,9 @@ func _draw() -> void:
 				_flag(Rect2(at + Vector2(0, -px * 0.82), Vector2(px * 1.35, px * 0.90)), String(who.nat))
 				at.x += px * 1.62
 			var words := String(who.name) if r == 0 and not (tight and flags) else String(who.short)
+			if r > 0 and Fonts.cut(750.0, 84.0).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
+				# Coluna estreita: à mão ninguém escreve o sobrenome composto inteiro.
+				words = words.get_slice(" ", words.get_slice_count(" ") - 1)
 			if r > 0:
 				words = words.substr(0, ceili(words.length() * seen))
 			# Impresso na primeira coluna, escrito à mão nas outras.

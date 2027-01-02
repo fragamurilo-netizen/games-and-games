@@ -95,7 +95,8 @@ func person(parent: Node3D, look: Dictionary, wear := "tecnico", tint := Color("
 	rig.skin = rig.face.skin
 	rig.hair = rig.face.hair
 	rig._read_face()
-	rig.dress_staff(wear)
+	# Parente e gente da mesa usam camisa polo e calça; quem entrega medalha, terno.
+	rig.dress_staff(String({"casa": "auxiliar", "oficial": "auxiliar", "terno": "promotor"}.get(wear, wear)))
 	_tall = clampf(float(look.get("height", 166 if extra.fem else 177)) / 179.0, 0.55, 1.12)
 	rig.height_k = 1.0
 	rig.shirt = tint

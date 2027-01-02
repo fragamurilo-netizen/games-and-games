@@ -39,7 +39,9 @@ func _draw() -> void:
 	if view == null:
 		return
 	var s := k()
-	if show_bars and not bars.is_empty():
+	# No celular em pé a cartela de chegada ocupa o alto: o resto espera ela sair.
+	var clear := _card <= 0.0 or size.x > size.y
+	if show_bars and not bars.is_empty() and clear:
 		_body_card(s)
 	if digits != "":
 		_scale_plate(s)
@@ -47,9 +49,21 @@ func _draw() -> void:
 		_caption(s)
 	if quiet:
 		return
-	if goal != "":
+	if goal != "" and clear:
 		_note(s)
 	_lead(s)
+
+
+## A placa da ação desvia do corpo e do recado.
+func _anchor() -> Vector2:
+	var p := super._anchor()
+	var s := k()
+	var half := (_mid.get_string_size(verb, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(21 * s)).x + 64 * s) * 0.5
+	if show_bars and p.y < 262 * s:
+		p.x = maxf(p.x, 226 * s + half)
+	if goal != "" and p.y < 262 * s:
+		p.x = minf(p.x, size.x - 290 * s - half)
+	return p
 
 
 func tell(text: String, seconds := 3.4) -> void:
@@ -138,7 +152,9 @@ func _lead(s: float) -> void:
 	var edge := 34.0 * s
 	var seen := p != Vector2.INF and p.x > edge and p.x < size.x - edge
 	if seen:
-		p.y = clampf(p.y, 170.0 * s, size.y * 0.62)
+		# Não passa por cima do corpo nem do recado.
+		var roof := 250.0 if p.x < 300.0 * s and show_bars or p.x > size.x - 340.0 * s else 150.0
+		p.y = clampf(p.y, roof * s, size.y * 0.62)
 		var drop := (4.0 + 7.0 * beat) * s
 		var tip := p + Vector2(0, drop)
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-13, -20) * s, tip + Vector2(13, -20) * s]), RED)

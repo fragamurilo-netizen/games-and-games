@@ -13,6 +13,7 @@ const Wall := preload("res://scripts/ui/amateur/wall_parts.gd")
 const Parts := preload("res://scripts/ui/create/sheet_parts.gd")
 const Lens := preload("res://scripts/ui/gym3d/place_lens.gd")
 const Rope := preload("res://scripts/ui/gym3d/drill_rope.gd")
+const Medal := preload("res://scripts/ui/gym3d/neck_medal.gd")
 const Z := preload("res://scripts/ui/create/sheet_size.gd")
 const TIERS := {"inter": 0, "copa": 0, "est": 1, "nac": 1, "cont": 2, "mun": 2}
 ## Hora de cada luta do dia, em minutos, conforme quantas o dia tem.
@@ -32,7 +33,10 @@ var _then := Callable()
 var _folio: Control ## folha aberta por cima do ginásio
 var _folio_go: Callable
 var _prop: Node3D
-var _medal: Node3D
+var _medals: Array = []
+var _flying: Array = [] ## bandeiras que sobem no pódio internacional
+var _ask_as := "" ## "luta" ou "peso": o que o técnico veio perguntar
+var _said := ""
 var _noise_t := 4.0
 var _heat := 0.12
 var _card: Label
@@ -81,7 +85,8 @@ func _rebuild() -> void:
 	_drill = null
 	_folio = null
 	_card = null
-	_medal = null
+	_medals = []
+	_flying = []
 	_prop = null
 	_listener = null
 	_speaker = null
@@ -139,14 +144,21 @@ func _scene() -> void:
 			if x != null and x.nation not in codes:
 				codes.append(x.nation)
 	var hall := {"tier": _tier, "name": Am.title(ev), "small": "%s · %s" % [String(ev.city), GameWorld.week_short(int(ev.week))], "short": "MMA", "c1": c1, "c2": c2,
-		"seed": int(ev.id), "flags": codes, "clock": _hour(), "city": String(ev.city)}
+		"seed": int(ev.id), "flags": codes, "clock": _hour(), "hour": _clock / 60.0, "city": String(ev.city)}
 	if String(_c.phase) == "noite":
 		hall["fill"] = 0.0
 	_view.build(func(place: Node3D) -> void: _gym.build(place, hall))
+	match _tier:
+		0:
+			var late := _clock / 60.0
+			_view.mood("quadra", Color("#FFE9CC") if late < 16.0 else Color("#FFD9A8"), Color("#DCE8F6"))
+		1:
+			_view.mood("quadra", Color("#FFF7EC"), Color("#C9DBF2"))
+		_:
+			_view.mood("arena", Color("#BFD2FF"), Color("#FFE0C2"))
 	_life = Life.new()
 	_life.begin(_view, _gym, hash([_w.seed, int(ev.id), int(_c.r), "ginasio"]))
-	var hero := Body.new()
-	hero.athlete(_view.room, _f, "treino", Color("#16181D"), t.color1 if t != null else c1, t.short if t != null else "")
+	var hero := _dressed("balanca" if String(_c.phase) == "peso" else "treino")
 	var at: Vector2 = _spot("entrada").at
 	var face := PI
 	if _from == "luta":
@@ -154,6 +166,22 @@ func _scene() -> void:
 		hero.tired = clampf(float((_c.body as Dictionary).gas) * 1.4, 0.0, 1.0)
 	_view.put_hero(hero, at, face)
 	_board_3d()
+
+
+## O corpo do atleta: sem camisa até bater o peso, com a camisa da academia o resto do dia.
+func _dressed(wear: String) -> RefCounted:
+	var t := Day.home(_w)
+	var b := Body.new()
+	b.athlete(_view.room, _f, wear, Color("#16181D"), t.color1 if t != null else (_gym as Hall).c1, t.short if t != null else "")
+	return b
+
+
+## Troca de roupa no lugar, na hora em que a câmera corta.
+func _change(wear: String) -> void:
+	var was := _view.hero
+	_view.hero = _dressed(wear)
+	_view.hero.place(was.at, was.yaw)
+	was.leave()
 
 
 ## A folha da chave pregada na parede do ginásio, com o que já foi escrito nela.
@@ -169,11 +197,9 @@ func _board_3d() -> void:
 	sh.still = true
 	vp.add_child(sh)
 	sh.size = Vector2(960, 640)
-	if String(_c.phase) in ["peso"] and int(_c.day) == 0:
-		sh.head = Am.title(_c.ev)
-		sh.sub = I18n.t("Sorteio às 9h")
-	else:
-		sh.deal(_w, _f, _c)
+	sh.deal(_w, _f, _c)
+	if String(_c.phase) == "peso" and int(_c.day) == 0:
+		sh.blank(I18n.t("Sorteio às 9h"))
 	_gym.s.picture(b.at, b.span, vp.get_texture(), float(b.turn), Color(0.86, 0.86, 0.86))
 
 
@@ -293,7 +319,7 @@ func _enter(one: Dictionary) -> void:
 			b.role = ""
 			var side := -1.0 if int(one.i) == 0 else 1.0
 			var mid: Vector2 = (_gym as Hall).cage_at
-			var post := {"act": "dupla", "at": mid + Vector2(0.62 * side, 0.1), "face": 0.0 if side < 0.0 else PI, "y": 0.0}
+			var post := {"act": "dupla", "at": mid + Vector2(0.62 * side, 0.1), "face": 0.0 if side < 0.0 else PI, "y": Hall.DECK}
 			_view.add_person(b, post.at, post.face)
 			_life.put(b, post)
 			b.act_data["mute"] = true
@@ -317,7 +343,7 @@ func _relative(i: int) -> RefCounted:
 		return null
 	var b := Body.new()
 	Human3D.reduce = true
-	b.person(_view.room, {"seed": int(p.get("face", 1)), "ethnic": int(p.get("eth", _f.ethnicity)), "age": People.age(_w, p), "fem": int(p.get("fem", 0)), "name": String(p.name)}, "casa", Color("#4A5A70") if i % 2 == 0 else Color("#7A4A3A"), Color.WHITE)
+	b.person(_view.room, {"seed": int(p.get("face", 1)), "ethnic": int(p.get("eth", _f.eth)), "age": People.age(_w, p), "fem": int(p.get("fem", 0)), "name": String(p.name)}, "casa", Color("#4A5A70") if i % 2 == 0 else Color("#7A4A3A"), Color.WHITE)
 	Human3D.reduce = false
 	b.role = "familia"
 	b.act_data["who"] = int(p.id)
@@ -329,7 +355,7 @@ func _relative(i: int) -> RefCounted:
 
 func _coach_spot() -> Array:
 	var cage: Vector2 = (_gym as Hall).cage_at
-	return [cage + Vector2(-(_gym as Hall).cage_r - 1.9, 1.35), -0.5]
+	return [cage + Vector2(-(_gym as Hall).cage_r - Hall.APRON - 1.0, 1.75), -0.35]
 
 
 func _coach_home(b: RefCounted) -> void:
@@ -398,6 +424,7 @@ func _numbers() -> void:
 	h.open_n = int(_c.left) if ph in ["espera", "noite"] else 0
 	h.unread = 0
 	h.body_now(_bars())
+	h.show_bars = ph in ["espera", "noite"]
 	h.stars = int(_c.stars)
 	h.goal = ""
 	h.who = ""
@@ -499,8 +526,10 @@ func _process(delta: float) -> void:
 			(_view.place.props.relogio as Label3D).text = _hour()
 	if _prop != null:
 		_prop.global_position = _view.hero.hands[0]
-	if _medal != null:
-		_hang(_medal, _view.hero)
+	for one: Node3D in _medals:
+		one.step(step)
+	for one: Array in _flying:
+		(one[0] as Node3D).position.y = move_toward((one[0] as Node3D).position.y, float(one[1]), step * 0.42 * M)
 	_house(step)
 
 
@@ -595,8 +624,31 @@ func _phone() -> void:
 
 
 func _shoot(at: Vector3, span: Vector2, dir: Vector3, fov := 34.0, area := Rect2(0.04, 0.10, 0.92, 0.70)) -> void:
-	var e := Lens.eye(size, at, span, dir, fov, area, 7.5)
+	var e := Lens.eye(size, at, span, dir, fov, area, _room_for(at, dir))
 	_view.shot(e[0], e[1], e[2], true)
+
+
+## Até onde a câmera recua nesta direção sem entrar na parede, na arquibancada nem atrás da grade da jaula.
+func _room_for(at: Vector3, dir: Vector3) -> float:
+	var hall := _gym as Hall
+	var half: Vector3 = _gym.s.size * 0.5 - Vector3.ONE * 0.35
+	var d := dir.normalized()
+	var most := 7.5
+	for i: int in [0, 2]:
+		if absf(d[i]) > 0.01:
+			most = minf(most, (signf(d[i]) * half[i] - at[i]) / d[i])
+	if d.z > 0.01 and at.z < hall.front - 0.4:
+		most = minf(most, (hall.front - 0.4 - at.z) / d.z)
+	var from := Vector2(at.x, at.z) - hall.cage_at
+	var flat := Vector2(d.x, d.z)
+	var ring := hall.cage_r + 0.25
+	if from.length() > ring and from.dot(flat) < 0.0:
+		var a := flat.length_squared()
+		var b := from.dot(flat)
+		var root := b * b - a * (from.length_squared() - ring * ring)
+		if root > 0.0:
+			most = minf(most, (-b - sqrt(root)) / a)
+	return maxf(1.3, most)
 
 
 static func _v(p: Vector2, y: float) -> Vector3:
@@ -606,7 +658,10 @@ static func _v(p: Vector2, y: float) -> Vector3:
 ## Um dos tempos livres gasto com o corpo ou com a cabeça.
 func _rest(k: String) -> void:
 	if not Am.can(_w, _f, k):
-		_refuse(I18n.t("Agora não dá mais tempo.") if int(_c.left) <= 0 else I18n.t("Isso você já fez."))
+		if String(_c.phase) == "podio":
+			_refuse(I18n.t("Estão chamando para o pódio."))
+		else:
+			_refuse(I18n.t("Agora não dá mais tempo.") if int(_c.left) <= 0 else I18n.t("Isso você já fez."))
 		return
 	var got := Am.act(_w, _f, k)
 	GameManager.save_now()
@@ -621,6 +676,7 @@ func _rest(k: String) -> void:
 			hero.place((g.at as Vector2) * M, float(g.face))
 			hero.perform("senta", {"seat": float(g.seat) * M, "lean": 0.34})
 			var out := Vector2.from_angle(float(g.face))
+			_slide_to_pail(hero, g.pail, out)
 			_shoot(_v(g.at, 0.72) + _v(out * 0.3, 0.0), Vector2(1.5, 1.45), _v(out + out.orthogonal() * 0.8, 0.28), 34.0)
 			AudioManager.play("grade", -22.0)
 		"deita":
@@ -630,23 +686,27 @@ func _rest(k: String) -> void:
 			hero.place((mid + pillow * 0.14) * M, (-pillow).angle())
 			hero.perform("deita", {"bed": 0.16, "rate": lerpf(2.0, 4.2, float((got.was as Dictionary).gas))})
 			var side := Vector2(-1, 0) if mid.x > 0.0 else Vector2(1, 0)
-			_shoot(_v(mid, 0.25), Vector2(2.1, 1.0), _v(side, 0.95), 36.0)
+			if size.y > size.x:
+				# Tela em pé: a câmera sobe no pé do colchonete e o corpo ocupa a altura.
+				_shoot(_v(mid, 0.15), Vector2(1.25, 1.9), _v(-pillow.normalized() * 0.55 + side * 0.28, 1.2), 36.0)
+			else:
+				_shoot(_v(mid, 0.25), Vector2(2.1, 1.0), _v(side, 0.95), 36.0)
 			AudioManager.crowd(0.06)
 		"come":
 			hero.place((spot.at as Vector2) * M, ((spot.mark as Vector2) - (spot.at as Vector2)).angle())
 			hero.perform("come", {"t": 0.0})
 			_hold_food()
 			var to := ((spot.mark as Vector2) - (spot.at as Vector2)).normalized()
-			_shoot(_v(spot.at, 1.18), Vector2(1.1, 1.3), _v(to * 0.5 + to.orthogonal(), 0.10), 32.0)
+			_shoot(_v(spot.at, 1.18), Vector2(1.1, 1.3), _v(-to * 0.55 + to.orthogonal(), 0.10), 32.0)
 		"video":
 			coach = _coach()
 			var eye: Vector2 = spot.mark
 			var mine: Vector2 = spot.at
 			var line := (mine - eye).normalized()
 			hero.place((mine + line.orthogonal() * 0.22) * M, (-line).angle())
-			coach.place((mine - line.orthogonal() * 0.52) * M, (-line).angle() - 0.25)
+			coach.place((mine - line.orthogonal() * 0.52) * M, (-line).angle())
 			hero.perform("calmo")
-			coach.perform("aponta", {"up": -0.35})
+			coach.perform("aponta", {"up": -0.35, "side": wrapf((eye - (mine - line.orthogonal() * 0.52)).angle() - (-line).angle(), -PI, PI)})
 			hero.gaze = _v(eye, 1.42) * M
 			coach.gaze = hero.gaze
 			_shoot(_v(mine, 1.42), Vector2(1.5, 1.2), _v(-line + line.orthogonal() * 0.35, 0.05), 32.0)
@@ -659,7 +719,7 @@ func _rest(k: String) -> void:
 			coach.place((bed + way * 0.98) * M, (-way).angle())
 			coach.perform("entrega", {"up": -0.95, "hold": 1.2})
 			coach.gaze = Vector3.INF
-			_shoot(_v(bed + way * 0.5, 1.15), Vector2(1.7, 1.5), _v(way.orthogonal(), 0.12) + _v(way * 0.55, 0.0), 32.0)
+			_shoot(_v(bed + way * 0.5, 1.15), Vector2(1.7, 1.5), _v(-way.orthogonal(), 0.12) + _v(way * 0.55, 0.0), 32.0)
 		"familia":
 			guests = _view.people.filter(func(p: RefCounted) -> bool: return String(p.role) == "familia")
 			if guests.is_empty():
@@ -667,14 +727,18 @@ func _rest(k: String) -> void:
 				if one != null:
 					guests = [one]
 					_extra = one
-			hero.place((spot.at as Vector2) * M + Vector2(0, 0.25) * M, PI * 0.5)
-			hero.perform("peito")
+			if not guests.is_empty():
+				# Encosta na grade bem na frente de quem veio.
+				hero.place(Vector2(guests[0].at.x, ((spot.mark as Vector2).y - 0.58) * M), PI * 0.5)
+			hero.perform("calmo")
 			for i in guests.size():
-				guests[i].perform(["plateia", "aperto", "peito"][i % 3])
+				guests[i].perform("fala" if i == 0 else "calmo")
+				guests[i].talk = 1.0 if i == 0 else 0.0
 				guests[i].gaze = hero.head
 			if not guests.is_empty():
 				hero.gaze = guests[0].head
-			_shoot(_v(spot.mark, 1.35) + Vector3(-0.2, 0, -0.1), Vector2(2.4, 1.3), Vector3(-0.85, 0.16, -0.9), 34.0)
+			var gap := Vector2(hero.at.x / M, (spot.mark as Vector2).y - 0.12)
+			_shoot(_v(gap, 1.38), Vector2(1.35 if size.y > size.x else 2.2, 1.15), Vector3(-1.0, 0.07, -0.50), 32.0)
 	(_hud as Plates).tell(_say(String(got.t)), 3.6)
 	_hud.near = {}
 	_numbers()
@@ -687,10 +751,26 @@ func _rest(k: String) -> void:
 			if coach != null:
 				_coach_home(coach)
 			for g: RefCounted in guests:
+				g.talk = 0.0
 				g.perform("", {"home": g.yaw}))
 
 
 var _extra: RefCounted
+
+
+## Desliza no banco até a canela cair dentro do balde, seja qual for o tamanho da perna.
+func _slide_to_pail(hero: RefCounted, pail: Vector2, out: Vector2) -> void:
+	hero._from = {}
+	hero._blend = 1.0
+	hero.tick(0.0)
+	var side := out.orthogonal()
+	var best := 0
+	for i in 2:
+		var foot := Vector2(hero.feet[i].x, hero.feet[i].z)
+		if (foot - hero.at).dot(side) > (Vector2(hero.feet[best].x, hero.feet[best].z) - hero.at).dot(side):
+			best = i
+	var at := Vector2(hero.feet[best].x, hero.feet[best].z)
+	hero.place(hero.at + side * (pail * M - at).dot(side), hero.yaw)
 
 
 ## Levanta, volta a andar e vê se já estão chamando.
@@ -707,13 +787,23 @@ func _up_again(spot: Dictionary) -> void:
 		_view.people.erase(_extra)
 		_extra.leave()
 		_extra = null
-	_view.put_hero(hero, spot.at, ((spot.mark as Vector2) - (spot.at as Vector2)).angle() + PI)
-	_view.release_shot()
 	AudioManager.crowd(0.25)
 	_mode = "anda"
 	_numbers()
+	(_hud as Plates).caption_t = 0.0
+	# Levanta olhando para o próximo lugar: a câmera mostra o caminho sem ninguém explicar.
+	_view.put_hero(hero, spot.at, _toward(spot.at))
+	_view.release_shot()
 	if String(_c.phase) == "espera" and int(_c.left) <= 0:
 		_called()
+
+
+func _toward(from: Vector2) -> float:
+	var next := _spot((_hud as Plates).must)
+	var goal: Vector2 = next.at if not next.is_empty() else (_gym as Hall).cage_at
+	if goal.distance_to(from) < 0.6:
+		goal = (_gym as Hall).cage_at
+	return (goal - from).angle()
 
 
 func _hold_food() -> void:
@@ -760,7 +850,7 @@ func _scale_up() -> void:
 	var clerk: RefCounted = _view.person("mesario")
 	if clerk != null:
 		clerk.gaze = Vector3(at.x, 1.5, at.y) * M
-	_shoot(_v(at, 1.28), Vector2(1.3, 1.25), Vector3(-0.35, 0.02, -1.0), 30.0, Rect2(0.08, 0.20, 0.84, 0.66))
+	_shoot(_v(at, 1.28), Vector2(1.3, 1.25), Vector3(-1.0, 0.03, -0.80), 30.0, Rect2(0.08, 0.20, 0.84, 0.66))
 	var h := _hud as Plates
 	h.verdict = 0
 	h.show_bars = false
@@ -788,10 +878,12 @@ func _scale_up() -> void:
 func _weighed(fine: bool) -> void:
 	var h := _hud as Plates
 	h.digits = ""
-	h.show_bars = true
 	var tries := int(_c.sweat)
 	Am.weigh(_w, _f)
 	GameManager.save_now()
+	if fine:
+		# Bateu: veste a camisa da academia enquanto a câmera troca de plano.
+		_change("treino")
 	_up_again(_spot("balanca"))
 	if fine:
 		if String(_c.phase) == "espera":
@@ -800,18 +892,11 @@ func _weighed(fine: bool) -> void:
 	if tries >= 2:
 		_hud.say(_coach_says([Book.COACH_MISS]), 5.0)
 		return
-	_mode = "conversa"
-	var picked := [""]
-	_talk.touch = _pad.touch
-	_talk.pad = _pad.stickpad
-	_talk.open({"name": String(Day.coach(_w).name), "role": "Técnico", "lines": [_pick_line(Book.COACH_HEAVY) if tries == 0 else _say(Book.COACH_LAST)],
-		"options": [{"k": "corda", "t": I18n.t("Pular corda de agasalho")}, {"k": "solta", "t": I18n.t("Deixar o técnico puxar o treino")}, {"k": "", "t": I18n.t("Agora não")}]}, func(key: String) -> Dictionary:
-		picked[0] = key
-		return {}, func() -> void: _after_scale(String(picked[0])))
+	_ask_as = "peso"
+	_beside(_spot("balanca").at + Vector2(0.4, 0.5))
 
 
 func _after_scale(key: String) -> void:
-	_mode = "anda"
 	match key:
 		"corda":
 			_skip_rope()
@@ -824,6 +909,7 @@ func _skip_rope() -> void:
 		_refuse(I18n.t("O peso já está certo."))
 		return
 	_mode = "treino"
+	_change("casa")
 	var d := Rope.new()
 	_drill = d
 	d.ctx = {"spot": (_gym.s.props.aquece as Vector2) * M, "face": 0.0, "seconds": 20.0}
@@ -842,6 +928,7 @@ func _skip_rope() -> void:
 func _sweated(score: float) -> void:
 	var off := Am.sweat(_w, _f, score)
 	GameManager.save_now()
+	_change("balanca")
 	_up_again(_spot("aquece"))
 	_hud.say(I18n.t("Saíram %s. De volta à balança.") % Fmt.kg(off), 4.0)
 	AudioManager.play("notify_good", -12.0)
@@ -960,8 +1047,8 @@ func _loosen() -> void:
 	var mid: Vector2 = _gym.s.props.aquece
 	hero.place(mid * M, 0.4)
 	hero.perform("sombra", {"clip": "sombra_b"})
-	_shoot(_v(mid, 0.98), Vector2(1.9, 1.95), Vector3(1.0, 0.06, 0.55), 34.0)
-	(_hud as Plates).tell(_say(String(got.t)), 3.6)
+	_shoot(_v(mid, 0.98), Vector2(1.9, 1.95), Vector3(0.50, 0.05, 1.0), 34.0)
+	(_hud as Plates).tell(_pick_line(Book.LOOSE), 3.6)
 	_numbers()
 	_play(3.6, Callable(), func() -> void: _up_again(spot))
 
@@ -994,27 +1081,24 @@ func _mitts() -> void:
 func _call_fight() -> void:
 	if String(_c.phase) != "espera":
 		return
-	_mode = "conversa"
-	var left := int(_c.left)
-	var options: Array = [{"k": "luta", "t": I18n.t("Lutar")}, {"k": "ver", "t": I18n.t("Assistir")}, {"k": "ja", "t": I18n.t("Ver só o resultado")}]
-	if left > 0:
-		options.append({"k": "", "t": I18n.t("Ainda não")})
-	var lines: Array = [_pick_line(Book.COACH_CALL), _say(String(Book.GOALS[String(_c.goal)].t))]
-	if left > 0:
-		lines = [I18n.t("Ainda sobra tempo para mais uma coisa.") if left == 1 else I18n.t("Ainda sobra tempo para mais %d coisas.") % left]
-	var picked := [""]
-	_talk.touch = _pad.touch
-	_talk.pad = _pad.stickpad
-	_talk.open({"name": String(Day.coach(_w).name), "role": "Técnico", "lines": lines, "options": options}, func(key: String) -> Dictionary:
-		picked[0] = key
-		return {}, func() -> void:
-			_mode = "anda"
-			if String(picked[0]) != "":
-				_go_in(String(picked[0])))
+	_ask_as = "luta"
+	_beside(_spot("jaula").at)
+
+
+## O técnico chega perto do atleta e a conversa começa com os dois no quadro.
+func _beside(at: Vector2) -> void:
+	var hero := _view.hero
+	var coach := _coach()
+	var cage: Vector2 = (_gym as Hall).cage_at
+	var out := (at - cage).normalized()
+	hero.place(at * M, (-out).angle())
+	coach.place((at + out * 0.25 + out.orthogonal() * 1.0) * M, (-out).angle())
+	_talk_to(coach)
 
 
 ## Caminha até a porta da jaula, a tela escurece e a luta começa.
 func _go_in(how: String) -> void:
+	_word = ""
 	if how == "ja":
 		_last = Am.quick(_w, _f)
 		GameManager.save_now()
@@ -1022,7 +1106,7 @@ func _go_in(how: String) -> void:
 		return
 	var hero := _view.hero
 	var gate: Vector2 = _spot("jaula").at
-	var start := gate + Vector2(-2.6, 0.9)
+	var start := gate + Vector2(-2.9, 0.9)
 	hero.perform("")
 	_view.put_hero(hero, start, (gate - start).angle())
 	hero.entry = "concentrado"
@@ -1077,6 +1161,8 @@ func _after_fight() -> void:
 func _verdict() -> void:
 	var won := bool(_last.won)
 	var rows: Array = Book.COACH_WIN if won else (Book.COACH_KO if String(_last.m) in ["KO", "TKO"] else Book.COACH_LOSS)
+	if String(_c.phase) == "podio":
+		rows = Book.PODIUM[int(_c.place)]
 	var line := _coach_says(rows)
 	if bool(_last.ok):
 		line += " " + I18n.t(Book.COACH_STAR)
@@ -1104,6 +1190,17 @@ func _lines_of(b: RefCounted, key: Dictionary) -> Dictionary:
 
 func _coach_lines(key: Dictionary) -> Dictionary:
 	var lines: Array = []
+	if _ask_as == "luta":
+		var left := int(_c.left)
+		var options: Array = [{"k": "luta", "t": I18n.t("Lutar")}, {"k": "ver", "t": I18n.t("Assistir")}, {"k": "ja", "t": I18n.t("Ver só o resultado")}]
+		lines = [_pick_line(Book.COACH_CALL), _say(String(Book.GOALS[String(_c.goal)].t))]
+		if left > 0:
+			options.append({"k": "", "t": I18n.t("Ainda não")})
+			lines = [I18n.t("Ainda sobra tempo para mais uma coisa.") if left == 1 else I18n.t("Ainda sobra tempo para mais %d coisas.") % left]
+		return {"name": String(key.name), "role": "Técnico", "lines": lines, "options": options}
+	if _ask_as == "peso":
+		return {"name": String(key.name), "role": "Técnico", "lines": [_pick_line(Book.COACH_HEAVY) if int(_c.sweat) == 0 else _say(Book.COACH_LAST)],
+			"options": [{"k": "corda", "t": I18n.t("Pular corda de agasalho")}, {"k": "solta", "t": I18n.t("Deixar o técnico puxar o treino")}, {"k": "", "t": I18n.t("Agora não")}]}
 	match String(_c.phase):
 		"peso":
 			lines = [_pick_line(Book.COACH_SCALE)]
@@ -1134,6 +1231,9 @@ func _rival_lines(key: Dictionary) -> Dictionary:
 
 
 func _answer(who: Dictionary, k: String) -> Dictionary:
+	if _ask_as != "":
+		_said = k
+		return {}
 	if String(who.role) != "rival" or not Book.RIVAL_SAY.has(k):
 		return {}
 	Am.speak(_w, k)
@@ -1149,6 +1249,16 @@ func _answer(who: Dictionary, k: String) -> Dictionary:
 
 func _end_talk(b: RefCounted) -> void:
 	super._end_talk(b)
+	var was := _ask_as
+	var key := _said
+	_ask_as = ""
+	_said = ""
+	if was == "luta" and key != "":
+		_go_in(key)
+		return
+	if was == "peso" and key != "":
+		_after_scale(key)
+		return
 	if String(b.role) in ["mesario", "familia", "rival"]:
 		b.perform({"mesario": "anota", "familia": "", "rival": "sombra"}[String(b.role)], {"home": b.act_data.get("home", b.yaw)})
 
@@ -1260,23 +1370,22 @@ func _ceremony() -> void:
 			_view.people.erase(b)
 			b.leave()
 	_queue = []
-	var rows: Array = [[], [], []]
-	for p: Array in Am.places(_c):
-		if int(p[1]) <= 3:
-			rows[int(p[1]) - 1].append(int(p[0]))
 	var order: Array = []
 	for i in 3:
-		for id: int in rows[i]:
-			order.append([id, i + 1])
+		for p: Array in Am.places(_c):
+			if int(p[1]) == i + 1:
+				order.append([int(p[0]), i + 1])
 	var hero := _view.hero
 	var others := 3 if not OS.has_feature("mobile") else 2
 	var at3 := 2
+	var nations: Array = []
 	for it: Array in order:
 		var slot := int(it[1]) - 1
 		if int(it[1]) == 3:
 			slot = at3
 			at3 += 1
 		var step: Vector3 = hall.steps[mini(slot, 3)]
+		nations.append([Am.who(_w, _f, int(it[0])).nation, step])
 		var b: RefCounted = hero
 		if int(it[0]) != _f.id:
 			if others <= 0:
@@ -1292,44 +1401,90 @@ func _ceremony() -> void:
 		b.place(Vector2(step.x, step.z) * M, PI * 0.5)
 		b.root.position.y = step.y * M
 		b.perform("calmo")
-	# Quem entrega a medalha.
+	# Quem entrega a medalha, com a fita nas mãos.
 	var clerk := Body.new()
 	Human3D.reduce = true
 	clerk.person(_view.room, {"seed": absi(hash([_w.seed, "presidente", _c.ev.id])) % 9999, "ethnic": 1, "age": 58, "fem": 0, "name": ""}, "terno", Color("#15171C"), Color.WHITE)
 	Human3D.reduce = false
 	var mine: Vector3 = hall.steps[0 if place == 1 else (1 if place == 2 else 2)]
-	_view.add_person(clerk, Vector2(mine.x + 0.05, mine.z + 0.98), -PI * 0.5)
+	_view.add_person(clerk, Vector2(mine.x + 0.03, mine.z + 0.84), -PI * 0.5)
 	clerk.act_data["mute"] = true
+	clerk.perform("entrega", {"up": mine.y * 1.9 - 0.20, "hold": 0.0})
+	clerk.gaze = hero.head
+	hero.gaze = clerk.head
+	var medal := _neck(hero, place, clerk)
 	AudioManager.react("aplauso", -6.0)
 	AudioManager.crowd(0.7)
 	_heat = 0.9
-	var wide := 4.6 if size.x > size.y else 2.4
-	var mid := Vector3(hall.steps[0].x + 0.55, 1.25, mine.z)
-	_shoot(mid if size.x > size.y else Vector3(mine.x, 1.25, mine.z), Vector2(wide, 2.6), Vector3(0.25, 0.10, 1.0), 34.0)
-	var given := [false, false]
-	_play(5.6, func(t: float) -> void:
+	# A câmera fica entre o pódio e a jaula; de lado, no celular, para o corpo caber em pé.
+	var tall := size.y > size.x
+	if tall:
+		_shoot(Vector3(mine.x, 1.35, mine.z + 0.25), Vector2(1.9, 2.7), Vector3(0.95, 0.10, 0.75), 36.0)
+	else:
+		_shoot(Vector3(hall.steps[0].x + 0.55, 1.35, mine.z), Vector2(4.4, 2.5), Vector3(0.42, 0.08, 1.0), 34.0)
+	var done := [false, false, false]
+	_play(6.2, func(t: float) -> void:
 		_heat = maxf(_heat, 0.75)
-		if t > 1.7 and not given[0]:
-			given[0] = true
+		if t > 1.6 and not done[0]:
+			done[0] = true
 			hero.perform("baixa")
-			clerk.perform("entrega", {"up": mine.y * 2.2 - 0.15})
-			_shoot(Vector3(mine.x, mine.y + 1.35, mine.z), Vector2(1.5, 1.25), Vector3(0.9, 0.06, 1.0), 30.0)
-		if t > 2.95 and not given[1]:
-			given[1] = true
-			_medal = _neck(hero, place)
+			clerk.perform("entrega", {"up": mine.y * 1.9 - 0.20})
+			clerk.gaze = Vector3.INF
+			_shoot(Vector3(mine.x, mine.y + 1.35, mine.z + 0.15), Vector2(1.25, 1.15), Vector3(1.0, 0.05, 0.62), 30.0)
+		if t > 2.62 and not done[1]:
+			done[1] = true
+			medal.drop()
 			AudioManager.play("achievement", -6.0)
 			AudioManager.react("explode" if place == 1 else "aplauso", -5.0)
 			_view.pop(0.9)
 			_heat = 1.0
-		if t > 3.8 and String(hero.act) == "baixa":
+		if t > 3.3 and not done[2]:
+			done[2] = true
+			hero.gaze = Vector3.INF
 			hero.perform("calmo")
-		if t > 4.2:
 			clerk.perform("")
 			clerk.lead = true
-			clerk.will = Vector2(1.3, 0.55) * M, func() -> void:
-			_view.people.erase(clerk)
-			clerk.leave()
+			clerk.will = Vector2(1.25, 0.95) * M
+			_shoot(Vector3(mine.x, mine.y + 1.30, mine.z), Vector2(1.5, 1.5), Vector3(0.55, 0.04, 1.0), 30.0), func() -> void:
+		_view.people.erase(clerk)
+		clerk.leave()
+		if String(_c.ev.k) in ["cont", "mun"]:
+			_anthem(nations, mine)
+		else:
 			_pose_podium(mine))
+
+
+## Pódio internacional: as três bandeiras sobem devagar e o ginásio fica em silêncio.
+func _anthem(nations: Array, mine: Vector3) -> void:
+	var hall := _gym as Hall
+	var codes: PackedStringArray = Hall.FLAGS._codes
+	var atlas := Vector2(Hall.FLAGS.FLAGS.get_size())
+	for i in nations.size():
+		var index := codes.find(String(nations[i][0]))
+		if index < 0:
+			continue
+		var tall := 0.95 if i == 0 else 0.72
+		var x: float = hall.steps[0].x + [0.56, -1.30, 1.90, 3.20][i]
+		var part := Rect2(Vector2(104 * (index % 16) + 4, 72 * (index >> 4) + 4) / atlas, Vector2(96, 64) / atlas)
+		var n: MeshInstance3D = _gym.s.slice(Vector3(x, 1.6, mine.z - 0.62), Vector2(tall * 1.5, tall), Hall.FLAGS.FLAGS, part, 0.0, Color(0.92, 0.92, 0.92))
+		_flying.append([n, (4.35 if i == 0 else 3.75) * M])
+	var hero := _view.hero
+	hero.perform("peito")
+	hero.gaze = Vector3(hall.steps[0].x + 0.56, 5.2, mine.z + 3.0) * M
+	AudioManager.crowd(0.05)
+	var tall := size.y > size.x
+	_shoot(Vector3(hall.steps[0].x + 0.55, 2.45, mine.z), Vector2(2.6 if tall else 5.0, 4.3), Vector3(0.30, -0.10, 1.0), 40.0, Rect2(0.04, 0.06, 0.92, 0.88))
+	(_hud as Plates).tell(_say(String(Book.ANTHEM[int(_c.place)])), 6.0)
+	var close := [false]
+	_play(7.4, func(t: float) -> void:
+		_heat = 0.25
+		if t > 4.4 and not close[0]:
+			close[0] = true
+			_shoot(Vector3(mine.x, mine.y + 1.50, mine.z), Vector2(0.95, 0.85), Vector3(0.62, -0.05, 1.0), 26.0), func() -> void:
+		hero.gaze = Vector3.INF
+		_heat = 1.0
+		AudioManager.react("aplauso", -5.0)
+		_pose_podium(mine))
 
 
 const POSES := [["ergue", "Mostrar a medalha"], ["morde", "Morder a medalha"], ["muque", "Muque"], ["plateia", "Chamar a torcida"]]
@@ -1338,7 +1493,12 @@ const POSES := [["ergue", "Mostrar a medalha"], ["morde", "Morder a medalha"], [
 ## Hora da foto: cada pose dispara os flashes; a primeira vira a foto do feed.
 func _pose_podium(mine: Vector3) -> void:
 	_mode = "conversa"
-	_shoot(Vector3(mine.x, mine.y + 1.22, mine.z), Vector2(1.35, 1.35), Vector3(0.10, 0.02, 1.0), 30.0, Rect2(0.05, 0.06, 0.90, 0.56) if size.y > size.x else Rect2(0.40, 0.06, 0.56, 0.86))
+	# No celular o fotógrafo fica de lado, onde cabe recuar; ele vira o corpo para a lente.
+	var tall := size.y > size.x
+	var lens := Vector2(0.80, 0.70) if tall else Vector2(0.24, 1.0)
+	_view.hero.place(Vector2(mine.x, mine.z) * M, lens.angle())
+	_view.hero.perform("calmo")
+	_shoot(Vector3(mine.x, mine.y + 1.20, mine.z), Vector2(1.35, 1.40), _v(lens, 0.02), 30.0, Rect2(0.05, 0.10, 0.90, 0.50) if tall else Rect2(0.42, 0.05, 0.54, 0.90))
 	var options: Array = POSES.map(func(p: Array) -> Dictionary: return {"k": p[0], "t": I18n.t(String(p[1]))})
 	options.append({"k": "", "t": I18n.t("Descer do pódio")})
 	var scene := {"name": I18n.t(["Ouro", "Prata", "Bronze"][int(_c.place) - 1]), "role": "", "lines": [], "options": options}
@@ -1371,51 +1531,15 @@ func _down_podium() -> void:
 	_go_home()
 
 
-## Fita no pescoço e disco no peito.
-func _neck(b: RefCounted, place: int) -> Node3D:
-	var n := Node3D.new()
-	var tape := StandardMaterial3D.new()
-	tape.albedo_color = (_gym as Hall).c1.lightened(0.06)
-	tape.roughness = 0.85
-	tape.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for side: float in [-1.0, 1.0]:
-		var strip := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.006, 0.30, 0.034) * M
-		strip.mesh = mesh
-		strip.material_override = tape
-		strip.position = Vector3(-0.012, 0.135, 0.062 * side) * M
-		strip.rotation = Vector3(0.42 * side, 0, 0.10)
-		n.add_child(strip)
-	var disc := MeshInstance3D.new()
-	var round_ := CylinderMesh.new()
-	round_.top_radius = 0.040 * M
-	round_.bottom_radius = 0.040 * M
-	round_.height = 0.006 * M
-	round_.radial_segments = 32
-	disc.mesh = round_
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Wall.Art.METAL[clampi(place - 1, 0, 2)]
-	metal.metallic = 0.75
-	metal.roughness = 0.32
-	disc.material_override = metal
-	disc.rotation.z = PI * 0.5
-	disc.position = Vector3(0.006, -0.03, 0) * M
-	n.add_child(disc)
+func _neck(b: RefCounted, place: int, from: RefCounted = null) -> Node3D:
+	var n := Medal.new()
 	_view.room.add_child(n)
-	b.act_data["medal"] = n
-	_hang(n, b)
+	b.tick(0.0)
+	if from != null:
+		from.tick(0.0)
+	n.make(b, place, Wall.Art.tape(String(_c.ev.k), (_gym as Hall).c1), from)
+	_medals.append(n)
 	return n
-
-
-## A medalha acompanha o peito. Na mão quando ele mostra ou morde.
-func _hang(n: Node3D, b: RefCounted) -> void:
-	if not is_instance_valid(n):
-		return
-	var way: Vector2 = b.facing()
-	var ahead := Vector3(way.x, 0, way.y)
-	n.rotation.y = -b.yaw
-	n.global_position = (b.chest_at as Vector3) + ahead * 0.145 * M - Vector3(0, 0.10 * M, 0)
 
 
 func _go_home() -> void:

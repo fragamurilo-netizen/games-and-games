@@ -636,13 +636,15 @@ static func _easy(r: Rig2D, u: float, clock: float, pick: int, talk: float) -> D
 	return p
 
 
-static func _speech(r: Rig2D, u: float, clock: float, pick: int, talk: float) -> Dictionary:
-	var p := _planted(r, u, clock, pick)
+static func _speech(r: Rig2D, u: float, clock: float, _pick: int, talk: float) -> Dictionary:
+	# Os braços partem soltos ao lado do corpo: saindo de uma espera gravada, a mão ficaria parada no meio do peito.
+	var p := _easy(r, u, clock, 3, 0.0)
 	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
 	var b: Basis = p.chest
 	var wave := smoothstep(-0.2, 0.7, sin(clock * 1.15)) * talk
 	var beat := sin(clock * 5.1) * 0.10 * talk
-	p.aims = [[neck + b * (Vector3(1.38, -1.35 + 0.42 * wave + beat, 0.55 + 0.18 * sin(clock * 2.3)) * u), 0.9 * wave], [neck + b * (Vector3(1.15, -1.55 + beat, -0.62) * u), 0.55 * wave]]
+	p.aims = [[neck + b * (Vector3(1.38, -1.35 + 0.42 * wave + beat, 0.55 + 0.18 * sin(clock * 2.3)) * u), 0.9 * wave, Vector3(-0.35, -0.9, 0.35)],
+		[neck + b * (Vector3(1.15, -1.55 + beat, -0.62) * u), 0.55 * wave, Vector3(-0.35, -0.9, -0.35)]]
 	p.open = [lerpf(0.5, 0.78, wave), 0.55]
 	return p
 
@@ -749,7 +751,9 @@ static func _point(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) ->
 	var p := _proud(r, u, clock, 0.06, 0.10)
 	var w := smoothstep(0.0, 0.22, t)
 	var jab := 0.10 * maxf(0.0, sin(t * 8.0)) * (1.0 - smoothstep(0.9, 1.5, t))
-	_swing(p, 0, Vector3(1.0, -0.02 + float(d.get("up", 0.0)) - jab, -0.06), Vector3(1.0, 0.06 + float(d.get("up", 0.0)), -0.12), w)
+	# `side`: para que lado o dedo vai (radianos, positivo para a direita dele).
+	var way := Basis(Vector3.UP, -float(d.get("side", 0.0)))
+	_swing(p, 0, way * Vector3(1.0, -0.02 + float(d.get("up", 0.0)) - jab, -0.06), way * Vector3(1.0, 0.06 + float(d.get("up", 0.0)), -0.12), w)
 	p.open = [0.16, 0.12]
 	return p
 
@@ -981,6 +985,8 @@ static func _award(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) ->
 	var p := _planted(r, u, clock, 1)
 	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
 	var lift := float(d.get("up", 0.9))
+	# `hold` para o gesto no segundo pedido: as mãos ficam onde estão.
+	t = float(d.get("hold", t))
 	var hold := Vector3(1.05, -0.95, 0.30)
 	var over := Vector3(1.75, 0.55 + lift, 0.40)
 	var rest := Vector3(1.70, lift - 0.35, 0.34)
@@ -1006,6 +1012,7 @@ static func _bite(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
 static func _show(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
 	var p := _proud(r, u, clock, 0.03, 0.08)
 	var w := smoothstep(0.0, 0.34, t)
-	_swing(p, 0, Vector3(0.80, 0.10, 0.42), Vector3(0.72, 0.72, -0.10), w)
+	# Na altura do queixo e um palmo à frente: a fita desce do pescoço até a mão sem passar pelo rosto.
+	_swing(p, 0, Vector3(0.62, -0.34, 0.62), Vector3(0.86, 0.62, -0.02), w)
 	p.open = [0.14, 0.14]
 	return p

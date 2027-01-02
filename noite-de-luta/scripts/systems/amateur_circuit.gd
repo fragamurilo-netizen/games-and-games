@@ -887,7 +887,8 @@ static func bout_world(w: GameWorld, f: Fighter) -> GameWorld:
 	ev.kind = ""
 	ev.name = title(e)
 	aw.event_counters["_arena"] = ev.venue
-	aw.event_counters["_palco"] = 1
+	# Ginásio baixo e poucas fileiras; só o Continental e o Mundial enchem uma arena.
+	aw.event_counters["_palco"] = 1 if String(e.k) in ["cont", "mun"] else 0
 	var b: Bout = aw.bouts.values()[0]
 	b.main_event = alive(c) == 2 and String(e.k) != "inter"
 	var me := _ready(w, f, o)

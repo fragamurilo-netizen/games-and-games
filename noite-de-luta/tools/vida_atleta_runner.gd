@@ -218,6 +218,7 @@ func _hall() -> void:
 		load("res://scripts/systems/athlete_camp.gd").state(w, f)["kg"] = Am.limit(f) - 0.3
 	check(Am.today(w), "Campeonato hoje: " + Am.title(Am.entry(w)))
 	var until := arg("ate", "fim")
+	AppSettings.reduce_motion = false
 	var c: Dictionary = Am.open_cup(w, f)
 	# Pular direto para uma parte do dia.
 	var skip := arg("pula", "")
@@ -280,13 +281,7 @@ func _hall() -> void:
 		await run(4.0, func() -> bool: return s._mode != "cena" and s._mode != "espera")
 		if Am.heavy(f, c) > 0.0:
 			check(s._mode == "conversa", "Passou do peso: o técnico fala")
-			await run(3.0, func() -> bool:
-				if s._talk._asking:
-					return true
-				s._talk.advance()
-				return false)
-			await shot("04-passou")
-			s._talk._choose(0)
+			await answer(s, 0, "04-passou")
 			await run(0.3)
 			check(s._drill != null, "Corda aberta")
 			var t := 0.0
@@ -339,19 +334,13 @@ func _hall() -> void:
 		return
 	while String(c.phase) == "espera" and int(c.fights.size()) < 4:
 		s._call_fight()
-		await run(3.0, func() -> bool:
-			if s._talk._asking:
-				return true
-			s._talk.advance()
-			return false)
-		if c.fights.is_empty():
-			await shot("21-tecnico")
+		await run(0.4)
 		if arg("luta", "") != "" and c.fights.is_empty():
-			s._talk._choose(1)
-			await run(3.2)
+			await answer(s, 1, "21-tecnico")
+			await run(1.4)
 			await shot("22-entrada")
 			for i in 400:
-				await get_tree().process_frame
+				await run(0.1)
 				if UIManager.current() != s:
 					break
 			var fs: BaseScreen = UIManager.current()
@@ -359,9 +348,19 @@ func _hall() -> void:
 			for i in 60:
 				await get_tree().process_frame
 			await shot("23-luta")
+			if "--sai" in OS.get_cmdline_user_args():
+				# Levanta no meio da luta e volta para o ginásio.
+				UIManager.back()
+				await frames(20)
+				print("voltou para ", UIManager.current().screen_name, " modo ", UIManager.current().get("_mode"), " lutas ", c.fights.size(), " fase ", c.phase)
+				await run(1.0)
+				await shot("24-saiu")
 			return
-		s._talk._choose(2)
-		await run(0.2)
+		var had: int = c.fights.size()
+		await answer(s, 2, "21-tecnico" if c.fights.is_empty() else "")
+		await run(4.0, func() -> bool: return c.fights.size() > had)
+		if not check(c.fights.size() > had, "Luta resolvida"):
+			return
 		await run_folio(s, 0.7)
 		if c.fights.size() == 1:
 			await shot("30-rodada")
@@ -387,15 +386,17 @@ func _hall() -> void:
 		return
 	if String(c.phase) == "podio":
 		s._open({"id": "podio"})
-		await run(1.2)
-		await shot("40-podio")
-		await run(0.9)
-		await shot("41-entrega")
-		await run(1.3)
-		await shot("42-medalha")
-		await run(6.0, func() -> bool: return s._mode == "conversa")
-		await run(0.4)
-		await shot("43-foto")
+		for one: Array in [[1.2, "40-podio"], [2.35, "41-entrega"], [2.95, "42-medalha"], [5.2, "43-pescoco"]]:
+			await run(6.0, func() -> bool: return s._t >= float(one[0]))
+			await shot(one[1])
+		if String(s._c.ev.k) in ["cont", "mun"]:
+			await run(3.0, func() -> bool: return s._t < 1.0)
+			for one: Array in [[1.5, "45-hino"], [4.0, "46-hino"], [6.6, "47-hino"]]:
+				await run(8.0, func() -> bool: return s._t >= float(one[0]))
+				await shot(one[1])
+		await run(10.0, func() -> bool: return s._mode == "conversa")
+		await run(0.5)
+		await shot("48-foto")
 		for i in 3:
 			s._talk._choose(i)
 			await run(0.9)
@@ -410,6 +411,18 @@ func _hall() -> void:
 	s._turn_page()
 	await frames(6)
 	check((Am.state(w).cup as Dictionary).is_empty() and UIManager.current() != s, "De volta para casa")
+
+
+## Lê a conversa até a pergunta e responde.
+func answer(s: BaseScreen, i: int, label := "") -> void:
+	await run(90.0, func() -> bool:
+		if s._talk._asking:
+			return true
+		s._talk.advance()
+		return false)
+	if label != "":
+		await shot(label)
+	s._talk._choose(i)
 
 
 ## Deixa a folha por cima do ginásio correr.

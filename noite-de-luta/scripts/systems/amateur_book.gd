@@ -16,8 +16,11 @@ const ACTS := {
 	"video": ["Estudar", "Ver a luta do próximo", ["#tec filmou tudo. Ele sempre baixa a mão esquerda quando sai.", "Você vê a mesma entrada três vezes. Agora ela tem aviso.", "Ele cansa no segundo. Está no vídeo."]],
 	"fisio": ["Fisio", "Maca da fisioterapia", ["Fita nova, pomada no corte e um tapa no ombro: pode ir.", "Ela aperta onde dói e você finge que não.", "O supercílio para de abrir. Por enquanto."]],
 	"familia": ["Arquibancada", "Subir na arquibancada", ["Trouxeram sanduíche. Você não pode comer, mas segura um pouco.", "Ninguém fala de luta. É isso que ajuda.", "Uma buzina de aniversário foi comprada só para hoje."]],
-	"aquece": ["Aquecer", "Aquecer com o técnico", ["O suor desce na hora certa.", "Manopla, entrada, sprawl. As mãos acordaram.", "#tec segura a manopla e não fala nada. Quando ele não fala, está bom."]],
+	"aquece": ["Aquecer", "Aquecer com o técnico", ["Manopla, entrada, sprawl. As mãos acordaram.", "#tec segura a manopla e não fala nada. Quando ele não fala, está bom."]],
 }
+
+## Aquecer sozinho, só para não esfriar.
+const LOOSE := ["O suor desce na hora certa.", "Sombra curta, ombro solto. O corpo já sabe.", "Três minutos de sombra. A mão esquentou."]
 
 ## Meta que o técnico pede para a luta: n, quem cumpre pela estatística, o que ensina e a frase.
 const GOALS := {
@@ -56,6 +59,12 @@ const PODIUM := {
 	1: ["Ninguém te deu essa. Você foi buscar luta por luta.", "Guarda a medalha. A de amanhã não sabe que essa existe.", "Olha para cima quando tocar a música."],
 	2: ["Prata ganha perdendo a última. É a que mais ensina.", "Ficou faltando uma. Eu sei qual."],
 	3: ["Bronze se ganha com o corpo doendo. Põe no peito.", "Terceiro hoje. Tem gente que nunca subiu num caixote desses."],
+}
+## Pódio internacional, com as bandeiras subindo.
+const ANTHEM := {
+	1: "É a sua que está no meio. É a sua que sobe mais alto.",
+	2: "A sua sobe um palmo abaixo. Você decora a distância.",
+	3: "A bandeira é a mesma lá de casa. Aqui ela pesa.",
 }
 const READY := {
 	"cedo": ["Profissional? Você ainda fecha o olho quando o soco vem. Fica aqui mais um pouco.", "O amador é onde se erra de graça. Erra mais aqui."],
