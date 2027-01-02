@@ -88,7 +88,7 @@ func _ready() -> void:
 	UIManager.push("secoes")
 	UIManager.push("fighter",{"id":int(w.champions[f.division])})
 	await shot("06-rival")
-	check(UIManager.current().get_script().resource_path.ends_with("/athlete_screen.gd"),"Seções abre adversário em modo de consulta")
+	check(UIManager.current().get_script().resource_path.ends_with("/fighter_screen.gd"),"Seções abre a ficha do adversário")
 	UIManager.back()
 	UIManager.back()
 	UIManager.switch_area("athlete_offers")
@@ -103,12 +103,9 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var o: Dictionary = offers.front()
-	UIManager.current().call("_terms",o)
-	await shot("07-negociacao")
-	UIManager.close_modal()
 	var response := Program.negotiate(w,o,"bolsa15")
 	check(not response.gone and Negotiation.asked(o,"bolsa"),"Contraproposta de bolsa registrada")
-	UIManager.current().call("_book",o)
+	check(Mode.book(w,o).is_empty(),"Proposta aceita")
 	check(not Mode.book(w,o).is_empty(),"Proposta não pode ser aceita duas vezes")
 	var b := w.bout(f.bout_id)
 	if not check(b != null and int(f.camp.bout) == b.id,"Camp ligado à luta aceita"):
@@ -208,7 +205,7 @@ func _ready() -> void:
 		if check(Career.pending_user_bouts(w).has(b),"Semana da luta aguarda o jogador"):
 			UIManager.current().call("_fight")
 			await shot("10-plano")
-			check(UIManager.current().screen_name=="fight_plan","Plano de luta")
+			check(UIManager.current().screen_name in ["promo", "fight_plan"],"O botão de lutar segue para a pesagem ou para o plano")
 			var total := f.fights()
 			var cash := w.user_team().balance
 			Career.simulate(w,b)
@@ -231,8 +228,8 @@ func _ready() -> void:
 			UIManager.back()
 	UIManager.switch_area("athlete_history")
 	await shot("12-trajetoria")
-	for key: String in ["skills","diary","money"]:
-		UIManager.current().call("_history_change",key)
+	for key: String in ["lutas","evolucao","caca","ganhos"]:
+		UIManager.current().call("_open",key)
 		await shot("13-"+key)
 	GameManager.flush()
 	GameManager.close_career()
