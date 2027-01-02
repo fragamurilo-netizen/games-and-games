@@ -300,6 +300,7 @@ jobs:
           bash tools/ci_run.sh juntas res://tools/limb_probe.gd
           bash tools/ci_run.sh quedas res://tools/ragdoll_probe.gd
           bash tools/ci_run.sh octogono res://tools/octagon_probe.gd
+          bash tools/ci_run.sh proporcao res://tools/proporcao_probe.gd
           bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
           bash tools/ci_run.sh fluidos res://tools/liquid_probe.gd
           bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd

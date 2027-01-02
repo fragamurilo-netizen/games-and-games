@@ -66,7 +66,7 @@ func _canvas(sides: int, ap: float) -> void:
 			for x: float in [-.5,.5]:
 				for y: float in [-.5,.5]:
 					var corner: Vector3 = node.position + node.basis.x*width*x + node.basis.y*node.pixel_size*100.*y
-					_check(corner.length() < ap-5.08,"Impressão encosta na linha de aviso")
+					_check(corner.length() < ap-FightView3D.WARNING,"Impressão encosta na linha de aviso")
 	_check(logos==8,"Oito marcas nas laterais da lona")
 	view._venue.free()
 	view.free()

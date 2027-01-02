@@ -54,7 +54,7 @@ void fragment() {
 	col *= 1. - .135 * worn * smoothstep(.74, .95, scuff) * smoothstep(.35, .6, cn(p * .9 + 4.));
 	// Uma lona de evento já levou a noite inteira: arrastos de pé e de joelho, manchas lavadas de suor e vaselina com a borda
 	// da secagem, pano mais e menos encardido (`tools/arena/marcas_lona.py`). Na câmera da TV é isto que separa pano de piso liso.
-	vec3 used = texture(marks, (mat2(vec2(marks_at.x, marks_at.y), vec2(-marks_at.y, marks_at.x)) * p) / 40. + .5).rgb;
+	vec3 used = texture(marks, (mat2(vec2(marks_at.x, marks_at.y), vec2(-marks_at.y, marks_at.x)) * p) / 33. + .5).rgb;
 	float busy = wear * (1. - .45 * smoothstep(5., 16., length(p)));
 	col *= (1. - busy * vec3(.26, .28, .33) * used.g) * (1. - busy * .72 * used.r) * (1. + wear * .16 * (used.b - .5));
 	// Apenas o efeito localizado da luta pode tingir o tecido de vermelho.
@@ -62,6 +62,8 @@ void fragment() {
 	col *= 1. - grip * wear * .12;
 	// Distâncias físicas até o encontro entre os módulos e a espuma.
 	float rail = abs(UV2.x);
+	// As faixas da beira foram medidas a 4,66 unidades por metro; a lona segue a régua dos corpos, de 3,85.
+	float band = rail * 1.21;
 	float post = length(vec2(rail,max(0.,edge_span-abs(UV2.y))));
 	if (padded_edge) {
 		float foot = 1. - smoothstep(.0,.59,rail);
@@ -80,7 +82,7 @@ void fragment() {
 	float edge_line = 1.-smoothstep(.019,.034+aa,abs(rmat-rlogo-.251));
 	float halfwidth = edge_span*rlogo/ap;
 	float cap = smoothstep(.62,.85,along/max(.1,halfwidth));
-	float angle_line = abs(UV2.x-4.81);
+	float angle_line = abs(UV2.x*1.21-4.81);
 	float corner = smoothstep(.6,.92,along/max(.1,edge_span*rmat/ap));
 	vec3 dark_ink = vec3(.032,.046,.073);
 	vec3 brand = mix(ink.rgb, dark_ink,.37);
@@ -107,21 +109,21 @@ void fragment() {
 		// interrompida nas emendas e absorve a sombra do pé do atleta.
 		float abscissa = along / max(.001, edge_span);
 		float stop = step(.0,UV2.x)*(1. - smoothstep(.44,.52,abscissa));
-		float cue = 1. - smoothstep(.038,.06+aa,abs(rail-2.07-.81*abscissa));
-		float cut = 1. - smoothstep(.17,.19+aa,abs(rail-1.83-.81*abscissa));
+		float cue = 1. - smoothstep(.038,.06+aa,abs(band-2.07-.81*abscissa));
+		float cut = 1. - smoothstep(.17,.19+aa,abs(band-1.83-.81*abscissa));
 		vec3 tape = mix(vec3(.026,.121,.38),vec3(.49,.023,.038),step(p.x,0.));
 		float corner_side = smoothstep(.54,.74,abs(p.x)/ap);
 		col = mix(col,mix(dark_ink,tape,corner_side),stop*paint*(cue+.8*cut));
 		// Pés de início do combate junto aos dois portões. A moldura
 		// para na face interna, sem se repetir na passarela externa.
 		float mat = step(.0,UV2.x);
-		float team_edge = 1.-smoothstep(.27,.43+aa,abs(rail-1.44));
+		float team_edge = 1.-smoothstep(.27,.43+aa,abs(band-1.44));
 		col = mix(col,mix(dark_ink,team,corner_side),mat*paint*.87*team_edge);
 		col *= 1.-.14*(1.-mat);
 		if (panels == 8.) {
-			float notch = abs(abs(UV2.y)-2.2);
+			float notch = abs(abs(UV2.y)*1.21-2.2);
 			float door = smoothstep(.73,.89,abs(p.x)/ap);
-			float bar = 1.-smoothstep(.0,.03+aa,max(notch-.15,abs(rail-2.28)-.39));
+			float bar = 1.-smoothstep(.0,.03+aa,max(notch-.15,abs(band-2.28)-.39));
 			col = mix(col,team,paint*bar*door*mat);
 		}
 	}
@@ -140,7 +142,7 @@ void fragment() {
 		h += weave * .0022;
 		// O pano sob tensão forma pregas finas perto das amarras.
 		float r = length(p);
-		float edge = smoothstep(9., 18., r) * (1. - smoothstep(20.,24.,r));
+		float edge = smoothstep(7.4, 14.9, r) * (1. - smoothstep(16.5,19.8,r));
 		vec2 direction = p / max(1.,r);
 		float crease = cn(direction * 41. + .13 * mid);
 		float pull = smoothstep(.62,.90,crease) * edge * smoothstep(.29,.79,wide);
