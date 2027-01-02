@@ -355,9 +355,9 @@ func _lines() -> Control:
 			v.add_child(ProgrammeLine.make(I18n.t("Onde treinar"), I18n.t(Camp.place_name(Camp.place_of(c))), _choose_place.bind(c)))
 	var asked := Crew.waits(_w, _f)
 	if asked in ["anuncio", "bastidores"]:
-		v.add_child(ProgrammeLine.make(Promo.name_of(asked), "", UIManager.push.bind("promo", {"step": asked}) if asked == "anuncio" else UIManager.push.bind("athlete_offers", {"who": -3})))
+		v.add_child(ProgrammeLine.make(Promo.name_of(asked), "", Turn.to_step.bind(_w, _f, asked) if asked == "anuncio" else UIManager.push.bind("athlete_offers", {"who": -3})))
 	var gym := Day.left(_w, _f)
-	if not _from_gym():
+	if not _from_gym() and not AppSettings.no_rigs:
 		v.add_child(ProgrammeLine.make(I18n.t("Ir para a academia"), Fmt.plural(gym, "treino", "treinos") if gym > 0 else "", UIManager.push.bind("place", {"id": "academia"})))
 	v.add_child(ProgrammeLine.make(I18n.t("Equipe, aulas e academia"), "", UIManager.push.bind("athlete_office", {"tab": "staff"})))
 	return v

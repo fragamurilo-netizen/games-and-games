@@ -875,21 +875,21 @@ func _crew() -> void:
 		_chat.add_child(Parts.Note.make(Pedidos.gender(_f, I18n.t(String(rows[i][1]))), bool(rows[i][0]), i > 0 and bool(rows[i][0]) == bool(rows[i - 1][0])))
 	match Crew.waits(_w, _f):
 		"":
-			if Crew.filming(_w, _f) != "":
+			if Crew.filming(_w, _f) != "" and not AppSettings.no_rigs:
 				_reply(I18n.t("Ir para a academia"), "", UIManager.push.bind("place", {"id": "academia"}), false, true)
 		"bastidores":
 			for k: String in Crew.FILM:
 				var r := Parts.Reply.make(Pedidos.gender(_f, I18n.t(String(Crew.FILM[k][0]))), "", _film.bind(k))
 				(_answers if not _wide else _pair()).add_child(r)
 		"anuncio":
-			_reply(I18n.t("Estou indo."), I18n.t("Ensaio do cartaz"), UIManager.push.bind("promo", {"step": "anuncio"}), false, true)
+			_reply(I18n.t("Estou indo."), I18n.t("Ensaio do cartaz"), Turn.to_step.bind(_w, _f, "anuncio"), false, true)
 			_reply(I18n.t("Usa uma foto antiga."), "", func() -> void:
 				Sfx.click()
 				Promo.skip(_w, _f, "anuncio")
 				GameManager.save_now()
 				refresh())
 		var step:
-			_reply(I18n.t("Estou indo."), Promo.name_of(step), UIManager.push.bind("promo", {"step": step}), false, true)
+			_reply(I18n.t("Estou indo."), Promo.name_of(step), Turn.to_step.bind(_w, _f, step), false, true)
 	_to_end()
 
 

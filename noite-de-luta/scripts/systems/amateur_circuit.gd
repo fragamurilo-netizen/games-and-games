@@ -579,6 +579,40 @@ static func round_title(c: Dictionary) -> String:
 	return round_name(alive(c), String((c.ev as Dictionary).k))
 
 
+# --- Relógio do dia ------------------------------------------------------------------------------
+
+const DAYS := ["Primeiro dia", "Segundo dia", "Terceiro dia", "Quarto dia"]
+## Hora de cada luta do dia, em minutos, conforme quantas o dia tem, e quanto dura cada tempo livre.
+const STARTS := {1: [840.0], 2: [660.0, 930.0], 3: [630.0, 840.0, 1080.0]}
+const BLOCK_MIN := 42.0
+
+
+## Que horas são agora no ginásio, em minutos.
+static func clock(c: Dictionary) -> float:
+	match String(c.phase):
+		"peso":
+			return 470.0 + 60.0 * int(c.sweat)
+		"chave":
+			return 540.0
+		"noite":
+			return 1290.0 - BLOCK_MIN * int(c.left)
+		"podio", "fim":
+			return 1160.0
+	return due(c) - 12.0 - BLOCK_MIN * int(c.left)
+
+
+## A que horas a mesa chama a próxima luta dele.
+static func due(c: Dictionary) -> float:
+	var plan: Array = KINDS[String(c.ev.k)].plan
+	var day := int(c.day)
+	var hours: Array = STARTS[clampi(plan.count(day), 1, 3)]
+	return float(hours[clampi(int(c.r) - plan.find(day), 0, hours.size() - 1)])
+
+
+static func hour(minutes: float) -> String:
+	return "%02d:%02d" % [(int(minutes) / 60) % 24, int(minutes) % 60]
+
+
 # --- Balança -----------------------------------------------------------------------------------
 
 static func heavy(f: Fighter, c: Dictionary) -> float:
@@ -734,6 +768,15 @@ static func speak(w: GameWorld, k: String) -> void:
 ## Corpo inteiro, no formato que o motor recebe e devolve (Night.body_of).
 static func fresh(gas := 0.0) -> Dictionary:
 	return {"head": 0.0, "body": 0.0, "legs": 0.0, "calf": 0.0, "cut": 0.0, "swell": 0.0, "gas": gas, "marks": [0.0, 0.0, 0.0, 0.0], "sites": [0.0, 0.0, 0.0, 0.0]}
+
+
+## O corpo em quatro barras, de 0 a 1: [[nome, agora, antes], ...]. Quem desenha preenche o antes.
+static func bars(c: Dictionary) -> Array:
+	var b: Dictionary = c.body
+	return [[I18n.t("Fôlego"), clampf(1.0 - float(b.gas) / 0.9, 0.0, 1.0), 0.0],
+		[I18n.t("Pernas"), clampf(1.0 - maxf(float(b.legs), float(b.calf)) / 1.5, 0.0, 1.0), 0.0],
+		[I18n.t("Corpo"), clampf(1.0 - float(b.body) / 1.3, 0.0, 1.0), 0.0],
+		[I18n.t("Cabeça"), clampf(1.0 - float(b.head) / 2.5 * 0.75 - float(b.cut) / 1.05 * 0.25, 0.0, 1.0), 0.0]]
 
 
 static func _ease(b: Dictionary, k: Dictionary) -> void:

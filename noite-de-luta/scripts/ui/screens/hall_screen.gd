@@ -8,18 +8,13 @@ const People := preload("res://scripts/systems/athlete_people.gd")
 const Hall := preload("res://scripts/ui/gym3d/place_hall.gd")
 const Plates := preload("res://scripts/ui/amateur/hall_hud.gd")
 const Bracket := preload("res://scripts/ui/amateur/bracket_sheet.gd")
-const Outcome := preload("res://scripts/ui/amateur/cup_sheet.gd")
+const Folio := preload("res://scripts/ui/amateur/folio.gd")
 const Wall := preload("res://scripts/ui/amateur/wall_parts.gd")
-const Parts := preload("res://scripts/ui/create/sheet_parts.gd")
 const Lens := preload("res://scripts/ui/gym3d/place_lens.gd")
 const Rope := preload("res://scripts/ui/gym3d/drill_rope.gd")
 const Medal := preload("res://scripts/ui/gym3d/neck_medal.gd")
 const Z := preload("res://scripts/ui/create/sheet_size.gd")
 const TIERS := {"inter": 0, "copa": 0, "est": 1, "nac": 1, "cont": 2, "mun": 2}
-## Hora de cada luta do dia, em minutos, conforme quantas o dia tem.
-const STARTS := {1: [840.0], 2: [660.0, 930.0], 3: [630.0, 840.0, 1080.0]}
-const BLOCK := 42.0
-const DAYS := ["Primeiro dia", "Segundo dia", "Terceiro dia", "Quarto dia"]
 
 var _c: Dictionary = {}
 var _clock := 470.0
@@ -30,8 +25,7 @@ var _t := 0.0
 var _len := 0.0
 var _run := Callable()
 var _then := Callable()
-var _folio: Control ## folha aberta por cima do ginásio
-var _folio_go: Callable
+var _folio: Folio ## folha aberta por cima do ginásio
 var _prop: Node3D
 var _medals: Array = []
 var _flying: Array = [] ## bandeiras que sobem no pódio internacional
@@ -110,7 +104,7 @@ func _build() -> void:
 		_gone.call_deferred()
 		return
 	Z.k = 1.0 if size.x < size.y else clampf(size.y / 860.0, 0.9, 1.5)
-	_clock = _time()
+	_clock = Am.clock(_c)
 	_clock_to = _clock
 	super._build()
 	AudioManager.crowd_start([0.30, 0.55, 0.95][_tier])
@@ -220,7 +214,7 @@ func _welcome() -> void:
 		return
 	_from = ""
 	var ph := String(_c.phase)
-	var small: String = I18n.t(DAYS[mini(int(_c.day), 3)]) if Am.days(_c.ev) > 1 else Am.venue(_c.ev)
+	var small: String = I18n.t(Am.DAYS[mini(int(_c.day), 3)]) if Am.days(_c.ev) > 1 else Am.venue(_c.ev)
 	_hud.announce(Am.title(_c.ev), small)
 	match ph:
 		"peso":
@@ -231,34 +225,8 @@ func _welcome() -> void:
 
 # --- Relógio do dia --------------------------------------------------------------------------
 
-func _time() -> float:
-	var plan: Array = Am.KINDS[String(_c.ev.k)].plan
-	var day := int(_c.day)
-	match String(_c.phase):
-		"peso":
-			return 470.0 + 60.0 * int(_c.sweat)
-		"chave":
-			return 540.0
-		"noite":
-			return 1290.0 - BLOCK * int(_c.left)
-		"podio", "fim":
-			return 1160.0
-	var today := plan.filter(func(d: int) -> bool: return d == day).size()
-	var at := int(_c.r) - plan.find(day)
-	var hours: Array = STARTS[clampi(today, 1, 3)]
-	return float(hours[clampi(at, 0, hours.size() - 1)]) - 12.0 - BLOCK * int(_c.left)
-
-
 func _hour() -> String:
-	var m := int(_clock)
-	return "%02d:%02d" % [(m / 60) % 24, m % 60]
-
-
-## A que horas é a próxima luta.
-func _due() -> String:
-	var was := int(_c.left)
-	var at := _time() + 12.0 + BLOCK * was
-	return "%02d:%02d" % [int(at) / 60, int(at) % 60]
+	return Am.hour(_clock)
 
 
 # --- Gente -----------------------------------------------------------------------------------
@@ -375,7 +343,7 @@ func _coach() -> RefCounted:
 
 func _say(text: String) -> String:
 	var t := Pedidos.gender(_f, I18n.t(text))
-	t = t.replace("#tec", String(Day.coach(_w).name).get_slice(" ", 0)).replace("#kg", Fmt.kg(Am.heavy(_f, _c))).replace("#hora", _due())
+	t = t.replace("#tec", String(Day.coach(_w).name).get_slice(" ", 0)).replace("#kg", Fmt.kg(Am.heavy(_f, _c))).replace("#hora", Am.hour(Am.due(_c)))
 	var o := Am.foe(_w, _f)
 	return t.replace("#opp", o.last if o != null else "")
 
@@ -389,14 +357,6 @@ func _coach_says(rows: Array) -> String:
 
 
 # --- Números e o que está aberto --------------------------------------------------------------
-
-func _bars() -> Array:
-	var b: Dictionary = _c.body
-	return [[I18n.t("Fôlego"), clampf(1.0 - float(b.gas) / 0.9, 0.0, 1.0), 0.0],
-		[I18n.t("Pernas"), clampf(1.0 - maxf(float(b.legs), float(b.calf)) / 1.5, 0.0, 1.0), 0.0],
-		[I18n.t("Corpo"), clampf(1.0 - float(b.body) / 1.3, 0.0, 1.0), 0.0],
-		[I18n.t("Cabeça"), clampf(1.0 - float(b.head) / 2.5 * 0.75 - float(b.cut) / 1.05 * 0.25, 0.0, 1.0), 0.0]]
-
 
 ## O ponto que a organização espera.
 func _next_id() -> String:
@@ -423,7 +383,7 @@ func _numbers() -> void:
 	h.total = Am.BLOCKS if ph == "espera" else (Am.EVENING if ph == "noite" else 0)
 	h.open_n = int(_c.left) if ph in ["espera", "noite"] else 0
 	h.unread = 0
-	h.body_now(_bars())
+	h.body_now(Am.bars(_c))
 	h.show_bars = ph in ["espera", "noite"]
 	h.stars = int(_c.stars)
 	h.goal = ""
@@ -437,7 +397,7 @@ func _numbers() -> void:
 			h.sub = Am.title(_c.ev)
 		"espera":
 			h.title = Am.round_title(_c)
-			h.sub = I18n.t("%s às %s") % [o.display_name() if o != null else "", _due()]
+			h.sub = I18n.t("%s às %s") % [o.display_name() if o != null else "", Am.hour(Am.due(_c))]
 			h.goal = I18n.t(String(Book.GOALS[String(_c.goal)].s)) if String(_c.goal) != "" else ""
 			h.who = String(Day.coach(_w).name).get_slice(" ", 0)
 		"noite":
@@ -452,7 +412,7 @@ func _numbers() -> void:
 	h.must = _next_id()
 	if ph == "espera" and int(_c.left) > 0:
 		h.must = Am.advice(_w, _f)
-	_clock_to = maxf(_clock, _time())
+	_clock_to = maxf(_clock, Am.clock(_c))
 	_sync()
 
 
@@ -579,7 +539,7 @@ func _input(e: InputEvent) -> void:
 		_t = _len
 		get_viewport().set_input_as_handled()
 	elif press and _mode == "folha" and _folio != null and not (e is InputEventScreenTouch or e is InputEventMouseButton) and not UIManager.has_modal():
-		_turn_page()
+		_folio.turn()
 		get_viewport().set_input_as_handled()
 
 
@@ -939,67 +899,18 @@ func _sweated(score: float) -> void:
 ## Abre a folha da chave. `kind`: "sorteio" escreve os nomes, "rodada" o que acabou de acontecer, "ver" só mostra.
 func _open_tree(kind: String, done: Callable) -> void:
 	_mode = "folha"
-	var sh := Bracket.new()
-	sh.deal(_w, _f, _c)
-	var tall := size.y > size.x
-	var wide := size.x - 32.0 if tall else minf(size.x - 90.0, 1240.0 * Z.k)
-	var first := (_c.tree[0] as Array).size()
-	var high := clampf(Bracket.tall_for(first, wide), 320.0 * Z.k, size.y - 126.0 * Z.k)
-	if not tall and first > 1:
-		high = clampf(high, 560.0 * Z.k, size.y - 126.0 * Z.k)
-	_page(sh, Vector2(wide, high), func() -> void:
-		if sh.writing():
-			sh.skip()
-			return
+	_new_page().tree(_w, _f, _c, size, kind, func() -> void:
 		_shut_page()
 		_mode = "anda"
 		if done.is_valid():
 			done.call())
-	match kind:
-		"sorteio":
-			sh.draw_lots()
-		"rodada":
-			var r := maxi(0, (_c.fights as Array).size() - 1)
-			sh.write_round(r, int(_c.get("place", 0)) > 1)
 
 
-## Uma folha no meio da tela com o botão de fita embaixo.
-func _page(sh: Control, span: Vector2, go: Callable, words := "") -> void:
-	_folio = Control.new()
-	_folio.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_folio.mouse_filter = MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.62)
-	dim.mouse_filter = MOUSE_FILTER_IGNORE
-	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_folio.add_child(dim)
+func _new_page() -> Folio:
+	_folio = Folio.new()
 	add_child(_folio)
 	move_child(_shade, -1)
-	_folio.add_child(sh)
-	var foot := 78.0 * Z.k
-	sh.size = span
-	sh.position = Vector2((size.x - span.x) * 0.5, maxf(14.0, (size.y - span.y - foot) * 0.5))
-	_folio_go = go
-	var b := Parts.Go.new()
-	b.words = words if words != "" else I18n.t("Continuar")
-	b.size = Vector2(minf(320.0 * Z.k, size.x - 48.0), 58.0 * Z.k)
-	b.position = Vector2((size.x - b.size.x) * 0.5, sh.position.y + span.y + 12.0 * Z.k)
-	b.focus_mode = FOCUS_NONE
-	b.pressed.connect(_turn_page)
-	_folio.add_child(b)
-	if Anim.on():
-		sh.pivot_offset = span * 0.5
-		sh.scale = Vector2(0.94, 0.94)
-		_folio.modulate.a = 0.0
-		var tw := _folio.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(sh, ^"scale", Vector2.ONE, 0.20)
-		tw.tween_property(_folio, ^"modulate:a", 1.0, 0.14)
-
-
-func _turn_page() -> void:
-	if _folio != null and _folio_go.is_valid():
-		AudioManager.click()
-		_folio_go.call()
+	return _folio
 
 
 func _shut_page() -> void:
@@ -1331,7 +1242,7 @@ func _dark(text: String) -> void:
 
 
 func _sleep() -> void:
-	await _dark(I18n.t(DAYS[mini(int(_c.day) + 1, 3)]))
+	await _dark(I18n.t(Am.DAYS[mini(int(_c.day) + 1, 3)]))
 	if not is_inside_tree():
 		return
 	Am.sleep(_w, _f)
@@ -1552,17 +1463,7 @@ func _outcome(out: Dictionary) -> void:
 	if out.is_empty():
 		_leave_hall()
 		return
-	var sh := Outcome.new()
-	sh.fill(_w, _f, _c, out)
-	var tall := size.y > size.x
-	var span := Vector2(size.x - 36.0 if tall else 760.0 * Z.k, 0)
-	span.y = minf(sh.tall(span.x), size.y - 110.0 * Z.k)
-	_page(sh, span, func() -> void:
-		if sh.busy():
-			sh.skip()
-			return
-		_leave_hall(), I18n.t("Ir para casa"))
-	sh.start()
+	_new_page().outcome(_w, _f, _c, out, size, _leave_hall)
 
 
 func _leave_hall() -> void:
@@ -1573,8 +1474,8 @@ func _leave_hall() -> void:
 
 
 func editor_back() -> bool:
-	if _mode == "folha":
-		_turn_page()
+	if _mode == "folha" and _folio != null:
+		_folio.turn()
 		return true
 	if _mode == "cena":
 		_t = _len

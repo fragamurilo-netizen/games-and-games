@@ -8,6 +8,7 @@ const People := preload("res://scripts/systems/athlete_people.gd")
 const Creation := preload("res://scripts/ui/screens/new_career_screen.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Origin := preload("res://scripts/systems/athlete_origin.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const M := ArenaBowl.METER
 var out_dir := "user://vida"
 var failures := 0
@@ -61,6 +62,11 @@ func run(seconds: float, until := Callable()) -> void:
 		if until.is_valid() and bool(until.call()):
 			break
 	await get_tree().process_frame
+
+
+## Espera de relógio, para tela sem lugar em 3D.
+func rest(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
 
 
 func _ready() -> void:
@@ -118,6 +124,8 @@ func _ready() -> void:
 			await _mural()
 		"ginasio":
 			await _hall()
+		"mesa":
+			await _table()
 		"profissional":
 			await _pro()
 		"nada":
@@ -157,6 +165,81 @@ func _novice() -> Array:
 		Am.week(w, me)
 		w.week += 1
 	return [w, me]
+
+
+## Um campeonato marcado para hoje, do tipo pedido em --tipo, com o peso de --peso.
+func _cup_today(w: GameWorld, f: Fighter) -> void:
+	var kind := arg("tipo", "copa")
+	var s0 := Am.state(w)
+	if (s0.cup as Dictionary).is_empty():
+		f.suspension = 0
+		f.injury = {}
+		f.condition = 96.0
+		for ev: Dictionary in Am.calendar(w, f, w.week, w.week + 60):
+			if String(ev.k) == kind:
+				ev["week"] = w.week
+				s0["entry"] = ev
+				break
+	load("res://scripts/systems/athlete_camp.gd").state(w, f)["kg"] = Am.limit(f) + float(arg("peso", "-0.3"))
+	check(Am.today(w), "Campeonato hoje: " + Am.title(Am.entry(w)))
+
+
+## O mesmo dia de campeonato no quadro de papel, para aparelho sem bonecos: do peso à súmula.
+func _table() -> void:
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var f: Fighter = got[1]
+	_cup_today(w, f)
+	AppSettings.no_rigs = not "--com-bonecos" in OS.get_cmdline_user_args()
+	AppSettings.reduce_motion = "--parado" in OS.get_cmdline_user_args()
+	if AppSettings.no_rigs:
+		check(Turn.to_hall(w, f), "Tecla do campeonato abre o quadro")
+	else:
+		UIManager.push("amateur_table")
+	await frames(20)
+	var s: BaseScreen = UIManager.current()
+	if not check(s != null and s.screen_name == "amateur_table", "Quadro aberto: %s, tela %s" % [s.screen_name if s != null else "-", s.size if s != null else Vector2.ZERO]):
+		return
+	await shot("01_peso")
+	var c: Dictionary = s._c
+	var n := 1
+	for guard in 40:
+		if UIManager.current() != s:
+			break
+		if s._folio != null:
+			await rest(4.0)
+			n += 1
+			await shot("%02d_folha" % n)
+			s._folio.turn()
+			await rest(0.3)
+			if is_instance_valid(s) and s._folio != null:
+				s._folio.turn()
+			await rest(0.3)
+			continue
+		match String(c.phase):
+			"espera":
+				if int(c.left) > 0:
+					var k := Am.advice(w, f)
+					for a: Control in s._acts:
+						if a.id == k:
+							a.pressed.emit()
+					await rest(0.6)
+					if int(c.left) == 1 or int(c.r) == 0:
+						n += 1
+						await faces()
+						await shot("%02d_espera_%s" % [n, k])
+				else:
+					s._fight("ja")
+					await rest(0.4)
+			_:
+				s._go.pressed.emit()
+				await rest(2.9)
+				if String(c.phase) in ["peso", "noite", "podio"] and s._folio == null and UIManager.current() == s:
+					n += 1
+					await shot("%02d_%s" % [n, String(c.phase)])
+	check(UIManager.current() != s, "Voltou para casa: " + Am.record_text(f))
 
 
 ## O mural da academia: cartazes, inscrição, ranking e a ficha de um rival.
@@ -383,10 +466,10 @@ func _hall() -> void:
 		await shot("06-sorteio")
 		await run_folio(s, 3.0)
 		await shot("07-sorteado")
-		s._turn_page()
+		s._folio.turn()
 		await run(0.3)
 		if s._folio != null:
-			s._turn_page()
+			s._folio.turn()
 			await run(0.3)
 		check(String(c.phase) == "espera" and s._mode == "anda", "Sorteio visto")
 	await run(0.8)
@@ -440,10 +523,10 @@ func _hall() -> void:
 			await shot("30-rodada")
 		await run_folio(s, 6.0)
 		await shot("31-chave-%d" % c.fights.size())
-		s._turn_page()
+		s._folio.turn()
 		await run(0.5)
 		if s._folio != null:
-			s._turn_page()
+			s._folio.turn()
 			await run(0.4)
 		print("luta ", c.fights.size(), ": ", c.fights.back().won, " ", c.fights.back().m, " fase ", c.phase, " corpo ", c.body)
 		await shot("32-depois-%d" % c.fights.size())
@@ -482,7 +565,7 @@ func _hall() -> void:
 	await shot("50-sumula")
 	await run_folio(s, 5.0)
 	await shot("51-sumula")
-	s._turn_page()
+	s._folio.turn()
 	await frames(6)
 	check((Am.state(w).cup as Dictionary).is_empty() and UIManager.current() != s, "De volta para casa")
 

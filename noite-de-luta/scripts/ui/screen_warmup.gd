@@ -428,6 +428,7 @@ const S_ATHLETE_CREATE := preload("res://scripts/ui/screens/athlete_create_scree
 const S_AMATEUR := preload("res://scripts/ui/screens/amateur_screen.gd")
 const S_AMATEUR_HALL := preload("res://scripts/ui/screens/hall_screen.gd")
 const S_TURN_PRO := preload("res://scripts/ui/screens/turn_pro_screen.gd")
+const S_AMATEUR_TABLE := preload("res://scripts/ui/screens/amateur_table_screen.gd")
 const S_MENU := preload("res://scripts/ui/screens/menu_screen.gd")
 const S_FIGHT_NIGHT := preload("res://scripts/ui/screens/fight_night_screen.gd")
 const S_QUICK_FIGHT := preload("res://scripts/ui/screens/select_screen.gd")
