@@ -333,6 +333,91 @@ func _cena_competicao() -> void:
 	await _shot("liga_depois")
 
 
+## Um pacote montado com criações, capa e fotos: a prévia antes de instalar, as chaves das partes, a cópia editável,
+## o editor com a aba de criações, a conferência e o caminho até o mod.io.
+func _cena_pacotes() -> void:
+	_career()
+	var dir := OS.get_user_data_dir() + "/prova_telas/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var id := ModBuilder.create("Liga do Farol", "fulana")
+	ModBuilder.describe(id, {"nome": "Liga do Farol", "autor": "fulana", "resumo": "Nomes, fotos, calções e a transmissão da Liga do Farol.", "licenca": "Livre para usar"})
+	var people := ModTable.roster("atletas", null)
+	for i in 5:
+		ModBuilder.edit(id, "atletas", people[i].nome, {"nome": ["Tadeu Montanha", "Raul Quintela", "Ivo Barreto", "Lino Prado", "Caio Serra"][i], "apelido": "Farol"})
+		var photo := MenuShots.photo(MenuShots.KEYS[i % MenuShots.KEYS.size()]).get_image()
+		photo.decompress()
+		ModBuilder.set_image(id, "atletas", people[i].nome, photo.get_region(Rect2i(photo.get_width() / 3, 0, photo.get_height() * 3 / 4, photo.get_height())))
+	ModBuilder.edit(id, "ligas", "VANTA", {"nome": "Liga Farol", "sigla": "LF"})
+	for it: Array in [["calcao", 2, "Calção do Farol"], ["filtro", 3, "Neblina"], ["transmissao", 2, "Farol TV"]]:
+		ModBuilder.add_creation(id, it[0], it[2], Workshop.presets(it[0])[it[1]].dados)
+	UIManager.goto("menu")
+	UIManager.push("mod_editor", {"id": id})
+	await _frames(6)
+	var page := UIManager.current()
+	page._ship()
+	await _shot("pacote_falta_capa")
+	_check(UIManager._modals.back().find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text.to_lower() == "arrumar capa e dados"), "sem capa, o botão leva à capa")
+	UIManager.close_all_modals()
+	var cover := MenuShots.photo(MenuShots.KEYS[1]).get_image()
+	cover.decompress()
+	page._use_cover(cover)
+	await _shot("pacote_dados")
+	UIManager.close_all_modals()
+	page._ship()
+	await _shot("pacote_conferir")
+	UIManager.close_all_modals()
+	page._part = "criacoes"
+	page.refresh()
+	await _shot("pacote_criacoes")
+	page._creation("calcao", ModBuilder.get_pack(id).criacoes.calcao.keys()[0])
+	await _shot("pacote_criacao")
+	UIManager.close_all_modals()
+	page._bring()
+	await _shot("pacote_trazer")
+	UIManager.close_all_modals()
+	page._part = "ligas"
+	page.refresh()
+	page._card("VANTA")
+	await _shot("pacote_liga")
+	UIManager.close_all_modals()
+	_check(ModBuilder.export(id, dir + "farol.cagemod") == "", "exporta")
+	page._publish(dir + "farol.zip")
+	await _shot("pacote_modio")
+	UIManager.close_all_modals()
+	ModPacks.remove(id)
+	UIManager.goto("menu")
+
+	# Agora do lado de quem recebe.
+	UIManager.push("mods", {"file": dir + "farol.cagemod"})
+	await _frames(10)
+	_check(not UIManager._modals.is_empty() and ModPacks.library().is_empty(), "abrir o arquivo mostra a prévia sem instalar")
+	await _shot("chegada")
+	var keys := UIManager._modals.back().find_child("Parte_fotos", true, false) as OptionRow
+	keys.nudge(1)
+	await _frames(4)
+	await _tap("Instalar")
+	await _frames(10)
+	var got := ModPacks.installed(id)
+	_check(not got.is_empty() and got.fora == ["fotos"], "instala sem as fotos %s" % [got.get("fora")])
+	await _shot("instalados")
+	UIManager.current()._details(got)
+	await _shot("instalado_folha")
+	UIManager.close_all_modals()
+	UIManager.current()._changes(got)
+	await _shot("instalado_muda")
+	UIManager.close_all_modals()
+	var loose := []
+	for it: Array in [["camera", 2], ["rosto", 1]]:
+		var row: Dictionary = Workshop.presets(it[0])[it[1]]
+		Workshop._write(dir + it[0] + ".json", Workshop.parcel(it[0], {"nome": row.nome, "autor": "", "dados": row.dados}))
+		loose.append(dir + it[0] + ".json")
+	UIManager.current()._dropped(PackedStringArray(loose + [dir + "farol.cagemod", dir + "nada.pdf"]))
+	await _shot("chegada_varios")
+	await _tap("Trazer para o jogo")
+	await _frames(6)
+	_check(Workshop.mine("camera").size() == 1 and Workshop.mine("rosto").size() == 1, "as criações soltas ficaram na Oficina")
+
+
 ## A edição rápida: escrever o nome, trocar a foto, mexer nas abas, passar para o próximo e desfazer.
 func _cena_editar() -> void:
 	var f := _career()

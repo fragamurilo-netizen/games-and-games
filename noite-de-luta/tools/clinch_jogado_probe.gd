@@ -163,7 +163,7 @@ func _collar(number: int, framed: bool) -> int:
 	return 1
 
 
-func _turn(number: int, angle: float, action: String, fps: int = 30) -> int:
+func _turn(number: int, angle: float, action: String, fps: int = 30, glued: bool = false) -> int:
 	var side := number % 2
 	var e := _state(number, 1 - side, side)
 	var g := e._pilot._grapple
@@ -171,9 +171,15 @@ func _turn(number: int, angle: float, action: String, fps: int = 30) -> int:
 	var way := Vector2(0.0, angle)
 	for tick in fps / 2:
 		e.direct_step(1.0 / fps, way)
+		if tick == fps / 10:
+			# O braço que entrou por dentro também conta na disputa da grade.
+			e._pilot._wall.pummeled(side, true)
 	var force := g.turn(e, side)
 	_check(signf(force) == angle, "Pé do giro corresponde ao direcional")
 	var start := e.beats.size()
+	if glued:
+		e._pilot._wall.press = 1.0
+		e._pilot._wall.slide = 0.0
 	e.direct_step(0.05, way, action)
 	var switched := e.tie_owner == side if action == "dominar" else e.pos == "solto" and not e.cage
 	if not switched:
@@ -262,7 +268,11 @@ func _initialize() -> void:
 			neutral += _turn(i + 1200, 0.0, action)
 			if i < 12:
 				_check(moved == _turn(i + 1200, angle, action, 120), "Mesmo giro a 30 e 120 fps")
-		_check(angled > neutral and angled < PAIRS, "Apoiar o pé no giro melhora " + action)
+		var glued := 0
+		for i in PAIRS:
+			glued += _turn(i + 1200, -1.0 if i % 4 < 2 else 1.0, action, 30, true)
+		# Na grade não há sorteio: o mesmo giro vale contra o peito solto e não vale contra o peito colado.
+		_check(angled > neutral and glued == 0, "Apoiar o pé no giro melhora %s, e o peito colado segura (%d)" % [action, glued])
 		print("%s em %d pares · giro %d, sem passo %d" % [action, PAIRS, angled, neutral])
 	print("Clinch jogado · %d verificações, %d falhas" % [_checks, _errors])
 	quit(int(_errors > 0))

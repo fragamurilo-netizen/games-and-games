@@ -232,3 +232,17 @@ Provas: `sparring_probe`, `design_shots --runner=sparring_runner`.
 ## Nível do rival
 
 `AppSettings.fight_level`, de 0 (Fácil) a 4 (Lenda), nas opções de luta, na pausa e na folha da luta rápida. Muda aviso, pausa dentro da série, leitura e ritmo. Atributo, dano e fôlego são os do atleta em qualquer nível. O Arcade passou a usar o nível no lugar de mexer nos atributos do rival, e o chefe vem um ponto acima.
+
+## Luta na grade
+
+`scripts/systems/cage_work.gd`, só na luta jogada, com as costas de alguém na tela. Sem sorteio: três números decidem quem sai e quem segura.
+
+- `press`: o peso do peito. Sobe enquanto quem prende empurra para a frente e cai quando ele bate, erra a queda, descansa ou o outro sai de lado.
+- `slide`: o quadril de quem está preso fora da linha, ao longo da tela. Anda com o analógico para os lados; quem prende acompanha no mesmo eixo. O rival acompanha com o atraso do nível (`FOLLOW`), então fingir um lado e sair pelo outro funciona.
+- `arms`: o braço por dentro (`esgrima`), para um ou para o outro.
+
+Preso, soltar precisa de `margin` acima de `LEAVE` e inverter, acima de `TURN`. O botão acende quando dá. Apertar antes da hora entrega o corpo: o outro cola de novo, e a tela diz o que faltou. Prendendo, "dominar" recoloca o quadril, e a queda pede peso em cima, braço por dentro e o quadril dele na frente. O tempo de controle conta conforme o peso, não por encostar. O estado vai em `direct_state().wall`.
+
+Medido em 16 lutas por jeito, 20 s: parado, ninguém sai e 9 caem; só o braço por dentro tira 3 a 8; braço e passo de lado, 10 a 14, em cerca de 4 s. Prendendo, quem acompanha segura 13 a 15 de 16, e quem encosta e descansa perde a posição em 3 a 5 s. Queda (80 tentativas): 26 cedo, 11 com ele saindo de lado, 38 na hora.
+
+Provas: `grade_jogada_probe`, `clinch_jogado_probe`.

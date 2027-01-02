@@ -75,11 +75,10 @@ static func _wear(kind: String, w: GameWorld, f: Fighter, data: Dictionary) -> v
 # --- Ligas ------------------------------------------------------------------------------------
 
 ## O editor aberto numa liga do mundo de agora. Aplicar já vale: na carreira aberta e nas próximas.
-static func edit_league(id: String) -> void:
+static func edit_league(id: String, fict := LeagueSheet.mirror()) -> void:
 	if GameManager.turning:
 		UIManager.toast(I18n.t("Aguarde o fim da semana."))
 		return
-	var fict := LeagueSheet.mirror()
 	var now := LeagueSheet.taken(id, fict)
 	UIManager.push("workshop", {"kind": "competicao", "house": id, "fict": fict, "data": now, "title": now.nome,
 		"plain": DesignSpec.trim(LeagueSheet.fields(), LeagueSheet.described(LeagueSheet.factory(id, fict))),
