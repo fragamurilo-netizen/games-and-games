@@ -53,7 +53,7 @@ static func grid(items: Array, selected: String, cb: Callable, columns := 2) -> 
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var detail := String(it[2]) if it.size() > 2 else ""
 		if detail != "":
-			var tag := UIKit.colored(detail, b.get_theme_color(&"font_pressed_color", &"ChipButton") if on else UIColors.MUTED, "Small")
+			var tag := UIKit.colored(detail, FightPoster.INK if on else UIColors.MUTED, "Small")
 			tag.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -72,7 +72,7 @@ static func grid(items: Array, selected: String, cb: Callable, columns := 2) -> 
 ## Folha pronta: título e grade. Escolher fecha e chama `cb`.
 static func open(title: String, items: Array, selected: String, cb: Callable) -> void:
 	var v := UIKit.vbox(UITokens.S2)
-	v.add_child(UIKit.section_header(title))
+	v.add_child(UIKit.label(I18n.t(title), "Title", true))
 	v.add_child(grid(items, selected, func(key: String):
 		UIManager.close_modal()
 		cb.call(key), _columns()))

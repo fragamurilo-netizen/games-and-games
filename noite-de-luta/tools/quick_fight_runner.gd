@@ -18,7 +18,7 @@ func _run() -> void:
 	UIManager.goto("menu")
 	await _frames(6)
 	await _shot("1-menu")
-	# O cartaz com escolas e modelos virou o Duelo de estilos, aberto pelo "Mais" da Luta rápida.
+	# O cartaz com escolas e modelos virou o Duelo de estilos, aberto pela folha "A noite" da Luta rápida.
 	if not await _open():
 		get_tree().quit(1)
 		return
@@ -134,6 +134,6 @@ func _open() -> bool:
 	var pick: Variant = UIManager.current()
 	while not pick._loaded:
 		await get_tree().process_frame
-	pick._open_more()
+	pick._open_night()
 	await _frames(3)
 	return await _tap("Duelo de estilos")

@@ -185,20 +185,7 @@ func _make() -> void:
 	_back = Control.new()
 	_back.draw.connect(_draw_back)
 	_layer(_back)
-	for i in 2:
-		var f := a if i == 0 else b
-		if f == null:
-			continue
-		var face := Portrait.new()
-		face.cutout = true
-		face.inked = true
-		face.flip = i == 1
-		face.zoom = 1.06
-		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		face.setup(Portraits.spec_of(world, f), 128 if small else 300)
-		face.custom_minimum_size = Vector2.ZERO
-		_faces.append(face)
-		add_child(face)
+	_cast()
 	_sheet = Control.new()
 	_sheet.material = _paper_material()
 	_sheet.draw.connect(func(): _sheet.draw_rect(Rect2(Vector2.ZERO, _sheet.size), Color.WHITE))
@@ -214,6 +201,27 @@ func _make() -> void:
 	_wear.material = m
 	_layer(_wear)
 	_place()
+
+
+## Quem está no cartaz, impresso entre a tinta da liga e a folha dos nomes.
+func _cast() -> void:
+	for i in 2:
+		var f := a if i == 0 else b
+		if f != null:
+			_face(i, world, f)
+
+
+func _face(i: int, w: GameWorld, f: Fighter) -> void:
+	var face := Portrait.new()
+	face.cutout = true
+	face.inked = true
+	face.flip = i == 1
+	face.zoom = 1.06
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.setup(Portraits.spec_of(w, f), 128 if small else 300)
+	face.custom_minimum_size = Vector2.ZERO
+	_faces.append(face)
+	add_child(face)
 
 
 func _layer(c: Control, full := true) -> void:
