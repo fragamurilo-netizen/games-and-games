@@ -358,6 +358,11 @@ static func lit_down(c: Color) -> Color:
 	return Color(c.r * UNDER_LIGHTS.x, c.g * UNDER_LIGHTS.y, c.b * UNDER_LIGHTS.z, c.a)
 
 
+## As mechas soltas cobrem a cabeça toda? No mullet e no penteado para trás o alto continua a ser o fio curto.
+static func _veiled(face: Dictionary) -> bool:
+	return face.has("solto") and float((face.solto.get("corte", {}) as Dictionary).get("de", 0.0)) == 0.0
+
+
 func head_fields(m: ShaderMaterial) -> void:
 	var hs := HumanLocks.shape(r)
 	m.set_shader_parameter("ultra_groom", not staff and Quality.of("corpo") == Quality.ULTRA)
@@ -372,7 +377,7 @@ func head_fields(m: ShaderMaterial) -> void:
 		# A navalha apaga o fio, não a linha dele: testa e entradas continuam as da ficha.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(f.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
-	if f.has("solto"):
+	if _veiled(f):
 		m.set_shader_parameter("under_locks", 1.0)
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
@@ -392,7 +397,7 @@ func head_fields(m: ShaderMaterial) -> void:
 			top = minf(top, 0.05)
 			side = minf(side, 0.04)
 		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
-		if f.has("solto"):
+		if _veiled(f):
 			# As mechas soltas já fazem o volume; a raiz da testa sai rente, sem topete.
 			m.set_shader_parameter("hair_a", Vector4(0.05, 0.035, 0.0, 0.0))
 		# Linha da testa, entradas e coroa rala: as mesmas medidas do retrato.
@@ -413,7 +418,9 @@ func head_fields(m: ShaderMaterial) -> void:
 	var p := r.beard_recipe
 	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
-		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
+		# No shader, bigode acima de 2 desce pelos cantos da boca: só a ferradura e o fu manchu fazem isso.
+		var lip_hair := int(p.get("mu", 0))
+		m.set_shader_parameter("beard_b", Vector4(float(lip_hair if lip_hair in [3, 7] else mini(lip_hair, 2)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
 		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
 		m.set_shader_parameter("beard_cut", Vector4(float(p.get("fd", 0.0)), float(p.get("bend", 0.0)), float(p.get("wave", 0.0)), float(p.get("cleft", 0.0))))
 		m.set_shader_parameter("beard_growth", Vector4(float(f.get("beard_flow", 0.0)), float(f.get("beard_grain", 1.0)),
@@ -1150,25 +1157,6 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
 	if r.outfit == "" and not r.kit_own.is_empty():
 		ShortsDesign.on_cloth(m, r, cut)
-	return m
-
-
-## O pano da camiseta do anúncio: algodão penteado, com a estampa do atleta no peito.
-static func tee(b: Human3D, rig: Rig2D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = CLOTH
-	m.set_shader_parameter("dm", b.unit)
-	m.set_shader_parameter("only_top", true)
-	m.set_shader_parameter("cut", Vector4(0.9, 0.0, 0.0, 0.10))
-	m.set_shader_parameter("upper", Vector4(2.0, 0.70, 0.27, 0.0))
-	m.set_shader_parameter("main_c", rig.tee_cloth)
-	m.set_shader_parameter("top_c", rig.tee_cloth)
-	m.set_shader_parameter("trim_c", rig.tee_cloth.darkened(0.12))
-	m.set_shader_parameter("fabric", Vector4(0.9, 0.16, 0.0, 0.0))
-	if rig.tee_print != null:
-		m.set_shader_parameter("chest_map", rig.tee_print)
-		m.set_shader_parameter("chest_on", 1.0)
-		m.set_shader_parameter("chest_ink", rig.tee_ink)
 	return m
 
 

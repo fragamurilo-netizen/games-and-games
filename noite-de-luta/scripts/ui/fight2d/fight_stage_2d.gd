@@ -21,7 +21,7 @@ signal event_shown(beat: Dictionary)
 signal impact_shown(beat: Dictionary, blocked: bool)
 
 const LineUp := preload("res://scripts/ui/fight2d/cage_lineup.gd")
-const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
@@ -2176,6 +2176,18 @@ func apply_identity(ident: Dictionary) -> void:
 	_tint_girl()
 	if announcer != null:
 		announcer.trim = _org
+	_dress_teams()
+
+
+## Técnico e auxiliar vestem a camiseta do atleta deles.
+func _dress_teams() -> void:
+	for i in coaches.size():
+		var c: Rig2D = coaches[i]
+		c.tee_look = team_tee(i)
+		if _house_kit(i):
+			var colors := team_colors(i)
+			c.shirt = colors[0]
+			c.trim = colors[1]
 
 
 ## O locutor oficial: mesmo rosto em toda luta (semente fixa), grisalho penteado para trás, bigode,
@@ -9978,7 +9990,7 @@ func announce(belt: bool, caption: String = "") -> void:
 	_ann_caption = caption
 	if spatial_view and not boxing:
 		for i in 2:
-			TeeArt.order.callv(_tee_words(i))
+			TeamKit.order(_after_tee(i))
 
 
 ## Luta que foi para a decisão (o motor não manda o lance "fim"): os dois esperam no centro, sem
@@ -10127,26 +10139,44 @@ func _animate_promoter(dt: float) -> void:
 		SubScenes.apply_grab(pair, ["T", "fa", "B", "hip", 0.20, 0.56, -1.0], side, fit)
 
 
-## Nome do arco, linha de baixo e semente da estampa da camiseta deste canto.
-func _tee_words(i: int) -> Array:
+## A camiseta de entrada deste canto, igual no atleta, no técnico e em quem entra com eles (`team_kit.gd`).
+func team_tee(i: int) -> Dictionary:
+	return TeamKit.walk(_wld, _fgt[i], _land_of(i), _house_kit(i))
+
+
+## No UFC a camisa de entrada é a preta da casa, para quem não desenhou a própria.
+func _house_kit(i: int) -> bool:
 	var f: Fighter = _fgt[i]
-	var name := f.nickname if f.nickname != "" and f.nickname.length() < 13 else f.last
-	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.root_name()[0], f.root_name()[1], "camiseta"]))]
+	return _org_key == "ufc" and not boxing and not f.look.has("kit_color") and NightDesign.cloth(f).is_empty()
+
+
+## Pano e detalhe da roupa de entrada.
+func team_colors(i: int) -> Array[Color]:
+	if _house_kit(i):
+		# O dourado é só do campeão.
+		return [Color("#141519"), Color("#C9A24A") if (rigs[i] as Rig2D).kit_title else Color("#E4E6EA")]
+	return Wardrobe.walk_colors(_wld, _fgt[i], rigs[i])
+
+
+func _after_tee(i: int) -> Dictionary:
+	return TeamKit.after(_wld, _fgt[i], _land_of(i))
+
+
+func _land_of(i: int) -> String:
+	return String(_info[i].get("land", "")) if _info.size() > i else ""
 
 
 ## Veste a camiseta e o boné que a equipe entrega antes da leitura do resultado.
 func _put_tee(i: int) -> void:
 	var r: Rig2D = rigs[i]
-	var words := _tee_words(i)
-	var taste := int(words[2])
+	r.tee_look = _after_tee(i)
+	var taste := int(r.tee_look.seed)
 	var colors := Wardrobe.walk_colors(_wld, _fgt[i], r)
 	r.tee_cloth = colors[0]
 	if taste % 3 == 0:
 		r.tee_cloth = Color("#ECEAE4")
 	elif taste % 3 == 1 and r.tee_cloth.get_luminance() > 0.6:
 		r.tee_cloth = Color("#17181C")
-	r.tee_ink = Color("#23252B") if r.tee_cloth.get_luminance() > 0.45 else Color("#EDEBE4")
-	r.tee_print = TeeArt.texture.callv(words)
 	r.headwear = ["", "bone", "bone", "bone_tras", "bone"][(taste >> 4) % 5]
 	r.tee_cap = [Color("#1B1C20"), Color("#8F9299"), Color("#E6E4DE"), r.shorts.darkened(0.15)][(taste >> 7) % 4]
 	r.tee_cap_brim = r.tee_cap if (taste >> 9) % 2 == 0 else colors[1]

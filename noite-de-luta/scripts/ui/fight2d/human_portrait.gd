@@ -2252,6 +2252,36 @@ static func styled(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: f
 	return {"casco": cask_of(d, p, origin, unit), "franja": fringe, "queda": Vector2(low, low)}
 
 
+## Cabelo solto pelas medidas do barbeiro (`HairShape.barber`): a risca e a franja viram a linha da testa que
+## `HumanLocks._curtain` lê, e o comprimento de cada lado cai do ponto em que o fio nasce.
+static func barbered(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, cut: Dictionary) -> Dictionary:
+	var fringe := PackedFloat32Array()
+	fringe.resize(64)
+	var full := String(cut.franja) == "cheia"
+	var aside := String(cut.franja) == "lateral"
+	var tip := 8.12 - 0.088 * float(cut.frente)
+	for x in fringe.size():
+		var u := (x + 0.5) / fringe.size() - 0.5
+		if full:
+			fringe[x] = maxf(7.56, tip) + 0.10 * absf(u) + 0.035 * sin(x * 2.3) * (0.4 + float(cut.solta))
+		elif aside:
+			fringe[x] = clampf(lerpf(8.30, maxf(7.50, tip), smoothstep(-0.20, 0.16, u)), 7.50, 8.30)
+		else:
+			fringe[x] = 8.40 - absf(u - float(cut.risca)) * 0.4
+	return {"casco": cask_of(d, p, origin, unit), "franja": fringe, "queda": Vector2.ONE * cut_low(cut, 1.57), "corte": cut}
+
+
+## Altura (dm do molde) em que a mecha acaba naquele azimute.
+static func cut_low(cut: Dictionary, az: float) -> float:
+	var side := 8.20 - 0.095 * float(cut.lado)
+	var nape := 7.35 - 0.098 * float(cut.nuca)
+	var front := 8.15 - 0.090 * float(cut.frente)
+	if cut.franja == "lateral":
+		# A franja varrida passa por cima da sobrancelha e acaba na maçã do rosto: o olho fica livre.
+		front = maxf(front, 7.42)
+	return lerpf(lerpf(front, side, smoothstep(0.55, 1.10, az)), nape, smoothstep(1.75, 2.45, az))
+
+
 static func _smooth_ring(g: PackedFloat32Array) -> PackedFloat32Array:
 	for turn in 2:
 		var out := g.duplicate()

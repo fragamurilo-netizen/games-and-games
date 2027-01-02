@@ -382,7 +382,7 @@ static func _tone(row: int) -> Vector3:
 ## Na linha principal: desenha a pele e devolve a imagem em `then`.
 static func draw(sheet: Dictionary, then: Callable) -> void:
 	if _tex.is_empty():
-		for name: String in ["luz_d", "luz_g", "sinais"]:
+		for name: String in ["luz_d", "luz_g", "sinais", "traco"]:
 			var shape: Array = _open().onde[name][1]
 			_tex[name] = ImageTexture.create_from_image(Image.create_from_data(int(shape[1]), int(shape[0]), false, Image.FORMAT_RGBA8, _bytes(name)))
 	var vp := SubViewport.new()
@@ -403,6 +403,7 @@ static func draw(sheet: Dictionary, then: Callable) -> void:
 		mat.set_shader_parameter("light_d", _tex.luz_d)
 		mat.set_shader_parameter("light_g", _tex.luz_g)
 		mat.set_shader_parameter("marks", _tex.sinais)
+		mat.set_shader_parameter("habit", _tex.traco)
 		mat.set_shader_parameter("pigment", sheet.tom)
 		mat.set_shader_parameter("gloss", sheet.brilho)
 		mat.set_shader_parameter("rings", sheet.contornos)

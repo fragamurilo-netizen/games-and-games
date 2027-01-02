@@ -41,6 +41,9 @@ uniform float lash_k = 0.;
 uniform float ceiling_lit = 1.; // quanto da luz vem do teto: 1 na arena, menos no estúdio, que ilumina de frente
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
+uniform vec4 coat_arm = vec4(2.15, 2.45, 1.0, 1.3); // onde a manga acaba e onde a gola começa, no molde
+uniform bool shirted = false; // camiseta de pano: tronco e ombro somem por dentro dela, em vez de só recuar
+uniform vec3 shirt_at[3]; // meio do peito e os dois ombros, na pose
 uniform vec2 trunks = vec2(0.); // cós e barra do calção no molde: a pele recua embaixo do pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
@@ -283,12 +286,25 @@ void vertex() {
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
-		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(1.0, 1.3, neck) : 1.);
+		// Na frente a gola assenta mais perto do pescoço, e com a cabeça baixa o esterno passava por cima dela.
+		if (shirted) neck += .24 * smoothstep(.45, .85, tp.x) * smoothstep(5.35, 5.05, tp.y);
+		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(coat_arm.z, coat_arm.w, neck) : 1.);
 		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
-		under *= COLOR.r > .02 ? 1. - smoothstep(2.15, 2.45, abs(tp.z)) : 1.;
+		under *= COLOR.r > .02 ? 1. - smoothstep(coat_arm.x, coat_arm.y, abs(tp.z)) : 1.;
 		// Só até a gola: na cabeça, recuar a pele punha o dente para fora do lábio e o olho no fundo.
 		under *= 1. - smoothstep(5.45, 5.85, tp.y);
+		// O busto é cheio demais para recuar pela normal: as faces se cruzariam.
+		under *= 1. - bust_cover * smoothstep(.2, .6, tp.x) * (1. - COLOR.r) * smoothstep(2.9, 3.3, tp.y) * (1. - smoothstep(4.3, 4.7, tp.y));
 		VERTEX -= NORMAL * under * coat * dm;
+		// Da barriga para cima ninguém vê a pele embaixo do pano, e um ombro que sobe depressa furava a camiseta. Ela fecha num
+		// ponto dentro do corpo; perto da gola e da boca da manga continua inteira.
+		if (shirted && tp.y > 3.1 && tp.y < 5.9) {
+			if (COLOR.r > .5) {
+				if (abs(tp.z) < coat_arm.x - .38) VERTEX = tp.z > 0. ? shirt_at[1] : shirt_at[2];
+			} else if (tp.y < 4.3 || neck > coat_arm.w - .04) {
+				VERTEX = shirt_at[0];
+			}
+		}
 	}
 	// Faixa comum aos recortes do top. Comprimir o tecido macio no centro
 	// sem apagar a pele junto à cava ou na abertura das costas.
@@ -300,7 +316,7 @@ void vertex() {
 		float band = 1. - smoothstep(.006, .242, abs(tp.y - trunks.x + .009));
 		// Reconduz o volume sob o cós quando o abdome comprime contra a coxa.
 		float waist_fit = 1. - smoothstep(.10,.45,abs(tp.y - trunks.x - .11));
-		VERTEX -= NORMAL * (under * .075 + band * .030 + (.030 + .092 * padding) * waist_fit) * dm;
+		VERTEX -= NORMAL * (under * (shirted ? .215 : .075) + band * .030 + (.030 + .092 * padding) * waist_fit) * dm;
 		// O elástico aperta a carne: quando o tronco dobra, a pele que passaria por cima do cós vai para trás dele
 		// na linha da câmera. O contorno do corpo na tela não muda, e a borda do cós sai inteira.
 		float tuck = smoothstep(trunks.x - .55, trunks.x - .10, tp.y) * (1. - smoothstep(trunks.x + .06, trunks.x + .42, tp.y));
@@ -708,6 +724,7 @@ void fragment() {
 		float arch_h = dot(brow_tint.rgb, vec3(.3, .6, .1));
 		vec3 arch_c = mix(brow_tint.rgb, vec3(1.14, .97, .84) * arch_h, .4) * min(1., .80 * arch_l / max(arch_h, .01));
 		map.rgb = mix(map.rgb, mix(bare, arch_c, .94 * smoothstep(.03, .80, darker)), arch_k);
+		painted_fur = max(arch_k * smoothstep(.03, .80, darker), .6 * seen_beard) * scan;
 		scan = max(scan, photo_hair);
 		if (crisp > .0) {
 			// A foto é de frente: na lateral da bochecha e da mandíbula ela se estica, e poro e fio viravam sujeira.

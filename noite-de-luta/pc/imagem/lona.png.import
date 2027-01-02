@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bspa2necnptms"
-valid=false
+path="res://.godot/imported/lona.png-21b7b9226cbf73bcdadd615b32aa025c.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://pc/imagem/lona.png"
+dest_files=["res://.godot/imported/lona.png-21b7b9226cbf73bcdadd615b32aa025c.ctex"]
 
 [params]
 
