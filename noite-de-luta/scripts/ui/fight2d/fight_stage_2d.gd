@@ -49,7 +49,7 @@ const GAP := [6.5, 5.5, 4.1]
 ## chute baixo e golpes de perto (joelhada e cotovelada).
 const HIT_GAP := {"maos": 4.05, "chute": 4.75, "baixo": 4.35, "perto": 3.05}
 ## Duração base de cada lance, em segundos de tela.
-const DUR := {"finta": 0.46, "medico": 1.8, "falta": 0.05, "lesao": 0.05, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
+const DUR := {"finta": 0.46, "medico": 1.8, "falta": 0.05, "lesao": 0.05, "limpa": 0.05, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
 	"disputa": 0.76, "mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
 ## Levantar das costas no 3D segue uma gravação, que não cabe no tempo do desenho.
@@ -1923,6 +1923,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_fgt = [fa, fb]
 	_switched = [false, false]
 	_switch_n = [0, 0]
+	_fresh_harm()
 	_duel.configure(rigs, _fgt)
 	for i in 2:
 		var traits := Persona.profile(_fgt[i])
@@ -1986,6 +1987,7 @@ func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranke
 	setup(w, fa, fb, Color("#D61D3A"))
 	boxing = true
 	ring = true
+	_fresh_harm()
 	production = 2
 	custom_minimum_size = Vector2(0, 236)
 	apply_identity({"key": "boxe", "name": "CagePulse Boxe", "logo": "BOXE", "c1": _org, "c2": Color("#D4AD62"), "stage": stage})
@@ -2948,6 +2950,104 @@ func _damage_state(b: Dictionary) -> void:
 		if b.has("residual"):
 			r.residual = float(b["residual"][i])
 			r.guard_load = float(b["load"][i])
+		_wound(b, i)
+
+
+# --- Feridas ponto por ponto (4.63) -------------------------------------------------------
+# `r.harm` é o rosto de cada um (`fight_wounds.gd`): cortes, olhos, nariz e boca com lugar e tamanho. Na luta jogada a folha
+# vem pronta no lance; na assistida o rosto sai dos números da simulação. Entre um lance e outro ele sangra, seca e incha
+# aqui mesmo, com a mesma conta do motor.
+
+var _harm_page := [[], []]
+var _harm_news := [-1, -1]
+var _harm_tape := [[], []]
+var _harm_tape_at := [-9.0, -9.0]
+## Segundo da luta que o rosto da luta assistida já viveu.
+var _harm_clock := [0.0, 0.0]
+
+
+func _fresh_harm() -> void:
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var f: Fighter = _fgt[i]
+		r.harm = Rig2D.Wounds.new("boxe" if boxing else "mma", hash([_fgt[0].id, _fgt[1].id, i, "rosto"]))
+		r.harm.skin_of(f.id, f.wear / 12.0)
+		_harm_page[i] = []
+		_harm_news[i] = -1
+		_harm_clock[i] = 0.0
+
+
+func _wound(b: Dictionary, i: int) -> void:
+	var r: Rig2D = rigs[i]
+	if r.harm == null:
+		return
+	if b.has("harm"):
+		# A mesma folha serve a vários lances: só a nova entra, e daí o rosto continua andando sozinho.
+		if not is_same(b.harm[i], _harm_page[i]):
+			_harm_page[i] = b.harm[i]
+			r.harm.read(b.harm[i])
+	else:
+		if b.get("type", "") == "round":
+			_harm_clock[i] = 0.0
+			if int(b.get("n", 1)) > 1:
+				r.harm.rest(60.0)
+				r.harm.treat(0.55)
+		else:
+			# A luta assistida anda mais depressa que a tela: o rosto vive os segundos que não passaram aqui.
+			var left := clampf(float(b.get("t", 0.0)) - float(_harm_clock[i]), 0.0, 60.0)
+			_harm_clock[i] = maxf(float(_harm_clock[i]), float(b.get("t", 0.0)))
+			while left > 0.4:
+				r.harm.step(minf(4.0, left), 0.30 + 0.70 * float(_effort_target[i]), _face_up(i))
+				left -= 4.0
+		r.harm.follow(b, i, _striking_hand(b))
+	var own := r.harm.old_sides()
+	for k in 4:
+		if own[k] != 0.0:
+			r.wear.sides[k] = own[k]
+
+
+## O membro de quem bateu: 1 é o direito dele, -1 o esquerdo.
+func _striking_hand(b: Dictionary) -> float:
+	if b.has("hand"):
+		return float(b.hand)
+	var side := int(b.get("side", -1))
+	if side < 0 or side > 1:
+		return 0.0
+	var stances: Variant = b.get("stances")
+	var left: bool = int(stances[side]) == 1 if stances is Array and stances.size() == 2 else _southpaw(side)
+	var rear := -1.0 if left else 1.0
+	if b.get("type", "") == "gnp":
+		var arm := String(_act.get("arm", "")) if is_same(_act.get("b"), b) else ""
+		return -rear if arm.left(1) == (rigs[side] as Rig2D).lead() else rear
+	return -rear if String((CONTACT.get(String(b.get("k", "")), ["R"]) as Array)[0]).begins_with("L") else rear
+
+
+## De costas na lona o sangue corre para trás.
+func _face_up(i: int) -> bool:
+	return st.get("pos", "") == "chao" and int(st.get("top", -1)) != i and st.get("g", "") != "costas"
+
+
+func _live_harm(delta: float) -> void:
+	for i in mini(2, _fgt.size()):
+		var r: Rig2D = rigs[i]
+		if r.harm == null:
+			continue
+		r.harm.step(delta, 0.30 + 0.70 * float(_effort_target[i]), _face_up(i), _between or _ended)
+		_harm_clock[i] = float(_harm_clock[i]) + delta
+		if _between:
+			r.harm.mop(1.0 - exp(-delta * Rig2D.Wounds.MOP))
+
+
+## A folha do rosto para a fita da reprise. Quadros seguidos dividem a mesma, que só muda com um golpe ou a cada meio segundo.
+func _harm_sheet(i: int) -> Array:
+	var w: Rig2D.Wounds = (rigs[i] as Rig2D).harm
+	if w == null:
+		return []
+	if int(_harm_news[i]) != w.news or absf(_rec_clock - float(_harm_tape_at[i])) > 0.5:
+		_harm_news[i] = w.news
+		_harm_tape_at[i] = _rec_clock
+		_harm_tape[i] = w.sheet()
+	return _harm_tape[i]
 
 
 ## Se a transmissão saltar a preparação, registra o lance uma única vez.
@@ -3214,6 +3314,9 @@ func _start(b: Dictionary) -> void:
 			hand = hitter.rear() + "a"
 		elif b.get("gk", "") != "joelhada":
 			hand = "fa" if hand == "na" else "na"
+		if b.has("hand"):
+			# Na luta jogada o motor já disse qual mão bateu: o corte sai do lado dela.
+			hand = (hitter.rear() if (int(b.hand) > 0) != _southpaw(side) else hitter.lead()) + "a"
 		_act["arm"] = hand
 		if b.get("gk", "") != "joelhada":
 			_ground_hand[side] = hand
@@ -3672,6 +3775,9 @@ func _process(delta: float) -> void:
 		_apply_state(aside, false)
 		if aside.type == "falta":
 			_say_foul(aside)
+		elif aside.type == "limpa" and not boxing:
+			# O sangue entrou no olho: a luva passa nele. Quem decide a hora é o motor.
+			_acting._ask(int(aside.side), "limpa")
 	if _act.is_empty() and _queue.size() > 0:
 		if (_queue[0].type=="golpe" or _queue[0].get("measure",false)) and _queue[0].get("k", "") not in SPINS and outgoing.is_empty() and _guard_clock < _time-dt:
 			_leave_guard(dt)
@@ -4206,6 +4312,7 @@ func _tick_fx(delta: float) -> void:
 			r.glove_blood = move_toward(r.glove_blood, 0.0, delta * 0.043)
 		if AppSettings.injuries == 0:
 			r.advance_tracks(delta, _between)
+	_live_harm(delta)
 	if AppSettings.injuries == 0 and not _between and not _ended:
 		_bleed_fx(delta)
 	_advance_fx_clock(delta)
@@ -4626,6 +4733,8 @@ func _frame(dt: float) -> Dictionary:
 			float(r.feet_depth.nl), float(r.feet_depth.fl), float(r.swing.nl), float(r.swing.fl), float(int(r.plant))])
 	for r: Rig2D in rigs:
 		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting, r.pressure_2d.duplicate(), r.face_push, r.wear.snapshot()])
+	for i in 2:
+		fr.damage[i].append(_harm_sheet(i))
 	return fr
 
 
@@ -4737,6 +4846,9 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.pressure_2d = state[29].duplicate() if state.size() > 29 else PackedVector4Array()
 		r.face_push = state[30] if state.size() > 30 else Vector2.ZERO
 		r.wear.restore(state[31] if state.size() > 31 else [])
+		if state.size() > 32 and r.harm != null and not is_same(state[32], _harm_page[i]):
+			_harm_page[i] = state[32]
+			r.harm.read(state[32])
 		if state.size() > 25:
 			r.traces = state[25].duplicate()
 		else:
@@ -9840,7 +9952,7 @@ func _say_foul(b: Dictionary) -> void:
 
 
 static func _runs_on(b: Dictionary) -> bool:
-	return b.type == "lesao" or (b.type == "falta" and not _foul_stops(b))
+	return b.type in ["lesao", "limpa"] or (b.type == "falta" and not _foul_stops(b))
 
 
 ## A falta que para o relógio (a advertência por segurar a grade corre com a luta).

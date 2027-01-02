@@ -270,6 +270,10 @@ var pressure_2d := PackedVector4Array()
 const BodyWear := preload("res://scripts/ui/fight2d/body_wear.gd")
 ## Marcas e sangue do pescoço para baixo.
 var wear := BodyWear.new()
+## O machucado ponto por ponto: cada corte com lugar, tamanho e direção, cada olho, o nariz e a boca (`fight_wounds.gd`).
+## O palco da luta cria e mantém em dia. Nulo em quem não está lutando.
+const Wounds := preload("res://scripts/systems/fight_wounds.gd")
+var harm: Wounds = null
 ## Rosto cedendo ao golpe: X achata na linha do soco, Y arrasta queixo e bochecha.
 var face_push := Vector2.ZERO
 var _skin_detail := SkinQuality.HIGH

@@ -603,6 +603,8 @@ func _plan(e: FightEngine, i: int) -> void:
 	var base := clampi(e._pilot._goal, 0, 2)
 	var hunts := float(_due.queda) > 0.25
 	var holds := float(_due.clinch) > 0.25
+	# O corte que sangra e o olho que não vê puxam a mão daquele lado.
+	var lure := e.hurt.lures(1 - i) if e.hurt != null else Vector2.ZERO
 	var options: Array = []
 	var weights: Array = []
 	for combo: Dictionary in e.prof[i].combos:
@@ -629,7 +631,10 @@ func _plan(e: FightEngine, i: int) -> void:
 				w = 0.0
 				break
 			var skill := String(e.STRIKES[kind].skill)
-			fits += float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
+			var fit := float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
+			if lure != Vector2.ZERO and e.STRIKES[kind].zone == "head":
+				fit *= e.hurt.pull(e, i, kind, lure)
+			fits += fit
 		w *= fits / moves.size()
 		var off := moves.size() - want
 		w *= exp(-off * off / 2.0)

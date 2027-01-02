@@ -496,14 +496,19 @@ static func table_apply(e: FightEngine, m: Dictionary, moment: Dictionary, pick:
 				e._finish(1 - i, "TKO", "interrupção médica")
 				e._log(i, "fim", "O médico olha %s e encerra a luta!" % e.f[i].short_name())
 				return {"stopped": true}
-			for site in 4:
-				st.flows[site] = float(st.flows[site]) * 0.3
-			st.bleed = float(st.bleed) * 0.3
+			if e.hurt != null:
+				e.hurt.hold(e, i)
+			else:
+				for site in 4:
+					st.flows[site] = float(st.flows[site]) * 0.3
+				st.bleed = float(st.bleed) * 0.3
 			st.rock = float(st.rock) * 0.4
 			for j in 2:
 				e.s[j].st = minf(1.0, float(e.s[j].st) + 0.05)
 		"seguir":
 			var i := int(moment.side)
-			if float(e.s[i].cut) > 0.6:
+			if e.hurt != null:
+				e.hurt.worsen(e, i)
+			elif float(e.s[i].cut) > 0.6:
 				e.s[i].cut = float(e.s[i].cut) + 0.35
 	return {}
