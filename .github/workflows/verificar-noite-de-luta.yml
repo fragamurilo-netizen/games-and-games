@@ -324,6 +324,25 @@ jobs:
           bash tools/ci_run.sh otica-da-arena res://tools/arena_optics_probe.gd
           bash tools/ci_run.sh cor-transmissao res://tools/cor_transmissao_probe.gd
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
+  transmissao-golpes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Contato dos golpes, clinch, calções e identidade
+        run: |
           bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
           bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
           bash tools/ci_run.sh contato-boxe-3d res://tools/strike_contact_3d_probe.gd -- --boxing
