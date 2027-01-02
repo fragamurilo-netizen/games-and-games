@@ -54,7 +54,7 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
 	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff or r.outfit == "ring" else {}
 	if portrait.has("mapa"):
-		scan = {"tom": _skin_seen(portrait.tom) if portrait.has("puro") else _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
+		scan = {"tom": _skin_seen(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])

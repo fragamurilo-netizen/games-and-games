@@ -186,6 +186,8 @@ float hair_edge(vec3 p) {
 	// Nela a têmpora é coberta: o cabelo desce quatro centímetros atrás do canto do olho e acaba numa costeleta fina na
 	// frente da orelha. Com a linha dos homens o rosto ficava nu até a orelha, e o cabelo preso virava touca.
 	float side = mix(mix(.84, .90, soft_line), mix(.98, 1.09, soft_line), smoothstep(mix(7.36, 7.22, soft_line), mix(7.62, 7.66, soft_line), p.y)) + mix(.20, .17, soft_line) * smoothstep(7.70, 8.08, p.y);
+	// A costeleta dela afina até sumir na frente da orelha, sem canto.
+	side -= .30 * soft_line * smoothstep(7.34, 6.96, p.y);
 	// União suave da testa com a lateral: a têmpora faz curva, não bico.
 	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
 	if (furred > .0 && p.x > .5 && p.y > 7.3) {
@@ -291,13 +293,17 @@ float beard_cover(vec3 p, float ear) {
 	// Linha da bochecha: desce da costeleta até o canto da boca.
 	float run = smoothstep(.72, 1.36, p.x);
 	float line = mix(7.16, 6.70, smoothstep(.72, 1.24, p.x)) + .22 * beard_a.x * run * smoothstep(.2, .5, z);
-	line -= .42 * (1. - beard_a.y) * smoothstep(1.24, .94, p.x);
+	// Barba com bigode e mandíbula fechada sobe até a costeleta. Parando no meio da bochecha, virava uma cunha colada.
+	float joined = max(beard_a.y, .88 * smoothstep(.35, .80, beard_a.z) * step(.5, beard_b.x));
+	line -= .42 * (1. - joined) * smoothstep(1.24, .94, p.x);
 	float curve = (beard_c.z * .05 + .14 * beard_cut.y) * sin(run * 3.14);
 	float jawy = smoothstep(-.081, .19, line - curve - p.y + n * (.139 - .109*beard_c.z));
-	float neck = mix(6.24, 6.02, smoothstep(.75, 1.2, p.x)) - .24 * beard_b.z;
-	float low = smoothstep(neck - .10, neck + .16, p.y + n * .12);
-	float ahead = smoothstep(.566, .807, p.x+.062*n) * (1. - smoothstep(.45, .8, ear));
-	float side = smoothstep(1.12, .96, p.x) * beard_a.y;
+	// A barba acaba um dedo abaixo do osso, que sobe do queixo para a orelha. Descendo reto, sobravam uma quina no
+	// pescoço e duas pontas dos lados da garganta.
+	float neck = mix(6.46, 6.20, smoothstep(.56, 1.12, p.x)) - .09 * beard_b.z;
+	float low = smoothstep(neck - .10, neck + .13, p.y + n * .14);
+	float ahead = smoothstep(mix(.566, .47, joined), mix(.807, .66, joined), p.x+.062*n) * (1. - smoothstep(.45, .8, ear));
+	float side = smoothstep(1.12, .96, p.x) * joined;
 	float jaw = smoothstep(.96, 1.1, p.x) * smoothstep(.24, .34, z) * beard_a.z;
 	float chin = (1. - smoothstep(.27, .38, z)) * smoothstep(6.49, 6.42, p.y) * beard_a.w * step(.9, p.x);
 	// O meio da barba acaba embaixo do queixo: descendo reto, ele virava uma faixa na garganta.
@@ -332,14 +338,18 @@ float beard_cover(vec3 p, float ear) {
 		// media pele ali, o que separava a costeleta do queixo.
 		float shut = k * smoothstep(.06, .10, beard_b.w) * smoothstep(.3, .6, min(beard_a.y, beard_a.z)) * (1. - partial_beard)
 			* smoothstep(.30, .46, z) * smoothstep(6.98, 6.66, p.y) * (1. - min(whole_fur, 1.));
-		k = mix(k, card * mix(min(k, smoothstep(.15, .5, dense)), texture(fur_map, uv).r, seen) * step(1.02 - .5 * step(.2, z), p.x), mine);
+		// A bochecha de lado a foto de frente não vê. Medida ali, a barba parava numa cunha no meio da mandíbula.
+		float flank = joined * smoothstep(.98, .78, p.x);
+		k = mix(k, card * mix(min(k, mix(smoothstep(.15, .5, dense), .86 + .5 * n, flank)), texture(fur_map, uv).r, seen * (1. - flank)) * step(1.02 - .5 * step(.2, z), p.x), mine);
 		k = max(k, shut);
 		// Mapa completo (human_likeness.gd): já traz a costeleta e o lado da mandíbula que a foto de frente não vê.
 		if (whole_fur > 1.5) {
 			float own = texture(fur_map, uv).r;
+			// Falha de um tufo dentro da barba cheia era brilho da foto, não pele.
+			own = max(own, .86 * joined * smoothstep(.34, .62, dense) * smoothstep(.06, .12, beard_b.w));
 			// A beira de cima rareia fio a fio na bochecha: fechada de uma vez, ela virava uma barba postiça.
 			float thin = hn(p * 31. + beard_growth.z * 7.) - .5;
-			k = smoothstep(.08, .86, own + (.34 * n + .30 * thin) * smoothstep(.02, .30, own) * (1. - smoothstep(.70, .95, own))) * step(.46, p.x) * (1. - smoothstep(.30, .66, ear));
+			k = smoothstep(.08, .86, own + (.20 * n + .26 * thin) * smoothstep(.02, .30, own) * (1. - smoothstep(.70, .95, own))) * smoothstep(.45, .60, p.x + .16 * n) * (1. - smoothstep(.30, .66, ear)) * low;
 			// Debaixo do queixo a foto mede a sombra do pescoço como pelo, e sobrava um tufo solto na garganta.
 			k *= smoothstep(6.13, 6.25, p.y + n * .08 + min(.10, .5 * max(0., beard_b.w - .06)));
 		}
@@ -356,7 +366,7 @@ float beard_length(vec3 p) {
 	float low = smoothstep(6.95, 6.32, p.y) * mix(.22, 1., smoothstep(6.08, 6.30, p.y + .10 * smoothstep(1.0, 1.25, p.x)));
 	// Barba curta medida na foto já está pintada na pele: os fios só dão a borda e o volume.
 	float density = beard_cover(p, 0.);
-	return mix(.045, .06 + beard_b.w * 1.55, front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred)
+	return mix(.045, .06 + min(beard_b.w * 1.55, .30 + .50 * beard_b.w), front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred)
 		* smoothstep(.0, .68, density);
 }
 
