@@ -173,7 +173,6 @@ func _ready() -> void:
 	var bid := b.id
 	var date := w.week
 	var rng := w.rng.state
-	var training_money := w.user_team().balance
 	GameManager.close_career()
 	check(GameManager.load_save(),"Continuação pelo arquivo de carreira")
 	w = GameManager.world
@@ -189,7 +188,9 @@ func _ready() -> void:
 	UIManager.restart_career()
 	await UIManager.current().call("_advance")
 	check(w.week == date + 1 and w.athlete.diary.size() == 1 and w.athlete.activity == "livre","Atividade resolvida uma única vez")
-	check(w.user_team().balance > training_money,"Receita do seminário")
+	# O fundo também paga mensalidade, aula e equipe na mesma semana: a receita é a linha do seminário, e não o saldo do fim.
+	var paid := float(w.athlete.diary[-1].cash)
+	check(paid > 0.0 and w.user_team().ledger.any(func(e: Dictionary) -> bool: return int(e.week) >= date and is_equal_approx(float(e.value), paid)),"Receita do seminário")
 	if has_video:
 		check(not w.athlete.has("video") or float(w.athlete.video.extra) > 0.0,"Vídeo melhora o preparo")
 	if active:

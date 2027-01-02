@@ -22,6 +22,13 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
 
+### Modo atleta (frente 9)
+
+- Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).
+- A aba Propostas virou **Celular**. `athlete_screen.gd` saiu.
+- O relatório de `fight_training.gd` diz quem venceu o round (`winner`), e `sparring_screen.gd` esconde "Mais um round" quando a carreira pede um round só (`one`).
+- Uns 4 mil textos novos em inglês e espanhol, sem revisão de falante nativo.
+
 ## Em aberto — Carreiras de boxe: boxeador e empresário
 
 Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).
