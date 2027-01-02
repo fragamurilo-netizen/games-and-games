@@ -26,7 +26,7 @@ JOIN = {18: 4, 19: 9, 22: 7, 23: 12, 56: 3, 57: 8, 54: 2, 55: 2, 62: 4, 63: 9}
 HEAD, CHEST, NECK = 2, 1, 15
 KINDS = {
     # voxel, triângulos (de perto para longe), tamanho das fotos do corpo e da cabeça, pessoas, colunas da folha
-    "celular": dict(h=0.075, tris=(560, 250), body=(224, 320), head=(112, 128), people=8, cols=4,
+    "celular": dict(h=0.060, tris=(1500, 560, 250), body=(280, 400), head=(140, 160), people=8, cols=4,
                     bin="data/corpo3d/plateia.bin", png="assets/corpo3d/plateia.png"),
     "pc": dict(h=0.052, tris=(1900, 640, 260), body=(448, 640), head=(224, 256), people=16, cols=4,
                bin="pc/arena/plateia.bin", png="pc/arena/plateia.png"),

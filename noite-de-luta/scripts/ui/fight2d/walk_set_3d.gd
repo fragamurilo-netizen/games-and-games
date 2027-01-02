@@ -275,7 +275,7 @@ func _build_people() -> void:
 			var x := portal + 2.0 + row * 1.1
 			while x < arrive - 2.0:
 				bodies.append([Vector3(x + r.randf_range(-0.25, 0.25), -0.1, sd * (LANE + 1.5 + row * 1.9 + r.randf_range(-0.12, 0.2))), (0.0 if sd < 0.0 else PI) + r.randf_range(-0.12, 0.12),
-					r.randf_range(PEOPLE.x, PEOPLE.y), lerpf(0.62, 0.34, row / 6.0 * 1.5) * r.randf_range(0.80, 1.12), CrowdPeople.Place.RAIL, row / 2])
+					r.randf_range(PEOPLE.x, PEOPLE.y), lerpf(0.62, 0.34, row / 6.0 * 1.5) * r.randf_range(0.80, 1.12), CrowdPeople.Place.RAIL, row / 2 if view._adv else row])
 				if row < 2 and r.randf() < 0.22:
 					phones.append([Vector3(x + 0.35, 6.6 + r.randf() * 0.6, sd * (LANE + 0.5 + row * 1.9)), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
 				x += 2.25
