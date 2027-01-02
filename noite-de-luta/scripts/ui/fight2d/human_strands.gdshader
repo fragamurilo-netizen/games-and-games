@@ -122,11 +122,14 @@ void vertex() {
 			// O desenho é o da foto: nasce fio onde ela está mais escura que a testa.
 			// O mapa é aberto pelos pontos do rosto, então a sobrancelha cai sempre na mesma faixa: a têmpora escura fica fora.
 			vec2 uv = face_uv(p);
-			float here = dot(textureLod(face_map, uv, 1.).rgb, vec3(.3, .6, .1));
+			vec4 seen = textureLod(face_map, uv, 1.);
+			float here = dot(seen.rgb, vec3(.3, .6, .1));
 			float side = abs(uv.x - .5);
 			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
 			shade = smoothstep(.26, .54, 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
 				* smoothstep(.030, .044, side) * smoothstep(.172, .142, side);
+			// O fio acaba onde acaba o rosto da foto: passada a borda o mapa só tem a sombra do cabelo, e a ponta abria em garfo.
+			shade *= smoothstep(.45, .90, seen.a);
 			d = p.y - 7.50 - .05 * u;
 		}
 		float slit = (p.z > 0. ? brow_trim.x : brow_trim.y) * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
@@ -137,7 +140,7 @@ void vertex() {
 		dir = normalize(dir - nn * dot(dir, nn));
 		rise = normalize(dir + nn * .13 + (luck - .5) * .15);
 		lie = (dir - nn * .30) * .30;
-		len = .058 * (.62 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .5, cover);
+		len = .058 * (.62 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .5, cover) * mix(1., .66, smoothstep(.42, .60, abs(p.z)));
 		hold = .12;
 		fine = .80;
 	} else {
@@ -150,6 +153,10 @@ void vertex() {
 		// e cai sobre a pele, e é isso que desfaz a cara de capacete.
 		float brink = smoothstep(.55, .95, p.x) * smoothstep(7.60, 7.90, p.y) * (1. - tie.w);
 		len *= mix(1., mix(.62, 1., smoothstep(-.02, .09, edge_at)) / max(smoothstep(-.02, mix(.30, .42, soft_line), edge_at), .10), brink);
+		// O fio da costeleta puxado para trás atravessava a orelha: perto dela fica só a penugem pintada na pele.
+		float ear_side = soft_line * smoothstep(-.05, .15, p.x) * smoothstep(7.58, 7.44, p.y);
+		len *= mix(1., .30, ear_side * smoothstep(1.00, .84, p.x));
+		cover *= 1. - ear_side * smoothstep(.82, .74, p.x);
 		float long_k = smoothstep(.07, .30, len);
 		vec3 way = strand_flow(p);
 		float top = smoothstep(7.7, 8.2, p.y);

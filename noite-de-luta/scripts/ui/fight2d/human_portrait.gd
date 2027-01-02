@@ -1982,8 +1982,9 @@ static func _turn(v: PackedFloat64Array) -> Basis:
 	return Basis.IDENTITY if w.length() < 1e-9 else Basis(w.normalized(), w.length())
 
 
-## Giro, lente e posição da cabeça no retrato, pelos pontos de osso (Gauss-Newton).
-static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Array) -> PackedFloat64Array:
+## Giro, lente e posição da cabeça no retrato, pelos pontos de osso (Gauss-Newton). `level` segura a inclinação quando ela já
+## é conhecida: a conta confunde nariz curto e arrebitado com queixo erguido.
+static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Array, level := NAN) -> PackedFloat64Array:
 	var wide := absf(now[33].z - now[263].z) / maxf(0.1, goal[33].distance_to(goal[263]))
 	var v := PackedFloat64Array([0.0, 0.0, 0.0, CAMERA / maxf(0.1, wide), 0.0, 0.0])
 	for step in 8:
@@ -2015,6 +2016,9 @@ static func pose_in(now: PackedVector3Array, eye: Vector3, goal: PackedVector2Ar
 		for c in 3:
 			a[c][c] += 0.10
 			b[c] -= 0.10 * v[c]
+		if not is_nan(level):
+			a[2][2] += 400.0
+			b[2] -= 400.0 * (v[2] - level)
 		var x6 := _solve(a, b)
 		for c in 6:
 			v[c] += x6[c]
@@ -2053,8 +2057,8 @@ static func _solve(a: Array, b: PackedFloat64Array) -> PackedFloat64Array:
 
 ## Leva a malha já pronta até os pontos do retrato, vistos pela câmera dele. As formas anteriores dão a profundidade;
 ## esta conta acerta a altura do queixo, a boca fechada, a sobrancelha e o contorno, que erravam até 9 mm.
-## `hair` é a altura do fio no alto da cabeça (dm).
-static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk: Dictionary, hair: float) -> void:
+## `hair` é a altura do fio no alto da cabeça (dm); `level`, a inclinação do retrato quando é conhecida.
+static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk: Dictionary, hair: float, level := NAN) -> void:
 	var goal: PackedVector2Array = pk.get("pontos", PackedVector2Array())
 	var m := HumanScan._load_mesh()
 	if m.is_empty() or goal.size() <= PUPILS[1]:
@@ -2066,7 +2070,7 @@ static func align(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, pk
 	for turn_no in 2:
 		var now := HumanScan._on(m, p)
 		eye = (j[d.joint_id["l-eye"]] + j[d.joint_id["r-eye"]]) * 0.5
-		v = pose_in(now, eye, goal)
+		v = pose_in(now, eye, goal, level)
 		var turn := _turn(v)
 		var back := turn.inverse()
 		var left := PackedVector3Array()

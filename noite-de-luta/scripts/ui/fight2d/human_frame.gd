@@ -54,8 +54,9 @@ static func goal(r: Rig2D) -> Dictionary:
 		o.arm = 26.6 - 0.110 * (cm - 165.0) + 0.250 * (kg - 60.0) + 1.0 * extra
 		o.forearm = 23.9 - 0.030 * (cm - 165.0) + 0.140 * (kg - 60.0) + 0.6 * extra
 		o.thigh = 54.6 - 0.180 * (cm - 165.0) + 0.460 * (kg - 60.0) + 0.6 * extra
-		o.calf = 33.6 - 0.070 * (cm - 165.0) + 0.230 * (kg - 60.0)
-		o.neck = 11.0 + 0.045 * (kg - 60.0) + 0.3 * extra
+		o.calf = 33.0 - 0.070 * (cm - 165.0) + 0.230 * (kg - 60.0)
+		# A coluna do pescoço delas tem uns três quartos da largura do rosto (`NAPE` acerta o resto, da mandíbula ao trapézio).
+		o.neck = 9.6 + 0.042 * (kg - 60.0) + 0.25 * extra
 	else:
 		o.shoulder = 49.3 - 0.050 * (cm - 178.0) + 0.200 * (kg - 78.0) + 1.5 * extra
 		o.chest = 36.0 - 0.03 * (cm - 178.0) + 0.15 * (kg - 78.0) + 1.1 * extra
@@ -132,6 +133,12 @@ static func centimeters(r: Rig2D) -> float:
 	return clampf(float(r.face.get("stature_cm", 178.0)), 145.0, 215.0) / (r.thigh_length + r.shin_length + r.torso_length + float(AthleteAnatomy.CROWN[1 if r.fem else 0]))
 
 
+## Centímetros por unidade da malha ainda solta. Não depende de `height_k`: o estúdio monta o corpo com ela em 1 e a cabeça
+## saía de outro tamanho na ficha e na luta.
+static func _per_unit(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> float:
+	return centimeters(r) * Human3D.scale_of(r, d, p, j) / r.height_k
+
+
 ## Quilos do corpo montado (`p` na escala da luta com altura `h`), pelo volume da malha e pela gordura.
 static func kilos(r: Rig2D, d: HumanData, p: PackedVector3Array, h: float) -> float:
 	return HumanFit.volume(d, p) * pow(centimeters(r) / h, 3) / 1000.0 * HumanFit.density(AthleteAnatomy.fight_fat(r.face))
@@ -146,7 +153,7 @@ const HEAD_CM := [[23.2, 1.5], [21.8, 1.4]]
 static func fit_head(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
 	var span := HumanPortrait.spans(d, p)
 	var tall := span.y + span.z
-	var cm := tall * Human3D.scale_of(r, d, p, j) * 100.0 / ArenaBowl.METER
+	var cm := tall * _per_unit(r, d, p, j)
 	var norm: Array = HEAD_CM[1 if r.fem else 0]
 	# Gente alta tem a cabeça só um pouco maior.
 	var mid := float(norm[0]) + 0.035 * (float(r.face.get("stature_cm", 178.0)) - (165.0 if r.fem else 177.0))
@@ -172,6 +179,135 @@ static func resize_head(d: HumanData, p: PackedVector3Array, j: PackedVector3Arr
 	for name: String in d.joint_id:
 		if name.trim_prefix("l-").trim_prefix("r-") in ["head-2", "jaw", "mouth", "eye"]:
 			j[d.joint_id[name]] += (j[d.joint_id[name]] - at) * (k - 1.0)
+
+
+static var _skull := PackedFloat32Array()
+static var _dome := PackedFloat32Array()
+static var _ear := PackedByteArray()
+static var _neck_part := PackedFloat32Array()
+static var _nape := PackedInt32Array()
+static var _skull_lock := Mutex.new()
+
+
+## Quanto cada ponto do molde acompanha a cabeça (1 acima da mandíbula, 0 no meio do pescoço) e quanto é caixa do crânio.
+static func _ready_skull(d: HumanData) -> void:
+	_skull_lock.lock()
+	if _skull.is_empty():
+		var full := PackedFloat32Array()
+		var dome := PackedFloat32Array()
+		var ear := PackedByteArray()
+		var nape := PackedFloat32Array()
+		nape.resize(d.pos.size())
+		full.resize(d.pos.size())
+		dome.resize(d.pos.size())
+		ear.resize(d.pos.size())
+		for i in d.pos.size():
+			var q := d.pos[i]
+			if q.y > 4.7 and q.y < 7.3 and absf(q.z) < 1.75:
+				# Da borda da mandíbula para dentro, e atrás do ramo dela até embaixo da orelha.
+				var edge := 6.20 + 0.58 * (1.25 - clampf(q.x, 0.36, 1.25)) + 0.16 * clampf(0.36 - q.x, 0.0, 1.0)
+				nape[i] = (1.0 - smoothstep(edge - 0.16, edge + 0.04, q.y)) * (1.0 - smoothstep(1.12, 1.70, absf(q.z)))
+			if q.y < 5.6 or absf(q.z) > 1.4:
+				continue
+			full[i] = head_part(q)
+			dome[i] = smoothstep(7.22, 7.86, q.y) * smoothstep(1.24, 0.60, q.x)
+			if absf(q.z) > 0.5 and Vector2((q.x - 0.47 + 0.10 * (q.y - 7.1)) / 0.25, (q.y - 7.10) / 0.37).length() < 1.25:
+				ear[i] = 1
+		var edges := {}
+		for key: String in ["head", "body"]:
+			var t: PackedInt32Array = d.tris[key]
+			for i in range(0, t.size(), 3):
+				for n in 3:
+					var x: int = d.rpos[t[i + n]]
+					var y: int = d.rpos[t[i + (n + 1) % 3]]
+					if x < y and nape[x] > 0.35 and nape[y] > 0.35 and ear[x] == 0 and d.pos[x].z > 0.2:
+						edges[Vector2i(x, y)] = true
+		for e: Vector2i in edges:
+			_nape.append_array([e.x, e.y])
+		_neck_part = nape
+		_ear = ear
+		_dome = dome
+		_skull = full
+	_skull_lock.unlock()
+
+
+## Largura do pescoço de frente, em partes da medida da ficha (`goal().neck`), a cada altura em centímetros abaixo do queixo.
+## Medida nos retratos: a coluna desce reta uns 2 cm e só então abre no trapézio.
+const NAPE := [[4.5, 0.975], [2.0, 0.955], [0.0, 0.955], [-1.6, 1.0], [-3.0, 1.19], [-4.4, 1.64], [-6.6, 9.0]]
+
+
+## O trapézio do molde subia até a mandíbula, e a lutadora ficava com o pescoço da largura do rosto.
+static func _slim_neck(r: Rig2D, d: HumanData, p: PackedVector3Array, chin: float, per: float) -> void:
+	var half := 0.5 * float(goal(r).neck) / per
+	var wide := PackedFloat32Array()
+	wide.resize(NAPE.size())
+	for e in range(0, _nape.size(), 2):
+		var v := p[_nape[e]]
+		var q := p[_nape[e + 1]]
+		for i in NAPE.size() - 1:
+			var y := chin + float(NAPE[i][0]) / per
+			if (v.y < y) != (q.y < y):
+				wide[i] = maxf(wide[i], absf(lerpf(v.z, q.z, (y - v.y) / (q.y - v.y))))
+	var fix := []
+	for i in NAPE.size():
+		fix.append([chin + float(NAPE[i][0]) / per, clampf(half * float(NAPE[i][1]) / maxf(0.01, wide[i]), 0.60, 1.0) if wide[i] > 0.01 else 1.0])
+	for i in p.size():
+		var w := _neck_part[i]
+		if w <= 0.0:
+			continue
+		var y := p[i].y
+		if y <= float(fix[-1][0]):
+			continue
+		var k := float(fix[0][1])
+		for n in range(1, fix.size()):
+			if y > float(fix[n][0]):
+				k = lerpf(float(fix[n][1]), float(fix[n - 1][1]), smoothstep(float(fix[n][0]), float(fix[n - 1][0]), y)) if y < float(fix[n - 1][0]) else k
+				break
+		p[i].z *= lerpf(1.0, k, w)
+
+
+static func head_part(q: Vector3) -> float:
+	# A linha vai do queixo ao lóbulo e segue até a base do crânio atrás.
+	var line := 6.20 + 0.58 * (1.25 - clampf(q.x, -0.05, 1.25))
+	return smoothstep(line - 0.52, line + 0.02, q.y)
+
+
+## Com o retrato, a cabeça da lutadora saía com 20 cm do queixo ao alto e 12 de maçã a maçã, e o crânio mais estreito que o
+## rosto: um corpo de fisiculturista com cabeça de menina. As mulheres medidas no ANSUR II têm 21,7, 13,4 e 14,8 cm. Cresce
+## por igual, sem mudar o rosto do retrato, e o crânio abre até a proporção de gente.
+static func full_head(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	if not r.fem:
+		return
+	_ready_skull(d)
+	var span := HumanPortrait.spans(d, p)
+	var per := _per_unit(r, d, p, j)
+	var cm := (span.y + span.z) * per
+	var tall := clampf(float(r.face.get("stature_cm", 165.0)), 145.0, 200.0) - 165.0
+	var goal := 21.5 + 0.035 * tall + clampf((cm - 20.4 - 0.030 * tall) * 0.7, -1.1, 1.1)
+	var k := clampf(goal / maxf(1.0, cm), 0.97, 1.13) - 1.0
+	var at: Vector3 = j[d.joint_id["head"]]
+	var cheek := 0.0
+	var skull := 0.0
+	for i in p.size():
+		var w := _skull[i]
+		if w <= 0.0:
+			continue
+		if _ear[i] == 0:
+			var high := p[i].y - span.x
+			if high > -0.40 and high < -0.10:
+				cheek = maxf(cheek, absf(p[i].z))
+			elif high > 0.20 and high < 0.75:
+				skull = maxf(skull, absf(p[i].z))
+		p[i] += (p[i] - at) * k * w
+	for i in j.size():
+		j[i] += (j[i] - at) * k * head_part(d.joints[i])
+	span = HumanPortrait.spans(d, p)
+	_slim_neck(r, d, p, span.x - span.y, per)
+	var widen := clampf(cheek * 1.085 / maxf(0.1, skull), 1.0, 1.24) - 1.0
+	if widen > 0.002:
+		for i in p.size():
+			if _dome[i] > 0.0:
+				p[i].z *= 1.0 + widen * _dome[i]
 
 
 # --- Malha -------------------------------------------------------------------------------------

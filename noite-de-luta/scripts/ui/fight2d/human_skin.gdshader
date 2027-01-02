@@ -39,6 +39,7 @@ uniform bool shoes = false;
 uniform vec4 ref_glove : source_color = vec4(.38, .47, .56, 1.);
 uniform vec4 ref_cuff : source_color, color_conversion_disabled = vec4(0.);
 uniform float lash_k = 0.;
+uniform float ceiling_lit = 1.; // quanto da luz vem do teto: 1 na arena, menos no estúdio, que ilumina de frente
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
 uniform vec4 coat_arm = vec4(2.15, 2.45, 1.0, 1.3); // onde a manga acaba e onde a gola começa, no molde
@@ -865,7 +866,11 @@ void fragment() {
 	if (fine_skin && !shoes && body_mask > .0 && px < .29) {
 		float lean = (.16+.84*amount)*(1.-padding)*(1.-.52*padding);
 		float resolved = (1.-smoothstep(.117,.29,px))*(1.33+.34*wide);
-		height += landmarks(tp,COLOR.rg,lean,scapular_reach,resolved) + .017*cephalic;
+		float marks = landmarks(tp,COLOR.rg,lean,scapular_reach,resolved);
+		height += marks + .017*cephalic;
+		// Na coxa e no braço a calha entre dois músculos é larga e rasa: muda a luz, não fecha o céu.
+		// Contada como dobra, ela virava uma mancha escura de sujeira no lado da coxa.
+		slack += min(marks,0.) * .84 * max(COLOR.r,COLOR.g);
 	}
 	vec2 cervical = neck_planes(tp);
 	// O horizonte da pele é medido na malha do próprio atleta.
@@ -884,10 +889,12 @@ void fragment() {
 	// O queixo tapa o refletor do teto: sem esta sombra o pescoço ficava tão claro quanto o rosto, e a cabeça virava um bloco.
 	// A linha vai do queixo ao lóbulo; do lado, embaixo dela, também é sombra, e é ela que separa a mandíbula do pescoço.
 	float under_jaw = 6.20 + .58 * (1.25 - clamp(tp.x, -.05, 1.25)) - tp.y;
-	float throat = smoothstep(.02, .30, under_jaw) * smoothstep(5.30, 6.02, tp.y) * smoothstep(-.40, .15, tp.x) * (1. - ear);
+	float throat = smoothstep(.02, .30, under_jaw) * smoothstep(5.30, 6.02, tp.y) * smoothstep(-.40, .15, tp.x) * (1. - ear) * ceiling_lit;
 	covered_sky = max(covered_sky, .62 * throat);
 	base *= 1. - vec3(.30, .33, .34) * throat;
 	height += cervical.x * .82;
+	// A cova em cima da clavícula é rasa e larga. Contada como dobra, saía como uma mancha de carvão ao lado da alça do top.
+	slack += min(cervical.x, 0.) * .82 * mix(.60, .88, lash_k);
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
 	// Aplicar antes do sangue e da tinta, inclusive na qualidade mínima.
