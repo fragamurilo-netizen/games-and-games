@@ -35,11 +35,18 @@ const TASTE := {
 var _calm := [0.0, 0.0]
 ## Quanto do gesto está no corpo agora, para as provas.
 var weight := [0.0, 0.0]
+## O gesto que está no corpo e quanto dele já entrou (`pick`).
+var _shown := [[NADA, 0.0, 0.0, 0.0], [NADA, 0.0, 0.0, 0.0]]
+var _blend := [1.0, 1.0]
+## Quanto um gesto interrompido leva para se desfazer, e quanto leva para entrar quando já vinha correndo, em segundos.
+const EASE := 0.13
 
 
 func reset(i: int) -> void:
 	_calm[i] = 0.0
 	weight[i] = 0.0
+	_shown[i] = [NADA, 0.0, 0.0, 0.0]
+	_blend[i] = 1.0
 
 
 static func _roll(n: int, i: int, salt: int) -> float:
@@ -74,9 +81,31 @@ static func planned(i: int, taste: Array, phase: float, t: float) -> Array:
 	return [kind, p, _roll(n, salt, 4)] if p > 0.0 and p < 1.0 else [NADA, 0.0, 0.0]
 
 
+## O gesto de agora, sem salto. O relógio dos gestos corre por baixo do passo de ida e volta, e o passo traz o gesto dele:
+## na troca de um pelo outro a mão pulava de uma vez para o meio do seguinte. O que está no corpo se desfaz primeiro, e o
+## que já vinha correndo entra aos poucos. O aviso do rival na luta jogada não espera nada disso.
+func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
+	var next := _choose(i, r, foe, cue, dt, hurt)
+	var was: Array = _shown[i]
+	if cue.has("player"):
+		_shown[i] = next
+		_blend[i] = 1.0
+		return next
+	var fresh: bool = int(next[0]) != int(was[0]) or not is_equal_approx(float(next[2]), float(was[2])) or float(next[1]) < float(was[1]) - 0.05
+	if not fresh:
+		_blend[i] = move_toward(float(_blend[i]), 1.0, dt / EASE)
+	elif int(was[0]) != NADA and float(_blend[i]) > 0.0 and float(was[1]) > 0.04 and float(was[1]) < 0.96:
+		_blend[i] = move_toward(float(_blend[i]), 0.0, dt / EASE)
+		next = [was[0], minf(1.0, float(was[1]) + dt / float(LASTS[was[0]])), was[2], was[3]]
+	else:
+		_blend[i] = 1.0 if int(next[0]) == NADA or float(next[1]) < 0.08 else 0.0
+	_shown[i] = next
+	return [next[0], next[1], next[2], float(next[3]) * smoothstep(0.0, 1.0, float(_blend[i]))]
+
+
 ## O gesto que manda neste quadro. A finta que o motor conta (`finta`) sempre aparece; fora dela vale a
 ## agenda, e quem viu a ameaça do outro responde um instante depois.
-func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
+func _choose(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
 	var kind := String(cue.get("type", ""))
 	var open: bool = kind in ["", "move", "pausa", "estudo"] and String(cue.get("pos", "")) == "solto"
 	_calm[i] = move_toward(float(_calm[i]), 1.0 if open else 0.0, dt * (1.5 if open else 9.0))

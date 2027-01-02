@@ -69,6 +69,11 @@ const CONC_RISK_WEEKS := 52
 ## Afastamentos do protocolo de concussão (semanas).
 const DOCTOR_BREAK := 17
 const COMMISSION_BREAK := 26
+## O que cada luta gasta do queixo, vezes o dano que a cabeça levou: o mesmo passo da estrada que o atleta já traz quando o
+## mundo começa (0,05 por luta). Em 9.698 lutas do UFC a quilometragem sozinha não deixa ninguém mais fácil de nocautear;
+## o que pesa é a idade e cada nocaute sofrido (docs/COMPORTAMENTO_REAL.md).
+const WEAR_FIGHT := 0.05
+const WEAR_KO := 0.3
 
 
 static func _rng(w: GameWorld, f: Fighter, salt: String) -> RandomNumberGenerator:
@@ -370,8 +375,8 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 	var dmg := head + body * 0.6 + legs * 0.5
 	var r := _rng(w, f, "posluta:%d" % b.id)
 	f.condition = clampf(f.condition - 18.0 - dmg * 14.0, 20.0, 100.0)
-	f.wear += head * 0.5
 	var ko_loss := res_code == "D" and method in ["KO", "TKO"]
+	f.wear += head * WEAR_FIGHT + (WEAR_KO if ko_loss else 0.0)
 	# Suspensão médica da comissão: nocaute pede de dois a três meses sem contato; luta dura e
 	# corte feio também tiram de combate por umas semanas.
 	if ko_loss:
@@ -457,6 +462,15 @@ static func rest_weeks(w: GameWorld, f: Fighter, b: Bout, dmg: float, res_code: 
 	if res_code == "D" and method in ["KO", "TKO"]:
 		rest = maxf(rest, float(f.suspension) + 2.0)
 	return clampi(int(round(rest)), 3, 20)
+
+
+## Carreira salva antes da 4.63: cada luta gastava dez vezes mais queixo. Uma vez só, o desgaste volta para a régua de hoje.
+static func old_wear(w: GameWorld) -> void:
+	if w.event_counters.has("_desgaste"):
+		return
+	w.event_counters["_desgaste"] = w.week
+	for f: Fighter in w.fighters.values():
+		f.wear = minf(f.wear, 0.3 + f.fights() * 0.06 + float(f.record.get("ko_l", 0)) * (WEAR_KO + 0.12))
 
 
 ## Nocaute sofrido: entra na conta, e a conta decide o protocolo.

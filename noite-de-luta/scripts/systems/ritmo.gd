@@ -355,6 +355,7 @@ static func _conhecido(w: GameWorld, f: Fighter) -> bool:
 
 ## Três semanas depois da luta o atleta conta que vai parar; duas semanas antes da volta, a história é a volta.
 static func week(w: GameWorld) -> void:
+	Health.old_wear(w)
 	saidas(w)
 	var said := 0
 	for ev: FightEvent in Calendar.events_in_week(w, w.week - 3):
