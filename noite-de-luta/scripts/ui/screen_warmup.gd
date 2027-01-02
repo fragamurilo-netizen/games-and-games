@@ -367,68 +367,69 @@ var _c360: StudioAthlete
 var _c361: StudioBody
 var _c362: StudioFace
 var _c363: StudioFight
-var _c364: StudioMorph
-var _c365: StudioNight
-var _c366: StudioRows
-var _c367: StudioSpar
-var _c368: StudioStage
-var _c369: StudioTv
-var _c370: Styles
-var _c371: SubDuel
-var _c372: SubScenes
-var _c373: Superfight
-var _c374: SupportBar
-var _c375: SvgPen
-var _c376: SwapSheet
-var _c377: TVDeal
-var _c378: TabStreak
-var _c379: TalkSheet
-var _c380: TapeBox
-var _c381: TapedButton
-var _c382: Team
-var _c383: TeamBadge
-var _c384: TilePad
-var _c385: TintPad
-var _c386: TintRow
-var _c387: Titles
-var _c388: TopBar
-var _c389: TornBox
-var _c390: TouchScroll
-var _c391: Trajetoria
-var _c392: Trivia
-var _c393: Tutorial
-var _c394: TutorialKit
-var _c395: TvGfx
-var _c396: TvPackage
-var _c397: TvSkin
-var _c398: UIColors
-var _c399: UIKit
-var _c400: UILayout
-var _c401: UITokens
-var _c402: UfcArt
-var _c403: UfcPath
-var _c404: UfcSample
-var _c405: UfcTv
-var _c406: Venue
-var _c407: VersusCard
-var _c408: Vida
-var _c409: ViewTuning
-var _c410: VisualIdentity
-var _c411: WaitTape
-var _c412: WalkHat3D
-var _c413: WalkSet3D
-var _c414: Walkout
-var _c415: Wardrobe
-var _c416: WeekKit
-var _c417: WeekTrip
-var _c418: WeightPlan
-var _c419: Workshop
-var _c420: WorkshopImages
-var _c421: WorldCity
-var _c422: WorldEditorBase
-var _c423: WorldGenerator
-var _c424: WorldMap
-var _c425: WorldPlaces
+var _c364: StudioLeague
+var _c365: StudioMorph
+var _c366: StudioNight
+var _c367: StudioRows
+var _c368: StudioSpar
+var _c369: StudioStage
+var _c370: StudioTv
+var _c371: Styles
+var _c372: SubDuel
+var _c373: SubScenes
+var _c374: Superfight
+var _c375: SupportBar
+var _c376: SvgPen
+var _c377: SwapSheet
+var _c378: TVDeal
+var _c379: TabStreak
+var _c380: TalkSheet
+var _c381: TapeBox
+var _c382: TapedButton
+var _c383: Team
+var _c384: TeamBadge
+var _c385: TilePad
+var _c386: TintPad
+var _c387: TintRow
+var _c388: Titles
+var _c389: TopBar
+var _c390: TornBox
+var _c391: TouchScroll
+var _c392: Trajetoria
+var _c393: Trivia
+var _c394: Tutorial
+var _c395: TutorialKit
+var _c396: TvGfx
+var _c397: TvPackage
+var _c398: TvSkin
+var _c399: UIColors
+var _c400: UIKit
+var _c401: UILayout
+var _c402: UITokens
+var _c403: UfcArt
+var _c404: UfcPath
+var _c405: UfcSample
+var _c406: UfcTv
+var _c407: Venue
+var _c408: VersusCard
+var _c409: Vida
+var _c410: ViewTuning
+var _c411: VisualIdentity
+var _c412: WaitTape
+var _c413: WalkHat3D
+var _c414: WalkSet3D
+var _c415: Walkout
+var _c416: Wardrobe
+var _c417: WeekKit
+var _c418: WeekTrip
+var _c419: WeightPlan
+var _c420: Workshop
+var _c421: WorkshopImages
+var _c422: WorldCity
+var _c423: WorldEditorBase
+var _c424: WorldGenerator
+var _c425: WorldMap
+var _c426: WorldPlaces
 
 const S_HUB := preload("res://scripts/ui/screens/hub_screen.gd")
 const S_ORG_HUB := preload("res://scripts/ui/screens/org_hub_screen.gd")
@@ -451,7 +452,11 @@ const S_BOOK := preload("res://scripts/ui/screens/book_screen.gd")
 const S_ATHLETE_OFFICE := preload("res://scripts/ui/screens/athlete_office_screen.gd")
 const S_ATHLETE_CAMP := preload("res://scripts/ui/screens/athlete_camp_screen.gd")
 const S_ATHLETE_PHONE := preload("res://scripts/ui/screens/athlete_phone_screen.gd")
+const S_ATHLETE_BRANDS := preload("res://scripts/ui/screens/athlete_brands_screen.gd")
 const S_ATHLETE_MOVES := preload("res://scripts/ui/screens/athlete_moves_screen.gd")
+const S_ATHLETE_SPAR := preload("res://scripts/ui/screens/athlete_spar_screen.gd")
+const S_ATHLETE_TURN := preload("res://scripts/ui/screens/athlete_turn_screen.gd")
+const S_FAREWELL := preload("res://scripts/ui/screens/farewell_screen.gd")
 const S_ATHLETE_PATH := preload("res://scripts/ui/screens/athlete_path_screen.gd")
 const S_ATHLETE_SELECT := preload("res://scripts/ui/screens/athlete_select_screen.gd")
 const S_ATHLETE_HOME := preload("res://scripts/ui/screens/athlete_home_screen.gd")
@@ -500,6 +505,7 @@ const S_PHOTO_GALLERY := preload("res://scripts/ui/screens/photo_gallery_screen.
 const S_SCOUT := preload("res://scripts/ui/screens/scout_screen.gd")
 const S_OFFER_SET := preload("res://scripts/ui/screens/offer_set_screen.gd")
 const S_CHALLENGE := preload("res://scripts/ui/screens/challenge_screen.gd")
+const S_SPARRING := preload("res://scripts/ui/screens/sparring_screen.gd")
 const S_SETTINGS := preload("res://scripts/ui/screens/settings_screen.gd")
 const S_CAREER_EDITOR := preload("res://scripts/ui/screens/career_editor_screen.gd")
 const S_ATHLETE_EDIT := preload("res://scripts/ui/screens/athlete_edit_screen.gd")

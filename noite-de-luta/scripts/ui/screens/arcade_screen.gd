@@ -75,7 +75,7 @@ func _pick() -> void:
 
 func _enter() -> void:
 	_live = _run.card_for()
-	UIManager.push("fight", {"exhibition": _live, "bout": _live.bouts.keys()[0], "spectator": true, "control": 0, "view": _view})
+	UIManager.push("fight", {"exhibition": _live, "bout": _live.bouts.keys()[0], "spectator": true, "control": 0, "view": _view, "rival_level": mini(4, int(Arcade.LEVELS[_run.state.level].rival) + int(_run.floor_now().rule == "chefe"))})
 
 
 func _quit() -> void:

@@ -98,8 +98,8 @@ func stage(index: int) -> String:
 	if belt:
 		return "Desafio %d de 7" % (index + 1)
 	if index < 4:
-		return "Quartas %d/4" % (index + 1)
-	return "Semifinal %d/2" % (index - 3) if index < 6 else "Final"
+		return "Quartas %d" % (index + 1)
+	return "Semifinal %d" % (index - 3) if index < 6 else "Final"
 
 
 func fatigue(fid: int) -> float:

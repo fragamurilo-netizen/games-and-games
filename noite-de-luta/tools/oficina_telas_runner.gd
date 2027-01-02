@@ -55,6 +55,16 @@ func _cena_comunidade() -> void:
 
 
 ## Quadros com a luta do palco desenhando: o palco entra alguns quadros depois da tela.
+## Espera sem desenhar: só os últimos quadros contam para a foto (precisa de --fixed-fps).
+func _still(n := 40) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in n:
+		if i == n - 6:
+			RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+
+
 func _live(n := 40) -> void:
 	for i in n:
 		await get_tree().process_frame
@@ -265,6 +275,62 @@ func _career() -> Fighter:
 	w.tut = {"on": false, "tips_on": false, "skipped": true}
 	GameManager.world = w
 	return w.fighter((w.bouts.values()[0] as Bout).a)
+
+
+## O editor de competições aberto pela página de uma liga: um estilo pronto, um nome novo e a liga trocada na carreira.
+## `--casa=ksw`, `--real`, `--grupos=Marca/Regras`.
+func _cena_competicao() -> void:
+	RealWorld.pending = true
+	MirrorWorld.pending = not ("--real" in OS.get_cmdline_user_args())
+	GameManager.world = Career.new_career("Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
+	GameManager.world.tut = {"on": false, "tips_on": false, "skipped": true}
+	RealWorld.activate(true, not ("--real" in OS.get_cmdline_user_args()))
+	var id := _arg("casa", "ksw")
+	var fict := LeagueSheet.mirror()
+	var route := ""
+	for it: Array in LeagueSheet.houses(fict):
+		if it[0] == id:
+			route = it[1]
+	UIManager.goto("menu")
+	UIManager.push("competicao", {"series": route, "tab": "casa"})
+	await _frames(20)
+	await _shot("liga_antes")
+	var line := UIManager.current().find_child("EditarLiga", true, false)
+	_check(line != null, "a página da liga tem Editar a liga")
+	if line == null:
+		return
+	load("res://scripts/ui/workshop/who_sheet.gd").edit_league(id)
+	await _still(20)
+	var s: BaseScreen = UIManager.current()
+	_check(s.screen_name == "workshop" and s._stage is StudioLeague, "abre a Oficina com a liga")
+	await _shot("liga_marca_0")
+	var towns: int = s._draft.cidades.size()
+	s._borrow()
+	await _still(10)
+	await _shot("liga_estilos")
+	s._choose("jogo:" + _arg("estilo", "neon"))
+	s._bring_in("")
+	_check(s._draft.nome != "" and s._draft.cidades.size() == towns, "o estilo pronto não apaga o nome nem as cidades")
+	s._change("nome", "Furacão FC")
+	s._change("sigla", "FFC")
+	s._change("lema", "Ninguém dorme")
+	s._change("palco", "hexagono")
+	s._change("rounds", 2)
+	s._change("evento", "Furacão {n}: {cidade}")
+	var only := _arg("grupos", "")
+	for group: String in DesignSpec.groups(Workshop.fields("competicao"), s._draft):
+		if only != "" and group not in only.split("/"):
+			continue
+		s._turn_to(group)
+		await _still(90 if group in ["Regras", "Transmissão"] else 40)
+		await _shot("liga_%s" % group.to_lower().validate_filename())
+	s._stage.show_scene("regras")
+	await _still(6)
+	await _shot("liga_quadro_regras")
+	s._save()
+	await _frames(20)
+	_check(String(I18n.in_world(route)) in ["Furacão FC", "FFC"], "a liga troca de nome na carreira: " + I18n.in_world(route))
+	await _shot("liga_depois")
 
 
 ## A edição rápida: escrever o nome, trocar a foto, mexer nas abas, passar para o próximo e desfazer.

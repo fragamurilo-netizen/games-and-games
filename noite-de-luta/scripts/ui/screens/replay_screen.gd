@@ -36,7 +36,7 @@ var _pending: Array
 var _pause := false
 const ANGLES := ["Transmissão", "Lateral", "De cima", "Detalhe"]
 var _angle := 0
-var _angle_button: Button
+var _angle_row: OptionRow
 var _speed := 0
 var _climax := false
 var _armed := false
@@ -56,7 +56,7 @@ var _was_land := false
 var _seen := false
 var _sheet: ColorRect
 var _theater: Theater
-var _speed_button: Button
+var _speed_row: OptionRow
 
 
 func world() -> GameWorld:
@@ -189,35 +189,33 @@ func refresh() -> void:
 	else:
 		c.add_child(_slot)
 		c.add_child(details)
-	var bar := UIKit.hbox(UITokens.S1)
-	var title := UIKit.fit_font(UIKit.label(TV.names(w, _b), "Section"), UITokens.F_META)
-	title.add_theme_font_override(&"font", studio.display_font)
-	title.tooltip_text = TV.names(w, _b)
-	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var bar := UIKit.hbox(UITokens.S2)
+	var title := NamePlate.of(TV.names(w, _b), 30)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(title)
-	_round_label = UIKit.label("", "Caps")
-	_studio().number(_round_label, studio)
-	_round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_round_label = UIKit.label("", "H3")
+	_round_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(_round_label)
-	if not params.has("tv_world"):
-		bar.add_child(TV.favorite(w, _b))
 	details.add_child(bar)
 	_summary = UIKit.label("", "H3", true)
 	_summary.visible = false
 	details.add_child(_summary)
 	details.add_child(_controls())
+	var tuning := UIKit.vbox(0)
+	_speed_row = OptionRow.pick(I18n.t("Velocidade"), range(SPEEDS.size()).map(func(i: int) -> Array: return [i, SPEED_LABELS[i]]), _speed, func(i: int):
+		_speed = i
+		_stage.time_scale = _rate())
+	tuning.add_child(_speed_row)
+	_angle_row = null
 	if params.get("view", AppSettings.fight_view) == "octagon3d":
-		_angle_button = UIKit.button(_angle_text(), "GhostButton", _cycle_angle)
-		_angle_button.tooltip_text = I18n.t("Mudar câmera") + "  ·  C / Back"
-		details.add_child(_angle_button)
-	if _b.result.has("tape"):
-		details.add_child(UIKit.button(I18n.t("Leitura da luta"), "GhostButton", _review, "tactics"))
-	if not params.has("tv_world"):
-		_connections(details, w, ev)
+		_angle_row = OptionRow.pick(I18n.t("Câmera"), range(ANGLES.size()).map(func(i: int) -> Array: return [i, I18n.t(ANGLES[i])]), _angle, _set_angle)
+		tuning.add_child(_angle_row)
+	details.add_child(tuning)
+	if params.has("tv_world"):
+		if _b.result.has("tape"):
+			details.add_child(HubKit.index([ProgrammeLine.make(I18n.t("Leitura da luta"), "", _review)]))
 	else:
-		details.add_child(UIKit.button(I18n.t("Voltar ao resultado" if params.has("exhibition") else "Voltar ao especial"), "GhostButton", UIManager.back, "trophy"))
+		details.add_child(_connections(w, ev))
 	_numbers = UIKit.vbox(UITokens.S2)
 	_numbers.visible = false
 	details.add_child(_numbers)
@@ -324,23 +322,25 @@ func _theater_action(command: String) -> void:
 		_theater.wake()
 
 
-func _angle_text() -> String:
-	return I18n.t("Câmera") + "   ·   " + I18n.t(ANGLES[_angle])
+func _set_angle(i: int) -> void:
+	_angle = i
+	if _display is FightView3D:
+		_display.archive_camera(_angle)
 
 
 func _cycle_angle() -> void:
 	if not _display is FightView3D:
 		return
-	_angle = (_angle + 1) % ANGLES.size()
-	_display.archive_camera(_angle)
-	_angle_button.text = _angle_text()
+	_set_angle((_angle + 1) % ANGLES.size())
+	if _angle_row != null:
+		_angle_row.set_value(_angle)
 	if _cinema:
 		_sync_cinema()
 
 
 func _cycle_speed() -> void:
 	_speed = (_speed + 1) % SPEEDS.size()
-	_speed_button.text = SPEED_LABELS[_speed]
+	_speed_row.set_value(_speed)
 	_stage.time_scale = _rate()
 
 
@@ -353,50 +353,32 @@ func _controls() -> HBoxContainer:
 	controls.add_child(_toggle)
 	_next = UIKit.icon_button("forward", _step.bind(1), I18n.t("Próximo lance"))
 	controls.add_child(_next)
-	var speed := UIKit.button(SPEED_LABELS[_speed], "GhostButton")
-	speed.custom_minimum_size.x = 84
-	speed.tooltip_text = I18n.t("Velocidade")
-	_speed_button = speed
-	speed.pressed.connect(_cycle_speed)
-	controls.add_child(speed)
 	controls.add_child(UIKit.icon_button("tela_cheia", _set_cinema.bind(true), I18n.t("Tela cheia")))
 	return controls
 
 
-func _connections(c: VBoxContainer, w: GameWorld, ev: FightEvent) -> void:
-	var bar := UIKit.hbox(UITokens.S1)
-	bar.add_child(UIKit.icon_button("home", TV.browse, TV.NAME))
-	var event_btn := UIKit.button(I18n.t("Ver evento"), "GhostButton", TV.browse.bind({"event": ev.id}), "list")
-	UIKit.shrink_button(event_btn)
-	bar.add_child(event_btn)
-	if not Social.timeline(w, "todas", _b.id).is_empty():
-		bar.add_child(UIKit.icon_button("chat", func(): UIManager.push("combate",
-			{"tab": "redes", "bout": _b.id}), I18n.t("Reações à luta")))
+## O que leva daqui para o resto do jogo: guardar, ler a luta, o evento, o que se falou dela e as outras dos dois.
+func _connections(w: GameWorld, ev: FightEvent) -> Control:
+	var saved := TV.saved(w, _b)
+	var lines := [ProgrammeLine.make(I18n.t("Minha lista"), I18n.t("Guardada") if saved else I18n.t("Guardar"), func():
+		TV._toggle(w, _b)
+		refresh.call_deferred())]
+	if _b.result.has("tape"):
+		lines.append(ProgrammeLine.make(I18n.t("Leitura da luta"), "", _review))
+	lines.append(ProgrammeLine.make(I18n.t("Evento"), ev.name, TV.browse.bind({"event": ev.id})))
 	for a: Dictionary in Combate.articles(w):
 		if int(a.get("bout", -1)) == _b.id:
-			bar.add_child(UIKit.icon_button("news", func(): UIManager.push("combate",
-				{"art": a}), I18n.t("Matéria da luta")))
+			lines.append(ProgrammeLine.make(I18n.t("Matéria da luta"), "Combate", UIManager.push.bind("combate", {"art": a})))
 			break
-	c.add_child(bar)
-	var faces := UIKit.hbox(UITokens.S2)
+	if not Social.timeline(w, "todas", _b.id).is_empty():
+		lines.append(ProgrammeLine.make(I18n.t("Reações à luta"), I18n.t("Redes"), UIManager.push.bind("combate", {"tab": "redes", "bout": _b.id})))
 	for fid: int in [_b.a, _b.b]:
-		var f := w.fighter(fid)
-		var row := UIKit.hbox(UITokens.S1)
-		row.add_child(FightKit.cutout(w, f, 72, fid == _b.b))
-		var name_l := UIKit.fit_font(UIKit.label(f.short_name(), "H3"), UITokens.F_CAPTION)
-		name_l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(name_l)
-		var tile := UIKit.tap_row(row, TV.browse.bind({"athlete": fid}))
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		faces.add_child(tile)
-	c.add_child(faces)
+		lines.append(ProgrammeLine.make(I18n.t("Mais lutas de"), w.fighter(fid).short_name(), TV.browse.bind({"athlete": fid})))
 	var a := w.fighter(_b.a)
 	var b := w.fighter(_b.b)
 	if Special.eligible(a) and Special.eligible(b) and a.division == b.division and Special.can_invite(GameManager.slot, TV.key(w)):
-		c.add_child(UIKit.menu_row("trophy", "Revanche no Grand Prix", "Monte a chave com esta dupla",
-			func(): UIManager.push("tv_specials", {"rematch": _b.id})))
+		lines.append(ProgrammeLine.make(I18n.t("Revanche num Grand Prix"), I18n.t("Exibição"), UIManager.push.bind("tv_specials", {"rematch": _b.id})))
+	return HubKit.index(lines)
 
 
 func _stats() -> void:
@@ -409,11 +391,13 @@ func _stats() -> void:
 	var cards: Array = _b.result.get("rcards", [])
 	if cards.size() == 3 and not cards[0].is_empty():
 		_numbers.add_child(FightHud.cards_table(FightHud.judge_names(_b), cards, _b.rounds))
-	_numbers.add_child(UIKit.section_header("A luta em números"))
-	for line: Array in [["sig_land", "Significativos"], ["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"]]:
+	var w := world()
+	var rows := []
+	for line: Array in [["sig_land", "Golpes significativos"], ["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"]]:
 		var a := int(totals[0].get(line[0], 0))
 		var b := int(totals[1].get(line[0], 0))
-		_numbers.add_child(UIKit.versus_row(line[1], str(a), str(b), a, b))
+		rows.append([I18n.t(line[1]), str(a), str(b), a, b])
+	_numbers.add_child(DuelTable.make(w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name(), rows))
 	_numbers.visible = true
 
 
@@ -425,12 +409,12 @@ func _queue_rows(w: GameWorld, c: VBoxContainer) -> void:
 		var b := w.bout(_lineup[i])
 		if not Reel.playable(w, b):
 			continue
-		var info := "%02d  ·  %s" % [i + 1, w.event(b.event_id).name]
+		var info := "%d. %s" % [i + 1, w.event(b.event_id).name]
 		if i == _cursor:
 			info = I18n.t("Agora")
-		rows.append(TV.listing(w, b, TV.names(w, b), info, _jump.bind(i), "play" if i != _cursor else "sound"))
-	c.add_child(UIKit.section_header("%s  ·  %d/%d" % [I18n.t("Em sequência"), _cursor + 1, _lineup.size()]))
-	c.add_child(UIKit.menu_group(rows))
+		rows.append(TV.listing(w, b, TV.names(w, b), info, _jump.bind(i)))
+	c.add_child(UIKit.section_header(I18n.t("Em sequência, %d de %d") % [_cursor + 1, _lineup.size()]))
+	c.add_child(_stack(rows))
 
 
 func _step(delta: int) -> void:
@@ -454,6 +438,13 @@ func _jump(i: int) -> void:
 	refresh()
 
 
+static func _stack(rows: Array) -> Control:
+	var v := UIKit.vbox(0)
+	for row: Control in rows:
+		v.add_child(row)
+	return v
+
+
 func _related(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 	var rows := []
 	for id: int in ev.bouts:
@@ -466,7 +457,7 @@ func _related(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 			break
 	if not rows.is_empty():
 		c.add_child(UIKit.section_header(I18n.t("Na mesma noite")))
-		c.add_child(UIKit.menu_group(rows))
+		c.add_child(_stack(rows))
 
 
 func _rate() -> float:

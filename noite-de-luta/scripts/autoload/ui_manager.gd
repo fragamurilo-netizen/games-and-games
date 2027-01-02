@@ -6,7 +6,11 @@ const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
 	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
 	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
+	"athlete_brands": "res://scripts/ui/screens/athlete_brands_screen.gd",
 	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
+	"athlete_spar": "res://scripts/ui/screens/athlete_spar_screen.gd",
+	"athlete_turn": "res://scripts/ui/screens/athlete_turn_screen.gd",
+	"farewell": "res://scripts/ui/screens/farewell_screen.gd",
 	"athlete_path": "res://scripts/ui/screens/athlete_path_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
@@ -65,6 +69,7 @@ const SCREENS := {
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
 	"fight_plan": "res://scripts/ui/screens/fight_plan_screen.gd",
 	"fight": "res://scripts/ui/screens/fight_screen.gd",
+	"sparring": "res://scripts/ui/screens/sparring_screen.gd",
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
 	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
@@ -117,7 +122,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "box_start", "box_life", "box_office", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves", "look", "contender_night", "athlete_path", "film"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "box_start", "box_life", "box_office", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves", "look", "contender_night", "athlete_path", "film", "sparring", "athlete_brands", "athlete_spar", "athlete_turn", "farewell"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -237,7 +242,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "fight", "boxing_fight", "replay", "sparring", "farewell"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 
@@ -261,7 +266,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night"]:
+	if real in ["campaign", "place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "farewell"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -308,7 +313,7 @@ func _veil(name: String, params: Dictionary) -> Control:
 	var names := _corner_names(params)
 	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
 	if names.is_empty():
-		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro", "contender_night"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall", "turn_pro", "contender_night", "farewell"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
 	else:
 		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
 		var mid := UIKit.hbox(18)
@@ -335,6 +340,8 @@ func _veil(name: String, params: Dictionary) -> Control:
 ## Os dois nomes e o que está em jogo, tirados da luta que vai abrir.
 func _corner_names(params: Dictionary) -> Array:
 	var w: GameWorld = params.get("exhibition", GameManager.world)
+	if params.get("me") is Fighter and params.get("mate") is Fighter:
+		return [params.me.short_name(), params.mate.short_name(), I18n.t("Sparring")]
 	if w == null or not params.has("bout"):
 		return []
 	var b := w.bout(int(params["bout"]))
@@ -360,7 +367,7 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
 	if dark:
-		node.theme = pc.theme() if pc != null and real not in ["fight", "boxing_fight", "replay"] else dark_theme()
+		node.theme = pc.theme() if pc != null and real not in ["fight", "sparring", "boxing_fight", "replay"] else dark_theme()
 		node.set_meta(&"dark", true)
 	if real in DARK_SCREENS:
 		node.set_meta(&"night", true)

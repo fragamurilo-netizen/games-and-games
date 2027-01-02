@@ -52,5 +52,9 @@ static func _words(f: Fighter, land: String, taste: int) -> Dictionary:
 
 
 static func _marks(w: GameWorld, f: Fighter, taste: int) -> Array:
+	# O atleta do jogador só leva no peito a marca que comprou a camisa de entrada.
+	if w != null and w.role == "atleta" and int(w.athlete.get("id", -1)) == f.id:
+		var sold := preload("res://scripts/systems/athlete_brands.gd").on_shirt(w, f, "camisa")
+		return [sold, sold] if sold != "" else []
 	var own: Array = KitBrands.of(w, f).get("names", [])
 	return own if not own.is_empty() else [KitBrands.HOUSE[taste % KitBrands.HOUSE.size()]]

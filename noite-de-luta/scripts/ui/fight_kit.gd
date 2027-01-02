@@ -167,7 +167,10 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	h.add_child(rv)
 	var row := UIKit.tap_row(h, cb)
 	row.custom_minimum_size.y = 76 if pc else 98
-	n.watch(row.find_child("Tap", true, false))
+	var tap: Button = row.find_child("Tap", true, false)
+	tap.accessibility_name = f.display_name()
+	tap.accessibility_description = words
+	n.watch(tap)
 	return row
 
 

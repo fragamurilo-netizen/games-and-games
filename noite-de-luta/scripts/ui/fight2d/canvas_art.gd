@@ -52,6 +52,8 @@ var _words: Array = []
 var boxes: Array[PackedVector2Array] = []
 static var _glyphs := {}
 static var _prints := {}
+## Octógono de academia (sparring): nome da casa → as duas cores dela. Lona, postes e tubo só com ela, sem patrocinador.
+static var gyms := {}
 ## Impressão fora da lona: a cor sai como está escrita, sem desfazer a luz do chão.
 var _raw := false
 ## Letra de painel de LED: a mesma fonte clara para todas as marcas.
@@ -71,6 +73,8 @@ static func _dye(t: float, pc: bool) -> float:
 
 ## [placa, letra, forma, desenho, inclinação] de uma marca, sempre a mesma para o mesmo nome.
 static func brand(word: String) -> Array:
+	if gyms.has(word):
+		return ["", "#" + (gyms[word][0] as Color).darkened(0.25).to_html(false), "lisa", "", 0.0]
 	if STYLE.has(word):
 		return STYLE[word]
 	var spare: Array = SPARE[absi(hash(word)) % SPARE.size()]
@@ -79,12 +83,19 @@ static func brand(word: String) -> Array:
 
 ## Os nomes que dividem a lona, sem repetir: os da casa primeiro e depois as marcas inventadas.
 static func names(ads: Array) -> Array:
+	if alone(ads):
+		return [ads[0]]
 	var out: Array = []
 	for word: Variant in ads + HOUSE:
 		var name := String(word).strip_edges()
 		if name != "" and not out.has(name):
 			out.append(name)
 	return out
+
+
+## O octógono é de uma academia, e a casa não divide a lona com ninguém.
+static func alone(ads: Array) -> bool:
+	return not ads.is_empty() and gyms.has(ads[0])
 
 
 func build(view: FightView3D, ap: float, segments: int, plate: bool, fine: bool) -> MeshInstance3D:
@@ -98,7 +109,10 @@ func build(view: FightView3D, ap: float, segments: int, plate: bool, fine: bool)
 	# Um patrocinador por lado, entre o anel e a grade, para quem vê da câmera principal (+z).
 	var outer := (0.5 * (RING + 1.0) + 0.012) * ap
 	var deep := (1.0 - RING) * ap
+	var gym := alone(brain._ads)
 	for k in 8:
+		if gym and k % 4 != 0:
+			continue
 		var turn := PI * 0.25 * k
 		if ring:
 			_ring_mark(k, turn, ap, String(list[k % list.size()]))
@@ -107,7 +121,7 @@ func build(view: FightView3D, ap: float, segments: int, plate: bool, fine: bool)
 		var word := String(list[(k * 2 + int(k >= 3)) % list.size()])
 		_stand(turn, outer, k)
 		_sponsor(word, Vector2(minf(0.40 * ap, 7.4), deep * (0.235 if k % 2 != 0 else 0.215)), k % 2 != 0)
-	if not ring:
+	if not ring and not gym:
 		for k: int in [1, 3, 5, 7]:
 			_stand(PI * 0.25 * k, 0.445 * ap, k)
 			_sponsor(String(list[(k + 2) % list.size()]), Vector2(0.235 * ap, 0.055 * ap), false, true)
@@ -392,6 +406,14 @@ static func jackets(ads: Array, count: int, red: int, blue: int, pc: bool) -> Ar
 	var left := names(ads)
 	var out: Array = []
 	out.resize(count)
+	if alone(ads):
+		var coat: Array = gyms[ads[0]]
+		var letter := Color("#F4F4F1") if (coat[0] as Color).get_luminance() < 0.55 else Color("#14171A")
+		for k in count:
+			# Postes da cor da casa, um sim e um não; o tubo de cima todo preto com o nome em dois lados.
+			var main := red >= 0 and k % 2 == 0
+			out[k] = [String(ads[0]) if red < 0 and k % 4 == 2 else "", paint(coat[0] if main else Color("#17191D"), pc), paint(letter if main else Color("#E6E8EC"), pc)]
+		return out
 	for corner: Array in [[red, UIColors.CORNER_RED, 0.0], [blue, UIColors.CORNER_BLUE, 0.60]]:
 		if int(corner[0]) < 0:
 			continue

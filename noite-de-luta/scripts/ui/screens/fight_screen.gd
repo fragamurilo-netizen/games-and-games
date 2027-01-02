@@ -826,7 +826,7 @@ func _live_options() -> Dictionary:
 	for i in AppSettings.FIGHT_SPEEDS.size():
 		speeds.append([i, "%d×" % int(AppSettings.FIGHT_SPEEDS[i])])
 	var live := {"fight": true, "playing": _pad != null, "speed": _speed, "speeds": speeds, "set_speed": _set_speed,
-		"changed": _option_changed}
+		"changed": _option_changed, "fixed_level": params.has("rival_level")}
 	if _stage_holder != null and not AppSettings.only_3d():
 		live["view"] = _view_mode
 		live["set_view"] = _set_view
@@ -1737,6 +1737,7 @@ func _sync_pad(delta: float) -> void:
 
 
 func _direct_frame(delta: float) -> void:
+	_e.set_level(int(params.get("rival_level", AppSettings.fight_level)))
 	if _handover:
 		_clock = minf(_e.t, _clock + delta * 3.0)
 		_handover = _clock < _e.t or not _stage.idle()
