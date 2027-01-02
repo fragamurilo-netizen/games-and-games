@@ -44,8 +44,59 @@ func _initialize() -> void:
 	_water()
 	_record()
 	_hands()
+	await _crew()
 	print("Canto · %d verificações · %d falhas" % [_n, _bad])
 	quit(int(_bad > 0))
+
+
+## Ninguém some nem aparece no canto enquanto a mão trabalha, e o auxiliar atende do lado de fora das cordas.
+func _crew() -> void:
+	var Ring := load("res://scripts/ui/fight2d/corner_ring.gd")
+	var w := GameWorld.new()
+	for n in 3:
+		w.rng.seed = 5 + n
+		var fa := FighterGenerator.make(w, "M77", 70.0, 0, false, "BRA")
+		var fb := FighterGenerator.make(w, "M77", 70.0, 0, false, "USA")
+		var side := n % 2
+		var ring: Control = Ring.new()
+		root.add_child(ring)
+		ring.size = Vector2(960, 540)
+		ring.setup(w, fa, fb, "ranked", 3, side)
+		await process_frame
+		ring.stage.set_process(false)
+		ring.view.set_process(false)
+		ring.hurt(side, {"cut": 0.5, "swelling": 0.5, "bruise": 0.5})
+		var tv: RefCounted = ring.view._tv.corner
+		ring.view.corner_open(side)
+		var was := {}
+		var pops := 0
+		var seen := 0
+		for k in 30 * 16:
+			var t := k / 30.0
+			ring.view.corner_tool(["ferro", "cotonete", "vaselina", "agua"][int(t / 4.0)])
+			ring.view.corner_aim(Vector2(sin(t * 1.1), cos(t * 0.7)) * 0.7, 0.5 + 0.5 * sin(t * 3.0))
+			tv.lean_in = 1.0 - 0.15 * clampf(sin(t * 0.9), 0.0, 1.0)
+			ring.stage._process(1.0 / 30.0)
+			ring.view._process(1.0 / 30.0)
+			if k < 3:
+				continue
+			for rig: Variant in ring.view._cast:
+				var on: bool = ring.view._cast[rig].root.visible
+				if was.has(rig) and was[rig] != on:
+					pops += 1
+				was[rig] = on
+			var aide: Variant = ring.view._tv.finish.aide(side)
+			seen += int(was.get(aide, false))
+			if k == 90 and was.has(aide):
+				# As cordas saem do poste a 45 graus: fora delas, o passo atrás do poste é menor que o passo para o lado.
+				var c: Dictionary = tv.corner(side)
+				var f: Dictionary = ring.view._cast[aide]
+				var hip: Vector3 = f.root.transform * f.body._world[Body3D.B_PELVIS].origin - (c.seat - c.ahead * 2.1)
+				_check(hip.dot(c.ahead) < absf(hip.dot(c.right)) - 0.5, "canto %d: o auxiliar está dentro das cordas" % n)
+		_check(pops == 0, "canto %d: alguém sumiu ou apareceu %d vezes com a câmera parada no rosto" % [n, pops])
+		_check(seen > 30 * 15, "canto %d: o auxiliar não fica no quadro (%d de 480)" % [n, seen])
+		ring.queue_free()
+		await process_frame
 
 
 func _iron() -> void:

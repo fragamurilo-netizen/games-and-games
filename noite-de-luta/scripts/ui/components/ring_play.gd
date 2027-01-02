@@ -18,6 +18,8 @@ const PlayPad := preload("res://scripts/ui/components/play_pad.gd")
 const FightPad := preload("res://scripts/ui/components/fight_pad.gd")
 const Gauge := preload("res://scripts/ui/components/count_gauge.gd")
 const Hands := preload("res://scripts/ui/components/corner_hands.gd")
+const Exam := preload("res://scripts/ui/components/doctor_exam.gd")
+const Doctor := preload("res://scripts/systems/ring_doctor.gd")
 ## Depois do gongo o último golpe termina na imagem antes de o palco ir para o canto.
 const TAIL_S := 1.3
 const MINE := 0
@@ -41,6 +43,7 @@ var _tail := 0.0
 var _clap := false
 var _held := false
 var _hands: Hands
+var _exam: Exam
 
 
 func _init() -> void:
@@ -90,6 +93,7 @@ func begin(m: RefCounted, engine: FightEngine) -> void:
 	_down = false
 	offer([])
 	stage.gloved = true
+	e.doctor.hands_on = true
 	if stage.intro and e.round_no == 1:
 		_phase = "abre"
 		stage.boxing = true
@@ -141,8 +145,9 @@ func drop_pad() -> void:
 
 
 func _fit() -> void:
-	var top := ceili(pad.header_height()) if pad != null else 0
-	var low := ceili(pad.tray_height()) if pad != null else 0
+	var framed := pad != null and _exam == null
+	var top := ceili(pad.header_height()) if framed else 0
+	var low := ceili(pad.tray_height()) if framed else 0
 	_box.add_theme_constant_override(&"margin_top", top)
 	_box.add_theme_constant_override(&"margin_bottom", low)
 	_gauge.foot = low
@@ -158,6 +163,8 @@ func _process(dt: float) -> void:
 	if _held or stage == null or e == null:
 		return
 	_gauge.sync(e.boxe, dt)
+	if _exam != null:
+		return
 	match _phase:
 		"abre":
 			if not stage.holding() and stage._act.get("type", "") != "round" and stage._queue.is_empty():
@@ -167,6 +174,9 @@ func _process(dt: float) -> void:
 				stage.set_direct_state(e.direct_state())
 			elif not stage.in_replay():
 				_frame(dt)
+				if e.examining():
+					_time_out()
+					return
 			_feed()
 			_watch_count()
 			_sync(dt)
@@ -211,8 +221,8 @@ func _feed() -> void:
 			break
 		_fed += 1
 		b["stats"] = _tally()
-		if b.type in ["fim", "fim_round"]:
-			# O encerramento é da luta do circuito, com as papeletas dela.
+		if b.type in ["fim", "fim_round"] or b.type == "medico" and b.get("shown", false):
+			# O encerramento é da luta do circuito, com as papeletas dela. O exame a pessoa acabou de ver.
 			continue
 		if b.type == "kd":
 			_disengage()
@@ -266,6 +276,8 @@ func _on_impact(beat: Dictionary, blocked: bool) -> void:
 func handle(event: InputEvent) -> bool:
 	if _held:
 		return false
+	if _exam != null:
+		return _exam.handle(event)
 	return _hands.handle(event) if _hands != null else pad != null and pad.handle(event)
 
 
@@ -282,6 +294,8 @@ func hold(on: bool) -> void:
 		pad.clear_input()
 	if _hands != null:
 		_hands.hold(on)
+	if _exam != null:
+		_exam.hold(on)
 	if stage != null:
 		stage.set_process(not on)
 		stage.ring_voice.pause(on)
@@ -290,14 +304,14 @@ func hold(on: bool) -> void:
 
 
 func pause_menu() -> void:
-	if _held or UIManager.has_modal() or _phase == "" and _hands == null:
+	if _held or UIManager.has_modal() or _phase == "" and _hands == null and _exam == null:
 		return
 	hold(true)
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 524
 	v.add_child(UIKit.label(I18n.t("Luta pausada"), "H2"))
 	v.add_child(UIKit.button(I18n.t("Continuar"), "PrimaryButton", UIManager.close_modal))
-	if _hands == null:
+	if _phase != "" and _hands == null:
 		v.add_child(UIKit.button(I18n.t("Assistir o resto do round"), "InkButton", _give.bind(true)))
 		v.add_child(UIKit.button(I18n.t("Simular o resto do round"), "GhostButton", _give.bind(false)))
 	v.add_child(UIKit.button(I18n.t("Ver comandos"), "GhostButton", ControlGuide.open))
@@ -316,6 +330,7 @@ func _give(watch: bool) -> void:
 	if _phase != "luta":
 		return
 	_phase = ""
+	_drop_exam()
 	_disengage()
 	drop_pad()
 	gave_up.emit(watch)
@@ -330,13 +345,59 @@ func _swap_pad() -> void:
 
 ## Voltar do Android e Esc param a luta. Entre os rounds não há o que parar.
 func back() -> void:
-	if playing() or _hands != null:
+	if playing() or _hands != null or _exam != null:
 		pause_menu()
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and (pad != null or _hands != null) and is_inside_tree() and is_visible_in_tree():
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and (pad != null or _hands != null or _exam != null) and is_inside_tree() and is_visible_in_tree():
 		pause_menu()
+
+
+# --- Médico -------------------------------------------------------------------------------
+
+## O médico examina `found` e a noite espera. `decide` recebe a nota da luz e devolve a resposta; `then` segue com ela.
+func examine(found: Dictionary, on_feet: bool, decide: Callable, then: Callable) -> void:
+	offer([])
+	stage.cut_replay()
+	_exam = Exam.new()
+	_exam.clock_text = Fmt.clock(maxf(0.0, e.round_s - clock)) if on_feet else ""
+	add_child(_exam)
+	if pad != null:
+		pad.clear_input()
+		pad.visible = false
+	elif UIManager.main != null:
+		UIManager.main.controller.release()
+	_fit()
+	_exam.done.connect(func(answer: Dictionary):
+		_drop_exam()
+		then.call(answer))
+	_exam.open(view, stage, found, int(found.side) == MINE, on_feet, decide, Doctor.reads(found.chart, randfn(0.0, 1.0)))
+
+
+func examining() -> bool:
+	return _exam != null
+
+
+func _drop_exam() -> void:
+	if _exam == null:
+		return
+	_exam.close()
+	remove_child(_exam)
+	_exam.queue_free()
+	_exam = null
+	_fit()
+
+
+## O juiz para o relógio e leva o boxeador até o médico.
+func _time_out() -> void:
+	var found := e.doctor.call
+	examine(found, true, func(score: float) -> Dictionary: return e.examined(found, score), func(_a: Dictionary):
+		if e.finished:
+			return
+		pad.visible = true
+		_engage()
+		stage.restart())
 
 
 # --- Depois do gongo ----------------------------------------------------------------------

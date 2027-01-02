@@ -2596,6 +2596,30 @@ func _set_out(room: float) -> void:
 		_pv[i] = {}
 
 
+## O árbitro recomeça no meio do round depois do médico: num corte de câmera, cada um vem do seu lado até o meio.
+func restart(room := 1.6) -> void:
+	_settle_strike()
+	_queue.clear()
+	_act = {}
+	_sub = {}
+	_fall = {}
+	_caption_t = 0.0
+	st.merge({"pos": "solto", "g": "", "top": -1, "cage": false, "dist": 0, "space": 0.0, "lane": 0.0, "angle": 0.0}, true)
+	_cx = 0.0
+	mat_home()
+	_roam = 0.0
+	_roam_v = 0.0
+	_roam_goal = 0.0
+	_roam_left = 0.0
+	_plum = -1
+	_reset_stride()
+	for i in 2:
+		(rigs[i] as Rig2D).dir = 1.0 if i == 0 else -1.0
+		_raw[i] = {}
+	_set_out(room)
+	_camera(0.0, true)
+
+
 ## No controle os dois se encontram fora do alcance: do canto até lá o caminho é mais curto.
 func _way_in(room: float) -> float:
 	if direct_side() < 0 or boxing:

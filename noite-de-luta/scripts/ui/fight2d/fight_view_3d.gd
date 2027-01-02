@@ -3291,6 +3291,34 @@ func corner_close() -> void:
 	_tv.corner.close()
 
 
+## O médico com a tela no comando (`doctor_exam.gd`). `on_feet`: o relógio do round parou e os dois ficaram em pé.
+func exam_open(side: int, on_feet: bool) -> void:
+	_tv.corner.exam_open(side, on_feet)
+
+
+func exam_show(clock: float, stop: bool) -> void:
+	_tv.corner.exam_clock = clock
+	_tv.corner.exam_stop = stop
+
+
+## Pelos olhos do atleta. Devolve onde a lanterna aparece nesta vista, infinito se ela ficou para trás.
+func exam_eyes(on: bool, gaze: Vector2, lamp: Vector2) -> Vector2:
+	_tv.corner.inside = on
+	_tv.corner.gaze = gaze
+	_tv.corner.lamp_at = lamp
+	return _tv.corner.lamp_on_screen() * size
+
+
+func exam_close() -> void:
+	_tv.corner.exam_close()
+	# A luta volta de outro lugar: o pé preso na lona e as molas do corpo eram de antes do médico.
+	_capture.clear()
+	_inertia.clear()
+	_floor.clear()
+	_tie.clear()
+	_snap = true
+
+
 ## Desligado só pelas provas que comparam o antes e o depois.
 var apart := true
 var _landed := 0.0

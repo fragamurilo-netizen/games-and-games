@@ -123,6 +123,8 @@ var _orders_open: Array = []
 var _reels := {}
 ## O gelo e o cotonete na mão de quem só assiste, aberto pelo painel.
 var _hands: CornerHands
+## De quem o médico já cuidou neste intervalo: [round, lados].
+var _examined := [0,[]]
 
 
 func setup(p: Dictionary) -> void:
@@ -148,6 +150,7 @@ func _rebuild() -> void:
 	_engine = _league.open_match(_row)
 	_engine.reels = _reels
 	_duel = null
+	_examined = [0,[]]
 	_plans = []
 	_round = {}
 	_use_order("equilibrado")
@@ -567,10 +570,19 @@ func _corner(c: VBoxContainer) -> void:
 	footer().add_child(actions)
 
 
-func _next(auto := false) -> void:
+## Devolve se a luta acabou no médico, antes de o round abrir.
+func _next(auto := false) -> bool:
+	# Quem segue sem lutar também passa pelo médico, só que fora da tela.
+	for found: Dictionary in _called():
+		var answer := _answer(found,FightEngine.Doctor.reads(found.chart,0.0))
+		if answer.answer == FightEngine.Doctor.STOP:
+			_round = _engine.halt(found.side,found.kind)
+			_row.played = _engine.played.duplicate(true)
+			return true
 	var pair := _orders(auto)
 	_round = _engine.run_round(pair[0],pair[1])
 	_plans.append(_round.plans.duplicate())
+	return false
 
 
 ## As ordens dos dois cantos para o próximo round.
@@ -620,14 +632,18 @@ func _start_round() -> void:
 		return
 	# A conta do córner é a dos rounds já vistos: o round novo ainda não aconteceu para ele.
 	var trend := int(_engine.read_corner(0).trend) if _engine.pro and _mode != "replay" else 0
-	_next()
-	_moment = Moments.find(_round,_engine.rounds,trend,_memo,_names()) if _engine.pro and _mode != "replay" else {}
+	var halted := _next()
+	_moment = Moments.find(_round,_engine.rounds,trend,_memo,_names()) if _engine.pro and _mode != "replay" and not halted else {}
 	_moment_wait = 0.0
 	_order_out = {}
 	_slow_until = -1.0
 	_index = 0
 	_choosing_call = false
 	_clock = 0
+	if halted:
+		# Só falta ver o fim.
+		_index = _round.beats.size() - 2
+		_clock = _round.time
 	_paused = false
 	_shown = 0
 	_state = "live"
@@ -644,7 +660,6 @@ func _start_round() -> void:
 func _fight_round() -> void:
 	if _state != "corner" or _mode == "replay":
 		return
-	_open_played()
 	_state = "live"
 	# Quem conduz o round é o ringue; a fila de lances prontos da tela espera o resultado.
 	set_process(false)
@@ -658,6 +673,11 @@ func _fight_round() -> void:
 	_live.gave_up.connect(_gave_up)
 	_live.tended.connect(_tended)
 	_live.plan.connect(_leave_ring)
+	_see_doctor(_begin_played)
+
+
+func _begin_played() -> void:
+	_open_played()
 	_live.begin(_engine,_duel)
 
 
@@ -665,8 +685,61 @@ func _fight_round() -> void:
 func _open_played() -> void:
 	var pair := _orders(false)
 	_orders_open = _engine.open_round(pair[0],pair[1])
+	_ready_duel()
+
+
+func _ready_duel() -> void:
 	if _duel == null:
 		_duel = Match.Bout.engine(_engine,_f[0],_f[1],AppSettings.fight_level,_engine.round_no)
+
+
+# --- Médico --------------------------------------------------------------------------------
+
+## Quem ele ainda quer ver antes do próximo round.
+func _called() -> Array:
+	if _mode == "replay" or not _engine.record(_engine.round_no).has("b") or not _engine.result.is_empty():
+		return []
+	if _examined[0] != _engine.round_no:
+		_examined = [_engine.round_no,[]]
+	_ready_duel()
+	var care: Array = _engine.record(_engine.round_no+1).get("care",[])
+	return Match.Bout.called(_engine,_duel.doctor,_care,care).filter(func(f: Dictionary): return not f.side in _examined[1])
+
+
+func _answer(found: Dictionary, score: float) -> Dictionary:
+	var answer: Dictionary = _duel.doctor.judge(found,score)
+	_duel.doctor.keep(found,answer,_engine.round_no,false)
+	_examined[1].append(found.side)
+	return answer
+
+
+## Antes do gongo o médico olha quem precisa, um de cada vez. `then` abre o round; quem ele segura perde ali.
+func _see_doctor(then: Callable) -> void:
+	var due := _called()
+	if due.is_empty():
+		then.call()
+		return
+	var found: Dictionary = due[0]
+	_live.examine(found,false,func(score: float) -> Dictionary: return _answer(found,score),
+		func(answer: Dictionary):
+			if answer.answer == FightEngine.Doctor.STOP:
+				_round = _engine.halt(found.side,found.kind)
+				_row.played = _engine.played.duplicate(true)
+				_stage.add_beat(_round.beats.back())
+				_ring_ends()
+			else:
+				_see_doctor(then))
+
+
+## O juiz ergue o braço, o locutor lê as papeletas: daqui em diante é a mesma noite de quem assiste.
+func _ring_ends() -> void:
+	_index = _round.beats.size()
+	_shown = _index
+	_clock = _round.time
+	_moment = {}
+	_paused = false
+	_live.offer([["Ver o resultado","InkButton",_skip]])
+	set_process(true)
 
 
 ## O que aconteceu no ringue vira o round da papeleta.
@@ -688,14 +761,7 @@ func _played_over() -> void:
 		last["counted"] = true
 	_stage.add_beat(last)
 	if not _engine.result.is_empty():
-		# O juiz ergue o braço, o locutor lê as papeletas: daqui em diante é a mesma noite de quem assiste.
-		_index = _round.beats.size()
-		_shown = _index
-		_clock = _round.time
-		_moment = {}
-		_paused = false
-		_live.offer([["Ver o resultado","InkButton",_skip]])
-		set_process(true)
+		_ring_ends()
 		return
 	_store_damage()
 	_keep_career()
@@ -745,15 +811,14 @@ func _close_hands() -> void:
 
 ## O próximo round sem sair do ringue.
 func _play_on() -> void:
-	if _live == null or _live.playing():
+	if _live == null or _live.playing() or _live.examining():
 		return
 	if _row.has("prep") and _mode == "career" and not _manual:
 		_use_order(Camp.next_order(_row.prep,_engine))
 	if not _book.is_empty():
 		_apply_board()
-	_open_played()
 	set_process(false)
-	_live.begin(_engine,_duel)
+	_see_doctor(_begin_played)
 
 
 ## Largou o controle no meio do round: o atleta termina sozinho, do ponto em que os dois estavam.
@@ -1313,6 +1378,9 @@ func _on_event_shown(beat: Dictionary) -> void:
 
 
 func _store_damage() -> void:
+	if not _history.is_empty() and int(_history.back().round) == int(_round.round):
+		# O fim que o médico deu no intervalo é do round que já está guardado.
+		return
 	if not _book.is_empty():
 		_debrief.append(Playbook.record(_round.round,0,_round.stats,_decision))
 	_reports.append(DamageMap.boxing_round(_round.beats,_round.beats.size(),int(_engine.limit)))

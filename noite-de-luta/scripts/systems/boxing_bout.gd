@@ -11,6 +11,8 @@ const SIZE := 26
 const GRAIN := 0.0001
 const STOPS := ["KO", "TKO"]
 const FALLS := ["", "em_pe", "corpo", "desaba", "cara", "costas"]
+## Quanto do abalo que ele levou para o banco ainda aparece quando o médico chega.
+const SHAKEN := 0.5
 ## O cuidado feito com a mão no intervalo, lesão por lesão (`cutman.gd`).
 const Cutman := preload("res://scripts/systems/cutman.gd")
 
@@ -26,7 +28,27 @@ static func engine(m: RefCounted, fa: Fighter, fb: Fighter, level: int, salt: in
 		"rules": {"boxing": true, "cage": false, "elbows": false, "round_s": m.limit, "strict": m.strictness()}})
 	e.play_rules = true
 	e.set_level(level)
+	# O mesmo médico a noite inteira, também depois de recarregar a carreira.
+	e.doctor = FightEngine.Doctor.new()
+	e.doctor.setup("boxe", hash([m.seed_value, "medico"]))
 	return e
+
+
+## Quem o médico quer ver antes do próximo round, com o rosto que o minuto no banco deixou. `job` é o cuidado que a equipe
+## vai dar ao atleta da casa e `care` o que a mão já fez. O canto do rival cuida do que está pior.
+static func called(m: RefCounted, doctor: RefCounted, job: String, care: Array) -> Array:
+	var out := []
+	var rec: Dictionary = m.record(m.round_no)
+	if not rec.has("b") or not m.result.is_empty():
+		return out
+	for i in 2:
+		var boxer: RefCounted = m.boxer(i)
+		var bell := Vector2(float(rec.s[1 - i].get("kd", 0)), clampf(float(boxer.shock) * SHAKEN, 0.0, 1.0))
+		var work := job if i == 0 else ("corte" if float(boxer.active) > 0.10 else "gelo")
+		var f: Dictionary = doctor.find(i, doctor.boxer(boxer.mended(work, care if i == 0 else []), bell))
+		if doctor.wants(f):
+			out.append(f)
+	return out
 
 
 ## Começa no motor o round que `m.open_round` acabou de abrir, com o fôlego, os cortes e o inchaço que cada um trouxe.
@@ -154,6 +176,8 @@ static func valid(rec: Variant, limit := 180.0) -> bool:
 		return false
 	if not rec.has("b"):
 		return rec.size() == int(rec.has("care"))
+	if rec.has("out") and not (rec.out is int and rec.out in [0, 1] and rec.get("why") in ["corte", "olho", "cabeca"]):
+		return false
 	if not rec.get("t") is float or not is_finite(rec.t) or rec.t < 0.0 or rec.t > limit:
 		return false
 	if not rec.get("b") is Array or rec.b.size() != 2 or not rec.get("s") is Array or rec.s.size() != 2 or not rec.get("stop") is Dictionary:
