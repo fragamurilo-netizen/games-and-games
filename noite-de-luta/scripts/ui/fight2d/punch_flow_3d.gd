@@ -43,7 +43,18 @@ const OPEN := 0.21
 const ENTRY := 0.46
 const LUNGE := 0.62
 
+## Quanto o peito já passou da linha do alvo no contato de quem bate para valer, em graus. A gravação que virou menos que isso ganha
+## o que falta, até `TWIST_MAX`, e a bacia vai junto.
+const TWIST := {"jab": 42.0, "jab_longo": 48.0, "jab_corpo": 30.0, "direto": 37.0, "direto_corpo": 28.0, "gancho": 62.0, "gancho_tras": 44.0, "overhand": 46.0, "uppercut": 54.0, "uppercut_tras": 30.0,
+	"gancho_corpo": 46.0, "gancho_corpo_tras": 30.0}
+const TWIST_MAX := 34.0
+## Em quantos segundos a mão do soco reto está no meio do caminho de volta, e quanto mais depressa que a gravação voltam os outros.
+## Quem treinava no ar recolhia sem pressa.
+const HALF_BACK := {"jab": 0.044, "jab_longo": 0.052, "jab_corpo": 0.062, "direto": 0.088, "direto_corpo": 0.105}
+const SNATCH := 1.28
+
 static var _book := Takes.new(PATH)
+static var _wide_rear := []
 
 
 ## Abre o arquivo uma vez. Pode ser chamado de uma thread enquanto a luta carrega.
@@ -51,7 +62,15 @@ static func ready() -> bool:
 	return _book.ready()
 
 
+## As gravações de uma família. Os golpes largos de trás gravados como overhand vêm por baixo e de lado: são cruzados. O overhand
+## sai do direto gravado e sobe por cima da guarda em `_arch`.
 static func takes(name: String) -> Array:
+	if name == "overhand":
+		return _book.takes("direto")
+	if name == "gancho_tras":
+		if _wide_rear.is_empty():
+			_wide_rear = _book.takes("gancho_tras") + _book.takes("overhand")
+		return _wide_rear
 	return _book.takes(name)
 
 
@@ -105,6 +124,9 @@ class Punch extends RefCounted:
 	## Quantos segundos da gravação a mão ainda passa esticando depois do ponto do contato.
 	var extra := 0.0
 	var wide := false
+	## Giro de tronco que se soma ao da gravação no contato, em radianos, e quanto do corpo vai atrás da mão que não achou nada.
+	var twist := 0.0
+	var loose := 0.0
 	## Giro que leva o eixo da gravação ao palco.
 	var turn := 0.0
 	## Poses do contato e do começo, em direções; a mão em relação ao pescoço nas duas, com os ossos deste atleta.
@@ -155,6 +177,8 @@ class Punch extends RefCounted:
 	## Onde a luva parou na pele e o que falta para ela entrar no caminho de volta, com a velocidade.
 	var skin := Vector3.INF
 	var spent := Vector3.INF
+	## Segundos de verdade desde o contato.
+	var since := 0.0
 	var spare := PackedVector3Array([Vector3.ZERO])
 	var spare_v := PackedVector3Array([Vector3.ZERO])
 	var last := PackedVector3Array()
@@ -231,7 +255,7 @@ static func covers(cue: Dictionary, i: int) -> bool:
 ## Quanto a bacia na tela ficou longe de onde a luta conta com ela, no eixo da dupla, para ser acertado neste quadro.
 func owed(i: int) -> float:
 	var b := _now[i]
-	if b == null or b.owe == 0.0:
+	if b == null or b.owe == 0.0 or b.shown == 0.0:
 		return 0.0
 	var pay := b.owe * (1.0 - exp(-_step * 12.0))
 	b.owe -= pay
@@ -545,6 +569,9 @@ func _drafted(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2
 	b.drive = 0.35 if b.name.begins_with("gancho") or b.name == "overhand" else 1.0
 	b.wide = _in_vain(brain, cue)
 	b.hit = _book.sample(take, float(take.hit), b.flip)
+	var past := rad_to_deg(_azimuth(b.hit[Takes.CHE_F])) * (1.0 if b.arm == 0 else -1.0)
+	b.twist = deg_to_rad(clampf(float(TWIST.get(b.name, 30.0)) - past, 0.0, TWIST_MAX)) * (1.0 if b.arm == 0 else -1.0)
+	b.hit = _posed(b, float(take.hit))
 	var side_name := "n" if (b.arm == 0) == (r.dir > 0.0) else "f"
 	var pad := Strike._padding(r, side_name, u)
 	var at := Flow.stack(b.hit, m, -1, Vector3.ZERO, Basis.IDENTITY).at
@@ -557,7 +584,7 @@ func _drafted(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2
 			b.tuck += clampf(_azimuth(b.root + (b.tip - b.root).rotated(Vector3.UP, b.tuck)), -OPEN, OPEN) - _azimuth(b.root + (b.tip - b.root).rotated(Vector3.UP, b.tuck))
 		b.tuck = clampf(b.tuck, -1.0, 1.0)
 		b.tip = b.root + (b.tip - b.root).rotated(Vector3.UP, b.tuck)
-	b.go = _hand(b, m, b.hit) - _hand(b, m, _book.sample(take, float(take.hit) - 1.5, b.flip))
+	b.go = _hand(b, m, b.hit) - _hand(b, m, _posed(b, float(take.hit) - 1.5))
 	return b
 
 
@@ -571,7 +598,7 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 	b.born = b.t
 	b.pace = _pace_of(r, b.name)
 	b.rate = clampf(-float(take.arma) / FPS / maxf(due, 0.03), b.pace, b.pace * SQUEEZE)
-	b.back = b.pace
+	b.back = b.pace * SNATCH
 	b.turn = 0.0 if r.dir > 0.0 else PI
 	var now := seen if not seen.is_empty() else goal
 	var was := prior if not prior.is_empty() else now
@@ -585,10 +612,12 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 	b.plant = b.hip0
 	b.stance = _flat(now[TO + b.front] - now[TO + 1 - b.front])
 	var tau := _tau(b, b.t)
-	var first := _book.sample(take, float(take.hit) + maxf(tau * FPS, float(take.arma) - 3.0), b.flip)
+	var first := _posed(b, float(take.hit) + maxf(tau * FPS, float(take.arma) - 3.0))
 	b.hand0 = _hand(b, m, first)
 	b.chord = _hand(b, m, b.hit) - b.hand0
 	b.extra = _beyond(b, m) * 0.7
+	if HALF_BACK.has(b.name):
+		b.back = clampf((_halfway(b, m) - b.extra) / (float(HALF_BACK[b.name]) + 0.05 * (1.0 - b.pace)), b.pace, 2.7)
 	_solve(b, m, r, foe, 1.0)
 	_plan_feet(b, m)
 	# A emenda: a diferença entre a tela e a gravação neste instante, e a diferença de velocidade.
@@ -653,6 +682,64 @@ static func _with(base: PackedVector3Array, off: PackedVector3Array) -> PackedVe
 	return out
 
 
+## O soco que vem por fora, com o braço travado no tronco.
+static func _curved(name: String) -> bool:
+	return name.begins_with("gancho") or name == "overhand"
+
+
+## A gravação no quadro `frame`, com o giro de tronco de quem bate para valer. No soco que não acha nada o corpo vai atrás da mão.
+static func _posed(b: Punch, frame: float) -> PackedVector3Array:
+	var p := _book.sample(b.take, frame, b.flip)
+	var s := (frame - float(b.take.hit)) / FPS
+	var turn := b.twist * smoothstep(-0.17, 0.0, s) * (1.0 - smoothstep(0.06, 0.34, s))
+	var over := b.loose * smoothstep(-0.05, 0.10, s) * (1.0 - smoothstep(0.14, 0.46, s))
+	if absf(turn) + over < 0.001 and b.name != "overhand":
+		return p
+	var hand := 1.0 if b.arm == 0 else -1.0
+	var bent := _curved(b.name)
+	var chest := turn + hand * over * (0.55 if bent else 0.30)
+	var by := Basis(Vector3.UP, chest)
+	var under := Basis(Vector3.UP, chest * 0.72)
+	p[Takes.CHE_F] = by * p[Takes.CHE_F]
+	p[Takes.CHE_U] = by * p[Takes.CHE_U]
+	p[Takes.PEL_F] = under * p[Takes.PEL_F]
+	p[Takes.PEL_U] = under * p[Takes.PEL_U]
+	if b.name == "overhand":
+		_arch(b, p, s, hand)
+	# O braço da guarda vem com o peito. O que bate de fora também; o reto continua na linha dele.
+	var swing := Basis(Vector3.UP, (turn * 0.85 if bent else 0.0) + hand * over * (1.05 if bent else 0.12))
+	for side in 2:
+		var a := Takes.ARM_R if side == 0 else Takes.ARM_L
+		for n in range(1, 4):
+			p[a + n] = (swing if side == b.arm else by) * p[a + n]
+	if over > 0.0:
+		var lean := Basis(Vector3.BACK, -0.13 * over)
+		for n: int in [Takes.LINE, Takes.CHE_F, Takes.CHE_U]:
+			p[n] = lean * p[n]
+		p[Takes.BASE] += Vector3(0.05, -0.02, 0.0) * over
+	return p
+
+
+## O overhand: a mão sobe por fora, passa por cima da guarda do outro e desce no alvo com o cotovelo alto, enquanto o tronco cai
+## para o lado da mão da frente.
+static func _arch(b: Punch, p: PackedVector3Array, s: float, hand: float) -> void:
+	var a := Takes.ARM_R if b.arm == 0 else Takes.ARM_L
+	var lift := smoothstep(-0.34, -0.15, s) * (1.0 - smoothstep(-0.10, 0.01, s))
+	var flare := smoothstep(-0.36, -0.14, s) * (1.0 - smoothstep(0.05, 0.26, s))
+	var chord := (p[a + 1] + p[a + 2]).normalized()
+	var turn := Basis(Vector3.BACK, -0.16 * smoothstep(0.0, 0.10, s) * flare) * Basis(chord, -hand * 1.45 * flare)
+	for n in range(1, 4):
+		p[a + n] = turn * p[a + n]
+	# O alto do arco: o cotovelo sai para o lado na altura do ombro e o punho fica acima dele, na frente da testa.
+	var high := p[a + 1].length()
+	p[a + 1] = p[a + 1].lerp(Vector3(0.45, 0.28, 0.86 * hand) * high, lift).normalized() * high
+	high = p[a + 2].length()
+	p[a + 2] = p[a + 2].lerp(Vector3(0.65, 0.72, -0.29 * hand) * high, lift).normalized() * high
+	var lean := Basis(Vector3.RIGHT, -hand * 0.24 * flare) * Basis(Vector3.BACK, -0.10 * flare)
+	for n: int in [Takes.LINE, Takes.CHE_F, Takes.CHE_U]:
+		p[n] = lean * p[n]
+
+
 ## O instante da gravação para o instante `t` do lance.
 static func _tau(b: Punch, t: float) -> float:
 	if t < 0.0:
@@ -670,10 +757,19 @@ static func _hand(b: Punch, m: Flow.Build, p: PackedVector3Array) -> Vector3:
 static func _beyond(b: Punch, m: Flow.Build) -> float:
 	var full := b.chord.length_squared()
 	for f in range(2, 14):
-		var p := _book.sample(b.take, float(b.take.hit) + f, b.flip)
+		var p := _posed(b, float(b.take.hit) + f)
 		if (_hand(b, m, p) - b.hand0).dot(b.chord) <= full:
 			return float(f) / FPS
 	return 0.10
+
+
+## Em quantos segundos de gravação a mão volta metade do que andou.
+static func _halfway(b: Punch, m: Flow.Build) -> float:
+	var full := b.chord.length_squared()
+	for f in range(3, 30):
+		if (_hand(b, m, _posed(b, float(b.take.hit) + f)) - b.hand0).dot(b.chord) <= 0.5 * full:
+			return float(f) / FPS
+	return 0.25
 
 
 ## Quanto a mão já andou da guarda ao alvo, de 0 a 1. É o que reparte a correção: ela cresce com o próprio soco.
@@ -692,6 +788,7 @@ func _advance(i: int, b: Punch, brain: FightStage2D, cue: Dictionary, dt: float)
 	if not cue.is_empty():
 		_form(cue, brain.rigs[i], b.form)
 		b.wide = _in_vain(brain, cue)
+	b.loose = move_toward(b.loose, 1.0 if b.wide else 0.0, dt * 9.0)
 	if not b.met and not cue.is_empty() and float(cue.p) < float(cue.at):
 		# O contato cai sempre num quadro inteiro. Os quadros que faltam dividem o caminho por igual: sem isso o último passo da
 		# mão saía curto ou dobrado.
@@ -704,9 +801,10 @@ func _advance(i: int, b: Punch, brain: FightStage2D, cue: Dictionary, dt: float)
 		b.t = 0.0 if not cue.is_empty() else maxf(b.t, -dt) + dt
 		b.lasting = _home(b)
 		if not cue.is_empty() and _more(brain, i):
-			b.back = b.pace * 1.10
+			b.back *= 1.10
 	else:
 		b.t += dt * b.back
+		b.since += dt
 	b.shown = b.t
 	b.aged += dt
 	if b.leave >= 0.0:
@@ -735,7 +833,7 @@ func _home(b: Punch) -> float:
 	var end := mini(int(b.take.n) - 1, hit + int(b.take.livre))
 	var base := b.hand0
 	for f in range(hit + 5, end):
-		var p := _book.sample(b.take, f, b.flip)
+		var p := _posed(b, float(f))
 		var a := Takes.ARM_R if b.arm == 0 else Takes.ARM_L
 		var hand := p[a + 1] + p[a + 2]
 		var full := b.hit[a + 1] + b.hit[a + 2]
@@ -948,7 +1046,7 @@ func _follow_foot(b: Punch, m: Flow.Build, tau: float) -> void:
 ## gravação; quem o leva ao alvo é `_reach`.
 func _ideal(b: Punch, m: Flow.Build, goal: PackedVector3Array, tau: float) -> Flow.Body:
 	# Antes da armação a pessoa gravada ainda volta de outro soco: ele entra na guarda dela e espera.
-	var p := _book.sample(b.take, float(b.take.hit) + maxf(tau * FPS, float(b.take.arma) - 3.0), b.flip)
+	var p := _posed(b, float(b.take.hit) + maxf(tau * FPS, float(b.take.arma) - 3.0))
 	var spin := Basis(Vector3.UP, b.turn)
 	var gone := _advanced(b, m, p)
 	if tau < 0.0:
@@ -1025,11 +1123,14 @@ func _stopped(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, at: PackedVect
 		return b.skin
 	if not b.skin.is_finite():
 		return want
-	var out := want
-	if b.name.begins_with("gancho") or b.name.begins_with("uppercut") or b.name == "overhand":
-		var rest := at[HEAD] + Basis(Vector3.UP, b.turn) * Vector3(0.62 * m.u, -0.20 * m.u, (0.34 if b.arm == 0 else -0.34) * m.u)
-		out = want.lerp(rest, smoothstep(0.0, 0.26, b.t))
+	# A mão volta para a frente do queixo, e a do soco reto volta mais depressa do que a de quem treinava no ar.
+	var rest := at[HEAD] + Basis(Vector3.UP, b.turn) * Vector3(0.95 * m.u, -0.42 * m.u, (0.40 if b.arm == 0 else -0.40) * m.u)
+	var out := want.lerp(rest, smoothstep(0.0, 0.21 if not HALF_BACK.has(b.name) else 0.15 if b.lead else 0.19, b.since))
 	out -= b.way * maxf(0.0, (out - b.skin).dot(b.way))
+	# Uma mão não entra no próprio ombro.
+	var room := at[SH + b.arm].distance_to(out)
+	if room < 1.15 * m.u:
+		out = at[SH + b.arm] + at[SH + b.arm].direction_to(out) * lerpf(room, 1.15 * m.u, 0.85)
 	if not b.spent.is_finite():
 		# Um palmo por segundo de empurrão, que é o que sobra da mão depois da batida.
 		b.spare = PackedVector3Array([b.skin - out + b.way * 0.9 / 0.215 * m.u * dt])
@@ -1040,7 +1141,7 @@ func _stopped(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, at: PackedVect
 		if b.spent != Vector3.ZERO:
 			b.spare_v[0] -= (out - b.spent) / dt
 			b.spent = Vector3.ZERO
-		_fade(b.spare, b.spare_v, 0, 0.17 - b.t + dt, dt)
+		_fade(b.spare, b.spare_v, 0, ((0.045 if b.lead else 0.065) if HALF_BACK.has(b.name) else 0.11) - b.since + dt, dt)
 	return out + b.spare[0]
 
 
@@ -1055,6 +1156,19 @@ static func _fade(off: PackedVector3Array, vel: PackedVector3Array, n: int, left
 	var v := vel[n]
 	off[n] = x * (1.0 + s * s * (2.0 * s - 3.0)) + v * left * s * (1.0 + s * (s - 2.0))
 	vel[n] = x * 6.0 * s * (s - 1.0) / left + v * (1.0 + s * (3.0 * s - 4.0))
+
+
+## A mão que volta com pressa não dobra o cotovelo além do que ele dobra: ela para na frente do ombro.
+static func _unfold(p: PackedVector3Array, m: Flow.Build) -> void:
+	for s in 2:
+		var a := p[SH + s]
+		var d := a.distance_to(p[WR + s]) / m.u
+		if d >= 0.95 or d < 0.001:
+			continue
+		var hand := a + a.direction_to(p[WR + s]) * (0.70 + 0.25 * d / 0.95) * m.u
+		var arm := Motion.solve(a, p[EL + s], hand, p[EL + s] - (a + p[WR + s]) * 0.5, m.upper, m.fore, 0.1, 1.0)
+		p[EL + s] = arm[0]
+		p[WR + s] = arm[1]
 
 
 ## Ossos do tamanho certo, da bacia para as pontas.
@@ -1117,6 +1231,8 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 			pel = (pel + b.off[LooseBody.COUNT]).normalized()
 			che = (che + b.off[LooseBody.COUNT + 1]).normalized()
 	_bones(out, m)
+	if b.leave >= 0.0:
+		_unfold(out, m)
 	var sunk := _feet(b, m, out, goal, tau, w)
 	if b.leave < 0.0:
 		_reach(b, m, r, out, tau, foe, sunk, dt)
@@ -1284,16 +1400,20 @@ static func _beside(b: Punch, from: Vector3, target: Vector3, head: Vector3, fla
 		if along > size and g.slide(d).length() < 0.5 * g.length():
 			target += g.normalized() * (room - g.length())
 			continue
-		_choose_side(b, g.slide(d), flank, room)
+		_choose_side(b, g.slide(d), flank, room, (head - (b.ghost.head as Vector3)).slide(d) if b.ghost.has("head") else Vector3.ZERO)
 		var a := b.aside.slide(d).normalized()
 		target += a * (sqrt(maxf(0.0, room * room - (g - a * g.dot(a)).length_squared())) - g.dot(a)) * size / clampf(along, 0.5 * size, size)
 	return target
 
 
-## Por fora da cabeça, por cima dela ou por dentro: o lado por onde o braço já passava. Quase em cheio ele abre para fora.
-static func _choose_side(b: Punch, gap: Vector3, flank: Vector3, room: float) -> void:
-	if b.aside == Vector3.ZERO:
-		b.aside = (gap + flank * maxf(0.0, 0.14 * room - gap.length())).normalized()
+## Por fora da cabeça, por cima dela ou por dentro: a mão foi aonde a cabeça estava, e passa do lado contrário ao que ela tomou.
+## Depois do contato o lado não muda mais. Quem quase não saiu faz o braço abrir para fora.
+static func _choose_side(b: Punch, gap: Vector3, flank: Vector3, room: float, fled: Vector3) -> void:
+	if b.aside != Vector3.ZERO and b.met:
+		return
+	var side := -fled if fled.length() > 0.16 * room else gap + flank * maxf(0.0, 0.14 * room - gap.length())
+	if b.aside == Vector3.ZERO or fled.length() > 0.16 * room:
+		b.aside = side.normalized()
 
 
 ## O soco que errou passa rente: a luva e o antebraço contornam a cabeça que saiu da linha, sempre pelo mesmo lado dela, também
@@ -1315,7 +1435,7 @@ func _clear(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, out: PackedVecto
 	var need := 0.0
 	var a := Vector3.ZERO
 	if g.length() < room or b.aside != Vector3.ZERO:
-		_choose_side(b, g.slide(line), Vector3.BACK if (s == 0) == (r.dir > 0.0) else Vector3.FORWARD, room)
+		_choose_side(b, g.slide(line), Vector3.BACK if (s == 0) == (r.dir > 0.0) else Vector3.FORWARD, room, (head - (b.ghost.head as Vector3)).slide(line) if b.ghost.has("head") else Vector3.ZERO)
 		a = b.aside.slide(line).normalized()
 		var off := (g - a * g.dot(a)).length_squared()
 		if off < room * room:
