@@ -25,12 +25,18 @@ const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 ## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
 const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
 ## Íris, da preta à azul, na ordem do bloco `iris`.
-const IRIS := [Color("#1B120D"), Color("#2E1C12"), Color("#4A2E1A"), Color("#7A5A2E"), Color("#66603F"), Color("#5E7D93"), Color("#68757C")]
+const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#50503A"), Color("#5E7D93"), Color("#68757C")]
 ## Barba, na ordem do bloco `barba_tipo`: tipo, bigode, mosca, queixo, mandíbula e comprimento. Onde ela nasce sai do mapa.
 const BEARDS := [
 	[HairShape.BD_NONE, 0, 0.0, 0.0, 0.0, 0.0], [HairShape.BD_STUBBLE, 1, 1.0, 1.0, 1.0, 0.0], [HairShape.BD_MUSTACHE, 3, 0.0, 0.0, 0.0, 0.04],
-	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.13],
-	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.34], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.12]]
+	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.20],
+	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.42], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.19]]
+
+## Contornos no mapa de 478 pontos do rosto: lábios, olho de cada lado e sobrancelha de cada lado.
+const RINGS := [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146,
+	33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7,
+	263, 466, 388, 387, 386, 385, 384, 398, 362, 382, 381, 380, 374, 373, 390, 249,
+	70, 63, 105, 66, 107, 55, 65, 52, 53, 46, 300, 293, 334, 296, 336, 285, 295, 282, 283, 276]
 
 static var _lock := Mutex.new()
 static var _book := {}
@@ -167,6 +173,9 @@ static func groom(r: Rig2D, slug: String, female: bool) -> void:
 	var size := [cm[0] / 30.0 / 11.5, cm[1] / 30.0 / 11.5, cm[2] / 200.0]
 	r.eye_col = IRIS[_bytes("iris", row)[0]]
 	r.face["gray"] = 0.0
+	if female and label in ["topete", "social", "franja", "curto"] and size[0] > 0.10:
+		# Cabelo de mulher com a raiz puxada para trás: na luta ele vai preso.
+		label = "preso"
 	var base := r.hair_shape.duplicate()
 	base.merge({"bald": false, "buzz": false, "ridge": false, "strands": false, "flat": false, "bun": HairShape.BUN_NONE, "rows": 0, "part": 0, "back": 0.0,
 		"front": 0.0, "lift": 0.0, "flow": -1, "curly": false, "fiber": 0, "fd": 0, "op": 1.0, "dz": 0, "streak": 0.0}, true)
@@ -298,7 +307,67 @@ static func lay(photo: Image, slug: String) -> Dictionary:
 	var hair := _hair_mask(row)
 	hair.resize(PHOTO / 2, PHOTO / 2, Image.INTERPOLATE_CUBIC)
 	img.generate_mipmaps()
-	return {"malha": mesh, "foto": img, "larga": wide, "fio": hair, "barba": _beard(row), "tom": _tone(row), "brilho": _bytes("brilho", row)[0] / 60.0}
+	var rings := PackedVector2Array()
+	for id: int in RINGS:
+		rings.append(goal[id])
+	return {"malha": mesh, "foto": img, "larga": wide, "fio": hair, "barba": _beard(row), "contornos": rings, "regua": Vector3(mid.x, mid.y, iod), "matiz": _fibre_tint(row), "tom": _tone(row), "brilho": _bytes("brilho", row)[0] / 60.0}
+
+
+## Cor do cabelo e da barba do atleta, a média e a do fio iluminado. A barba curta é fina demais na foto: o que se mede nela é
+## a pele por baixo, e então vale a cor do cabelo, um pouco mais quente.
+static func colors(row: int) -> Dictionary:
+	var ink := _bytes("cores", row)
+	var known := _bytes("tem", row)
+	var label: String = CUTS[_bytes("corte", row)[0]]
+	var kind := _bytes("barba_tipo", row)[0]
+	var out := {}
+	if known[0] > 0:
+		out["cabelo"] = Color8(ink[0], ink[1], ink[2])
+		out["fio_claro"] = Color8(ink[3], ink[4], ink[5])
+	if known[1] > 0:
+		out["barba"] = Color8(ink[6], ink[7], ink[8])
+		out["barba_clara"] = Color8(ink[9], ink[10], ink[11])
+	# Cabeça raspada e barba rala: o couro entra na média. Sem outra medida, o fio é escuro.
+	var skin := _tone(row)
+	var lum := skin.x * 0.3 + skin.y * 0.6 + skin.z * 0.1
+	var shaved := label in ["careca", "raspado"]
+	var from := Color(0.13, 0.10, 0.085)
+	if out.has("cabelo") and not shaved:
+		# Cabelo tingido (rosa, azul, verde) não diz a cor da barba.
+		var h: Color = out.cabelo
+		from = h if h.s < 0.14 or h.v < 0.26 or (h.h < 0.14 and h.s < 0.72) else Color(0.25, 0.18, 0.14)
+	if kind < 5 or not out.has("barba"):
+		if shaved and out.has("barba") and lum > 0.22:
+			# Ruivo e loiro de cabeça raspada: o matiz da barba medida vale, a claridade é a do fio.
+			var b: Color = out.barba
+			if b.r - b.b > 0.30 and b.get_luminance() > 0.40:
+				from = Color(b.r * 0.72, b.g * 0.70, b.b * 0.66)
+		out["barba"] = Color(from.r * 1.10, from.g * 1.02, from.b * 0.96)
+		out["barba_clara"] = (out.barba as Color).lightened(0.10)
+	if shaved and not (out.has("cabelo") and (out.cabelo as Color).get_luminance() > 0.55 and lum > 0.30):
+		out["cabelo"] = out.barba
+		out["fio_claro"] = out.barba_clara
+	for key: String in ["cabelo", "fio_claro", "barba", "barba_clara"]:
+		if out.has(key):
+			out[key] = _warm(out[key], key.begins_with("barba"))
+	return out
+
+
+## O contraluz do estúdio é azulado e manda no fio preto. Preto e castanho escuro de gente puxam de leve para o quente.
+static func _warm(c: Color, beard: bool) -> Color:
+	var y := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+	if c.s > 0.14 and (c.h > 0.14 and c.h < 0.95) and not beard:
+		return c
+	var k := 1.0 - smoothstep(0.16, 0.34, y)
+	return Color(maxf(c.r, lerpf(c.r, y * 1.12, k)), lerpf(c.g, y * 0.97, k), minf(c.b, lerpf(c.b, y * 0.86, k)))
+
+
+static func _fibre_tint(row: int) -> Vector3:
+	var c: Color = (colors(row).barba as Color).srgb_to_linear()
+	var skin := _tone(row)
+	var t := Vector3(log(maxf(c.r, 0.004) / skin.x), log(maxf(c.g, 0.004) / skin.y), log(maxf(c.b, 0.004) / skin.z))
+	var y := t.x * 0.2126 + t.y * 0.7152 + t.z * 0.0722
+	return ((t - Vector3.ONE * y) * 0.6).clamp(Vector3.ONE * -0.30, Vector3.ONE * 0.30)
 
 
 ## Tom da pele do atleta, linear.
@@ -336,6 +405,16 @@ static func draw(sheet: Dictionary, then: Callable) -> void:
 		mat.set_shader_parameter("marks", _tex.sinais)
 		mat.set_shader_parameter("pigment", sheet.tom)
 		mat.set_shader_parameter("gloss", sheet.brilho)
+		mat.set_shader_parameter("rings", sheet.contornos)
+		mat.set_shader_parameter("fibre_tint", sheet.matiz)
+		mat.set_shader_parameter("ruler", sheet.regua)
+		var c := Color(sheet.tom.x, sheet.tom.y, sheet.tom.z).linear_to_srgb()
+		var lit := HumanDress.skin_seen(c)
+		mat.set_shader_parameter("seen_top", HumanDress.SEEN_TOP)
+		mat.set_shader_parameter("seen_force", HumanDress.SEEN_FORCE)
+		mat.set_shader_parameter("seen_curve", HumanDress.SEEN_CURVE)
+		mat.set_shader_parameter("seen_rest", HumanDress.SEEN_REST)
+		mat.set_shader_parameter("seen_gain", Vector3(lit.r / maxf(c.r, 0.02), lit.g / maxf(c.g, 0.02), lit.b / maxf(c.b, 0.02)))
 		mat.set_shader_parameter("fur", float(half))
 		var item := MeshInstance2D.new()
 		item.mesh = mesh
@@ -379,18 +458,15 @@ static func build(slug: String, drawn: Image, photo: Image) -> Dictionary:
 	out["raio"] = reach
 	var size := _bytes("medidas", row).to_float32_array()
 	out["queixo"] = size[0]
+	var neck := _bytes("pescoco", row)[0]
+	if neck > 0:
+		out["pescoco"] = neck / 200.0
 	out["olho"] = size[1]
 	out["queda"] = Vector2(size[2], size[3])
 	out["fios"] = size[4]
-	var ink := _bytes("cores", row)
-	var known := _bytes("tem", row)
-	if known[0] > 0:
-		out["cabelo"] = Color8(ink[0], ink[1], ink[2])
-		out["fio_claro"] = Color8(ink[3], ink[4], ink[5])
+	out.merge(colors(row))
+	if out.has("fio_claro"):
 		out["fio_foto"] = out.fio_claro
-	if known[1] > 0:
-		out["barba"] = Color8(ink[6], ink[7], ink[8])
-		out["barba_clara"] = Color8(ink[9], ink[10], ink[11])
 	return out
 
 
@@ -447,7 +523,10 @@ static func _fur(row: int, hair: Image) -> Image:
 	for i in a.size():
 		px[i * 3] = a[i]
 		if not b.is_empty():
-			px[i * 3 + 1] = b[i]
+			# Fio nasce no couro. A franja que cai na testa é fio comprido: pintada na pele, virava um remendo.
+			var y := 8.45 - 2.5 * float(i / (W / 2)) / (H / 2)
+			var side := absf(float(i % (W / 2)) / (W / 2) - 0.5)
+			px[i * 3 + 1] = int(b[i] * maxf(smoothstep(7.78, 7.90, y), smoothstep(0.16, 0.20, side)))
 	var out := Image.create_from_data(W / 2, H / 2, false, Image.FORMAT_RGB8, px)
 	out.generate_mipmaps()
 	return out

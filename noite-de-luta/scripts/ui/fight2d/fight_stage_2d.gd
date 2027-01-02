@@ -1492,6 +1492,10 @@ const DART_GAP := Vector2(1.7, 3.6)
 var _dart := {}
 var _dart_n := 0
 var _dart_wait := 0.8
+## Troca de base na luta assistida (`_advance_switch`): quem está na base trocada, quanto falta e quantas já foram.
+var _switched := [false, false]
+var _switch_wait := [0.0, 0.0]
+var _switch_n := [0, 0]
 var _fw_hold := [0.0, 0.0]
 var _roam_v := 0.0
 var _roam_goal := 0.0
@@ -1917,6 +1921,8 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_tape = []
 	_scale_kg = []
 	_fgt = [fa, fb]
+	_switched = [false, false]
+	_switch_n = [0, 0]
 	_duel.configure(rigs, _fgt)
 	for i in 2:
 		var traits := Persona.profile(_fgt[i])
@@ -2291,7 +2297,7 @@ func _southpaw(i: int) -> bool:
 		return int(_direct.stances[i]) == 1
 	if i == direct_side():
 		return int(_direct.stance) == 1
-	return (_fgt[i] as Fighter).southpaw
+	return (_fgt[i] as Fighter).southpaw != _switched[i]
 
 
 func _follow_direct(dt: float, measuring: bool, covering := false) -> void:
@@ -5941,6 +5947,7 @@ func _animate(dt: float) -> void:
 		_center_mix = 1.0 - exp(-17.0 * dt)
 	_range_beat = Vector2.ZERO if direct_side() >= 0 else _measure_range()
 	_advance_dart(dt, measuring)
+	_advance_switch(dt, measuring)
 	if _drives_clinch():
 		_center_mix = 1.0 - exp(-5.0 * dt)
 	var old_turn := mat_turn
@@ -9186,6 +9193,29 @@ func _advance_dart(dt: float, measuring: bool) -> void:
 	var low := _hash01(_dart_n, 43) < own.w
 	var size: float = lerpf(0.8, 1.35, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
 	_dart = {"side": who, "t": 0.0, "out": out, "low": low, "size": size, "roll": _hash01(_dart_n, 53)}
+
+
+## Troca de base na luta assistida (4.63): quem alterna de verdade alterna solto e fora da distância, no ritmo dele
+## (`Movimento.ate_trocar`). Os pés ficam onde estão: muda qual deles é o da frente, e o passo seguinte arruma a base
+## (`CaptureLayer._stand`), como na troca de quem joga.
+func _advance_switch(dt: float, measuring: bool) -> void:
+	if boxing or ring or archive_clip or not spatial_view or direct_side() >= 0 or not _live_cam():
+		return
+	var calm: bool = measuring and not AppSettings.reduce_motion and _dart.is_empty() and _eng < 0.10 and maxf(float(rock[0]), float(rock[1])) < 0.10
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var salt := 261 + i + absi((_fgt[1 - i] as Fighter).face_seed) % 997
+		if _switch_n[i] == 0:
+			_switch_n[i] = 1
+			_switch_wait[i] = Movimento.ate_trocar(r, false, _hash01(0, salt))
+		if String(st.pos) == "solto":
+			_switch_wait[i] -= dt
+		if calm and _switch_wait[i] <= 0.0:
+			_switched[i] = not _switched[i]
+			_switch_wait[i] = Movimento.ate_trocar(r, _switched[i], _hash01(_switch_n[i], salt))
+			_switch_n[i] += 1
+		# A repetição de um lance devolve a base daquele instante: ao vivo vale a de agora.
+		r.southpaw = _southpaw(i) != spatial_view
 
 
 ## Quanto a ida e volta desloca o atleta, em U à frente dele.

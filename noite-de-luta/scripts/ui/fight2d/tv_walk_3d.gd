@@ -212,7 +212,7 @@ func leave() -> void:
 
 ## De longe, com a jaula inteira no quadro, a tela de cá fica: some só quando a lente chega nela.
 func wide() -> bool:
-	return _who >= 0 and _now in ["costas", "fora"]
+	return _now == "casa" or (_who >= 0 and _now in ["costas", "fora"])
 
 
 ## A casa por cima, antes do primeiro atleta: a jaula acesa e vazia no meio da plateia, e a grua que desce até ela.

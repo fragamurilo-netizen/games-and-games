@@ -27,12 +27,16 @@ var torn := Vector4(0, 7, 0, 9)
 var small := false
 ## Quem venceu (0 ou 1), depois da luta: o nome do outro perde tinta.
 var won := -1
+## A luta ainda se monta: o que vai escrito no lugar de quem falta, com a silhueta em cima. ["Quem será", "o campeão?"]
+var seats: Array = []
 
 var _sheet: Control
 var _back: Control
 var _type: Control
 var _wear: ColorRect
 var _faces: Array[Portrait] = []
+## De que lado fica cada rosto.
+var _sides: Array[int] = []
 var _fold := 0.0
 var _unit := 1.0
 var _inks := {}
@@ -54,7 +58,7 @@ static func of_bout(w: GameWorld, bout: Bout, ev: FightEvent, compact := false) 
 		p.foot = _foot(bout.title, bout.interim, bout.division)
 		if bout.status == "feita" and p.a != null and p.b != null:
 			p.over = true
-			p.won = [p.a.id, p.b.id].find(int(bout.result.get("winner_id", -1)))
+			p.won = [p.a.id, p.b.id].find(bout.winner())
 			p.foot = " · ".join([I18n.t("Cinturão") if bout.title else "", RosterKit._middle_text(w, bout, p.a, p.b)].filter(func(x: String) -> bool: return x != ""))
 	return p._print(w, ev, compact)
 
@@ -68,11 +72,13 @@ static func of_offer(w: GameWorld, offer: Dictionary, compact := false) -> Fight
 	return p._print(w, w.event(int(offer.event)), compact)
 
 
-## Dois atletas sem um card por trás: a luta do ano, a rivalidade, o sonho de uma revanche.
-static func of_pair(w: GameWorld, fa: Fighter, fb: Fighter, name_: String, low: String, look_ := {}, compact := false) -> FightPoster:
+## Dois atletas sem um card por trás: a luta do ano, a rivalidade, o sonho de uma revanche. `open_seats` escreve no
+## lugar de quem ainda não foi escolhido.
+static func of_pair(w: GameWorld, fa: Fighter, fb: Fighter, name_: String, low: String, look_ := {}, compact := false, open_seats := []) -> FightPoster:
 	var p := FightPoster.new()
 	p.a = fa
 	p.b = fb
+	p.seats = open_seats
 	p.foot = low
 	p.title = name_
 	p.look = look_
@@ -170,13 +176,15 @@ static func inks(look: Dictionary) -> Dictionary:
 	return {"block": block, "on": OrgLook.ink_on(block) if block.get_luminance() > 0.34 else PAPER.lightened(0.35), "second": second}
 
 
-## "Northern Cage Championship 154" não cabe no cartaz pequeno: a sigla e o número.
+## "Northern Cage Championship 154" não cabe no cartaz pequeno: a sigla e o número. A marca já está impressa no fundo,
+## então "LGC Fight Night 154" perde só ela e não se confunde com a LGC 154.
 static func _short(words: String, look_: Dictionary) -> String:
 	var logo := String(look_.get("logo", ""))
 	var number := words.get_slice(" ", words.get_slice_count(" ") - 1)
 	if words.length() <= 15 or logo == "" or not number.is_valid_int():
 		return words
-	return "%s %s" % [logo, number]
+	var rest := words.trim_prefix(logo + " ")
+	return rest if rest != words and rest.length() <= 15 else "%s %s" % [logo, number]
 
 
 func _make() -> void:
@@ -185,20 +193,7 @@ func _make() -> void:
 	_back = Control.new()
 	_back.draw.connect(_draw_back)
 	_layer(_back)
-	for i in 2:
-		var f := a if i == 0 else b
-		if f == null:
-			continue
-		var face := Portrait.new()
-		face.cutout = true
-		face.inked = true
-		face.flip = i == 1
-		face.zoom = 1.06
-		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		face.setup(Portraits.spec_of(world, f), 128 if small else 300)
-		face.custom_minimum_size = Vector2.ZERO
-		_faces.append(face)
-		add_child(face)
+	_cast()
 	_sheet = Control.new()
 	_sheet.material = _paper_material()
 	_sheet.draw.connect(func(): _sheet.draw_rect(Rect2(Vector2.ZERO, _sheet.size), Color.WHITE))
@@ -214,6 +209,31 @@ func _make() -> void:
 	_wear.material = m
 	_layer(_wear)
 	_place()
+
+
+## Quem está no cartaz, impresso entre a tinta da liga e a folha dos nomes.
+func _cast() -> void:
+	for i in 2:
+		var f := a if i == 0 else b
+		if f != null or not seats.is_empty():
+			_face(i, world, f)
+
+
+func _face(i: int, w: GameWorld, f: Fighter) -> void:
+	var face := Portrait.new()
+	face.cutout = true
+	face.inked = true
+	face.flip = i == 1
+	face.zoom = 1.06
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if f != null:
+		face.setup(Portraits.spec_of(w, f), 128 if small else 300)
+	else:
+		face.nobody()
+	face.custom_minimum_size = Vector2.ZERO
+	_faces.append(face)
+	_sides.append(i)
+	add_child(face)
 
 
 func _layer(c: Control, full := true) -> void:
@@ -233,7 +253,7 @@ func _paper_material() -> ShaderMaterial:
 
 
 func _wide() -> bool:
-	return size.x > size.y * 1.5
+	return size.x > size.y * 1.28
 
 
 func _place() -> void:
@@ -249,7 +269,7 @@ func _place() -> void:
 		side = minf(size.x * 0.86, (_fold - 76.0 * _unit) / 0.915)
 	for i in _faces.size():
 		var out := side * (0.47 if wide else (0.34 if small else 0.40))
-		var mid := out if i == 0 else size.x - out
+		var mid := out if _sides[i] == 0 else size.x - out
 		if _faces.size() == 1:
 			mid = size.x * 0.5
 		_faces[i].size = Vector2(side, side).round()
@@ -273,9 +293,21 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 
 
+## As cordas do ringue, de ponta a ponta, atrás de quem luta boxe.
+static func ropes(ci: CanvasItem, room: Vector2, tint: Color) -> void:
+	var thick := maxf(4.0, room.y * 0.022)
+	for k in 4:
+		ci.draw_rect(Rect2(0, roundf(room.y * (0.34 + k * 0.17)), room.x, thick), tint)
+	for x: float in [0.20, 0.80]:
+		ci.draw_rect(Rect2(room.x * x - thick * 0.5, room.y * 0.34 + thick, thick, room.y * 0.51 - thick), Color(tint, tint.a * 0.7))
+
+
 ## Atrás das cabeças: a marca da liga, grande, da cor do próprio bloco um tom acima.
 func _draw_back() -> void:
 	var on: Color = _inks["on"]
+	if look.has("ropes"):
+		ropes(_back, Vector2(size.x, _fold), Color(on, 0.20))
+		return
 	var tex := OrgLook.mark(look, 400 if not small else 128, true)
 	if tex != null:
 		var full := tex.get_size()
@@ -308,19 +340,19 @@ func _draw_type() -> void:
 		_line(Rect2(pad, 15.0 * u, room - side - 16.0 * u, 42.0 * u), title, 50.0, on, 96.0)
 		_line(Rect2(size.x - pad - side, 15.0 * u, side, 20.0 * u), date, 24.0, on, 76.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		_line(Rect2(size.x - pad - side, 37.0 * u, side, 20.0 * u), place, 24.0, on, 76.0, HORIZONTAL_ALIGNMENT_RIGHT)
-	var one := a.short_name() if a != null else title
-	var two := b.short_name() if b != null else I18n.t("Card aberto")
+	var one := a.short_name() if a != null else (String(seats[0]) if not seats.is_empty() else title)
+	var two := b.short_name() if b != null else (String(seats[1]) if not seats.is_empty() else I18n.t("Card aberto"))
 	var y := _fold + 10.0 * u
-	var first := Color(INK, 0.38) if won == 1 else INK
-	var other := Color(INK, 0.38) if won == 0 else INK
+	var first := Color(INK, 0.38) if won == 1 or (a == null and not seats.is_empty()) else INK
+	var other := Color(INK, 0.38) if won == 0 or (b == null and not seats.is_empty()) else INK
 	if _wide():
-		var each := room * 0.455
+		var each := room * 0.445
 		var h := 92.0 * u
 		_names = [Rect2(pad, y, each, h), Rect2(size.x - pad - each, y, each, h)]
 		_name_px = roundi(118.0 * u)
 		_line(Rect2(pad, y, each, h), one, 118.0, first, 112.0)
 		_line(Rect2(size.x - pad - each, y, each, h), two, 118.0, other, 112.0, HORIZONTAL_ALIGNMENT_RIGHT)
-		_line(Rect2(size.x * 0.5 - room * 0.04, y, room * 0.08, h), "VS", 40.0, second, 90.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_line(Rect2(size.x * 0.5 - room * 0.035, y, room * 0.07, h), "VS", 38.0, second, 90.0, HORIZONTAL_ALIGNMENT_CENTER)
 		y += h
 	else:
 		var h := 82.0 * u

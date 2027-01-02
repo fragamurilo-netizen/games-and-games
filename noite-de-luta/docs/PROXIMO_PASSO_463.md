@@ -56,8 +56,6 @@ Um salto grande, e não retoques. A referência é o **UFC Undisputed 3** em gr�
 - Microfone e braço do repórter na entrevista depois da luta.
 - Mão do árbitro ajoelhado quando o médico entra.
 - Ombro e axila da camiseta do vencedor.
-- Jab: o joelho afunda um pouco acima do limite na prova `tranco` (5,1 para cerca de 5).
-- Queda de duas pernas no peso M77: o antebraço entra até 11 cm no peito em alguns casos.
 
 ## Regras que não mudam
 

@@ -397,8 +397,17 @@ static func keep_photo(w: GameWorld, f: Fighter, img: Image, score: float) -> vo
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Promo.FOLDER))
 	var path := Promo.file(w, "treino")
 	s["foto"] = {"w": w.week, "s": snappedf(score, 0.01), "p": path}
-	# Gravar a imagem custa alguns quadros: fica para outra linha.
-	WorkerThreadPool.add_task(func() -> void: img.save_webp(path, true, 0.82))
+	_write(img, path)
+
+
+## Gravar a imagem custa alguns quadros: fica para outra linha. A tarefa é recolhida no fim; esquecida, ela derruba o
+## jogo na hora de fechar.
+static func _write(img: Image, path: String) -> void:
+	var id := WorkerThreadPool.add_task(func() -> void: img.save_webp(path, true, 0.82))
+	var tree := Engine.get_main_loop() as SceneTree
+	while tree != null and not WorkerThreadPool.is_task_completed(id):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
 
 
 ## A foto que ele tem na mão para o assunto: {"p": arquivo, "s": força} ou vazio.

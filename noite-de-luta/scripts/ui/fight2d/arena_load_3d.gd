@@ -169,6 +169,15 @@ func frame(view: FightView3D, canvas: ShaderMaterial, wire: ShaderMaterial, pose
 		wire.set_shader_parameter("panel_frame",Vector2(view._mat_was.x, _angle))
 	canvas.set_shader_parameter("pressure_map",patches)
 	canvas.set_shader_parameter("grain_axis",grain)
+	# O círculo que guarda todos os apoios: fora dele a placa nem olha a lista.
+	var box := Rect2()
+	var wide := 0.
+	for spot: Vector4 in patches:
+		if spot.w > 0.:
+			box = Rect2(spot.x,spot.y,0.,0.) if wide == 0. else box.expand(Vector2(spot.x,spot.y))
+			wide = maxf(wide,spot.z)
+	var hub := box.get_center()
+	canvas.set_shader_parameter("press_near",Vector3(hub.x,hub.y,box.size.length()*.5+2.*wide))
 	if not _active:
 		canvas.set_shader_parameter("pressed",true)
 	_active = true

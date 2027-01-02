@@ -1,6 +1,6 @@
 extends Node3D
 ## Teto-solo: a bola de couro presa por elástico em cima e embaixo. Leve e nervosa, volta na cara de quem bate.
-const M := 4.08
+const M := ArenaBowl.METER
 ## Ida e volta completa, em segundos, e o quanto o elástico segura.
 const LAP := 0.96
 const DRAG := 0.62

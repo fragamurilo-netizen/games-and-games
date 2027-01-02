@@ -17,7 +17,7 @@ const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const Rec := preload("res://scripts/ui/gym3d/rec_frame.gd")
 const Poster := preload("res://scripts/ui/fightweek/shoot_poster.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 const DRILLS := {
 	"saco": "res://scripts/ui/gym3d/drill_bag.gd",
 	"pera": "res://scripts/ui/gym3d/drill_pear.gd",
@@ -93,6 +93,15 @@ func on_hide() -> void:
 # --- Montagem --------------------------------------------------------------------------------
 
 func _build() -> void:
+	_scene()
+	_controls()
+	_numbers()
+	_cast()
+	_welcome()
+
+
+## O lugar e o atleta dentro dele.
+func _scene() -> void:
 	var t := Day.home(_w)
 	_tier = Day.tier(_w)
 	var c1 := t.color1 if t != null else Color("#3B4A5C")
@@ -120,6 +129,10 @@ func _build() -> void:
 	else:
 		# Veio do quadro com a sessão escolhida: já entra na frente do aparelho.
 		_view.put_hero(hero, goal_.at, ((goal_.mark as Vector2) - (goal_.at as Vector2)).angle())
+
+
+## Comandos, o que se lê por cima da imagem, a caixa de conversa e o escuro das passagens.
+func _controls() -> void:
 	_view.near_changed.connect(_near)
 	_view.arrived.connect(func(goal: Dictionary) -> void:
 		if not goal.is_empty() and _mode == "anda":
@@ -131,7 +144,7 @@ func _build() -> void:
 	_pad.tapped.connect(_tap)
 	_pad.back.connect(_ask_leave)
 	_pad.phone.connect(_phone)
-	_hud = Hud.new()
+	_hud = _plates()
 	_hud.view = _view
 	add_child(_hud)
 	_pad.hud = _hud
@@ -146,8 +159,13 @@ func _build() -> void:
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_shade)
-	_numbers()
-	_cast()
+
+
+func _plates() -> Hud:
+	return Hud.new()
+
+
+func _welcome() -> void:
 	_hud.announce(Day.gym_name(_w), GameWorld.week_text(_w.week))
 	var past := Day.overtaken(_w, _f)
 	if not past.is_empty():
@@ -523,7 +541,9 @@ func _talk_to(b: RefCounted) -> void:
 	var post_seated := String(b.act) == "senta"
 	if not post_seated:
 		b.place(b.at, (-line).angle())
+		b.settle()
 		b.perform("fala", {"home": b.act_data.get("home", b.yaw)})
+	hero.settle()
 	hero.place(b.at - line * (1.15 if not post_seated else 1.3) * M, line.angle())
 	hero.perform("fala")
 	hero.gaze = b.head
@@ -535,9 +555,14 @@ func _talk_to(b: RefCounted) -> void:
 	_listener = b
 	_lens = []
 	_view.near_ok = []
-	var scene := Words.open(_w, _f, key)
+	var scene := _lines_of(b, key)
 	_over(hero, b, true)
 	_talk.open(scene, func(k: String) -> Dictionary: return _answer(key, k), func() -> void: _end_talk(b))
+
+
+## O que esta pessoa tem a dizer agora.
+func _lines_of(_b: RefCounted, key: Dictionary) -> Dictionary:
+	return Words.open(_w, _f, key)
 
 
 func _answer(who: Dictionary, k: String) -> Dictionary:

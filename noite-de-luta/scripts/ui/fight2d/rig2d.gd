@@ -504,7 +504,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.foot_size = anatomy.feet
 	r.tattoo = int(r.face.get("body_tat", 0))
 	r.body_hair = AthleteAnatomy.chest_hair(r.face)
-	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
+	r.height_k = f.height_cm / AthleteAnatomy.CM / float(skeleton.stand)
 	r.stature_scale = r.height_k
 	r.division_id = f.division
 	for axis: String in ["shoulders","ribs","waist","hips","upper","lower","calves","neck_width","forearms"]:
@@ -825,7 +825,7 @@ func dress_staff(job: String) -> void:
 	forearm = frame.forearm
 	thigh_length = frame.thigh
 	shin_length = frame.shin
-	height_k = tall / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(frame.heads)
+	height_k = tall / AthleteAnatomy.CM / float(frame.stand)
 	hand_size = 1.012 if fem else 1.077
 	foot_size = 0.97 + 0.074 * build
 	if job == "arbitro":
@@ -926,7 +926,7 @@ static func ring_girl(rng: RandomNumberGenerator) -> Rig2D:
 	r.belly = 0.0
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
-	r.height_k = height / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(sk.heads)
+	r.height_k = height / AthleteAnatomy.CM / float(sk.stand)
 	r.outfit = "ring"
 	# A modelagem usa a identidade da assistente e não altera o sorteio
 	# da equipe. As cores e a organização ficam a cargo do evento.
@@ -1851,11 +1851,14 @@ func step_feet(dt: float) -> void:
 		if not (_fstep[sd] as Dictionary).is_empty():
 			busy = maxf(busy, _swing_foot(sd, dt, home, alone))
 		# Só há derrapagem se a base for de fato arrancada do alcance
-		# anatômico (empurrão forte ou salto de posição).
-		var span := (0.852 if (base - float(feet[sd])) * dir > 0 else 0.805) * leg_span
+		# anatômico (empurrão forte ou salto de posição). Com o quadril na altura do golpe a perna de trás alcança sete
+		# décimos dela: além disso o pé desenhado era arrastado num quadro e a marca dele ficava para trás.
+		var span := (0.70 if (base - float(feet[sd])) * dir > 0 else 0.805) * leg_span
 		if lunge > 0.0:
 			span = lerpf(span, (0.59 if sd == rear() + "l" else 0.46) * leg_span, lunge)
-		feet[sd] = clampf(float(feet[sd]), base - span, base + span)
+		# O quadril que vai ser desenhado é o deste quadro: o passo do pé é calculado antes da pose dele.
+		var next := base + vel * dt
+		feet[sd] = clampf(float(feet[sd]), next - span, next + span)
 	# O novo passo só começa quando o outro pé recebeu o peso.
 	# Na entrada do soco o pé da frente sai mesmo com o de trás ainda pousando.
 	var burst := lunge > 0.25 and (_fstep[lead() + "l"] as Dictionary).is_empty()

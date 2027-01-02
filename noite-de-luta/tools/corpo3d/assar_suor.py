@@ -1,9 +1,13 @@
-"""Assa o suor da pele (assets/corpo3d/suor.webp de 1024 e pc/imagem/suor.webp de 2048). Precisa de numpy e pillow.
+"""Assa a água e o grão da pele (assets/corpo3d/suor.webp de 1024 e pc/imagem/suor.webp de 2048). Precisa de numpy e pillow.
 python3 tools/corpo3d/assar_suor.py [pasta de provas]
 
-Duas folhas que se repetem, uma embaixo da outra na mesma imagem:
+Três folhas que se repetem, uma embaixo da outra na mesma imagem:
   gotas  24 x 24 cm de pele. Gotas paradas de 0,3 a 2,4 mm, redondas de meio milímetro e irregulares quando grandes.
   fios   32 cm de largura por 64 cm de descida. Caminhos que o suor abre ao escorrer, com as contas que ficam para trás.
+  poros  12 x 12 cm de pele seca: malha de sulcos de meio milímetro, poro e folículo, casca de laranja de 2 a 4 mm, vincos
+         finos atravessados e uma ou outra elevação. R e G são a inclinação multiplicada por 4, B a altura (o fundo do
+         poro é 0) e A o pigmento: mancha de 1 a 15 mm e pinta rala. Média de B e de A em meio, para a pele não mudar
+         de tom.
 Canais: R e G inclinação da água (de -2 a 2, apontando para fora da gota), B altura de nascimento (a água aparece onde
 B passa de 1 menos o suor, então a gota nasce no meio e cresce) e A, nas gotas a espessura do filme entre elas e nos
 fios o sorteio de cada caminho, que decide a hora em que a gota desce por ele.
@@ -143,6 +147,99 @@ def fios(rng):
     return np.dstack([sx, sy, alto, sorte]).astype(np.float32)
 
 
+def borrado(a, sigma):
+    """Gaussiana que dá a volta na borda, pela transformada."""
+    f = np.fft.fftfreq(a.shape[0])
+    g = np.exp(-2 * (np.pi * sigma * f) ** 2)
+    return np.real(np.fft.ifft2(np.fft.fft2(a) * g[:, None] * g[None, :])).astype(np.float32)
+
+
+def faixa(rng, menor, maior):
+    """Ruído liso entre dois tamanhos de mancha, em pontos da folha, com desvio 1."""
+    r = rng.standard_normal((N, N)).astype(np.float32)
+    a = borrado(r, menor) - borrado(r, maior)
+    return a / a.std()
+
+
+def malha(rng, passo, torto):
+    """Sulcos da pele: fronteira entre células irregulares. Devolve a distância até a fronteira mais próxima, em pontos."""
+    lado = int(round(N / passo))
+    passo = N / lado
+    jy, jx = np.meshgrid(np.arange(lado), np.arange(lado), indexing="ij")
+    py = (jy + .5 + rng.uniform(-torto, torto, (lado, lado))) * passo
+    px = (jx + .5 + (jy % 2) * .5 + rng.uniform(-torto, torto, (lado, lado))) * passo
+    yy, xx = np.meshgrid(np.arange(N, dtype=np.float32), np.arange(N, dtype=np.float32), indexing="ij")
+    cy, cx = (yy / passo).astype(int), (xx / passo).astype(int)
+    perto = np.full((N, N), 1e9, np.float32)
+    segundo = np.full((N, N), 1e9, np.float32)
+    for dy in (-1, 0, 1):
+        for dx in (-2, -1, 0, 1):
+            iy, ix = (cy + dy) % lado, (cx + dx) % lado
+            ey = yy - py[iy, ix]
+            ex = xx - px[iy, ix]
+            ey -= N * np.round(ey / N)
+            ex -= N * np.round(ex / N)
+            d = np.hypot(ex, ey)
+            novo = d < perto
+            segundo = np.where(novo, perto, np.minimum(segundo, d))
+            perto = np.where(novo, d, perto)
+    return (segundo - perto) * .5
+
+
+def poros(rng):
+    mm = N / 120.0
+    # Altura em milímetros.
+    h = .016 * faixa(rng, .62 * mm, 1.7 * mm) + .020 * faixa(rng, 1.5 * mm, 4.2 * mm)
+    onde = np.clip(.5 + .32 * faixa(rng, 5 * mm, 14 * mm), 0, 1)
+    largo = malha(rng, 1.05 * mm, .42)
+    fino = malha(rng, .52 * mm, .40)
+    sulco = .020 * np.exp(-(largo / (.13 * mm)) ** 2) + .010 * np.exp(-(fino / (.085 * mm)) ** 2) * (.4 + .6 * onde)
+    h -= sulco
+    # Vincos rasos, compridos e quase paralelos, em duas direções cruzadas.
+    yy, xx = np.meshgrid(np.arange(N) / N, np.arange(N) / N, indexing="ij")
+    onda = faixa(rng, 6 * mm, 16 * mm)
+    for (a, b, forca) in ((23, 9, .014), (-9, 21, .010)):
+        fase = 2 * np.pi * (a * yy + b * xx) + 1.5 * onda
+        risco = np.clip(np.cos(fase), 0, 1) ** 18
+        h -= forca * risco * np.clip(.4 + .6 * faixa(rng, 3 * mm, 9 * mm), 0, 1.4)
+    fundo = np.zeros((N, N), np.float32)
+    pelo = np.zeros((N, N), np.float32)
+
+    def carimba(alvo, raio, quantos, desenho, modo):
+        r0 = raio
+        for _ in range(quantos):
+            r = r0 * rng.uniform(.62, 1.35) * mm
+            cy, cx = rng.integers(0, N, 2)
+            lado = int(r * 2.4) + 2
+            ys = np.arange(cy - lado, cy + lado + 1)
+            xs = np.arange(cx - lado, cx + lado + 1)
+            gy, gx = np.meshgrid(ys - cy, xs - cx, indexing="ij")
+            e = rng.uniform(.75, 1.3)
+            d = np.hypot(gx * e, gy / e) / r
+            sel = np.ix_(ys % N, xs % N)
+            alvo[sel] = modo(alvo[sel], desenho(d) * rng.uniform(.45, 1.))
+
+    carimba(fundo, .17, 9000, lambda d: np.exp(-d * d), np.maximum)
+    carimba(fundo, .28, 1300, lambda d: np.exp(-d * d), np.maximum)
+    h -= .050 * fundo
+    # A beira do poro é um pouco levantada.
+    h += .014 * np.clip(borrado(fundo, .20 * mm) * 2.2 - fundo, 0, 1)
+    carimba(pelo, .75, 150, lambda d: np.exp(-d * d * 1.3), np.maximum)
+    h += .055 * pelo
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5 * mm
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5 * mm
+    alto = h - borrado(h, 2.6 * mm)
+    alto = np.clip(.5 + alto / .19, 0, 1)
+    alto += .5 - alto.mean()
+    tom = .13 * faixa(rng, .55 * mm, 1.6 * mm) + .13 * faixa(rng, 2.2 * mm, 6 * mm) + .19 * faixa(rng, 5 * mm, 15 * mm)
+    pinta = np.zeros((N, N), np.float32)
+    carimba(pinta, .58, 70, lambda d: np.exp(-d * d * 1.5), np.maximum)
+    tom = np.clip(.5 + .5 * tom - .26 * pinta - .16 * fundo, 0, 1)
+    tom += .5 - tom.mean()
+    print("poros, inclinação média %.3f, p99 %.3f" % (np.hypot(gx, gy).mean(), np.percentile(np.hypot(gx, gy), 99)))
+    return np.dstack([gx * 4, gy * 4, np.clip(alto, 0, 1), np.clip(tom, 0, 1)]).astype(np.float32)
+
+
 def metade(a):
     return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) * .25
 
@@ -159,10 +256,10 @@ def grava(folhas, caminho):
 
 if __name__ == "__main__":
     rng = np.random.default_rng(20270101)
-    folhas = [gotas(rng), fios(rng)]
+    folhas = [gotas(rng), fios(rng), poros(np.random.default_rng(20270102))]
     grava(folhas, os.path.join(JOGO, "pc/imagem/suor.webp"))
     grava([metade(f) for f in folhas], os.path.join(JOGO, "assets/corpo3d/suor.webp"))
     if len(sys.argv) > 1:
-        for nome, f in zip(("gotas", "fios"), folhas):
+        for nome, f in zip(("gotas", "fios", "poros"), folhas):
             luz = np.clip(.5 + .5 * (f[..., 1] * -.6 + f[..., 0] * -.25), 0, 1)
             Image.fromarray(np.uint8(np.dstack([luz, f[..., 2], f[..., 3]]) * 255)).save(os.path.join(sys.argv[1], "suor_%s.png" % nome))

@@ -1,7 +1,7 @@
 extends "res://scripts/ui/gym3d/drill.gd"
 ## Vídeo do adversário: a fita passa o que ele fez de verdade na carreira e depois o técnico pergunta. Quem prestou
 ## atenção chega na luta sabendo o que esperar.
-const M := 4.08
+const M := ArenaBowl.METER
 const SHOW := 2.5
 const ASK := 7.5
 

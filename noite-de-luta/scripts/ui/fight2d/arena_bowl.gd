@@ -10,6 +10,7 @@ extends RefCounted
 ## 4,66 por metro e entram na cena pelo nó `_hall`, reduzidos por `HALL`. Dentro dele valem `floor_a`, `rig_y`,
 ## `ring_point`, `deck_y`, `edge()` e `base()`. Misturar as duas réguas deixava os atletas 17% menores que a jaula.
 const VenueDesign := preload("res://scripts/ui/fight2d/venue_design.gd")
+const Art := preload("res://scripts/ui/fight2d/canvas_art.gd")
 const METER := 3.85
 const BUILD := 4.66
 const HALL := METER / BUILD
@@ -162,6 +163,8 @@ func _platform() -> void:
 			_put(panel, show, dir * (out + 0.15) + Vector3.UP * (ground * 0.5 - 0.08), a, true)
 			var word := view._print(view._branding(k) if k % 2 == 1 else view._logo.to_upper(), dir * (out + 0.20) + Vector3.UP * (ground * 0.5 - 0.08), Color.WHITE, width * 0.6, tall * 0.63)
 			word.rotation.y = a
+	if sides <= 8 and not view.brain.ring:
+		_boards(sides, half, out)
 	# Portões opostos: o do corredor da entrada e o do outro canto, com escada de cinco degraus. No ringue só
 	# o lado do corredor tem escada: é por ela que o pugilista sobe para passar pelas cordas (`RingEntry`).
 	var steel := FightView3D._mat(Color("#3A3E46"), 0.35)
@@ -186,12 +189,35 @@ func _platform() -> void:
 				_put(ArenaSet._box(0.14, 0.90 * METER, 0.14), steel, Vector3(sd * (out + RingEntry.STEP + n * run), -RingEntry.TOP - n * rise + 0.45 * METER, z), 0.0, true)
 
 
+## Mureta de LED na beira da plataforma, virada para dentro: é a tarja preta de letras brancas que aparece atrás da grade
+## em todo quadro de transmissão. Não existe nos dois lados com escada. Some junto com a grade na frente da lente.
+func _boards(sides: int, half: float, out: float) -> void:
+	const TALL := 0.27 * METER
+	var names := Art.names(view.brain._ads)
+	var event := view._logo.to_upper() if not view._logo.is_empty() else "CAGEPULSE MMA"
+	var body := FightView3D._mat(Color("#08090B"), 0.45)
+	var lamp := view._lit(Color.WHITE)
+	lamp.vertex_color_is_srgb = true
+	lamp.disable_fog = true
+	var inner := out - 0.16
+	var width := 2.0 * inner * tan(half)
+	for k in sides:
+		if k == sides / 4 or k == 3 * sides / 4:
+			continue
+		var a := 2.0 * half * k
+		var dir := Vector3(sin(a), 0, cos(a))
+		var board := _put(ArenaSet._box(width, TALL, 0.16), body, dir * inner + Vector3.UP * (TALL * 0.5 + 0.02), a, true)
+		var face := Art.strip([String(names[(k * 2) % names.size()]), event, String(names[(k * 2 + 1) % names.size()])], Vector2(width * 0.995, TALL * 0.98), Color("#E6EAF2"), Color("#0D0E11"))
+		var words := _put(face, lamp, dir * (inner - 0.085) + Vector3.UP * (TALL * 0.5 + 0.02), a + PI, true)
+		view._fence.append([[board, words], dir * inner])
+
+
 func _crowd_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scripts/ui/fight2d/bowl_3d.gdshader")
 	m.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	m.set_shader_parameter("still", float(AppSettings.reduce_motion))
-	m.set_shader_parameter("light", Color("#92BDFF").lerp(house.light, 0.24))
+	m.set_shader_parameter("light", Color("#D6DBE6").lerp(house.light, 0.20))
 	m.set_shader_parameter("wash", (1.0 if view._quality.level >= 2 else .69) if AppSettings.cinema else 0.0)
 	m.set_shader_parameter("pairs", 0.0 if view._quality.pick("torcida") == 0 else 1.0)
 	return m
@@ -353,6 +379,9 @@ func _suites() -> void:
 	if AppSettings.cinema and view._quality.level >= 1:
 		var balcony := aisle_rail()
 		bands.append([balcony.x, balcony.y, 1.26])
+	var signal_ink := view._lit(Color.WHITE)
+	signal_ink.vertex_color_is_srgb = true
+	signal_ink.disable_fog = true
 	for item: Array in bands:
 		var b := SurfaceTool.new()
 		b.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -368,7 +397,7 @@ func _suites() -> void:
 				b.set_uv(Vector2(q[1], q[2]))
 				b.add_vertex((q[0] as Vector3) + Vector3.UP * float(item[2]) * (1.0 - float(q[2])))
 			s = s1
-		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 0.85, view._org)
+		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 0.85, view._org if item == bands[0] else Color("#E3A521"))
 		led.set_shader_parameter("base", 0.34)
 		var aisle_board := float(item[2]) < 2.0
 		led.set_shader_parameter("balcony", 3.0 if aisle_board else (1.0 if item == bands[0] else 2.0))
@@ -378,17 +407,24 @@ func _suites() -> void:
 		_put(b.commit(), led)
 		if aisle_board:
 			continue
-		# Nome da liga e patrocinadores andando pela faixa.
-		var signs := 10 if house.low_roof() else 16
-		for n in signs:
-			var a := TAU * (n + 0.5) / signs
-			var at := ring_point(a, float(item[0]) - 1.15, float(item[1]) + float(item[2]) * 0.5)
-			var word := view._print(view._logo.to_upper() if n % 2 == 0 else view._branding(n), at, Color(0.60, 0.62, 0.66), 26.0, float(item[2]) * 0.72, view._hall)
-			var ahead := ring_point(a + 0.02, float(item[0]) - 1.15, at.y)
-			var along := (ahead - at).normalized()
-			word.basis = Basis(along * -1.0, Vector3.UP, (along * -1.0).cross(Vector3.UP)).orthonormalized()
-			if word.basis.z.dot(at) > 0.0:
-				word.basis = word.basis.rotated(Vector3.UP, PI)
+		# Nome do evento e patrocinadores, repetidos em volta da casa: uma palavra por vão, que a faixa é curva.
+		var gold: bool = item != bands[0]
+		var event := view._logo.to_upper() if not view._logo.is_empty() else "CAGEPULSE MMA"
+		var marks := Art.names(view.brain._ads)
+		var words: Array = [event, marks[0], event, marks[1]] if gold else [marks[2], event, marks[3], marks[0]]
+		var signs := 28 if house.low_roof() else 44
+		for turn in words.size():
+			var spots: Array = []
+			for n in range(turn, signs, words.size()):
+				var a := TAU * (n + 0.5) / signs
+				var at := ring_point(a, float(item[0]) - 0.35, float(item[1]) + float(item[2]) * 0.5)
+				var ahead := ring_point(a + 0.02, float(item[0]) - 0.35, at.y)
+				var along := (ahead - at).normalized()
+				var facing := Basis(-along, Vector3.UP, (-along).cross(Vector3.UP)).orthonormalized()
+				if facing.z.dot(at) > 0.0:
+					facing = facing.rotated(Vector3.UP, PI)
+				spots.append([at, Color.WHITE, atan2(facing.z.x, facing.z.z)])
+			view._cluster(view._hall, Art.strip([words[turn]], Vector2(17.0, float(item[2]) * 1.15), Color("#15171B") if gold else Color("#E9EDF4"), Color.TRANSPARENT, not gold), signal_ink, spots)
 
 
 ## Treliça de luz sobre a jaula, feixes, telões pendurados e vigas do teto.
@@ -438,6 +474,8 @@ func _grid() -> void:
 		cans.append([(b[0] as Vector3) + Vector3.UP * 0.62, Color("#0B0C0F"), b[2]])
 	view._cluster(view._hall, ArenaSet._box(3.3, 1.0, 2.3), view._lit(Color.WHITE), cans)
 	view._cluster(view._hall, ArenaSet._box(2.9, 0.34, 1.9), view._lit(Color.WHITE), bulbs)
+	if rays >= 1 and AppSettings.cinema:
+		_stars(half, y)
 	# Fundo do prédio: parede até o teto e o teto fechado, para o céu das luzes nunca aparecer.
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -454,6 +492,27 @@ func _grid() -> void:
 	for k in 9:
 		beams.append([Vector3((k - 4) * span * 0.22, roof, 0), Color("#0C0E13"), 0.0])
 	view._cluster(view._hall, ArenaSet._box(2.4, 5.0, (floor_b + (lower + upper) * ROW_D) * 2.0), view._lit(Color.WHITE), beams)
+
+
+## Refletores coloridos da treliça vistos de longe, cada um com a estrela da lente (`star_flare.gdshader`).
+func _stars(half: float, y: float) -> void:
+	const INKS := ["#3D7BFF", "#FF9A30", "#FF4B38", "#FFEBDA", "#C95EFF", "#FFB04A", "#4CC3FF", "#FF6A3C"]
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 2.0
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/ui/fight2d/star_flare.gdshader")
+	mat.render_priority = 2
+	var spots: Array = []
+	var places: Array[float] = [-0.82, -0.30, 0.24, 0.78]
+	var force: Array[float] = [1.0, 0.72, 0.88, 0.60]
+	for k in 16:
+		var side := k / 4
+		var a := PI * 0.5 * side
+		var along := half * places[k % 4]
+		var at := Vector3(sin(a) * (half + 0.9), y - 1.5 + 2.6 * (k % 3) * 0.5, cos(a) * (half + 0.9)) + Vector3(cos(a), 0, -sin(a)) * along
+		spots.append([at, Color(Color(String(INKS[(k * 3 + side) % INKS.size()])), force[(k + side) % 4]), a])
+	var node := view._cluster(view._hall, quad, mat, spots)
+	node.extra_cull_margin = 60.0
 
 
 ## Cor, pulso e reação do instante.

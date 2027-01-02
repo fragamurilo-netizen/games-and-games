@@ -7,6 +7,7 @@ const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
 const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -50,6 +51,9 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 	f.team_since = w.week
 	f.contract = {"cut": RESERVE}
 	f.known = 1.0
+	# Quem ainda não estreou começa no circuito amador; real com nome próprio segue a vida que tem.
+	if not f.is_pro() and not People.real(w, f):
+		Am.begin(w, f)
 	Money.begin(w, f)
 	People.ensure(w, f)
 	Story.hello(w, f)
@@ -85,7 +89,7 @@ static func offers(w: GameWorld, f: Fighter) -> Array:
 
 static func pending(w: GameWorld) -> int:
 	var f := selected(w)
-	return Decisions.of_fighter(w, f.id).size() + offers(w, f).size() + Story.waiting(w) + int(Crew.waits(w, f) != "") if f != null else 0
+	return Decisions.of_fighter(w, f.id).size() + offers(w, f).size() + Story.waiting(w) + int(Crew.waits(w, f) != "") + int(Am.today(w)) if f != null else 0
 
 
 static func book(w: GameWorld, offer: Dictionary) -> String:
@@ -119,6 +123,7 @@ static func finish_week(w: GameWorld) -> void:
 	var f := selected(w)
 	if f == null or f.retired:
 		return
+	Am.week(w, f)
 	Rt.close_week(w, f)
 	Promo.tidy(w)
 	Feed.week(w, f)

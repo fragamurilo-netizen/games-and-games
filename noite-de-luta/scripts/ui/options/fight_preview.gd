@@ -51,9 +51,17 @@ func _ready() -> void:
 
 func _mount() -> void:
 	_rev = GraphicsOptions.rev
+	var framed := _bench._script
 	_bench.mount("trocacao")
+	if framed != "":
+		_bench._script = framed
 	_bench.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bench.view._quality.adaptive = AppSettings.graphics_profile() == AppSettings.GraphicsProfile.AUTO
+
+
+## Troca só o enquadramento: o rosto de perto, a arena inteira ou a trocação.
+func frame(code: String) -> void:
+	_bench._script = code
 
 
 func _process(delta: float) -> void:
