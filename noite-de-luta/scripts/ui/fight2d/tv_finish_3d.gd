@@ -115,7 +115,7 @@ func _pick(f: Fighter, r: Rig2D) -> String:
 
 func _night(f: Fighter) -> int:
 	var st := v.brain
-	return hash([f.face_seed, f.last, st._method, st.result_info.get("round", st._round_now), st._act_n, st._ann_belt])
+	return hash([f.face_seed, f.root_name()[1], st._method, st.result_info.get("round", st._round_now), st._act_n, st._ann_belt])
 
 
 ## Emenda as tomadas a partir de `at` e do rumo `yaw`. No corte ele aparece virado para o meio do octógono.

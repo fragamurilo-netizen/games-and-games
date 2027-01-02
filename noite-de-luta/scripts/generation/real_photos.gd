@@ -118,7 +118,7 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 ## também tem a dele, sem ganhar com isso a busca de fotos do atleta real.
 static func likeness_key(f: Fighter, w: GameWorld = null) -> String:
 	if eligible(f, w) or worn(f):
-		return slug(f.first, f.last)
+		return slug_of(f)
 	return ""
 
 
@@ -328,7 +328,7 @@ static func seen(key: String) -> Dictionary:
 static func seen_origin(f: Fighter) -> int:
 	if f.vida.has("chave_ligas") or f.vida.has("espelho"):
 		return -1
-	var key := slug(f.first, f.last)
+	var key := slug_of(f)
 	seen(key)
 	return int(_seen_eth.get(key, -1))
 
@@ -355,7 +355,7 @@ static func wear_seen(f: Fighter) -> void:
 	# Homônimo de outra liga não herda o corpo do atleta fotografado.
 	if f.vida.has("chave_ligas") or f.vida.has("espelho"):
 		return
-	var row := seen(slug(f.first, f.last))
+	var row := seen(slug_of(f))
 	if row.is_empty() or f.look.has("ed"):
 		return
 	f.look.merge(row, true)
@@ -453,7 +453,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 		return f.look
 	# Um visual importado ou uma edição sem original guardado já é uma
 	# interpretação completa do jogador.
-	var key := slug(f.first, f.last)
+	var key := slug_of(f)
 	if hand_made(f):
 		# 3.27: escanear pelas fotos no aparelho vem depois da edição e vale por cima dela.
 		var scanned := PhotoModel.stored(key)
@@ -535,7 +535,7 @@ static func model_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	var portrait := portrait_look(f, w)
 	if is_same(portrait, f.look):
 		return f.look
-	var study := profile(slug(f.first, f.last))
+	var study := profile(slug_of(f))
 	var out := portrait.duplicate()
 	for key: String in PORTRAIT_ONLY:
 		out.erase(key)
@@ -573,6 +573,12 @@ static func slug(first: String, last: String) -> String:
 		elif (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
 			out += c
 	return out.trim_suffix("-")
+
+
+## A chave do que o jogo sabe deste atleta. Não muda quando ele troca de nome.
+static func slug_of(f: Fighter) -> String:
+	var root := f.root_name()
+	return slug(root[0], root[1])
 
 
 static func path_for(first: String, last: String) -> String:

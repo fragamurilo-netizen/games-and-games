@@ -48,7 +48,7 @@ static func pick(f: Fighter, genre: String) -> Dictionary:
 		var pool: Array = all.get(genre, all.get("hip-hop", []))
 		if pool.is_empty():
 			return {}
-		it = pool[posmod(hash([f.id, f.face_seed, f.first, f.last, "entrada"]), pool.size())]
+		it = pool[posmod(hash([f.id, f.face_seed, f.root_name()[0], f.root_name()[1], "entrada"]), pool.size())]
 	return {"song": String(it[0]), "artist": String(it[1]), "id": int(it[2]), "bpm": int(it[3]), "file": "", "known": known}
 
 

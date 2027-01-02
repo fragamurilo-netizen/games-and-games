@@ -677,7 +677,7 @@ static func model_for(f: Fighter, measures: Array, w: GameWorld = null, lead: Di
 	var combined := combine(measures, lead)
 	if combined.is_empty():
 		return {}
-	var key := RealPhotos.slug(f.first, f.last)
+	var key := RealPhotos.slug_of(f)
 	var look := base_look(f, w)
 	var age := w.age_of(f) if w != null else 28
 	var goal := targets(combined)
@@ -746,7 +746,7 @@ static func hair_from(layers: Dictionary, female: bool, look: Dictionary) -> Dic
 static func base_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	if RealPhotos.hand_made(f):
 		return f.look.duplicate()
-	var key := RealPhotos.slug(f.first, f.last)
+	var key := RealPhotos.slug_of(f)
 	var look := RealPhotos.portrait_look(f, w).duplicate()
 	var study := RealPhotos.study(key)
 	for k: String in applicable_keys(stored(key)):

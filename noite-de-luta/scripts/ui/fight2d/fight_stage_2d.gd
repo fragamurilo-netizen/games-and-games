@@ -9901,7 +9901,7 @@ func _animate_promoter(dt: float) -> void:
 func _tee_words(i: int) -> Array:
 	var f: Fighter = _fgt[i]
 	var name := f.nickname if f.nickname != "" and f.nickname.length() < 13 else f.last
-	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.first, f.last, "camiseta"]))]
+	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.root_name()[0], f.root_name()[1], "camiseta"]))]
 
 
 ## Veste a camiseta e o boné que a equipe entrega antes da leitura do resultado.
@@ -10145,7 +10145,7 @@ func _pick_victory() -> void:
 		return
 	var f: Fighter = _fgt[_winner]
 	var wr: Rig2D = rigs[_winner]
-	var seed_v := hash([f.face_seed, f.first, f.last, "vitória"])
+	var seed_v := hash([f.face_seed, f.root_name()[0], f.root_name()[1], "vitória"])
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
 	_signature = int(f.look.get("victory", 0)) if NightDesign.party(f) == "" else 0
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():

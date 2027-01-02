@@ -1433,8 +1433,7 @@ static func entry_of(f: Fighter) -> Dictionary:
 					_by_name[String(it.get("nome", "")) + "|" + String(it.get("sobrenome", ""))] = it
 					_by_name[(String(it.get("nome", "")) + " " + String(it.get("sobrenome", ""))).strip_edges()] = it
 	if f.vida.has("espelho"):
-		var source := MirrorWorld.original(f.display_name())
-		return _by_name.get(source, {})
+		return _by_name.get(MirrorWorld.source(f), {})
 	return _by_name.get(FightHistoryWeb.key_of(f), {})
 
 
