@@ -88,6 +88,8 @@ func _world(fict: bool) -> void:
 		_check((again.cidades as Array).size() == 2, "%s %s guarda as cidades" % [tag, id])
 		var said := I18n.in_world(_name(id, fict))
 		_check(title in said or fict and said == mine.sigla, "%s %s nome na tela: %s (%s, %s)" % [tag, id, I18n.in_world(_name(id, fict)), MirrorWorld.ready(), ModPacks.league(id)])
+	for id: String in ["ufc", "ksw"]:
+		_logo(w, id, fict, "%s %s" % [tag, id])
 	if fict:
 		_share()
 	_look(w, fict, tag)
@@ -104,6 +106,21 @@ func _name(id: String, fict: bool) -> String:
 		if RealOrgs.doc().orgs[name].id == id:
 			return name
 	return ""
+
+
+## O logo montado vale no lugar da imagem, em cor e em branco, e sai sem deixar rastro.
+func _logo(w: GameWorld, id: String, fict: bool, who: String) -> void:
+	var mine := LeagueSheet.taken(id, fict)
+	var art := LogoDesign.clean({"simbolo": "lobo", "moldura": "octogono", "montagem": "faixa"})
+	_check(LeagueSheet.put_on(id, mine.merged({"logo": art}, true), fict, w) == "", who + " grava o logo montado")
+	var e := LeagueSheet.now(id, fict)
+	_check(e.get("logo_art", {}) == art and LeagueSheet.taken(id, fict).get("logo") == art, who + " guarda o desenho")
+	var tex := RealOrgs.logo(e)
+	_check(tex != null and tex.get_width() > 64, who + " mostra o logo montado")
+	var white := LeagueSheet.crest(e, true).get_image()
+	var c := white.get_pixel(white.get_width() / 2, white.get_height() / 2)
+	_check(is_equal_approx(c.r, 1.0) and is_equal_approx(c.g, 1.0) and is_equal_approx(c.b, 1.0), who + " tem a versão branca")
+	_check(LeagueSheet.put_on(id, mine, fict, w) == "" and not LeagueSheet.now(id, fict).has("logo_art"), who + " tira o logo montado")
 
 
 func _crest() -> String:

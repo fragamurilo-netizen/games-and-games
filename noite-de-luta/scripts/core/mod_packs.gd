@@ -770,6 +770,10 @@ static func images_of(p: Dictionary) -> Array:
 	for row: Dictionary in p.ligas.values():
 		if row.has("ficha"):
 			out.append_array(Workshop.images_in("competicao", row.ficha))
+	for part: String in ["academias", "ligas"]:
+		for row: Dictionary in p[part].values():
+			if row.has("desenho"):
+				out.append_array(Workshop.images_in("logo", row.desenho))
 	return out
 
 
@@ -794,6 +798,10 @@ static func clean(part: String, v: Variant) -> Dictionary:
 	var image: String = IMAGES[part]
 	if _inside(src.get(image)):
 		row[image] = src[image]
+		# O escudo feito na Oficina leva o desenho, para abrir de novo no editor.
+		var art := LogoDesign.clean(src.get("desenho")) if part != "atletas" and src.get("desenho") is Dictionary else {}
+		if not art.is_empty():
+			row["desenho"] = art
 	for key: String in COLORS[part]:
 		if src.get(key) is String and Color.html_is_valid(src[key]):
 			row[key] = "#" + Color(String(src[key])).to_html(false)

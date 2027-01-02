@@ -77,6 +77,11 @@ static func sealed(k: String, check: Callable, group := "") -> Dictionary:
 	return {"k": k, "nome": "", "tipo": "pronto", "limpa": check, "ini": {}, "grupo": group, "dica": "", "fixo": true}
 
 
+## Uma criação inteira de outro tipo dentro desta (o logo de uma liga): a linha abre o editor dela por cima deste.
+static func made(k: String, title: String, kind: String, group := "") -> Dictionary:
+	return sealed(k, Workshop.book(kind).clean, group).merged({"nome": title, "fixo": false, "criar": kind}, true)
+
+
 ## As linhas com o nome que vale para este atleta.
 static func worded(fields: Array, fem: bool) -> Array:
 	return fields.map(func(f: Dictionary) -> Dictionary: return f.merged({"nome": f.nome_f}, true) if fem and f.has("nome_f") else f)
@@ -308,6 +313,8 @@ static func shown(f: Dictionary, v: Variant) -> String:
 			return I18n.t("Ligado") if v else I18n.t("Desligado")
 		"texto", "cor":
 			return String(v)
+		"pronto":
+			return I18n.t("Editar") if v is Dictionary and not (v as Dictionary).is_empty() else I18n.t("Criar")
 		"imagem":
 			return I18n.t("Trocar") if String(v) != "" else I18n.t("Escolher")
 		"musica":

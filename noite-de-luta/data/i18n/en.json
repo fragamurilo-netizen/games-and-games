@@ -28603,5 +28603,9 @@
 	"Vazio, sai a sigla da casa.": "Empty: the house initials are used.",
 	"Vazio, sai a sigla da casa. Aparece na sigla grande e, sem símbolo, nos tamanhos pequenos.": "Empty: the house initials are used. They show in the big initials and, without a symbol, at small sizes.",
 	"Bandeiras dos países, de flag-icons e country-flag-icons. Licença MIT.": "Country flags from flag-icons and country-flag-icons. MIT License.",
-	"As bandeiras dos países vêm de flag-icons, de Panayiotis Lipiridis, e de country-flag-icons, de Nikolay Kuchumov, distribuídas sob a licença MIT. Os textos das licenças seguem abaixo.": "The country flags come from flag-icons, by Panayiotis Lipiridis, and country-flag-icons, by Nikolay Kuchumov, distributed under the MIT license. The license texts follow below."
+	"As bandeiras dos países vêm de flag-icons, de Panayiotis Lipiridis, e de country-flag-icons, de Nikolay Kuchumov, distribuídas sob a licença MIT. Os textos das licenças seguem abaixo.": "The country flags come from flag-icons, by Panayiotis Lipiridis, and country-flag-icons, by Nikolay Kuchumov, distributed under the MIT license. The license texts follow below.",
+	"oficina|Logo montado": "Built logo",
+	"oficina|Escudo em imagem": "Image crest",
+	"Criar escudo": "Create crest",
+	"Mudar escudo": "Change crest"
 }
