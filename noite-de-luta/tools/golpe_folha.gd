@@ -177,16 +177,24 @@ func _gather(st: FightStage2D, view: FightView3D, who: int, clock: float) -> voi
 ## Da pele da perna que bate à pele do alvo, em U: positivo é vão, negativo é perna dentro do corpo.
 func _gap(view: FightView3D, who: int, b: Variant, q: PackedVector3Array, mark: Dictionary) -> float:
 	var least := INF
-	for n in 24:
-		var k := lerpf(0.4, 1.36, n / 23.0) if b.kind != "frontal" else 1.0
-		var at := FightView3D.StrikeFlow._edge(q, b.swing, k)
-		var thick: float = view._blow._limb_girth(who, k, 1.0) if b.kind != "frontal" else 0.30
-		for t: Transform3D in mark.flesh:
+	var body: Dictionary = view._figs[who]
+	var girth: PackedFloat32Array = view._blow._edge_girth(who, b, float(body.joints.U), q, b.way)
+	var legs: PackedVector3Array = FightView3D.StrikeFlow._blade(q, b, Basis.IDENTITY, Vector3.ZERO)
+	for some: Variant in mark.flesh:
+		for n in legs.size():
+			if some is Array:
+				var ruler: float = (some[1] as Transform3D).basis.y.length()
+				var at: Vector3 = (some[1] as Transform3D) * legs[n]
+				var out := maxf(0.0, maxf(some[0].low - at.y, at.y - some[0].high))
+				var side: float = Vector2(at.x, at.z).length() - some[0].radius(at)
+				least = minf(least, ((Vector2(out, maxf(0.0, side)).length() if out > 0.0 else side) / ruler - girth[n]) / float(body.joints.U))
+				continue
+			var t: Transform3D = some
 			var inv := t.affine_inverse()
-			var c := inv * at
+			var c := inv * legs[n]
 			var s := c.length()
 			var slope := (inv.basis.transposed() * (c / s)).length()
-			least = minf(least, (s - 1.0) / slope - thick)
+			least = minf(least, ((s - 1.0) / slope - girth[n]) / float(body.joints.U))
 	return least
 
 

@@ -30,6 +30,7 @@ const Strike := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const Flow := preload("res://scripts/ui/fight2d/limb_flow_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
+const Hide := preload("res://scripts/ui/fight2d/hide_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
 const WHERE := [3, 5, 7, 4, 6, 8, 9, 11, 13, 15, 10, 12, 14, 16]
 const ROOTS := [0, 3, 6, 10]
@@ -49,6 +50,8 @@ class Volumes:
 	## Do punho ao meio da mão, e do tornozelo à sola.
 	var palm := 0.3
 	var span := 4.0
+	## A pele de cada parte, para o golpe parar nela.
+	var hide: Hide
 
 	func _init(body: Human3D) -> void:
 		var d := HumanData.get_one()
@@ -89,6 +92,15 @@ class Volumes:
 					if not limb.has(part):
 						limb[part] = PackedVector3Array()
 					limb[part].append(at)
+		var skin := trunk.duplicate()
+		skin[Body3D.side_bone(0, Body3D.P_UARM)] = limb.get(0, PackedVector3Array())
+		skin[Body3D.side_bone(0, Body3D.P_FARM)] = limb.get(1, PackedVector3Array())
+		skin[Body3D.side_bone(0, Body3D.P_THIGH)] = limb.get(10, PackedVector3Array())
+		skin[Body3D.side_bone(0, Body3D.P_SHIN)] = limb.get(11, PackedVector3Array())
+		# As costelas de baixo dobram com as costas e com o peito: valem nos dois.
+		if trunk.has(Body3D.B_CHEST) and trunk.has(Human3D.B_SPINE):
+			skin[Body3D.B_CHEST] = (trunk[Body3D.B_CHEST] as PackedVector3Array) + (trunk[Human3D.B_SPINE] as PackedVector3Array)
+		hide = Hide.new(body, skin)
 		for bone: int in trunk:
 			if bone != Body3D.B_CHEST:
 				_fit(bone, trunk[bone])
@@ -193,6 +205,8 @@ class Fighter3:
 	var wall := 0.0
 	## A perna do chute gravado vem com o corpo atrás: diante de um braço, é ele que sai da frente ou fica prensado.
 	var ram := Vector2(-1, 0)
+	## Os braços que essa perna empurrou neste quadro, em bits: quem é atropelado não escolhe a própria aceleração.
+	var shoved := 0
 
 	func _init(fig: Dictionary, volumes: Volumes) -> void:
 		f = fig
@@ -395,7 +409,7 @@ static func _grip(me: Fighter3, foe: Fighter3) -> void:
 static func _flow(me: Fighter3, legs: bool, dt: float, tick: int) -> void:
 	if not me.f.has("flow"):
 		me.f.flow = {}
-	var bits := Flow.step(me.f.flow, me.at, me.lengths, me.u, dt, tick, me.f.get("motion"), me.body.rig.dir, legs)
+	var bits := Flow.step(me.f.flow, me.at, me.lengths, me.u, dt, tick, me.f.get("motion"), me.body.rig.dir, legs, me.shoved)
 	for part in 4:
 		if bits & (1 << part):
 			_record(me, part * 3 if part < 2 else 6 + (part - 2) * 4, 2 if part < 2 else 3)
@@ -785,8 +799,8 @@ static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], tru
 		# Eixos quase cruzados não dizem o lado: cada um volta para o próprio corpo.
 		var dir := (line + apart * 0.22 * room).normalized()
 		var deep := room - gap
-		var ka := _yield_of(one, p, q)
-		var kb := _yield_of(two, q, p)
+		var ka := _yield_of(one, p, q, n, t)
+		var kb := _yield_of(two, q, p, m, s)
 		var wa0 := (1.0 - s) * one.give[a] * ka
 		var wa1 := s * one.give[a + 1] * ka
 		var wb0 := (1.0 - t) * two.give[b] * kb
@@ -806,12 +820,19 @@ static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], tru
 		two.at[b + 1] -= push * wb1
 		one.moved = true
 		two.moved = true
+		if kb < 0.9:
+			one.shoved |= 1 << p
+		if ka < 0.9:
+			two.shoved |= 1 << q
 	return hits
 
 
-## Quanto o membro `limb` cede para o membro `other` do adversário.
-static func _yield_of(s: Fighter3, limb: int, other: int) -> float:
-	return lerpf(1.0, 0.16, s.ram.y) if other < 2 and s.ram.x >= 0.0 and limb == 2 + int(s.ram.x) else 1.0
+## Quanto o membro `limb` cede para o osso `bone` do membro `other` do adversário, tocado na altura `k` dele. Perto do ombro o
+## braço não tem para onde ir: ali é a perna que para.
+static func _yield_of(s: Fighter3, limb: int, other: int, bone: int, k: float) -> float:
+	if other >= 2 or s.ram.x < 0.0 or limb != 2 + int(s.ram.x):
+		return 1.0
+	return lerpf(1.0, 0.16, s.ram.y * (smoothstep(0.30, 0.75, k) if bone == 0 else 1.0))
 
 
 ## Raio da carne numa altura do osso.
