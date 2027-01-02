@@ -409,9 +409,9 @@ static func migrate(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if not RealWorld.is_real_fighter(f) or f.vida.has("ligas") or f.vida.has("ufcstats"):
 			continue
-		var base := f.first + "|" + f.last
+		var base := "|".join(f.root_name())
 		if f.vida.has("espelho"):
-			var full := MirrorWorld.original(f.first + " " + f.last)
+			var full := MirrorWorld.source(f)
 			var split := full.find(" ")
 			if split >= 0:
 				base = full.left(split) + "|" + full.substr(split + 1)

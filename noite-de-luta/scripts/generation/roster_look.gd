@@ -24,7 +24,11 @@ const OPTIONS := {
 	"sh_t": Wardrobe.SHORTS_COLORS, "sh_ink": Wardrobe.SHORTS_COLORS, "sh_thread":Wardrobe.WEIGHTS, "sh_print": Wardrobe.PRINTS,
 	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
-const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1, "fab": 4294967295}
+const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1, "fab": 4294967295,
+	"rosto": 3, "rosto_semente": 4294967295, "rosto_regiao": 2, "tinge": 1, "pele_propria": 1, "drawn_portrait": 1,
+	"rosto_corte": 511, "rosto_pelos": 511, "rosto_forte": 1, "placa": 5}
+## Quem empresta a foto do rosto. O número é conferido contra o banco na hora de desenhar.
+const CAST := {"gente": 1 << 28, "studio_cast": 1 << 41}
 
 
 static func _controls(source: Dictionary) -> Dictionary:
@@ -52,10 +56,32 @@ static func _controls(source: Dictionary) -> Dictionary:
 				if not bank.is_empty():
 					out[k] = bank
 			continue
+		if k == "calcao":
+			# O calção desenhado na Oficina.
+			var drawn := ShortsDesign.clean(v)
+			if not drawn.is_empty():
+				out[k] = drawn
+			continue
+		if k in [Sculpt.BODY, Sculpt.FACE]:
+			# As réguas do criador.
+			var rule := Sculpt.clean(v, k)
+			if not rule.is_empty():
+				out[k] = rule
+			continue
+		if k == AthleteAnatomy.LENT:
+			var frame := AthleteAnatomy.frame_ok(v)
+			if not frame.is_empty():
+				out[k] = frame
+			continue
 		if k == "ink":
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():
 				out[k] = ink
+			continue
+		if k == "tinta":
+			var flash := InkCatalog.clean(v)
+			if not flash.is_empty():
+				out[k] = flash
 			continue
 		if k == "fxf":
 			# Só multiplicadores faciais previstos pelo ajuste de foto.
@@ -100,6 +126,9 @@ static func _controls(source: Dictionary) -> Dictionary:
 			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink","sh_glove","sh_boot"] else 0, OPTIONS[k].size() - 1)
 		elif k in MAXIMUM:
 			out[k] = clampi(int(v), 0, MAXIMUM[k])
+		elif k in CAST:
+			if int(v) >= -1 and int(v) < int(CAST[k]):
+				out[k] = int(v)
 		elif k in FRACTIONS:
 			out[k] = clampf(float(v), 0.0, 1.0)
 		elif k == "sk":
@@ -113,17 +142,24 @@ static func _controls(source: Dictionary) -> Dictionary:
 
 static func write(row: Dictionary, f: Fighter) -> void:
 	var look := _controls(f.look)
+	# Foto salva ou retrato desenhado é escolha deste aparelho: não viaja com o elenco.
+	look.erase("drawn_portrait")
 	look["semente"] = int(look.get("semente", f.face_seed))
 	look["base_visual"] = int(look.get("base_visual", f.eth))
-	var dna := VisualIdentity.resolve(look.semente, f.look)
-	for axis: String in VisualIdentity.AXES:
-		look["an_" + axis] = dna[axis]
+	# O corpo viaja como nasceu (genoma e formação), e não com cada medida travada: medida travada é escolha do jogador,
+	# e o atleta importado perdia o tipo físico que o atleta salvo tem.
+	look["dna"] = (f.look.get("dna", {}) as Dictionary).duplicate()
+	if look.dna.is_empty():
+		look.dna = VisualIdentity.genome(look.semente)
+	if f.look.has("treino"):
+		look["treino"] = (f.look.treino as Array).duplicate()
 	# Conserva os nomes por extenso da ficha (cabelo, pele, olhos, grisalho...)
 	# e substitui só os controles da edição anterior, inclusive os que foram desfeitos.
 	var visual: Dictionary = row.get("visual", {}).duplicate(true)
 	for key: String in _controls(visual):
 		visual.erase(key)
-	visual.erase("fxf")
+	for key: String in ["fxf", "dna", "treino"]:
+		visual.erase(key)
 	visual.merge(look, true)
 	row["visual"] = visual
 	# Só transporte medidas físicas que o jogador mudou.
@@ -135,6 +171,19 @@ static func write(row: Dictionary, f: Fighter) -> void:
 			row["envergadura"] = f.reach_cm
 		if not is_equal_approx(f.natural_kg, float(original[2])):
 			row["peso_habitual"] = f.natural_kg
+
+
+## O genoma e a formação que vieram no arquivo, só com números que o corpo aceita.
+static func _born(visual: Dictionary, look: Dictionary) -> void:
+	var dna: Variant = visual.get("dna")
+	if dna is Dictionary:
+		for axis: String in VisualIdentity.AXES:
+			var n: Variant = dna.get(axis)
+			if typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n)):
+				look.dna[axis] = clampf(float(n), -1.0, 1.0)
+	var form: Variant = visual.get("treino")
+	if form is Array and form.size() >= 4 and form.size() <= 10 and form.all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
+		look["treino"] = form.map(func(n: Variant) -> int: return clampi(int(n), -100, 100))
 
 
 static func apply(row: Dictionary, f: Fighter) -> void:
@@ -150,6 +199,7 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 			var fem := f.is_female()
 			var profile := f.look
 			f.look = {"dna": VisualIdentity.genome(edits.semente)}
+			_born(row.visual, f.look)
 			# A ficha continua responsável pelos ajustes finos e pelo grisalho.
 			for key: String in ["fx", "gr", "gris"]:
 				if profile.has(key):

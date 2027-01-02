@@ -14,8 +14,11 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	await _frames(8)
 	var w := Career.new_career("Equipe Nova Era", "NE", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
-	for i in 3:
+	# Três semanas de mundo, ou as que faltarem até haver um nocaute que passou do primeiro round.
+	for i in 12:
 		Career.advance_week(w, true)
+		if i >= 2 and w.bouts.values().any(func(b: Bout) -> bool: return b.reel.size() >= 2 and b.result.get("method") == "KO"):
+			break
 	w = GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	GameManager.world = w
 	Tutorial.skip(w)
@@ -223,8 +226,8 @@ func _tv(w: GameWorld, b: Bout) -> void:
 	player.refresh()
 	_check(player._stage == stage and player._pause and not stage.is_processing(), "Remontagem com pausa")
 	for btn: Button in player.find_children("*", "Button", true, false):
-		if btn.tooltip_text == I18n.t("Adicionar à minha lista"):
-			btn.button_pressed = true
+		if btn is ProgrammeLine and (btn as ProgrammeLine).title == I18n.t("Minha lista"):
+			btn.pressed.emit()
 			break
 	_check(TV.saved(w, b), "Salvar pela transmissão")
 	TV._owner = ""

@@ -588,7 +588,7 @@ lenda("zuzanna", "Zuzanna", "Kowalczyk", "", "POL", "Olsztyn", "pl", "slv", [199
       "muay_thai", "bjj", 165, 168, [7, 0, 0, 0], [4, 1, 2], [0, 0, 0], 2022, None, 66,
       ["falastrao", "guerreiro"], 40, [
           "Irmã mais nova de Agnieszka Kowalczyk, que fica no córner em todas as lutas.",
-          "Invicta em sete lutas, quatro por nocaute; está a um passo da liga.",
+          "Está invicta em sete lutas, quatro por nocaute, e a um passo da liga.",
       ], sexo="f", ativo=True, pot=82)
 lenda("benhadj", "Yanis", "Benhadj", "Le Sabre", "FRA", "Marselha", "maghreb", "naf", [2003, 6], "M77",
       "karate", "kickboxing", 180, 188, [5, 0, 0, 0], [4, 0, 1], [0, 0, 0], 2024, None, 60,

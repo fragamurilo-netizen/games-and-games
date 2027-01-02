@@ -2,6 +2,85 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
+## Rodada 293 de 02/01/2027 — CagePulse MMA 4.63.0 (versionCode 327) — O salto para o nível de console
+
+Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0. Cada frente tem o seu guia:
+
+| Frente | Guia |
+| --- | --- |
+| Imagem, sangue, luz, torcida, som, opções gráficas | [IMAGEM_PC.md](IMAGEM_PC.md), [AUDIO.md](AUDIO.md) |
+| Animação, golpes, chão, clinch, pés e quadril | [ANIMACAO_463.md](ANIMACAO_463.md) |
+| Jogabilidade e motor | [JOGABILIDADE_463.md](JOGABILIDADE_463.md) |
+| Como os lutadores de verdade se comportam, semana da luta, memória do mundo | [COMPORTAMENTO_REAL.md](COMPORTAMENTO_REAL.md), [CONTENDER_SERIES.md](CONTENDER_SERIES.md) |
+| Transmissão, entrada, árbitro e cabine | [TRANSMISSAO.md](TRANSMISSAO.md), [CENAS_DE_TV.md](CENAS_DE_TV.md) |
+| Interface e menus | [INTERFACE_CARTAZ.md](INTERFACE_CARTAZ.md) |
+| Modo atleta e academia 3D | [MODO_ATLETA.md](MODO_ATLETA.md) |
+| Edição e mods | [MODS.md](MODS.md) |
+| Cinturões 3D | [CINTUROES.md](CINTUROES.md) |
+| Lutas históricas, Reinado e Grand Prix | [MODOS_DE_JOGO.md](MODOS_DE_JOGO.md) |
+| Carreira de boxe | [CARREIRA_BOXE.md](CARREIRA_BOXE.md) |
+
+- Dirigente, locutor e entrevistador vestem paletó de pano: molde do moletom em `shirt_3d.gd`, desenho `piece == 3` em `shirt.gdshader`. As moças da placa usam `glam` em `human_skin.gdshader`.
+- Moças da placa pelas cinco fotos do dono: o sorriso com dentes vem de `look.mood` em `tv_card_3d.gd` e a testa relaxada de `mood` em `human_3d.gd`; cabelo em `ring_cast.gd` (`corte`, com `alto` para a risca arrumada de `hair_fall.gd`); top em V e malha fosca em `promo` de `human_cloth.gdshader`. Sem o fio solto na sobrancelha (`human_strands.gd`).
+- Nomes de gente por país, povo, década e sexo: `docs/NOMES.md`. Mudou o sorteio, então as provas que sorteiam atleta viram outro corpo.
+- `tools/cenas_filme.gd` espera a leitura dos retratos antes de filmar.
+- O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
+- O sangue ficou realista. O questionário de classificação da Play Store precisa ser respondido de novo marcando sangue realista antes de mandar esta versão. A faixa de 16 anos no Brasil comporta isso.
+- O retrato lido ainda não entra numa luta que começa antes de ele ficar pronto: nela o corpo segue a ficha (`FightStage2D.setup`), e o cabelo pode mudar na luta seguinte. As telas de antes da luta já pedem a leitura.
+- Elencos prontos em `data/world/elencos_*.bin`: mudou o gerador ou o elenco, rode `tools/elencos.gd -- --gravar`. Os corpos do PC (`data/elenco3d`, fora do git) saem de `tools/assar_elenco.gd`.
+
+### Modo atleta (frente 9)
+
+- Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).
+- A aba Propostas virou **Celular**. `athlete_screen.gd` saiu.
+- O relatório de `fight_training.gd` diz quem venceu o round (`winner`), e `sparring_screen.gd` esconde "Mais um round" quando a carreira pede um round só (`one`).
+- Uns 4 mil textos novos em inglês e espanhol, sem revisão de falante nativo.
+
+### Interface e menus em cartaz e fita (frente 8)
+
+Branch `claude/project-thread-81073x`. A versão e o código do APK não subiram. [As peças e as regras](INTERFACE_CARTAZ.md).
+
+- Todas as telas fora da luta foram redesenhadas: menu, Assistir, opções, pausa, empresário, presidente, modos, boxe rápido, notícias. Os fundos feitos por IA saíram; entraram fotos da arena e da academia do próprio jogo.
+- Opções gráficas: 33 ajustes, iguais na pausa e no menu. O que cada um faz na imagem está em `scripts/core/graphics_options.gd`.
+- A primeira luta rápida abre em 0,25 s (eram 20 s). Do LUTAR ao sino, 3,4 s; da revanche ao sino, 1,4 s. Medido no servidor, pela prova `gongo`.
+- `Promotions.org_key` dá a marca certa às noites do KSW, Oktagon, ACA e RIZIN.
+- `ExhibitionRoster.settle()` espera a leitura dos elencos quando o jogo fecha; antes ele caía se fosse fechado logo depois de abrir.
+- `assets/brand/ufc/{noite,ouro,vermelho,versus,cinturao,cinturao_ombro}.png` são do dono. Nenhuma tela usa mais, e ficaram guardados.
+- Nada foi testado em celular de verdade, em tablet nem em um PC com placa de vídeo. Inglês e espanhol não foram conferidos tela a tela.
+
+### Carreiras de boxe: boxeador e empresário
+
+Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).
+
+- Boxe → Carreira abre a porta com Boxeador e Empresário. A carreira antiga virou Carreira rápida e o arquivo dela não muda.
+- Mundo próprio de umas 850 pessoas em 21 categorias (`scripts/systems/boxing_life/`), arquivos novos `boxe_boxeador.cpb` e `boxe_empresario.cpb`.
+- 142 histórias e todos os textos em português, inglês e espanhol.
+- Duas provas novas na automação: `boxe-carreiras` e `boxe-carreira-jogada`.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
+### Lutas históricas, Reinado e Grand Prix numa noite só
+
+Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem junta as frentes da 4.63 faz isso. [Como funciona cada modo](MODOS_DE_JOGO.md) e [o estudo que pediu os modos](ESTUDO_JOGOS_MMA.md).
+
+- Lutas históricas: 386 noites com dia, arena, cartel e atletas da época, três objetivos de cada lado, início no round decisivo e comparação com o que aconteceu.
+- Reinado: defesa de cinturão sem limite, com desafiante e data escolhidos, corpo que só o tempo cura e parada quando o jogador quiser.
+- Grand Prix numa noite só: o dano vai de uma luta para a outra, e um reserva entra no lugar de quem não consegue voltar.
+- `historia_real.json`: método e round das lutas de cinturão de 2026 conferidos com as carreiras, e cartel da Amanda Nunes por método. A impressão de 26 semanas é a mesma.
+- O menu ganhou duas entradas por `ModeCards`. A frente dos menus pode desenhar do jeito dela.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
+### Saída do canto andando
+
+Base na 4.62.0, na mesma branch das Lutas históricas. Pedido do dono com foto: no começo do round o atleta vinha com o tronco para a frente e os dois pés atrás do quadril.
+
+- Do sinal até o alcance do outro cada um anda com passada gravada e pé pisado (`corner_walk_3d.gd`). [Como funciona](LUTA_3D.md#do-canto-até-o-outro).
+- A volta em torno do outro, o passeio da dupla e os passos de medir distância esperam os dois chegarem (`FightStage2D._arrived`).
+- `andar_probe -- --modo=canto` mede oito atletas, de 52 a 120 kg, com limite para cada um. A 4.62.0 reprova nos oito. A prova entrou na automação.
+- Na entrada de queda o calcanhar sobe aos poucos desde que o joelho está a um palmo da lona (`Clinch3D._kneel_down`). Antes ele só subia com o joelho já pousado, e a separação dos corpos podia pousar o joelho no mesmo quadro.
+- `andar_probe`, nos modos com direcional, e `direct_stage_probe` agora esperam a saída do canto antes de passar comandos ao motor, como a tela da luta já fazia. Os limites não mudaram.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ## Em aberto — Luta rápida, Competição, Noite e Arcade
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.

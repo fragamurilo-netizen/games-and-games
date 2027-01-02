@@ -10,7 +10,7 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation :
 	var turn := 0.84 + 0.080 * sin(style) + 0.020 * lens
 	var load := 0.12 * cos(2.4 * style) + 0.075 * lens
 	var pelvis := Basis(Vector3.UP, -lens * (turn - 0.24))
-	var hip := Vector3(load, (r.thigh_length + r.shin_length) * 0.957 + 0.25, -lens * load * 0.35)
+	var hip := Vector3(load, (r.thigh_length + r.shin_length) * 0.957 + 0.01, -lens * load * 0.35)
 	var chest := Basis(Vector3.UP, -lens * turn) * Basis(Vector3.RIGHT, -0.036 * lens) * Basis(Vector3.BACK, -0.04)
 	var neck := hip + chest.y * r.torso_length
 	var gaze := Basis(Vector3.UP, -lens * 0.065) * Basis(Vector3.BACK, -0.064 + 0.038 * cos(style) + elevation * .68)
@@ -33,7 +33,7 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation :
 		var shin := Body3D.side_bone(s, Body3D.P_SHIN)
 		b.pose_limb(foot, heel, heel + axis * float(b.rest_len[foot]), Vector3.UP)
 		var ankle := b.at(foot, b.rests[shin].origin + b.rests[shin].basis.y * float(b.rest_len[shin]))
-		var leg := Motion.solve(origin, origin, ankle, axis, r.thigh_length, r.shin_length, 0.0, 1.0)
+		var leg := Motion.solve(origin, origin, ankle, axis, r.thigh_length, b.shank(s), 0.0, 1.0)
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), origin, leg[0], axis)
 		b.pose_limb(shin, leg[0], leg[1], axis)
 		# Punho próximo junto à clavícula, o de fora mais alto e adiantado.
@@ -42,7 +42,7 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation :
 		var height := 0.065 * sin(style + s * 1.3)
 		var guard := Vector3(0.62 + load, -0.29 + height, flank * 0.96) if near else Vector3(1.37 - load, -0.06 + height, flank * 0.29)
 		if r.boxing:
-			guard += Vector3(0.03, -0.08, flank * 0.08) if near else Vector3(0.10, -0.08, 0.0)
+			guard += Vector3(0.03, 0.01, flank * 0.08) if near else Vector3(0.10, -0.08, 0.0)
 		var pole := Vector3(0.02, -1.0, flank * (0.29 if near else 0.09))
 		var arm := Motion.solve(shoulder, shoulder, neck + guard, pole, r.upper_arm, r.forearm, 0.24, 1.0)
 		var elbow: Vector3 = arm[0]

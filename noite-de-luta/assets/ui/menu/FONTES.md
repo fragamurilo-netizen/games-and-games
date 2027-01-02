@@ -9,14 +9,15 @@ Os quatro JPEG vêm do Wikimedia Commons. As páginas abaixo identificam as foto
 | `kayla-harrison.jpg` | [Kayla Harrison após o UFC 316](https://commons.wikimedia.org/wiki/File:President_Donald_Trump_congratulates_Kayla_Harrison_after_her_victory_during_UFC_316_%2854577590491%29_%28cropped%29.jpg) | Daniel Torok, White House |
 | `alex-cinturoes.jpg` | [Alex Pereira com os cinturões](https://commons.wikimedia.org/wiki/File:Freedom_250_press_conference_at_the_Lincoln_Memorial_on_June_12%2C_2026_-_26%28cropped%29.jpg) | U.S. Department of the Interior |
 
-O jogo aplica o enquadramento e as opções Original, Arena e Preto e branco em tempo de execução. Os arquivos acima preservam os recortes publicados no Commons. As capas que o jogador escolher no computador ou no celular ficam em `user://capas/`. Restaurar a foto original remove a substituição nesse aparelho.
+Os JPEG preservam os recortes publicados no Commons e servem só aos testes de retratos e de foto do menu: nenhuma tela os mostra e eles não entram no APK nem no Windows (`exclude_filter`). A foto que o jogador escolher para abrir o menu fica em `user://capas/`, neste aparelho. Voltar às fotos do jogo apaga essa cópia.
 
-As imagens `arena.png`, `academia.png` e `encarada.png` são capturas da arena 3D do próprio CagePulse, com câmeras e luzes diferentes. O jogo desenha os títulos, a marca e os controles sobre os fundos.
+## Fotos do próprio jogo
 
-As pranchas `bastidores.png`, `../profile/octogono.png` e `../eventos/noites.png` contêm nove cenários originais criados com geração de imagens para o CagePulse. São ambientações fictícias de arena, academia, estúdio, cinturão, túnel e octógono. As fotos dos atletas, a marca e os dados da carreira são camadas independentes.
+Nenhum fundo de tela é imagem gerada. Todos são capturas do 3D do CagePulse, feitas por `tools/capas_menu.gd` e impressas em uma ou duas tintas na hora de mostrar:
 
-A prancha `estrelas.png` reúne três ilustrações estáticas de Charles Oliveira, Islam Makhachev e Valentina Shevchenko criadas por geração de imagens para o menu do CagePulse. São interpretações artísticas sem vínculo ou endosso dos atletas. O jogo usa uma região da prancha por capa.
+| Pasta | O que é | Quem mostra |
+| --- | --- | --- |
+| `../capas/` e `pc/menus/` | lutas encenadas para a capa de cada modo | `MenuShots` |
+| `../cenarios/` e `pc/menus/cenarios/` | arena, octógono, grade, passarela e academia vazios, em cinza | `ArenaArt` |
 
-Em 3.59, `campeoes.png` substitui os quatro fundos fotográficos padrão por ilustrações estáticas de Alex Pereira, Kayla Harrison e Ilia Topuria, incluindo uma segunda composição de Pereira com cinturão. Prancha original criada por geração de imagens, sem endosso dos atletas. Os JPEG de acervo permanecem disponíveis para os testes de retratos.
-
-Na 4.0.3, `disputa.png` e `modalidades.png` são artes originais estáticas criadas por geração de imagens para a capa e os atalhos de modalidades. Retratam atletas fictícios adultos e uma arena. O cartaz interno de exibição e os quadros do combate vêm do próprio jogo.
+As pranchas geradas por imagem das versões antigas (`bastidores`, `octogono`, `noites`, `estrelas`, `campeoes`, `disputa`, `modalidades`) e os fundos de `ui/eventos`, `ui/profile` e `ui/atributos` saíram do jogo na 4.63.0.

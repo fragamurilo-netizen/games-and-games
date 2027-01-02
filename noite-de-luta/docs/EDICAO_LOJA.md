@@ -10,9 +10,11 @@ cd /tmp/loja && godot --headless --import # exporte o app a partir desta pasta
 
 * `tools/edicao_loja.gd` troca dados, traduções e textos do código com o mesmo dicionário do [mundo fictício](MUNDO_ESPELHO.md), tira os arquivos reais e grava `data/edicao_loja.json`, que o jogo lê em `Edition.store`.
 * `tools/edicao_loja_conferir.py` não usa o gerador: procura todos os nomes de origem, marcas e sites na cópia e compara o molde de cada frase (`%s`, `{o|a}`, barras). Qualquer sobra reprova.
+* O porte, o tipo de cabelo e de barba, a pele, o calção e o jeito de lutar e de entrar do atleta vão para o personagem, com a chave do nome fictício. Rosto, tatuagem, apelido e bordão não vão ([o que passa](MUNDO_ESPELHO.md)).
 * `--com-rostos` mantém os rostos baseados em atletas reais. Fica desligado porque nome trocado não dá direito de usar a aparência de alguém.
 * Blocos entre `# edicao_loja: inicio` e `# edicao_loja: fim` são tabelas só do mundo real e viram tabelas vazias.
 * O gerador só altera a cópia. A pasta de saída precisa ficar fora do projeto.
+* Os elencos prontos da Luta rápida (`data/world/elencos_*.bin`) não são copiados, porque guardam o nome de origem de cada atleta. `tools/edicao_loja_aab.sh` monta os da própria cópia com `tools/elencos.gd -- --gravar` antes de exportar.
 
 ## O que muda no jogo
 

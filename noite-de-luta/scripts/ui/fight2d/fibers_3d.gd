@@ -10,7 +10,7 @@ static func _direction(bend: float, twist: float, down: Vector3, free: float) ->
 ## Três tangentes unitárias. A origem segue o osso da cabeça e a
 ## gravidade atua no espaço da luta, inclusive quando o corpo cai.
 static func update(mesh: MeshInstance3D, r: Rig2D, hr: float, head: Vector3, fw: Vector3, up: Vector3,
-		neck: Vector3, waist: Vector3, tail: bool) -> void:
+		neck: Vector3, waist: Vector3, tail: bool, laid := false) -> void:
 	var back := clampf(float(r.hair_shape.back),0.2,1.0)
 	var p: Dictionary = r.pose
 	var basis := Basis(fw,up,fw.cross(up).normalized())
@@ -39,9 +39,10 @@ static func update(mesh: MeshInstance3D, r: Rig2D, hr: float, head: Vector3, fw:
 	mat.set_shader_parameter("end_dir",Vector4(third.x,third.y,third.z,drift+lag*0.32))
 	mat.set_shader_parameter("scale_ref",hr)
 	mat.set_shader_parameter("skull",Vector4(head.x,head.y,head.z,0.397*hr))
-	mat.set_shader_parameter("collar",Vector4(neck.x,neck.y,neck.z,0.337*hr))
+	mat.set_shader_parameter("collar",Vector4(neck.x,neck.y,neck.z,(0.25 if laid else 0.337)*hr))
+	# A mecha de `hair_fall.gd` já foi medida contra o tronco do atleta: as esferas só seguram o que balança para dentro.
 	var shoulder := neck.lerp(waist,0.24)
-	mat.set_shader_parameter("trap",Vector4(shoulder.x,shoulder.y,shoulder.z,0.516*hr))
+	mat.set_shader_parameter("trap",Vector4(shoulder.x,shoulder.y,shoulder.z,(0.36 if laid else 0.516)*hr))
 	if tail:
 		# A trança sai sempre pela nuca. A curva das costas é calculada
 		# no referencial do tronco para continuar valendo na queda.

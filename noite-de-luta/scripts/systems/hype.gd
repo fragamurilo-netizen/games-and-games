@@ -145,6 +145,7 @@ static func bout(w: GameWorld, b: Bout) -> Dictionary:
 	var h := pair(w, w.fighter(b.a), w.fighter(b.b), b.title, b.interim, ev.nation if ev != null else "")
 	# O que saiu da coletiva do lutador do jogador (Press).
 	var extra := Press.hype_reasons(b)
+	extra.append_array(SemanaLuta.hype_reasons(b))
 	if b.weigh.has("mic"):
 		extra.append(["Entrevista na pesagem", float(b.weigh.mic.hype)])
 	if not extra.is_empty() and b.status == "marcada":

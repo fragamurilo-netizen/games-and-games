@@ -170,6 +170,8 @@ static func _h(c: Color) -> String:
 ## O logo pronto, rasterizado em `px` (quadrado). `mode`: 0 = só a moldura (miniatura com a sigla),
 ## 1 = com o símbolo.
 static func texture(t: Team, px: int, mode: int = 1) -> Texture2D:
+	if t != null and not t.logo_art.is_empty():
+		return LogoArt.of_team(t, px, 2 if mode > 0 else 0)
 	if t != null and is_league(style_of(t)):
 		return OrgEmblems.mark_texture(t.short.to_upper(), league_frame(style_of(t)), t.color1, t.color2, px)
 	return texture_for(icon_of(t), style_of(t), t.color1 if t != null else Color("#333333"), t.color2 if t != null else Color("#DDDDDD"), px, mode)
@@ -472,10 +474,13 @@ static func _ribbon(x0: float, x1: float, y: float, h: float, p: Dictionary) -> 
 ## sombra no chão, contorno grosso por fora (o "keyline" dos logos de esporte), as camadas, um
 ## filete claro por dentro do contorno e o brilho de cima, preso à silhueta.
 static func _icon_svg(icon: String, p: Dictionary, cx: float, cy: float, side: float) -> String:
-	var d: Dictionary = GymLogoArt.ICON_DEF.get(icon, GymLogoArt.ICON_DEF["punho"])
+	return drawn_svg(GymLogoArt.ICON_DEF.get(icon, GymLogoArt.ICON_DEF["punho"]), "i" + icon, p, cx, cy, side)
+
+
+## O mesmo para qualquer desenho no formato de GymLogoArt. `uid` dá nome ao recorte dele no arquivo.
+static func drawn_svg(d: Dictionary, uid: String, p: Dictionary, cx: float, cy: float, side: float) -> String:
 	var k := side / 100.0
 	var ink := _h(p["ink"])
-	var uid := "i" + icon
 	var out := '<g transform="translate(%.2f %.2f) scale(%.4f)">' % [cx - side * 0.5, cy - side * 0.5, k]
 	var halves := ['<g>', '<g transform="translate(100 0) scale(-1 1)">'] if bool(d["sym"]) else ['<g>']
 	var sil := String(d["sil"])

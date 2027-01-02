@@ -138,12 +138,12 @@ func _show(spatial: bool) -> void:
 	_advance(60)
 	await _shot("11-cartoes","leitura")
 	if spatial:
-		_check(view._figs[0].plate.visible and st.rigs[0].belt == 0.0, "Dirigente ainda carrega o cinturão")
+		_check(view._figs[0].strap.visible and st.rigs[0].belt == 0.0, "Dirigente ainda carrega o cinturão")
 	_advance(62)
 	await _shot("12-cinturao","vitoria")
 	_check(st._winner == 0 and st.rigs[0].belt > 0.5,"Cinturão depois da leitura")
 	if spatial:
-		_check(view._figs[0].relief.visible and not view._figs[1].plate.visible,"Uma única fivela")
+		_check(view._figs[0].strap.visible and not view._figs[1].strap.visible,"Uma única fivela")
 	_check(before == w.rng.state, "RNG da carreira")
 	display.queue_free()
 	view = null

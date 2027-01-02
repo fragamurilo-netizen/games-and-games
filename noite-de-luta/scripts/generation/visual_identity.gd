@@ -54,6 +54,10 @@ const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "d
 	"pecs", "lats", "biceps", "triceps", "quads", "hamstrings", "calf_height", "waist", "cuts", "veins", "slope"] + JOINT_AXES
 
 
+## Semente do corpo de quem ganhou outro rosto (`MirrorWorld.disguise`).
+const BORN := "porte_de"
+
+
 static func genome(seed_value: int, salt: int = 0) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed_value, "identity-v1", salt])
@@ -97,6 +101,15 @@ static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
 	# inteiro e os controles individuais continuam tendo a última palavra.
 	if not custom and look.has("treino"):
 		_training(g, look)
+	if look.has(BORN):
+		# Personagem do mundo fictício: o rosto é da semente nova e o corpo, da semente do atleta que o inspirou.
+		var before := look.duplicate()
+		before.erase(BORN)
+		before.erase("semente")
+		var body := resolve(int(look[BORN]), before)
+		for axis: String in AXES + DETAILS:
+			if axis not in RealPhotos.HEAD_AXES:
+				g[axis] = body[axis]
 	return g
 
 
@@ -198,6 +211,8 @@ static func details(f: Dictionary, look: Dictionary) -> void:
 static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	var g := resolve(seed_value, look)
 	f["dna"] = g
+	if look.has(BORN):
+		f[BORN] = true
 	# O neurocrânio, maxila e mandíbula conservam relações, sem prender a mesma silhueta.
 	var width := float(g.width)
 	var length := float(g.length)
@@ -269,6 +284,10 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 		# 3.82: corpo medido na foto de corpo inteiro. O antebraço é lido em relação ao braço.
 		f.anatomy["medida"] = look.mc
 		f.anatomy["forearms"] = clampf(1.0 + AthleteAnatomy.measured(f, "forearm") - AthleteAnatomy.measured(f, "arm"), 0.8, 1.22)
+	if look.has(AthleteAnatomy.LENT):
+		var lent := AthleteAnatomy.frame_ok(look[AthleteAnatomy.LENT])
+		if not lent.is_empty():
+			f.anatomy = lent
 
 static func signature(f: Dictionary) -> PackedFloat32Array:
 	return PackedFloat32Array([float(f.fw) / float(f.fh), f.jaw, f.chin_width * 0.7,

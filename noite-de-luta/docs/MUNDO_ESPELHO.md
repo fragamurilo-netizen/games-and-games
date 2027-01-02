@@ -15,7 +15,19 @@ Ao escolher **Mundo fictício**, o jogador começa com a distribuição esportiv
 | PFL | Summit Combat League |
 | ONE Championship | KAI Championship |
 
-Os arquivos importados no editor do Mundo Real, as alterações pessoais desse editor e os históricos baixados ficam fora da criação fictícia. O nome da academia ou da organização criada pelo jogador continua valendo. Os retratos dos personagens saem do gerador do jogo com nova semente visual. A biblioteca de fotos e os estudos de rostos reais não participam desse desenho.
+Os arquivos importados no editor do Mundo Real, as alterações pessoais desse editor e os históricos baixados ficam fora da criação fictícia. O nome da academia ou da organização criada pelo jogador continua valendo.
+
+Desde a 4.63 o personagem é o mais parecido possível com o atleta que o inspirou, menos no que identifica a pessoa (decisão do dono em 2027-01-02):
+
+| Vem do atleta | É do personagem |
+| --- | --- |
+| altura, peso, envergadura, medidas do corpo tiradas da foto de corpo inteiro, tipo físico | nome e apelido |
+| tipo de cabelo, barba, cor do cabelo e tom da pele | rosto, da galeria e do gerador do jogo |
+| cores e corte do calção | tatuagens, sorteadas do catálogo próprio; do atleta fica só quanto da pele é tatuada |
+| atributos, estilo, guarda, jeito de andar, golpes, entrada e comemoração | marcas, ligas, eventos e academias |
+| cartel, história, posição e vínculos | bordões |
+
+`MirrorWorld.BODY` lista os campos que passam. `VisualIdentity.BORN` guarda a semente do corpo, separada da do rosto. A pessoa do retrato é escolhida primeiro pelo cabelo e pela barba, e os mais conhecidos escolhem antes. `tools/porte_ficticio_probe.gd` grava a ficha de cada um e `tools/porte_ficticio_compara.py` compara os mundos.
 
 ## Geração e salvamento
 

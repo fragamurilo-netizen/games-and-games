@@ -6,6 +6,7 @@ extends RefCounted
 ## Paga o fundo de treino e, se faltar, o bolso. Sem nenhum dos dois, a academia cobra em aula e,
 ## no fim, fecha a porta. Tudo em `w.athlete`; carreira de antes desta regra não tem dívida.
 const House := preload("res://scripts/systems/house_money.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
 
 const PARTS := 8
 const STRIKES := 3
@@ -17,6 +18,11 @@ const IDLE_MAX := 6.0
 
 
 static func begin(w: GameWorld, f: Fighter) -> void:
+	if w.athlete.has("am"):
+		# Amador ainda não deve a ninguém: paga a mensalidade e trabalha por fora.
+		w.athlete["dues"] = true
+		w.athlete["dues_from"] = w.week
+		return
 	# Duas bolsas médias para o nível dele: pesa igual para quem começa e para quem já é grande.
 	var per := 3000.0 + pow(maxf(0.0, float(f.level()) - 40.0), 2.2) * 9.0
 	var left := snappedf(per * 2.0, 100.0)
@@ -37,11 +43,15 @@ static func part(w: GameWorld) -> float:
 
 ## Mensalidade da equipe de treino por semana.
 static func dues(w: GameWorld, f: Fighter) -> float:
+	if w.week < int(w.athlete.get("isento", -1)):
+		return 0.0
 	return snappedf((45.0 + f.popularity * f.popularity * 0.2) * idle_rate(w, f), 5.0) if bool(w.athlete.get("dues", false)) else 0.0
 
 
 ## Quantas vezes a mensalidade normal ele paga por estar parado.
 static func idle_rate(w: GameWorld, f: Fighter) -> float:
+	if int((w.athlete.get("am", {"pro": 0}) as Dictionary).get("pro", -1)) < 0:
+		return 1.0
 	var idle := w.week - maxi(f.last_fight_week, int(w.athlete.get("dues_from", w.week)))
 	if idle < IDLE or not f.injury.is_empty():
 		return 1.0
@@ -119,10 +129,18 @@ static func _out(w: GameWorld, f: Fighter) -> void:
 
 
 static func tickets(w: GameWorld, b: Bout, f: Fighter) -> float:
-	return snappedf(House.gate(w, b, f) * TICKET_SHARE, 10.0) if bool(w.athlete.get("dues", false)) else 0.0
+	# Quem ajudou a vender a luta vende mais ingresso na própria torcida.
+	var push := 1.0 + clampf(float(b.promo.get("v", 0.0)) * 0.04, 0.0, 0.6)
+	return snappedf(House.gate(w, b, f) * TICKET_SHARE * push, 10.0) if bool(w.athlete.get("dues", false)) else 0.0
 
 
 static func on_bout(w: GameWorld, b: Bout, f: Fighter) -> void:
+	if f.id == int(w.athlete.get("id", -1)):
+		preload("res://scripts/systems/athlete_manager.gd").on_bout(w, b, f)
+		preload("res://scripts/systems/athlete_brands.gd").on_bout(w, b, f)
+		var thanks := Promo.bonus(b, f)
+		if thanks > 0.0:
+			w.user_team().add_money(w.week, "Bônus de divulgação", thanks)
 	var value := tickets(w, b, f)
 	if value > 0.0:
 		w.user_team().add_money(w.week, "Ingressos vendidos à torcida", value)

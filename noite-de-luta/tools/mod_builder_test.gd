@@ -171,7 +171,13 @@ func _career() -> void:
 	_pack = ModBuilder.create("Carreira", "Eu")
 	_assert(ModBuilder.take_model(_pack, "Alan Peres", w, model), "visual da carreira no pacote")
 	ModBuilder.edit(_pack, "academias", _gym, {"nome": "Casa do Vento", "cor1": "#112233"})
+	var house := ModBuilder.house_of("academias", _gym, {"nome": "Casa Nova", "cor1": "#123456"})
+	_assert(house.nome == "Casa Nova" and (house.c1 as Color).is_equal_approx(Color("#123456")), "casa do escudo")
+	_assert(ModBuilder.set_logo(_pack, "academias", _gym, {"simbolo": "touro"}, house) == "", "escudo da Oficina")
+	var drawn: Dictionary = ModPacks.installed(_pack).academias[_gym]
+	_assert(drawn.has("logo") and drawn.desenho.simbolo == "touro", "escudo guarda a imagem e o desenho")
 	ModBuilder.set_image(_pack, "academias", _gym, _picture(Color.YELLOW))
+	_assert(not (ModPacks.installed(_pack).academias[_gym] as Dictionary).has("desenho"), "imagem nova tira o desenho")
 	ModBuilder.apply()
 	var plain: Dictionary = Save.decode(Save.encode({}, w.to_dict()))["data"]
 	var on := _reopen(plain)

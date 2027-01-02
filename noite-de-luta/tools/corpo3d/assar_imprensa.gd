@@ -54,7 +54,7 @@ func _initialize() -> void:
 		var f := FighterGenerator.make(w, "F61" if fem else ["M77", "M84", "M70"][c % 3], 58.0, 29 + (c * 7) % 21, false, ["BRA", "USA", "GBR", "MEX", "JPN", "USA", "BRA", "USA", "USA", "BRA", "MEX", "USA"][c])
 		var r := Rig2D.from_fighter(w, f, 1.0)
 		r.outfit = "walk"
-		r.walk_top = 2 if c in [1, 4, 11] else 0
+		r.walk_top = 1
 		r.shirt = Color(shirts[c])
 		r.trim = r.shirt.lightened(0.04)
 		r.shorts = Color(["#1A1B1F", "#23262C", "#2B2A28"][c % 3])

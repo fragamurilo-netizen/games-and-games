@@ -1850,3 +1850,44 @@ zhu-kangjie;5 1 0;curto;n;-
 zokirjon-khoshimov;3 3 0;curto;s;-
 zoran-solaja;4 1 0;raspado;c;dr=mural fr=mural dl=mural fl=mural
 zumso-zuraev;3 4 0;raspado castanho;C;-
+jon-jones;4 2 0;maquina;c;pr=script
+khabib-nurmagomedov;3 2 1;curto;C;-
+francis-ngannou;5 2 0;raspado;c;-
+nate-diaz;3 1 0;maquina;s;-
+nick-diaz;3 1 0;maquina;s;-
+stipe-miocic;4 3 1;maquina;s;-
+dustin-poirier;4 1 0;curto castanho;c;C=script dl=geo fl=script fr=script
+jose-aldo;4 2 0;raspado;n;-
+tony-ferguson;4 1 0;raspado;c;-
+anderson-silva;3 2 0;raspado;n;-
+georges-st-pierre;4 1 0;raspado;n;pl=script
+ronda-rousey;4 3 0;preso loiro;n;-
+daniel-cormier;3 4 0;careca;s;-
+chuck-liddell;3 3 1;moicano;g;-
+brock-lesnar;5 2 0;raspado loiro;s;s=sword
+fedor-emelianenko;3 4 0;raspado;n;-
+wanderlei-silva;4 2 0;careca;n;-
+mauricio-rua;3 3 0;raspado;s;-
+lyoto-machida;3 2 0;curto;n;-
+vitor-belfort;5 1 0;raspado;n;-
+joanna-jedrzejczyk;3 1 0;preso castanho;n;-
+royce-gracie;2 2 0;curto;n;-
+henry-cejudo;4 2 0;curto;n;-
+urijah-faber;4 1 0;medio castanho;s;-
+frankie-edgar;4 2 0;raspado;s;-
+cain-velasquez;4 3 0;raspado;n;C=script
+junior-dos-santos;4 2 0;raspado;s;-
+alistair-overeem;5 2 0;careca;s;-
+mark-hunt;3 5 0;raspado;s;-
+tyron-woodley;5 1 0;raspado;c;-
+chris-weidman;4 2 0;raspado;s;-
+luke-rockhold;4 1 0;medio castanho;s;-
+chael-sonnen;4 2 0;curto castanho;n;-
+quinton-jackson;4 3 0;careca;c;-
+rashad-evans;4 2 0;careca;c;-
+tito-ortiz;4 2 0;raspado platinado;s;-
+randy-couture;4 2 0;raspado castanho;n;-
+matt-hughes;4 2 0;raspado castanho;n;-
+demetrious-johnson;3 2 0;raspado;n;-
+dan-henderson;4 2 0;raspado castanho;s;-
+yoel-romero;5 1 0;raspado;s;-

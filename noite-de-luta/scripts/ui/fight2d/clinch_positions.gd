@@ -11,7 +11,7 @@ const ANKLE := 0.07
 static func options(grip: String, wall: bool, mine: String, foe: String) -> Array:
 	var grapples := mine in ["wrestler", "greco", "judo", "sambo", "sumo", "bjj"]
 	if wall:
-		return ["grade_dupla", "grade_cabeca"] if grapples else ["grade_cabeca", "grade_dupla"]
+		return ["grade_dupla", "grade_perna", "grade_cabeca"] if grapples else ["grade_cabeca", "grade_quadro", "grade_dupla"]
 	match grip:
 		"nuca":
 			return ["nuca", "colar"]
@@ -113,7 +113,7 @@ static func sheet(name: String, t: Vector2, b: Vector2) -> Dictionary:
 			B.head = Vector3(-0.16, 0.96, -0.24)
 			B.look = Vector3(-0.9, -0.3, -0.3)
 			T.arm = [[["F.pel", Vector3(-0.30, 0.98, -0.66)], Vector3(-0.2, -0.4, 1), 0.45], [["F.pel", Vector3(-0.26, 1.10, 0.66)], Vector3(-0.2, -0.4, -1), 0.45]]
-			B.arm = [[["F.che", Vector3(-0.60, -0.46, -0.30)], Vector3(0.0, 0.15, -1), 0.5], [["F.che", Vector3(-0.46, -0.12, 0.62)], Vector3(0.0, -0.1, 1), 0.5]]
+			B.arm = [[["F.che", Vector3(-0.52, -0.62, -0.12)], Vector3(0.1, -0.35, -1), 0.4], [["F.che", Vector3(-0.50, 0.02, 0.30)], Vector3(0.1, -0.5, 1), 0.4]]
 			T.leg = _feet(T, 1.0, 0.66, 1.18, 0.42, 0, 0.45, 0.10)
 			B.leg = _feet(B, -1.0, 0.66, -0.34, 0.62, 0)
 		"grade_cabeca":
@@ -125,9 +125,34 @@ static func sheet(name: String, t: Vector2, b: Vector2) -> Dictionary:
 			B.head = Vector3(-0.14, 0.96, 0.26)
 			B.look = Vector3(-0.9, -0.3, 0.3)
 			T.arm = [[["F.che", Vector3(-0.34, -0.95, -0.62)], Vector3(-0.2, -0.4, 1), 0.5], [["F.wr0", Vector3(-0.12, 0.10, -0.14)], Vector3(-0.3, -0.8, -0.6), 0.25]]
-			B.arm = [[["M.che", Vector3(0.70, -1.05, 0.62)], Vector3(0.2, -0.7, -0.7), 0.35], [["F.che", Vector3(-0.56, -0.44, 0.40)], Vector3(0.0, 0.1, 1), 0.5]]
+			B.arm = [[["M.che", Vector3(0.70, -1.05, 0.62)], Vector3(0.2, -0.7, -0.7), 0.35], [["F.che", Vector3(-0.52, -0.56, 0.20)], Vector3(0.1, -0.35, 1), 0.4]]
 			T.leg = _feet(T, 1.0, 0.68, 1.16, 0.42, 1, 0.45, 0.12)
 			B.leg = _feet(B, -1.0, 0.64, -0.32, 0.60, 1)
+		"grade_perna":
+			# Queda travada na tela: cabeça na costela, mãos trancadas atrás das coxas e a perna de trás empurrando. Quem
+			# está preso abre a base, prende um braço por cima e empurra a cabeça para baixo.
+			T = _body(-1.72, 0.10, 0.765 - dt * 0.5, t.x, 34.0, 10.0, 1.0, 4.0)
+			B = _body(0.66, -0.04, 0.902 - db, b.x, 9.0, 6.0, -1.0, 3.0)
+			T.head = Vector3(0.52, 0.70, 0.50)
+			T.look = Vector3(0.75, -0.05, 0.65)
+			B.head = Vector3(-0.06, 0.96, -0.16)
+			B.look = Vector3(-0.62, -0.80, -0.2)
+			T.arm = [[["F.pel", Vector3(-0.50, -0.34, -0.40)], Vector3(-0.2, -0.5, 1), 0.35], [["F.pel", Vector3(-0.50, -0.28, 0.40)], Vector3(-0.2, -0.5, -1), 0.35]]
+			B.arm = [[["F.che", Vector3(-0.44, -0.72, -0.24)], Vector3(0.1, 0.1, -1), 0.45], [["F.head", Vector3(-0.30, 0.34, 0.12)], Vector3(0.4, -0.3, 1), 0.7]]
+			T.leg = _feet(T, 1.0, 0.72, 1.00, 0.46, 0, 0.5, 0.16)
+			B.leg = _feet(B, -1.0, 0.50, -0.20, 0.84, 0)
+		"grade_quadro":
+			# O preso faz quadro: antebraço no queixo, a outra mão no bíceps, e o quadril escapa para abrir espaço.
+			T = _body(-1.46, -0.16, 0.902 - dt, t.x, 16.0, 7.0, 1.0, -6.0)
+			B = _body(0.70, 0.16, 0.922 - db, b.x, 2.0, 2.0, -1.0, -14.0)
+			T.head = Vector3(0.22, 0.90, -0.36)
+			T.look = Vector3(0.95, 0.0, -0.25)
+			B.head = Vector3(0.06, 0.98, 0.20)
+			B.look = Vector3(-0.90, -0.48, 0.1)
+			T.arm = [[["F.che", Vector3(-0.22, -0.95, -0.62)], Vector3(-0.2, -0.4, 1), 0.5], [["F.pel", Vector3(0.34, 0.42, 0.58)], Vector3(-0.3, -0.5, -0.9), 0.6]]
+			B.arm = [[["F.head", Vector3(0.26, -0.42, -0.30)], Vector3(0.3, -0.5, -0.9), 0.55], [["F.el0", Vector3(0.12, 0.30, -0.14)], Vector3(0.2, -0.8, 0.6), 0.5]]
+			T.leg = _feet(T, 1.0, 0.62, 1.06, 0.44, 1, 0.45, 0.18)
+			B.leg = _feet(B, -1.0, 0.60, -0.28, 0.62, 1)
 		_:
 			# Esgrima dividida: cada um com um braço por dentro e um por fora, orelha com orelha.
 			T = _body(-1.12, -0.20, 0.922 - dt, t.x, 11.0, 6.0, 1.0, 8.0)
@@ -137,7 +162,7 @@ static func sheet(name: String, t: Vector2, b: Vector2) -> Dictionary:
 			B.head = Vector3(-0.24, 0.92, 0.32)
 			B.look = Vector3(-0.9, -0.25, -0.25)
 			T.arm = [[["F.che", Vector3(-0.42, -0.78, -0.62)], Vector3(-0.1, -0.55, 1), 0.60], [["F.che", Vector3(-0.44, -0.20, 0.60)], Vector3(0.0, 0.15, -1), 0.55]]
-			B.arm = [[["F.che", Vector3(-0.42, -0.78, -0.62)], Vector3(0.1, -0.55, -1), 0.60], [["F.che", Vector3(-0.44, -0.20, 0.60)], Vector3(0.0, 0.15, 1), 0.55]]
+			B.arm = [[["F.che", Vector3(-0.42, -0.78, -0.62)], Vector3(0.1, -0.55, -1), 0.60], [["F.che", Vector3(-0.30, -0.20, 0.66)], Vector3(0.0, 0.15, 1), 0.55]]
 			T.leg = _feet(T, 1.0, 0.54, 0.90, 0.44, 1, 0.2)
 			B.leg = _feet(B, -1.0, 0.52, 0.92, 0.46, 1, 0.15)
 	return {"T": T, "B": B}

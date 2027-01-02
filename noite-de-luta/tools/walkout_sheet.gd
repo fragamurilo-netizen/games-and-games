@@ -2,7 +2,7 @@ extends SceneTree
 ## Folha de quadros da entrada em 3D, com o tempo da caminhada marcado à mão.
 ## xvfb-run -a godot --audio-driver Dummy --path . --script res://tools/walkout_sheet.gd -- --out=X.png
 ## --filme=de,até grava esse trecho da caminhada com --write-movie X.avi --fixed-fps 30, sem montar a folha.
-##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=alex-pereira,jon-jones] [--org=ufc] [--fem]
+##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=alex-pereira,jon-jones] [--org=ufc] [--fem] [--boxe]
 
 
 func _arg(k: String, d: String) -> String:
@@ -32,7 +32,8 @@ func _run() -> void:
 	fb.record = {"w": 9, "l": 3, "d": 1}
 	if _arg("real", "") != "":
 		RealWorld.pending = true
-		w = WorldGenerator.generate(2027)
+		var kept := OS.get_environment("MUNDO")
+		w = GameWorld.from_dict(bytes_to_var(FileAccess.get_file_as_bytes(kept))) if kept != "" else WorldGenerator.generate(2027)
 		for f: Fighter in w.fighters.values():
 			if RealPhotos.eligible(f, w):
 				var key := RealPhotos.slug(f.first, f.last)
@@ -41,7 +42,10 @@ func _run() -> void:
 	if _arg("ent", "") != "":
 		fa.look["entrance"] = _arg("ent", "")
 	var st := FightStage2D.new()
-	st.setup(w, fa, fb)
+	if "--boxe" in OS.get_cmdline_user_args():
+		st.setup_boxing(w, fa, fb)
+	else:
+		st.setup(w, fa, fb)
 	var org := _arg("org", "")
 	if org != "":
 		var o: Dictionary = Promotions.ORGS.get(org, Promotions.ORGS["lgc"])
@@ -63,6 +67,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var film := _arg("filme", "")
+	RenderingServer.render_loop_enabled = film != ""
 	if film != "":
 		for who in _arg("quem", "0,1").split(","):
 			st._wk.t = st._wk.order.find(int(who)) * st._wk.seg_s + float(film.get_slice(",", 0))
@@ -83,8 +88,11 @@ func _run() -> void:
 			for i in 6:
 				st._process(1.0 / 60.0)
 			view._snap = true
-			for i in 3:
+			# Só o quadro fotografado é desenhado (com --fixed-fps 60); a camiseta de pano precisa de alguns para assentar.
+			for i in int(_arg("assenta", "20")):
+				st._process(1.0 / 60.0)
 				await process_frame
+			RenderingServer.force_draw(false)
 			shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)))
 	var rows := ceili(shots.size() / float(cols))
 	var sheet := Image.create(W * cols, H * rows, false, shots[0].get_format())

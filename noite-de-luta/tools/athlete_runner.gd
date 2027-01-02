@@ -88,7 +88,7 @@ func _ready() -> void:
 	UIManager.push("secoes")
 	UIManager.push("fighter",{"id":int(w.champions[f.division])})
 	await shot("06-rival")
-	check(UIManager.current().get_script().resource_path.ends_with("/athlete_screen.gd"),"Seções abre adversário em modo de consulta")
+	check(UIManager.current().get_script().resource_path.ends_with("/fighter_screen.gd"),"Seções abre a ficha do adversário")
 	UIManager.back()
 	UIManager.back()
 	UIManager.switch_area("athlete_offers")
@@ -103,12 +103,9 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var o: Dictionary = offers.front()
-	UIManager.current().call("_terms",o)
-	await shot("07-negociacao")
-	UIManager.close_modal()
 	var response := Program.negotiate(w,o,"bolsa15")
 	check(not response.gone and Negotiation.asked(o,"bolsa"),"Contraproposta de bolsa registrada")
-	UIManager.current().call("_book",o)
+	check(Mode.book(w,o).is_empty(),"Proposta aceita")
 	check(not Mode.book(w,o).is_empty(),"Proposta não pode ser aceita duas vezes")
 	var b := w.bout(f.bout_id)
 	if not check(b != null and int(f.camp.bout) == b.id,"Camp ligado à luta aceita"):
@@ -117,8 +114,10 @@ func _ready() -> void:
 	print("Camp terá ",b.week-w.week," semanas")
 	if DisplayServer.get_name() != "headless":
 		await get_tree().create_timer(2.6).timeout
-	UIManager.push("athlete_office",{"tab":"brands"})
+	UIManager.push("athlete_brands")
 	await shot("08-marcas")
+	UIManager.back()
+	UIManager.push("athlete_office")
 	var rng_before := w.rng.state
 	var deal := Program.quote(w,"midia",false)
 	var upfront := Program.quote(w,"midia",true)
@@ -156,8 +155,6 @@ func _ready() -> void:
 	check(w.rng.state == rng_before,"Agenda e contratos não alteram o sorteio")
 	UIManager.current().refresh()
 	await shot("08-aulas")
-	UIManager.current().call("_change","social")
-	await shot("08-rede")
 	var posts := Social.pitches(w,f)
 	for pitch: Dictionary in posts:
 		if pitch.k == "desafio":
@@ -176,7 +173,6 @@ func _ready() -> void:
 	var bid := b.id
 	var date := w.week
 	var rng := w.rng.state
-	var training_money := w.user_team().balance
 	GameManager.close_career()
 	check(GameManager.load_save(),"Continuação pelo arquivo de carreira")
 	w = GameManager.world
@@ -190,9 +186,11 @@ func _ready() -> void:
 	if has_video:
 		check(w.athlete.has("video"),"Contrato de vídeo restaurado")
 	UIManager.restart_career()
-	await UIManager.current().call("_next_week")
+	await UIManager.current().call("_advance")
 	check(w.week == date + 1 and w.athlete.diary.size() == 1 and w.athlete.activity == "livre","Atividade resolvida uma única vez")
-	check(w.user_team().balance > training_money,"Receita do seminário")
+	# O fundo também paga mensalidade, aula e equipe na mesma semana: a receita é a linha do seminário, e não o saldo do fim.
+	var paid := float(w.athlete.diary[-1].cash)
+	check(paid > 0.0 and w.user_team().ledger.any(func(e: Dictionary) -> bool: return int(e.week) >= date and is_equal_approx(float(e.value), paid)),"Receita do seminário")
 	if has_video:
 		check(not w.athlete.has("video") or float(w.athlete.video.extra) > 0.0,"Vídeo melhora o preparo")
 	if active:
@@ -208,7 +206,7 @@ func _ready() -> void:
 		if check(Career.pending_user_bouts(w).has(b),"Semana da luta aguarda o jogador"):
 			UIManager.current().call("_fight")
 			await shot("10-plano")
-			check(UIManager.current().screen_name=="fight_plan","Plano de luta")
+			check(UIManager.current().screen_name in ["promo", "fight_plan"],"O botão de lutar segue para a pesagem ou para o plano")
 			var total := f.fights()
 			var cash := w.user_team().balance
 			Career.simulate(w,b)
@@ -231,9 +229,10 @@ func _ready() -> void:
 			UIManager.back()
 	UIManager.switch_area("athlete_history")
 	await shot("12-trajetoria")
-	for key: String in ["skills","diary","money"]:
-		UIManager.current().call("_history_change",key)
+	for key: String in ["lutas","evolucao","caca","ganhos"]:
+		UIManager.current().call("_open",key)
 		await shot("13-"+key)
+	_posters(GameManager.world)
 	GameManager.flush()
 	GameManager.close_career()
 	check(GameManager.load_save() and Mode.selected(GameManager.world).fights() == f.fights(),"Cartel preservado ao reabrir")
@@ -242,6 +241,22 @@ func _ready() -> void:
 
 ## Percorre o fluxo normal de geração em thread, incluindo um atleta que
 ## entra na carreira com uma luta assinada pela simulação.
+## A virada da semana roda em outra thread: a limpeza das fotos tem de mexer só no espaço da carreira aberta.
+func _posters(w: GameWorld) -> void:
+	var promo := load("res://scripts/systems/athlete_promo.gd") as GDScript
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(promo.FOLDER))
+	var other := 1 if GameManager.slot != 1 else 2
+	var kept := "%s/%d_abc_vizinha.webp" % [promo.FOLDER, other]
+	var old := "%s/%d_abc_antiga.webp" % [promo.FOLDER, GameManager.slot]
+	for path: String in [kept, old]:
+		FileAccess.open(path, FileAccess.WRITE).store_string("foto")
+	promo.state(w).erase("tidy")
+	var id := WorkerThreadPool.add_task(func() -> void: promo.tidy(w))
+	WorkerThreadPool.wait_for_task_completion(id)
+	check(FileAccess.file_exists(kept) and not FileAccess.file_exists(old), "Foto de outra carreira fica, a da carreira antiga deste espaço sai")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))
+
+
 func _entry() -> void:
 	await UIManager.current().call("_start")
 	if not check(UIManager.current().screen_name == "athlete_select","Geração pela tela de nova carreira"):

@@ -46,7 +46,7 @@ func _ready() -> void:
 	Tutorial.skip(w)
 	UIManager.goto("settings")
 	var draft := Fighter.from_dict(f.to_dict().duplicate(true))
-	UIManager.push("look", {"id": f.id, "sample": draft, "tab": "rosto"})
+	UIManager.push("wardrobe", {"id": f.id, "sample": draft, "tab": "rosto"})
 	var page: Variant = UIManager.current()
 	_pick(page._modes, "3D")
 	page._put("an_width", -0.63)

@@ -21,9 +21,11 @@ static func macros(r: Rig2D) -> Dictionary:
 	var muscular := smoothstep(16.0 if r.fem else 18.0, 23.0 if r.fem else 26.0, lean_bmi)
 	var m := (0.19 if r.fem else 0.285) + 0.34 * muscle + 0.195 * muscular
 	m *= 1.0 - 0.44 * smoothstep(0.14, 0.35, fat)
-	if not (r.outfit in ["", "walk"]):
-		m = 0.35
-		w = clampf(0.5 + 0.35 * r.belly, 0.0, 1.0)
+	if not (r.outfit in ["", "walk", "ring"]):
+		# Gente de roupa: o porte vem do peso para a altura, com a barriga da função por cima.
+		var stout := bmi - (22.0 if r.fem else 24.0)
+		m = clampf(0.33 + 0.030 * stout, 0.20, 0.62)
+		w = clampf(0.5 + 0.30 * r.belly + 0.042 * stout, 0.0, 1.0)
 	var out := {}
 	for a: Array in [["average", 1.0 - m], ["max", m]]:
 		var lo := maxf(0.0, 1.0 - w * 2.0)
@@ -34,7 +36,7 @@ static func macros(r: Rig2D) -> Dictionary:
 	for k: String in mix:
 		out["m:%s-%s" % [sx, k]] = mix[k]
 	out["m:%s-old" % sx] = 0.6 * smoothstep(30.0, 62.0, float(face.get("age", 28)))
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		# A anatomia vem de uma escultura (docs/CORPO_ESTUDIO.md) e soma ao porte da ficha: `studio` é a
 		# forma do atleta em repouso e `cut` separa ou funde os músculos conforme a definição e a gordura.
 		var build := Build.profile(r)
@@ -62,7 +64,7 @@ static func morphs(r: Rig2D) -> Dictionary:
 		return clampf((float(f.get(key, base)) - base) * k, -lim, lim)
 	var h := func(key: String, k: float, lim := 0.9) -> float:
 		return clampf((float(a.get(key, 1.0)) - 1.0) * k, -lim, lim)
-	var fighter := r.outfit in ["", "walk"]
+	var fighter := r.outfit in ["", "walk", "ring"]
 	var o := {
 		"torso-muscle-pectoral": h.call("pecs", 3.5), "torso-muscle-dorsi": h.call("lats", 3.5),
 		"upperarm-shoulder-muscle": h.call("delts", 3.5), "upperarm-muscle": h.call("biceps", 2.2) + h.call("triceps", 2.2) + h.call("upper", 1.6),
@@ -141,6 +143,9 @@ static func morphs(r: Rig2D) -> Dictionary:
 	var extra: Dictionary = f.get("m3d", {})
 	for k: String in extra:
 		o[k] = clampf(float(o.get(k, 0.0)) + float(extra[k]), -1.5, 1.5)
+	var own := Sculpt.shapes(f)
+	for k: String in own:
+		o[k] = clampf(float(o.get(k, 0.0)) + float(own[k]), -2.0, 2.0)
 	return o
 
 
@@ -197,6 +202,7 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var natural := a.has("form")
 	var definition := float(porte.core) * (1. - pad)
 	var effect := {
+		"pelvis": 1.0 if r.fem else 0.0,
 		"oblique": definition * clampf(.84 + 1.6*(float(a.get("waist",1.))-1.),.55,1.) if natural else .0,
 		"posterior": tone * clampf(.48 + 2.9*(float(a.get("hamstrings",1.))-1.),.0,1.) if natural else .0,
 		"dorsal": back * (1.0 - .45 * pad),
@@ -213,10 +219,12 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"girdle": tone * (0.66 + 0.53 * trap + 0.19 * float(porte.lean_mass)),
 		"spine": tone * float(porte.back),
 		"arm": tone * float(porte.arms),
-		"shin": tone * float(porte.legs),
+		# Nelas a panturrilha é mais baixa em relevo: com o desenho inteiro a barriga da perna abria para fora.
+		"shin": tone * float(porte.legs) * (0.42 if r.fem else 1.0),
+		"shank": 1.0 if r.fem else 0.68,
 	}
 	for field: String in _fields:
-		var k := float(effect[field])
+		var k := float(effect[field]) + Sculpt.relief(r.face, field)
 		if is_zero_approx(k):
 			continue
 		var ids: PackedInt32Array = _fields[field][0]
@@ -342,7 +350,7 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
 	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate",
-			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "oblique", "posterior"]:
+			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "shank", "oblique", "posterior", "pelvis"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -372,6 +380,11 @@ static func _build_fields(d: HumanData) -> Dictionary:
 		var z := q.z
 		if y > 1.06 and y < 6.28 and z < 2.40:
 			_torso_planes(fields, i, q, side)
+		if y > -3.30 and y < 1.50 and z < 2.95:
+			# Na mulher a virilha e a dobra do glúteo ficam uns 6 cm abaixo da junta do quadril (ANSUR II); no molde
+			# eram 10, e a bacia comprida pesava o short. Sobe a bacia e estica a coxa até o joelho.
+			var rise := 1.0 - smoothstep(-0.62, 1.50, y) if y > -0.62 else smoothstep(-3.30, -0.62, y)
+			_add(fields, "pelvis", i, Vector3(0.0, 0.42 * rise, 0.0))
 		# A asa do dorsal afina na cintura e se alarga na axila. Mais
 		# volume junto à escápula num tronco compacto e menos na lombar.
 		# O mesmo deslocamento vale para o tecido do top e da camiseta.
@@ -514,6 +527,9 @@ static func _shin_planes(fields: Dictionary, i: int, u: float, v: Vector3, side:
 	depth -= back * (0.067 * medial + 0.053 * lateral - 0.043 * taper)
 	var width := 0.042 * lateral - 0.049 * medial + 0.038 * taper * (inside - outside)
 	_add(fields, "shin", i, Vector3(depth, 0.0, side * width))
+	# A linha do joelho ao tornozelo passa pelo meio da perna, e no molde a barriga da perna ficava 1 cm para fora dela:
+	# de frente a canela abria como um parêntese. Na perna de verdade o lado de dentro é o que mais aparece.
+	_add(fields, "shank", i, Vector3(0.0, 0.0, -side * 0.108 * smoothstep(0.01, 0.23, u) * (1.0 - smoothstep(0.45, 0.94, u))))
 
 
 ## Quanto cada ponto da pele sobe ao contrair, relativo ao eixo do osso no molde. A barriga do bíceps sobe

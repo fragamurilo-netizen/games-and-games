@@ -45,8 +45,8 @@ func _measure(i: int, f: Fighter, r: Rig2D) -> void:
 	var sk := AthleteAnatomy.measure(r.face, h, f.reach_cm)
 	var span: float = (sk.socket_span + 2.0 * (sk.upper_arm + sk.forearm + sk.hand)) * sk.unit_cm
 	_check(i, "envergadura", absf(span - f.reach_cm) < 0.1)
-	_check(i, "reserva da mão", absf(sk.hand - 0.68 * clampf(r.hand_size, 0.93, 1.12)) < 0.001)
-	_check(i, "massa", absf(kg / (0.98 * r.face.weight_kg) - 1.0) < 0.05)
+	_check(i, "reserva da mão", absf(sk.hand - AthleteAnatomy.HAND * clampf(r.hand_size, 0.93, 1.12)) < 0.001)
+	_check(i, "massa", absf(kg / r.face.weight_kg - 1.0) < 0.05)
 	# Diâmetros médios das seções amostradas por HumanFit, relativos à altura.
 	var arm := 2.0 * w[4] * cm / h
 	var thigh := 2.0 * w[5] * cm / h
@@ -56,7 +56,7 @@ func _measure(i: int, f: Fighter, r: Rig2D) -> void:
 	_check(i, "coxa", thigh > 0.085 and thigh < 0.129)
 	_check(i, "panturrilha", calf > 0.048 and calf < 0.076)
 	for side in 2:
-		var lengths := [r.upper_arm, r.forearm, r.thigh_length, r.shin_length]
+		var lengths := [r.upper_arm, r.forearm, r.thigh_length, body.shank(0)]
 		for part in lengths.size():
 			var limb: Array = u[Body3D.side_bone(side, part)]
 			_check(i, "comprimento %d/%d" % [side,part], absf(limb[0].distance_to(limb[1]) - lengths[part]) < 0.0001)

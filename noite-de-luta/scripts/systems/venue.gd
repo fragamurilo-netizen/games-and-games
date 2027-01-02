@@ -29,14 +29,20 @@ const CITY_CAP := {"Las Vegas": 19000, "Nova York": 19500, "Rio de Janeiro": 150
 	"Londres": 17000, "Abu Dhabi": 12000, "Paris": 15500, "Toronto": 19000, "Sydney": 18000,
 	"Cidade do México": 20000, "Tóquio": 16000, "Seul": 12000, "Xangai": 15000, "Varsóvia": 15000,
 	"Moscou": 14000, "Dublin": 9500, "Houston": 17000, "Miami": 18000, "Chicago": 20000,
-	"Riad": 11000, "Belo Horizonte": 13000, "Manchester": 16000}
+	"Riad": 11000, "Belo Horizonte": 13000, "Manchester": 16000, "Newark": 17000, "Salt Lake City": 18000, "Filadélfia": 19000,
+	"Los Angeles": 17500, "Boston": 18500, "Dallas": 18000, "Denver": 18500, "Seattle": 17000, "Nashville": 18000, "Kansas City": 18000,
+	"San Antonio": 17500, "Atlanta": 16000, "Tampa": 18500, "Austin": 14000, "Sacramento": 16500, "Oklahoma City": 16500, "Louisville": 20000,
+	"Charlotte": 18500, "Jacksonville": 14500, "Vancouver": 18500, "Winnipeg": 15000, "Montreal": 20000, "Perth": 14000, "Macau": 12000,
+	"Baku": 15000, "Doha": 9000, "Belgrado": 18000, "Singapura": 10500}
 const CAP_DEFAULT := 14000
 ## [tamanho do mercado, poder de compra] de cada cidade (as que faltam usam 0,9 e 1,0).
 const MARKET := {"Las Vegas": [1.3, 1.4], "Nova York": [1.35, 1.45], "Rio de Janeiro": [1.15, 0.8], "São Paulo": [1.2, 0.85],
 	"Londres": [1.25, 1.3], "Paris": [1.1, 1.2], "Abu Dhabi": [0.8, 1.6], "Tóquio": [1.1, 1.2], "Sydney": [1.05, 1.2],
 	"Cidade do México": [1.2, 0.75], "Toronto": [1.1, 1.15], "Varsóvia": [0.9, 0.8], "Dublin": [0.85, 1.05],
 	"Xangai": [1.0, 1.0], "Houston": [1.0, 1.1], "Chicago": [1.1, 1.15], "Miami": [1.05, 1.2], "Riad": [0.75, 1.7],
-	"Belo Horizonte": [0.85, 0.7], "Manchester": [0.95, 1.05]}
+	"Belo Horizonte": [0.85, 0.7], "Manchester": [0.95, 1.05], "Newark": [1.1, 1.25], "Filadélfia": [1.05, 1.15], "Los Angeles": [1.25, 1.35],
+	"Boston": [1.05, 1.25], "Dallas": [1.0, 1.15], "Salt Lake City": [0.95, 1.15], "Montreal": [1.05, 1.1], "Vancouver": [1.0, 1.15], "Perth": [0.95, 1.2],
+	"Singapura": [0.9, 1.35], "Macau": [0.85, 1.4], "Doha": [0.7, 1.7], "Baku": [0.85, 0.95], "Belgrado": [0.95, 0.75]}
 
 
 static func market(city: String) -> float:
@@ -230,6 +236,12 @@ static func crowd_factors(w: GameWorld, ev: FightEvent, city: String = "", natio
 				draw_name = f.short_name()
 	if pull >= 0.005:
 		out.append([I18n.t("Torcida conquistada em %s · %s") % [c, draw_name], minf(0.14, pull)])
+	var last := Memoria.procura(w, c, nation if nation != "" else ev.nation)
+	if not last.is_empty():
+		out.append(last)
+	var known := Publico.procura(w, nation if nation != "" else ev.nation)
+	if not known.is_empty():
+		out.append(known)
 	var overlap := competition(w, ev, c)
 	if overlap > 0.0:
 		out.append([I18n.t("Outro evento na cidade em data próxima"), -overlap])

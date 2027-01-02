@@ -94,7 +94,7 @@ static func _deal(w: GameWorld, key: String, weeks: int, k: float = 1.0) -> Dict
 	var t := w.user_team()
 	var rep := t.reputation if t != null else 50.0
 	var p := partner(key)
-	var base := base_fee(rep, audience(w)) * k
+	var base := base_fee(rep, audience(w)) * k * Publico.forca(w)
 	return {"partner": key, "fee": snappedf(base * float(p["fee_k"]), 10000.0), "fee_ppv": snappedf(base * float(p["ppv_fee_k"]), 10000.0),
 		"weeks": weeks, "asks": 0, "signed_rep": rep, "floor": FLOOR}
 

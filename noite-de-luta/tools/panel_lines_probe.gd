@@ -18,22 +18,33 @@ func _check(ok: bool, what: String) -> void:
 		printerr(what)
 
 
+## A linha que o estilo desenha num lado. Papel rasgado (TornBox) e fita inteira (TapeBox) não têm linha; a fita da
+## aba desenha só a tira de baixo.
+func _edge(box: StyleBox, side: Side) -> float:
+	if box is StyleBoxFlat:
+		return (box as StyleBoxFlat).get_border_width(side)
+	if box is TapeBox:
+		return (box as TapeBox).strip if side == SIDE_BOTTOM else 0.0
+	return 0.0 if box is TornBox else -1.0
+
+
+func _fill(box: StyleBox) -> Color:
+	return (box as StyleBoxFlat).bg_color if box is StyleBoxFlat else ((box as TapeBox).color if box is TapeBox else Color.TRANSPARENT)
+
+
 func _styles(th: Theme, tag: String) -> void:
 	for kind: String in ["CardHighlight", "Sheet", "InkBand"]:
-		var box := th.get_stylebox("panel", kind) as StyleBoxFlat
-		_check(box != null and box.border_width_top == 0, tag + " / " + kind)
-		_check(box != null and box.get_content_margin(SIDE_TOP) >= 12, tag + " / margem " + kind)
+		var box := th.get_stylebox("panel", kind)
+		_check(box != null and is_zero_approx(_edge(box, SIDE_TOP)), tag + " / " + kind)
+		_check(box != null and box.get_margin(SIDE_TOP) >= 12, tag + " / margem " + kind)
 	for kind: String in ["Button", "GhostButton", "InkButton"]:
-		var box := th.get_stylebox("normal", kind) as StyleBoxFlat
+		var box := th.get_stylebox("normal", kind)
 		# Contorno completo de um botão claro é permitido.
-		_check(box != null and box.border_width_top == box.border_width_left and box.border_width_bottom == box.border_width_right, tag + " / " + kind)
-	var ink := th.get_stylebox("normal", "InkButton") as StyleBoxFlat
-	var ghost := th.get_stylebox("normal", "GhostButton") as StyleBoxFlat
-	_check(ink.bg_color != ghost.bg_color, tag + " / opção ativa")
-	var focus := th.get_stylebox("focus", "Button") as StyleBoxFlat
-	_check(focus != null and focus.border_width_top > 0, tag + " / foco")
-	var selected := th.get_stylebox("pressed", "TabButton") as StyleBoxFlat
-	_check(selected != null and selected.border_width_bottom > 0, tag + " / aba selecionada")
+		_check(box != null and _edge(box, SIDE_TOP) >= 0.0 and is_equal_approx(_edge(box, SIDE_TOP), _edge(box, SIDE_LEFT)) and is_equal_approx(_edge(box, SIDE_BOTTOM), _edge(box, SIDE_RIGHT)), tag + " / " + kind)
+	var ink := _fill(th.get_stylebox("normal", "InkButton"))
+	_check(ink.a > 0.0 and ink != _fill(th.get_stylebox("normal", "GhostButton")), tag + " / opção ativa")
+	_check(_edge(th.get_stylebox("focus", "Button"), SIDE_TOP) > 0.0, tag + " / foco")
+	_check(_edge(th.get_stylebox("pressed", "TabButton"), SIDE_BOTTOM) > 0.0, tag + " / aba selecionada")
 
 
 func _frames(count: int) -> void:

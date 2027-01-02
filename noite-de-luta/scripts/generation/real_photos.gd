@@ -101,6 +101,8 @@ static func official_url(key: String) -> String:
 ## história, sem a marca de lutador ativo. A chave da história vale só
 ## dentro do próprio mundo, inclusive em carreiras de versões anteriores.
 static func eligible(f: Fighter, w: GameWorld = null) -> bool:
+	if FaceDesign.touched(f):
+		return false
 	# A chave de outra liga distingue homônimos. Não emprestar ao
 	# atleta do ONE a foto, o estudo ou o rosto do atleta da PFL.
 	if f != null and (f.vida.has("chave_ligas") or f.vida.has("espelho")):
@@ -116,17 +118,20 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 ## também tem a dele, sem ganhar com isso a busca de fotos do atleta real.
 static func likeness_key(f: Fighter, w: GameWorld = null) -> String:
 	if eligible(f, w) or worn(f):
-		return slug(f.first, f.last)
+		return slug_of(f)
 	return ""
 
 
 ## Personagem da loja com o rosto do próprio jogo. O homônimo de outra liga fica de fora.
 static func worn(f: Fighter) -> bool:
-	return Edition.faces and f != null and f.vida.has("espelho") and not f.vida.has("chave_ligas")
+	return Edition.faces and f != null and f.vida.has("espelho") and not f.vida.has("chave_ligas") and not FaceDesign.touched(f)
 
 
 ## Alguns homônimos têm ficha real, mas não podem compartilhar uma foto por nome.
 static func real_identity(f: Fighter, w: GameWorld = null) -> bool:
+	# Quem ganhou outro rosto na Oficina deixa de usar a foto, a silhueta e as medidas do atleta real.
+	if FaceDesign.touched(f):
+		return false
 	return eligible(f, w) or (RealWorld.is_real_fighter(f) and not f.vida.has("espelho") and not MirrorWorld.is_mirror(w))
 
 
@@ -323,7 +328,7 @@ static func seen(key: String) -> Dictionary:
 static func seen_origin(f: Fighter) -> int:
 	if f.vida.has("chave_ligas") or f.vida.has("espelho"):
 		return -1
-	var key := slug(f.first, f.last)
+	var key := slug_of(f)
 	seen(key)
 	return int(_seen_eth.get(key, -1))
 
@@ -350,7 +355,7 @@ static func wear_seen(f: Fighter) -> void:
 	# Homônimo de outra liga não herda o corpo do atleta fotografado.
 	if f.vida.has("chave_ligas") or f.vida.has("espelho"):
 		return
-	var row := seen(slug(f.first, f.last))
+	var row := seen(slug_of(f))
 	if row.is_empty() or f.look.has("ed"):
 		return
 	f.look.merge(row, true)
@@ -448,7 +453,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 		return f.look
 	# Um visual importado ou uma edição sem original guardado já é uma
 	# interpretação completa do jogador.
-	var key := slug(f.first, f.last)
+	var key := slug_of(f)
 	if hand_made(f):
 		# 3.27: escanear pelas fotos no aparelho vem depois da edição e vale por cima dela.
 		var scanned := PhotoModel.stored(key)
@@ -530,7 +535,7 @@ static func model_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	var portrait := portrait_look(f, w)
 	if is_same(portrait, f.look):
 		return f.look
-	var study := profile(slug(f.first, f.last))
+	var study := profile(slug_of(f))
 	var out := portrait.duplicate()
 	for key: String in PORTRAIT_ONLY:
 		out.erase(key)
@@ -541,6 +546,9 @@ static func model_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 			out[key] = f.look[key]
 		else:
 			out.erase(key)
+	if not f.look.has("ed") and not study.has("tt"):
+		# Sem registro de tatuagem, o atleta real entra limpo: o sorteio não inventa desenho em gente de verdade.
+		out["tt"] = 0
 	# O físico da ficha muda com a carreira. Um save de antes da 3.64 ainda tem o sorteado.
 	if int(f.look.get("fis", 0)) == 1 or not study.has("ms"):
 		for key: String in ["ms", "bf"]:
@@ -568,6 +576,12 @@ static func slug(first: String, last: String) -> String:
 		elif (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
 			out += c
 	return out.trim_suffix("-")
+
+
+## A chave do que o jogo sabe deste atleta. Não muda quando ele troca de nome.
+static func slug_of(f: Fighter) -> String:
+	var root := f.root_name()
+	return slug(root[0], root[1])
 
 
 static func path_for(first: String, last: String) -> String:
@@ -641,7 +655,7 @@ static func _available(path: String) -> bool:
 static func show_photo(f: Fighter, w: GameWorld = null) -> bool:
 	# O retrato particular continua disponível depois de aplicar as guias.
 	# A preferência por desenho não substitui uma foto oficial.
-	return has_photo(f, w) and (real_identity(f, w) or int(f.look.get("drawn_portrait", 0)) != 1)
+	return has_photo(f, w) and not FaceDesign.touched(f) and (real_identity(f, w) or int(f.look.get("drawn_portrait", 0)) != 1)
 
 
 static func count() -> int:

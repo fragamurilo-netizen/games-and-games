@@ -63,8 +63,8 @@ static func of_set(w: GameWorld, sid: int) -> Array:
 
 
 ## Chance de vencer pelo que as apostas enxergam (Combate.odds).
-static func chance(f: Fighter, opp: Fighter) -> float:
-	return Combate.odds(f, opp)
+static func chance(f: Fighter, opp: Fighter, w: GameWorld = null) -> float:
+	return Combate.odds(f, opp, w)
 
 
 ## Lugar previsto no ranking depois da luta: 0 = campeão, -1 = fora do ranking (amador). 3.31: a
@@ -109,7 +109,7 @@ static func read(w: GameWorld, o: Dictionary) -> Dictionary:
 	if f == null or opp == null:
 		return {}
 	var title := bool(o.get("title", false))
-	return {"chance": chance(f, opp), "now": w.rank_of(f),
+	return {"chance": chance(f, opp, w), "now": w.rank_of(f),
 		"win_rank": rank_after(w, f, opp, true, title), "loss_rank": rank_after(w, f, opp, false, title),
 		"camp": clampi(int(o["week"]) - w.week, 0, Camp.WEEKS), "show": float(o["show"]), "win": float(o["win"])}
 
@@ -128,6 +128,8 @@ static func selection_reason(w: GameWorld, o: Dictionary) -> String:
 	var lead := "%s até a data" % Fmt.plural(night.week-w.week,"semana","semanas")
 	if bool(o.get("title", false)) or bool(o.get("interim", false)):
 		return "%s · %s · disputa de %s no card." % [standing, lead, "cinturão interino" if bool(o.get("interim", false)) else "cinturão"]
+	if bool(o.get("substituto", false)):
+		return I18n.t("%s · substituto em cima da hora, %s. Sem camp inteiro: fôlego, defesa e leitura chegam abaixo.") % [standing, lead]
 	if bool(o.get("dwcs", false)):
 		return "Convite do Contender Series · %s. Uma luta não garante contrato." % lead
 	if String(o.get("belt", "")) != "":

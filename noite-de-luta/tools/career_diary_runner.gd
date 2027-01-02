@@ -2,7 +2,6 @@ extends "res://tools/tournament_path_runner.gd"
 ## Botões reais, save-base 3.31 e controles sintéticos de anulação/balança.
 const Diary := preload("res://scripts/systems/card_journal.gd")
 const Impact := preload("res://scripts/systems/career_impact.gd")
-const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
 var base_save := ""
 
 
@@ -84,7 +83,7 @@ func _play_from_plan(b: Bout, president := false) -> bool:
 	if president:
 		if not await _tap("Assistir ao confronto"):
 			return false
-	elif not await _tap("Preparar a luta") or not await _tap("Entrar no octógono"):
+	elif not await _tap("Preparar a luta") or not await _tap("Assistir"):
 		return false
 	var fight := UIManager.current()
 	if not _check(fight.screen_name == "fight" and fight.params.bout == b.id and fight._stage.visible,"Abriu a luta prevista no 2D padrão"):
@@ -93,7 +92,7 @@ func _play_from_plan(b: Bout, president := false) -> bool:
 	for i in 24:
 		if fight._state == "round":
 			fight._process(2.0)
-			if not await _tap("Pular"):
+			if not await _skip_round(fight):
 				return false
 			for k in 22:
 				if fight._state != "round":
@@ -309,7 +308,7 @@ func _president() -> void:
 	var voided := GameWorld.from_dict(loaded.to_dict().duplicate(true))
 	var invalid := voided.bout(bout_id)
 	invalid.result.overturned = true
-	Cycle.show(voided,voided.event(event_id),invalid)
+	BoutSheet.open(voided,voided.event(event_id),invalid)
 	await _frames()
 	_check(_modal_has("Resultado anulado") and not _modal_has("Vitória de"),"Controle: anulação não ganha rótulo de vitória")
 	UIManager.close_all_modals()

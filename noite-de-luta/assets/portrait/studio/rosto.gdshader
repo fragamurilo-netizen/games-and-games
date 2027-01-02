@@ -13,6 +13,10 @@ uniform sampler2D parts_mask : filter_linear, repeat_disable;   // olhos, nariz,
 uniform sampler2D detail_mask : filter_linear, repeat_disable;  // globo, sobrancelha, lábio, couro cabeludo
 uniform sampler2D relief_mask : filter_linear, repeat_disable;  // normal xy, barba, orelha
 uniform sampler2D age_map : filter_linear_mipmap, repeat_disable;
+uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_disable; // tatuagem do rosto e da cabeça
+uniform bool has_ink = false;
+uniform sampler2D traits_map : hint_default_white, filter_linear, repeat_disable; // sombra e marcas medidas do atleta real
+uniform float traits = 0.0;
 uniform vec4 hair_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec4 beard_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform bool has_hair = false;
@@ -511,6 +515,17 @@ void fragment() {
 		float temple = exp(-pow((abs(dx) - 0.203) / 0.020, 2.0)) * smoothstep(0.235, 0.33, uv.y) * (1.0 - smoothstep(0.42, 0.54, uv.y));
 		float facing = 1.0 + 1.6 * orientation.x * side;
 		c += (1.0 - c) * vec3(0.98, 0.95, 0.92) * (0.10 * strip + 0.06 * temple) * facing * (1.0 - 0.72 * whisker) * (1.0 - 0.7 * scalp) * (0.55 + 0.75 * tone) * (1.0 - throat);
+	}
+	// ---- o rosto do atleta: sobrancelha, sulcos, maçã do rosto e cor que a pele do doador não tem ----
+	if (traits > 0.0) {
+		vec2 q = (uv - vec2(0.25, 0.20)) / vec2(0.50, 0.60);
+		if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) {
+			vec3 k = (texture(traits_map, q).rgb - 0.5) * 2.0;
+			c = min(c * exp(k * traits * (1.0 - 0.9 * globe)), vec3(0.98));
+		}
+	}
+	if (has_ink) {
+		c *= mix(vec3(1.0), texture(ink_map, uv).rgb, (1.0 - globe) * (1.0 - lip) * (1.0 - whisker));
 	}
 	// ---- cabelo ----
 	// Abaixo do maxilar aparece o pescoço do corpo.

@@ -2,7 +2,6 @@ extends BaseScreen
 ## O painel refaz as previsões com o calendário atual. Só as confirmações
 ## passam ao sistema de carreira, que verifica o caixa e a janela de decisão.
 const Projects := preload("res://scripts/systems/house_projects.gd")
-const Art := preload("res://scripts/ui/components/menu_art.gd")
 var _mode := ""
 var _target := ""
 var _targets := {}
@@ -11,7 +10,6 @@ var _targets := {}
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = I18n.t("Projetos da casa" if UILayout.is_wide() else "Projetos")
-	max_content_width = 1270
 
 
 static func summary(w: GameWorld) -> String:
@@ -34,10 +32,6 @@ static func compact_title(w: GameWorld) -> String:
 	return I18n.t("Projetos  %d/%d") % [p.log.size() + 1, int(p.duration)]
 
 
-static func shortcut(w: GameWorld) -> Control:
-	return UIKit.menu_row("tactics", I18n.t("Projetos da casa"), summary(w), UIManager.push.bind("projects"))
-
-
 func refresh() -> void:
 	var w := world()
 	if w == null or Projects.modes(w).is_empty():
@@ -55,82 +49,78 @@ func refresh() -> void:
 	else:
 		_mode = p.mode
 		_target = "" if _mode == "base" else p.target
-	var target := _selected_label(w) if p.is_empty() else String(p.label)
-	c.add_child(_hero(w, p, target))
+	c.add_theme_constant_override(&"separation", 20)
+	var head := UIKit.vbox(UITokens.S2)
+	head.add_child(_poster(w, p))
+	if not p.is_empty():
+		head.add_child(_timeline(p))
+	var page := beside(head, 0.72)
 	if p.is_empty():
-		c.add_child(_choose(w))
-		c.add_child(_budget(w, p))
+		page.add_child(_choose(w))
+		page.add_child(_money(w, p))
+		_invest(w)
 	else:
-		c.add_child(_status(w, p))
-		c.add_child(_journal(p))
+		hide_footer()
+		page.add_child(_status(w, p))
+		page.add_child(_money(w, p))
+		if not p.log.is_empty():
+			page.add_child(_journal(p))
 	if not Projects.history(w).is_empty():
-		c.add_child(_history(w))
-	columnize(c, 0, 2, 1)
+		page.add_child(_history(w))
 
 
 func _selected_label(w: GameWorld) -> String:
 	return w.user_team().name if _mode == "base" else _targets.get(_target, I18n.t("Selecione um atleta"))
 
 
-func _hero(w: GameWorld, p: Dictionary, target: String) -> Control:
-	var panel := UIKit.ink_card(func(box: VBoxContainer):
-		var h := UIKit.hbox(18)
-		var copy := UIKit.vbox(3)
-		copy.size_flags_horizontal = SIZE_EXPAND_FILL
-		var heading := I18n.t("Novo projeto  /  8 semanas") if p.is_empty() else summary(w)
-		copy.add_child(UIKit.kicker(heading, UIColors.D_ACCENT))
-		copy.add_child(UIKit.label(target, "Title", true))
-		var rep := I18n.t("Prestígio") if w.is_president() else I18n.t("Reputação")
-		copy.add_child(UIKit.label("%s  %d     /     %s  %d" % [rep, roundi(w.user_team().reputation), Season.meter_short(w), roundi(float(w.support.get("v", 0)))], "Small", true))
-		h.add_child(copy)
-		var id := int(w.champions.get(_target, -1)) if w.is_president() else (-1 if _mode == "base" or _target == "" else int(_target))
-		var f := w.fighter(id)
-		if f != null:
-			h.add_child(FightKit.portrait(w, f, 114, w.user_team().color1))
-		else:
-			var crest := TeamBadge.new()
-			crest.team = w.user_team()
-			crest.custom_minimum_size = Vector2(96, 96)
-			h.add_child(crest)
-		box.add_child(h)
-		if not p.is_empty():
-			_timeline(box, p)
-	, UITokens.S2)
-	Art.photo(panel, Art.ARENA if w.is_president() else Art.GYM, Color(.4,.4,.4))
-	return panel
+## Quem o projeto banca, num cartaz: o atleta, o campeão da categoria ou a equipe.
+func _poster(w: GameWorld, p: Dictionary) -> Control:
+	var id := int(w.champions.get(_target, -1)) if w.is_president() else (-1 if _mode == "base" or _target == "" else int(_target))
+	var f := w.fighter(id)
+	var name_ := I18n.t(Projects.OFFERS[_mode].name)
+	var why := I18n.t("8 semanas") if p.is_empty() else I18n.t("%d de %d %s") % [int(p.score), int(Projects.OFFERS[_mode].goal), I18n.t(Projects.OFFERS[_mode].unit)]
+	if w.is_president():
+		why = "%s. %s" % [String(_targets.get(_target, p.get("label", ""))), why]
+	if f == null:
+		return HubKit.sized(CoverPoster.make(name_, "arena" if w.is_president() else "academia", why))
+	var out := AthletePoster.of_prize(w, f, name_, why)
+	out.custom_minimum_size.y = HubKit.poster_height()
+	return out
 
 
-static func _timeline(box: VBoxContainer, p: Dictionary) -> void:
+## As semanas do projeto: branca a que somou, apagada a que passou em branco, vermelha a de agora.
+static func _timeline(p: Dictionary) -> Control:
+	var box := UIKit.vbox(6)
 	var row := UIKit.hbox(6)
 	for week in int(p.duration):
-		var color := UIColors.D_LINE
+		var color := UIColors.LINE
 		if week < p.log.size():
-			color = UIColors.D_GREEN if int(p.log[week][1]) > 0 else UIColors.D_DIM
+			color = UIColors.TEXT if int(p.log[week][1]) > 0 else UIColors.DIM
 		elif week == p.log.size() and not p.has("result"):
-			color = UIColors.D_ACCENT
+			color = UIColors.L_RED
 		var tile := ColorRect.new()
 		tile.color = color
 		tile.mouse_filter = MOUSE_FILTER_IGNORE
-		tile.custom_minimum_size.y = 8
+		tile.custom_minimum_size.y = 10
 		tile.size_flags_horizontal = SIZE_EXPAND_FILL
 		row.add_child(tile)
 	box.add_child(row)
-	box.add_child(UIKit.label(I18n.t("%d de %d · %s    /    Até %s") % [int(p.score), int(Projects.OFFERS[p.mode].goal), I18n.t(Projects.OFFERS[p.mode].unit), GameWorld.fight_date_text(int(p.start) + int(p.duration) - 1, false)], "Small", true))
+	box.add_child(UIKit.label(I18n.t("Semana %d de %d. Até %s") % [mini(p.log.size() + 1, int(p.duration)), int(p.duration), GameWorld.fight_date_text(int(p.start) + int(p.duration) - 1, false)], "Small", true))
+	return box
 
 
 func _choose(w: GameWorld) -> Control:
-	var v := UIKit.card("Card", UITokens.S2)
-	v.add_child(UIKit.eyebrow(I18n.t("Estratégia"), UIColors.ACCENT))
+	var v := UIKit.vbox(0)
 	var items := []
 	for mode: String in Projects.modes(w):
-		var offer: Dictionary = Projects.OFFERS[mode]
-		items.append([mode, I18n.t(offer.name), Fmt.money(offer.cost)])
-	v.add_child(UIKit.option_grid(items, _mode, _pick_mode, items.size(), false))
+		items.append([mode, I18n.t(Projects.OFFERS[mode].name)])
+	v.add_child(OptionRow.pick(I18n.t("Projeto"), items, _mode, func(mode: String): _pick_mode.call_deferred(mode)))
 	if _mode != "base" and not _targets.is_empty():
-		v.add_child(UIKit.button(I18n.t("Trocar categoria" if w.is_president() else "Trocar atleta"), "GhostButton", _open_targets, "swap"))
+		v.add_child(OptionRow.go(I18n.t("Categoria" if w.is_president() else "Atleta"), _open_targets, "", _selected_label(w)))
+	v.add_child(UIKit.gap(8))
 	v.add_child(UIKit.label(I18n.t(Projects.OFFERS[_mode].rule), "", true))
 	_outlook(v, w, {})
-	return UIKit.card_panel(v)
+	return v
 
 
 func _pick_mode(mode: String) -> void:
@@ -139,9 +129,8 @@ func _pick_mode(mode: String) -> void:
 
 
 func _open_targets() -> void:
-	var box := UIKit.vbox(8)
 	var w := world()
-	box.add_child(UIKit.label(I18n.t("Escolha a categoria" if w.is_president() else "Escolha o atleta"), "Section", true))
+	var rows := []
 	var upcoming := Org.upcoming_events(w) if w.is_president() else []
 	for key: String in _targets:
 		var sub := ""
@@ -151,14 +140,27 @@ func _open_targets() -> void:
 				if ev.week >= w.week + Projects.LENGTH:
 					break
 				count += _marked(w, ev, key)
-			sub = I18n.t("Lutas marcadas em 8 semanas · %d") % count
+			sub = Fmt.plural(count, "luta marcada", "lutas marcadas")
 		else:
 			var f := w.fighter(int(key))
 			var b := Camp.bout_of(w, f)
 			var date := GameWorld.fight_date_text(b.week, false) if b != null else I18n.t("Sem luta")
-			sub = I18n.t("%s · Condição %d") % [date, floori(f.condition)]
-		box.add_child(UIKit.menu_row("check" if key == _target else "", _targets[key], sub, _pick_target.bind(key)))
-	box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", UIManager.close_modal))
+			var row := PaperRow.of(w, f, _pick_target.bind(key))
+			row.under = date
+			row.side = str(floori(f.condition))
+			row.low = I18n.t("Condição")
+			row.mine = key == _target
+			rows.append(row)
+			continue
+		rows.append(ProgrammeLine.make(_targets[key], sub, _pick_target.bind(key)))
+	var box: Control
+	if w.is_president():
+		box = UIKit.vbox(0)
+		box.add_child(UIKit.label(I18n.t("Escolha a categoria"), "Title", true))
+		for row: Control in rows:
+			box.add_child(row)
+	else:
+		box = PaperSheet.list(I18n.t("Escolha o atleta"), rows)
 	UIManager.show_modal(box, true)
 
 
@@ -179,8 +181,8 @@ func _marked(w: GameWorld, ev: FightEvent, div: String) -> int:
 ## Leitura das vendas e da posição no card. Os mesmos limites do projeto se
 ## aplicam à previsão, mas pesagem e resultados só contam após a luta.
 func _agenda(w: GameWorld, p: Dictionary, until: int) -> void:
-	var box := UIKit.vbox(10)
-	box.add_child(UIKit.label(_selected_label(w), "Section", true))
+	var box := UIKit.vbox(UITokens.S2)
+	box.add_child(UIKit.label(_selected_label(w), "Title", true))
 	var blocked: Array = Projects.seeded(w, _target) if p.is_empty() else p.excluded + p.seen
 	var total := 0
 	var rows := []
@@ -206,16 +208,17 @@ func _agenda(w: GameWorld, p: Dictionary, until: int) -> void:
 			var fill := floori(100.0 * int(sales.crowd) / maxi(1, int(sales.capacity)))
 			if fill >= 70 and main:
 				total += 1
-			detail = I18n.t("%d%% de ocupação · %s") % [fill, I18n.t("No card principal" if main else "Fora do card principal")]
+			detail = I18n.t("%d%% de ocupação. %s") % [fill, I18n.t("No card principal" if main else "Fora do card principal")]
 		rows.append([ev, detail])
 	var unit := I18n.t(Projects.OFFERS[_mode].unit)
-	box.add_child(UIKit.label(I18n.t("Projeção com os cards de hoje · %d %s") % [total, unit], "H3", true))
+	box.add_child(UIKit.label(I18n.t("Com os cards de hoje: %d %s") % [total, unit], "H3", true))
 	box.add_child(UIKit.label(I18n.t("A pesagem e a formação final de cada card podem mudar essa previsão."), "Small", true))
+	var lines := UIKit.vbox(0)
 	for row in rows:
 		var ev: FightEvent = row[0]
-		var date := GameWorld.fight_date_text(ev.week, false)
-		box.add_child(UIKit.menu_row("card", "%s · %s" % [date, ev.name], row[1], _open_card.bind(ev.id)))
-	box.add_child(UIKit.button(I18n.t("Fechar"), "GhostButton", UIManager.close_modal))
+		var date := GameWorld.fight_date_text(ev.week, false, ev.weekday())
+		lines.add_child(ProgrammeLine.say(ev.name, date, _open_card.bind(ev.id), row[1]))
+	box.add_child(lines)
 	UIManager.show_modal(box, true)
 
 
@@ -224,7 +227,9 @@ func _open_card(id: int) -> void:
 	UIManager.push("org_event", {"id":id})
 
 
+## O que já dá para dizer do projeto com o calendário de hoje.
 func _outlook(v: VBoxContainer, w: GameWorld, p: Dictionary) -> void:
+	v.add_child(UIKit.gap(8))
 	if w.is_president():
 		var until := w.week + Projects.LENGTH if p.is_empty() else int(p.start) + int(p.duration)
 		var events := 0
@@ -234,71 +239,76 @@ func _outlook(v: VBoxContainer, w: GameWorld, p: Dictionary) -> void:
 				break
 			marked += _marked(w, ev, _target)
 			events += 1
-		v.add_child(UIKit.kv(I18n.t("Eventos no prazo"), str(events)))
-		v.add_child(UIKit.kv(I18n.t("Lutas da categoria"), str(marked)))
 		if events > 0:
-			v.add_child(UIKit.button(I18n.t("Analisar cards"), "GhostButton", _agenda.bind(w, p, until), "card"))
+			v.add_child(ProgrammeLine.say(I18n.t("Lutas da categoria até lá"), str(marked), _agenda.bind(w, p, until), Fmt.plural(events, "evento no prazo", "eventos no prazo")))
 		else:
-			v.add_child(UIKit.button(I18n.t("Abrir eventos"), "GhostButton", UIManager.push.bind("events"), "card"))
+			v.add_child(ProgrammeLine.say(I18n.t("Nenhum evento no prazo"), I18n.t("Eventos"), UIManager.push.bind("events")))
 	elif _mode == "base" or _target == "":
+		var sub := ""
 		if _mode != "base":
-			v.add_child(UIKit.label(I18n.t("Contrate um atleta antes de investir ou comece pela Base."), "Small", true))
+			sub = I18n.t("Contrate um atleta antes de investir ou comece pela Base.")
 		elif not p.is_empty():
 			var names: Array[String] = []
 			for id in Projects.recruits(w, p):
 				names.append(w.fighter(int(id)).short_name())
-			v.add_child(UIKit.label(I18n.t("Elegíveis hoje · %s") % (", ".join(names) if not names.is_empty() else "0"), "Small", true))
-		v.add_child(UIKit.button(I18n.t("Buscar no mercado"), "GhostButton", UIManager.push.bind("market"), "search"))
+			sub = I18n.t("Já valem: %s") % ", ".join(names) if not names.is_empty() else I18n.t("Ninguém vale ainda")
+		if sub != "":
+			v.add_child(UIKit.label(sub, "Small", true))
+		v.add_child(ProgrammeLine.make(I18n.t("Procurar atletas"), I18n.t("Mercado"), UIManager.push.bind("market")))
 	else:
 		var f := w.fighter(int(_target))
 		if not w.is_user_fighter(f) or f.retired:
-			v.add_child(UIKit.colored(I18n.t("Atleta fora da equipe"), UIColors.ACCENT, "Small", true))
+			v.add_child(DuelSheet.warn(I18n.t("Atleta fora da equipe"), UIColors.RED))
 			return
 		var b := Camp.bout_of(w, f)
 		var out := maxi(f.suspension, maxi(int(f.injury.get("weeks", 0)), int(f.dope.get("left", 0))))
-		if out > 0:
-			v.add_child(UIKit.colored(I18n.t("Previsão de afastamento · %s") % Health.weeks_text(out), UIColors.ACCENT, "Small", true))
-		v.add_child(UIKit.kv(I18n.t("Condição física"), "%d / 100" % floori(f.condition)))
-		v.add_child(UIKit.kv(I18n.t("Próxima luta"), GameWorld.fight_date_text(b.week, false) if b != null else I18n.t("Sem data")))
-		v.add_child(UIKit.button(I18n.t("Treino do atleta"), "GhostButton", UIManager.push.bind("fighter", {"id":f.id, "tab":"treino"}), "glove"))
+		v.add_child(DuelSheet.facts([
+			[I18n.t("Afastado por"), Health.weeks_text(out) if out > 0 else "", UIColors.RED],
+			[I18n.t("Condição física"), str(floori(f.condition))],
+			[I18n.t("Próxima luta"), GameWorld.fight_date_text(b.week, false) if b != null else I18n.t("Sem data")]]))
+		v.add_child(ProgrammeLine.make(I18n.t("Treino do atleta"), "", UIManager.push.bind("fighter", {"id": f.id, "tab": "treino"})))
 
 
 func _amount(value: int) -> String:
 	return ("-" if value < 0 else "") + I18n.t("US$ %s") % Fmt.thousands(absi(value))
 
 
-func _budget(w: GameWorld, p: Dictionary) -> Control:
-	var v := UIKit.card("Card", UITokens.S2)
+func _warning(w: GameWorld) -> String:
+	var offer: Dictionary = Projects.OFFERS[_mode]
+	var out := I18n.t("Se falhar, perde o investimento e %d de %s.") % [int(offer.risk), Season.meter_name(w).to_lower()]
+	if _mode in ["preparo", "vitrine"]:
+		out += " " + I18n.t("A saída do atleta encerra o projeto sem prêmio.")
+	return out
+
+
+## A conta do projeto no papel, e o que a meta traz além do dinheiro.
+func _money(w: GameWorld, p: Dictionary) -> Control:
 	var offer: Dictionary = Projects.OFFERS[_mode]
 	var cost := int(p.get("expense", offer.cost))
-	var net := int(offer["return"]) - cost
-	v.add_child(UIKit.eyebrow(I18n.t("Patrocínio"), UIColors.ACCENT))
-	v.add_child(UIKit.kv(I18n.t("Caixa hoje"), Fmt.money(w.user_team().balance)))
-	v.add_child(UIKit.kv(I18n.t("Investimento"), _amount(cost)))
-	v.add_child(UIKit.kv(I18n.t("Prêmio pela meta"), _amount(offer["return"])))
-	v.add_child(UIKit.kv(I18n.t("Saldo se cumprir"), _amount(net), UIColors.GREEN if net >= 0 else UIColors.ACCENT))
-	var rep := I18n.t("prestígio") if w.is_president() else I18n.t("reputação")
-	var support := Season.meter_name(w).to_lower()
-	v.add_child(UIKit.label(I18n.t("Meta cumprida · +%d de %s e +%d de %s. %s") % [int(offer.support), support, int(offer.rep), rep, I18n.t(offer.bonus)], "Small", true))
-	var warning := I18n.t("Se falhar, perde o investimento e %d de %s.") % [int(offer.risk), support]
-	if _mode in ["preparo", "vitrine"]:
-		warning += " " + I18n.t("A saída do atleta encerra o projeto sem prêmio.")
-	v.add_child(UIKit.label(warning, "Small", true))
-	if p.is_empty():
-		var pay := UIKit.button(I18n.t("Investir %s") % _amount(cost), "PrimaryButton", _confirm.bind(w, cost, warning))
-		pay.disabled = w.user_team().balance < cost or (_mode != "base" and _target == "")
-		v.add_child(pay)
-		if w.user_team().balance < cost:
-			v.add_child(UIKit.colored(I18n.t("Caixa insuficiente"), UIColors.ACCENT, "Small", true))
-		v.add_child(UIKit.label(I18n.t("Um projeto por vez. Após 4 semanas, se a meta estiver pendente, você pode comprar mais 2 semanas ou encerrar com reembolso de 25%."), "Meta", true))
-	return UIKit.card_panel(v)
+	var rep := I18n.t("Prestígio") if w.is_president() else I18n.t("Reputação")
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(PaperSheet.of(PaperTable.make(I18n.t("Se cumprir a meta"), [""], [
+		[I18n.t("Prêmio"), _amount(offer["return"])],
+		[Season.meter_name(w), "+%d" % int(offer.support)],
+		[rep, "+%d" % int(offer.rep)],
+		[I18n.t("Saldo"), _amount(int(offer["return"]) - cost)]]).bill()))
+	v.add_child(UIKit.label(I18n.t(offer.bonus) + " " + _warning(w), "Small", true))
+	return v
+
+
+## O rodapé com a decisão. Sem caixa ou sem atleta, ele diz por que não dá.
+func _invest(w: GameWorld) -> void:
+	var cost := int(Projects.OFFERS[_mode].cost)
+	var poor := w.user_team().balance < cost
+	var words := I18n.t("Caixa insuficiente") if poor else I18n.t("Investir %s") % _amount(cost)
+	DuelSheet.answers(footer(), [[words, "PrimaryButton", _confirm.bind(w, cost, _warning(w)), poor or (_mode != "base" and _target == "")]])
 
 
 func _confirm(w: GameWorld, cost: int, warning: String) -> void:
 	var mode := _mode
 	var target := "team" if mode == "base" else _target
 	var offer: Dictionary = Projects.OFFERS[mode]
-	var body := I18n.t("%s · %s\n%s\n%s") % [_selected_label(w), _amount(cost), I18n.t(offer.rule), warning]
+	var body := I18n.t("%s, %s.\n%s\n%s") % [_selected_label(w), _amount(cost), I18n.t(offer.rule), warning]
 	UIManager.confirm(I18n.t("Investir em %s?") % I18n.t(offer.name), body, I18n.t("Investir"), func():
 		_save(Projects.start(w, mode, target), I18n.t("Projeto iniciado")))
 
@@ -314,10 +324,9 @@ func _save(ok: bool, msg: String) -> void:
 
 
 func _status(w: GameWorld, p: Dictionary) -> Control:
-	var col := UIKit.vbox(UITokens.S3)
-	var v := UIKit.card("Card", UITokens.S2)
+	var v := UIKit.vbox(UITokens.S2)
 	if Projects.review_open(p):
-		v.add_child(UIKit.eyebrow(I18n.t("Revisão aberta"), UIColors.ACCENT))
+		v.add_child(UIKit.section_header(I18n.t("Revisão aberta")))
 		var hint := I18n.t("Escolha uma vez antes da última virada. Sem decisão, o prazo original continua.")
 		var enough_time := true
 		var f := w.fighter(int(p.target)) if _mode == "preparo" else null
@@ -329,26 +338,24 @@ func _status(w: GameWorld, p: Dictionary) -> Control:
 				if int(p.duration) + Projects.EXTRA - p.log.size() - maxi(0, f.suspension - 1) < needed:
 					enough_time = false
 					hint += " " + I18n.t("Nem com a prorrogação dá tempo de atingir a meta.")
-		v.add_child(UIKit.label(hint, "Small", true))
+		v.add_child(UIKit.label(hint, "", true))
 		var cost := Projects.extra_cost(p)
-		var extra := UIKit.button(I18n.t("Mais 2 semanas · %s") % _amount(cost), "PrimaryButton", _review.bind(p, "extra"))
-		extra.disabled = w.user_team().balance < cost or not enough_time
-		v.add_child(extra)
-		v.add_child(UIKit.button(I18n.t("Manter o prazo"), "GhostButton", _review.bind(p, "keep")))
-		v.add_child(UIKit.button(I18n.t("Encerrar e receber %s") % _amount(Projects.refund(p)), "GhostButton" if enough_time else "PrimaryButton", _review.bind(p, "stop")))
+		var rows := UIKit.vbox(0)
+		if w.user_team().balance >= cost and enough_time:
+			rows.add_child(AnswerRow.make(I18n.t("Pedir mais 2 semanas"), I18n.t("O prêmio continua o mesmo."), _review.bind(p, "extra"), [], _amount(-cost)))
+		rows.add_child(AnswerRow.make(I18n.t("Manter o prazo"), I18n.t("Nada muda."), _review.bind(p, "keep")))
+		rows.add_child(AnswerRow.make(I18n.t("Encerrar agora"), I18n.t("Parte do dinheiro volta e o prêmio fica para trás."), _review.bind(p, "stop"), [], "+" + _amount(Projects.refund(p))))
+		v.add_child(rows)
 	else:
-		v.add_child(UIKit.eyebrow(I18n.t("Plano em curso"), UIColors.ACCENT))
 		if int(p.score) >= int(Projects.OFFERS[_mode].goal):
-			v.add_child(UIKit.colored(I18n.t("Mantenha as promessas até o fim." if _mode == "base" else "Meta alcançada. O prêmio sai ao fim do prazo."), UIColors.GREEN, "Small", true))
+			v.add_child(UIKit.colored(I18n.t("Mantenha as promessas até o fim." if _mode == "base" else "Meta alcançada. O prêmio sai ao fim do prazo."), UIColors.GREEN, "H3", true))
 		elif p.review != "":
 			v.add_child(UIKit.label(I18n.t("Prazo ampliado em 2 semanas." if p.review == "extra" else "Prazo original mantido."), "Small", true))
 		else:
-			v.add_child(UIKit.label(I18n.t("Revisão a partir de %s") % GameWorld.week_short(int(p.start) + Projects.REVIEW), "Small", true))
-	v.add_child(UIKit.label(I18n.t(Projects.OFFERS[_mode].rule), "Small", true))
+			v.add_child(UIKit.label(I18n.t("Dá para rever o plano a partir de %s.") % GameWorld.week_short(int(p.start) + Projects.REVIEW), "Small", true))
+	v.add_child(UIKit.label(I18n.t(Projects.OFFERS[_mode].rule), "", true))
 	_outlook(v, w, p)
-	col.add_child(UIKit.card_panel(v))
-	col.add_child(_budget(w, p))
-	return col
+	return v
 
 
 func _review(p: Dictionary, choice: String) -> void:
@@ -362,43 +369,37 @@ func _review(p: Dictionary, choice: String) -> void:
 		_save(Projects.review(world(), choice), I18n.t("Revisão concluída")))
 
 
+## Semana a semana, da mais nova para a mais velha: o que aconteceu e quanto somou.
 func _journal(p: Dictionary) -> Control:
-	var v := UIKit.card("Card", UITokens.S3)
-	v.add_child(UIKit.eyebrow(I18n.t("Boletim semanal"), UIColors.ACCENT))
-	if p.log.is_empty():
-		v.add_child(UIKit.label(I18n.t("O primeiro balanço chega ao fechar a semana."), "Small", true))
+	var rows := []
 	for i in range(p.log.size() - 1, -1, -1):
 		var entry: Array = p.log[i]
-		var h := UIKit.hbox(10)
-		var val := int(entry[1])
-		h.add_child(UIKit.badge(Fmt.signed(val) if val != 0 else "–", UIColors.GREEN if val > 0 else UIColors.MUTED, 18, 42))
-		var info := UIKit.vbox(1)
-		info.size_flags_horizontal = SIZE_EXPAND_FILL
-		info.add_child(UIKit.label(GameWorld.week_short(int(entry[0])), "Meta"))
-		info.add_child(UIKit.label(String(entry[2]), "Small", true))
-		h.add_child(info)
-		v.add_child(h)
-	return UIKit.card_panel(v)
+		var line := PaperRow.plain(GameWorld.week_short(int(entry[0])))
+		line.under = String(entry[2])
+		line.side = Fmt.signed(int(entry[1])) if int(entry[1]) != 0 else ""
+		rows.append(line)
+	return PaperSheet.list(I18n.t("Semana a semana"), rows)
 
 
 func _history(w: GameWorld) -> Control:
-	var v := UIKit.card("Card", UITokens.S1)
-	v.add_child(UIKit.eyebrow(I18n.t("Projetos recentes"), UIColors.ACCENT))
+	var v := UIKit.vbox(0)
+	v.add_child(UIKit.section_header(I18n.t("Projetos recentes")))
 	for p: Dictionary in Projects.history(w):
 		var net := int(p.income) - int(p.expense)
-		v.add_child(UIKit.menu_row("archive", "%s · %s" % [Projects.title(p), p.label], "%s · %s" % [Projects.result_text(p), _amount(net)], _open_report.bind(p)))
-	return UIKit.card_panel(v)
+		v.add_child(ProgrammeLine.say("%s, %s" % [Projects.title(p), p.label], _amount(net), _open_report.bind(p), Projects.result_text(p), UIColors.GREEN if net > 0 else UIColors.RED))
+	return v
 
 
 func _open_report(p: Dictionary) -> void:
-	var box := UIKit.vbox(12)
-	box.add_child(UIKit.label("%s · %s" % [Projects.title(p), p.label], "Section", true))
-	box.add_child(UIKit.label("%s · %s" % [Projects.result_text(p), GameWorld.week_short(int(p.end))], "H3", true))
-	box.add_child(UIKit.label(I18n.t("%d de %d · %s") % [int(p.score), int(Projects.OFFERS[p.mode].goal), I18n.t(Projects.OFFERS[p.mode].unit)], "Small", true))
-	box.add_child(UIKit.kv(I18n.t("Investimento"), _amount(p.expense)))
-	box.add_child(UIKit.kv(I18n.t("Recebido"), _amount(p.income)))
-	box.add_child(UIKit.kv(Season.meter_name(world()), Fmt.dec(float(p.support), 1)))
-	box.add_child(UIKit.kv(I18n.t("Prestígio" if world().is_president() else "Reputação"), Fmt.dec(float(p.rep), 1)))
-	box.add_child(_journal(p))
-	box.add_child(UIKit.button(I18n.t("Fechar"), "GhostButton", UIManager.close_modal))
+	var box := UIKit.vbox(UITokens.S2)
+	box.add_child(UIKit.label("%s, %s" % [Projects.title(p), p.label], "Title", true))
+	box.add_child(UIKit.label("%s, %s" % [Projects.result_text(p), GameWorld.week_short(int(p.end))], "", true))
+	box.add_child(DuelSheet.facts([
+		[I18n.t("Meta"), I18n.t("%d de %d %s") % [int(p.score), int(Projects.OFFERS[p.mode].goal), I18n.t(Projects.OFFERS[p.mode].unit)]],
+		[I18n.t("Investimento"), _amount(p.expense)],
+		[I18n.t("Recebido"), _amount(p.income)],
+		[Season.meter_name(world()), Fmt.dec(float(p.support), 1)],
+		[I18n.t("Prestígio" if world().is_president() else "Reputação"), Fmt.dec(float(p.rep), 1)]]))
+	if not p.log.is_empty():
+		box.add_child(_journal(p))
 	UIManager.show_modal(box, true)

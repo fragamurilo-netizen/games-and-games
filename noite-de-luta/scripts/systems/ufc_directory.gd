@@ -26,7 +26,7 @@ static func stamp(iso: String) -> String:
 	var month := int(fields[1])
 	if month < 1 or month > 12:
 		return iso
-	return "%d %s %s" % [int(fields[2]), ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][month - 1], fields[0]]
+	return Fmt.date_short(int(fields[2]), month, int(fields[0]))
 
 
 func _insert(key: String, title: String, div: String, nation: String, nickname: String, record: String, bio: Dictionary, entry: Dictionary) -> void:

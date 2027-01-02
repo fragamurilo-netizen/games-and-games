@@ -8,8 +8,8 @@ const KAYLA := "kayla-harrison"
 const ILIA := "ilia-topuria"
 const BELTS := "alex-cinturoes"
 const BOXING := "boxe"
-const RED := Color("#EF1934")
-const ACTIVE := Color("#DA0A25")
+const RED := UIColors.L_RED
+const ACTIVE := UIColors.L_RED
 const INK := UIColors.D_BG
 const PANEL := UIColors.D_SURFACE
 const MUTED := UIColors.D_MUTED
@@ -118,9 +118,9 @@ static func button(text: String, cb: Callable, icon: String = "", hot: bool = fa
 	for mode: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var color := ACTIVE if hot else PANEL
 		if mode == "hover":
-			color = RED if hot else Color("#353943")
+			color = Color("#E8211B") if hot else UIColors.D_SURFACE_3
 		elif mode == "pressed":
-			color = Color("#A6071B")
+			color = UIColors.L_RED_DARK if hot else UIColors.D_SURFACE_2
 		elif mode == "focus":
 			color = Color.TRANSPARENT
 		elif mode == "disabled":
@@ -281,11 +281,7 @@ static func _commands(title: String, pairs: Array) -> VBoxContainer:
 static func game_theme(source: Theme) -> Theme:
 	var t := source.duplicate() as Theme
 	for entry: Array in [
-			["Card", "panel", Color("#161920")], ["RowPanel", "panel", Color("#191C22")],
-			["BottomBar", "panel", Color("#0D0F13")], ["Segment", "panel", Color("#17191F")],
-			["PrimaryButton", "normal", ACTIVE], ["PrimaryButton", "hover", RED],
-			["GhostButton", "normal", Color("#232731")], ["GhostButton", "hover", Color("#333C49")],
-			["InkButton", "normal", Color("#3D4656")], ["InkButton", "hover", Color("#4A5669")],
+			["BottomBar", "panel", INK],
 			["RowOverlay", "hover", Color("#FFFFFF12")]]:
 		var kind := StringName(entry[0])
 		var state := StringName(entry[1])
@@ -341,49 +337,3 @@ static func banner(text: String, px: int, color := WHITE) -> Label:
 	var label := fitted(text.to_upper(), px, color)
 	label.add_theme_font_override(&"font", headline())
 	return label
-
-
-## Os atalhos de carreira têm o mesmo desenho de foco da lista de modos.
-static func career_choice(title: String, sub: String, art: String, action: Callable) -> Button:
-	var b := button("", action)
-	b.accessibility_name = title
-	b.tooltip_text = sub
-	b.size_flags_horizontal = WIDE
-	b.clip_contents = true
-	bare(b)
-	var stage := Control.new()
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(stage)
-	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.offset_bottom = -55
-	Art.photo(stage, art, Color.WHITE, Vector2(.5, .38))
-	var bar := Control.new()
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(bar)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top = -130
-	bar.offset_bottom = -55
-	var name_plate := banner(title, 43)
-	bar.add_child(name_plate)
-	name_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	name_plate.offset_left = 25
-	name_plate.offset_right = -72
-	var copy := fitted(sub, 20, Color("#E1E4E8"), false)
-	b.add_child(copy)
-	copy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	copy.offset_left = 19
-	copy.offset_top = -55
-	copy.offset_right = -14
-	bar.draw.connect(func():
-		if b.has_focus() or b.is_hovered():
-			ribbon(bar, b.button_pressed, b.has_focus())
-		else:
-			bar.draw_rect(Rect2(Vector2.ZERO,bar.size),Color("#090A0DE6")))
-	var refresh := func():
-		var lit := b.has_focus() or b.is_hovered()
-		stage.modulate = Color.WHITE if lit else Color(.77,.77,.79)
-		bar.queue_redraw()
-	for sig in [b.mouse_entered, b.mouse_exited, b.focus_entered, b.focus_exited, b.button_down, b.button_up]:
-		sig.connect(refresh)
-	refresh.call()
-	return b

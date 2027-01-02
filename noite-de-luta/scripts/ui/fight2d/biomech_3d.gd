@@ -40,6 +40,8 @@ const STRIDE := 0.30
 const STRIDE_BUSY := 0.42
 ## Com o outro pé no ar o passo espera, até este limite.
 const STRIDE_WAIT := 1.15
+## No chute e na joelhada o outro pé não vai pousar: de longe, quem chuta salta com o pé de apoio para debaixo do corpo.
+const STRIDE_KICK := 0.60
 ## Quanto o pé de apoio arrasta por segundo no golpe quando a perna não alcança mais onde ele está, em U.
 const DRAG := 7.0
 ## Duração do passo curto e do longo, em segundos, e o comprimento do longo, em U.
@@ -92,6 +94,41 @@ static func strain(inv: Basis, sh: Vector3, el: Vector3, wr: Vector3, side: floa
 	# Braço a prumo por cima da cabeça: ninguém luta assim, e é onde o giro do úmero perde o sentido.
 	over += maxf(0.0, a.y - ABOVE) * 2.0
 	return over
+
+
+## O braço que a gravação jogou para trás das costas ou atravessado no peito, de volta ao que o ombro deixa. O braço inteiro
+## gira no ombro, sem mudar a dobra do cotovelo.
+static func _eased(v: float, most: float) -> float:
+	var easy := most - 0.24
+	return v if v <= easy else easy + 0.24 * (1.0 - exp(-(v - easy) / 0.24))
+
+
+static func socket(inv: Basis, p: PackedVector3Array, s: int, keep: float) -> void:
+	var sh := p[SH + s]
+	var side := 1.0 if s == 0 else -1.0
+	var was := inv * (p[EL + s] - sh)
+	var length := was.length()
+	if keep <= 0.0 or length < 0.001:
+		return
+	var a := was / length
+	var back := lerpf(0.80, 0.42, smoothstep(-0.45, 0.24, a.y))
+	# Chega ao limite freando, e não batendo nele.
+	var to := a
+	to.x = -_eased(-a.x, back)
+	# O que sai de trás ou do lado vai para as outras direções, para o braço continuar do mesmo tamanho.
+	var rest := Vector2(a.y, a.z)
+	rest *= sqrt(maxf(0.0, 1.0 - to.x * to.x)) / maxf(0.001, rest.length())
+	to = Vector3(to.x, rest.x, -side * _eased(-side * rest.y, 0.76))
+	if to.is_equal_approx(a):
+		return
+	rest = Vector2(to.x, to.y)
+	rest *= sqrt(maxf(0.0, 1.0 - to.z * to.z)) / maxf(0.001, rest.length())
+	to = Vector3(rest.x, rest.y, to.z).normalized()
+	var swing := Quaternion(a, to) if a.dot(to) > -0.99 else Quaternion.IDENTITY
+	swing = Quaternion.IDENTITY.slerp(swing, minf(1.0, keep))
+	var out := inv.transposed()
+	for n: int in [EL + s, WR + s]:
+		p[n] = sh + out * (swing * (inv * (p[n] - sh)))
 
 
 ## A mão que a junta não alcança (atrás das costas, do outro lado do corpo) vem para a frente do peito até alcançar.
@@ -195,19 +232,59 @@ static func hips(low: Basis, chest: Basis, trunk: Vector3, hit: float) -> Basis:
 	return out.orthonormalized()
 
 
+## A cintura de quem está no chão ou caindo. A gravação diz onde estão quadris e ombros, mas com o corpo enrolado as
+## marcas somam na cintura uma volta que é do quadril e das escápulas: o que passa do que ela deixa se divide entre os dois.
+const LOIN_FLEX := [6.0, 13.0]
+const LOIN_SIDE := [1.5, 5.0]
+const LOIN_TWIST := [4.0, 9.0]
+
+
+static func loin(low: Basis, chest: Basis) -> Array[Basis]:
+	var pel := low
+	var che := chest
+	for turn in 2:
+		var line := pel.y + che.y
+		if line.length_squared() < 0.04:
+			return [low, chest]
+		line = line.normalized()
+		var flex := atan2(line.dot(pel.x), line.dot(pel.y))
+		var fix := flex - _soft(flex, LOIN_FLEX)
+		var axis := pel.z
+		pel = Basis(axis, -fix) * pel
+		che = Basis(axis, fix) * che
+		var side := atan2(line.dot(pel.z), line.dot(pel.y))
+		fix = side - _soft(side, LOIN_SIDE)
+		axis = pel.x
+		pel = Basis(axis, fix) * pel
+		che = Basis(axis, -fix) * che
+		var a := pel.x.slide(line)
+		var b := che.x.slide(line)
+		if a.length_squared() > 0.04 and b.length_squared() > 0.04:
+			var twist := a.normalized().signed_angle_to(b.normalized(), line)
+			fix = (twist - _soft(twist, LOIN_TWIST)) * 0.5
+			pel = Basis(line, fix) * pel
+			che = Basis(line, -fix) * che
+	return [pel.orthonormalized(), che.orthonormalized()]
+
+
 ## A cabeça que virou mais do que o pescoço deixa volta para o lado do peito. O golpe que gira o tronco leva o rosto
 ## junto em vez de o deixar olhando por cima do ombro. As duas bases têm a frente em X e o alto em Y.
 static func nape(chest: Basis, skull: Basis) -> Basis:
 	var ahead := chest.x.slide(skull.y)
-	if ahead.length_squared() < 0.04:
-		return skull
-	var turn := ahead.normalized().signed_angle_to(skull.x, skull.y)
+	var turn := ahead.normalized().signed_angle_to(skull.x, skull.y) if ahead.length_squared() > 0.04 else 0.0
 	var easy := deg_to_rad(NECK_EASY)
-	if absf(turn) <= easy:
-		return skull
 	var room := deg_to_rad(NECK_MOST - NECK_EASY)
-	var most := easy + room * (1.0 - exp(-(absf(turn) - easy) / room))
-	return Basis(skull.y.normalized(), signf(turn) * (most - absf(turn))) * skull
+	var out := skull
+	if absf(turn) > easy:
+		var most := easy + room * (1.0 - exp(-(absf(turn) - easy) / room))
+		out = Basis(skull.y.normalized(), signf(turn) * (most - absf(turn))) * skull
+	# Com a cabeça tombada a volta em torno dela não é a volta do pescoço: a mesma conta vale vista do peito.
+	var way := out.x.slide(chest.y)
+	if way.length_squared() > 0.04:
+		turn = chest.x.signed_angle_to(way.normalized(), chest.y)
+		if absf(turn) > easy:
+			out = Basis(chest.y.normalized(), signf(turn) * (easy + room * (1.0 - exp(-(absf(turn) - easy) / room)) - absf(turn))) * out
+	return out
 
 
 ## Um pé: preso na lona, no meio de um passo ou solto (chute, chão, queda).
@@ -254,8 +331,9 @@ class Foot extends RefCounted:
 		from = at
 		t = 0.0
 
-	func move(raw: Vector3, down: bool, dt: float, u: float) -> Vector3:
-		var pace := ((raw - was) / dt * Vector3(1, 0, 1)).limit_length(30.0 * u)
+	## `ahead`: no salto do pé de apoio do chute o lance já sabe onde ele pousa, e mirar à frente do corpo o passava do lugar.
+	func move(raw: Vector3, down: bool, dt: float, u: float, ahead := 1.0) -> Vector3:
+		var pace := ((raw - was) / dt * Vector3(1, 0, 1)).limit_length(30.0 * u) * ahead
 		was = raw
 		if not down and mode != FREE:
 			mode = FREE
@@ -301,8 +379,8 @@ class Foot extends RefCounted:
 
 ## Os dois pés deste quadro. `raw`: a ponta de cada pé na pose do lance; `down`: se está na lona; `tight`: a distância
 ## do quadril ao tornozelo passa do comprimento da perna com o pé onde está; `busy`: golpe, pegada ou queda em curso;
-## `firm`: o golpe está chegando ao alvo.
-static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Array[bool], busy: bool, firm: bool, dt: float, u: float) -> Array[Vector3]:
+## `firm`: o golpe está chegando ao alvo; `kick`: um dos pés está no alto batendo.
+static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Array[bool], busy: bool, firm: bool, dt: float, u: float, kick := false) -> Array[Vector3]:
 	var limit := (STRIDE_BUSY if busy else STRIDE) * u
 	# Só um pé sai por vez: o que está mais fora do lugar.
 	var first := 0 if (pins[0] as Foot).owed(raw[0]) >= (pins[1] as Foot).owed(raw[1]) else 1
@@ -319,14 +397,15 @@ static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Arr
 			if tight[s] and owed > 0.02 * u:
 				foot.at += Vector3(raw[s].x - foot.at.x, 0.0, raw[s].z - foot.at.z).limit_length(DRAG * u * dt)
 			continue
-		if owed > (limit if alone else STRIDE_WAIT * u) or (tight[s] and owed > 0.10 * u):
+		if owed > (limit if alone else (STRIDE_KICK if kick else STRIDE_WAIT) * u) or (tight[s] and owed > 0.10 * u):
 			foot.lift()
 	var out: Array[Vector3] = []
 	for s in 2:
 		var foot: Foot = pins[s]
 		# O passo que o golpe pega no meio pousa mais cedo.
-		var hurry := 2.4 if firm and foot.mode == Foot.STEP else 1.0
-		out.append(foot.move(raw[s], down[s], dt * hurry, u))
+		# O pé que bate larga antes do contato o que ainda devia ao lugar de onde saiu: senão ele chega curto.
+		var hurry := 2.4 if firm and (foot.mode == Foot.STEP or kick and foot.mode == Foot.FREE and not down[s]) else 1.0
+		out.append(foot.move(raw[s], down[s], dt * hurry, u, 0.0 if kick else 1.0))
 	return out
 
 

@@ -19,6 +19,24 @@ func _touch(pad: Control, id: int, at: Vector2, pressed: bool) -> void:
 	get_viewport().push_input(ev, true)
 
 
+## Os olhos seguem a lanterna até o médico responder.
+func _follow(screen: FightScreen) -> Dictionary:
+	var exam: Control = screen._exam
+	exam.set_process(false)
+	for i in 900:
+		if exam._phase == "luz":
+			for axis: int in 2:
+				var ev := InputEventJoypadMotion.new()
+				ev.axis = JOY_AXIS_LEFT_X if axis == 0 else JOY_AXIS_LEFT_Y
+				ev.axis_value = (exam.light.at.x if axis == 0 else -exam.light.at.y) / exam.FULL
+				exam.handle(ev)
+		exam._process(1.0 / 30.0)
+		screen._stage._process(1.0 / 30.0)
+		if screen._exam != exam:
+			break
+	return exam.answer
+
+
 func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -29,6 +47,7 @@ func _run() -> void:
 	AppSettings.no_rigs = false
 	AppSettings.fight_speed = 2
 	AppSettings.fight_theater = false
+	AppSettings.fight_panels = true
 	AppSettings.reduce_motion = DisplayServer.get_name() == "headless"
 	if GameManager.has_save():
 		printerr("Use uma pasta de dados vazia para o ensaio de carreira.")
@@ -89,7 +108,8 @@ func _run() -> void:
 	_touch(pad, 1, stick, true)
 	_touch(pad, 2, pad._cells.guarda.get_center(), true)
 	screen._process(0.1)
-	_check(e.direct_guard == "guarda" and e._edge(mine, e.lane) < 0.0, "Dois dedos para circular protegendo")
+	# Para cima na tela é para cima nos dois cantos: a faixa é a do ringue, não a de quem joga.
+	_check(e.direct_guard == "guarda" and e.lane < 0.0, "Dois dedos para circular protegendo")
 	_touch(pad, 2, pad._cells.guarda.get_center(), false)
 	_touch(pad, 1, stick, false)
 	_key(KEY_Y)
@@ -113,7 +133,8 @@ func _run() -> void:
 	screen._process(0.1)
 	_check(UIManager.has_modal() and e.t == stamp, "Pausa congela o relógio")
 	await _shot("pausa")
-	await _tap("Lutar com %s" % fb.short_name())
+	await _tap("Trocar de lado")
+	await _tap(fb.short_name())
 	_check(e.control_side == 1 - mine and screen._side == mine, "Trocar de lutador preserva o vínculo da academia")
 	_key(KEY_V)
 	_key(KEY_V, false)
@@ -123,6 +144,7 @@ func _run() -> void:
 	screen.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await _frames(2)
 	_check(UIManager.has_modal() and screen._desk_paused and pad.take_action().is_empty(), "Perder foco pausa e solta a guarda")
+	await _tap("Trocar de lado")
 	await _tap("Treinador")
 	_check(e.control_side == -1 and screen._pad == null, "Devolveu o controle à IA")
 	screen._speed = 0
@@ -138,11 +160,32 @@ func _run() -> void:
 	for i in 15:
 		screen._process(1.0 / 30.0)
 	_check(absf(e.t - start - 0.5) < 0.035, "Relógio volta a tempo real")
+	# Sangue no olho: o árbitro para o relógio, o médico olha e o comando volta para a mão.
+	var hurt: RefCounted = e.hurt.skin[mine]
+	hurt.strike("cotovelada", 0.7, 1.0, -1.0, false, 0.0, 0.70, -1, Vector2(0.36, 0.31))
+	for i in 1500:
+		if screen._exam != null or e.finished:
+			break
+		hurt.eyes.x = 0.95
+		screen._process(1.0 / 30.0)
+		screen._stage._process(1.0 / 30.0)
+	_check(screen._exam != null and screen._exam.live and not screen._pad.visible, "Corte que cega chama o médico no meio do round")
+	if screen._exam != null:
+		var stopped := e.t
+		await _shot("medico")
+		var answer := _follow(screen)
+		_check(answer.get("answer", -1) in [0, 1] and answer.get("kind") == "corte", "Quem enxerga segue: %s" % [answer])
+		_check(screen._state == "round" and e.t == stopped and screen._pad != null and screen._pad.visible and not e.examining(), "O round volta do mesmo ponto, com o comando na mão")
+		hurt.clear()
 	AppSettings.reduce_motion = true
-	screen._control_menu()
+	screen._pause_menu("lado")
 	await _frames(2)
 	await _tap("Simular o resto do round")
-	for frame in 180:
+	# O exame do médico anda no relógio de verdade: numa máquina rápida ele passa de 180 quadros. Só os outros contam.
+	var spent := 0
+	var limit := Time.get_ticks_msec() + 40000
+	while spent < 180 and Time.get_ticks_msec() < limit:
+		spent += int(screen._state != "exam")
 		if screen._state == "done":
 			break
 		if screen._state == "corner":

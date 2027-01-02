@@ -45,8 +45,15 @@ static func person(f: Fighter) -> Dictionary:
 	return Cast.People.people[id] if Cast.People.has(id, f.is_female()) else {}
 
 
+## O corte que se vê na foto. `corte` é o que foi pedido ao gerar a pessoa; `visto`, o que a foto mostra quando não obedeceu.
 static func cut(f: Fighter) -> String:
-	return String(person(f).get("corte", ""))
+	var who := person(f)
+	return String(who.get("visto", who.get("corte", "")))
+
+
+## Alto, lado, franja, onda e pente medidos na foto (`tools/retratos_hd/22_cabelo.py`). Vazio: não há medida.
+static func seen_size(f: Fighter) -> Array:
+	return person(f).get("pelo", [])
 
 
 ## Quanto fio branco a pessoa da foto tem. A ficha sorteia a idade do cabelo sem saber quem é a pessoa, e o moreno do
@@ -62,8 +69,11 @@ static func bearded(f: Fighter) -> bool:
 
 ## Como o cabelo comprido vai preso na luta, na numeração de `Rig2D.tie_of`: 1 duas tranças, 2 uma, 3 coque
 ## baixo, 5 rabo. Ela, de trança na foto, entra de trança; de cabelo preso, de rabo ou coque; o solto é preso por
-## sorteio próprio do rosto. Ele prende atrás. Zero deixa como a ficha manda.
+## sorteio próprio do rosto. Ele prende atrás. Zero deixa como a ficha manda. 4 é o coque alto.
 static func tied(label: String, female: bool, seed_value: int) -> int:
+	if female and label in ["cacho", "afro"]:
+		# O cacho solto do retrato vai até o queixo. Na luta ela prende: sem isto virava um corte alto de homem.
+		return 4 if label == "afro" else (3 if absi(hash([seed_value, "preso na luta"])) % 100 < 50 else 5)
 	if not label in LONG or (not female and label in ["tranca", "cacho_medio"]):
 		return 0
 	if label == "tranca":
@@ -80,13 +90,15 @@ static func tied(label: String, female: bool, seed_value: int) -> int:
 static func gathered(shape: Dictionary, label: String) -> Dictionary:
 	var out := shape.duplicate()
 	out.merge({"buzz": false, "bald": false, "ridge": false, "strands": false, "flat": false, "rows": 0, "bun": HairShape.BUN_NONE, "part": 0, "front": 0.0, "lift": 0.0, "fd": 0,
-		"top": 0.12, "side": 0.10, "back": 1.0, "op": 1.0, "curly": label.begins_with("cacho")}, true)
+		"top": 0.12, "side": 0.10, "back": 1.0, "op": 1.0, "curly": label.begins_with("cacho") or label == "afro"}, true)
+	if label == "afro":
+		out["fiber"] = 3
 	return out
 
 
 ## `shape` é a silhueta da ficha. Quando a pessoa do retrato tem corte curto, ele vale também para a nuca: a ficha de
 ## cabelo comprido punha uma franja de tigela em quem aparecia de cabelo curto. Moicano e cabeça raspada ficam.
-static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictionary) -> Dictionary:
+static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictionary, size := []) -> Dictionary:
 	if label == "tranca" and not shape.is_empty() and not bool(face.get("fem", false)):
 		# Trança rente deles: carreiras na cabeça toda, sem coque nem mecha caindo, como no retrato.
 		var rows := shape.duplicate()
@@ -103,6 +115,16 @@ static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictio
 		var coil := int(face.get("texture", 0)) >= 3
 		out.curly = coil
 		out.fiber = 3 if coil else mini(int(shape.get("fiber", 0)), 1)
+	if size.size() >= 3:
+		# Medido nesta pessoa: a altura, o volume dos lados e a franja são os da foto, não os de um corte médio.
+		out.top = float(size[0]) / maxf(0.5, float(face.get("hair_volume", 1.0)) if not bool(out.buzz) else 1.0)
+		out.side = float(size[1]) / maxf(0.5, float(face.get("hair_volume", 1.0)) if not bool(out.buzz) else 1.0)
+		out.front = float(size[2]) * 0.8
+		out.wave = float(size[3]) if size.size() > 3 and not bool(out.get("curly", false)) else 0.0
+		out.sweep = float(size[4]) if size.size() > 4 else 0.0
+		# Lado rente é degradê alto; lado cheio não tem degradê nenhum.
+		out.fd = 2 if float(size[1]) < 0.022 else (1 if float(size[1]) < 0.045 else 0)
+		return out
 	if not bool(out.buzz):
 		# Mais alto ou mais baixo que o comum do corte, como na foto.
 		var reach: PackedFloat32Array = seen.get("raio", PackedFloat32Array())

@@ -113,6 +113,8 @@ func _paint(r: Rect2) -> void:
 			var dy := r.size.y * 0.38
 			_on.draw_colored_polygon(PackedVector2Array([c + Vector2(-dx, 0), c + Vector2(0, -dy), c + Vector2(dx, 0), c + Vector2(0, dy)]), Color(cols[1]))
 			_on.draw_circle(c, r.size.y * 0.21, Color(cols[2]))
+			if code == "BRA":
+				_sky(c, r.size.y * 0.21, Color(cols[0]))
 		"quarters":
 			var hw := r.size.x * 0.5
 			var hh := r.size.y * 0.5
@@ -307,3 +309,53 @@ func _color_at(r: Rect2, p: Vector2) -> Color:
 			if at < acc:
 				return Color(cols[i])
 	return Color(cols[0])
+
+
+## Estrelas da bandeira do Brasil (x, y, tamanho), no raio do globo: a de cima da faixa e as constelações de baixo.
+const SKY := [Vector3(0.30, -0.44, 1.0), Vector3(-0.74, 0.20, 1.1), Vector3(-0.60, 0.33, 0.7), Vector3(-0.68, 0.46, 0.8), Vector3(-0.50, 0.50, 0.9),
+	Vector3(-0.40, 0.36, 0.6), Vector3(-0.22, 0.36, 0.7), Vector3(0.0, 0.22, 0.9), Vector3(0.0, 0.58, 1.1), Vector3(-0.15, 0.42, 0.9),
+	Vector3(0.13, 0.38, 0.8), Vector3(0.06, 0.46, 0.5), Vector3(0.0, 0.84, 0.5), Vector3(-0.38, 0.72, 1.0), Vector3(0.30, 0.44, 0.8),
+	Vector3(0.24, 0.60, 0.7), Vector3(0.38, 0.66, 0.7), Vector3(0.52, 0.24, 0.9), Vector3(0.66, 0.16, 0.8), Vector3(0.74, 0.28, 0.9),
+	Vector3(0.70, 0.42, 0.7), Vector3(0.58, 0.52, 0.8), Vector3(0.46, 0.42, 0.7)]
+
+
+## O céu da bandeira do Brasil: a faixa branca em arco, o lema e as estrelas. Na miniatura ficam só a faixa e o que se vê.
+func _sky(c: Vector2, rad: float, green: Color) -> void:
+	# A faixa é parte de um anel com centro embaixo e à esquerda do globo, como no desenho oficial.
+	var hub := c + Vector2(-0.57, 2.285) * rad * 0.9
+	var outer := rad * 2.43
+	var inner := rad * 2.14
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in 65:
+		var ray := Vector2.from_angle(lerpf(-PI * 0.80, -PI * 0.16, i / 64.0))
+		if (hub + ray * outer).distance_to(c) <= rad:
+			top.append(hub + ray * outer)
+		if (hub + ray * inner).distance_to(c) <= rad:
+			low.append(hub + ray * inner)
+	if top.size() < 2 or low.size() < 2:
+		return
+	var arc := top.size()
+	low.reverse()
+	top.append_array(low)
+	_on.draw_colored_polygon(top, Color.WHITE)
+	if rad < 9.0:
+		return
+	for s: Vector3 in SKY:
+		_on.draw_colored_polygon(_star(c + Vector2(s.x, s.y) * rad, rad * 0.062 * s.z, 5), Color.WHITE)
+	if rad < 40.0:
+		return
+	var font := ThemeDB.fallback_font
+	var px := maxi(6, roundi(rad * 0.17))
+	var motto := "ORDEM E PROGRESSO"
+	var wide := font.get_string_size(motto, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var line := (outer + inner) * 0.5 - px * 0.35
+	var middle := (top[0] + top[arc - 1]) * 0.5 - hub
+	var at := middle.angle() - wide * 0.5 / line
+	for i in motto.length():
+		var step := font.get_string_size(motto[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var turn := at + step * 0.5 / line
+		_on.draw_set_transform(hub + Vector2.from_angle(turn) * line, turn + PI * 0.5)
+		_on.draw_string(font, Vector2(-step * 0.5, 0.0), motto[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, green)
+		at += step / line
+	_on.draw_set_transform(Vector2.ZERO)

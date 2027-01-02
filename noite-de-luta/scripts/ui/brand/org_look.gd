@@ -57,11 +57,12 @@ static func of(ident: Dictionary) -> Dictionary:
 	var c2: Color = ident.get("c2", Color("#101216"))
 	var league := OrgMarks.league(ident)
 	var ck := "%s|%s|%s|%s|%s" % [key, name, c1.to_html(false), c2.to_html(false), league]
-	if _cache.has(ck):
+	if _cache.has(ck) and not ident.has("sheet"):
 		return _cache[ck]
 	var out := {"key": key, "name": name, "logo": String(ident.get("logo", "")), "c1": c1, "c2": c2, "ident": ident}
 	# Mundo real: o pacote vem do site da casa (RealOrgs). O UFC segue com o dele.
-	var real := RealOrgs.of(ident) if key != "ufc" or MirrorWorld.active() else {}
+	var own := key == "ufc" and not MirrorWorld.active()
+	var real := RealOrgs.of(ident) if not own or LeagueSheet.touched("ufc") else {}
 	var row: Array = CURATED.get(league if league != "" else key, [])
 	if key == "ufc" and not Promotions.licensed():
 		row = CURATED["lgc"]
@@ -81,8 +82,12 @@ static func of(ident: Dictionary) -> Dictionary:
 	if key == "dwcs" and MirrorWorld.active():
 		out.merge({"accent":Color("#53EBCA"),"stripe":Color("#53EBCA"),"panel":Color("#07172F"), "channel":"Vanta Live"},true)
 	if not real.is_empty():
-		RealOrgs.look(out, real)
-	_cache[ck] = out
+		if own:
+			LeagueSheet.paint(out, real)
+		else:
+			RealOrgs.look(out, real)
+	if not ident.has("sheet"):
+		_cache[ck] = out
 	return out
 
 
@@ -170,6 +175,8 @@ static func mark(look: Dictionary, px: int, mono: bool = false) -> Texture2D:
 		var t: Team = w.user_team() if w != null else null
 		if t == null:
 			return null
+		if not t.logo_art.is_empty():
+			return LogoArt.texture(t.logo_art, LogoArt.who(t).merged({"c1": c1, "c2": c2}, true), px, LogoArt.level(px * 0.6), false, mono)
 		return OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px, mono)
 	if key == "reality":
 		return OrgEmblems.mark_texture("CASA", "octogono", c1, c2, px, mono, "grade")
@@ -320,8 +327,12 @@ static func draw_pattern(ci: CanvasItem, r: Rect2, pattern: String, col: Color, 
 
 ## O pacote da organização de topo do jogo (o UFC licenciado, a LGC ou a liga do presidente).
 static func top(w: GameWorld) -> Dictionary:
+	return of(top_ident(w))
+
+
+static func top_ident(w: GameWorld) -> Dictionary:
 	if w != null and w.is_president() and not w.plays_ufc():
 		var t := w.user_team()
 		if t != null:
-			return of({"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"})
-	return of(Promotions.ident_of_name(w, Promotions.top_short() + " 1"))
+			return {"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"}
+	return Promotions.ident_of_name(w, Promotions.top_short() + " 1")

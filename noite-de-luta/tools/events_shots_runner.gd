@@ -83,7 +83,7 @@ func _president() -> void:
 	await _shot("e01_inicio_tv")
 	UIManager.push("tv")
 	await _shot("e02_tv_contrato")
-	await _scroll_to("Propostas na mesa")
+	UIManager.current().scroll().scroll_vertical = 400
 	await _shot("e03_tv_propostas")
 	if not w.tv_offers.is_empty():
 		var o: Dictionary = w.tv_offers[0]
@@ -92,7 +92,7 @@ func _president() -> void:
 		UIManager.current().refresh()
 		await _frames(3)
 		UIManager.toast(String(r["text"]), UIColors.GREEN if bool(r["ok"]) else UIColors.RED)
-		await _scroll_to("Propostas na mesa")
+		UIManager.current().scroll().scroll_vertical = 400
 		await _shot("e04_tv_pedido")
 		await get_tree().create_timer(4.5).timeout
 	if not w.tv_offers.is_empty():
@@ -150,9 +150,8 @@ func _president() -> void:
 		bk.set("_a", ia.id)
 		bk.refresh()
 		await _shot("e07_marcar_adversarios")
-		bk.call("_offer_sheet", w, ev, ia, ib)
+		bk.call("propose", ia, ib)
 		await _shot("e08_oferta_interino")
-		UIManager.close_modal()
 		var tries := 0
 		while tries < 6 and not bool(Org.offer_bout(w, ev, ia, ib, false, true, 1.5, true)["ok"]):
 			tries += 1
@@ -177,7 +176,7 @@ func _president() -> void:
 	Org.auto_fill(w, ev)
 	UIManager.current().refresh()
 	await _shot("e09_noite_termometro")
-	await _scroll_to("Sede e ingressos", 30)
+	UIManager.current().scroll().scroll_vertical = 500
 	await _shot("e10_noite_sede_contas")
 	await _scroll_to("Luta principal", 30)
 	await _shot("e11_card_blocos")
@@ -190,9 +189,7 @@ func _president() -> void:
 		UIManager.close_modal()
 	UIManager.push("venue", {"id": ev.id})
 	await _shot("e14_sede_resumo")
-	await _scroll_to("Preço do ingresso", 30)
-	await _shot("e15_sede_preco_arena")
-	await _scroll_to("Sede", 30)
+	await _scroll_to("Onde a noite rende mais", 30)
 	await _shot("e16_sede_cidades")
 	UIManager.current().scroll().scroll_vertical = 0
 	Venue.set_type(w, ev, "estadio")
@@ -206,7 +203,6 @@ func _president() -> void:
 	UIManager.switch_area("events")
 	await _shot("e18_eventos")
 	UIManager.switch_area("org")
-	await _scroll_to("Contrato de TV", 30)
 	await _shot("e19_organizacao_tv")
 	var past := Org.past_events(w)
 	if not past.is_empty():

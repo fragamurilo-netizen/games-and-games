@@ -81,6 +81,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 		w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
+	Publico.abre(w)
 	if real_presidency(w):
 		w.support["dana"] = dana
 	History.post_briefing(w)
@@ -279,6 +280,12 @@ static func acceptance(w: GameWorld, ev: FightEvent, f: Fighter, opp: Fighter, t
 		p -= 0.22 if notice == 2 else 0.4
 		if why == "":
 			why = "Aviso curto demais: a equipe de %s não tem tempo de preparar o camp." % f.short_name()
+	# Ele já tem uma data na cabeça (Ritmo). Cinturão faz voltar antes.
+	var early := Ritmo.volta(w, f) - ev.week
+	if early > 4:
+		p -= minf(0.5, (early - 4) * 0.03) * (0.45 if title else 1.0)
+		if why == "":
+			why = Ritmo.frase(w, f)
 	if f.condition < 85.0:
 		p -= 0.2
 		if why == "":
@@ -291,6 +298,7 @@ static func acceptance(w: GameWorld, ev: FightEvent, f: Fighter, opp: Fighter, t
 	# Rival ninguém recusa: os dois querem resolver.
 	p += Rivalry.heat(w, f, opp) / 100.0 * 0.3
 	p += Persona.accept_mod(f, gap, mult, notice < 3)
+	p += Publico.em_casa(w, f, ev)
 	if title and Matchmaker.teammates(f, opp):
 		p -= 0.12 if notice >= 8 else 0.27
 		why = I18n.t("%s recusou dividir a equipe para esta luta.") % f.short_name()
@@ -376,7 +384,7 @@ static func book(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: 
 	_reorder(w, ev)
 	if title:
 		Eliminators.track(w, b)
-		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s vs %s %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week)], [b.a, b.b], true)
+		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s vs %s %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week, true, ev.weekday())], [b.a, b.b], true)
 	elif main and (b.main_event or not Calendar.ufc_calendar(w)):
 		w.add_news("organizacao", "Luta principal %s: %s vs %s." % ["d" + Pauta.at(ev.name).substr(1), w.fighter(b.a).display_name(), w.fighter(b.b).display_name()], [b.a, b.b])
 	return b
@@ -568,7 +576,7 @@ static func lock_sales(w: GameWorld, ev: FightEvent) -> void:
 
 ## As vendas nas propostas de TV e no fechamento usam a mesma curva.
 static func purchases(w: GameWorld, appeal: float, rep: float) -> int:
-	return int((10000.0 + 300000.0 * pow(appeal / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7)) * Rival.market_k(w))
+	return int((10000.0 + 300000.0 * pow(appeal / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7)) * Rival.market_k(w) * Publico.forca(w))
 
 
 const PPV_NET := 64.99 * 0.5
@@ -599,7 +607,7 @@ static func projection(w: GameWorld, ev: FightEvent, appeal_delta: float = 0.0) 
 	var ppv := ppv_buys * PPV_NET * ppv_k
 	var tvf := TVDeal.night_terms(deal, ev.ppv, dr)
 	var tv := float(tvf["fee"]) + float(tvf["bonus"])
-	var sponsors := 400000.0 * (0.5 + rep / 100.0) * float(partner.sponsor_k) * Rival.market_k(w)
+	var sponsors := 400000.0 * (0.5 + rep / 100.0) * float(partner.sponsor_k) * Rival.market_k(w) * Publico.forca(w)
 	var purses := 0.0
 	for b: Bout in event_bouts(w, ev):
 		for p: Dictionary in [b.purse_a, b.purse_b]:
@@ -656,6 +664,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		return ev.report
 	var t := w.user_team()
 	var pr := projection(w, ev)
+	Memoria.noite(w, ev)
 	# Bolsas de verdade (o bônus de vitória só de quem ganhou).
 	var purses := 0.0
 	var finishes := 0
@@ -748,6 +757,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 	if not store.is_empty():
 		ev.report["retail"] = store
 	_keep_week_notes(ev, keep)
+	Publico.noite(w, ev)
 	var txt := "%s em %s: %s pessoas" % [ev.name, ev.city, Fmt.thousands(int(pr["crowd"]))]
 	if ev.ppv:
 		txt += ", %s compras de pay-per-view" % Fmt.thousands(int(pr["ppv_buys"]))

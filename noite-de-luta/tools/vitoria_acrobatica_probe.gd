@@ -6,6 +6,7 @@ const M := preload("res://scripts/ui/fight2d/victory_motion.gd")
 const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Cast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
+const Finish := preload("res://scripts/ui/fight2d/tv_finish_3d.gd")
 var failures := 0
 var checks := 0
 
@@ -83,6 +84,9 @@ func _film(division: String, viewport: Vector2i, winner: int, sides: int) -> voi
 	var f: Dictionary = view._figs[winner]
 	_jump(r,f.body)
 	var state := w.rng.state
+	_cut_party(st, view, winner, division)
+	# Sem os cortes de câmera continua valendo o gesto calculado.
+	AppSettings.cinema = false
 	for id: int in [M.FLIP,M.MESH,M.CROWD,M.THANKS]:
 		view._snap = true
 		st._ann = 14.
@@ -132,6 +136,7 @@ func _film(division: String, viewport: Vector2i, winner: int, sides: int) -> voi
 			print("Grade · mão %.3f · pé %.3f · distância ao centro da cintura %.3f" % [grip,foot,radius])
 			_check(radius > .63,"Antebraço dentro da cintura na virada")
 			_check(grip > .19 and grip < .8 and absf(foot)<.28,"Contato com a grade")
+	AppSettings.cinema = true
 	_check(w.rng.state == state,"Sorteio da luta afetado pelo gesto")
 	st.ring = true
 	_check(not st.request_victory(M.MESH),"Grade no ringue")
@@ -143,3 +148,53 @@ func _film(division: String, viewport: Vector2i, winner: int, sides: int) -> voi
 	_check(not st.request_victory(M.FLIP),"Mortal no empate")
 	view.queue_free()
 	await process_frame
+
+
+## A mesma comemoração pedida na transmissão com cortes: gente gravada, com a equipe, em todos os pedidos da ficha.
+func _cut_party(st: FightStage2D, view: FightView3D, winner: int, division: String) -> void:
+	AppSettings.cinema = true
+	_check(st.tv_scenes(), "Transmissão com cortes desligada")
+	var f: Dictionary = view._figs[winner]
+	var r: Rig2D = f.rig
+	var u := r.height_k
+	for id in range(1, RosterLook.VICTORIES.size()):
+		view._snap = true
+		st._ann = 14.0
+		st._ann_c = 4.0
+		_check(st.request_victory(id) and st._signature == 0 and st._party > 0.0 and is_zero_approx(st._ann_c), "Pedido na transmissão %d" % id)
+		var end := st._victory_end
+		var gap := INF
+		var reach := 0.0
+		var lowest := INF
+		var shots := {}
+		var wrong := 0
+		for i in ceili((end - st._ann) * 20.0):
+			st._ann += 0.05
+			st._time += 0.05
+			st._animate(0.05)
+			st._animate_ref(0.05)
+			view._process(0.05)
+			if not st.party_on():
+				continue
+			wrong += int(view._tv.on != "festa_final")
+			var shot: String = view._tv.finish.shot()
+			shots[shot] = int(shots.get(shot, 0)) + 1
+			var p := Steady.points(f)
+			if p.size() != P.COUNT:
+				wrong += 1
+				continue
+			for point: Vector3 in p:
+				lowest = minf(lowest, point.y)
+			for j in 2:
+				reach = maxf(reach, p[P.EL + j].distance_to(p[P.WR + j]) / (r.forearm * u * r.reach_k))
+				reach = maxf(reach, p[P.HP + j].distance_to(p[P.KN + j]) / (r.thigh_length * u))
+			if shots[shot] > 3:
+				var eye := view._cam.unproject_position(p[P.HEAD]) / Vector2(view._vp.size)
+				gap = minf(gap, minf(0.5 - absf(eye.x - 0.5), 0.5 - absf(eye.y - 0.5)))
+		print("%s pedido %d · %s · %s · rosto %.3f · osso %.3f · piso %.3f" % [division, id, view._tv.finish._name, " ".join(shots.keys()), gap, reach, lowest])
+		_check(wrong == 0 and not shots.is_empty(), "Cena da comemoração %d" % id)
+		_check(id == 1 or view._tv.finish._name == Finish.POR_PEDIDO[id], "Comemoração trocada %d" % id)
+		_check(id != 1 or int(shots.get("grade", 0)) > 60, "Grade curta: %s" % [shots])
+		_check(gap > 0.02, "Rosto fora do quadro %d" % id)
+		_check(reach < 1.17, "Membro esticado %d" % id)
+		_check(lowest > -0.03, "Abaixo da lona %d" % id)

@@ -324,7 +324,7 @@ func _orgs_line(row: Dictionary) -> String:
 
 func _edited(id: String) -> bool:
 	var entry: Dictionary = _personal.get(id, {})
-	return entry.has("edit") or entry.has("look")
+	return Index.edited(entry)
 
 
 func _roster(c: VBoxContainer, base: GameWorld) -> void:
@@ -333,7 +333,7 @@ func _roster(c: VBoxContainer, base: GameWorld) -> void:
 	for row: Dictionary in _catalog.values():
 		if params.has("edited"):
 			var e: Dictionary = _personal.get(row.id, {})
-			if not e.has("edit") and not e.has("look"):
+			if not Index.edited(e):
 				continue
 		elif not row.orgs.has(_org):
 			continue
@@ -420,7 +420,7 @@ func _roster_list(base: GameWorld) -> void:
 		var cap := "%s · %s · %s" % [_title(_org) if _org != "" else "Editado", Matchmaker.division_short(pick.division), pick.record_text()]
 		_first_id = rid
 		var summary := RosterCreator.hero(base, pick, cap, UIManager.push.bind("world_editor", {"person": rid}),
-			UIManager.push.bind("career_editor", {"fighter": pick.id, "base": base, "row": rid, "tab": "hub"}), "Editar em 3D")
+			UIManager.push.bind("athlete_edit", {"fighter": pick.id, "base": base, "list": fighters.map(func(f: Fighter) -> int: return f.id)}), "Editar")
 		var table := RosterCreator.table(base, fighters, _view, _tstate, _sel, func(f: Fighter) -> String:
 			return "✎" if _edited(String(row_of.get(f.id, ""))) else "")
 		table.row_pressed.connect(func(item: Variant):
@@ -456,7 +456,7 @@ func _profile(c: VBoxContainer, base: GameWorld, row: Dictionary, can_edit: bool
 	var cols := Desk.split(c, 0.84)
 	var profile: VBoxContainer = cols[0]
 	profile.add_child(_header(base, f, row))
-	profile.add_child(UIKit.button("Abrir estúdio 3D", "PrimaryButton", _open_editor.bind(base, f, row, "hub"), "user"))
+	profile.add_child(UIKit.button("Editar", "PrimaryButton", UIManager.push.bind("athlete_edit", {"fighter": f.id, "base": base})))
 	if Desk.wide():
 		profile.add_child(UIKit.label(I18n.t("Pontos fortes"), "Section"))
 		profile.add_child(UIKit.label(RosterCreator.strengths(f), "Body", true))
@@ -608,7 +608,7 @@ func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, c
 	]
 	c.add_child(UIKit.menu_group(rows))
 	var edits := Index.edits_of(String(row.id))
-	if not edits.is_empty() or ((_personal.get(row.id, {}) as Dictionary).has("look")):
+	if Index.edited(_personal.get(row.id, {})):
 		var id := String(row.id)
 		c.add_child(UIKit.button("Desfazer edições", "GhostButton", func():
 			UIManager.confirm(I18n.t("Restaurar %s?") % f.display_name(), I18n.t("O perfil, os atributos e a aparência serão restaurados. Suas notas serão mantidas."), I18n.t("Restaurar"), _reset_record.bind(id)), "back"))

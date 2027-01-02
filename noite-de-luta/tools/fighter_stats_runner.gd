@@ -68,6 +68,19 @@ func _numbers(w: GameWorld, div: String) -> void:
 	_check(w.rng.state == before, "Abrir os números não sorteia nada no mundo")
 
 
+## Gira uma linha de opção até o valor pedido, como o dedo na seta.
+func _turn(title: String, value: String) -> void:
+	for n: Node in UIManager.current().find_children("*", "", true, false):
+		if n is OptionRow and (n as OptionRow).title == title:
+			var row := n as OptionRow
+			for it: Array in row.values:
+				if it[0] == value:
+					row._act.call(value)
+					await _frames(12)
+					return
+	_check(false, "Linha ausente: %s, %s" % [title, value])
+
+
 func _labels(word: String) -> bool:
 	for l: Label in UIManager.current().find_children("*", "Label", true, false):
 		if l.is_visible_in_tree() and l.text.contains(word):
@@ -95,23 +108,22 @@ func _in_strip(n: Node) -> bool:
 func _screens(w: GameWorld, div: String) -> void:
 	UIManager.goto("fighter_stats", {"div": div})
 	await _frames(12)
-	_check(_labels("Golpes certos por minuto"), "A lista diz qual é a medida")
+	_check(UIManager.current().find_children("*", "", true, false).any(func(n: Node) -> bool: return n is OptionRow and (n as OptionRow).hint == "Golpes certos por minuto"), "A lista diz qual é a medida")
 	_fits("Lista")
 	await _shot("1_categoria")
-	await _tap("Golpes por minuto")
+	await _turn("Número", "tddef")
+	_check(UIManager.current().get("_metric") == "tddef", "A linha troca a medida")
 	await _shot("2_medidas")
-	await _tap("Defesa de quedas")
-	_check(_labels("Defesa de quedas"), "A folha troca a medida")
-	await _tap("Mapa")
+	await _turn("Ver como", "mapa")
 	_check(UIManager.current().find_child("StatMap", true, false) != null, "A categoria tem o mapa")
 	_fits("Mapa")
 	await _shot("2_mapa")
-	await _tap("Lista")
+	await _turn("Ver como", "lista")
 	var f := w.fighter(int(w.rankings[div][0]))
 	UIManager.push("fighter_stats", {"id": f.id})
 	await _frames(12)
 	_check(UIManager.current().has_swipe(), "A página do lutador tem seções")
-	for tab: Array in [["Geral", "3_geral"], ["Em pé", "4_em_pe"], ["Chão", "5_chao"], ["Recortes", "6_recortes"], ["Lutas", "6_lutas"]]:
+	for tab: Array in [["Geral", "3_geral"], ["Em pé", "4_em_pe"], ["Chão", "5_chao"], ["Lutas", "6_lutas"]]:
 		await _tap(String(tab[0]))
 		_fits(String(tab[0]))
 		await _shot(String(tab[1]))
@@ -137,10 +149,10 @@ func _screens(w: GameWorld, div: String) -> void:
 	var link := UIManager.current().find_child("FighterStatsLink", true, false)
 	_check(link != null, "A ficha leva ao Fighter Stats")
 	if link != null:
-		(link.find_child("Tap", true, false) as Button).pressed.emit()
+		(link as Button).pressed.emit()
 		await _frames(8)
 		_check(UIManager.current().screen_title == "Fighter Stats", "O atalho da ficha abre a tela")
 	UIManager.goto("secoes")
 	await _frames(12)
-	_check(_labels("Fighter Stats"), "O Menu tem o Fighter Stats")
+	_check(UIManager.current().find_children("*", "Button", true, false).any(func(b: Node) -> bool: return b is ProgrammeLine and (b as ProgrammeLine).title == "Fighter Stats"), "O Menu tem o Fighter Stats")
 	await _shot("9_menu")

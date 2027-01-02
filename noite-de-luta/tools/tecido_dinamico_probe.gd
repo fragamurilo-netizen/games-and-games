@@ -81,6 +81,8 @@ func _landing(cut: String, cloth: int) -> void:
 
 
 func _initialize() -> void:
+	# O tecido passo a passo é do nível alto: no médio ele anda a 30 por segundo (GraphicsOptions, "pano").
+	AppSettings.fight_quality = 3
 	var reference := _drag(120,"board",2.,1.)
 	for hz: int in [30,60,120]:
 		var forward := _drag(hz,"board",2.,1.)

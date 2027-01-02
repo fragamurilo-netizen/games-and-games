@@ -21,6 +21,10 @@ static func make(p: Dictionary, part: String, name: String, cb: Callable, info :
 			bits.append("\"%s\"" % row[key] if key == "apelido" else String(row[key]))
 	if row.has("modelo"):
 		bits.append(I18n.t("visual próprio"))
+	for kind: String in row.get("oficina", {}):
+		bits.append(Workshop.one(kind).to_lower())
+	if not (row.get("ficha", {}) as Dictionary).is_empty():
+		bits.append(I18n.t("ficha"))
 	if info != "" and info != title.text and info not in bits:
 		bits.append(info)
 	if not bits.is_empty():
@@ -45,6 +49,27 @@ static func make(p: Dictionary, part: String, name: String, cb: Callable, info :
 	return out
 
 
+## Uma criação da Oficina dentro do pacote: a miniatura, o nome e o tipo.
+static func creation(kind: String, row: Dictionary, cb: Callable) -> Control:
+	var h := UIKit.hbox(14)
+	var tex := Workshop.thumb(kind, row.dados) if Workshop.has_thumb(kind) else null
+	h.add_child(_frame(tex, 60) if tex != null else UIKit.icon_tile("palette", 60))
+	var v := UIKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(_plain(row.nome, "H3"))
+	v.add_child(UIKit.label(Workshop.one(kind), "Meta"))
+	h.add_child(v)
+	if cb.is_valid():
+		var out := UIKit.tap_row(h, cb)
+		(out.find_child("Tap", true, false) as Button).accessibility_name = row.nome
+		return out
+	var still := PanelContainer.new()
+	still.theme_type_variation = "RowPanel"
+	still.add_child(h)
+	return still
+
+
 ## "2 atletas  ·  1 liga": só o que o pacote tem.
 static func counts(p: Dictionary) -> String:
 	var bits := PackedStringArray()
@@ -52,6 +77,11 @@ static func counts(p: Dictionary) -> String:
 		var n: int = p[item[0]].size()
 		if n > 0:
 			bits.append(Fmt.plural(n, item[1], item[0]))
+	var made := 0
+	for rows: Dictionary in (p.get("criacoes", {}) as Dictionary).values():
+		made += rows.size()
+	if made > 0:
+		bits.append(Fmt.plural(made, "criação", "criações"))
 	return "  ·  ".join(bits) if not bits.is_empty() else I18n.t("Vazio")
 
 

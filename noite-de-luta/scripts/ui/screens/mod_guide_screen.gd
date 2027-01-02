@@ -48,7 +48,7 @@ func refresh() -> void:
 				["Crie o pacote", "Em Mods, Criar, toque em Criar pacote e dê um nome.", null],
 				["Escolha quem mudar", "Procure o atleta, a academia ou a liga e toque no nome.", ModRow.make(BEFORE, "atletas", "Alan Peres", Callable(), I18n.t("Atleta"))],
 				["Troque e salve", "Atleta tem nome, apelido e foto. Academia tem nome, escudo e duas cores. Liga tem nome, sigla, escudo, cores, lema e canal de TV.", _pair()],
-				["Leve o rosto e o corpo", "Mude o visual do atleta na carreira. Depois abra a ficha dele, toque em Editar, Levar ao meu pacote, e em Usar o visual desta carreira.", null],
+				["Leve o rosto e o corpo", "Na ficha do atleta, toque em Editar e abra Visual e luta. Mude o que quiser, toque em Levar ao meu pacote e depois em Usar o visual desta carreira.", null],
 				["Mude muitos de uma vez", "Em lote, Colar uma lista: um por linha, com o apelido entre parênteses.", _code("Alan Peres = Tadeu Montanha (Bigorna)\nToby Ashford = Raul Quintela (Trovão)")],
 				["Veja no jogo", "Saia do pacote e pronto: a carreira aberta já usa os nomes, as fotos e as cores.", null]])
 			c.add_child(UIKit.button("Criar pacote", "PrimaryButton", Mods.new_pack, "plus"))

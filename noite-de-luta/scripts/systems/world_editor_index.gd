@@ -431,7 +431,7 @@ static func read_personal(path: String = OVERLAY) -> Dictionary:
 			for key: Variant in e.edit:
 				if not key is String or not editable(key) or not _scalar(e.edit[key]):
 					return {"ok":false, "rows":{}}
-		if e.has("look") and not e.look is Dictionary:
+		if e.has("look") and not e.look is Dictionary or e.has("oficina") and not e.oficina is Dictionary:
 			return {"ok":false, "rows":{}}
 	return {"ok":true, "rows":d.rows}
 
@@ -451,8 +451,8 @@ static func write_personal(id: String, alias: String, note: String, path: String
 
 
 ## Grava as edições de um atleta para as carreiras novas: junta `changes` às que já havia e guarda
-## o visual (`look` e `look0`) quando vier. `reset` apaga as edições (o apelido de busca e a nota
-## ficam).
+## o visual (`look` e `look0`) e as criações da Oficina (`oficina`) quando vierem. `reset` apaga as
+## edições (o apelido de busca e a nota ficam).
 static func write_edits(id: String, changes: Dictionary, look: Dictionary = {}, reset: bool = false, path: String = OVERLAY) -> Error:
 	if path == OVERLAY:
 		path = overlay_for(id)
@@ -461,8 +461,8 @@ static func write_edits(id: String, changes: Dictionary, look: Dictionary = {}, 
 		return ERR_FILE_CORRUPT
 	var entry: Dictionary = (doc.rows as Dictionary).get(id, {"alias": "", "note": ""}).duplicate(true)
 	if reset:
-		entry.erase("edit")
-		entry.erase("look")
+		for k: String in MARKS:
+			entry.erase(k)
 	else:
 		var edit: Dictionary = entry.get("edit", {})
 		for k: String in changes:
@@ -470,9 +470,21 @@ static func write_edits(id: String, changes: Dictionary, look: Dictionary = {}, 
 				edit[k] = changes[k]
 		if not edit.is_empty():
 			entry["edit"] = edit
-		if not look.is_empty():
-			entry["look"] = look
+		if look.has("look"):
+			entry["look"] = {"look": look.look, "look0": look.get("look0", {})}
+		if look.get("oficina") is Dictionary:
+			entry["oficina"] = look.oficina
+			if (look.oficina as Dictionary).is_empty():
+				entry.erase("oficina")
 	return write_entry(id, entry, path)
+
+
+## O que marca a linha como editada, além do apelido de busca e da nota.
+const MARKS := ["edit", "look", "oficina"]
+
+
+static func edited(e: Dictionary) -> bool:
+	return MARKS.any(func(k: String) -> bool: return e.has(k))
 
 
 static func edits_of(id: String) -> Dictionary:
@@ -485,7 +497,7 @@ static func edited_count(path: String = OVERLAY) -> int:
 	var n := 0
 	if doc.ok:
 		for e: Dictionary in (doc.rows as Dictionary).values():
-			if e.has("edit") or e.has("look"):
+			if edited(e):
 				n += 1
 	return n
 
@@ -499,7 +511,7 @@ static func write_entry(id: String, entry: Dictionary, path: String = OVERLAY) -
 	if not doc.ok:
 		return ERR_FILE_CORRUPT
 	var rows: Dictionary = doc.rows
-	var empty := String(entry.get("alias", "")) == "" and String(entry.get("note", "")) == "" and not entry.has("edit") and not entry.has("look")
+	var empty := String(entry.get("alias", "")) == "" and String(entry.get("note", "")) == "" and not edited(entry)
 	if empty:
 		rows.erase(id)
 	else:
@@ -544,14 +556,32 @@ static func apply_edits(w: GameWorld, path: String = OVERLAY) -> int:
 		if id.begins_with(MIRROR_ID) != mirror:
 			continue
 		var e: Dictionary = doc.rows[id]
-		if not e.has("edit") and not e.has("look"):
+		if not edited(e):
 			continue
 		var f := career_fighter(w, {"id":id})
 		if f == null:
 			continue
-		apply_to(w, f, e)
+		apply_to(w, f, _past_pack(f, e) if mirror else e)
 		n += 1
 	return n
+
+
+## O pacote do jogador é onde a edição do atleta mora agora. O que ele diz vale mais que a edição antiga do Editor.
+static func _past_pack(f: Fighter, e: Dictionary) -> Dictionary:
+	var base := String(f.vida.get("base", f.display_name().strip_edges()))
+	var out := e.duplicate()
+	for p: Dictionary in ModBuilder.mine():
+		var row: Dictionary = p.atletas.get(base, {}) if p.ativo else {}
+		if row.is_empty():
+			continue
+		var edit: Dictionary = (out.get("edit", {}) as Dictionary).duplicate()
+		for k: String in (row.get("ficha", {}) as Dictionary).keys() + (["first", "last"] if row.has("nome") else []) + (["nickname"] if row.has("apelido") or row.has("sem_apelido") else []):
+			edit.erase(k)
+		out["edit"] = edit
+		if row.has("modelo"):
+			out.erase("look")
+			out.erase("oficina")
+	return out
 
 
 ## Uma linha do arquivo pessoal num atleta: os campos válidos (com as mesmas regras do editor de
@@ -581,4 +611,6 @@ static func apply_to(w: GameWorld, f: Fighter, e: Dictionary) -> void:
 		if (e.look as Dictionary).has("look0"):
 			f.look0 = (e.look.look0 as Dictionary).duplicate(true)
 		VisualIdentity.sync(f)
+	if e.get("oficina") is Dictionary:
+		Workshop.wear_all(f, Workshop.clean_parts(e.oficina))
 	f.vida["editado"] = 1

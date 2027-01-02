@@ -288,6 +288,165 @@ const HAIR_STYLES: Array[String] = [
 	"Cachos longos com risca lateral",
 	"Pixie texturizado com franja desigual",
 	"Pixie de cachos com nuca baixa",
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	"Crop desfiado com franja em V e degradê baixo",
+	"Ondas soltas atrás da orelha com taper",
+	"Mullet moderno com burst e franja picotada",
+	"Cachos caídos na testa com low taper",
+	"Afro redondo com degradê temporal",
+	"Nagô de costura em curva até a nuca",
+	"Twists de duas pernas na altura da orelha",
+	"Bob reto na linha do queixo",
+	"Quatro tranças de luta em dois coques baixos",
+	"Camadas borboleta com franja cortina",
+	"Buzz de 6 mm com degradê em gota",
+	"Buzz de 3 mm sem degradê",
+	"Buzz platinado com raiz escura crescida",
+	"High and tight com 2 cm na frente",
+	"Recruta com faixa no alto",
+	"Burr com têmporas em arco",
+	"Raspado com relâmpago de navalha",
+	"Crew cut arrumado de lado",
+	"Crew cut com frente levantada",
+	"Crop francês de franja reta e cheia",
+	"Crop ondulado com burst na orelha",
+	"Edgar cheio de franja reta e drop",
+	"Edgar ondulado volumoso",
+	"César de franja rala na tesoura",
+	"Franja de menino até a sobrancelha",
+	"Franja pesada com ondas e low taper",
+	"Tigela moderna com undercut",
+	"Franja aberta em vírgula com two block",
+	"Two block repartido com testa à mostra",
+	"Franja diagonal picotada com drop",
+	"Quiff na tesoura com laterais cheias",
+	"Quiff desconectado com lateral zero",
+	"Pompadour alongado sem gel",
+	"Blowout alto com taper rente",
+	"Espetado anos 2000 com pontas claras",
+	"Brush up com degradê médio",
+	"Herdeiro: lado natural na tesoura",
+	"Risca baixa com volume e taper",
+	"Risca de navalha com lateral em drop",
+	"Para trás molhado com taper baixo",
+	"Para trás desconectado de peaky",
+	"Para trás solto com mechas na testa",
+	"Cortina com degradê baixo",
+	"Asa delta: laterais longas em asa",
+	"Médio em camadas na altura da orelha",
+	"Flow de hóquei virado na nuca",
+	"Shag curto com franja picotada",
+	"Bob masculino bagunçado no queixo",
+	"Ondas até o ombro em camadas",
+	"Coque samurai com drop",
+	"Meio preso com ondas soltas atrás",
+	"Trança viking com laterais zero",
+	"Duas tranças embutidas com burst",
+	"Mullet de quadra com nuca quadrada",
+	"Mullet australiano de lateral zero",
+	"Mullet de cachos com franja e burst",
+	"Mullet moicano com faixa até os ombros",
+	"Mullet em camadas médias",
+	"Curto com rabinho fino na nuca",
+	"Moicano baixo com burst dos dois lados",
+	"Moicano largo de máquina",
+	"Crista alta em leque",
+	"Crespo em faixa com burst até a nuca",
+	"Cachos abertos com drop",
+	"Abacaxi: cacho alto e lateral baixa",
+	"Cachos repartidos ao meio com taper",
+	"Permanente com undercut alto",
+	"Cachos molhados para trás",
+	"Cachos no queixo em camadas",
+	"Cachinho molhado com nuca longa",
+	"Cachos curtos penteados com os dedos",
+	"Esponja com drop",
+	"Coils definidos no dedo com taper",
+	"César crespo escuro com linha reta",
+	"Ondas 360 com taper temporal",
+	"High top inclinado",
+	"Afro em cone com nuca fechada",
+	"Afro repartido ao meio",
+	"Blowout de crespo em nuvem",
+	"Crespo natural com burst",
+	"Barrel twists do alto à nuca",
+	"Mini twists até o queixo",
+	"Twists no alto com undercut",
+	"Twists com miçangas na ponta",
+	"Box braids médias soltas no rosto",
+	"Box braids curtas com degradê alto",
+	"Nagô com risca no meio e pontas no ombro",
+	"Seis nagôs grossos para trás",
+	"Nagô fino em teia",
+	"Nagô em raio com degradê",
+	"Cinco tranças de luta com lateral zero",
+	"Nagô com coque samurai e drop",
+	"Locs iniciais de pente com taper",
+	"Locs na orelha com pontas cacheadas",
+	"Locs meio presas no alto",
+	"Locs longas até o meio das costas",
+	"Wicks: locs grossas espetadas",
+	"Locs torcidas em nagô para trás",
+	"Freeform curto com burst",
+	"Bob francês na boca com franja reta",
+	"Bob italiano volumoso de lado",
+	"Bob em A com nuca batida",
+	"Bob rasgado com pontas separadas",
+	"Halo de cachos no queixo",
+	"Bob espelhado com ponta virada para fora",
+	"Micro bob na altura da orelha",
+	"Long bob de ponta reta na clavícula",
+	"Long bob desfiado com franja cortina",
+	"Bixie anos 90 com mechas separadas",
+	"Pixie esculpido com franja varrida",
+	"Pixie rente polido",
+	"Pixie de franja micro",
+	"Pixie com undercut na lateral",
+	"Crespo curtinho com contorno",
+	"Mixie: pixie com nuca longa",
+	"Raspada na máquina 4",
+	"Shag moderno com franja cheia",
+	"Shag de cachos com franja",
+	"Wolf cut longo com pontas ralas",
+	"Hime: lateral reta no rosto e longo atrás",
+	"Água-viva: bob por cima do longo",
+	"Liso comprido com risca no meio",
+	"Comprido com franja pesada anos 60",
+	"Camadas anos 70 viradas para trás",
+	"Pontas em C com camadas invisíveis",
+	"Cachos longos em U com risca de lado",
+	"Longo de lado com sidecut",
+	"Afro redondo grande",
+	"Twist out na altura do ombro",
+	"Trança central embutida com rabo trançado",
+	"Três nagôs e rabo alto liso",
+	"Seis nagôs de luta com trança única na nuca",
+	"Duas boxeadoras com coque em cada ponta",
+	"Espinha de peixe de lado",
+	"Coroa de trança em volta da cabeça",
+	"Rabo de bolhas",
+	"Rabo alto com trança enrolada na base",
+	"Rabo baixo com mechas no rosto",
+	"Coque alto bagunçado com fios soltos",
+	"Coque baixo esticado com risca de lado",
+	"Undercut na nuca com coque alto",
+	"Meio preso com nó no alto e ondas",
+	"Dois coques altos com risca em zigue-zague",
+	"Nagô lateral até o ombro",
+	"Fulani com trança no meio e contas",
+	"Knotless finas até a cintura",
+	"Box braids em bob no queixo",
+	"Boho braids com cachos soltos",
+	"Passion twists na altura do peito",
+	"Faux locs com cachos na ponta",
+	"Nós bantu",
+	"Nagô em coração com puff alto",
+	"Oito nagôs de costura em rabo alto",
+	"Flat twists com coque baixo",
+	"Rabo baixo com laterais em twist",
+	"Topo solto com nuca em nagô",
+	"Duas tranças com nó torcido na nuca",
+	# cortes 2026/27: fim
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -858,6 +1017,165 @@ const STYLE_TEX_W: Array = [
 	[0.005, 0.014, 0.024, 0.017], # Cachos longos com risca lateral
 	[0.071, 0.092, 0.013, 0], # Pixie texturizado com franja desigual
 	[0, 0.037, 0.129, 0.074], # Pixie de cachos com nuca baixa
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	[1.3, 1.1, 0.2, 0.0], # Crop desfiado com franja em V e degradê baixo
+	[0.5, 1.4, 0.3, 0.0], # Ondas soltas atrás da orelha com taper
+	[0.9, 1.1, 0.3, 0.0], # Mullet moderno com burst e franja picotada
+	[0.1, 0.7, 1.8, 0.2], # Cachos caídos na testa com low taper
+	[0.0, 0.0, 0.2, 1.3], # Afro redondo com degradê temporal
+	[0.0, 0.02, 0.25, 1.0], # Nagô de costura em curva até a nuca
+	[0.0, 0.0, 0.25, 1.1], # Twists de duas pernas na altura da orelha
+	[0.0, 0.0, 0.0, 0.0], # Bob reto na linha do queixo
+	[0.0, 0.0, 0.0, 0.0], # Quatro tranças de luta em dois coques baixos
+	[0.0, 0.0, 0.0, 0.0], # Camadas borboleta com franja cortina
+	[1.2, 1.2, 0.8, 1.2], # Buzz de 6 mm com degradê em gota
+	[1.3, 1.2, 0.8, 0.9], # Buzz de 3 mm sem degradê
+	[0.35, 0.3, 0.25, 0.4], # Buzz platinado com raiz escura crescida
+	[1.1, 1.0, 0.5, 0.3], # High and tight com 2 cm na frente
+	[0.5, 0.5, 0.3, 0.3], # Recruta com faixa no alto
+	[0.5, 0.6, 0.9, 1.4], # Burr com têmporas em arco
+	[0.2, 0.2, 0.3, 0.4], # Raspado com relâmpago de navalha
+	[1.5, 1.3, 0.4, 0.1], # Crew cut arrumado de lado
+	[1.4, 1.2, 0.3, 0.0], # Crew cut com frente levantada
+	[1.3, 0.9, 0.1, 0.0], # Crop francês de franja reta e cheia
+	[0.2, 1.4, 0.6, 0.0], # Crop ondulado com burst na orelha
+	[1.0, 0.7, 0.1, 0.0], # Edgar cheio de franja reta e drop
+	[0.2, 1.1, 0.6, 0.0], # Edgar ondulado volumoso
+	[1.0, 1.0, 0.3, 0.0], # César de franja rala na tesoura
+	[1.1, 0.8, 0.1, 0.0], # Franja de menino até a sobrancelha
+	[0.5, 1.4, 0.3, 0.0], # Franja pesada com ondas e low taper
+	[0.9, 0.3, 0.0, 0.0], # Tigela moderna com undercut
+	[1.2, 0.4, 0.0, 0.0], # Franja aberta em vírgula com two block
+	[1.1, 0.6, 0.0, 0.0], # Two block repartido com testa à mostra
+	[1.1, 0.7, 0.1, 0.0], # Franja diagonal picotada com drop
+	[1.0, 1.0, 0.1, 0.0], # Quiff na tesoura com laterais cheias
+	[0.8, 0.7, 0.1, 0.0], # Quiff desconectado com lateral zero
+	[0.6, 0.6, 0.1, 0.0], # Pompadour alongado sem gel
+	[0.6, 0.8, 0.2, 0.0], # Blowout alto com taper rente
+	[0.4, 0.2, 0.0, 0.0], # Espetado anos 2000 com pontas claras
+	[1.1, 0.9, 0.1, 0.0], # Brush up com degradê médio
+	[1.0, 0.9, 0.0, 0.0], # Herdeiro: lado natural na tesoura
+	[1.1, 0.9, 0.1, 0.0], # Risca baixa com volume e taper
+	[0.9, 0.7, 0.2, 0.0], # Risca de navalha com lateral em drop
+	[1.0, 0.9, 0.1, 0.0], # Para trás molhado com taper baixo
+	[0.9, 0.5, 0.0, 0.0], # Para trás desconectado de peaky
+	[0.7, 1.1, 0.1, 0.0], # Para trás solto com mechas na testa
+	[1.2, 1.0, 0.1, 0.0], # Cortina com degradê baixo
+	[0.8, 0.8, 0.0, 0.0], # Asa delta: laterais longas em asa
+	[0.9, 1.2, 0.3, 0.0], # Médio em camadas na altura da orelha
+	[0.8, 1.0, 0.1, 0.0], # Flow de hóquei virado na nuca
+	[0.5, 1.1, 0.2, 0.0], # Shag curto com franja picotada
+	[0.6, 0.9, 0.1, 0.0], # Bob masculino bagunçado no queixo
+	[0.5, 0.9, 0.1, 0.0], # Ondas até o ombro em camadas
+	[0.6, 0.5, 0.2, 0.0], # Coque samurai com drop
+	[0.4, 0.6, 0.2, 0.0], # Meio preso com ondas soltas atrás
+	[0.25, 0.2, 0.05, 0.05], # Trança viking com laterais zero
+	[0.12, 0.15, 0.3, 0.5], # Duas tranças embutidas com burst
+	[0.7, 0.7, 0.1, 0.0], # Mullet de quadra com nuca quadrada
+	[0.45, 0.45, 0.05, 0.0], # Mullet australiano de lateral zero
+	[0.0, 0.5, 1.1, 0.1], # Mullet de cachos com franja e burst
+	[0.25, 0.3, 0.1, 0.0], # Mullet moicano com faixa até os ombros
+	[0.5, 0.8, 0.1, 0.0], # Mullet em camadas médias
+	[0.25, 0.2, 0.05, 0.0], # Curto com rabinho fino na nuca
+	[0.6, 0.6, 0.2, 0.1], # Moicano baixo com burst dos dois lados
+	[0.3, 0.3, 0.2, 0.3], # Moicano largo de máquina
+	[0.08, 0.06, 0.02, 0.02], # Crista alta em leque
+	[0.0, 0.0, 0.3, 1.2], # Crespo em faixa com burst até a nuca
+	[0.0, 0.6, 1.5, 0.3], # Cachos abertos com drop
+	[0.0, 0.4, 1.2, 0.6], # Abacaxi: cacho alto e lateral baixa
+	[0.0, 0.5, 1.0, 0.1], # Cachos repartidos ao meio com taper
+	[0.3, 0.5, 0.7, 0.0], # Permanente com undercut alto
+	[0.0, 0.5, 0.9, 0.1], # Cachos molhados para trás
+	[0.0, 0.4, 0.9, 0.2], # Cachos no queixo em camadas
+	[0.0, 0.1, 0.6, 0.4], # Cachinho molhado com nuca longa
+	[0.0, 0.5, 1.3, 0.6], # Cachos curtos penteados com os dedos
+	[0.0, 0.0, 0.3, 1.5], # Esponja com drop
+	[0.0, 0.0, 0.5, 1.2], # Coils definidos no dedo com taper
+	[0.0, 0.0, 0.3, 1.6], # César crespo escuro com linha reta
+	[0.0, 0.0, 0.15, 1.4], # Ondas 360 com taper temporal
+	[0.0, 0.0, 0.0, 0.3], # High top inclinado
+	[0.0, 0.0, 0.1, 0.7], # Afro em cone com nuca fechada
+	[0.0, 0.0, 0.2, 0.5], # Afro repartido ao meio
+	[0.0, 0.0, 0.3, 0.4], # Blowout de crespo em nuvem
+	[0.0, 0.0, 0.3, 1.1], # Crespo natural com burst
+	[0.0, 0.0, 0.2, 0.8], # Barrel twists do alto à nuca
+	[0.0, 0.0, 0.2, 0.7], # Mini twists até o queixo
+	[0.0, 0.0, 0.2, 0.8], # Twists no alto com undercut
+	[0.0, 0.0, 0.1, 0.4], # Twists com miçangas na ponta
+	[0.0, 0.05, 0.2, 0.8], # Box braids médias soltas no rosto
+	[0.0, 0.05, 0.2, 0.7], # Box braids curtas com degradê alto
+	[0.0, 0.05, 0.25, 1.0], # Nagô com risca no meio e pontas no ombro
+	[0.0, 0.05, 0.25, 1.1], # Seis nagôs grossos para trás
+	[0.0, 0.02, 0.15, 0.5], # Nagô fino em teia
+	[0.0, 0.02, 0.15, 0.6], # Nagô em raio com degradê
+	[0.05, 0.1, 0.3, 1.0], # Cinco tranças de luta com lateral zero
+	[0.0, 0.05, 0.2, 0.8], # Nagô com coque samurai e drop
+	[0.0, 0.0, 0.1, 0.9], # Locs iniciais de pente com taper
+	[0.0, 0.0, 0.1, 0.8], # Locs na orelha com pontas cacheadas
+	[0.0, 0.0, 0.05, 0.6], # Locs meio presas no alto
+	[0.0, 0.0, 0.05, 0.5], # Locs longas até o meio das costas
+	[0.0, 0.0, 0.0, 0.25], # Wicks: locs grossas espetadas
+	[0.0, 0.0, 0.05, 0.5], # Locs torcidas em nagô para trás
+	[0.0, 0.0, 0.1, 0.7], # Freeform curto com burst
+	[0.0, 0.0, 0.0, 0.0], # Bob francês na boca com franja reta
+	[0.0, 0.0, 0.0, 0.0], # Bob italiano volumoso de lado
+	[0.0, 0.0, 0.0, 0.0], # Bob em A com nuca batida
+	[0.0, 0.0, 0.0, 0.0], # Bob rasgado com pontas separadas
+	[0.0, 0.0, 0.0, 0.0], # Halo de cachos no queixo
+	[0.0, 0.0, 0.0, 0.0], # Bob espelhado com ponta virada para fora
+	[0.0, 0.0, 0.0, 0.0], # Micro bob na altura da orelha
+	[0.0, 0.0, 0.0, 0.0], # Long bob de ponta reta na clavícula
+	[0.0, 0.0, 0.0, 0.0], # Long bob desfiado com franja cortina
+	[0.0, 0.0, 0.0, 0.0], # Bixie anos 90 com mechas separadas
+	[0.0, 0.0, 0.0, 0.0], # Pixie esculpido com franja varrida
+	[0.0, 0.0, 0.0, 0.0], # Pixie rente polido
+	[0.0, 0.0, 0.0, 0.0], # Pixie de franja micro
+	[0.0, 0.0, 0.0, 0.0], # Pixie com undercut na lateral
+	[0.0, 0.0, 0.0, 0.0], # Crespo curtinho com contorno
+	[0.0, 0.0, 0.0, 0.0], # Mixie: pixie com nuca longa
+	[0.0, 0.0, 0.0, 0.0], # Raspada na máquina 4
+	[0.0, 0.0, 0.0, 0.0], # Shag moderno com franja cheia
+	[0.0, 0.0, 0.0, 0.0], # Shag de cachos com franja
+	[0.0, 0.0, 0.0, 0.0], # Wolf cut longo com pontas ralas
+	[0.0, 0.0, 0.0, 0.0], # Hime: lateral reta no rosto e longo atrás
+	[0.0, 0.0, 0.0, 0.0], # Água-viva: bob por cima do longo
+	[0.0, 0.0, 0.0, 0.0], # Liso comprido com risca no meio
+	[0.0, 0.0, 0.0, 0.0], # Comprido com franja pesada anos 60
+	[0.0, 0.0, 0.0, 0.0], # Camadas anos 70 viradas para trás
+	[0.0, 0.0, 0.0, 0.0], # Pontas em C com camadas invisíveis
+	[0.0, 0.0, 0.0, 0.0], # Cachos longos em U com risca de lado
+	[0.0, 0.0, 0.0, 0.0], # Longo de lado com sidecut
+	[0.0, 0.0, 0.0, 0.0], # Afro redondo grande
+	[0.0, 0.0, 0.0, 0.0], # Twist out na altura do ombro
+	[0.0, 0.0, 0.0, 0.0], # Trança central embutida com rabo trançado
+	[0.0, 0.0, 0.0, 0.0], # Três nagôs e rabo alto liso
+	[0.0, 0.0, 0.0, 0.0], # Seis nagôs de luta com trança única na nuca
+	[0.0, 0.0, 0.0, 0.0], # Duas boxeadoras com coque em cada ponta
+	[0.0, 0.0, 0.0, 0.0], # Espinha de peixe de lado
+	[0.0, 0.0, 0.0, 0.0], # Coroa de trança em volta da cabeça
+	[0.0, 0.0, 0.0, 0.0], # Rabo de bolhas
+	[0.0, 0.0, 0.0, 0.0], # Rabo alto com trança enrolada na base
+	[0.0, 0.0, 0.0, 0.0], # Rabo baixo com mechas no rosto
+	[0.0, 0.0, 0.0, 0.0], # Coque alto bagunçado com fios soltos
+	[0.0, 0.0, 0.0, 0.0], # Coque baixo esticado com risca de lado
+	[0.0, 0.0, 0.0, 0.0], # Undercut na nuca com coque alto
+	[0.0, 0.0, 0.0, 0.0], # Meio preso com nó no alto e ondas
+	[0.0, 0.0, 0.0, 0.0], # Dois coques altos com risca em zigue-zague
+	[0.0, 0.0, 0.0, 0.0], # Nagô lateral até o ombro
+	[0.0, 0.0, 0.0, 0.0], # Fulani com trança no meio e contas
+	[0.0, 0.0, 0.0, 0.0], # Knotless finas até a cintura
+	[0.0, 0.0, 0.0, 0.0], # Box braids em bob no queixo
+	[0.0, 0.0, 0.0, 0.0], # Boho braids com cachos soltos
+	[0.0, 0.0, 0.0, 0.0], # Passion twists na altura do peito
+	[0.0, 0.0, 0.0, 0.0], # Faux locs com cachos na ponta
+	[0.0, 0.0, 0.0, 0.0], # Nós bantu
+	[0.0, 0.0, 0.0, 0.0], # Nagô em coração com puff alto
+	[0.0, 0.0, 0.0, 0.0], # Oito nagôs de costura em rabo alto
+	[0.0, 0.0, 0.0, 0.0], # Flat twists com coque baixo
+	[0.0, 0.0, 0.0, 0.0], # Rabo baixo com laterais em twist
+	[0.0, 0.0, 0.0, 0.0], # Topo solto com nuca em nagô
+	[0.0, 0.0, 0.0, 0.0], # Duas tranças com nó torcido na nuca
+	# cortes 2026/27: fim
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -1033,6 +1351,55 @@ const BEARDS: Array[String] = [
 	"Média crespa com bigode estreito",
 	"Longa com ponta dupla grisalha",
 	"Longa em caixa com laterais em degradê",
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	"Rente desenhada com costeleta em degradê",
+	"Bigode cheio com barba por fazer de 2 mm",
+	"Cheia em bico com laterais curtas",
+	"Cavanhaque solto com bochecha limpa",
+	"Sombra de fim de tarde com pescoço limpo",
+	"Três milímetros com linha alta em arco",
+	"Cinco milímetros natural até o pescoço",
+	"Por fazer com degradê na costeleta e linha limpa",
+	"Rala de jovem com bigode e queixo crescidos",
+	"Falhada na bochecha e cheia na mandíbula",
+	"Pescoço e mandíbula por aparar",
+	"Curta em caixa de 1 cm",
+	"Curta redonda sem linha marcada",
+	"Degradê de pele da têmpora ao queixo",
+	"Executiva de 2 cm bem penteada",
+	"Espartana: lateral curta e queixo em bloco",
+	"Italiana densa com bochecha alta",
+	"Arranhada com riscos finos de navalha",
+	"Contorno em arco com cavanhaque cheio",
+	"Rente só na mandíbula com bigode solto",
+	"Barba crespa de 6 mm com linha de navalha",
+	"Crespa redonda de 2,5 cm",
+	"Crespa esculpida em bloco",
+	"Em pá de 5 cm com bigode a 1 mm",
+	"Longa de 7 cm sem bigode",
+	"Um ano sem aparar",
+	"Bifurcada de 6 cm",
+	"Quadrada longa em ondas",
+	"Viking com trança no queixo e laterais curtas",
+	"Redonda com bigode guidão encerado",
+	"Leque largo de 4 cm",
+	"Van Dyke: bigode separado e queixo em ponta",
+	"Círculo de 4 mm com bochecha por fazer",
+	"Balbo largo sem costeleta",
+	"Âncora fina seguindo o queixo",
+	"Cavanhaque de bode fino e longo",
+	"Tufo no queixo com bigode rente",
+	"Cavanhaque crespo fechado de 8 mm",
+	"Chevron cheio de rosto limpo",
+	"Lápis fino de rosto limpo",
+	"Bigode de piloto penteado para os lados",
+	"Ferradura até o queixo com 1 mm no rosto",
+	"Mexicano cheio com mosca quadrada",
+	"Morsa com barba de uma semana",
+	"Costeleta larga até o lóbulo",
+	"Costeletas ligadas ao bigode",
+	"Hollywoodiana: queixo e mandíbula sem costeleta",
+	# cortes 2026/27: fim
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -1399,6 +1766,55 @@ const BEARD_PARTS: Array = [
 	{"kind": 5, "ch": 0.27, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 2, "so": 0.71, "nk": 0.07, "ln": 0.197, "op": 0.91, "sh": 0.64, "pt": 0.09, "tx": 1, "cr": 0.91, "tri": 0.43, "fd": 0.83, "cnw": 1.38, "sl": 1.58, "cl": 1.0, "bend": 0.62, "mw": 1.11, "split": 0.036, "mh": 0.94, "grain": 0.97}, # Média crespa com bigode estreito
 	{"kind": 6, "ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.14, "ln": 0.361, "op": 0.91, "sh": 0.53, "pt": 0.0, "tx": 1, "mw": 1.18, "sl": 1.54, "cnw": 1.45, "rd": 0.51, "cl": 1.0, "hw": 0.62, "wave": 0.85, "chin_salt": 0.52, "bend": 0.67, "fd": 0.56, "cleft": 1.0, "wing": 0.61, "grain": 0.91}, # Longa com ponta dupla grisalha
 	{"kind": 6, "ch": 0.222, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.15, "ln": 0.337, "op": 0.91, "sh": 0.63, "pt": 0.0, "tx": 1, "sq": 0.94, "cl": 1.0, "mw": 1.13, "mh": 1.13, "cnw": 1.56, "hw": 0.81, "fd": 0.93, "bend": 0.32, "split": 0.033, "splay": 0.75, "rd": 0.05, "grain": 0.87}, # Longa em caixa com laterais em degradê
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 0.75, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.048, "op": 0.86, "sh": 0.75, "pt": 0.0, "tx": 1, "cl": 1.0, "sq": 0.9, "rd": 0.6, "fd": 0.95, "real": {"bochecha": 2.5, "costeleta": 1.0, "mandibula": 4.0, "queixo": 5.0, "bigode": 4.0, "mosca": 4.0, "linha_bochecha": "media", "linha_pescoco": "alta", "forma": "quadrada", "bigode_forma": "natural", "nitidez": 0.75, "degrade": 0.95}}, # Rente desenhada com costeleta em degradê
+	{"ch": 0.26, "sd": 0.42, "jw": 0.42, "cn": 0.42, "mu": 4, "so": 0.42, "nk": 0.12, "ln": 0.021, "op": 0.92, "sh": 0.15, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 2.0, "costeleta": 2.0, "mandibula": 2.0, "queixo": 2.2, "bigode": 11.0, "mosca": 2.0, "linha_bochecha": "natural", "linha_pescoco": "media", "forma": "natural", "bigode_forma": "chevron", "nitidez": 0.15}}, # Bigode cheio com barba por fazer de 2 mm
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.524, "op": 0.97, "sh": 0.4, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "pp": 1.0, "fd": 0.5, "real": {"bochecha": 9.0, "costeleta": 6.0, "mandibula": 24.0, "queixo": 55.0, "bigode": 12.0, "mosca": 18.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "ponta", "bigode_forma": "natural", "nitidez": 0.4, "degrade": 0.5}}, # Cheia em bico com laterais curtas
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.124, "op": 0.97, "sh": 0.35, "pt": 0.0, "tx": 1, "rd": 1.1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 13.0, "bigode": 7.0, "mosca": 8.0, "linha_pescoco": "alta", "forma": "redonda", "bigode_forma": "natural", "nitidez": 0.35}}, # Cavanhaque solto com bochecha limpa
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 0.42, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.009, "op": 0.52, "sh": 0.05, "pt": 0.0, "tx": 0, "cl": 1.0, "real": {"bochecha": 0.8, "costeleta": 0.8, "mandibula": 0.8, "queixo": 0.9, "bigode": 0.8, "mosca": 0.7, "linha_bochecha": "natural", "linha_pescoco": "alta", "nitidez": 0.05}}, # Sombra de fim de tarde com pescoço limpo
+	{"ch": 0.16, "sd": 1.0, "jw": 1.0, "cn": 0.59, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.029, "op": 0.7, "sh": 0.8, "pt": 0.0, "tx": 1, "cl": 1.0, "bend": 0.7, "real": {"bochecha": 3.0, "costeleta": 3.0, "mandibula": 3.0, "queixo": 3.0, "bigode": 3.0, "mosca": 3.0, "linha_bochecha": "arco", "linha_pescoco": "alta", "nitidez": 0.8}}, # Três milímetros com linha alta em arco
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 0.75, "mu": 1, "so": 1.0, "nk": 0.5, "ln": 0.048, "op": 0.86, "sh": 0.05, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 5.0, "costeleta": 5.0, "mandibula": 5.0, "queixo": 5.0, "bigode": 5.0, "mosca": 5.0, "linha_bochecha": "natural", "linha_pescoco": "natural", "nitidez": 0.05}}, # Cinco milímetros natural até o pescoço
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 0.61, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.03, "op": 0.71, "sh": 0.6, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 1.0, "real": {"bochecha": 2.2, "costeleta": 0.5, "mandibula": 3.0, "queixo": 3.2, "bigode": 3.0, "mosca": 2.8, "linha_bochecha": "media", "linha_pescoco": "alta", "nitidez": 0.6, "degrade": 1.0}}, # Por fazer com degradê na costeleta e linha limpa
+	{"ch": 0.18, "sd": 1.0, "jw": 1.0, "cn": 0.91, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.067, "op": 0.97, "sh": 0.05, "pt": 0.7, "tx": 1, "cl": 1.0, "real": {"bochecha": 1.0, "costeleta": 0.8, "mandibula": 1.2, "queixo": 7.0, "bigode": 6.0, "mosca": 4.0, "linha_bochecha": "natural", "linha_pescoco": "media", "falhas": 0.7, "nitidez": 0.05}}, # Rala de jovem com bigode e queixo crescidos
+	{"ch": 0.12, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.095, "op": 0.97, "sh": 0.1, "pt": 0.5, "tx": 1, "cl": 1.0, "real": {"bochecha": 2.0, "costeleta": 6.0, "mandibula": 9.0, "queixo": 10.0, "bigode": 7.0, "mosca": 5.0, "linha_bochecha": "baixa", "linha_pescoco": "media", "falhas": 0.5, "nitidez": 0.1}}, # Falhada na bochecha e cheia na mandíbula
+	{"ch": 0.12, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.8, "ln": 0.095, "op": 0.97, "sh": 0.02, "pt": 0.15, "tx": 1, "cl": 1.0, "real": {"bochecha": 2.0, "costeleta": 3.0, "mandibula": 9.0, "queixo": 10.0, "bigode": 5.0, "mosca": 5.0, "linha_bochecha": "baixa", "linha_pescoco": "natural", "falhas": 0.15, "nitidez": 0.02}}, # Pescoço e mandíbula por aparar
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.124, "op": 0.97, "sh": 0.9, "pt": 0.0, "tx": 1, "cl": 1.0, "sq": 0.9, "rd": 0.6, "real": {"bochecha": 8.0, "costeleta": 6.0, "mandibula": 10.0, "queixo": 13.0, "bigode": 9.0, "mosca": 9.0, "linha_bochecha": "media", "linha_pescoco": "alta", "forma": "quadrada", "nitidez": 0.9}}, # Curta em caixa de 1 cm
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.105, "op": 0.97, "sh": 0.1, "pt": 0.0, "tx": 1, "cl": 1.0, "rd": 1.1, "real": {"bochecha": 8.0, "costeleta": 7.0, "mandibula": 9.0, "queixo": 11.0, "bigode": 8.0, "mosca": 8.0, "linha_bochecha": "natural", "linha_pescoco": "media", "forma": "redonda", "nitidez": 0.1}}, # Curta redonda sem linha marcada
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.133, "op": 0.97, "sh": 0.85, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 1.5, "sq": 0.9, "rd": 0.6, "fd": 1.0, "real": {"bochecha": 5.0, "costeleta": 0.1, "mandibula": 11.0, "queixo": 14.0, "bigode": 9.0, "mosca": 9.0, "linha_bochecha": "media", "linha_pescoco": "alta", "forma": "quadrada", "nitidez": 0.85, "degrade": 1.0}}, # Degradê de pele da têmpora ao queixo
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.229, "op": 0.97, "sh": 0.7, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 1.5, "rd": 1.1, "fd": 0.4, "real": {"bochecha": 14.0, "costeleta": 9.0, "mandibula": 20.0, "queixo": 24.0, "bigode": 12.0, "mosca": 13.0, "linha_bochecha": "media", "linha_pescoco": "alta", "forma": "redonda", "nitidez": 0.7, "degrade": 0.4}}, # Executiva de 2 cm bem penteada
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.305, "op": 0.97, "sh": 0.6, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 1.5, "sq": 0.9, "rd": 0.6, "fd": 0.6, "real": {"bochecha": 8.0, "costeleta": 6.0, "mandibula": 16.0, "queixo": 32.0, "bigode": 10.0, "mosca": 14.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "quadrada", "nitidez": 0.6, "degrade": 0.6}}, # Espartana: lateral curta e queixo em bloco
+	{"ch": 0.3, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.152, "op": 0.97, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 1.5, "real": {"bochecha": 12.0, "costeleta": 10.0, "mandibula": 14.0, "queixo": 16.0, "bigode": 12.0, "mosca": 12.0, "linha_bochecha": "alta", "linha_pescoco": "media", "forma": "natural", "nitidez": 0.3}}, # Italiana densa com bochecha alta
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.086, "op": 0.97, "sh": 1.0, "pt": 0.0, "tx": 1, "cl": 1.0, "cut": 2.0, "real": {"bochecha": 7.0, "costeleta": 5.0, "mandibula": 8.0, "queixo": 9.0, "bigode": 7.0, "mosca": 7.0, "linha_bochecha": "media", "linha_pescoco": "alta", "nitidez": 1.0}}, # Arranhada com riscos finos de navalha
+	{"ch": 0.0, "sd": 1.0, "jw": 0.55, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.095, "op": 0.97, "sh": 0.9, "pt": 0.0, "tx": 1, "rd": 1.1, "real": {"bochecha": 0.0, "costeleta": 3.0, "mandibula": 3.5, "queixo": 10.0, "bigode": 7.0, "mosca": 7.0, "linha_pescoco": "alta", "forma": "redonda", "nitidez": 0.9}}, # Contorno em arco com cavanhaque cheio
+	{"ch": 0.0, "sd": 1.0, "jw": 1.0, "cn": 0.83, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.057, "op": 0.95, "sh": 0.8, "pt": 0.0, "tx": 1, "real": {"bochecha": 0.0, "costeleta": 4.0, "mandibula": 4.5, "queixo": 6.0, "bigode": 8.0, "mosca": 0.0, "linha_pescoco": "alta", "bigode_forma": "dividido", "nitidez": 0.8}}, # Rente só na mandíbula com bigode solto
+	{"ch": 0.16, "sd": 1.0, "jw": 1.0, "cn": 0.91, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.067, "op": 0.97, "sh": 1.0, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.7, "cr": 1.0, "bend": 0.7, "real": {"bochecha": 6.0, "costeleta": 4.0, "mandibula": 6.5, "queixo": 7.0, "bigode": 5.0, "mosca": 5.0, "linha_bochecha": "arco", "linha_pescoco": "alta", "nitidez": 1.0, "degrade": 0.7, "cacho": 3}}, # Barba crespa de 6 mm com linha de navalha
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.257, "op": 0.97, "sh": 0.7, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 1.5, "rd": 1.1, "cr": 1.0, "real": {"bochecha": 18.0, "costeleta": 12.0, "mandibula": 24.0, "queixo": 27.0, "bigode": 11.0, "mosca": 14.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "redonda", "nitidez": 0.7, "cacho": 4}}, # Crespa redonda de 2,5 cm
+	{"ch": 0.16, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.362, "op": 0.97, "sh": 0.95, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "sq": 0.9, "rd": 0.6, "fd": 0.6, "cr": 1.0, "bend": 0.7, "real": {"bochecha": 16.0, "costeleta": 8.0, "mandibula": 26.0, "queixo": 38.0, "bigode": 10.0, "mosca": 16.0, "linha_bochecha": "arco", "linha_pescoco": "alta", "forma": "quadrada", "nitidez": 0.95, "degrade": 0.6, "cacho": 4}}, # Crespa esculpida em bloco
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.476, "op": 0.97, "sh": 0.35, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "sq": 0.9, "rd": 0.6, "real": {"bochecha": 20.0, "costeleta": 12.0, "mandibula": 38.0, "queixo": 50.0, "bigode": 1.0, "mosca": 20.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "quadrada", "bigode_forma": "aparado", "nitidez": 0.35}}, # Em pá de 5 cm com bigode a 1 mm
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 1.0, "nk": 0.5, "ln": 0.667, "op": 0.97, "sh": 0.1, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "rd": 1.1, "real": {"bochecha": 24.0, "costeleta": 14.0, "mandibula": 50.0, "queixo": 70.0, "bigode": 0.0, "mosca": 20.0, "linha_bochecha": "natural", "linha_pescoco": "natural", "forma": "redonda", "nitidez": 0.1}}, # Longa de 7 cm sem bigode
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 8, "so": 1.0, "nk": 0.5, "ln": 0.72, "op": 0.97, "sh": 0.0, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "wild": 0.8, "real": {"bochecha": 34.0, "costeleta": 24.0, "mandibula": 60.0, "queixo": 90.0, "bigode": 26.0, "mosca": 36.0, "linha_bochecha": "natural", "linha_pescoco": "natural", "forma": "natural", "bigode_forma": "morsa"}}, # Um ano sem aparar
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.59, "op": 0.97, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "cleft": 0.8, "real": {"bochecha": 18.0, "costeleta": 12.0, "mandibula": 40.0, "queixo": 62.0, "bigode": 16.0, "mosca": 24.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "bifurcada", "nitidez": 0.3}}, # Bifurcada de 6 cm
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.714, "op": 0.97, "sh": 0.6, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "sq": 0.9, "rd": 0.6, "real": {"bochecha": 24.0, "costeleta": 14.0, "mandibula": 55.0, "queixo": 75.0, "bigode": 16.0, "mosca": 28.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "quadrada", "nitidez": 0.6, "cacho": 24}}, # Quadrada longa em ondas
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.12, "ln": 0.72, "op": 0.97, "sh": 0.4, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "pp": 1.0, "brd": 1.0, "real": {"bochecha": 9.0, "costeleta": 6.0, "mandibula": 20.0, "queixo": 110.0, "bigode": 16.0, "mosca": 30.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "ponta", "nitidez": 0.4}}, # Viking com trança no queixo e laterais curtas
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 6, "so": 1.0, "nk": 0.12, "ln": 0.4, "op": 0.97, "sh": 0.6, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "rd": 1.1, "real": {"bochecha": 20.0, "costeleta": 10.0, "mandibula": 32.0, "queixo": 42.0, "bigode": 22.0, "mosca": 20.0, "linha_bochecha": "media", "linha_pescoco": "media", "forma": "redonda", "bigode_forma": "guidao", "nitidez": 0.6}}, # Redonda com bigode guidão encerado
+	{"ch": 0.3, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.5, "ln": 0.4, "op": 0.97, "sh": 0.15, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.9, "cnw": 2.3, "rd": 1.4, "real": {"bochecha": 28.0, "costeleta": 18.0, "mandibula": 40.0, "queixo": 42.0, "bigode": 14.0, "mosca": 20.0, "linha_bochecha": "alta", "linha_pescoco": "natural", "forma": "redonda", "nitidez": 0.15}}, # Leque largo de 4 cm
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.21, "op": 0.97, "sh": 0.5, "pt": 0.0, "tx": 1, "hw": 0.9, "cnw": 1.5, "pp": 1.0, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 22.0, "bigode": 9.0, "mosca": 6.0, "linha_pescoco": "alta", "forma": "ponta", "bigode_forma": "dividido", "nitidez": 0.5}}, # Van Dyke: bigode separado e queixo em ponta
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 0.71, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.043, "op": 0.82, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 1.0, "costeleta": 1.0, "mandibula": 1.2, "queixo": 4.5, "bigode": 4.5, "mosca": 4.0, "linha_bochecha": "natural", "linha_pescoco": "alta", "nitidez": 0.3}}, # Círculo de 4 mm com bochecha por fazer
+	{"ch": 0.0, "sd": 0.0, "jw": 0.5, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.095, "op": 0.97, "sh": 0.7, "pt": 0.0, "tx": 1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 6.0, "queixo": 10.0, "bigode": 7.0, "mosca": 7.0, "linha_pescoco": "alta", "bigode_forma": "dividido", "nitidez": 0.7}}, # Balbo largo sem costeleta
+	{"ch": 0.0, "sd": 0.0, "jw": 0.3, "cn": 0.83, "mu": 2, "so": 1.0, "nk": 0.0, "ln": 0.057, "op": 0.95, "sh": 0.95, "pt": 0.0, "tx": 1, "thin": 0.6, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 3.0, "queixo": 6.0, "bigode": 3.0, "mosca": 4.0, "linha_pescoco": "alta", "bigode_forma": "lapis", "nitidez": 0.95}}, # Âncora fina seguindo o queixo
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.429, "op": 0.97, "sh": 0.3, "pt": 0.0, "tx": 1, "hw": 0.9, "cnw": 0.7, "pp": 1.0, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 45.0, "bigode": 6.0, "mosca": 10.0, "linha_pescoco": "alta", "forma": "ponta", "nitidez": 0.3}}, # Cavanhaque de bode fino e longo
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.152, "op": 0.97, "sh": 0.2, "pt": 0.0, "tx": 1, "hw": 0.9, "cnw": 0.6, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 16.0, "bigode": 2.0, "mosca": 0.0, "linha_pescoco": "alta", "forma": "natural", "nitidez": 0.2}}, # Tufo no queixo com bigode rente
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.086, "op": 0.97, "sh": 0.85, "pt": 0.0, "tx": 1, "cr": 1.0, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 9.0, "bigode": 7.0, "mosca": 7.0, "linha_pescoco": "alta", "nitidez": 0.85, "cacho": 3}}, # Cavanhaque crespo fechado de 8 mm
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 4, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.4, "pt": 0.0, "tx": 1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 0.0, "bigode": 12.0, "mosca": 0.0, "bigode_forma": "chevron", "nitidez": 0.4}}, # Chevron cheio de rosto limpo
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 2, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.95, "pt": 0.0, "tx": 1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 0.0, "bigode": 3.0, "mosca": 0.0, "bigode_forma": "lapis", "nitidez": 0.95}}, # Lápis fino de rosto limpo
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 5, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.5, "pt": 0.0, "tx": 1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 0.0, "bigode": 14.0, "mosca": 0.0, "bigode_forma": "ingles", "nitidez": 0.5}}, # Bigode de piloto penteado para os lados
+	{"ch": 0.26, "sd": 0.28, "jw": 0.28, "cn": 0.28, "mu": 3, "so": 0.28, "nk": 0.12, "ln": 0.01, "op": 0.92, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 1.0, "costeleta": 1.0, "mandibula": 1.0, "queixo": 1.0, "bigode": 12.0, "mosca": 1.0, "linha_bochecha": "natural", "linha_pescoco": "media", "bigode_forma": "ferradura", "nitidez": 0.3}}, # Ferradura até o queixo com 1 mm no rosto
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 3, "so": 1.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.5, "pt": 0.0, "tx": 1, "real": {"bochecha": 0.0, "costeleta": 0.0, "mandibula": 0.0, "queixo": 0.0, "bigode": 13.0, "mosca": 8.0, "bigode_forma": "caido", "nitidez": 0.5}}, # Mexicano cheio com mosca quadrada
+	{"ch": 0.26, "sd": 0.5, "jw": 0.5, "cn": 0.5, "mu": 8, "so": 1.0, "nk": 0.12, "ln": 0.057, "op": 0.92, "sh": 0.1, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 4.0, "costeleta": 3.0, "mandibula": 5.0, "queixo": 6.0, "bigode": 22.0, "mosca": 6.0, "linha_bochecha": "natural", "linha_pescoco": "media", "bigode_forma": "morsa", "nitidez": 0.1}}, # Morsa com barba de uma semana
+	{"ch": 0.0, "sd": 1.0, "jw": 0.0, "cn": 0.0, "mu": 0, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.6, "pt": 0.0, "tx": 1, "sdl": 1.0, "real": {"bochecha": 0.0, "costeleta": 8.0, "mandibula": 0.0, "queixo": 0.0, "bigode": 0.0, "mosca": 0.0, "nitidez": 0.6}}, # Costeleta larga até o lóbulo
+	{"ch": 0.12, "sd": 1.0, "jw": 1.0, "cn": 0.0, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.076, "op": 0.97, "sh": 0.5, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 7.0, "costeleta": 9.0, "mandibula": 8.0, "queixo": 0.0, "bigode": 9.0, "mosca": 0.0, "linha_bochecha": "baixa", "linha_pescoco": "alta", "nitidez": 0.5}}, # Costeletas ligadas ao bigode
+	{"ch": 0.12, "sd": 0.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.086, "op": 0.97, "sh": 0.75, "pt": 0.0, "tx": 1, "cl": 1.0, "real": {"bochecha": 4.0, "costeleta": 0.0, "mandibula": 7.0, "queixo": 9.0, "bigode": 7.0, "mosca": 7.0, "linha_bochecha": "baixa", "linha_pescoco": "alta", "nitidez": 0.75}}, # Hollywoodiana: queixo e mandíbula sem costeleta
+	# cortes 2026/27: fim
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140, 178, 183, 197, 199, 213, 219,
@@ -1422,7 +1838,57 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.25, 0.38, 0.31, 0.43, 0.38, 0.49, 0.48, 0.55, 0.52, 0.58, 0.49, 0.52, 0.63, 0.66, 0.63, 0.79, 0.84, 0.83,
 	0.25, 0.34, 0.44, 0.51, 0.49, 0.56, 0.6, 0.63, 0.65, 0.72, 0.81, 0.83,
 	0.24, 0.32, 0.34, 0.4, 0.41, 0.42, 0.55, 0.47, 0.43, 0.53, 0.58, 0.5, 0.54, 0.57, 0.54, 0.6, 0.58, 0.67, 0.66, 0.7, 0.63, 0.73, 0.78, 0.84, 0.85,
-	0.13, 0.31, 0.43, 0.43, 0.4, 0.44, 0.58, 0.51, 0.47, 0.56, 0.65, 0.58, 0.67, 0.62, 0.8, 0.79]
+	0.13, 0.31, 0.43, 0.43, 0.4, 0.44, 0.58, 0.51, 0.47, 0.56, 0.65, 0.58, 0.67, 0.62, 0.8, 0.79,
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	0.6, # Rente desenhada com costeleta em degradê
+	0.6, # Bigode cheio com barba por fazer de 2 mm
+	0.78, # Cheia em bico com laterais curtas
+	0.45, # Cavanhaque solto com bochecha limpa
+	0.2, # Sombra de fim de tarde com pescoço limpo
+	0.45, # Três milímetros com linha alta em arco
+	0.5, # Cinco milímetros natural até o pescoço
+	0.45, # Por fazer com degradê na costeleta e linha limpa
+	0.25, # Rala de jovem com bigode e queixo crescidos
+	0.4, # Falhada na bochecha e cheia na mandíbula
+	0.5, # Pescoço e mandíbula por aparar
+	0.62, # Curta em caixa de 1 cm
+	0.62, # Curta redonda sem linha marcada
+	0.62, # Degradê de pele da têmpora ao queixo
+	0.7, # Executiva de 2 cm bem penteada
+	0.72, # Espartana: lateral curta e queixo em bloco
+	0.75, # Italiana densa com bochecha alta
+	0.6, # Arranhada com riscos finos de navalha
+	0.5, # Contorno em arco com cavanhaque cheio
+	0.5, # Rente só na mandíbula com bigode solto
+	0.5, # Barba crespa de 6 mm com linha de navalha
+	0.68, # Crespa redonda de 2,5 cm
+	0.74, # Crespa esculpida em bloco
+	0.78, # Em pá de 5 cm com bigode a 1 mm
+	0.82, # Longa de 7 cm sem bigode
+	0.88, # Um ano sem aparar
+	0.84, # Bifurcada de 6 cm
+	0.85, # Quadrada longa em ondas
+	0.84, # Viking com trança no queixo e laterais curtas
+	0.8, # Redonda com bigode guidão encerado
+	0.8, # Leque largo de 4 cm
+	0.5, # Van Dyke: bigode separado e queixo em ponta
+	0.42, # Círculo de 4 mm com bochecha por fazer
+	0.55, # Balbo largo sem costeleta
+	0.45, # Âncora fina seguindo o queixo
+	0.55, # Cavanhaque de bode fino e longo
+	0.35, # Tufo no queixo com bigode rente
+	0.4, # Cavanhaque crespo fechado de 8 mm
+	0.5, # Chevron cheio de rosto limpo
+	0.4, # Lápis fino de rosto limpo
+	0.55, # Bigode de piloto penteado para os lados
+	0.6, # Ferradura até o queixo com 1 mm no rosto
+	0.5, # Mexicano cheio com mosca quadrada
+	0.68, # Morsa com barba de uma semana
+	0.4, # Costeleta larga até o lóbulo
+	0.66, # Costeletas ligadas ao bigode
+	0.55, # Hollywoodiana: queixo e mandíbula sem costeleta
+	# cortes 2026/27: fim
+]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -1440,7 +1906,57 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.81, 0.54, 0.51, 0.27, 0.22, 0.19, 0.43, 0.24, 0.31, 0.64, 0.52, 0.26, 0.37, 0.41, 0.4, 0.21, 0.23, 0.16,
 	0.61, 0.31, 0.21, 0.31, 0.45, 0.41, 0.47, 0.37, 0.27, 0.18, 0.16, 0.19,
 	0.61, 0.54, 0.38, 0.23, 0.11, 0.28, 0.14, 0.18, 0.27, 0.27, 0.15, 0.18, 0.41, 0.47, 0.32, 0.28, 0.29, 0.36, 0.26, 0.29, 0.19, 0.24, 0.17, 0.12, 0.08,
-	0.82, 0.65, 0.43, 0.23, 0.16, 0.29, 0.19, 0.56, 0.59, 0.48, 0.41, 0.34, 0.25, 0.31, 0.12, 0.18]
+	0.82, 0.65, 0.43, 0.23, 0.16, 0.29, 0.19, 0.56, 0.59, 0.48, 0.41, 0.34, 0.25, 0.31, 0.12, 0.18,
+	# cortes 2026/27: inicio (tools/cortes/gera.py)
+	1.5, # Rente desenhada com costeleta em degradê
+	0.8, # Bigode cheio com barba por fazer de 2 mm
+	0.5, # Cheia em bico com laterais curtas
+	0.5, # Cavanhaque solto com bochecha limpa
+	1.6, # Sombra de fim de tarde com pescoço limpo
+	1.1, # Três milímetros com linha alta em arco
+	1.3, # Cinco milímetros natural até o pescoço
+	1.2, # Por fazer com degradê na costeleta e linha limpa
+	0.9, # Rala de jovem com bigode e queixo crescidos
+	0.8, # Falhada na bochecha e cheia na mandíbula
+	0.35, # Pescoço e mandíbula por aparar
+	1.3, # Curta em caixa de 1 cm
+	1.1, # Curta redonda sem linha marcada
+	1.3, # Degradê de pele da têmpora ao queixo
+	0.8, # Executiva de 2 cm bem penteada
+	0.6, # Espartana: lateral curta e queixo em bloco
+	0.8, # Italiana densa com bochecha alta
+	0.18, # Arranhada com riscos finos de navalha
+	0.5, # Contorno em arco com cavanhaque cheio
+	0.35, # Rente só na mandíbula com bigode solto
+	1.1, # Barba crespa de 6 mm com linha de navalha
+	0.7, # Crespa redonda de 2,5 cm
+	0.4, # Crespa esculpida em bloco
+	0.5, # Em pá de 5 cm com bigode a 1 mm
+	0.35, # Longa de 7 cm sem bigode
+	0.14, # Um ano sem aparar
+	0.12, # Bifurcada de 6 cm
+	0.12, # Quadrada longa em ondas
+	0.1, # Viking com trança no queixo e laterais curtas
+	0.14, # Redonda com bigode guidão encerado
+	0.25, # Leque largo de 4 cm
+	0.3, # Van Dyke: bigode separado e queixo em ponta
+	0.8, # Círculo de 4 mm com bochecha por fazer
+	0.25, # Balbo largo sem costeleta
+	0.22, # Âncora fina seguindo o queixo
+	0.1, # Cavanhaque de bode fino e longo
+	0.3, # Tufo no queixo com bigode rente
+	0.6, # Cavanhaque crespo fechado de 8 mm
+	0.3, # Chevron cheio de rosto limpo
+	0.22, # Lápis fino de rosto limpo
+	0.14, # Bigode de piloto penteado para os lados
+	0.12, # Ferradura até o queixo com 1 mm no rosto
+	0.22, # Mexicano cheio com mosca quadrada
+	0.12, # Morsa com barba de uma semana
+	0.25, # Costeleta larga até o lóbulo
+	0.07, # Costeletas ligadas ao bigode
+	0.22, # Hollywoodiana: queixo e mandíbula sem costeleta
+	# cortes 2026/27: fim
+]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1819,6 +2335,23 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	eth = int(look.get("base_visual", eth))
 	var f := features_base(seed_value, eth, age, look)
 	features_finish(f, seed_value, age, look)
+	if look.has("rosto_semente") and int(look.rosto_semente) != seed_value:
+		return _other_head(f, int(look.rosto_semente), eth, age, look)
+	return f
+
+
+## O que continua do dono quando a cabeça vem de outra semente.
+const BODY_KEYS := ["ink_seed", "texture_seed", "tattoo", "tattoo_seed", "tattoo_side", "body_tat", "ink_options", "ink_free", "chest_hair", "build", "muscle", "body_fat",
+	"collar", "neck_w", "trap", "stature_cm", "weight_kg", "heavy", "bust", "waist", "hips", "anatomy"]
+
+
+## Rosto copiado de outro atleta na Oficina: a cabeça segue a semente de lá; corpo, pelos e tinta seguem os dele.
+static func _other_head(own: Dictionary, seed_value: int, eth: int, age: int, look: Dictionary) -> Dictionary:
+	var f := features_base(seed_value, eth, age, look)
+	features_finish(f, seed_value, age, look)
+	for k: String in BODY_KEYS:
+		if own.has(k):
+			f[k] = own[k]
 	return f
 
 
@@ -1837,6 +2370,8 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 		f["chest_hair"] = clampf(float(look.chest_hair), 0.0, 1.0)
 	if look.has("ink"):
 		f["ink_options"] = InkStudio.clean(look.ink)
+	if look.has("tinta"):
+		f["ink_free"] = InkCatalog.clean(look.tinta)
 	var youth := clampf((21.0 - age) / 6.0, 0.0, 1.0) # traços mais suaves no adolescente
 	var aging := clampf((age - 28.0) / 20.0, 0.0, 1.0)
 
@@ -2420,6 +2955,13 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 ## medidas secundárias, sem alterar o DNA usado para distinguir os atletas.
 ## A ficha manual (incluindo o ajuste fino) continua tendo precedência.
 static func _balance_features(f: Dictionary, look: Dictionary) -> void:
+	if int(look.get("rosto", 0)) > 0:
+		# No rosto da Oficina toda régua tem valor: ela se acomoda como a de quem nasceu no jogo.
+		var chosen := {}
+		for k: String in ["es", "bw", "ns", "mt", "ex", "deviation"]:
+			if look.has(k):
+				chosen[k] = look[k]
+		look = chosen
 	var fem := bool(f.get("fem", false))
 	var mature := clampf(float(f.aging), 0.0, 1.0)
 	var lateral := float(f.lid_bias) / 0.041
@@ -2507,7 +3049,8 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	var geo: Variant = look.get("geo")
 	if geo is Dictionary and geo.has("ch"):
 		f["chin_len"] = clampf(float(f.get("chin_len", 0.0)) + clampf(float(geo.ch), -0.15, 0.2), -0.12, 0.3)
-	if not (look.has("an_mouth") or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
+	var own_mouth := look.has("an_mouth") and int(look.get("rosto", 0)) == 0
+	if not (own_mouth or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
 		# A base do nariz e o vermelhão limitam o filtro em conjunto.
 		# Comprimentos extremos eram comuns ao combinar um nariz curto
 		# com mandíbula longa. Com a idade o lábio ainda pode descer.
@@ -2539,6 +3082,8 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	if pm is Array and (pm as Array).size() == 7 and int(pm[0]) == int(f.get("hair_i", -1)) and float(look.get("gr", 0.0)) <= 0.05:
 		f["hair"] = toned(f["hair"], pm[1], pm[2], pm[3])
 		f["beard_col"] = toned(f["beard_col"], pm[4], pm[5], pm[6])
+	if look.has(Sculpt.FACE):
+		Sculpt.draw(f, look[Sculpt.FACE])
 
 
 ## Cor com claridade, vermelho e amarelo deslocados em unidades de Lab, as mesmas das medidas nas fotos.
@@ -2723,6 +3268,10 @@ static func _regional(f: Dictionary, seed_value: int, look: Dictionary) -> void:
 	for c: String in cus:
 		cauc = cauc or c in CAUCASUS_CU
 		asia = asia or c in EAST_ASIA_CU
+	if look.has("rosto_regiao"):
+		# Rosto da Oficina: os traços são de onde a cabeça veio, não da terra do atleta.
+		cauc = int(look.rosto_regiao) == 1
+		asia = int(look.rosto_regiao) == 2
 	if not cauc and not asia:
 		return
 	var r := RandomNumberGenerator.new()
@@ -2996,7 +3545,12 @@ const FEM_STYLE_W := [
 		416: 0.01, 417: 0.01, 418: 0.02, 420: 0.22, 421: 0.16, 422: 0.22, 423: 0.25, 424: 0.08,
 		425: 0.14, 429: 0.33, 431: 0.19, 432: 1.49, 433: 1.06, 434: 0.48, 435: 1.02, 436: 1.27,
 		437: 0.59, 438: 0.34, 439: 0.55, 440: 1.37, 441: 1.02, 442: 0.25, 443: 1.02, 444: 0.98,
-		445: 0.062, 446: 0.73, 447: 0.041},
+		445: 0.062, 446: 0.73, 447: 0.041,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		455: 1.35, 456: 1.89, 457: 0.65, 547: 1.22, 548: 0.94, 549: 1.22, 550: 0.94, 552: 1.22, 553: 0.81, 554: 1.62, 555: 0.94,
+		556: 1.08, 557: 1.22, 558: 0.94, 559: 0.54, 560: 0.81, 562: 0.65, 563: 0.16, 564: 0.5, 566: 0.49, 567: 0.49, 568: 0.2,
+		569: 1.05, 570: 0.49, 571: 0.41, 572: 0.73, 574: 0.28, 577: 3.4, 578: 1.89, 579: 1.89, 580: 2.27, 581: 1.7, 582: 1.32,
+		583: 1.22, 584: 2.45, 585: 2.14, 586: 1.84, 587: 1.84, 588: 1.22, 589: 1.53, 590: 0.92, 600: 0.19, 602: 0.47, 604: 1.89},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.3, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.6,
 		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.6, 274: 2.6, 275: 1.7, 265: 0.7, 303: 0.72, 305: 1.4, 307: 1.3, 309: 1.4, 310: 2.6,
 		312: 0.21, 313: 0.31, 314: 0.34, 315: 0.16, 318: 0.74, 319: 0.09, 320: 0.38, 321: 0.54, 323: 0.68, 324: 0.62,
@@ -3014,7 +3568,13 @@ const FEM_STYLE_W := [
 		416: 0.03, 417: 0.08, 418: 0.04, 419: 0.01, 420: 0.15, 421: 0.16, 422: 0.31, 423: 0.13,
 		424: 0.09, 425: 0.22, 426: 0.055, 427: 0.01, 428: 0.011, 429: 0.45, 430: 0.02, 431: 0.39,
 		432: 1.71, 433: 1.23, 434: 0.84, 435: 1.23, 436: 1.61, 437: 0.95, 438: 0.65, 439: 0.69,
-		440: 1.23, 441: 1.31, 442: 0.52, 443: 0.91, 444: 1.21, 445: 0.74, 446: 0.92, 447: 0.37},
+		440: 1.23, 441: 1.31, 442: 0.52, 443: 0.91, 444: 1.21, 445: 0.74, 446: 0.92, 447: 0.37,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		455: 0.81, 456: 1.89, 457: 0.81, 547: 1.08, 548: 1.08, 549: 0.54, 550: 1.22, 551: 0.27, 552: 0.27, 553: 0.68, 554: 0.94,
+		555: 1.49, 556: 1.08, 557: 0.94, 558: 0.81, 559: 0.54, 560: 0.68, 562: 0.86, 563: 0.16, 564: 1.09, 565: 0.4, 566: 0.73,
+		567: 0.04, 568: 0.04, 569: 0.24, 570: 0.41, 571: 0.65, 572: 0.57, 573: 0.59, 574: 0.24, 577: 3.02, 578: 1.89, 579: 2.27,
+		580: 2.27, 581: 1.51, 582: 1.32, 583: 1.22, 584: 2.14, 585: 2.45, 586: 2.45, 587: 1.53, 588: 1.07, 589: 2.75, 590: 0.92,
+		591: 0.19, 592: 0.19, 593: 0.19, 594: 0.19, 595: 0.19, 596: 0.12, 597: 0.04, 600: 0.38, 602: 0.94, 603: 0.38, 604: 1.89},
 	# cacheado
 	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8,
 		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4, 270: 1.6, 272: 1.4, 273: 1.2, 275: 2.4, 279: 2.0, 303: 1.4, 304: 1.4, 305: 1.8, 308: 1.4, 311: 1.7,
@@ -3034,7 +3594,14 @@ const FEM_STYLE_W := [
 		416: 0.08, 417: 0.05, 418: 0.11, 419: 0.2, 421: 0.07, 422: 0.1, 423: 0.02, 424: 0.015,
 		425: 0.019, 426: 0.51, 427: 0.21, 428: 0.3, 429: 0.22, 430: 0.37, 431: 0.72, 432: 1.44,
 		433: 1.15, 434: 1.31, 435: 1.49, 436: 1.04, 437: 1.35, 438: 1.29, 439: 0.92, 440: 0.43,
-		441: 0.69, 442: 1.25, 443: 0.18, 444: 0.31, 445: 1.29, 446: 0.38, 447: 1.03},
+		441: 0.69, 442: 1.25, 443: 0.18, 444: 0.31, 445: 1.29, 446: 0.38, 447: 1.03,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		454: 0.59, 455: 0.07, 456: 1.89, 457: 0.16, 543: 0.1, 545: 0.1, 547: 0.07, 548: 0.07, 550: 0.07, 551: 1.49, 553: 0.14,
+		554: 0.07, 555: 0.14, 556: 0.14, 557: 0.07, 558: 0.4, 559: 0.07, 560: 0.14, 561: 0.27, 562: 0.14, 563: 0.2, 564: 0.2,
+		565: 1.09, 566: 0.08, 573: 1.09, 574: 0.08, 575: 0.25, 576: 0.5, 577: 1.51, 578: 1.89, 579: 2.27, 580: 1.51, 581: 0.19,
+		582: 0.76, 583: 0.31, 584: 0.61, 585: 0.31, 586: 0.92, 587: 0.61, 588: 0.46, 589: 0.61, 590: 0.61, 591: 1.13, 592: 0.95,
+		593: 0.95, 594: 0.76, 595: 1.13, 596: 0.59, 597: 0.3, 598: 0.38, 599: 0.57, 600: 1.32, 601: 0.59, 602: 1.17, 603: 1.51,
+		604: 1.13},
 	# crespo
 	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2,
 		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4, 271: 2.0, 272: 1.6, 273: 1.0, 276: 1.8, 277: 1.7, 302: 1.4, 303: 1.4, 304: 2.1, 306: 1.8, 308: 1.9, 311: 2.4,
@@ -3053,7 +3620,12 @@ const FEM_STYLE_W := [
 		416: 0.17, 417: 0.16, 418: 0.13, 419: 0.25, 426: 0.26, 427: 0.56, 428: 0.72, 429: 0.028,
 		430: 0.66, 431: 0.94, 432: 1.67, 433: 1.34, 434: 1.42, 435: 1.34, 436: 0.87, 437: 1.22,
 		438: 1.34, 439: 1.19, 440: 0.15, 441: 0.21, 442: 1.31, 443: 0.04, 444: 0.02, 445: 1.14,
-		446: 0.012, 447: 0.83},
+		446: 0.012, 447: 0.83,
+		# cortes 2026/27 (tools/cortes/gera.py)
+		454: 2.57, 456: 1.89, 543: 0.99, 545: 0.99, 551: 0.54, 558: 0.14, 561: 1.62, 563: 0.47, 565: 0.2, 573: 0.2, 575: 1.01,
+		576: 1.01, 577: 0.76, 578: 1.51, 579: 2.65, 580: 1.51, 582: 0.76, 583: 0.31, 584: 0.61, 587: 1.22, 588: 0.31, 590: 0.92,
+		591: 3.4, 592: 3.4, 593: 3.78, 594: 2.65, 595: 3.4, 596: 1.64, 597: 1.19, 598: 1.51, 599: 1.89, 600: 3.78, 601: 1.64,
+		602: 0.7, 603: 2.27, 604: 0.76},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
@@ -3144,7 +3716,17 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 		var table: Dictionary = FEM_STYLE_W[tex]
 		var hr := RandomNumberGenerator.new()
 		hr.seed = hash([seed_value, "penteado_mulher", int(floor(age / 5.0))])
-		var st: int = int(RngUtil.weighted_key(hr, table))
+		# Os cortes de 2026/27 entram num sorteio à parte, na proporção do peso: o resto do elenco não troca de cabelo.
+		var old := {}
+		var fresh := {}
+		var share := Vector2.ZERO
+		for id: int in table:
+			(old if id < HS_V27 else fresh)[id] = table[id]
+			share += Vector2(float(table[id]), float(table[id]) if id >= HS_V27 else 0.0)
+		var st: int = int(RngUtil.weighted_key(hr, old))
+		hr.seed = hash([seed_value, "salao_mulher", int(floor(age / 5.0))])
+		if hr.randf() * share.x < share.y:
+			st = int(RngUtil.weighted_key(hr, fresh))
 		f["style"] = st
 		f["crown"] = 0.0
 	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.68, float(f["fh"]) * 0.91)
@@ -4498,6 +5080,9 @@ const BD_V1 := 141
 # Limites históricos fixos para preservar o fluxo local mesmo se a vitrine "Novos" avançar.
 const HS_V24 := 416
 const BD_V24 := 260
+## Primeiro corte e primeira barba da leva de 2026/27 (tools/cortes/catalogo.py).
+const HS_V27 := 448
+const BD_V27 := 276
 
 
 ## Troca a escolha por um estilo acrescentado depois (índice >= first) com a chance que o peso
@@ -4558,11 +5143,76 @@ const BEARD_GROWN := [B_SHORT, B_FULL, B_BOXED, B_MEDIUM, B_TRIMMED, B_SQUARE, B
 	B_HEAVY_STUBBLE, B_DENSE_STUBBLE, B_WEEK, B_FADED, B_GOATEE, B_VANDYKE, B_CHINSTRAP, B_LUMBERJACK, B_HOLLYWOOD, 211, 214, 215, 218, 219, 221, 226, 227, 229, 230, 231, 244, 247, 248, 249, 251, 252, 254]
 
 
+## Quem usa cada família dos cortes de 2026/27: antes dos 24 anos, até os 31, até os 39 e depois.
+const TREND_AGE := {"franja": [1.7, 1.1, 0.3, 0.05], "mullet": [1.6, 1.2, 0.4, 0.15], "moicano": [1.4, 1.1, 0.35, 0.1], "crop": [1.6, 1.3, 0.7, 0.35],
+	"cacho": [1.5, 1.2, 0.7, 0.4], "flow": [1.2, 1.1, 0.6, 0.3], "medio": [1.2, 1.1, 0.6, 0.35], "topete": [1.3, 1.2, 0.8, 0.45], "twist": [1.6, 1.2, 0.5, 0.25],
+	"tranca": [1.5, 1.3, 0.7, 0.35], "locs": [1.2, 1.2, 0.9, 0.5], "afro": [1.4, 1.2, 0.8, 0.5], "longo": [0.8, 1.0, 0.8, 0.5], "preso": [0.9, 1.1, 0.9, 0.5],
+	"repartido": [1.5, 1.1, 0.4, 0.15], "raspado": [1.1, 1.2, 1.4, 1.7], "militar": [1.0, 1.1, 1.3, 1.5], "curto": [0.9, 1.1, 1.5, 1.9],
+	"social": [0.8, 1.1, 1.5, 1.9], "para tras": [0.8, 1.1, 1.4, 1.5]}
+## Cortes com endereço: palavra do nome, onde ele é comum e o peso fora dali.
+const TREND_PLACE := [
+	["Edgar", {E_LAT: 3.2, E_AND: 2.2, E_MIX: 1.5}, 0.45],
+	["two block", {E_EAS: 4.0, E_SEA: 2.2, E_CAS: 1.3}, 0.25],
+	["Two block", {E_EAS: 4.0, E_SEA: 2.2, E_CAS: 1.3}, 0.25],
+	["Tigela", {E_EAS: 1.8, E_LAT: 1.3, E_AND: 1.3}, 0.4],
+	["Permanente", {E_EAS: 2.6, E_SEA: 1.8, E_LAT: 1.2, E_CEL: 1.3}, 0.5],
+	["viking", {E_NOR: 3.0, E_CEL: 2.0, E_SLV: 1.5}, 0.25],
+	["australiano", {E_CEL: 1.8, E_NOR: 1.5, E_PAC: 1.6}, 0.8],
+	["peaky", {E_CEL: 2.2, E_NOR: 1.4, E_EUR: 1.3}, 0.8],
+	["Buzz", {E_SLV: 1.5, E_CAU: 1.6, E_CAS: 1.5, E_BAL: 1.4, E_AFR: 1.3, E_NIL: 1.5}, 1.0],
+	["High and tight", {E_SLV: 1.5, E_CAU: 1.4, E_EUR: 1.3}, 0.9],
+	["Para trás", {E_ARB: 1.7, E_MED: 1.7, E_CAU: 1.5, E_NAF: 1.4, E_BAL: 1.5, E_SAS: 1.4}, 1.0],
+]
+static var _trends := {}
+static var _trend_lock := Mutex.new()
+
+
+## Peso de cada corte de 2026/27 para esta gente e esta idade (as famílias são as de GroomCatalog).
+static func _trend(e: int, age: int) -> PackedFloat32Array:
+	var phase := 0 if age < 24 else (1 if age < 32 else (2 if age < 40 else 3))
+	var key := e * 4 + phase
+	_trend_lock.lock()
+	if not _trends.has(key):
+		var m := PackedFloat32Array()
+		m.resize(HAIR_STYLES.size() - HS_V27)
+		for i in m.size():
+			var id := i + HS_V27
+			var k := float((TREND_AGE.get(GroomCatalog.hair(id).familia, [1.0, 1.0, 1.0, 1.0]) as Array)[phase])
+			for place: Array in TREND_PLACE:
+				if HAIR_STYLES[id].contains(place[0]):
+					k *= float((place[1] as Dictionary).get(e, place[2]))
+					break
+			m[i] = 1.35 * k * (AFRO_STYLE_KEEP[e] if is_afro_style(id) and GroomCatalog.hair(id).fio == "crespo" else 1.0)
+		_trends[key] = m
+	var out: PackedFloat32Array = _trends[key]
+	_trend_lock.unlock()
+	return out
+
+
+static var _style_kept := {}
+
+
+## Pesos do sorteio do cabelo. Só mudam em seis idades: a conta das seiscentas linhas é feita uma vez para cada grupo.
 static func _style_weights(e: int, tex: int, age: int) -> Array:
+	var phase := int(age >= 22) + int(age >= 24) + int(age >= 30) + int(age >= 32) + int(age >= 40)
+	var key := (e * 4 + tex) * 6 + phase
+	_trend_lock.lock()
+	var kept: Variant = _style_kept.get(key)
+	_trend_lock.unlock()
+	if kept == null:
+		kept = _weigh_styles(e, tex, age)
+		_trend_lock.lock()
+		_style_kept[key] = kept
+		_trend_lock.unlock()
+	return (kept as Array).duplicate()
+
+
+static func _weigh_styles(e: int, tex: int, age: int) -> Array:
 	var sw: Array = []
 	var real := _style_realism()
+	var trend := _trend(e, age)
 	for i in HAIR_STYLES.size():
-		var w: float = float((STYLE_TEX_W[i] as Array)[tex]) * real[i]
+		var w: float = float((STYLE_TEX_W[i] as Array)[tex]) * (real[i] if i < HS_V27 else trend[i - HS_V27])
 		sw.append(w)
 	if e == E_EAS or e == E_SEA or e == E_CAS:
 		for i in [H_FRINGE, H_SPIKY, H_MIDPART, H_BOWL, H_CROP, H_TEXT_FRINGE, H_LONG_SIDE_FRINGE, H_CURTAIN, H_LONG_FRINGE, H_BOB]:
@@ -4649,6 +5299,8 @@ static func _beard_realism() -> PackedFloat32Array:
 			m[i] = 1.0
 		elif i in beards:
 			m[i] = 1.5
+		elif i >= BD_V27:
+			m[i] = float({"limpo": 1.0, "por fazer": 1.0, "barba": 1.5, "costeleta": 0.3}.get(GroomCatalog.beard(i).familia, 0.7))
 		elif i in classic:
 			m[i] = 0.6 # 1.41.0: cavanhaque e bigode sozinhos são minoria no UFC (era 0,9)
 		else:

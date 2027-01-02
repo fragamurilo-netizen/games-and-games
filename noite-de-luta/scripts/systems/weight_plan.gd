@@ -215,6 +215,8 @@ static func fight_week(w: GameWorld) -> void:
 			if f == null:
 				continue
 			var c := cut(f, limit)
+			if w.role == "atleta" and w.is_user_fighter(f):
+				c = load("res://scripts/systems/athlete_camp.gd").danger(w, f)
 			if c < DANGER:
 				continue
 			var team := w.team(f.team_id)

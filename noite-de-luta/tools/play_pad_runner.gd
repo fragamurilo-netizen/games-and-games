@@ -39,6 +39,13 @@ func _finger(id: int, at: Vector2, down: bool) -> void:
 	get_viewport().push_input(ev, true)
 
 
+## Só a captura desenha. Sem placa de vídeo, desenhar a espera tomava quase todo o tempo da prova.
+func _shot(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await super._shot(name)
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
+
+
 ## Anda a tela e o palco no mesmo relógio, sem depender da máquina.
 func _run_for(secs: float) -> void:
 	for i in roundi(secs / DT):
@@ -120,6 +127,7 @@ func _enter() -> bool:
 	AppSettings.no_rigs = false
 	AppSettings.fight_speed = 0
 	AppSettings.reduce_motion = _still
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
 	if GameManager.has_save():
 		printerr("Use uma pasta de dados vazia para o ensaio.")
 		return false
@@ -207,8 +215,11 @@ func _run() -> void:
 	_axis(JOY_AXIS_LEFT_X, toward)
 	_run_for(0.07)
 	_axis(JOY_AXIS_LEFT_X, 0.0)
-	_run_for(0.34)
-	var stepped := e.direct_range - before
+	# O passo é de quem tocou: o rival que mede a distância cede terreno logo depois, e isso não é do comando.
+	var stepped := 0.0
+	for k in 10:
+		_run_for(0.034)
+		stepped = maxf(stepped, e.direct_range - before)
 	_check(stepped > 0.10, "Toque seco dá um passo: %.2f" % stepped)
 	_stand(0)
 	before = e.direct_range
@@ -341,7 +352,7 @@ func _run() -> void:
 		await _shot("6-anel-toque")
 		e._submission = null
 		_stand()
-		_s._control_menu()
+		_s._pause_menu()
 		await _frames(3)
 		await _shot("7-pausa")
 		ControlGuide.open()

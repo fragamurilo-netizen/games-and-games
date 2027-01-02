@@ -267,6 +267,10 @@ func _draw() -> void:
 	if is_inside_tree():
 		k = clampf(get_viewport().get_screen_transform().get_scale().x * get_global_transform_with_canvas().get_scale().x, 1.0, 3.0) * 1.25
 	var px := clampi(int(ceil(s * k / 16.0)) * 16, 32, 512)
+	if team != null and not team.logo_art.is_empty():
+		var art := team.logo_art.merged({"montagem": "simbolo", "moldura": "nenhuma", "enfeites": [], "camadas": []}, true) if symbol_only and String(team.logo_art.get("simbolo", "lobo")) != "" else team.logo_art
+		draw_texture_rect(LogoArt.texture(art, LogoArt.who(team), px, 0 if symbol_only else LogoArt.level(s)), r, false)
+		return
 	if symbol_only and team != null:
 		var icon := GymLogo.texture_for(GymLogo.icon_of(team), "avulso", team.color1, team.color2, px)
 		if icon != null:

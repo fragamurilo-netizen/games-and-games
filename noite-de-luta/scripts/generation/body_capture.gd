@@ -68,6 +68,15 @@ static func lengths(d: Dictionary) -> PackedFloat32Array:
 	return sizes
 
 
+## O corpo como ele entra na luta: com o tipo físico e as réguas do atleta. Sem isso o pescoço e as partes que a foto não
+## mediu saíam de um jeito na prévia e de outro na luta, e a escala do corpo inteiro ia junto.
+static func _built(seed_value: int, eth: int, age: int, look: Dictionary) -> Dictionary:
+	var face := FaceGen.features(seed_value, eth, age, look)
+	AthleteAnatomy.apply_physique(face, look)
+	Sculpt.press(face, look)
+	return face
+
+
 static func fit(data: Dictionary, w: GameWorld, f: Fighter, strength: float) -> Dictionary:
 	if not valid(data) or not eligible(w, f) or not is_finite(strength) or strength <= 0.0:
 		return {}
@@ -76,7 +85,7 @@ static func fit(data: Dictionary, w: GameWorld, f: Fighter, strength: float) -> 
 	var seed_value := int(look.get("semente", f.face_seed))
 	var eth := int(look.get("base_visual", f.eth))
 	var age := w.age_of(f)
-	var base := FaceGen.features(seed_value, eth, age, look)
+	var base := _built(seed_value, eth, age, look)
 	if base.anatomy.has("medida"):
 		return {}
 	var dna := VisualIdentity.resolve(seed_value, look)
@@ -94,8 +103,8 @@ static func fit(data: Dictionary, w: GameWorld, f: Fighter, strength: float) -> 
 		if m.has(key):
 			low["an_" + AXES[key]] = -1.0
 			high["an_" + AXES[key]] = 1.0
-	var small: Dictionary = FaceGen.features(seed_value, eth, age, low).anatomy
-	var large: Dictionary = FaceGen.features(seed_value, eth, age, high).anatomy
+	var small: Dictionary = _built(seed_value, eth, age, low).anatomy
+	var large: Dictionary = _built(seed_value, eth, age, high).anatomy
 	for key: String in AXES:
 		if not m.has(key):
 			continue
@@ -126,7 +135,7 @@ static func fit(data: Dictionary, w: GameWorld, f: Fighter, strength: float) -> 
 		var spec: Array = JOINTS[k]
 		var norm := clampf((m[k] - spec[1]) / spec[2], -1.0, 1.0)
 		changes["an_" + spec[0]] = snappedf(lerpf(dna[spec[0]], norm, blend), 0.01)
-	var fitted := FaceGen.features(seed_value, eth, age, look.merged(changes, true))
+	var fitted := _built(seed_value, eth, age, look.merged(changes, true))
 	var final := AthleteAnatomy.measure(fitted, f.height_cm, f.reach_cm)
 	for key: String in AXES:
 		if m.has(key):

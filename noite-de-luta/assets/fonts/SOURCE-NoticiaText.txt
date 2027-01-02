@@ -1,0 +1,7 @@
+Noticia Text by JM Solé
+Source: npm package @fontsource/noticia-text 6.0.2 (downloaded 2027-01-02), files noticia-text-latin and noticia-text-latin-ext, 400 and 700
+Jornal-Regular.ttf and Jornal-Bold.ttf: the two Latin subsets of each weight joined with fontTools and renamed "Cage Pulse Jornal", because "Noticia Text" is a reserved font name.
+SHA256 Jornal-Regular.ttf: 4c6a574c67ce64177271949293c8bc057bea84f0f3beb50a1318133a0fd6893a
+SHA256 Jornal-Bold.ttf: 7a43941664eef9d47bcdf864760d2f5667f84901614e8b2f1f1a5a5f6c1f52c7
+SIL Open Font License 1.1, see OFL-NoticiaText.txt.
+Used only for running text printed in Combate, the in-game fight newspaper, since 4.63.0.

@@ -32,7 +32,7 @@ Nada é sorteado no mundo e nada é gravado no save. A biografia de um save anti
 - **Atleta real não ganha passado inventado.** A origem usa a história do arquivo dele, os fatos conferidos de `Trivia` e as frases do catálogo verificado (`RealCatalog.story`). A despedida publicada de quem ainda luta nesta carreira não entra, porque aqui ela não aconteceu. Notas sobre a fonte (`RealCatalog.editorial_note`) nunca aparecem.
 - **Promessa só vira promessa com base.** Começo invicto, sequência longa, vitória sobre campeão ou futuro campeão, chance de cinturão. O veredito (cumpriu, cumpriu mais tarde, não veio, em aberto) sai do que aconteceu depois.
 - Seção sem conteúdo não aparece.
-- O texto corrido nasce só em português e fica fora do tradutor (`BiographyKit.prose`). Nomes de liga e eventos passam por `I18n.in_world`.
+- O texto corrido nasce pronto em português, inglês ou espanhol e fica fora do tradutor automático (`BiographyKit.prose`). Cada frase passa por `BioProse.tx`, com a chave `bio|frase em português` em `data/i18n/en.json` e `es.json`; `{he|she}` escolhe pelo gênero do atleta e `{1}`, `{2}` mudam a ordem. Frase nova entra nos dois. Texto de fora (lesão, prêmio, história escrita) passa por `BioProse.ext`, que traduz inteiro ou deixa como está. Nos outros idiomas a biografia sai em português. Nomes de liga e eventos passam por `I18n.in_world`.
 - Frase nova: rode `tools/biografia_test.gd` nos dois mundos.
 
 ## Como conferir

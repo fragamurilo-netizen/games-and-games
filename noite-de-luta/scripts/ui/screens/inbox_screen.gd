@@ -1,7 +1,9 @@
 extends BaseScreen
-## Caixa de entrada: as pendências (cada uma com os botões de ação) e os avisos do que
-## aconteceu com a equipe. Filtra por pendentes, tudo ou assunto. As mensagens que apareceram
-## na tela ficam lidas quando o jogador sai dela.
+## Caixa de entrada: o que espera resposta, uma linha por assunto com o que fazer na ponta, e os avisos da semana.
+## Proposta de luta vem em papel de ingresso, com a resposta embaixo. Com a tela deitada e no computador, a mensagem em
+## foco aparece inteira à esquerda. O que apareceu na tela fica lido quando o jogador sai dela.
+
+const LOOK := 0.72
 
 var _view := "pend"
 var _cat := ""
@@ -12,6 +14,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Caixa de entrada"
 	show_nav = false
+	max_content_width = 1500.0
 
 
 func on_hide() -> void:
@@ -27,81 +30,104 @@ func refresh() -> void:
 		return
 	Inbox.scan(w)
 	var pend := Inbox.pending(w)
-	var unread := Inbox.unread(w)
-	screen_subtitle = "%s · %s" % [Fmt.plural(pend.size(), "pendência", "pendências"), "%d não lidas" % unread if unread != 1 else "1 não lida"]
+	var fresh := Inbox.unread(w)
+	screen_subtitle = Fmt.plural(fresh, "nova", "novas") if fresh > 0 else ""
 	UIManager.refresh_chrome()
-	var c := reset()
+	reset()
 	_shown = []
-	sections([["pend", "Pendentes (%d)" % pend.size()], ["tudo", "Tudo"]], _view, func(k: String):
+	var all := Inbox.all(w)
+	if _cat != "":
+		all = all.filter(func(m: Dictionary) -> bool: return String(m["cat"]) == _cat)
+	var list := pend if _view == "pend" else all.slice(0, 60)
+	var page := beside(_open(w, list[0]) if UILayout.side_by_side() and not list.is_empty() else null, LOOK)
+	sections([["pend", I18n.t("Para resolver (%d)") % pend.size()], ["tudo", I18n.t("Tudo")]], _view, func(k: String):
 		_view = k
 		_cat = ""
-		refresh())
+		refresh(), page)
 	if _view == "pend":
-		if pend.is_empty():
-			c.add_child(UIKit.state_block("empty", I18n.t("Tudo em dia"), "", "Ver tudo", func():
-				_view = "tudo"
-				refresh()))
-		_bulk(c, w, pend)
-		# 3.42: as pendências em dois grupos, o que chegou nesta semana primeiro (na ordem de
-		# urgência) e o que espera há mais tempo depois.
-		var fresh := pend.filter(func(m: Dictionary) -> bool: return int(m["wk"]) >= w.week)
-		var old := pend.filter(func(m: Dictionary) -> bool: return int(m["wk"]) < w.week)
-		for grp: Array in [["Desta semana", fresh], ["Esperando há mais tempo", old]]:
-			var lst: Array = grp[1]
-			if lst.is_empty():
-				continue
-			if not fresh.is_empty() and not old.is_empty():
-				c.add_child(UIKit.section_header("%s (%d)" % [String(grp[0]), lst.size()]))
-			for m: Dictionary in lst:
-				c.add_child(InboxKit.card(w, m, refresh))
-				_shown.append(m)
-		if fresh.is_empty() or old.is_empty():
-			columnize(c, 1, 2)
-		hide_footer()
+		_pending(w, page, pend)
+	else:
+		_everything(w, page, list, fresh)
+	TutorialKit.tip(self, "inbox")
+
+
+func _pending(w: GameWorld, page: VBoxContainer, pend: Array) -> void:
+	if pend.is_empty():
+		page.add_child(HubKit.idle(I18n.t("Tudo em dia")))
 		return
-	var lst := Inbox.all(w)
-	var cats: Array = [["", "Tudo"]]
+	_bulk(page, w, pend)
+	var box := UIKit.vbox(0)
+	page.add_child(box)
+	for m: Dictionary in pend:
+		var paper := InboxKit.ticket(w, m, refresh) if String(m["act"]) == "offer" else null
+		if paper != null:
+			box.add_child(UIKit.margin(paper, 0, 6, 0, 14))
+			_watch(w, m, paper.find_child("Tap", true, false))
+		else:
+			_add_line(w, m, box)
+		_shown.append(m)
+
+
+func _everything(w: GameWorld, page: VBoxContainer, list: Array, fresh: int) -> void:
+	var bar := UIKit.hbox(UITokens.S2)
+	bar.add_child(PickSheet.button(String(Inbox.CATS.get(_cat, "Todos os assuntos")), _pick_cat.bind(w), _cat != "", "Assunto"))
+	if fresh > 0:
+		var done := UIKit.button("Marcar tudo como lido", "TextButton", func():
+			Inbox.mark_all_read(w)
+			GameManager.save_now()
+			refresh())
+		done.size_flags_horizontal = Control.SIZE_SHRINK_END
+		bar.add_child(done)
+	page.add_child(bar)
+	if list.is_empty():
+		page.add_child(UIKit.label("Nenhuma mensagem", "Title"))
+		return
+	var week := -99999
+	var box: VBoxContainer
+	for m: Dictionary in list:
+		if int(m["wk"]) != week:
+			week = int(m["wk"])
+			box = UIKit.vbox(0)
+			box.add_child(UIKit.section_header(_cap(I18n.t(w.weeks_from_now(week)))))
+			page.add_child(box)
+		if Inbox.is_open(m):
+			_add_line(w, m, box)
+		else:
+			var row := InboxKit.notice(w, m, refresh)
+			box.add_child(row)
+			_watch(w, m, row.find_child("Tap", true, false))
+		_shown.append(m)
+
+
+func _add_line(w: GameWorld, m: Dictionary, box: VBoxContainer) -> void:
+	var line := InboxKit.line(w, m, refresh)
+	if box.get_child_count() == 0 and _view == "pend":
+		line.name = "PCDefault"
+	box.add_child(line)
+	_watch(w, m, line)
+
+
+## Com a coluna da esquerda, a mensagem em foco abre inteira ao lado.
+func _watch(w: GameWorld, m: Dictionary, tap: Node) -> void:
+	if look != null and tap is BaseButton:
+		look.follow(tap as BaseButton, str(m["id"]), _open.bind(w, m))
+
+
+func _open(w: GameWorld, m: Dictionary) -> Control:
+	return InboxKit.letter(w, m, refresh, clampf(UILayout.viewport.y * 0.5, 240.0, 620.0))
+
+
+func _pick_cat(w: GameWorld) -> void:
 	var have := {}
-	for m: Dictionary in lst:
-		have[String(m["cat"])] = true
+	for m: Dictionary in Inbox.all(w):
+		have[String(m["cat"])] = int(have.get(String(m["cat"]), 0)) + 1
+	var items: Array = [["", "Todos os assuntos"]]
 	for k: String in Inbox.CATS:
 		if have.has(k):
-			cats.append([k, String(Inbox.CATS[k])])
-	if cats.size() > 2:
-		c.add_child(UIKit.scroll_tabs(cats, _cat, func(k: String):
-			_cat = k
-			refresh()))
-	if _cat != "":
-		lst = lst.filter(func(m: Dictionary) -> bool: return String(m["cat"]) == _cat)
-	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "Caixa vazia"))
-	var rows: Array = []
-	var last_wk := -99999
-	for m: Dictionary in lst.slice(0, 60):
-		var wk := int(m["wk"])
-		if wk != last_wk:
-			if not rows.is_empty():
-				c.add_child(UIKit.menu_group(rows))
-				rows = []
-			last_wk = wk
-			c.add_child(UIKit.section_header(_cap(w.weeks_from_now(wk))))
-		if Inbox.is_open(m):
-			if not rows.is_empty():
-				c.add_child(UIKit.menu_group(rows))
-				rows = []
-			c.add_child(InboxKit.card(w, m, refresh))
-		else:
-			rows.append(InboxKit.row(w, m, refresh))
-		_shown.append(m)
-	if not rows.is_empty():
-		c.add_child(UIKit.menu_group(rows))
-	var foot := footer()
-	foot.add_child(UIKit.button("Marcar tudo como lido", "GhostButton", func():
-		Inbox.mark_all_read(w)
-		GameManager.save_now()
-		refresh()))
-	foot.get_parent().visible = unread > 0
-	TutorialKit.tip(self, "inbox")
+			items.append([k, String(Inbox.CATS[k]), str(have[k])])
+	PickSheet.open("Assunto", items, _cat, func(k: String):
+		_cat = k
+		refresh())
 
 
 static func _cap(t: String) -> String:
@@ -126,7 +152,7 @@ func _bulk(c: Control, w: GameWorld, pend: Array) -> void:
 			else:
 				Sfx.play("sign", -4.0)
 				UIManager.toast("Matchmaker: %s e %s." % [Fmt.plural(fights, "luta fechada", "lutas fechadas"), Fmt.plural(belts, "disputa de cinturão", "disputas de cinturão")], UIColors.GREEN)
-			refresh(), "bolt"))
+			refresh()))
 	else:
 		var camps := pend.filter(func(m: Dictionary) -> bool: return String(m["act"]) == "camp")
 		if camps.size() < 2:
@@ -136,4 +162,4 @@ func _bulk(c: Control, w: GameWorld, pend: Array) -> void:
 				Inbox.handle(m)
 			GameManager.save_now()
 			UIManager.toast("O técnico toca os camps como estão.", UIColors.GREEN)
-			refresh(), "bolt"))
+			refresh()))

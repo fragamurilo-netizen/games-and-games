@@ -451,7 +451,7 @@ func _prepare(row: Dictionary, boost: Dictionary = {}) -> void:
 func open_match(row: Dictionary):
 	var match_engine := Match.new()
 	match_engine.setup(Fighter.from_dict(row.red.duplicate(true)), Fighter.from_dict(row.blue.duplicate(true)),
-		row.rounds, row.seed, {"corner":bool(row.get("corner",false)), "pro":bool(row.get("pro",false))})
+		row.rounds, row.seed, {"corner":bool(row.get("corner",false)), "pro":bool(row.get("pro",false)), "played":row.get("played",[])})
 	return match_engine
 
 
@@ -802,6 +802,12 @@ static func _bout_valid(b: Variant) -> bool:
 			if not b.get("pro",false) and (order.count("|") > 3 or "@" in order):
 				return false
 			if "@" in order and DIVISIONS[b.div][3] == 10 and Match.call_info(order).at >= 120:
+				return false
+	if b.has("played"):
+		if not b.played is Array or b.played.size() > b.rounds:
+			return false
+		for rec in b.played:
+			if not Match.Bout.valid(rec, 120.0 if DIVISIONS[b.div][3] == 10 else 180.0):
 				return false
 	return true
 

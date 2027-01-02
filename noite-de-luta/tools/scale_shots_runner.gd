@@ -59,7 +59,7 @@ func _run() -> void:
 	await _shot("Promotor")
 	UIManager.back()
 	await _frames(8)
-	UIManager.push("look",{"id":fa.id,"tab":"calcao"})
+	UIManager.push("wardrobe",{"id":fa.id,"tab":"calcao"})
 	await _frames(16)
 	var look = UIManager.current()
 	look._apply_kit(Wardrobe.collection_kit("Costa"))

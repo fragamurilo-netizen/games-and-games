@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Regressão de apresentação. Isola os perfis para não mudar a carreira do jogador.
 set -euo pipefail
-for prova in panel_lines venue_design audience exchange_motion stance_broadcast impact_sequence drape_motion range_response fight_light circuit_generation studio_identity strike_chain ufc_fightwear portrait_cast; do
+# Poses e golpes medem sempre o mesmo par de atletas (docs/NOMES.md). Rostos e fichas usam os nomes novos.
+for prova in exchange_motion stance_broadcast impact_sequence drape_motion range_response strike_chain; do
+  CAGEPULSE_ATLETAS=referencia bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
+done
+for prova in panel_lines venue_design audience fight_light circuit_generation studio_identity ufc_fightwear portrait_cast; do
   bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
 done
 for tela in celular pc; do

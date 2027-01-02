@@ -23,7 +23,7 @@ static func memo() -> Dictionary:
 
 
 static func clock(e: FightEngine) -> float:
-	return float(e.round_no - 1) * FightEngine.ROUND_S + e.t
+	return float(e.round_no - 1) * e.round_s + e.t
 
 
 ## Chamado a cada passo do motor: só conta tempo.
@@ -34,7 +34,7 @@ static func watch(e: FightEngine, i: int, m: Dictionary, dt: float) -> void:
 
 
 static func _free(e: FightEngine, m: Dictionary) -> bool:
-	if e.finished or not e.round_live or e.t >= FightEngine.ROUND_S - 6.0:
+	if e.finished or not e.round_live or e.t >= e.round_s - 6.0:
 		return false
 	if int(m.n) >= (PER_FIGHT if e.round_no == e.rounds else mini(BEFORE_LAST, e.rounds)):
 		return false
@@ -137,7 +137,7 @@ static func _closing(e: FightEngine, i: int) -> Dictionary:
 	var rival: Fighter = e.f[1 - i]
 	var bal := int(e.corner_balance[i])
 	var lost := bal >= 2 or (e.whole_fight() and bal > 0 and float(e.corner_margin[i]) < -2.4)
-	var left := Fmt.clock(FightEngine.ROUND_S - e.t)
+	var left := Fmt.clock(e.round_s - e.t)
 	var title := I18n.t("Luta empatada a %s do fim") % left
 	if lost:
 		title = I18n.t("%s precisa acabar a luta em %s") % [me.short_name(), left]
@@ -221,7 +221,7 @@ static func apply(e: FightEngine, i: int, m: Dictionary, moment: Dictionary, pic
 				h.sev = 2
 				e.incidents.rebuild(i)
 	return {"moment": String(moment.key), "pick": String(pick.key), "text": String(pick.text), "r": e.round_no, "t": from,
-		"until": minf(FightEngine.ROUND_S, from + float(pick.secs)), "me": me, "him": him, "open": float(pick.get("open", 1.0)),
+		"until": minf(e.round_s, from + float(pick.secs)), "me": me, "him": him, "open": float(pick.get("open", 1.0)),
 		"plan": pick.plan, "old": old, "debt": float(pick.get("debt", 0.0))}
 
 
@@ -232,7 +232,7 @@ static func _act(e: FightEngine, i: int, key: String) -> void:
 	var first := e.beats.size()
 	var before := e.t
 	var phase := e.pos
-	e.t = minf(FightEngine.ROUND_S - 0.5, e.t + 1.8)
+	e.t = minf(e.round_s - 0.5, e.t + 1.8)
 	match key:
 		"agarrar", "encurtar", "amarrar":
 			var hold := 0.62 + (e._at(i, "clinch") - maxf(e._at(o, "clinch"), e._at(o, "movimentacao"))) / 110.0
@@ -479,7 +479,7 @@ static func table_apply(e: FightEngine, m: Dictionary, moment: Dictionary, pick:
 				plan["ritmo"] = maxi(1, int(plan.ritmo))
 				plan["alvo"] = 1
 				e.set_plan(i, plan)
-				e.incidents.push(e, i, {"potencia": 9.0, "maos": 6.0, "velocidade": 4.0, "coracao": 6.0, "defesa": -9.0}, FightEngine.ROUND_S)
+				e.incidents.push(e, i, {"potencia": 9.0, "maos": 6.0, "velocidade": 4.0, "coracao": 6.0, "defesa": -9.0}, e.round_s)
 		"medico":
 			var i := int(moment.side)
 			var st: Dictionary = e.s[i]
@@ -496,14 +496,19 @@ static func table_apply(e: FightEngine, m: Dictionary, moment: Dictionary, pick:
 				e._finish(1 - i, "TKO", "interrupção médica")
 				e._log(i, "fim", "O médico olha %s e encerra a luta!" % e.f[i].short_name())
 				return {"stopped": true}
-			for site in 4:
-				st.flows[site] = float(st.flows[site]) * 0.3
-			st.bleed = float(st.bleed) * 0.3
+			if e.hurt != null:
+				e.hurt.hold(e, i)
+			else:
+				for site in 4:
+					st.flows[site] = float(st.flows[site]) * 0.3
+				st.bleed = float(st.bleed) * 0.3
 			st.rock = float(st.rock) * 0.4
 			for j in 2:
 				e.s[j].st = minf(1.0, float(e.s[j].st) + 0.05)
 		"seguir":
 			var i := int(moment.side)
-			if float(e.s[i].cut) > 0.6:
+			if e.hurt != null:
+				e.hurt.worsen(e, i)
+			elif float(e.s[i].cut) > 0.6:
 				e.s[i].cut = float(e.s[i].cut) + 0.35
 	return {}
