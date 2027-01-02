@@ -153,6 +153,8 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 		v.add_child(preload("res://scripts/ui/post_fight_kit.gd").build(w, b))
 	if b.weigh.get("kg",[]).size() == 2 or (b.week == w.week and b.status == "marcada" and not FightWeek.has_incident(w,b.id)):
 		v.add_child(ScaleKit.entry(w,b,refresh))
+	if SemanaKit.tem(w, b):
+		v.add_child(SemanaKit.entry(w, b, refresh))
 	if b.status == "marcada":
 		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
 		EventKit.add_journeys(v, w, b)

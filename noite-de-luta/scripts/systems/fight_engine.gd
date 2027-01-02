@@ -581,7 +581,7 @@ var _form := [0.0, 0.0]
 var _swing := [0.0, 0.0]
 ## O elenco de verdade traz a mão e as marcas medidas nas lutas dele, mais fortes que as sorteadas. Com a mesma conta ele
 ## ia à decisão em uma luta de cada quatro, e no UFC é quase metade. Golpe por peso e tentativa de finalização da dupla.
-const REAL_HIT := {"M57": 0.94, "M61": 0.92, "M66": 0.88, "M70": 0.90, "M77": 0.85, "M84": 0.89, "M93": 0.87, "M120": 0.85, "F52": 0.98, "F57": 0.95, "F61": 0.92, "F66": 0.92}
+const REAL_HIT := {"M57": 0.903, "M61": 0.882, "M66": 0.856, "M70": 0.867, "M77": 0.834, "M84": 0.863, "M93": 0.847, "M120": 0.827, "F52": 0.967, "F57": 0.953, "F61": 0.939, "F66": 0.929}
 const REAL_SUB := 0.60
 var _hit_sim := 1.0
 var _mass_recovery := 0.0
@@ -591,7 +591,7 @@ var _mass_recovery := 0.0
 ## tools/sim_realism_probe.gd.
 const KO_TUNE := {"M93": 1.03, "F57": 0.93, "F61": 0.96, "F66": 0.93}
 ## O que a luta simulada muda por cima disso, peso a peso.
-const KO_SIM := {"M57": 1.04, "M61": 1.05, "M66": 1.02, "M84": 0.97, "M93": 0.96, "M120": 0.97, "F52": 0.99, "F57": 1.02, "F61": 1.01, "F66": 1.03}
+const KO_SIM := {"M57": 1.055, "M61": 1.065, "M66": 1.03, "M70": 1.01, "M77": 1.00, "M84": 0.985, "M93": 0.97, "M120": 0.98, "F52": 1.06, "F57": 1.07, "F61": 1.04, "F66": 1.07}
 ## Volume de quedas pela massa da dupla: no UFC o peso-mosca tenta 7,5 quedas por luta e o pesado
 ## 3,7 (cada mergulho custa mais caro em quem carrega 110 kg). Sem isso o pesado tentava tanto
 ## quanto o mosca e todo mundo tentava o dobro do MMA de verdade.
@@ -1075,9 +1075,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 		_work[i] = STYLE_WORK[kind]
 		_shots[i] = float(STYLE_SHOTS[kind])
 		_slip[i] = float(STYLE_SLIP.get(kind, 1.0))
+		_habit[i] = Conduta.factors(f[i], prof[i])
 		_own[i] = float(prof[i].get("own", 1.0 + 0.14 * _tr(i, "volume")))
 		_pace[i] = float(prof[i].get("pace", 1.0))
-		_habit[i] = Conduta.factors(f[i], prof[i])
 		_denied[i] = Vector3.ZERO
 		_counter_risk[i] = 0.0
 		_stuffed[i] = 0.0
@@ -4663,6 +4663,12 @@ func _pass_chance(i: int, base: float) -> float:
 	return clampf(base + comfort + style - freed * (0.17 + 0.25 * frames), 0.03, 0.69)
 
 
+## Quantos golpes quem bate por cima solta agora na luta simulada: uns descem a mão sem parar, outros seguram e escolhem.
+func _ground_blows(i: int) -> int:
+	var n := 1.3 * float(_habit[i]["chao"])
+	return int(n) + int(rng.randf() < n - floorf(n))
+
+
 func _tick_ground(dt: float) -> void:
 	var start_pos := gpos
 	var tp := top
@@ -4685,7 +4691,7 @@ func _tick_ground(dt: float) -> void:
 				if gpos in ["costas", "montada"] and rng.randf() < ((0.2 if gpos == "costas" else 0.07) + 0.05 * (_tr(tp, "ride") + _tr(tp, "back"))) * _cal(_sub_volume, 0.52) * _sub_bias(tp):
 					_sub_attempt(tp, _pick_sub(tp, true))
 					return
-				for _k in rng.randi_range(1, 3) if _pilot != null else (2 if rng.randf() < 0.3 else 1):
+				for _k in rng.randi_range(1, 3) if _pilot != null else _ground_blows(tp):
 					_gnp(tp)
 					if finished or _break_posture(bt):
 						return
@@ -4709,7 +4715,7 @@ func _tick_ground(dt: float) -> void:
 					_sub_attempt(tp, _pick_sub(tp, true))
 				elif rng.randf() < _pass_chance(tp, _cal(0.34, 0.40)):
 					_advance(tp)
-				elif rng.randf() < _cal(0.55, 0.35) + _cal(0.40, 0.53) * maxf(0.0, _late_risk[tp]):
+				elif rng.randf() < _cal(0.55 * float(_habit[tp].get("chao", 1.0)), 0.35) + _cal(0.40, 0.53) * maxf(0.0, _late_risk[tp]):
 					_gnp(tp)
 			3:
 				_stand_from_top(tp)
