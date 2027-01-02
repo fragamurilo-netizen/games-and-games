@@ -444,7 +444,8 @@ func over(i: int, brain: FightStage2D, r: Rig2D, body: Human3D, goal: PackedVect
 		if not calm:
 			b.leave = 0.0
 			b.left = 0.13 if mine or b.t < 0.1 else 0.20
-	if live and family(String(cue.k)) != "" and (b == null or b.act != brain._act_n):
+	# O chute brasileiro engana com o joelho antes de subir: esse começo é só do desenho dele.
+	if live and family(String(cue.k)) != "" and String(cue.get("tecnica", "")) != "chute_brasileiro" and (b == null or b.act != brain._act_n):
 		var fresh: Blow = null
 		if mine:
 			fresh = _begin(i, brain, cue, r, goal, seen, u)

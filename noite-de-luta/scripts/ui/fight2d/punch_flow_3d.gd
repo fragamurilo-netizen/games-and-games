@@ -22,6 +22,8 @@ const WR := LooseBody.WR
 const HP := LooseBody.HP
 const KN := LooseBody.KN
 const AN := LooseBody.AN
+## Seno do ângulo entre a sola e a lona com o calcanhar no alto: 58 graus.
+const TIPTOE := 0.85
 const TO := LooseBody.TO
 const PATH := "res://data/corpo3d/socos.bin"
 const FPS := 60.0
@@ -1304,7 +1306,10 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 		sight = out[HEAD].direction_to(spots[0][HEAD])
 	var touch := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 	touch[b.arm] = _knuckles(b, out, gone) * w
-	return {"points": out, "roll": 0.0, "gaze": sight * w, "spine": [pel, che], "palms": Vector3(0.05, 0.05, w), "touch": touch, "w": w, "air": float(line[2])}
+	# Quem bate fecha o punho; a mão que espera na guarda fica meio solta dentro da luva.
+	var palms := Vector3(0.05, 0.05, w)
+	palms[1 - b.arm] = 0.0 if r.boxing else 0.13
+	return {"points": out, "roll": 0.0, "gaze": sight * w, "spine": [pel, che], "palms": palms, "touch": touch, "w": w, "air": float(line[2])}
 
 
 ## Para onde vai o dorso da mão que bate: de lado na guarda, para cima no soco reto, para a frente no gancho e no uppercut.
@@ -1410,13 +1415,19 @@ static func _tow(p: PackedVector3Array, s: int, toes: Array[Vector3], soles: Arr
 static func _settle(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Vector3], m: Flow.Build) -> Vector3:
 	var most := 0.992 * m.leg
 	var sunk := Vector3.ZERO
+	var along := [_flat(soles[0]), _flat(soles[1])]
+	for s in 2:
+		soles[s] = _arched(soles[s], along[s])
+		# O passo gravado entra com a ponta do pé no alto; com ela já na lona, o calcanhar não desce mais do que a lona.
+		soles[s].y = maxf(soles[s].y, -maxf(0.0, toes[s].y) / m.foot)
+		soles[s] = soles[s].normalized()
 	for turn in 2:
 		for s in 2:
 			var hip := p[HP + s]
 			for lift in 3:
 				if hip.distance_to(toes[s] + soles[s].normalized() * m.foot) <= most:
 					break
-				soles[s] = soles[s].normalized().slerp(toes[s].direction_to(hip), 0.22)
+				soles[s] = _arched(soles[s].normalized().slerp(toes[s].direction_to(hip), 0.22), along[s])
 			var ankle := toes[s] + soles[s].normalized() * m.foot
 			if hip.distance_to(ankle) <= most:
 				continue
@@ -1431,6 +1442,14 @@ static func _settle(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Ve
 				p[n] += step
 			sunk += step
 	return sunk
+
+
+## O calcanhar sobe até onde o tornozelo de alguém vai: o pé fica na ponta, e nunca passa da vertical.
+static func _arched(sole: Vector3, along: Vector3) -> Vector3:
+	var d := sole.normalized()
+	if d.y <= TIPTOE and d.dot(along) > 0.0 or along.length() < 0.02:
+		return d
+	return along.normalized() * sqrt(1.0 - TIPTOE * TIPTOE) + Vector3.UP * TIPTOE
 
 
 ## A que distância do centro da cabeça passa o braço que errou: o raio dela mais meia luva.
