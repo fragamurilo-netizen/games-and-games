@@ -14,11 +14,13 @@ var boards: Array[Board] = []
 var _feed: SubViewport
 var _hangs: Array[Node3D] = []
 var _every := 1
+var _level := 0
 var _tick := 0
 
 
 func setup(view: FightView3D, source: SubViewport, low: bool, top: float, reach: float) -> void:
 	var level: int = view._quality.level
+	_level = level
 	_every = EVERY[level]
 	_feed = SubViewport.new()
 	_feed.size = FEED[level]
@@ -111,6 +113,11 @@ func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> void:
 	parent.add_child(mi)
 
 
+## 0: a imagem fica parada no primeiro quadro; 1: o ritmo do nível; 2: todo quadro.
+func pace(v: int) -> void:
+	_every = [1 << 30, EVERY[_level], 1][v]
+
+
 ## O telão do lado da câmera sai da frente dela. Com todos fora, a cópia da imagem também para. No cubo cada face só
 ## existe para quem está do lado dela.
 func frame(camera: Vector3, walking: bool) -> void:
@@ -126,5 +133,5 @@ func frame(camera: Vector3, walking: bool) -> void:
 	if not seen:
 		return
 	_tick += 1
-	if _tick % _every == 0:
+	if _tick == 1 or _tick % _every == 0:
 		_feed.render_target_update_mode = SubViewport.UPDATE_ONCE

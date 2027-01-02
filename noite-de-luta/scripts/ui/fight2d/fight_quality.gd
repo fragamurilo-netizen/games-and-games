@@ -20,6 +20,9 @@ const CROWD_BODIES := [0, 1, 3, 5]
 const PHONES := [104, 260, 420, 580]
 const BANKS := [16, 32, 48, 56]
 
+## O que cada degrau de alívio tira. Só itens que mudam com a luta aberta e que a pessoa não escolheu à mão.
+const RELIEF := [{}, {"oclusao": 0, "rastro": 0, "telao": 0}, {"foco": 0, "efeitos": 1, "marcas": 1, "sombras": 1}, {"clarao": 0, "suavizacao": 1, "filtro": 2, "pano": 1}]
+
 static var _detected: Dictionary[bool, int] = {}
 
 var level: int
@@ -27,6 +30,10 @@ var mobile: bool
 var adaptive: bool
 var maximum: bool
 var factor := 1.0
+## Degraus de alívio nos detalhes, depois que a resolução chegou ao mínimo (`automatico` em 2).
+var relief := 0
+## O nível foi escolhido pelo jogo? Com um nível marcado à mão o alívio só existe se a pessoa o ligar.
+var _free := true
 var _frames := 0
 var _seconds := 0.0
 var _streak := 0
@@ -82,14 +89,32 @@ static func of(key: String) -> int:
 
 ## O mesmo item no nível desta luta.
 func pick(key: String) -> int:
-	return GraphicsOptions.current(key, level, mobile)
+	var v := GraphicsOptions.current(key, level, mobile)
+	var down := _eased()
+	if down > 0 and not GraphicsOptions.picked(key, mobile):
+		for i in range(1, down + 1):
+			if (RELIEF[i] as Dictionary).has(key):
+				v = mini(v, int(RELIEF[i][key]))
+	return v
+
+
+func _easing() -> int:
+	return GraphicsOptions.current("automatico", level, mobile) if _free or GraphicsOptions.picked("automatico", mobile) else 0
+
+
+## Os degraus de agora: os que a falta de quadros pediu ou os que o calor do aparelho pede.
+func _eased() -> int:
+	if _easing() < 2:
+		return 0
+	return maxi(relief, 2 if DevicePower.heat >= DevicePower.HOT else (1 if DevicePower.heat >= DevicePower.WARM else 0))
 
 
 func _init(requested: int = AUTO, handheld: bool = OS.has_feature("mobile"), profile: int = Profile.AUTO) -> void:
 	level = _level(requested, handheld, profile)
 	mobile = handheld
 	maximum = profile == Profile.MAXIMUM
-	adaptive = not maximum and (requested == AUTO or profile != Profile.AUTO)
+	adaptive = not maximum
+	_free = requested == AUTO or profile != Profile.AUTO
 
 
 ## O sincronismo vertical pode limitar um PC de 120 FPS a um monitor de 60 Hz.
@@ -125,6 +150,13 @@ func resolution(logical: Vector2, scale: Vector2) -> Vector2i:
 func sample(dt: float, target_fps: float = 60.0) -> bool:
 	if not adaptive or dt <= 0.0 or dt > 0.15:
 		return false
+	var mode := _easing()
+	if mode == 0:
+		if factor == 1.0 and relief == 0:
+			return false
+		factor = 1.0
+		relief = 0
+		return true
 	_seconds += dt
 	_frames += 1
 	if _seconds < 1.5:
@@ -139,10 +171,20 @@ func sample(dt: float, target_fps: float = 60.0) -> bool:
 	else:
 		_streak = 0
 	var before := factor
+	var eased := relief
+	# Com a resolução escolhida à mão só os detalhes cedem.
+	var least := 1.0 if pick("resolucao") > 0 else GraphicsOptions.current("piso", level, mobile) / 100.0
 	if _streak <= -2:
-		factor = maxf(0.72, factor - 0.14)
+		if factor <= least + 0.001 and mode == 2:
+			relief = mini(relief + 1, RELIEF.size() - 1)
+		factor = maxf(least, factor - 0.14)
 		_streak = 0
 	elif _streak >= 4:
-		factor = minf(1.0, factor + 0.07)
-		_streak = 0
-	return not is_equal_approx(before, factor)
+		# A resolução volta primeiro. O detalhe só volta depois de muito tempo folgado, para a imagem não ficar piscando.
+		if factor < 1.0:
+			factor = minf(1.0, factor + 0.07)
+			_streak = 0
+		elif relief > 0 and _streak >= 16:
+			relief -= 1
+			_streak = 0
+	return not is_equal_approx(before, factor) or eased != relief

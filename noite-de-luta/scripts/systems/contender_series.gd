@@ -27,7 +27,7 @@ const VOLTA := 13.0
 ## O que pesa no "gostei" de quem vence por decisão. Acima da metade, assina.
 const BASE := 0.48
 const BASE_FIM := 0.90
-const BASE_DERROTA := 0.20
+const BASE_DERROTA := 0.28
 const CHIADO := 0.075
 ## Golpes certos dos dois por minuto numa luta comum da série, e quanto um ritmo bem acima ou abaixo vale.
 const RITMO := Vector3(8.6, 3.6, 0.13)

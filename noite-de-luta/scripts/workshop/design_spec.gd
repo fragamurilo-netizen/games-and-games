@@ -16,11 +16,13 @@ extends RefCounted
 ##   itens  uma lista de peças, cada uma com a ficha que `ficha` (peça -> campos) devolve; `novos` são as que
 ##          dá para criar [[peça, nome]], `rotulo` (peça -> texto) é o nome na lista e `max` é quantas cabem
 ##   gente  o número de uma pessoa de um banco de rostos (`banco`); -1 quando `vazio` tem um nome para "ninguém"
+##   pronto um punhado de números que só a conta de quem criou entende; `limpa` confere e devolve só o que serve
 ##
 ## `so` = [[campo, valores], ...]: a linha só aparece no editor quando todos estes campos têm um destes valores.
 ## `mostra` (ficha -> sim ou não) é a mesma coisa para regras que não cabem numa lista.
 ## `sempre`: o valor vai na criação mesmo igual ao de partida. `solto`: a linha some com a criação num atleta.
 ## `retrato`: a grade da lista mostra o próprio rosto em cada opção (PortraitPad).
+## `nome_f`: o nome da linha quando o atleta é mulher.
 
 const Names := preload("res://scripts/systems/career_edit.gd")
 
@@ -69,6 +71,15 @@ static func song(k: String, title: String, group := "", hint := "") -> Dictionar
 
 static func person(k: String, title: String, bank: String, count: Callable, start: int, group := "", hint := "") -> Dictionary:
 	return {"k": k, "nome": title, "tipo": "gente", "banco": bank, "quantos": count, "ini": start, "grupo": group, "dica": hint}
+
+
+static func sealed(k: String, check: Callable, group := "") -> Dictionary:
+	return {"k": k, "nome": "", "tipo": "pronto", "limpa": check, "ini": {}, "grupo": group, "dica": "", "fixo": true}
+
+
+## As linhas com o nome que vale para este atleta.
+static func worded(fields: Array, fem: bool) -> Array:
+	return fields.map(func(f: Dictionary) -> Dictionary: return f.merged({"nome": f.nome_f}, true) if fem and f.has("nome_f") else f)
 
 
 ## O valor fica escrito na criação mesmo quando é o de partida.
@@ -172,6 +183,8 @@ static func value(f: Dictionary, v: Variant) -> Variant:
 			var name_ := String(v[0]).strip_edges().left(80)
 			var by := String(v[1]).strip_edges().left(60)
 			return [name_, by, clampi(int(v[2]), 0, 9_999_999_999), clampi(int(v[3]), 0, 260)] if name_ != "" and Names._text_ok(name_) and Names._text_ok(by) else null
+		"pronto":
+			return (f.limpa as Callable).call(v) if v is Dictionary else null
 		"itens":
 			if not v is Array:
 				return null
@@ -209,7 +222,7 @@ static func hex(v: Variant) -> Variant:
 static func defaults(fields: Array) -> Dictionary:
 	var out := {}
 	for f: Dictionary in fields:
-		out[f.k] = (f.ini as Array).duplicate() if f.ini is Array else f.ini
+		out[f.k] = f.ini.duplicate() if f.ini is Array or f.ini is Dictionary else f.ini
 	return out
 
 
@@ -235,7 +248,7 @@ static func full(fields: Array, raw: Variant) -> Dictionary:
 static func trim(fields: Array, raw: Variant) -> Dictionary:
 	var out := clean(fields, raw)
 	for f: Dictionary in fields:
-		if out.has(f.k) and not bool(f.get("fixo", false)) and not bool(f.get("sempre", false)) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
+		if out.has(f.k) and (f.tipo == "pronto" or not bool(f.get("fixo", false))) and not bool(f.get("sempre", false)) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
 			out.erase(f.k)
 		elif out.has(f.k) and f.tipo == "itens":
 			out[f.k] = (out[f.k] as Array).map(func(it: Dictionary) -> Dictionary: return trim((f.ficha as Callable).call(it), it))

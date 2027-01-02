@@ -65,6 +65,9 @@ var _wide: Take
 var _front: Take
 ## Onde a equipe se encontra com ele.
 var _spot := Vector3.ZERO
+## O árbitro no fim do sinal.
+var _ref_was := PackedVector3Array()
+var _kneel := Vector3.INF
 var _perch := {}
 var _aid := {}
 
@@ -78,6 +81,8 @@ func begin(hero: int, mode := "vivo") -> void:
 	_told = 0
 	if mode != "equipe":
 		_aid = {}
+	_ref_was = PackedVector3Array()
+	_kneel = Vector3.INF
 	clock = _time()
 	_plan()
 
@@ -244,6 +249,8 @@ func _plan_wide(r: Rig2D, clip: Array, span: float, around: PackedVector4Array) 
 				for n in range(3, path.size(), 3):
 					var q := at + rot * path[n]
 					cost += hidden(fallen, cam, 16.0, PackedVector4Array([Vector4(q.x, 0, q.z, 1.5)])) * 0.5
+					# Nem ele some atrás do árbitro.
+					cost += hidden(q, cam, 16.0, PackedVector4Array([Vector4(v.brain.ref.px, 0, -v._ref_back, 1.5)])) * 0.5
 			if cost < best:
 				best = cost
 				out = k
@@ -663,18 +670,26 @@ func _stopped() -> void:
 	var h := Steady.points(hurt)
 	if h.size() != P.COUNT:
 		return
+	if st._method == "FIN" or st.mat_stop():
+		v._tv.release.beaten()
+		h = Steady.points(hurt)
 	var u: float = hurt.rig.height_k
 	if st._method == "KO" and st._ko_kind in [0, 1, 2] and st._end_t > st._stop_time() + 0.2:
 		var body := seen(hurt)
 		limp(body.p, hurt.rig, smoothstep(0.0, 0.5, clock))
 		wear(hurt, body)
 		h = body.p
-	if v._ref_fig.is_empty() or not v._ref_fig.root.visible or st._cross_t < st.CROSS_END - 0.2 or st._method == "TKO" and st._ko_kind == 4:
+	if v._ref_fig.is_empty() or not v._ref_fig.root.visible or st._method == "TKO" and st._ko_kind == 4:
 		return
 	var ref: Rig2D = st.ref
 	var was := Steady.points(v._ref_fig)
 	if was.size() != P.COUNT:
 		return
+	if st._cross_t < st.CROSS_END - 0.12 or _ref_was.size() != P.COUNT:
+		_ref_was = was
+		return
+	# Daqui em diante ele sai da última pose do sinal: a do palco vira de lado de um quadro para o outro.
+	was = _ref_was
 	var own := smoothstep(st.CROSS_END - 0.1, st.CROSS_END + 1.0, st._cross_t)
 	var here := was[P.HIP] * FLAT
 	var middle := h[P.NECK].lerp(h[P.HIP], 0.4) * FLAT
@@ -684,13 +699,36 @@ func _stopped() -> void:
 		look = idle(v._ref_fig, here, rad_to_deg(Actor.yaw_of(toward)), "fala_calma", clock, 0.7, 0.1, false)
 		watch(look, h[P.HEAD])
 	else:
-		look = on_knees(ref, v._ref_fig.body, middle - toward * 2.7 * u, Actor.yaw_of(toward), clock, 0.52, 1.42)
+		if not _kneel.is_finite():
+			_kneel = _plan_kneel(here, h, u)
+		toward = (middle - _kneel).normalized()
+		look = on_knees(ref, v._ref_fig.body, _kneel, Actor.yaw_of(toward), clock, 0.60, 1.42)
 		var by := 0 if h[P.SH].distance_to(look.p[P.SH]) < h[P.SH + 1].distance_to(look.p[P.SH]) else 1
 		Actor.reach(look.p, ref, 0, h[P.SH + by] + Vector3.UP * 0.34 * u, Vector3.UP * 0.3 + toward.cross(Vector3.UP))
 		bow_head(look, ref, h[P.HEAD], 0.35)
 		watch(look, h[P.HEAD])
 	var c := P.chest_of(was)
 	wear(v._ref_fig, mix(Look.new(was, c.x, c.y), look, own))
+
+
+## Onde o árbitro se ajoelha ao lado de quem está na lona: perto de onde ele já está, com os joelhos e as canelas fora do
+## corpo do outro, que ainda vai encolher as pernas.
+func _plan_kneel(here: Vector3, h: PackedVector3Array, u: float) -> Vector3:
+	var later := v._tv.release.later() if v._tv.release.resting() else h
+	var middle := h[P.NECK].lerp(h[P.HIP], 0.4) * FLAT
+	var best := INF
+	var out := here
+	for n in 32:
+		for ring in 5:
+			var at := middle + Vector3.RIGHT.rotated(Vector3.UP, TAU * n / 32.0) * (2.2 + 0.3 * ring) * u
+			var ahead := (middle - at).normalized()
+			var cost := at.distance_to(here) / u + 0.3 * ring
+			for spot: Array in [[at + ahead * 1.45 * u, 0.34], [at + ahead * 0.70 * u, 0.40], [at - ahead * 0.35 * u, 0.34]]:
+				cost += 9.0 * maxf(0.0, float(spot[1]) - minf(v._tv.release._gap(spot[0], h), v._tv.release._gap(spot[0], later)) / u)
+			if cost < best:
+				best = cost
+				out = at
+	return out
 
 
 ## A casa reage ao que se vê: a corrida, o rosto de frente, a equipe, a grade.
@@ -815,9 +853,13 @@ func _lens_run(p: PackedVector3Array, u: float, dt: float, cut: bool, narrow: bo
 	if cut:
 		_yaw = Actor.yaw_of(-foot(_wide, v._figs[_hero].rig, _wide.at)) + 0.25 * _side
 	v._cam.fov = 34.0
+	# A lente anda na frente de quem corre: senão o rosto encosta na borda.
+	var r: Rig2D = v._figs[_hero].rig
+	var lead := foot(_wide, r, minf(clock + 0.24, _wide.at + _wide.span)) - foot(_wide, r, clock)
 	var list := p.duplicate()
 	list.append(p[P.HEAD] + Vector3.UP * 0.9 * u)
-	shoot(list, mid + Vector3.UP * (4.0 if not narrow else 4.3) * u, eye(_yaw, 0.0), 0.5 * u, 6.0, dt, cut, 11.0)
+	list.append(p[P.HEAD] + Vector3.UP * 0.9 * u + lead)
+	shoot(list, mid + lead * 0.85 + Vector3.UP * (4.0 if not narrow else 4.3) * u, eye(_yaw, 0.0), 0.5 * u, 6.0, dt, cut, 11.0)
 
 
 ## Câmera na mão, dentro da jaula, a dois metros dele: da cintura para cima, com a casa acesa atrás.

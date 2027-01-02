@@ -191,6 +191,8 @@ var _stage := "lock"
 var _taut := 0.0
 var _limp := 0.0
 var _tap := -1.0
+## A mão que bate volta devagar para a pegada quando o árbitro chega.
+var _tap_on := 0.0
 
 
 ## Onde cada mão deste corpo encosta no outro (`solid_bodies_3d.gd`).
@@ -229,7 +231,7 @@ func _held(brain: FightStage2D, type: String, p: float) -> String:
 	if brain._sub.is_empty() or not Fins.V.has(String(brain._sub.key)) and String(brain._sub.key) not in ["darce_s", "anaconda"]:
 		return ""
 	if brain._ended:
-		if brain._method != "FIN" or brain._end_t > (1.7 if brain._fin_how == "sleep" else 1.0):
+		if brain._method != "FIN" or brain.fin_clock() > (1.7 if brain._fin_how == "sleep" else 1.0):
 			return ""
 	elif type not in HOLDS or type == "fin" and not bool(brain._sub.lock) and p > 0.66:
 		return ""
@@ -473,7 +475,8 @@ func _measure(i: int, fig: Dictionary) -> void:
 		var wide := {}
 		for blob: Array in vol.blobs:
 			wide[blob[0]] = maxf(float(wide.get(blob[0], 0.0)), (blob[2] as Vector3).x / b.u)
-		_solid.fit(i, wide.get(Human3D.B_WAIST, 0.424), wide.get(Body3D.B_PELVIS, 0.463), vol.arm[3] / b.u, vol.leg[3] / b.u)
+		_solid.fit(i, wide.get(Human3D.B_WAIST, 0.424), wide.get(Body3D.B_PELVIS, 0.463), vol.arm[3] / b.u, vol.leg[3] / b.u,
+				(r.face.regua as Dictionary).get("alvo", {}) if r.face.has("regua") else {})
 
 
 func _begin(brain: FightStage2D, state: Dictionary) -> void:
@@ -543,7 +546,7 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 func _tighten(brain: FightStage2D, type: String, p: float, dt: float, locked: bool) -> void:
 	var goal := 0.0
 	if brain._ended:
-		goal = 1.0 if brain._end_t < 0.55 or brain._fin_how == "sleep" and brain._end_t < 1.1 else 0.0
+		goal = 1.0 if brain.fin_clock() < 0.55 or brain._fin_how == "sleep" and brain.fin_clock() < 1.1 else 0.0
 	elif type == "aperta":
 		# Cada etapa aperta um pouco mais, com o esforço subindo e cedendo dentro dela.
 		goal = clampf((float(brain._sub.get("peak", 0.62)) - 0.62) / 0.2, 0.0, 1.0) * 0.72 + 0.28 * sin(PI * p)
@@ -552,7 +555,9 @@ func _tighten(brain: FightStage2D, type: String, p: float, dt: float, locked: bo
 	_taut = move_toward(_taut, goal, dt * 2.6)
 	var slept := brain._ended and brain._fin_how == "sleep"
 	_limp = smoothstep(0.1, 0.8, brain._end_t) if slept else 0.0
-	_tap = brain._end_t if brain._ended and brain._fin_how in ["", "tap"] and brain._end_t < 0.7 else -1.0
+	_tap = brain._end_t if brain._ended and brain._fin_how in ["", "tap"] and brain.fin_clock() < 0.7 else -1.0
+	# A mão chega à batida e sai dela aos poucos.
+	_tap_on = smoothstep(0.0, 0.12, _tap) * (1.0 - smoothstep(0.52, 0.70, brain.fin_clock())) if _tap >= 0.0 else 0.0
 
 
 ## A ficha com o aperto somado e, na hora de bater, com a mão de quem está preso no lugar da batida.
@@ -581,7 +586,7 @@ func _tight(sheet: Dictionary) -> Dictionary:
 					list[n] = [_plus(list[n][0], add), list[n][1], list[n][2]]
 			if limb == "arm" and who == loser and _tap >= 0.0:
 				var tap: Array = _fin.tap
-				list[int(tap[0])] = [_plus(tap[1], Vector3.UP * FightStage2D._tap_distance(_tap) * 2.0), tap[2], 0.9]
+				list[int(tap[0])] = [_plus(tap[1], Vector3.UP * FightStage2D._tap_distance(_tap) * 2.0), tap[2], 0.9] + (list[int(tap[0])] as Array).slice(0, 3)
 			body[limb] = list
 		out[who] = body
 	return out
@@ -1357,7 +1362,7 @@ func _back_control(pair: Array, ride: bool, t: float) -> void:
 		top.hand[arm] += across*taut*clampf(1.64*margin,0.,.29*u)
 	for side in 2:
 		var high := side == arm
-		if _tap < 0.0 or high:
+		if _tap_on < 1.0 or high:
 			var slide := (0.216 if high else 0.675)+0.047*sin(t*4.1+side*2.6)
 			var grip := pt[EL+arm].lerp(pt[WR+arm],slide)
 			var resting := bot.hand[side]
@@ -1366,7 +1371,7 @@ func _back_control(pair: Array, ride: bool, t: float) -> void:
 			pb = _arm(lower,side,bot,pb)
 			# Encostar o centro da luva, descontando a distância ao punho.
 			var along := pb[EL+side].direction_to(pb[WR+side])
-			bot.hand[side] = (palm-along*0.24*u).lerp(resting,_limp)
+			bot.hand[side] = (palm-along*0.24*u).lerp(resting,_limp if high else maxf(_limp, _tap_on))
 		pb = _leg(lower,side,bot,pb)
 	_hooks(top,bot,pt,pb,arm,across,u)
 
@@ -1929,7 +1934,7 @@ func _suffer(bodies: Array, t: float) -> void:
 	var b := (bodies[i] as Stance).mixed(bodies[i], 1.0)
 	var u := _build[i].u
 	var legs: Array = _fin[_stage]["T" if i == _top else "B"].leg
-	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else 0.4)
+	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * lerpf(1.0, 0.4, _tap_on)
 	for s in 2:
 		var n := (1 - s) if _mirror() < 0.0 else s
 		# Nas chaves de perna a âncora F.an0 está nas mãos de quem
@@ -2106,18 +2111,17 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 				if ready & bit:
 					continue
 				var ask: Array = specs[i].arm[n]
-				if ask[0] is Array and pass_n < 3:
-					var target := String(ask[0][0])
-					if target.substr(2,2) in ["wr","el"]:
-						var owner := 1-i if target.begins_with("F.") else i
-						var needs := 1 << (2*owner + int(target.right(1)))
-						if not (ready & needs):
-							continue
+				if pass_n < 3 and (_waits(ask[0], i, ready) or ask.size() > 3 and _waits(ask[3], i, ready)):
+					continue
 				ready |= bit
 				var b: Stance = out[i]
 				b.hand[s] = _anchor(ask[0], i, pts, out, way, k)
 				b.elbow[s] = way.call(ask[1])
 				b.open[s] = float(ask[2])
+				if ask.size() > 3:
+					b.hand[s] = _anchor(ask[3], i, pts, out, way, k).lerp(b.hand[s], _tap_on)
+					b.elbow[s] = (way.call(ask[4]) as Vector3).lerp(b.elbow[s], _tap_on)
+					b.open[s] = lerpf(float(ask[5]), b.open[s], _tap_on)
 				var off := float(nudge[i][3][s])
 				# Não reabrir uma pegada fechada nem levantar a mão da
 				# batida durante a troca de apoio da posição de origem.
@@ -2128,6 +2132,17 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 					b.open[s] = lerpf(b.open[s], 0.8, off * 0.7)
 				pts[i] = _arm(i, s, b, pts[i])
 	return out
+
+
+## A mão procura um pulso ou um cotovelo que ainda não foi posto no lugar.
+static func _waits(goal: Variant, i: int, ready: int) -> bool:
+	if not goal is Array:
+		return false
+	var target := String(goal[0])
+	if target.substr(2, 2) not in ["wr", "el"]:
+		return false
+	var owner := 1 - i if target.begins_with("F.") else i
+	return not (ready & (1 << (2 * owner + int(target.right(1)))))
 
 
 ## A ficha da meia-guarda foi escrita com o quadril de quem passa do outro lado: a passagem para o cem

@@ -7,7 +7,7 @@ var _paper: ShaderMaterial
 
 static func of_story(w: GameWorld, story: Dictionary, go: Callable) -> NewsClip:
 	var c := NewsClip.new()
-	var people: Array[Fighter] = preload("res://scripts/ui/components/combate_photo.gd").subjects(w, story)
+	var people: Array[Fighter] = Newspaper.subjects(w, story)
 	c._build(w, String(story.get("t", "")), "", people[0] if not people.is_empty() else null, go)
 	return c
 
@@ -38,7 +38,7 @@ static func letter(title: String, text: String, from: String) -> NewsClip:
 func _init() -> void:
 	_paper = ShaderMaterial.new()
 	_paper.shader = FightPoster.SHEET
-	_paper.set_shader_parameter(&"paper", Color("#DDD9D0"))
+	_paper.set_shader_parameter(&"paper", Newspaper.PAPER)
 	_paper.set_shader_parameter(&"torn", Vector4(7, 8, 6, 10))
 	var bare := StyleBoxEmpty.new()
 	add_theme_stylebox_override(&"panel", bare)

@@ -177,13 +177,19 @@ static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg:
 static func whip(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg: Array) -> void:
 	var m: Motion = pair.motion
 	var surface: Dictionary = pair.aim
-	if m.technique != "chute_chicote" or side != m.strike_side or not m.landed or not surface.has("body"):
+	var axe := m.technique == "chute_machado" and m.zone == "head" and surface.has("head")
+	if m.technique != "chute_chicote" and not axe or side != m.strike_side or not m.landed or not surface.has("body"):
 		return
 	var u := m.u
 	var ankle: Vector3 = leg[1]
 	var foot: Vector3 = leg[2] - ankle
 	var goal := ankle
-	for part: String in ["body", "chest"]:
+	if axe:
+		# A sola do machado cai na cabeça onde ela está, e não onde o desenho a esperava.
+		var near := Geometry3D.get_closest_point_to_segment(surface.head, goal, goal + foot)
+		var gap := (surface.head as Vector3).distance_to(near) - 0.40 * float(pair.foe_u) - 0.09 * u
+		goal += near.direction_to(surface.head) * clampf(gap, 0.0, 0.6 * u) * smoothstep(0.0, 0.92, m.contact)
+	for part: String in ([] if axe else ["body", "chest"]):
 		var center: Vector3 = surface[part]
 		var near := Geometry3D.get_closest_point_to_segment(center, goal, goal + foot)
 		var overlap := WHIP * float(pair.foe_u) + 0.09 * u - center.distance_to(near)

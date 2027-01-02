@@ -210,7 +210,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if generated:
 		Profile.physique(f, rng, d, age)
 		Profile.training_build(f, w.week)
-		InkStudio.design(f,age)
+		InkWear.design(f, age)
 	else:
 		physique(f, rng, String(origin["c"]))
 	Persona.make(f, rng, String(origin["c"]))

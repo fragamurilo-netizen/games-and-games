@@ -121,6 +121,21 @@ func base(i: int) -> Vector3:
 	return _now[i].x[BASE]
 
 
+## Quem bate se firma: do tranco que ainda balançava o corpo fica só a parte `left` (1 deixa tudo). O golpe sai de um corpo inteiro.
+func brace(i: int, left: float) -> void:
+	var b := _now[i]
+	if not b.live or left >= 1.0:
+		return
+	for n in PARTS:
+		b.x[n] *= left
+		b.v[n] *= left
+		b.aim[n] *= left
+		b.held[n] *= left
+	for n in 2:
+		b.lift[n] *= left
+		b.was[n] *= left
+
+
 func hurry(i: int) -> float:
 	return clampf(_now[i].v[BASE].length() * 0.5, 0.0, 1.0)
 
@@ -159,9 +174,10 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, foe: Dictionary,
 			and bool(brain._act.get("hit", false)) and float(cue.p) >= float(cue.at):
 		b.act = brain._act_n
 		if int(cue.side) == 1 - i:
+			var rocking := b.live
 			_take(i, b, brain, cue, r, f, foe, given.points if given.has("points") else goal, u, flow)
-			# No quadro do contato a pele ainda está onde a luva a encontrou.
-			return given
+			# No quadro do contato a pele ainda está onde a luva a encontrou. Na combinação, onde o golpe de antes a tinha deixado.
+			return _shape(i, b, r, f, given, goal, line, u, flow) if rocking else given
 	if not b.live:
 		return given
 	_advance(b, r, _step)
@@ -282,7 +298,7 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 		# O soco sobe, mas a cabeça só tem para onde ir: para trás, com o peito abrindo.
 		b.push(NAPE, Vector3.UP.cross(back) * 10.5 * gain)
 		b.push(TRUNK, Vector3.UP.cross(back) * 3.4 * gain)
-		b.push(HIPS, Vector3.UP * 0.9 * power)
+		b.push(HIPS, Vector3.UP * 0.45 * power)
 	elif way.y < -0.3:
 		b.push(HIPS, Vector3.DOWN * 1.5 * power)
 	b.push(TRUNK, Vector3.UP.cross(level) * 3.2 * gain + Vector3.UP * twist.y * 5.2 * gain)
@@ -293,7 +309,7 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		b.push(HAND + s, (Vector3.DOWN * 2.6 + level * 1.6 + out * 1.5) * gain)
 	# O joelho cede um instante depois da cabeça: é a perna que perde o chão numa pancada de verdade.
-	b.ask(HIPS, Vector3.DOWN * (0.66 if rising else 1.0) * clampf(power - 0.32, 0.0, 1.0), 0.04 if rising else 0.02)
+	b.ask(HIPS, Vector3.DOWN * (1.2 if rising else 1.0) * clampf(power - 0.32, 0.0, 1.0), 0.04 if rising else 0.02)
 	# Depois do estalo ele esconde o queixo e ergue as luvas.
 	b.ask(NAPE, Vector3.UP.cross(front) * 0.13 * minf(power, 1.2))
 	b.ask(RIBS, Vector3.UP.cross(front) * 0.10 * minf(power, 1.2))

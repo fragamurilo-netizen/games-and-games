@@ -54,7 +54,7 @@ func _setup() -> void:
 	pear.fit(hero.head.y - 0.16 * M)
 	c = pear.rest_point()
 	var tall := size.y > size.x
-	var side := _way.orthogonal() * (-1.0 if southpaw() else 1.0)
+	var side := _way.orthogonal() * (1.0 if southpaw() else -1.0)
 	var mid := Vector2(hero.at).lerp(Vector2(c.x, c.z), 0.55)
 	_aim = Vector3(mid.x, hero.head.y - (0.30 if tall else 0.20) * M, mid.y)
 	_eye = view.frame_shot(_aim + (Vector3(side.x, 0.10, side.y) * 1.0 - Vector3(_way.x, 0, _way.y) * 0.72).normalized() * (2.5 if tall else 1.95) * M, _aim, 46.0 if tall else 33.0, [], true)

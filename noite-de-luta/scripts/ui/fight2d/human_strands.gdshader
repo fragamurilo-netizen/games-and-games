@@ -9,6 +9,7 @@ uniform int kind = 0; // 0 cabelo, 1 barba, 2 sobrancelha
 uniform sampler2D roots : filter_nearest, repeat_disable;
 uniform sampler2D mould : filter_nearest, repeat_disable; // 0 posição e orelha, 1 boca aberta e pescoço, 2 dentes, 3 sorriso, 4 testa, 5 olho apertado
 uniform sampler2D form : filter_nearest, repeat_disable; // 0 posição deste atleta, 1 normal
+uniform float was = 0.; // criador de personagem: quanto vale a cabeça de antes, nas páginas 2 e 3 de `form`
 uniform int block = 67;
 uniform float girth = .0030; // grossura do fio, em dm
 uniform float dm = .44;
@@ -55,7 +56,12 @@ void vertex() {
 	vec3 p = m.xyz;
 	float ear = m.w;
 	vec3 at = MIX3(form, 0).xyz;
-	vec3 nn = normalize(MIX3(form, 1).xyz);
+	vec3 nn = MIX3(form, 1).xyz;
+	if (was != 0.) {
+		at = mix(at, MIX3(form, 2).xyz, was);
+		nn = mix(nn, MIX3(form, 3).xyz, was);
+	}
+	nn = normalize(nn);
 	// Cada fio tem a sua sorte; a da mecha é a do fio do meio dela.
 	float n = float(id);
 	vec3 luck = fract(n * vec3(.61803399, .75487767, .56984029) + vec3(.13, .57, .31));
@@ -120,7 +126,7 @@ void vertex() {
 			float here = dot(seen.rgb, vec3(.3, .6, .1));
 			float side = abs(uv.x - .5);
 			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
-			shade = smoothstep(.26, .54, 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
+			shade = smoothstep(mix(.26, .17, soft_line), mix(.54, .50, soft_line), 1. - here / max(.05, photo_skin)) * smoothstep(-.010, .002, v) * smoothstep(.056, .042, v)
 				* smoothstep(.030, .044, side) * smoothstep(.172, .142, side);
 			// O fio acaba onde acaba o rosto da foto: passada a borda o mapa só tem a sombra do cabelo, e a ponta abria em garfo.
 			shade *= smoothstep(.45, .90, seen.a);

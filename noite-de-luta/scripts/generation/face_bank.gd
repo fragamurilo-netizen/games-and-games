@@ -362,7 +362,7 @@ static func _unfold(out: PackedVector2Array) -> void:
 			var top := _level_at(out, side[1], out[i].x)
 			var room := maxf(1.0, _level_at(out, side[2], out[i].x) - top)
 			out[i].y = clampf(out[i].y, top + 0.22 * room, top + 0.78 * room)
-	for step in 10:
+	for step in 30:
 		var turned := {}
 		for t in _skin:
 			var a := triangles[t]
@@ -375,6 +375,11 @@ static func _unfold(out: PackedVector2Array) -> void:
 				turned[c] = true
 		if turned.is_empty():
 			return
+		if step >= 8:
+			# A dobra teimosa precisa de mais espaço: os vizinhos cedem também.
+			for i: int in turned.keys():
+				for k in _near[i]:
+					turned[k] = true
 		var was_at := out.duplicate()
 		for i: int in turned:
 			var to := Vector2.ZERO

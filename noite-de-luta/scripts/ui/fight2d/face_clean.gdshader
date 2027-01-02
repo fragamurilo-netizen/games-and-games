@@ -11,6 +11,9 @@ uniform sampler2D light_g : filter_linear, repeat_disable;
 uniform sampler2D marks : filter_linear, repeat_disable; // olho aberto, órbita, bolsa do olho, sobrancelha e pálpebra
 uniform sampler2D wide : filter_linear, repeat_disable;
 uniform sampler2D locks : filter_linear, repeat_disable; // onde a foto é cabelo
+// O traço médio de todos os rostos, para separar o que é só deste atleta: o fino e o largo na foto (r, g), o que o boneco
+// precisa no mapa para ter o mesmo traço debaixo da luz da jaula (b) e quanto o traço do atleta cresce para chegar à foto (a).
+uniform sampler2D habit : filter_linear, repeat_disable;
 uniform vec3 pigment = vec3(.6, .3, .2); // tom da pele, linear
 uniform float gloss = 1.;
 uniform float fur = 0.; // 1: no lugar da pele, sai o mapa do cabelo
@@ -145,27 +148,23 @@ void fragment() {
 	// e sobrava um remendo cinza na beira da bochecha.
 	fine_l -= min(soft_l, .05);
 	float over = smoothstep(.06, .24, soft_l);
-	// Cova da bochecha, sulco do nariz e órbita são volume, e a luz da arena os desenha de novo no boneco. Na pele, a mancha
-	// larga fica leve; no pelo e no lábio ela é a cor de verdade.
+	// O traço deste atleta é o que a foto dele tem de diferente do rosto médio: ruga, sulco, bolsa do olho, marca da
+	// bochecha, covinha do queixo, desenho da pálpebra e da narina. Ele vai inteiro para o mapa. O que todo rosto tem entra
+	// por `habit`, já descontado do que a malha e a luz da jaula desenham sozinhas.
 	float trust = smoothstep(.60, .95, share);
 	float bag = mark.b * smoothstep(.0, .06, eye) * (1. - brow);
-	float middle = smoothstep(.15, .10, side) * smoothstep(.28, .36, at.y);
-	float dark_most = mix(mix(.26, .30, bag), .80, middle);
-	float light_most = mix(.12, .22, middle);
-	float flat_l = soft_l < 0. ? -dark_most * tanh(-soft_l * mix(.80, 1., middle) / dark_most) : light_most * tanh(soft_l * mix(.5, .8, middle) / light_most);
-	// De lado chega menos luz na jaula e a mesma diferença aparece mais: ali fica a metade.
-	float aside = mix(1., .50, smoothstep(.10, .17, side));
-	flat_l *= trust * aside;
+	// De lado chega menos luz na jaula e a mesma diferença aparece mais.
+	float aside = mix(1., .60, smoothstep(.10, .19, side));
 	float fibre = clamp(max(brow, facial), 0., 1.);
-	float wide_l = mix(flat_l, min(soft_l, .02) * mix(.12, 1., trust), fibre);
-	wide_l = mix(wide_l, clamp(soft_l * .66, -.36, .05), lips);
-	// Poro e mancha pequena pela metade; pinta, cicatriz e tatuagem de rosto inteiras.
-	float grain = fine_l < 0. ? -.70 * tanh(-fine_l / .70) * mix(mix(.50, 1., middle), 1., smoothstep(.14, .50, -fine_l)) : .12 * tanh(fine_l * .6 / .12);
-	grain = mix(grain * mix(.10, 1., trust) * mix(aside, 1., smoothstep(.20, .45, -fine_l)) * (1. - .8 * over), clamp(fine_l, -1.1, .32) * mix(.15, 1., trust), fibre);
-	grain = mix(grain, clamp(fine_l, -.30, .18), lips);
-	// A linha dos cílios desenha o olho, mas sem virar lápis.
-	grain = mix(grain, max(grain, -.40), smoothstep(.10, .02, eye));
-	float ll = wide_l + grain;
+	vec4 usual = textureLod(habit, at, 0.);
+	usual.rgb = (usual.rgb - .5) * 2.4;
+	float own_f = (fine_l - usual.r) * mix(mix(.10, 1., trust) * mix(aside, 1., .5) * (1. - .8 * over), mix(.15, 1., trust), max(fibre, lips));
+	float own_m = (soft_l - usual.g) * mix(trust * aside, mix(.12, 1., trust), fibre);
+	vec4 most = mix(vec4(.90, .36, .42, .20), vec4(1.40, .50, 1.20, .16), fibre);
+	most = mix(most, vec4(.55, .26, .36, .12), lips);
+	own_f = own_f < 0. ? -most.x * tanh(-own_f / most.x) : most.y * tanh(own_f / most.y);
+	own_m = own_m < 0. ? -most.z * tanh(-own_m / most.z) : most.w * tanh(own_m / most.w);
+	float ll = usual.b * mix(.25, 1., trust) + (own_f + own_m) * usual.a * 2.;
 	// Narina e risco da boca: o boneco tem os dois em relevo. Pintados de preto, viravam tinta.
 	ll = max(ll, mix(-4., -1.1, smoothstep(.10, .55, nostril) * (1. - .8 * facial)));
 	// Da cor fica o corado e o queimado de sol. O roxo e o amarelo são resto da luz do estúdio.

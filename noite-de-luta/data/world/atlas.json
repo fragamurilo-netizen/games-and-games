@@ -1,4 +1,4 @@
-{"_doc":"Onde fica cada cidade do jogo: [longitude, latitude]. 960 cidades saem da Natural Earth (domínio público) e as outras da GeoNames (CC BY 4.0) ou à mão; feito por tools/mundi/casa_cidades.py. Em `paises`, a cidade que vale para o país quando a cidade não está na lista.","cidades":{"AFG":{"Cabul":[69.18,34.52],"Herat":[62.17,34.33],"Jalalabad":[70.44,34.44],"Kandahar":[65.69,31.61],"Mazar-i-Sharif":[67.1,36.7]},
+{"_doc":"Onde fica cada cidade do jogo: [longitude, latitude]. As cidades saem da Natural Earth (domínio público), da GeoNames (CC BY 4.0) ou foram postas à mão; feito por tools/mundi/. Em `paises`, a cidade que vale para o país quando a cidade não está na lista.","cidades":{"AFG":{"Cabul":[69.18,34.52],"Herat":[62.17,34.33],"Jalalabad":[70.44,34.44],"Kandahar":[65.69,31.61],"Mazar-i-Sharif":[67.1,36.7]},
 "ALB":{"Durrës":[19.45,41.32],"Shkodër":[19.52,42.07],"Tiranë":[19.82,41.33]},
 "ALG":{"Alger":[3.05,36.77],"Constantine":[6.6,36.36],"Oran":[-0.62,35.71]},
 "ANG":{"Benguela":[13.41,-12.58],"Huambo":[15.76,-12.75],"Luanda":[13.23,-8.84]},

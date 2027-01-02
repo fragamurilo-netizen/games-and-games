@@ -1,13 +1,25 @@
 extends BaseScreen
 ## Licenças. Sem parâmetro, a lista dos componentes que a Godot traz dentro dela (vem da própria
 ## engine: `Engine.get_copyright_info`). Com `component`, os avisos de um deles. Com `license`,
-## o texto de uma licença. Com `doc`, o texto da licença da Godot ("godot") das fontes ("saira", "barlow", "noto") ou do banco de instrumentos ("fluid") e das vozes da cabine ("vozes").
+## o texto de uma licença. Com `doc`, o de uma peça do jogo (`DOCS`).
 
-const SAIRA := "res://assets/fonts/OFL-Saira.txt"
-const BARLOW := "res://assets/fonts/OFL-Barlow.txt"
-const NOTO := ["res://assets/fonts/OFL-NotoSans.txt", "res://assets/fonts/OFL-NotoSansSC.txt"]
-const FLUID := "res://assets/audio/LICENCA_FLUIDR3.txt"
-const VOICES := "res://assets/audio/LICENCA_KOKORO.txt"
+const FONTS := "res://assets/fonts/OFL-%s.txt"
+## Peça: [nome, de quem é e para que serve, arquivos com o texto da licença, o que mostrar sem eles].
+const DOCS := {
+	"godot": ["Godot Engine", "Este jogo usa a Godot Engine, distribuída sob a licença MIT. O texto da licença, como ela pede, segue abaixo.", [], ""],
+	"archivo": ["Archivo", "Os menus e os cartazes usam a fonte Archivo, de Omnibus-Type, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", ["Archivo"], ""],
+	"barlow": ["Barlow", "A transmissão da luta usa a fonte Barlow, de Jeremy Tribby, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", ["Barlow"], ""],
+	"jornal": ["Cage Pulse Jornal", "Os textos do Combate usam a Cage Pulse Jornal, feita a partir da fonte Noticia Text, de JM Solé, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", ["NoticiaText"], ""],
+	"saira": ["Saira", "A marca usa a fonte Saira, de Omnibus-Type, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", ["Saira"], ""],
+	"kit": ["Anton e Oswald", "As letras dos uniformes usam também as fontes Anton e Oswald, de Vernon Adams e outros, distribuídas sob a SIL Open Font License 1.1. Os textos das licenças seguem abaixo.", ["Anton", "Oswald"], ""],
+	"noto": ["Noto Sans", "Para o russo e o chinês, o jogo usa partes das fontes Noto Sans e Noto Sans SC, do Google, distribuídas sob a SIL Open Font License 1.1. Os textos das licenças seguem abaixo.", ["NotoSans", "NotoSansSC"], ""],
+	"fluid": ["FluidR3_GM", "A trilha e os sons da luta usam instrumentos gravados do banco FluidR3_GM, de Frank Wen, distribuído sob a licença MIT. O texto da licença, como ela pede, segue abaixo.",
+		["res://assets/audio/LICENCA_FLUIDR3.txt"], "FluidR3_GM, Copyright (c) 2000-2002, 2008 Frank Wen. MIT License."],
+	"vozes": ["Vozes da cabine", "A narração da luta usa vozes sintéticas. As vozes em inglês e a do narrador em espanhol vêm do modelo Kokoro-82M, de hexgrad, sob a licença Apache 2.0. As demais vêm do Piper, treinadas em gravações CC0. O texto da licença segue abaixo.",
+		["res://assets/audio/LICENCA_KOKORO.txt"], "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"],
+	"mapa": ["Mapa do mundo", "O mapa usa a costa, as fronteiras e as cidades da Natural Earth, em domínio público, pelo pacote world-atlas, de Michael Bostock. As cidades que ela não traz vêm da GeoNames, sob a licença Creative Commons Attribution 4.0, com a posição arredondada.",
+		["res://assets/ui/mundo/LICENCA_MAPA.txt"], "Natural Earth (domínio público), world-atlas (ISC), GeoNames (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/"],
+}
 
 
 func setup(p: Dictionary) -> void:
@@ -15,7 +27,7 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	max_content_width = 820.0
 	if p.has("doc"):
-		screen_title = {"godot": "Godot Engine", "noto": "Noto Sans", "barlow": "Barlow", "fluid": "FluidR3_GM", "vozes": "Vozes da cabine"}.get(String(p["doc"]), "Saira")
+		screen_title = DOCS[_known(String(p["doc"]))][0]
 	elif p.has("license"):
 		screen_title = String(p["license"])
 	elif p.has("component"):
@@ -24,10 +36,14 @@ func setup(p: Dictionary) -> void:
 		screen_title = "Componentes"
 
 
+static func _known(which: String) -> String:
+	return which if DOCS.has(which) else "archivo"
+
+
 func refresh() -> void:
 	var c := reset()
 	if params.has("doc"):
-		_doc(c, String(params["doc"]))
+		_doc(c, _known(String(params["doc"])))
 	elif params.has("license"):
 		_text(c, String(Engine.get_license_info().get(String(params["license"]), "")))
 	elif params.has("component"):
@@ -37,39 +53,14 @@ func refresh() -> void:
 
 
 func _doc(c: VBoxContainer, which: String) -> void:
+	var it: Array = DOCS[which]
+	c.add_child(UIKit.label(String(it[1]), "Muted", true))
 	if which == "godot":
-		c.add_child(UIKit.label("Este jogo usa a Godot Engine, distribuída sob a licença MIT. O texto da licença, como ela pede, segue abaixo.", "Muted", true))
 		_text(c, Engine.get_license_text())
 		return
-	if which == "noto":
-		c.add_child(UIKit.label("Para o russo e o chinês, o jogo usa partes das fontes Noto Sans e Noto Sans SC, do Google, distribuídas sob a SIL Open Font License 1.1. Os textos das licenças seguem abaixo.", "Muted", true))
-		for path: String in NOTO:
-			var nf := FileAccess.open(path, FileAccess.READ)
-			if nf != null:
-				_text(c, nf.get_as_text())
-		return
-	if which == "fluid":
-		c.add_child(UIKit.label("A trilha e os sons da luta usam instrumentos gravados do banco FluidR3_GM, de Frank Wen, distribuído sob a licença MIT. O texto da licença, como ela pede, segue abaixo.", "Muted", true))
-		var ff := FileAccess.open(FLUID, FileAccess.READ)
-		_text(c, ff.get_as_text() if ff != null else "FluidR3_GM, Copyright (c) 2000-2002, 2008 Frank Wen. MIT License.")
-		return
-	if which == "mapa":
-		c.add_child(UIKit.label("O mapa do mundo usa a costa, as fronteiras e as cidades da Natural Earth, em domínio público, pelo pacote world-atlas, de Michael Bostock. As cidades que ela não traz vêm da GeoNames, sob a licença Creative Commons Attribution 4.0, com a posição arredondada.", "Muted", true))
-		_text(c, "Made with Natural Earth. https://www.naturalearthdata.com\n\nGeoNames, https://www.geonames.org. Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/\n\nworld-atlas, Copyright 2013-2019 Michael Bostock\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.")
-		return
-	if which == "vozes":
-		c.add_child(UIKit.label("A narração da luta usa vozes sintéticas. As vozes em inglês e a do narrador em espanhol vêm do modelo Kokoro-82M, de hexgrad, sob a licença Apache 2.0. As demais vêm do Piper, treinadas em gravações CC0. O texto da licença segue abaixo.", "Muted", true))
-		var vf := FileAccess.open(VOICES, FileAccess.READ)
-		_text(c, vf.get_as_text() if vf != null else "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0")
-		return
-	if which == "barlow":
-		c.add_child(UIKit.label("Os textos do jogo usam a fonte Barlow (larga, semicondensada e condensada), de Jeremy Tribby, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", "Muted", true))
-		var bf := FileAccess.open(BARLOW, FileAccess.READ)
-		_text(c, bf.get_as_text() if bf != null else "SIL Open Font License 1.1: https://openfontlicense.org")
-		return
-	c.add_child(UIKit.label("O jogo usa a fonte Saira, de Omnibus-Type, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", "Muted", true))
-	var f := FileAccess.open(SAIRA, FileAccess.READ)
-	_text(c, f.get_as_text() if f != null else "SIL Open Font License 1.1: https://openfontlicense.org")
+	for path: String in it[2]:
+		var f := FileAccess.open(path if path.begins_with("res://") else FONTS % path, FileAccess.READ)
+		_text(c, f.get_as_text() if f != null else (String(it[3]) if it[3] != "" else "SIL Open Font License 1.1: https://openfontlicense.org"))
 
 
 ## Texto longo de licença num cartão. Vai como veio (em inglês, sem tradução automática).

@@ -244,7 +244,12 @@ func _rebound(index: int, spot: Transform3D, age: float, variation: float, force
 	return index
 
 
+## Quantas marcas da lona aparecem, da mais nova para trás (`GraphicsOptions`, marcas).
+var keep := 1 << 20
+
+
 func _marks(stains: Array) -> void:
+	stains = stains.slice(maxi(0,stains.size()-keep)) if stains.size() > keep else stains
 	var count := mini(stains.size(),FLOOR_LIMIT) if AppSettings.injuries == 0 else 0
 	var total := count
 	var beads := _red.visible_instance_count

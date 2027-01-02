@@ -57,6 +57,9 @@ const TRONCO := [[0.0, -6.0], [0.5, -4.0], [1.0, -1.0], [1.5, 1.5], [2.0, 3.0], 
 const COMPRIDA := [[0.0, 0.45], [1.0, 0.55], [2.0, 0.72]]
 const LARGA := [[0.0, 0.38], [1.0, 0.34], [2.0, 0.30], [3.0, 0.25]]
 const QUADRIL := [[0.0, 0.866], [1.0, 0.912], [2.0, 0.952]]
+## Até onde a perna estica na guarda, da bacia ao meio da base, em pernas: daí para cima o passo puxa o quadril para baixo. São uns
+## 15 graus de joelho, o que a perna da frente dobra nas lutas medidas em vídeo.
+const FOLGA := 0.992
 
 ## Só para comparar o antes e o depois nas sondas e nos filmes (NDL_SEM_MOVIMENTO=1).
 static var off := OS.get_environment("NDL_SEM_MOVIMENTO") == "1"
@@ -202,7 +205,13 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 		usual = Vector3(_curve(COMPRIDA, kin.base), _curve(LARGA, kin.perfil), _curve(QUADRIL, kin.altura))
 	out["length"] = clampf(lerpf(1.0, _curve(COMPRIDA, m.base) / usual.x, full), 0.80, 1.30)
 	out["width"] = clampf(lerpf(1.0, _curve(LARGA, m.perfil) / usual.y, full), 0.80, 1.20)
-	out["height"] = clampf(lerpf(1.0, _curve(QUADRIL, m.altura) / usual.z, full), 0.92, 1.06)
+	# Base comprida pede joelho dobrado: o quadril sobe até onde a perna ainda tem folga para dar o passo.
+	var half := Vector2(base.x * float(out.length), base.y * float(out.width)) * 0.5
+	var room := sqrt(maxf(0.1, FOLGA * FOLGA - half.length_squared())) / base.w
+	out["height"] = clampf(minf(lerpf(1.0, _curve(QUADRIL, m.altura) / usual.z, full), maxf(room, 0.0)), 0.92, 1.06)
+	out["own"] = k
+	if k > 0.0 and float(m.altura) < 0.9:
+		out["low"] = true
 	out["bounce"] = clampf(lerpf(1.0, 0.10 + 0.92 * float(m.quica), [0.35, 0.7, 1.0][int(m.fonte)]), 0.20, 1.90)
 	# A mão desce longe do outro; a guarda alta quase não solta, e a que já é baixa não tem para onde descer.
 	out["loose"] = clampf(1.22 - 0.20 * (float(m.mao_f) + float(m.mao_t) - 2.0), 0.42, 1.05)

@@ -3,6 +3,8 @@ extends RefCounted
 const Parts := preload("res://scripts/ui/phone/phone_parts.gd")
 const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Poster := preload("res://scripts/ui/fightweek/shoot_poster.gd")
+const Medal := preload("res://scripts/ui/amateur/medal_art.gd")
+const Cups := preload("res://scripts/systems/amateur_book.gd")
 
 
 ## Um número em letra de cartaz que corre até o valor novo.
@@ -49,19 +51,21 @@ class Shot extends Control:
 	var file: Texture2D
 	var flash := 0.0
 	var brand := ""
+	var place := 1
 	var _hero: Portrait
 	var _foe: Portrait
 	var _ink: InkPhoto
 	var _marks: Control
 	var label: Control
 
-	const PLATES := {"treino": Color("#26282C"), "fas": Color("#1D2B38"), "humor": Color("#C9A227"), "provocar": Color("#8E0B0B"), "casa": Color("#6B5642"), "marca": Color("#ECEAE4")}
+	const PLATES := {"treino": Color("#26282C"), "fas": Color("#1D2B38"), "humor": Color("#C9A227"), "provocar": Color("#8E0B0B"), "casa": Color("#6B5642"), "marca": Color("#ECEAE4"), "podio": Color("#B3100C")}
 	const PHOTOS := {"treino": "luta", "fas": "noite", "provocar": "torneio"}
 
 	static func make(w: GameWorld, f: Fighter, row: Dictionary) -> Shot:
 		var s := Shot.new()
 		s.kind = String(row.get("k", ""))
 		s.brand = String(row.get("brand", ""))
+		s.place = clampi(int(row.get("pl", 1)), 1, 3)
 		s.clip_contents = true
 		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		s.file = Poster.stored(row)
@@ -123,6 +127,8 @@ class Shot extends Control:
 			draw_texture_rect(file, Rect2(Vector2((size.x - box.x) * 0.5, minf(0.0, (size.y - box.y) * (0.5 if t.x > t.y else 0.16))), box), false)
 			return
 		draw_rect(Rect2(Vector2.ZERO, size), PLATES.get(kind, Parts.PLATE))
+		if kind == "podio":
+			PosterLabel.print_line(self, Rect2(0.0, size.y * 0.05, size.x, size.y * 0.62), I18n.t(String(Cups.MEDALS[place - 1])).to_upper(), roundi(size.y * 0.62), Color("#ECEAE4"), 78.0, HORIZONTAL_ALIGNMENT_CENTER)
 		if kind == "marca":
 			PosterLabel.print_line(self, Rect2(size.x * 0.40, size.y * 0.30, size.x * 0.56, size.y * 0.4), brand, roundi(size.y * 0.30), Parts.RED, 104.0, HORIZONTAL_ALIGNMENT_RIGHT)
 
@@ -130,6 +136,9 @@ class Shot extends Control:
 	func _scribble() -> void:
 		if flash > 0.0:
 			_marks.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, flash))
+		if kind == "podio" and _hero != null:
+			var neck := _hero.position + _hero.size * Vector2(0.5, 0.72)
+			Medal.paint(_marks, neck, neck + Vector2(0.0, _hero.size.y * 0.17), _hero.size.y / 330.0, Color("#15171C"), place)
 		var who := _foe if _foe != null else (_hero if kind == "humor" else null)
 		if who == null:
 			return

@@ -62,10 +62,26 @@ static func _controls(source: Dictionary) -> Dictionary:
 			if not drawn.is_empty():
 				out[k] = drawn
 			continue
+		if k in [Sculpt.BODY, Sculpt.FACE]:
+			# As réguas do criador.
+			var rule := Sculpt.clean(v, k)
+			if not rule.is_empty():
+				out[k] = rule
+			continue
+		if k == AthleteAnatomy.LENT:
+			var frame := AthleteAnatomy.frame_ok(v)
+			if not frame.is_empty():
+				out[k] = frame
+			continue
 		if k == "ink":
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():
 				out[k] = ink
+			continue
+		if k == "tinta":
+			var flash := InkCatalog.clean(v)
+			if not flash.is_empty():
+				out[k] = flash
 			continue
 		if k == "fxf":
 			# Só multiplicadores faciais previstos pelo ajuste de foto.

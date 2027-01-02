@@ -445,7 +445,7 @@ static func _president(w: GameWorld) -> Array:
 		var lst := Org.event_bouts(w, night)
 		var done := lst.filter(func(b: Bout) -> bool: return b.status == "feita").size()
 		out.append(_c("noite:%d" % night.id, "noite", "Operações", "Noite de luta: %s" % night.name,
-			"%s, em %s. %d de %d lutas feitas." % [GameWorld.fight_date_text(night.week, false), night.city, done, lst.size()], [], "night", {"id": night.id},
+			"%s, em %s. %d de %d lutas feitas." % [GameWorld.fight_date_text(night.week, false, night.weekday()), night.city, done, lst.size()], [], "night", {"id": night.id},
 			94 if not urgent.is_empty() else 100))
 	# Contender Series: o presidente carimba os contratos da noite. Sem resposta até a semana virar, vale a lista do matchmaker.
 	var series := ContenderSeries.pendente(w)

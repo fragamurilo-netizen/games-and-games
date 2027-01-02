@@ -6,16 +6,20 @@ const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
 	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
 	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
+	"athlete_moves": "res://scripts/ui/screens/athlete_moves_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
+	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
 	"promo": "res://scripts/ui/screens/promo_screen.gd",
 	"athlete_create": "res://scripts/ui/screens/athlete_create_screen.gd",
 	"amateur": "res://scripts/ui/screens/amateur_screen.gd",
 	"amateur_hall": "res://scripts/ui/screens/hall_screen.gd",
 	"turn_pro": "res://scripts/ui/screens/turn_pro_screen.gd",
+	"amateur_table": "res://scripts/ui/screens/amateur_table_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
+	"assistir": "res://scripts/ui/screens/watch_screen.gd",
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
 	"fighter_pick": "res://scripts/ui/screens/select_screen.gd",
 	"cup": "res://scripts/ui/screens/cup_screen.gd",
@@ -106,7 +110,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -117,7 +121,7 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete_camp",
+	"atleta": {"hub": "athlete_home", "rankings": "athlete", "athlete_train": "athlete_camp",
 		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
 		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
 		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",

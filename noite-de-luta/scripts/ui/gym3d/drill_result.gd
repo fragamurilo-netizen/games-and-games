@@ -14,6 +14,8 @@ var points := -1 ## placar da sessão, nos aparelhos que têm recorde
 var board: Array = [] ## [[nome, marca, sou eu, posição], ...]
 var record := false
 var goals: Array = [] ## desafios da sessão: {"t", "won"}
+## O golpe que ele está aprendendo: {"name", "was", "now" (0 a 100), "say"}. Vazio quando o aparelho não ensina ele.
+var study := {}
 var touch := true
 var pad := false
 var _t := 0.0
@@ -70,7 +72,7 @@ func _draw() -> void:
 	var s := k()
 	var tall := size.y > size.x
 	var w := size.x - 40 * s if tall else minf(size.x * 0.44, 470 * s)
-	var rows := gains.size()
+	var rows := gains.size() + (1 if not study.is_empty() else 0)
 	var flat := false
 	var bars := 0 if points >= 0 else parts.size()
 	var h := 0.0
@@ -105,7 +107,9 @@ func _draw() -> void:
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(p[1]) * grow, bar.size.y)), Color.WHITE)
 		at += 32 * s
 	at += 10 * s
-	for i in rows:
+	if not study.is_empty():
+		at = _lesson(x + side, at, w - side * 2, s, flat)
+	for i in gains.size():
 		var g: Array = gains[i]
 		var grow := smoothstep(0.0, 1.0, clampf((_t - 0.75 - 0.18 * i) / 0.8, 0.0, 1.0))
 		var was := float(g[1])
@@ -128,6 +132,24 @@ func _draw() -> void:
 	draw_rect(_go, RED.darkened(0.2) if _down else RED)
 	var label := I18n.t("Continuar").to_upper()
 	draw_string(_bold, Vector2(_go.position.x, _go.get_center().y + 9 * s), label, HORIZONTAL_ALIGNMENT_CENTER, _go.size.x, roundi(25 * s), Color.WHITE)
+
+
+## O golpe em treino: a barra anda do que era para o que ficou, e enche de vermelho quando ele aprende.
+func _lesson(x: float, y: float, w: float, s: float, flat: bool) -> float:
+	var grow := smoothstep(0.0, 1.0, clampf((_t - 0.55) / 0.9, 0.0, 1.0))
+	var now := lerpf(float(study.was), float(study.now), grow)
+	var done := now >= 99.9
+	var say := I18n.t("Aprendido") if done else String(study.say)
+	var fs := roundi(20 * s)
+	var used := _mid.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(17 * s)).x
+	var name := String(study.name)
+	draw_string(_mid, Vector2(x, y + 18 * s), name, HORIZONTAL_ALIGNMENT_LEFT, -1, UfcTv.fit(_mid, name, fs, w - used - 12 * s), Color.WHITE)
+	draw_string(_mid, Vector2(x, y + 18 * s), say, HORIZONTAL_ALIGNMENT_RIGHT, w, roundi(17 * s), Color("#3CCB7F") if done else Color(1, 1, 1, 0.78))
+	var bar := Rect2(x, y + 27 * s, w, 7 * s)
+	draw_rect(bar, Color(1, 1, 1, 0.16))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(study.was) / 100.0, bar.size.y)), Color(1, 1, 1, 0.55))
+	draw_rect(Rect2(bar.position + Vector2(bar.size.x * float(study.was) / 100.0, 0), Vector2(bar.size.x * maxf(0.0, now - float(study.was)) / 100.0, bar.size.y)), RED)
+	return y + (46 if not flat else 34) * s
 
 
 ## As linhas do quadro em volta de quem joga.

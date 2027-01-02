@@ -22,6 +22,8 @@ const GLOVE := 1.40
 ## Quem está de mãos prontas e parado ainda apara com a luva grande. Mãos baixas ou ocupadas, não.
 const COVER := 0.03
 const OPEN := 0.17
+## O mesmo para o rival em pé. A cabeça dele já tira do caminho parte do que as luvas paravam.
+const RIVAL := -0.02
 ## Altura natural das mãos, de 0 (cotovelos na costela) a 1 (luvas na testa).
 const HANDS := 0.62
 ## Fôlego: um round de 55 socos com defesa e pernas cobra perto de um quinto do tanque, o de 100, um terço.
@@ -253,12 +255,18 @@ func accuracy(e: FightEngine, i: int, _kind: String, zone: String) -> float:
 	var d := 1 - i
 	var delta := COVER
 	if d == e.control_side:
-		# O corpo de quem joga só se defende do que o dedo pediu.
-		delta = OPEN if e.direct_guard.is_empty() and e.pos == "solto" else -COVER
+		# O corpo de quem joga só se defende do que o dedo pediu. Com a cabeça fora do eixo as mãos desceram junto.
+		delta = -COVER
+		if e.pos == "solto":
+			delta = OPEN if e.direct_guard.is_empty() else (0.75 * OPEN if e.direct_guard == "esquiva" else -COVER)
 	elif e.pos == "solto":
+		delta = RIVAL
 		# A mão dele que saiu e ainda não voltou é a brecha: depois do golpe, e mais ainda se passou no vazio.
 		delta += 0.16 * smoothstep(0.06, 0.34, float(e._pilot._cool[d])) + (0.05 if not e._pilot._flight.is_empty() else 0.0)
 		delta += lerpf(-0.10, 0.15, hands[d]) if zone == "body" else lerpf(0.15, -0.05, hands[d])
+	if not e._met.is_empty():
+		# O soco achou a cabeça: no caminho dela, parada fora do eixo ou caindo para a frente atrás do próprio erro.
+		delta += float(e._met.odds) + 0.10 * e._pilot._heads.over[d]
 	# Encostado nas cordas sobra a guarda: o tronco não tem para onde ir.
 	delta += 0.06 * ropes(e, d) * (1.0 if zone == "body" else 0.7)
 	if e.pos == "clinch":
@@ -318,6 +326,11 @@ func land(e: FightEngine, att: int, kind: String, zone: String, dmg: float, qual
 		foe.body = minf(1.0, float(foe.body) + 0.021 * hit)
 		foe.st = maxf(0.05, float(foe.st) - 0.011 * hit)
 		foe.effort = minf(1.0, float(foe.effort) + 0.17 * impulse)
+		if e.hurt != null:
+			e.hurt.low(e, att, zone, kind, impulse, quality)
+	elif e.hurt != null:
+		foe.head = minf(2.5, float(foe.head) + hit * 0.0117 * 2.5 * (1.0 - 0.17 * chin(e, d)))
+		e.hurt.head(e, att, kind, impulse, quality, false)
 	else:
 		var site := FightDamage.location(kind, e._heads(att))
 		foe.head = minf(2.5, float(foe.head) + hit * 0.0117 * 2.5 * (1.0 - 0.17 * chin(e, d)))
@@ -334,7 +347,11 @@ func land(e: FightEngine, att: int, kind: String, zone: String, dmg: float, qual
 			foe.source = foe.flows.find(foe.flows.max())
 			foe.peak = maxf(float(foe.peak), float(foe.bleed))
 	if e.narrate or e.reel != null:
-		e._beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": impulse, "quality": quality, "ctr": counter})
+		var data := {"k": kind, "z": zone, "hit": true, "dmg": impulse, "quality": quality, "ctr": counter}
+		e._ducked(data)
+		e._beat("golpe", att, data)
+	if e.hurt != null:
+		e.hurt.tell(e, att)
 	_shake(e, att, kind, body, impulse, counter)
 
 

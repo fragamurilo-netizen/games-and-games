@@ -73,12 +73,13 @@ static func of_team(w: GameWorld, club: Team, crew: Array) -> AthletePoster:
 	return p
 
 
-## Quem ganhou alguma coisa: o prêmio no alto, o nome e o porquê. `short` é o cartaz pequeno, de parede.
-static func of_prize(w: GameWorld, f: Fighter, prize: String, why: String, short := false) -> AthletePoster:
+## Quem ganhou alguma coisa: o prêmio no alto, o nome e o porquê. `short` é o cartaz pequeno, de parede; `house`, as
+## cores de outra liga que não a do atleta.
+static func of_prize(w: GameWorld, f: Fighter, prize: String, why: String, short := false, house := {}) -> AthletePoster:
 	var p := AthletePoster.new()
 	p.world = w
 	p.people = [f]
-	p.look = OrgLook.of(Art.ident_of(w, f))
+	p.look = house if not house.is_empty() else OrgLook.of(Art.ident_of(w, f))
 	p.brief = short
 	var last := f.first if f.family_first else f.last
 	p.headline = last if last.strip_edges() != "" else f.first
@@ -291,11 +292,12 @@ func _draw_type() -> void:
 		TapeBox.paint(_type.get_canvas_item(), Rect2(pad - 4.0, y + 79.0 * u, room + 8.0, 9.0 * u), UIColors.L_RED, 3.0, 0.0, 0.0, false)
 	y += (86.0 if brief else 82.0) * u
 	var each := room * (0.36 if foot[1] != "" else (0.62 if foot[2] != "" else 1.0))
-	_line(Rect2(pad, y, each, 26.0 * u), foot[0], 27.0, FightPoster.INK, 78.0)
+	var used := _line(Rect2(pad, y, each, 26.0 * u), foot[0], 27.0, FightPoster.INK, 78.0)
 	_line(Rect2(pad + room * 0.36, y, room * 0.16, 26.0 * u), foot[1], 27.0, second, 74.0, HORIZONTAL_ALIGNMENT_CENTER)
-	_line(Rect2(size.x - pad - room * 0.46, y, room * 0.46, 26.0 * u), foot[2], 27.0, FightPoster.INK, 74.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	# A linha da direita fica com o que a da esquerda deixou.
+	var rest := minf(room * 0.46, room - used - 16.0 * u)
+	_line(Rect2(size.x - pad - rest, y, rest, 26.0 * u), foot[2], 27.0, FightPoster.INK, 74.0, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-func _line(box: Rect2, words: String, height: float, tint: Color, widest: float, side := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	if words != "":
-		PosterLabel.print_line(_type, box, words.to_upper(), maxi(11, roundi(height * _unit)), tint, widest, side)
+func _line(box: Rect2, words: String, height: float, tint: Color, widest: float, side := HORIZONTAL_ALIGNMENT_LEFT) -> float:
+	return PosterLabel.print_line(_type, box, words.to_upper(), maxi(11, roundi(height * _unit)), tint, widest, side) if words != "" else 0.0

@@ -91,7 +91,7 @@ static func ensure(f: Fighter) -> String:
 
 static func name_of(f: Fighter) -> String:
 	var k := ensure(f)
-	return String(NAMES.get(k, k))
+	return String(NAMES.get(k, OwnStyle.strike_label(k)))
 
 
 static func is_strike(k: String) -> bool:

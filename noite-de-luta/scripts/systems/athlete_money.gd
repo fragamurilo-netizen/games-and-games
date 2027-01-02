@@ -43,6 +43,8 @@ static func part(w: GameWorld) -> float:
 
 ## Mensalidade da equipe de treino por semana.
 static func dues(w: GameWorld, f: Fighter) -> float:
+	if w.week < int(w.athlete.get("isento", -1)):
+		return 0.0
 	return snappedf((45.0 + f.popularity * f.popularity * 0.2) * idle_rate(w, f), 5.0) if bool(w.athlete.get("dues", false)) else 0.0
 
 

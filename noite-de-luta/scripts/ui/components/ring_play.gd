@@ -309,7 +309,7 @@ func pause_menu() -> void:
 		return
 	hold(true)
 	var lines: Array = [{"title": I18n.t("Continuar")},
-		PauseMenu.moves_line(0, ControlGuide.gamepad_shown()),
+		PauseMenu.moves_line(0, ControlGuide.gamepad_shown(), "Boxe"),
 		PauseMenu.options_line({"fight": true, "playing": true, "changed": func(what: String):
 			if what == "graficos" and view is FightView3D:
 				(view as FightView3D).retune()})]

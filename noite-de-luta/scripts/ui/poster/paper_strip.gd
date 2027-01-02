@@ -10,6 +10,8 @@ var foot: Array = ["", "", ""]
 var second := Color("#B5100F")
 
 var _type: Control
+## A altura em que as linhas foram medidas, quando a tira é mais baixa que ela.
+var _tall := 0.0
 
 
 static func make(words: String, high: Array, low: Array, look := {}) -> PaperStrip:
@@ -19,6 +21,10 @@ static func make(words: String, high: Array, low: Array, look := {}) -> PaperStr
 	p.foot = low
 	if not look.is_empty():
 		p.second = FightPoster.inks(look)["second"]
+	# Sem a linha de baixo, a tira fecha logo depois da palavra.
+	if low.all(func(x: String) -> bool: return x == ""):
+		p._tall = p.custom_minimum_size.y
+		p.custom_minimum_size.y = roundf(p._tall * 0.8)
 	p.accessibility_name = ", ".join(([words] + high + low).filter(func(x: String) -> bool: return x != ""))
 	return p
 
@@ -63,7 +69,7 @@ func _draw() -> void:
 
 
 func _print() -> void:
-	var h := size.y
+	var h := size.y / 0.8 if _tall > 0.0 else size.y
 	var pad := 20.0
 	var room := size.x - pad * 2.0
 	var line := h * 0.145

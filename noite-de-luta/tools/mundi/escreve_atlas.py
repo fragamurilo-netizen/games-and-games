@@ -23,6 +23,6 @@ for n,v in nat.items():
     elif ISO.get(n,n) in big: pais[n]=list(big[ISO.get(n,n)][1:])
     else: no.append(n)
 print('sem',no,len(pais))
-d={"_doc":"Onde fica cada cidade do jogo: [longitude, latitude]. 960 cidades saem da Natural Earth (domínio público) e as outras da GeoNames (CC BY 4.0) ou à mão; feito por tools/mundi/casa_cidades.py. Em `paises`, a cidade que vale para o país quando a cidade não está na lista.","cidades":{n:dict(sorted(v.items())) for n,v in sorted(out.items())},"paises":dict(sorted(pais.items()))}
+d={"_doc":"Onde fica cada cidade do jogo: [longitude, latitude]. As cidades saem da Natural Earth (domínio público), da GeoNames (CC BY 4.0) ou foram postas à mão; feito por tools/mundi/. Em `paises`, a cidade que vale para o país quando a cidade não está na lista.","cidades":{n:dict(sorted(v.items())) for n,v in sorted(out.items())},"paises":dict(sorted(pais.items()))}
 s=json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('},"','},\n"').replace('{"ALB"','{\n"ALB"')
 open(R+'data/world/atlas.json','w').write(s+'\n'); print(len(s))

@@ -112,6 +112,22 @@ static func hire(w: GameWorld, f: Fighter, c: Dictionary) -> Dictionary:
 	return p
 
 
+## Quem já conversava com ele vira o empresário: a mesma conversa continua, com a comissão combinada nela.
+static func promote(w: GameWorld, f: Fighter, p: Dictionary, kind: String, part: float) -> void:
+	if not of(w).is_empty():
+		fire(w, f, false)
+	var c := _card(w, f, kind)
+	for k: String in ["tipo", "rede", "mesa", "marcas", "leal"]:
+		p[k] = c[k]
+	p["cut"] = part
+	p["k"] = "empresario"
+	p.erase("papel")
+	p["since"] = w.week
+	p["bond"] = maxf(float(p.bond), 60.0)
+	Story.say(w, f, p, String(KINDS[kind].fala))
+	w.add_news("equipe", "%s fecha com um novo empresário: %s." % [f.display_name(), String(p.name)], [f.id], false)
+
+
 static func fire(w: GameWorld, f: Fighter, cold: bool) -> void:
 	var p := of(w)
 	if p.is_empty():

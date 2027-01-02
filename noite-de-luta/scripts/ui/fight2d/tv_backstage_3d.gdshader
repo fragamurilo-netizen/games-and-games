@@ -1,17 +1,16 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx, fog_disabled;
 #include "cor_saida.gdshaderinc"
-// Corredor de serviço da arena: bloco de concreto pintado, piso polido e teto. A malha vem nas medidas do cenário
-// (1 unidade = 21,5 cm) e o UV traz comprimento e altura, então a junta do bloco tem o tamanho de verdade.
+// A área de espera atrás da cortina, quase no escuro: pano preto em dobras, piso de borracha preta que devolve as luzes
+// pequenas do lugar, e as telas da mesa de produção. O UV vem nas medidas do cenário.
 
-uniform int part = 0; // 0 parede, 1 piso, 2 teto
-uniform vec3 low : source_color, color_conversion_disabled = vec3(0.17, 0.18, 0.20);
-uniform vec3 high : source_color, color_conversion_disabled = vec3(0.55, 0.55, 0.53);
-uniform vec3 band : source_color, color_conversion_disabled = vec3(0.65, 0.12, 0.12);
-// Luminárias do teto: altura, passo entre elas, comprimento e meia largura.
-uniform vec4 lamps : source_color, color_conversion_disabled = vec4(12.3, 9.0, 5.6, 0.5);
-uniform vec3 lamp_tint : source_color, color_conversion_disabled = vec3(1.0, 0.95, 0.87);
-uniform float gloss = 1.0;
+uniform int part = 0; // 0 cortina, 1 piso, 2 tampo da mesa, 3 tela
+uniform int kind = 0; // o que a tela mostra: 0 câmeras, 1 onda do som, 2 roteiro, 3 placar
+uniform vec3 tint : source_color, color_conversion_disabled = vec3(0.65, 0.12, 0.12);
+// As luzes pequenas que o piso reflete: posição e tamanho, e a cor.
+uniform vec4 glow_at[10];
+uniform vec3 glow_ink[10];
+uniform int glows = 0;
 varying vec3 at;
 
 float hash(vec2 p) {
@@ -31,61 +30,98 @@ void vertex() {
 	at = VERTEX;
 }
 
-void wall(vec2 q, out vec3 color, out float rough, out vec2 bump) {
-	vec2 size = vec2(1.86, 0.93);
-	vec2 g = q / size;
-	g.x += 0.5 * mod(floor(g.y), 2.0);
-	vec2 f = fract(g) - 0.5;
-	vec2 e = (vec2(0.5) - abs(f)) * size;
-	// Longe, a junta some antes de virar ruído.
-	float keep = 1.0 - smoothstep(0.10, 0.34, max(fwidth(q.x), fwidth(q.y)));
-	float joint = smoothstep(0.012, 0.07, min(e.x, e.y));
-	bump = -sign(f) * (1.0 - smoothstep(vec2(0.0), vec2(0.10), e)) * 0.55 * keep;
-	color = mix(low, high, step(4.65, q.y));
-	color = mix(color, band, step(4.65, q.y) * step(q.y, 5.25));
-	color *= mix(1.0, mix(0.70, 1.0, joint), keep);
-	color *= 0.94 + 0.08 * hash(floor(g));
-	float dirt = noise(q * 0.8) * 0.6 + noise(q * 3.1) * 0.4;
-	color *= mix(0.62, 1.0, smoothstep(0.0, 2.6, q.y + dirt * 1.6));
-	color *= 0.90 + 0.14 * dirt;
-	rough = 0.50 + 0.25 * dirt;
+// Altura da dobra do pano ao longo da parede: gomos desiguais, mais fundos embaixo.
+float fold(vec2 q) {
+	float x = q.x + 0.5 * noise(vec2(q.x * 0.35, 1.7));
+	float a = sin(x * 4.6 + 1.3 * noise(vec2(x * 0.7, 3.1)));
+	float b = sin(x * 9.7 + 2.1 + q.y * 0.05);
+	return (a * 0.72 + b * 0.28) * mix(0.75, 1.0, smoothstep(14.0, 0.0, q.y));
+}
+
+// Reflexo borrado de cada luz pequena num piso ou tampo virado para cima.
+vec3 mirror(vec3 ray, float rough) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < glows; i++) {
+		vec3 to = glow_at[i].xyz - at;
+		float t = max(dot(to, ray), 0.0);
+		float miss = length(to - ray * t) / (glow_at[i].w + rough * t * 0.34);
+		sum += glow_ink[i] * exp(-miss * miss) * 2.4 / (1.0 + rough * t * 0.10);
+	}
+	return sum;
+}
+
+vec3 screen(vec2 q) {
+	vec3 c = vec3(0.02, 0.025, 0.03);
+	if (kind == 0) {
+		vec2 g = q * vec2(4.0, 3.0);
+		vec2 id = floor(g);
+		vec2 f = fract(g);
+		float lit = step(0.05, f.x) * step(f.x, 0.95) * step(0.07, f.y) * step(f.y, 0.93);
+		float luck = hash(id + 3.0);
+		vec3 mat = mix(vec3(0.10, 0.14, 0.24), vec3(0.50, 0.62, 0.78), smoothstep(0.62, 0.50, f.y + 0.25 * (luck - 0.5)) * 0.8);
+		mat = mix(mat, vec3(0.62, 0.42, 0.30), smoothstep(0.13, 0.07, length(f - vec2(0.35 + 0.3 * luck, 0.48))));
+		c = mix(c, mat * (0.55 + 0.5 * luck), lit);
+		c = mix(c, vec3(0.9, 0.10, 0.08), (1.0 - lit) * step(abs(id.x - 1.0) + abs(id.y - 1.0), 0.5));
+	} else if (kind == 1) {
+		float band = floor(q.y * 5.0);
+		float wave = noise(vec2(q.x * 46.0, band * 7.0)) * noise(vec2(q.x * 9.0, band * 3.0));
+		float v = abs(fract(q.y * 5.0) - 0.5);
+		c = mix(c, mix(vec3(0.20, 0.85, 0.55), vec3(0.95, 0.75, 0.20), step(0.62, wave * 1.5)), step(v, 0.06 + wave * 0.5));
+		c += vec3(0.05, 0.07, 0.10);
+	} else if (kind == 2) {
+		float row = floor(q.y * 15.0);
+		float on = step(hash(vec2(row, floor(q.x * 26.0))), 0.62) * step(0.28, fract(q.y * 15.0)) * step(q.x, 0.25 + 0.7 * hash(vec2(row, 2.0)));
+		c = vec3(0.10, 0.34, 0.20) + vec3(0.35, 0.62, 0.42) * on;
+	} else {
+		c = mix(vec3(0.03, 0.035, 0.05), tint * 0.9, step(0.80, q.y) + step(q.y, 0.12));
+		c += vec3(0.75, 0.78, 0.82) * step(abs(q.y - 0.56), 0.085) * step(abs(q.x - 0.5), 0.36) * step(0.30, hash(vec2(floor(q.x * 24.0), 5.0)));
+		c += vec3(0.55, 0.57, 0.62) * step(abs(q.y - 0.34), 0.05) * step(abs(q.x - 0.5), 0.24) * step(0.35, hash(vec2(floor(q.x * 30.0), 9.0)));
+	}
+	return c;
 }
 
 void fragment() {
-	vec3 color;
-	float rough = 0.7;
-	vec2 bump = vec2(0.0);
+	vec3 color = vec3(0.02);
+	float rough = 0.8;
+	vec3 ray = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	if (part == 0) {
-		wall(UV, color, rough, bump);
-		SPECULAR = 0.35;
+		float h = fold(UV);
+		float slope = (fold(UV + vec2(0.03, 0.0)) - h) / 0.03;
+		// O veludo só aparece na quina da dobra, com um sopro azulado da casa.
+		float edge = smoothstep(-0.2, 1.0, h) * (0.55 + 0.45 * noise(UV * vec2(0.5, 0.2)));
+		color = vec3(0.030, 0.031, 0.036) * (0.45 + 0.75 * edge);
+		EMISSION = vec3(0.016, 0.019, 0.026) * edge * edge * smoothstep(21.0, 6.0, UV.y);
+		NORMAL_MAP = vec3(0.5 - clamp(slope * 0.07, -0.42, 0.42), 0.5, 1.0);
+		rough = 0.92;
+		SPECULAR = 0.18;
 	} else if (part == 1) {
 		vec2 q = at.xz;
-		float wear = noise(q * 0.55) * 0.55 + noise(q * 2.3) * 0.30 + noise(q * 9.0) * 0.15;
-		color = vec3(0.155, 0.157, 0.160) * (0.72 + 0.56 * wear);
-		// Faixas pintadas dos dois lados, gastas no meio, e a junta de dilatação.
-		float line = smoothstep(0.17, 0.12, abs(abs(q.y) - 4.6));
-		color = mix(color, band * 0.85, line * smoothstep(0.25, 0.55, wear + 0.18));
-		float cut = min(abs(fract(q.x / 14.0) - 0.5) * 14.0, 1.0);
-		color *= mix(0.45, 1.0, smoothstep(0.02, 0.07, cut));
-		rough = mix(0.22, 0.52, wear);
+		float wear = noise(q * 0.45) * 0.55 + noise(q * 2.1) * 0.30 + noise(q * 8.0) * 0.15;
+		// Borracha preta no caminho dele, e do lado direito o piso claro da arena, gasto.
+		float path = smoothstep(-5.6, -6.1, q.y + 0.25 * noise(vec2(q.x * 0.5, 4.0)));
+		color = mix(vec3(0.034, 0.035, 0.039), vec3(0.185, 0.175, 0.162), path) * (0.70 + 0.60 * wear);
+		// Fita de marcação no meio, com as setas de quem conduz.
+		float tape = smoothstep(0.085, 0.055, abs(q.y - 3.9)) * smoothstep(0.30, 0.46, wear + 0.14);
+		color = mix(color, vec3(0.62, 0.60, 0.54), tape * 0.8);
+		rough = mix(0.20, 0.50, wear) + 0.22 * path;
 		SPECULAR = 0.5;
-		// As luminárias no piso polido: o raio espelhado encontra o teto e a mancha abre com a aspereza.
-		vec3 ray = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
-		if (ray.y > 0.02) {
-			vec3 hit = at + ray * (lamps.x / ray.y);
-			float soft = 0.35 + 2.2 * rough;
-			float along = abs(fract(hit.x / lamps.y) - 0.5) * lamps.y - (lamps.y - lamps.z) * 0.5;
-			float glow = smoothstep(-soft, soft, along) * (1.0 - smoothstep(lamps.w, lamps.w + soft, abs(hit.z)));
-			float fresnel = 0.045 + 0.75 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-			EMISSION = lamp_tint * glow * fresnel * (1.0 - rough) * 1.5 * gloss;
-		}
+		float fresnel = 0.05 + 0.80 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.6);
+		EMISSION = mirror(ray, rough) * fresnel * (1.0 - 0.7 * path);
+	} else if (part == 2) {
+		float wear = noise(at.xz * 1.4);
+		color = vec3(0.145, 0.143, 0.137) * (0.86 + 0.22 * wear);
+		rough = 0.30 + 0.16 * wear;
+		SPECULAR = 0.5;
+		float fresnel = 0.06 + 0.74 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.6);
+		EMISSION = mirror(ray, rough) * fresnel + vec3(0.012, 0.014, 0.018);
 	} else {
-		float wear = noise(at.xz * 0.9);
-		color = vec3(0.055, 0.057, 0.062) * (0.8 + 0.4 * wear);
-		rough = 0.85;
+		vec3 c = screen(UV);
+		float away = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		color = vec3(0.01);
+		rough = 0.35;
+		EMISSION = c * mix(0.45, 1.0, away);
 	}
 	ALBEDO = color;
 	ROUGHNESS = rough;
-	NORMAL_MAP = vec3(bump * 0.5 + 0.5, 1.0);
 	COR_SAIDA_LUZ
 }

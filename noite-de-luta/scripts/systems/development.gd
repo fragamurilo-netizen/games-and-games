@@ -298,7 +298,8 @@ static func month(w: GameWorld) -> void:
 		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
 		if f.is_pro() and age >= 25:
 			var rk := w.rank_of(f)
-			var elite := rk >= 0 and rk <= 15
+			# Quem está em alta não larga a luta do nada: top 15, dono de cinturão de liga ou quatro vitórias seguidas.
+			var elite := (rk >= 0 and rk <= 15) or f.streak >= 4 or Promotions._holds_cont_belt(w, f)
 			if not elite:
 				var losing := int(f.record.get("l", 0)) > int(f.record.get("w", 0))
 				p += 0.002 + (0.006 if losing else 0.0) + (0.006 if f.streak <= -2 else 0.0) + (0.004 if f.level() < 52 and age >= 28 else 0.0)

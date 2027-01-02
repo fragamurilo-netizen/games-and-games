@@ -58,7 +58,7 @@ static func _dates(w: GameWorld,id: int,done: Callable) -> void:
 	for item: Dictionary in proposals:
 		var ev := w.event(int(item.event))
 		var o := w.fighter(int(item.opp))
-		var details := "%s · %s · %s de bolsa" % [o.short_name(),GameWorld.fight_date_text(ev.week),Fmt.money(float(item.show))]
+		var details := "%s · %s · %s de bolsa" % [o.short_name(),GameWorld.fight_date_text(ev.week, true, ev.weekday()),Fmt.money(float(item.show))]
 		body.add_child(AnswerRow.make(ev.name, "%s\n%s" % [details, Manager.option_note(w, item)], _confirm.bind(w,id,item.duplicate(),done)))
 		OfferPreview.append_to(body, w, item)
 	if proposals.is_empty():

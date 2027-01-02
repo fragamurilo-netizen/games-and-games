@@ -1363,7 +1363,7 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	Card.refresh(w, ev)
 	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else (" valendo o cinturão%s do %s" % [" interino" if b.belt_interim else "", Houses.belt_house(w, belt)] if belt != "" else ""))
-	w.add_news("equipe", "%s enfrenta %s %s (%s)%s." % [f.display_name(), o.display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week), what], [f.id, o.id], title or interim)
+	w.add_news("equipe", "%s enfrenta %s %s (%s)%s." % [f.display_name(), o.display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week, true, ev.weekday()), what], [f.id, o.id], title or interim)
 	return ""
 
 
@@ -1516,4 +1516,4 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 		pm["win"] = snappedf(float(pm["win"]) * k, 100.0)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else "")
 	w.add_news("equipe", "Desafio aceito: %s enfrenta %s %s%s." % [mine.display_name(), target.display_name(), Pauta.at(ev.name), what], [mine.id, target.id], title or interim)
-	return {"ok": true, "text": "Desafio aceito! %s vs %s %s, %s%s." % [mine.short_name(), target.short_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week), what], "bout": b.id}
+	return {"ok": true, "text": "Desafio aceito! %s vs %s %s, %s%s." % [mine.short_name(), target.short_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week, true, ev.weekday()), what], "bout": b.id}
