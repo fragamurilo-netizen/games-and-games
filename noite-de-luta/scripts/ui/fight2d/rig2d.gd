@@ -502,7 +502,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.foot_size = anatomy.feet
 	r.tattoo = int(r.face.get("body_tat", 0))
 	r.body_hair = AthleteAnatomy.chest_hair(r.face)
-	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
+	r.height_k = f.height_cm / AthleteAnatomy.CM / float(skeleton.stand)
 	r.stature_scale = r.height_k
 	r.division_id = f.division
 	for axis: String in ["shoulders","ribs","waist","hips","upper","lower","calves","neck_width","forearms"]:
@@ -823,7 +823,7 @@ func dress_staff(job: String) -> void:
 	forearm = frame.forearm
 	thigh_length = frame.thigh
 	shin_length = frame.shin
-	height_k = tall / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(frame.heads)
+	height_k = tall / AthleteAnatomy.CM / float(frame.stand)
 	hand_size = 1.012 if fem else 1.077
 	foot_size = 0.97 + 0.074 * build
 	if job == "arbitro":
@@ -924,7 +924,7 @@ static func ring_girl(rng: RandomNumberGenerator) -> Rig2D:
 	r.belly = 0.0
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
-	r.height_k = height / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(sk.heads)
+	r.height_k = height / AthleteAnatomy.CM / float(sk.stand)
 	r.outfit = "ring"
 	# A modelagem usa a identidade da assistente e não altera o sorteio
 	# da equipe. As cores e a organização ficam a cargo do evento.

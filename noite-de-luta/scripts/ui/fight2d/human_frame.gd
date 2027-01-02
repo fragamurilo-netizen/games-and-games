@@ -65,14 +65,6 @@ static func goal(r: Rig2D) -> Dictionary:
 	# A ficha, o editor e a foto mudam a medida em volta do porte.
 	for row: Array in TRAITS:
 		o[row[0]] = float(o[row[0]]) * _trait(r, a, row)
-	# O volume sai das seções (contas tiradas de 96 corpos montados, erro médio de 1,3%). A diferença para os
-	# quilos da ficha engrossa ou afina o corpo por igual, até 5%; a cabeça desenhada já traz 2% do peso.
-	var solid := 0.00292 * pow(cm, 3)
-	var flesh: float = cm * (0.1013 * o.chest * o.chest_depth + 0.1119 * o.waist * o.waist_depth + 0.0517 * o.hips * o.hips
-			+ 0.0383 * o.arm * o.arm + 0.0175 * o.thigh * o.thigh)
-	var trim := sqrt(clampf((980.0 * kg / HumanFit.density(fat) - solid) / flesh, 0.90, 1.10))
-	for key: String in o:
-		o[key] = float(o[key]) * lerpf(1.0, trim, {"shoulder": 0.35, "chest": 0.6, "neck": 0.5}.get(key, 1.0))
 	# Um braço comprido já afina na conta pelo peso e pela altura. Quando
 	# a ficha também afina os dois segmentos, a mão passa a parecer maior
 	# que o antebraço. Usar a massa magra como segunda medida em atletas
@@ -92,6 +84,14 @@ static func goal(r: Rig2D) -> Dictionary:
 			o.arm += clampf((biceps - float(o.arm)) * .82, 0., 2.5)
 		if not r.body_edits.has("forearms"):
 			o.forearm += clampf((forearm - float(o.forearm)) * .76, 0., 1.65)
+	# O volume sai das seções (contas tiradas de 300 corpos montados, erro médio de 1,3%). A diferença para os
+	# quilos da ficha engrossa ou afina o corpo por igual, até 5%.
+	var solid := 0.00156 * pow(cm, 3)
+	var flesh: float = cm * (0.1773 * o.chest * o.chest_depth + 0.0973 * o.waist * o.waist_depth + 0.0422 * o.hips * o.hips
+			+ 0.0261 * o.arm * o.arm + 0.0230 * o.thigh * o.thigh)
+	var trim := sqrt(clampf((1000.0 * kg / HumanFit.density(fat) - solid) / flesh, 0.90, 1.10))
+	for key: String in o:
+		o[key] = float(o[key]) * lerpf(1.0, trim, {"shoulder": 0.35, "chest": 0.6, "neck": 0.5}.get(key, 1.0))
 	return o
 
 
@@ -114,10 +114,10 @@ static func _trait(r: Rig2D, a: Dictionary, row: Array) -> float:
 	return clampf(k, 1.0 - (1.0 - float(row[4])) * free, 1.0 + (float(row[5]) - 1.0) * free)
 
 
-## Centímetros de gente por unidade do esqueleto da luta. A cabeça desenhada é maior que a da malha, então a
-## conta sai do esqueleto em pé, e não da altura dos vértices.
+## Centímetros de gente por unidade do esqueleto da luta: a altura da ficha pelo corpo pronto, da sola ao crânio. A
+## cabeça do desenho é maior que a da malha; contando com ela o corpo saía 3,4% mais largo e 10% mais pesado.
 static func centimeters(r: Rig2D) -> float:
-	return clampf(float(r.face.get("stature_cm", 178.0)), 145.0, 215.0) / (r.thigh_length + r.shin_length + r.torso_length + r.neck_length + 1.0)
+	return clampf(float(r.face.get("stature_cm", 178.0)), 145.0, 215.0) / (r.thigh_length + r.shin_length + r.torso_length + float(AthleteAnatomy.CROWN[1 if r.fem else 0]))
 
 
 ## Quilos do corpo montado (`p` na escala da luta com altura `h`), pelo volume da malha e pela gordura.
@@ -308,6 +308,8 @@ class Build:
 	var deep: PackedFloat32Array
 	var mid: PackedFloat32Array
 	var shift := Vector3.ZERO
+	# A mão do molde masculino tem 20,7 cm num homem de 1,78 m; a de gente tem 19,4 (ANSUR II).
+	var palm := 1.0
 	# Por lado: [ombro, cotovelo, punho, quadril, joelho, tornozelo] antes e depois.
 	var old := []
 	var now := []
@@ -530,6 +532,7 @@ static func _build(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVecto
 		[b.neck.y - 0.05, lerpf(k.chest_depth, k.neck, 0.5)], [lerpf(b.neck.y, head.y, 0.35), k.neck], [lerpf(b.neck.y, head.y, 0.70), lerpf(k.neck, 1.0, 0.4)], [head.y + 0.25, 1.0]], b.lo, b.hi)
 	b.mid = _spine(d, p, b)
 	b.shift = b.trunk(b.neck) - b.neck
+	b.palm = 1.0 if r.fem else 0.94
 	for s in 2:
 		var c := "l-" if s == 0 else "r-"
 		var old: Array[Vector3] = []
@@ -612,7 +615,7 @@ static func _carry(b: Build, g: int, q: Vector3) -> Vector3:
 	var w: Array[Vector3] = b.now[s]
 	var at := 3 if leg else 0
 	if part == 2:
-		return q - o[at + 2] + w[at + 2]
+		return (q - o[at + 2]) * (1.0 if leg else b.palm) + w[at + 2]
 	return _limb(q, o[at + part], o[at + part + 1], w[at + part], w[at + part + 1], b.girth[(2 if leg else 0) + part])
 
 
