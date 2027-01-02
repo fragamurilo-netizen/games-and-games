@@ -1089,7 +1089,7 @@ const MEETING := -1.8
 const WALK := 0.80
 const ACROSS := 0.45
 ## E o quanto disso a dupla anda na tela: o pé que cruza leva mais tempo que a decisão de cortar o caminho.
-const DRAWN := 0.80
+const DRAWN := 0.83
 var _circled := Vector2.ZERO ## Para que lado a dupla circula e há quanto tempo: o primeiro passo sai inteiro.
 
 

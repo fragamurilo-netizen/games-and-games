@@ -19456,7 +19456,6 @@
 	"Troque e salve": "Cambia y guarda",
 	"Atleta tem nome, apelido e foto. Academia tem nome, escudo e duas cores. Liga tem nome, sigla, escudo, cores, lema e canal de TV.": "El atleta tiene nombre, apodo y foto. El gimnasio tiene nombre, escudo y dos colores. La liga tiene nombre, sigla, escudo, colores, lema y canal de TV.",
 	"Leve o rosto e o corpo": "Lleva el rostro y el cuerpo",
-	"Mude o visual do atleta na carreira. Depois abra a ficha dele, toque em Editar, Levar ao meu pacote, e em Usar o visual desta carreira.": "Cambia el aspecto del atleta en la carrera. Después abre su ficha, toca Editar, Llevar a mi paquete, y Usar el aspecto de esta carrera.",
 	"Mude muitos de uma vez": "Cambia muchos a la vez",
 	"Em lote, Colar uma lista: um por linha, com o apelido entre parênteses.": "En lote, Pegar una lista: uno por línea, con el apodo entre paréntesis.",
 	"Veja no jogo": "Míralo en el juego",
@@ -27038,5 +27037,6 @@
 	"Mais vitórias por decisão": "Más victorias por decisión",
 	"Mais vitórias em disputa de cinturão": "Más victorias en peleas por el cinturón",
 	"Fora do livro oficial. Tabela da Wikipedia revista em 12/07/2025.": "Fuera del libro oficial. Tabla de Wikipedia revisada el 12/07/2025.",
-	"Fora do livro oficial. A tabela da Wikipedia não diz a data da última revisão.": "Fuera del libro oficial. La tabla de Wikipedia no indica la fecha de la última revisión."
+	"Fora do livro oficial. A tabela da Wikipedia não diz a data da última revisão.": "Fuera del libro oficial. La tabla de Wikipedia no indica la fecha de la última revisión.",
+	"Na ficha do atleta, toque em Editar e abra Visual e luta. Mude o que quiser, toque em Levar ao meu pacote e depois em Usar o visual desta carreira.": "En la ficha del atleta, toca Editar y abre Aspecto y pelea. Cambia lo que quieras, toca Llevar a mi paquete y luego Usar el aspecto de esta carrera."
 }

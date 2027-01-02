@@ -92,7 +92,8 @@ static func taken_from(f: Fighter) -> Dictionary:
 			hold = id
 			break
 	return clean({"guarda": "mma", "solta": hold, "inclina": float(now.lean) - float(base.lean), "perfil": float(now.blade) - float(base.blade),
-		"frente_alt": lead.y, "frente_longe": lead.x, "tras_alt": rear.y, "tras_longe": rear.x, "abre": (lead.z + rear.z) * 0.5, "ritmo": float(now.speed)})
+		"frente_alt": lead.y, "frente_longe": lead.x, "tras_alt": rear.y, "tras_longe": rear.x, "abre": (lead.z + rear.z) * 0.5, "ritmo": float(now.speed),
+		"largura": float(now.get("width", 1.0)), "comprimento": float(now.get("length", 1.0)), "altura": float(now.get("height", 1.0)), "quica": float(now.get("bounce", 1.0))})
 
 
 # --- Na luta 3D --------------------------------------------------------------------------------
@@ -111,7 +112,8 @@ static func guard(own: Dictionary, d: Dictionary, styles: Dictionary) -> Diction
 		out["idle"] = HOLDS[d.solta]
 	for pair: Array in [["largura", "width"], ["comprimento", "length"], ["altura", "height"], ["quica", "bounce"]]:
 		if d.has(pair[0]):
-			out[pair[1]] = float(d[pair[0]])
+			# Por cima do que ele já tem de seu: 1 é "como ele anda", não "como todo mundo anda".
+			out[pair[1]] = float(out.get(pair[1], 1.0)) * float(d[pair[0]])
 	return out
 
 

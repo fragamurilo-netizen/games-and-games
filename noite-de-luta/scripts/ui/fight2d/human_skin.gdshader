@@ -512,7 +512,7 @@ float landmarks(vec3 p, vec2 mask, float lean, float reach, float close_k) {
 		float blade = y-4.56-.44*(z-.94)-.23*reach;
 		float pull = spot(vec2(blade,z-.915-.236*reach),vec2(.256,.602));
 		float fold = spot(vec2(blade+.345,z-.911-.214*reach),vec2(.172,.445));
-		h += trunk*back*regional.y*((.054+.030*reach)*lat-.031*spine+.051*pull-.028*fold);
+		h += trunk*back*regional.y*((.054+.030*reach)*lat-.014*spine+.051*pull-.028*fold);
 		// A contração comprime a dobra do flanco. A gordura suaviza o
 		// músculo, mas ganha volume na base da caixa torácica.
 		float fold_y = y-2.34-.41*(z-1.15)+.16*brace;
@@ -848,6 +848,9 @@ void fragment() {
 		* spot(vec2(abs(tp.z)-1.09,tp.y-4.25+.08*abs(tp.z)),vec2(.743,.646));
 	float flatten = min(1.,1.56*scapula) * (.54 + .46 * smoothstep(.04,.59,scapular_reach));
 	bump *= 1. - .83*flatten;
+	// A coluna é um vale raso entre os eretores. Molde, relevo e dobra somavam a mesma sombra e riscavam as costas de cima a baixo.
+	float midline = (1. - COLOR.r) * (1. - COLOR.g) * spot(vec2(tp.z, tp.y - 3.5), vec2(.36, 2.1)) * mix(1., .45, smoothstep(-.47, .03, tp.x));
+	bump *= 1. - .62*midline;
 	// Teto na inclinação: o sulco fundo continua sombra, sem virar fio de luz na beira do ombro.
 	bump *= inversesqrt(1. + dot(bump,bump) * .62);
 	float core = torso * spot(vec2(tp.z,tp.y - 2.59), vec2(1.32,1.03));
@@ -935,7 +938,7 @@ void fragment() {
 	// Um sulco no lóbulo ou debaixo da pálpebra bloqueia mais o reflexo
 	// do que a luz difusa espalhada pelo tecido logo abaixo da epiderme.
 	float cavity = COLOR.a * (1. - .53 * face - .22 * scanned * face) * (1. - .42 * padding * body_mask) * (1. - (.8 - .55 * (tp.z > 0. ? eye_puff.x : eye_puff.y)) * lid_skin);
-	cavity *= 1. - .58*flatten;
+	cavity *= (1. - .58*flatten) * (1. - .74*midline);
 	covered_sky = max(min(.87, .55 * cervical.y + cavity * .69), mouth_in);
 	covered_sky = max(covered_sky, .85 * painted_fur);
 	// A beirada da pálpebra olha para o teto e recebia o refletor em cheio: um risco laranja embaixo do olho.
@@ -1003,7 +1006,7 @@ void fragment() {
 		vec3 rise = (p2 * dot(tp_x, hide.xyz) + p1 * dot(tp_y, hide.xyz)) / turn_k * dm;
 		n = normalize(n - rise * mix(GRAO, GRAO * .72, face) * (1. - .8 * lid_skin) * (1. - .6 * mouth));
 	}
-	float ao = mix(rel.b, 1., .76 * flatten);
+	float ao = mix(mix(rel.b, 1., .76 * flatten), 1., .72 * midline);
 	ao = mix(ao, 1., .55 * socket + .25 * face);
 	// Pescoço e clavícula já recebem a sombra do queixo: o sulco da escultura somava com ela, mais ainda nas mulheres.
 	ao = mix(ao, 1., (.30 + .28 * lash_k) * smoothstep(4.85, 5.45, tp.y) * (1. - face));
@@ -1013,7 +1016,7 @@ void fragment() {
 	// Na borda de uma inserção, o horizonte da pele fecha primeiro
 	// embaixo. Separar o plano que avança da cavidade, sem desenhar
 	// uma sombra fixa quando o braço gira ou o joelho recolhe.
-	float fold_shadow = smoothstep(.004,.046,-sunk)*body_mask*(1.-.61*padding);
+	float fold_shadow = smoothstep(.004,.046,-sunk)*body_mask*(1.-.61*padding)*(1.-.72*midline);
 	groove = max(groove,.54*fold_shadow);
 	ao = 1. - groove;
 	base *= mix(vec3(1.), mix(vec3(.80, .745, .72), vec3(1.), ao), .85);
