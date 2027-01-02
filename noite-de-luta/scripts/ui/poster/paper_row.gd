@@ -145,7 +145,8 @@ func _draw() -> void:
 	var span := PosterLabel.print_line(self, Rect2(x, 11.0 * k, room, 38.0 * k), title.to_upper(), roundi(37 * k), ink, 104.0)
 	if mine and not on:
 		TapeBox.paint(get_canvas_item(), Rect2(x, 47.0 * k, span, 5.0), UIColors.L_RED, 2.0, 0.0, 0.0, false)
-	write(under, Rect2(x, 54.0 * k, room, 22.0 * k), maxi(15, roundi(19 * k)), 700.0 if loud else 640.0, soft if not loud or on else Color("#A30808"), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
+	var heavy := 700.0 if loud else 640.0
+	write(clip(under, 16, heavy, 90.0, room), Rect2(x, 54.0 * k, room, 22.0 * k), maxi(15, roundi(19 * k)), heavy, soft if not loud or on else Color("#A30808"), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
 
 
 ## A estrela: cheia quando a pessoa é seguida.
