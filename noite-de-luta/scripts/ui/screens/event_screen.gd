@@ -53,13 +53,17 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
 	screen_title = RealOrgs.title_of(w, ev)
-	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
+	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 	UIManager.refresh_chrome()
 	var lst := Card.bouts(w, ev)
 	# Cartaz da noite (logo, nome, luta principal e grade da transmissão) e, embaixo, a ficha da
 	# organização com as regras da casa.
 	var pack := Pack.of(OrgLook.of_event(w,ev))
 	_cover(c,w,ev,pack)
+	# A noite do Contender Series é uma cena só: quem ficou com contrato, na mesma tela em que se escolhe (presidente).
+	var series := ContenderKit.cabe(w, ev)
+	if series:
+		c.add_child(ContenderKit.noite(w, ev, content_width(), func(b: Bout): _bout_sheet(w, ev, b), refresh))
 	_event_reigns(w, ev, lst, c)
 	var journal := Diary.section(w,ev,bool(params.get("diary",false)),func():
 		params["diary"] = not bool(params.get("diary",false))
@@ -70,7 +74,7 @@ func refresh() -> void:
 	if Tournament.Path.valid(chosen) and chosen.event_id == ev.id and ev.kind == "vfl" and ev.bouts.has(chosen.id) \
 			and chosen.status in ["marcada","feita"] and w.fighter(chosen.a) != null and w.fighter(chosen.b) != null:
 		c.add_child(Tournament.featured(w,ev,chosen))
-	else:
+	elif not series:
 		var featured := Cycle.featured(w,ev,Cycle.spotlight(w,ev,int(params.get("bout",-1))))
 		if featured != null:
 			c.add_child(featured)
@@ -82,19 +86,20 @@ func refresh() -> void:
 	if ufc:
 		c.add_child(UfcCard.tabs(groups, params, "Evento", refresh))
 	else:
-		var items := [["main", "Resultados" if ev.done else "Card"]]
+		var items := [] if series else [["main", "Resultados" if ev.done else "Card"]]
 		var has_draw := ev.kind == "vfl" and lst.any(func(b: Bout) -> bool: return b.lg.begins_with("vfl:"))
 		if has_draw:
 			items.append(["bracket", "Torneio"])
 		elif params.get(selection) == "bracket":
 			params[selection] = "main"
 		items.append(["info", "Evento"])
-		var tabs := UIKit.tabs(items, String(params.get(selection, "main")), func(key: String):
-			params[selection] = key
-			refresh())
-		Desk.style_tabs(tabs,pack)
-		c.add_child(tabs)
-	var tab := String(params.get(selection, "main"))
+		if items.size() > 1:
+			var tabs := UIKit.tabs(items, String(params.get(selection, "main")), func(key: String):
+				params[selection] = key
+				refresh())
+			Desk.style_tabs(tabs,pack)
+			c.add_child(tabs)
+	var tab := "info" if series else String(params.get(selection, "main"))
 	if tab == "info":
 		if ufc:
 			UfcCard.agenda_link(c, w, ev)

@@ -866,6 +866,7 @@
 			{
 				"nome": "Mario",
 				"sobrenome": "Piazzon",
+				"contender": [10, "D"],
 				"apelido": "",
 				"pais": "BRA",
 				"cartel": "12-2-0",
@@ -1208,6 +1209,7 @@
 			{
 				"nome": "Emilio",
 				"sobrenome": "Quissua",
+				"contender": [10, "D"],
 				"apelido": "Rixa",
 				"pais": "GER",
 				"cartel": "8-0-0",
@@ -1298,6 +1300,7 @@
 			{
 				"nome": "Bartosz",
 				"sobrenome": "Szewczyk",
+				"contender": [8, "D"],
 				"apelido": "",
 				"pais": "POL",
 				"cartel": "8-4-1",
@@ -2760,6 +2763,7 @@
 			{
 				"nome": "Paddy",
 				"sobrenome": "McCorry",
+				"contender": [9, "V"],
 				"apelido": "",
 				"pais": "IRL",
 				"cartel": "8-2-0",
@@ -3052,6 +3056,7 @@
 			{
 				"nome": "Douglas Henrique",
 				"sobrenome": "Rodrigues",
+				"contender": [10, "D"],
 				"apelido": "Blade",
 				"pais": "BRA",
 				"cartel": "7-2-0",
@@ -4600,6 +4605,7 @@
 			{
 				"nome": "Namo",
 				"sobrenome": "Fazil",
+				"contender": [10, "D"],
 				"apelido": "Saif",
 				"pais": "IRQ",
 				"cartel": "11-2-0",
@@ -6959,6 +6965,7 @@
 			{
 				"nome": "Samuel",
 				"sobrenome": "Silva",
+				"contender": [9, "D"],
 				"apelido": "Caveira",
 				"pais": "BRA",
 				"cartel": "13-6-1",
@@ -9562,6 +9569,7 @@
 			{
 				"nome": "Erick",
 				"sobrenome": "Visconde",
+				"contender": [10, "V"],
 				"apelido": "Sabugo",
 				"pais": "BRA",
 				"cartel": "18-3-0",
@@ -10265,6 +10273,7 @@
 			{
 				"nome": "Ilias",
 				"sobrenome": "Bulaid",
+				"contender": [10, "D"],
 				"apelido": "The Blade",
 				"pais": "MAR",
 				"cartel": "9-1-0",
@@ -13024,6 +13033,7 @@
 			{
 				"nome": "Sean",
 				"sobrenome": "Gauci",
+				"contender": [8, "V"],
 				"org": "pfl",
 				"pais": "AUS",
 				"cartel": "12-1-0",
@@ -14364,6 +14374,7 @@
 			{
 				"nome": "Rashid",
 				"sobrenome": "Vagabov",
+				"contender": [9, "V"],
 				"apelido": "Rambo",
 				"pais": "RUS",
 				"cartel": "16-2-0",
@@ -14383,6 +14394,7 @@
 			{
 				"nome": "Paris",
 				"sobrenome": "Moran",
+				"contender": [10, "D"],
 				"apelido": "",
 				"pais": "USA",
 				"cartel": "14-4-0",

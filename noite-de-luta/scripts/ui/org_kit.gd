@@ -154,7 +154,7 @@ static func event_card(w: GameWorld, ev: FightEvent, cb: Callable) -> PanelConta
 
 static func _event_body(w: GameWorld, ev: FightEvent, lst: Array, main: Bout, card: VBoxContainer) -> void:
 	var top := UIKit.hbox(6)
-	var day := UIKit.label(GameWorld.fight_date_text(ev.week).to_upper(), "Caps")
+	var day := UIKit.label(GameWorld.fight_date_text(ev.week, true, ev.weekday()).to_upper(), "Caps")
 	day.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	day.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

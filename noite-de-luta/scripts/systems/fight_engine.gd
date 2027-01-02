@@ -591,6 +591,12 @@ var _lock_sim := 1.0
 ## parelha. Na vida real a diferença de força quase não muda como a luta acaba (24 mil lutas, 16% a 20% de finalizações), e sem
 ## isto as finalizações do mundo subiam ano a ano, conforme os níveis se espalhavam.
 const MISMATCH := 0.5
+## Noite de vitrine (Contender Series): ninguém tem contrato, e só quem acaba a luta sai seguro dele. Nas 149 lutas das temporadas
+## 8, 9 e 10 foram 53% de nocautes, 15% de finalizações e 32% de decisões, com 64%, 25% e 12% dos fins em cada round. Golpe e procura
+## da finalização, e o risco de cada round, só na luta simulada.
+const VITRINE := Vector2(1.42, 1.06)
+const VITRINE_ROUND := [1.5, 1.0, 0.8]
+var _vitrine := false
 var _mass_recovery := 0.0
 ## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
 ## dos lutadores gerados): o meio-pesado nocauteia quase tanto quanto o pesado (45% contra 47% no
@@ -1112,6 +1118,10 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_sub_volume *= lerpf(rough.y, 1.0, known)
 	_lock_sim = lerpf(rough.z, 1.0, known)
 	_sub_volume *= 1.0 - MISMATCH * smoothstep(3.0, 17.0, absf(fa.level() - fb.level()))
+	_vitrine = bool(opts.get("vitrine", false))
+	if _vitrine:
+		_hit_sim *= VITRINE.x
+		_sub_volume *= VITRINE.y
 	_tie_volume = TIE_VOLUME * (1.25 if women else 1.0)
 	_tank_sim = TANK * TANK_FIVE if rounds > 3 else TANK
 	_shot_sim = SHOT_SIM * (0.74 if women else 1.0)
@@ -3883,7 +3893,8 @@ const HEAD_SOFT := 0.45
 
 
 func _round_danger() -> float:
-	return float((ROUND_DANGER if _by_ufc() else ROUND_DANGER_PLAYED)[clampi(round_no - 1, 0, 4)]) * _estudo()
+	var show := float(VITRINE_ROUND[clampi(round_no - 1, 0, 2)]) if _vitrine and _by_ufc() else 1.0
+	return float((ROUND_DANGER if _by_ufc() else ROUND_DANGER_PLAYED)[clampi(round_no - 1, 0, 4)]) * _estudo() * show
 
 
 ## Os primeiros segundos são de estudo. Em 6.495 lutas do UFC, o risco de nocaute é de 1,2 por cento nos primeiros 30 s e de

@@ -2832,11 +2832,15 @@ func _show_result(fresh: bool = false) -> void:
 		var foot := footer()
 		UIKit.clear(foot)
 		var to_card := bool(params.get("return_to_card",false))
-		var continua := UIKit.button("Voltar ao card" if to_card else "Continuar", "PrimaryButton", func():
+		# Contender Series: o contrato só sai depois da última luta, com todo mundo junto (ContenderKit).
+		var verdict := fresh and me != null and not to_card and ContenderSeries.para_ver(w) == w.event(_b.event_id) and w.event(_b.event_id) != null
+		var continua := UIKit.button("Voltar ao card" if to_card else ("Quem leva contrato?" if verdict else "Continuar"), "PrimaryButton", func():
 			if to_card or me == null:
 				UIManager.back()
 			else:
-				UIManager.goto("hub"))
+				UIManager.goto("hub")
+				if verdict:
+					UIManager.push("event", {"id": _b.event_id}))
 		continua.custom_minimum_size.y = maxf(continua.custom_minimum_size.y, 84.0)
 		var buttons: Array[Button] = []
 		if series and not clinched:

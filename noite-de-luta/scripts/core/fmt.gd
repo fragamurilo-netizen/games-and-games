@@ -20,6 +20,7 @@ const _MONTHS_FULL_IN := {
 	"ru": ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
 }
 const _WEEKDAY_SAT := {"pt": "sáb", "en": "Sat", "es": "sáb", "de": "Sa.", "fr": "sam.", "ru": "сб", "zh": "周六"}
+const _WEEKDAY_TUE := {"pt": "ter", "en": "Tue", "es": "mar", "de": "Di.", "fr": "mar.", "ru": "вт", "zh": "周二"}
 ## Separador decimal e de milhar por idioma.
 const _DEC := {"en": ".", "zh": "."}
 const _THOU := {"en": ",", "zh": ",", "fr": "\u202f", "ru": "\u00a0"}
@@ -71,9 +72,9 @@ static func date_long(day: int, m: int, year: int) -> String:
 	return "%d de %s de %d" % [day, month_full(m), year]
 
 
-## "sáb, 9 jan" (dia das lutas).
-static func fight_day(day: int, m: int, year: int = -1) -> String:
-	var sat: String = _WEEKDAY_SAT.get(I18n.lang, "sáb")
+## "sáb, 9 jan" (dia das lutas). `tuesday` é o Contender Series.
+static func fight_day(day: int, m: int, year: int = -1, tuesday: bool = false) -> String:
+	var sat: String = (_WEEKDAY_TUE if tuesday else _WEEKDAY_SAT).get(I18n.lang, "ter" if tuesday else "sáb")
 	if I18n.lang == "zh":
 		return date_short(day, m, year) + " " + sat
 	return sat + ", " + date_short(day, m, year)

@@ -201,6 +201,7 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 		"adjustments": Promotions.expanded(w),
 		"rules": Promotions.rules_for_bout(w, b), "night_kg": b.weigh.get("night_kg", []), "grudge": float(b.weigh.get("grudge", 0.0)),
 		"corner": corner_of(w, b),
+		"vitrine": w.event(b.event_id) != null and w.event(b.event_id).kind == "dwcs" and Promotions.expanded(w),
 		"missed": (b.weigh.get("missed", []) as Array).map(func(id: Variant) -> int: return 0 if int(id) == b.a else 1)})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
 	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
@@ -432,6 +433,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	Commitments.on_result(w,b)
 	if not w.played_this_week.has(b.id):
 		w.played_this_week.append(b.id)
+	# A noite do Contender Series fecha com a última luta do jogador nela: as outras correm e os contratos saem todos juntos.
+	if ev != null and ev.kind == "dwcs" and (w.is_user_fighter(fa) or w.is_user_fighter(fb)):
+		ContenderSeries.close(w, ev)
 
 
 static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
@@ -703,6 +707,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		for ev0: FightEvent in Calendar.events_in_week(w, w.week):
 			if ev0.tier == 2:
 				FightWeek.resolve_default(w, ev0)
+		ContenderSeries.resolve_default(w)
 		t = _lap("fechar as noites", t)
 	var week_evs := Calendar.events_in_week(w, w.week)
 	# Pesagem na véspera: a de todas as lutas da semana sai antes da primeira luta. (Antes saía na
@@ -750,6 +755,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 				prof_n["luta nível %d" % ev.tier] = int(prof_n.get("luta nível %d" % ev.tier, 0)) + 1
 				t = _lap("lutas nível %d" % ev.tier, t)
 		ev.done = true
+		if ev.kind == "dwcs":
+			ContenderSeries.close(w, ev, true)
 		if org_night:
 			FightWeek.resolve_default(w, ev)
 		# Presidente que deixou a semana andar sem fechar a noite: os bônus saem pela sugestão.

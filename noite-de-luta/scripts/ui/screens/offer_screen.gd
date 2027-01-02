@@ -41,7 +41,7 @@ func refresh() -> void:
 	screen_subtitle = RealOrgs.title_of(w, ev)
 	UIManager.refresh_chrome()
 	var card := UIKit.card("CardHighlight", UITokens.S2)
-	card.add_child(UIKit.label("%s · %s, %s" % [Rankings.tier_name(ev.tier), ev.city, GameWorld.fight_date_text(ev.week)], "Small"))
+	card.add_child(UIKit.label("%s · %s, %s" % [Rankings.tier_name(ev.tier), ev.city, GameWorld.fight_date_text(ev.week, true, ev.weekday())], "Small"))
 	card.add_child(FightKit.faceoff(w, f, opp, 130, false))
 	if title:
 		var it := Titles.interim_of(w, f.division)

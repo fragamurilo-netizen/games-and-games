@@ -23,7 +23,7 @@ func setup(w: GameWorld, p: Dictionary, ev: FightEvent, h: int) -> Control:
 	var headline := RealOrgs.title_of(w,ev,false) if ev else String(p.name)
 	var meta := String(p.channel)
 	if ev:
-		meta = GameWorld.fight_date_text(ev.week) + "   /   " + ev.city
+		meta = GameWorld.fight_date_text(ev.week, true, ev.weekday()) + "   /   " + ev.city
 	if main:
 		var a := w.fighter(main.a)
 		var b := w.fighter(main.b)

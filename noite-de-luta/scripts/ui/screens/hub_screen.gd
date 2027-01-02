@@ -164,7 +164,7 @@ func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	t.uppercase = true
 	card.add_child(UIKit.fit_font(t, 28))
 	var place := "" if ev.city.is_empty() or t.text.contains(ev.city) else " · " + ev.city
-	var info := GameWorld.fight_date_text(b.week) + place + " · " + Matchmaker.division_short(b.division)
+	var info := GameWorld.fight_date_text(b.week, true, ev.weekday()) + place + " · " + Matchmaker.division_short(b.division)
 	card.add_child(UIKit.fit_font(UIKit.label(info, "Small"), UITokens.F_CAPTION))
 	card.add_child(UIKit.gap(4))
 	card.add_child(MenuArt.duel(w, b, 168 if UILayout.is_short() else 204))
@@ -222,7 +222,7 @@ func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, le
 		en.uppercase = true
 		card.add_child(UIKit.fit_font(en, 22))
 	var place := "" if ev == null or ev.city.is_empty() or title.contains(ev.city) else " · " + ev.city
-	var info := UIKit.fit_font(UIKit.colored(GameWorld.fight_date_text(best.week, false) + place + " · " + Matchmaker.division_short(best.division), UIColors.ON_INK, "Small"), UITokens.F_CAPTION)
+	var info := UIKit.fit_font(UIKit.colored(GameWorld.fight_date_text(best.week, false, ev.weekday() if ev != null else 5) + place + " · " + Matchmaker.division_short(best.division), UIColors.ON_INK, "Small"), UITokens.F_CAPTION)
 	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	card.add_child(info)
 	card.add_child(UIKit.gap(2))

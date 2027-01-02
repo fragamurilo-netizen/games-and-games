@@ -713,6 +713,9 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 			if bool(e.get("promessa", false)):
 				# Prospecto da casa que a imprensa aponta para o UFC: entra no radar da contratação.
 				f.vida["promessa"] = 1
+			if e.get("contender") is Array:
+				# Passou pelo Contender Series e saiu sem contrato: os casamenteiros ainda lembram.
+				ContenderSeries.ja_passou(f, int(e.contender[0]), String(e.contender[1]))
 			if one:
 				Leagues.join(w, f, "zen", Leagues.offer_pay(w, f, "zen"), 4, "", false)
 				if bool(e.get("campeao", false)):
