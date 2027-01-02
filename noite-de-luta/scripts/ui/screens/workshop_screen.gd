@@ -89,6 +89,10 @@ func _lent() -> bool:
 
 func on_show() -> void:
 	super.on_show()
+	if _stage == null:
+		# Quem volta de outro editor encontra o palco desmontado.
+		_wait = 0.0
+		set_process(true)
 	_try(_shown_data())
 	_first_focus.call_deferred()
 
@@ -1029,7 +1033,7 @@ func _page_head(words: String, tools: Array = []) -> HBoxContainer:
 func _field_page(c: VBoxContainer) -> void:
 	var f := _open_field
 	var k := String(f.k)
-	c.add_child(_page_head(I18n.t("Criar") + ": " + I18n.t(f.nome).to_lower() if f.tipo == "itens" else I18n.t(f.nome)))
+	c.add_child(_page_head(I18n.t("Criar") + ": " + DesignSpec.word(f.nome).to_lower() if f.tipo == "itens" else DesignSpec.word(f.nome)))
 	c.add_child(UIKit.gap(8))
 	match String(f.tipo):
 		"cor":

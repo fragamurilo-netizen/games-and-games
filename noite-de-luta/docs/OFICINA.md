@@ -13,6 +13,7 @@ Cada tipo de criação é uma ficha: uma lista de campos (`DesignSpec`) e um dic
 | Filtro, câmera, transmissão | `image_filter.gd`, `camera_kit.gd`, `tv_package.gd` | No jogo inteiro. `TvSkin.now()` diz as cores e as letras no ar |
 | Calção, golpes, movimentação, noite | `shorts_design.gd`, `strikes_design.gd`, `moves_design.gd`, `night_design.gd` | Num atleta |
 | Rosto, corpo, tatuagens | `face_design.gd`, `body_design.gd`, `ink_design.gd` | Num atleta, pelo criador (`creator_screen.gd`) |
+| Logo | `logo_design.gd` | Academia, organização do presidente, liga ou pacote: formato, símbolo, montagem, letras, faixa, bordas e camadas |
 | Competição | `league_sheet.gd` | Numa liga: marca, cinturão, palco, regras e transmissão |
 
 Campo novo: uma linha em `fields()`, com valor inicial que não muda nada. A tela aparece sozinha.
@@ -27,6 +28,15 @@ Campo novo: uma linha em `fields()`, com valor inicial que não muda nada. A tel
 - Prévia de corpo tem de passar por `AthleteAnatomy.apply_physique` e `Sculpt.press`, como a luta.
 - Texto de editor passa por `DesignSpec.word`, com a chave `oficina|palavra` nos idiomas: "Placar" aqui é o relógio, não a papeleta.
 - Peça na pele: `InkTouch.place` espelha `Body3D.paint_ink`, `InkSkin.anchor` e o `ink_uv` da malha. Mudou um, mude os outros.
+
+## Logos
+
+- `LogoArt` desenha, `LogoDesign` guarda a ficha e as ideias, `LogoSymbols` reúne os símbolos. Quem mostra um logo passa por `GymLogo.texture`, `LogoArt.of_team` ou `LeagueSheet.crest`; ninguém desenha por conta própria.
+- `Team.logo_art` só existe quando o jogador montou um. Vazio, vale o logo de sempre (`GymLogo`), e save antigo abre igual.
+- Na liga a ficha fica no campo `logo` (`DesignSpec.made`, uma criação dentro de outra). No pacote, a linha guarda a imagem e o `desenho`, para abrir de novo no editor.
+- Há três níveis de detalhe (`LogoArt.level`): abaixo de 52 px fica só o símbolo; abaixo de 88 px somem a segunda linha e o nome que não caberia.
+- A lona e o metal do cinturão usam a versão branca (`mono`), com o desenho na transparência.
+- Símbolo ou formato novo: conferir em `tools/logo_folha.gd` (folhas grandes, pequenas e brancas), inclusive em 24 px.
 
 ## Mods
 

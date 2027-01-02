@@ -297,14 +297,19 @@ func _card(name: String, id := -1) -> void:
 		pictures.add_child(UIKit.button("Mudar escudo" if row.has("desenho") else "Criar escudo", "InkButton", func():
 			if store.call():
 				_make_logo(part, name, id, ModBuilder.house_of(part, name, values), row.get("desenho", {})), "palette"))
+	var off: Button = null
 	if row.has(image):
-		pictures.add_child(UIKit.button("Tirar imagem", "GhostButton", func():
+		off = UIKit.button("Tirar imagem", "GhostButton", func():
 			if store.call():
 				ModBuilder.set_image(_id, part, name, null)
-				_again(name, id)))
+				_again(name, id))
+		if part == "atletas":
+			pictures.add_child(off)
 	for b: Button in pictures.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(pictures)
+	if off != null and off.get_parent() == null:
+		v.add_child(off)
 	if part == "atletas":
 		_look_buttons(v, row, name, id, store)
 	_deeper(v, p, part, name, id, store)
