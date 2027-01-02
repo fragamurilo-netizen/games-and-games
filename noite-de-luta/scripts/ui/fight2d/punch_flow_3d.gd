@@ -179,6 +179,8 @@ class Punch extends RefCounted:
 	var lasting := INF
 	## O que a luta ainda precisa andar para ficar debaixo deste corpo.
 	var owe := 0.0
+	## Quanto as pernas baixaram o corpo no último quadro.
+	var sunk := Vector3.ZERO
 	var ghost := {}
 	## Onde a luva parou na pele.
 	var skin := Vector3.INF
@@ -1311,7 +1313,7 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 	_bones(out, m)
 	if b.leave >= 0.0:
 		_unfold(out, m)
-	var sunk := _feet(b, m, out, goal, tau, w)
+	var sunk := _feet(b, m, out, goal, tau, w, dt)
 	if b.leave < 0.0:
 		_reach(b, m, r, out, tau, foe, sunk, dt)
 	if b.wide and b.leave < 0.0 and b.t > -0.12:
@@ -1357,9 +1359,13 @@ static func _knuckles(b: Punch, p: PackedVector3Array, gone: float) -> Vector3:
 	return back.normalized() if back.length() > 0.05 else Vector3.ZERO
 
 
+## Velocidade com que o pé que soltou alcança o corpo, em U por segundo (5 m/s).
+const TOW := 24.0
+
+
 ## Os pés do soco: cada um na bola dele, no passo ou girando no lugar, com o calcanhar que a gravação levanta. Devolve quanto o
 ## corpo saiu do lugar para as pernas alcançarem.
-func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3Array, tau: float, w: float) -> Vector3:
+func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3Array, tau: float, w: float, dt: float) -> Vector3:
 	var toes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var soles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var start := _tau(b, b.born)
@@ -1402,6 +1408,9 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 		if b.in_air[s]:
 			var free := toes[s]
 			_tow(out, s, toes, soles, m)
+			# O pé que acabou de soltar corre atrás do corpo; ele não aparece lá.
+			if tau > 0.0:
+				toes[s] = free + (toes[s] - free).limit_length(TOW * m.u * dt)
 			if toes[s] != free:
 				# No começo do passo muda de onde ele saiu; perto do fim ele pousa mais perto do corpo. Nunca volta num pulo.
 				var e := smoothstep(0.0, 1.0, clampf((tau - b.step[s].x) / maxf(0.03, b.step[s].y - b.step[s].x), 0.0, 1.0))
@@ -1411,6 +1420,13 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 					b.to[s] += _flat(toes[s] - free) / e
 			b.ball[s] = toes[s]
 	var sunk := _settle(out, toes, soles, m)
+	if tau > 0.0 and b.leave < 0.0 and b.sunk.length() > sunk.length():
+		# A perna que esticou e baixou o corpo devolve a altura aos poucos, e não no quadro em que o pé solta.
+		var held := (b.sunk - sunk) * exp(-dt * 22.0)
+		for n in LooseBody.COUNT:
+			out[n] += held
+		sunk += held
+	b.sunk = sunk
 	for s in 2:
 		Flow._stand_on(out, s, toes[s], soles[s], m)
 	return sunk
