@@ -120,6 +120,8 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
 	var shown := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
 	mat.set_shader_parameter("tint", HumanDress.shelled(shown.fio_claro if shown.has("fio_claro") else HumanDress.worn(r.hair)))
+	if shown.has("puro") and shown.has("cabelo"):
+		mat.set_shader_parameter("tint", HumanDress.fibre_back(shown.cabelo, "mecha"))
 	if shown.has("casco") and shown.has("cor_fios") and r.tie == 0:
 		var cask: Dictionary = shown.casco
 		mat.set_shader_parameter("hair_photo", shown.cor_fios)

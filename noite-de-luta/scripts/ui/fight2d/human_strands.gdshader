@@ -182,7 +182,7 @@ void vertex() {
 		if (tie.w > .5) {
 			// Cabelo preso: o fio sai rente ao couro, estica até o elástico e acompanha a volta do crânio. O volume é
 			// só a pilha de fios, e perto da testa sobra uma penugem que não alcançou o rabo.
-			float pile = clamp(len, .016, .085) * (.25 + .80 * luck.y);
+			float pile = clamp(len, .016, mix(.085, .19, rimmed)) * (.25 + .80 * luck.y);
 			float baby = (1. - smoothstep(.0, .14, edge_at)) * step(.84, luck.z);
 			len = mix(.27 + .09 * lock.x, .10, baby);
 			// O pente corre sobre uma esfera; a cabeça é mais comprida que ela, e sem assentar no couro o fio da nuca entrava no crânio.

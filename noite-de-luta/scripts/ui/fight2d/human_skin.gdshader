@@ -777,6 +777,10 @@ void fragment() {
 	float cavity = COLOR.a * (1. - .53 * face - .22 * scanned * face) * (1. - .42 * padding * body_mask) * (1. - (.8 - .55 * wet.w) * lid_skin);
 	cavity *= 1. - .58*flatten;
 	covered_sky = max(min(.87, .55 * cervical.y + cavity * .69), mouth_in);
+	// O queixo tapa o refletor do teto: sem esta sombra o pescoço ficava tão claro quanto o rosto, e a cabeça virava um bloco.
+	float throat = smoothstep(6.46, 6.12, tp.y + .22 * abs(tp.z)) * smoothstep(5.30, 6.02, tp.y) * smoothstep(-.15, .55, tp.x);
+	covered_sky = max(covered_sky, .62 * throat);
+	base *= 1. - vec3(.30, .33, .34) * throat;
 	height += cervical.x * .82;
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
