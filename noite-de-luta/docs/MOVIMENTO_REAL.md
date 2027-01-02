@@ -32,10 +32,15 @@ Onde a luta 3D lê:
 
 - `OwnStyle.guard` → `Movimento.guarda`: altura das mãos, perfil, inclinação, base, altura, quique e fintas da guarda.
 - `Rig2D` → `Movimento.no_boneco`: passo, ritmo, pressão e manias. O perfil inteiro fica em `Rig2D.manner.mov`.
-- `FightStage2D._advance_circle`: quem roda e para que lado (`roda`, `lado`).
+- `FightStage2D._advance_circle`: quem roda e para que lado (`roda`, `lado`). Quem roda sempre para o mesmo lado não freia na volta, e por
+  isso roda um pouco mais devagar (`ritmo_da_roda`): em velocidade cheia os dois pés saíam da lona.
 - `FightStage2D._advance_dart`: quem entra e sai, quantas vezes, se sai para fora e se ameaça a queda (`ida_e_volta`).
 - `FightStage2D._advance_switch`: troca de base na luta assistida (`ate_trocar`). Os pés ficam onde estão; muda qual é o da frente, e o
   passo seguinte arruma a base. É o mesmo caminho da troca de quem joga.
+
+Dois limites do corpo valem para todos. A base comprida pede joelho dobrado: o quadril sobe até onde a perna ainda tem folga para dar o
+passo (`FOLGA`). E o gesto da guarda (`GuardPlay.pick`) termina antes de o próximo entrar: quando um passo de entrada acabava, a luva
+pulava para o meio do gesto seguinte, um tranco de 22 g que já existia antes do perfil. Em um minuto de guarda o pico agora é de 6 g.
 
 `NDL_SEM_MOVIMENTO=1` liga o jogo como era antes, para comparar.
 
@@ -47,7 +52,8 @@ Onde a luta 3D lê:
 2. **Números do UFC, 502 atletas.** Uma regressão aprende com a tabela o que os números de cada um dizem sobre o movimento. Ela é
    julgada deixando um atleta de fora por vez. Explica bem a distância, a iniciativa, a altura e o tronco (R² perto de 0,4), e quase
    nada da altura das mãos (0,03 a 0,08). Campo que os números não explicam fica na média de quem luta do mesmo jeito.
-3. **Gerados e circuito.** O jeito em pé (`OwnStyle.STAND`), o peso e um pouco que é só dele.
+3. **Gerados e circuito.** O jeito em pé (`OwnStyle.STAND`), o peso e um pouco que é só dele. A base e o compasso dos pés continuam os da
+   escola: o peso e o costume só os tiram um pouco do lugar.
 
 A base de cada um (destro, canhoto) foi conferida com a ficha do UFC em 689 atletas. Três estavam erradas: Trent Miller, Anthony Romero e
 Ramiro Jimenez.

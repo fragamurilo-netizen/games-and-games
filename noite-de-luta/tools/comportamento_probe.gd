@@ -4,7 +4,7 @@ extends SceneTree
 ## Uma linha por peso e uma por estilo de jogo: volume, precisão, distância, clinch, chão, quedas,
 ## controle, finalizações, knockdowns e como a luta acaba. Os números reais ficam em
 ## tools/comportamento_real.json (UFCStats, 2014 a 2026) e a leitura em docs/COMPORTAMENTO_REAL.md.
-## `--parte=k/m` corre uma fatia das categorias. Somar as fatias: tools/comportamento.py.
+## `--parte=k/m` corre uma fatia das categorias e `--pesos=F52,F57` só as pedidas. Somar as fatias: tools/comportamento.py.
 ## `--real` luta com o elenco do UFC no Mundo real em vez de atletas gerados.
 
 const SUMS := ["sig_att", "sig_land", "head", "body", "legs", "td_att", "td", "sub_att", "ctrl", "kd"]
@@ -25,6 +25,7 @@ func _initialize() -> void:
 	var part := 0
 	var parts := 1
 	var out := ""
+	var only := PackedStringArray()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--n="):
 			n = int(a.substr(4))
@@ -35,6 +36,8 @@ func _initialize() -> void:
 			parts = int(a.substr(8).get_slice("/", 1))
 		elif a.begins_with("--saida="):
 			out = a.substr(8)
+		elif a.begins_with("--pesos="):
+			only = a.substr(8).split(",", false)
 	var w: GameWorld
 	if "--real" in OS.get_cmdline_user_args():
 		# Os atletas do Mundo real contra gente da mesma altura no ranking, no lugar dos inventados.
@@ -49,7 +52,7 @@ func _initialize() -> void:
 		w = GameWorld.new()
 	w.rng.seed = seed_v + part * 101
 	var half := {"gas": 0.5, "cut": 0.5, "tac": 0.5, "men": 0.5}
-	var divs := DataDB.divisions()
+	var divs := DataDB.divisions().filter(func(d: Dictionary) -> bool: return only.is_empty() or String(d["id"]) in only)
 	for di in divs.size():
 		if di % parts != part:
 			continue

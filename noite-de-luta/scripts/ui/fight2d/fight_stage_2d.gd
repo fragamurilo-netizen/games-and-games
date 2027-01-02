@@ -1379,6 +1379,8 @@ var seen_hit := Callable()
 var _seen_shift := Vector3.INF
 var _seen_core := Vector3.INF ## centro da cabeça ou do tronco atingido, no mesmo quadro
 var _eng_gap := 4.05
+## A distância entre as bacias dos dois na vista 3D no quadro anterior, no plano da lona. Negativa sem ela.
+var seen_gap := -1.0
 var _eng_share := 0.8
 var _eng_side := 0
 var _eng_hold := 0.0
@@ -1457,7 +1459,7 @@ var _circle_left := 0.0
 var _circle_n := 0
 var _circle_pivot := 0.5
 ## Rapidez do giro, do passeio lento à volta de quem foge da pressão, em rad/s, e o limite de saída para o lado, em U.
-const CIRCLE := Vector2(0.14, 0.48)
+const CIRCLE := Vector2(0.16, 0.61)
 const CIRCLE_SIDE := 4.6
 var _yaw_s := 0.0
 var _yaw_c := 1.0
@@ -3258,6 +3260,11 @@ func _start(b: Dictionary) -> void:
 				var hurry := 0.50 if k in SPIN_KICKS else (0.24 if chained else 0.30)
 				if CONTACT.has(k) and String(CONTACT[k][0]).begins_with("L") and not chained:
 					hurry += 0.10
+				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
+			elif not chained and CONTACT.has(k) and String(CONTACT[k][0]).ends_with("a"):
+				# O soco nasce no pé e passa pela bacia e pelo ombro: da guarda ao alvo são uns dois décimos e meio. Na combinação ele
+				# já sai do soco anterior.
+				var hurry := 0.25 if k.begins_with("jab") else (0.34 if k.begins_with("overhand") else 0.30)
 				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
 	_act_n += 1
 	_focus = -1
@@ -9041,6 +9048,15 @@ static func on_mat(at: Vector3, from: Vector2, to: Vector2) -> Vector3:
 	return out
 
 
+## O golpe levou o corpo do atleta `i` `step` para o lado no eixo da dupla, e não para onde o palco contava. O palco passa a contar
+## com ele ali, e a volta à distância sai dos próprios passos dele.
+func stand_at(i: int, step: float) -> void:
+	if step == 0.0 or not step == step:
+		return
+	(rigs[i] as Rig2D).px += step
+	_push[i] = clampf(float(_push[i]) + step, -2.2, 2.2)
+
+
 ## Volta ao eixo da transmissão num corte: a dupla fica onde está e o octógono é que troca de lado.
 func mat_home() -> void:
 	mat_cuts += 1
@@ -9094,7 +9110,7 @@ func _advance_circle(dt: float, standing: bool) -> void:
 		way = Movimento.lado(rigs[who], way, _hash01(_circle_n, 251))
 		var size := _hash01(_circle_n, 233)
 		var legs := clampf(float(_duel.mobility[who]), 0.4, 1.05) * (1.0 - 0.45 * float(_strain[who]))
-		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
+		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w * Movimento.ritmo_da_roda(rigs[who]), lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
 		_circle_pivot = float((rigs[1 - who] as Rig2D).px)
 		_circle_left = lerpf(1.2, 3.4, _hash01(_circle_n, 241))
 	var goal := _circle_goal * free * (1.0 - 0.9 * wall) * _arrived() if open else Vector2.ZERO
@@ -9352,9 +9368,17 @@ static func _glide_base(old: Vector2, target: float, limit: float, dt: float) ->
 func _within_reach(speed: float) -> bool:
 	var gap := absf(float(rigs[1].px) - float(rigs[0].px))
 	var k := String((_act.b as Dictionary).get("k", ""))
-	var left := (_contact_time(k) - float(_act.p)) * float(_act.dur) / maxf(0.2, speed)
-	var closing := maxf(0.0, float(_stride_speed[0]) - float(_stride_speed[1]))
-	return gap - closing * left * 0.6 <= _eng_gap + 0.30 and absf(_axis.x) < 0.75
+	# O soco sai andando: a preparação dele também conta como chão que ele ainda fecha.
+	var wind := float(_act.get("wind", 0.0)) if not k.begins_with("chute") else 0.0
+	var left := ((_contact_time(k) - float(_act.p)) * float(_act.dur) + wind) / maxf(0.2, speed)
+	var closing := maxf(0.0, float(_stride_speed[0]) - float(_stride_speed[1])) * left * 0.6
+	if not k.begins_with("chute"):
+		# O passo do próprio soco vence uns doze centímetros além do embalo do braço, e não mais.
+		closing = minf(closing, 0.55)
+		# O corpo na tela vem um pouco atrás desta conta: sem ele por perto a mão pararia longe do rosto.
+		if seen_gap > _eng_gap + 0.85:
+			return false
+	return gap - closing <= _eng_gap + 0.30 and absf(_axis.x) < 0.75
 
 
 ## Deslocamento de quem entra, sai ou recebe na vista 3D: arranca, corre e freia como gente. Os

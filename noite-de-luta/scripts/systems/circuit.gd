@@ -75,7 +75,7 @@ static func dates(w: GameWorld, f: Fighter) -> Array:
 			if not Matchmaker.can_fight_on(w, o, ev.week):
 				continue
 			var draw := Matchmaker.locality(w, ev, o)
-			var odds := OfferRead.chance(f, o)
+			var odds := OfferRead.chance(f, o, w)
 			# Casas menores procuram uma torcida local. O equilíbrio, a audiência
 			# e a rivalidade pesam mais que a posição absoluta no ranking.
 			var fit := draw * 12.0 + local * 18.0 - absf(0.5 - odds) * 46.0 + Rivalry.pull(w, f, o)
@@ -121,7 +121,7 @@ static func quote(w: GameWorld, pick: Dictionary, term: String) -> Dictionary:
 	elif term == "vitoria":
 		show *= 0.75
 		win *= 1.50
-		chance += 0.04 - 0.22 * maxf(0.0, OfferRead.chance(f, o) - 0.5)
+		chance += 0.04 - 0.22 * maxf(0.0, OfferRead.chance(f, o, w) - 0.5)
 	return pick.merged({"show": snappedf(show, 50.0), "win": snappedf(win, 50.0),
 		"chance": clampf(chance, 0.08, 0.95), "term": term, "at": w.week})
 

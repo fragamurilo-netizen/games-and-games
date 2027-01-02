@@ -110,6 +110,12 @@ func strike(r: Rig2D, cue: Dictionary, lead: bool, blocked: bool, fatigue: float
 ## Projetar a bacia apenas se o golpe chegou e a coxa está além do arco.
 static func low_step(r: Rig2D, pair: Dictionary, socket: Vector3) -> float:
 	var m = pair.motion
+	if m.landed and String(m.technique) == "chute_machado" and m.zone == "head" and pair.get("aim", {}).has("head"):
+		# O calcanhar cai por cima da cabeça: a bacia entra o que falta para a perna esticada chegar lá.
+		var crown: Vector3 = pair.aim.head - socket
+		var leg: float = (r.thigh_length + r.shin_length) * m.u * 0.90
+		var short := crown.x * r.dir - sqrt(maxf(0.0, leg * leg - crown.y * crown.y - crown.z * crown.z))
+		return clampf(short, 0.0, 0.70 * m.u) * r.dir * smoothstep(0.18, 0.96, m.travel)
 	if not m.landed or m.zone not in ["legs","leg"] or not String(m.technique).begins_with("chute_baixo"):
 		return 0.
 	var target: Dictionary = pair.get("aim",{})

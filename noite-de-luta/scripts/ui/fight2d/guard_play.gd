@@ -88,6 +88,7 @@ static func planned(i: int, taste: Array, phase: float, t: float) -> Array:
 
 ## O gesto deste quadro, sem salto: o que já corria quando foi chamado entra aos poucos, e o que foi cortado no meio acaba de
 ## sair. A agenda segue andando por baixo de uma finta ou de uma entrada, e sem isto ela aparecia pela metade quando elas acabavam.
+## O aviso do rival na luta jogada não espera nada disso.
 func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
 	var fresh := _choose(i, r, foe, cue, dt, hurt)
 	var old: Array = _now[i]
@@ -99,7 +100,7 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 		if int(old[0]) != NADA and float(old[1]) < 0.97:
 			_gone[i] = [old[0], old[1], old[2], float(old[3]) * smoothstep(0.0, 1.0, float(_enter[i]))]
 			_stay[i] = 1.0
-		_enter[i] = 1.0 if float(fresh[1]) < 0.10 else 0.0
+		_enter[i] = 1.0 if float(fresh[1]) < 0.10 or cue.has("player") else 0.0
 	_now[i] = fresh
 	_enter[i] = move_toward(float(_enter[i]), 1.0, dt / 0.26)
 	_stay[i] = move_toward(float(_stay[i]), 0.0, dt / 0.22)

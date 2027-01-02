@@ -541,6 +541,9 @@ static func between(a: Array, b: Array, f: float) -> Array:
 			if a.size() > 9 and b.size() > 9:
 				# Onde o outro mirou: o quanto a pancada anterior tinha levado o corpo.
 				out.append(_parted(a[9], b[9], f))
+				if a.size() > 10 and b.size() > 10:
+					# Quanto a pose da transmissão estava na guarda enquanto o soco era do corpo inteiro.
+					out.append(lerpf(a[10], b[10], f))
 	return out
 
 
@@ -583,6 +586,8 @@ static func turned(take: Array) -> Array:
 			out.append(Steady.turned(take[8]))
 			if take.size() > 9:
 				out.append(PackedVector3Array(Array(take[9]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
+				if take.size() > 10:
+					out.append(take[10])
 	return out
 
 
@@ -655,7 +660,8 @@ func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, sty
 	var filmed := String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) == i and kick_of(String(cue.k), String(cue.code)) != ""
 	return {"w": float(_w[i]), "filmed": filmed, "strike": maxf(maxf(hands.x, hands.y), float(shot.get("w", 0.0))), "hands": hands, "kick": shot, "arm": ("L" if String(cue.get("code", "")).begins_with("L") else "R") if name != "" else "",
 		"low": name != "" and cue.zone != "head", "pose": _out[i], "hit": _ends(i, name, cue), "style": style, "mean": _mean(String((style.idle as Array)[0])), "mid": float(_mid[i]),
-		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i]), "give": float(_give[i]), "slack": float(_slack[i]), "tall": _tall[i]}
+		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i]), "give": float(_give[i]), "slack": float(_slack[i]), "tall": _tall[i],
+		"struck": 1.0 if String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) != i and bool(cue.get("hit", false)) and float(cue.get("p", 0.0)) >= float(cue.get("at", 0.4)) else 0.0}
 
 
 ## Emenda de dois lances: no quadro da troca o corpo continua de onde estava e só depois cede.
@@ -1200,6 +1206,9 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		if kind == "golpe" and not mine:
 			# O golpe já saiu do outro lado: a guarda sobe antes de ele chegar, mesmo de longe.
 			room *= 1.0 - 0.85 * smoothstep(0.10, 0.70, p / at) * (1.0 - smoothstep(lerpf(at, 1.0, 0.35), 1.0, p))
+		elif kind == "golpe":
+			# A mão que bateu volta ao queixo e só depois descansa: direto do soco para o peito ela freava num tranco.
+			room *= 1.0 - smoothstep(0.0, at * 0.8, p)
 		# As mãos sobem depressa quando a distância fecha e descem sem pressa.
 		_slack[i] = room if _cold[i] else lerpf(float(_slack[i]), room, 1.0 - exp(-dt * (8.0 if room < float(_slack[i]) else 2.6)))
 	_cold[i] = false
@@ -1511,6 +1520,9 @@ static func _eased(cap: Dictionary, goal: float, most: float, hold: float, felt:
 		if was > 0.0 and dt > 0.0:
 			var going := float(tall[3])
 			var pull := (goal - was) * (1.0 - exp(-lerpf(SETTLE_LEG[0], SETTLE_LEG[1], going) * dt))
+			if pull > 0.0:
+				# Quem acabou de levar o golpe não sobe enquanto o joelho cede.
+				pull *= 1.0 - maxf(felt, float(cap.get("struck", 0.0)))
 			next = minf(was + clampf(pull, -SETTLE_LEG_MAX * u * dt, SETTLE_LEG_MAX * u * dt), maxf(goal, most))
 			next = lerpf(goal, next, clampf(hold * lerpf(2.0, 1.3, going), 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
 		tall[0] = next / u
