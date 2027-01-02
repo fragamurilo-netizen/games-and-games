@@ -161,7 +161,8 @@ static func look_of(r: Rig2D) -> Dictionary:
 	if r.outfit == "walk" and not look.has("piece"):
 		look["piece"] = r.cloth_piece()
 	if String(look.get("piece", "")) != "":
-		look["length"] = 1.0
+		# O moletom para no alto da coxa, para o calção aparecer.
+		look["length"] = 0.88 if look.piece == "moletom" else 1.0
 	if String(look.get("last", "")) != "":
 		look["sheet"] = ShirtArt.sheet(look)
 	return look
