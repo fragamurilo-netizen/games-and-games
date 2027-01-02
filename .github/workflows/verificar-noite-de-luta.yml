@@ -558,6 +558,29 @@ jobs:
           bash tools/ci_run.sh loja-presidente res://tools/world_sim.gd -- --weeks=16 --role=presidente
           bash tools/ci_run.sh loja-atleta res://tools/direct_career_test.gd
           bash tools/ci_run.sh loja-boxe res://tools/design_shots.gd -- --runner=boxing_runner
+  # A Oficina: as fichas de cada editor, o criador de personagem, as competições e a porta por onde entram os mods.
+  oficina:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Editores e mods
+        run: |
+          for prova in reguas criador tinta oficina_atleta pacote_tv athlete_edit competicao mod_gate modio; do
+            XDG_DATA_HOME="$RUNNER_TEMP/$prova" bash tools/ci_run.sh "$prova" "res://tools/${prova}_test.gd"
+          done
   # O corpo na luta: biomecânica das 14 situações do pedido de reforma, posturas e variações do chão, nocaute disputado
   # e quanto custa montar cada quadro.
   corpo-na-luta:
