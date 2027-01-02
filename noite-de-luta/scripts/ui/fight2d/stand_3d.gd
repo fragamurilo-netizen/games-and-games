@@ -98,6 +98,8 @@ class Manner extends RefCounted:
 ## O que a luta pede neste quadro.
 class Scene extends RefCounted:
 	var u := 1.0
+	## De quem é, para refazer o jeito quando o atleta muda.
+	var who: RefCounted
 	## Onde a luta quer a bacia, na lona.
 	var root := Vector3.ZERO
 	## A bacia do outro, na lona, e os olhos dele.
@@ -122,6 +124,21 @@ class Scene extends RefCounted:
 	## 0 no alcance do outro, 1 longe: as mãos descem e o corpo solta.
 	var far := 0.0
 	var salt := 0.0
+	## Pressa: 0 a guarda respira, 1 o corpo se fecha ou sai da linha no tempo de um reflexo.
+	var quick := 0.0
+	## O que o gesto pede ao tronco: inclinação à frente e giro do peito (radianos, positivo para a esquerda dele), bacia mais baixa
+	## e peso à frente (em pernas), queixo guardado.
+	var tilt := 0.0
+	var twist := 0.0
+	var dip := 0.0
+	var ahead := 0.0
+	var chin := 0.0
+	## A cabeça: não (x), ombro a ombro (y) e sim (z), em radianos.
+	var crown := Vector3.ZERO
+	## A perna da frente no alto, com a canela atravessada na frente do chute.
+	var check := 0.0
+	## O lugar de cada punho por cima da guarda, a partir da cabeça (frente, cima, para o próprio lado, em U), e quanto vale (w).
+	var hold: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
 
 
 class Foot extends RefCounted:
@@ -143,9 +160,10 @@ class Foot extends RefCounted:
 	## Para que lado do próprio pé ele anda: 1 para a frente, -1 para trás.
 	var way := 0.0
 	var far := 0.0
-	## Há quantos segundos pisou, e se está girando na bola.
+	## Há quantos segundos pisou, se está girando na bola e se quem o tirou do chão foi um golpe.
 	var down := 9.0
 	var turning := false
+	var swept := false
 
 
 class Body extends RefCounted:
@@ -207,13 +225,25 @@ class Pose extends RefCounted:
 	var pel := Vector3.UP
 	var che := Vector3.UP
 	var gaze := Vector3.RIGHT
+	## Giro do crânio em relação ao pescoço, eixo vezes ângulo, e quanto cada mão está aberta (direita, esquerda).
+	var turn := Vector3.ZERO
+	var palms := Vector2(0.2, 0.2)
 
 
 var _now: Array[Body] = [Body.new(), Body.new()]
+## O relógio da luta: ele freia no impacto e na câmera lenta, e o corpo freia com ele.
+var _clock := -1.0
+var step := 0.0
 
 
 func clear() -> void:
 	_now = [Body.new(), Body.new()]
+
+
+## Uma vez por quadro, com o relógio da luta.
+func tick(now: float, dt: float) -> void:
+	step = clampf(now - _clock, 0.0, dt) if _clock >= 0.0 and now >= _clock else dt
+	_clock = now
 
 
 func drop(i: int) -> void:
@@ -305,9 +335,58 @@ func shove(i: int, by: Vector3) -> void:
 	b.resting = false
 
 
+## O que a pancada tirou do lugar (`Reel.shed`): a velocidade da base e dos dois pés, e quanto cada um já tinha andado, em U.
+func absorb(i: int, got: Array[Vector3], u: float) -> void:
+	var b := _now[i]
+	if not b.live:
+		return
+	if got[0] != Vector3.ZERO:
+		shove(i, got[0] * u)
+	if got[3] != Vector3.ZERO:
+		b.com += flat(got[3]) * u
+		b.aim += flat(got[3]) * u
+	for n in 2:
+		if got[1 + n] != Vector3.ZERO:
+			sweep(i, n, got[1 + n] * u)
+		if got[4 + n] != Vector3.ZERO:
+			b.feet[n].ball += flat(got[4 + n]) * u
+
+
+## A perna `n` foi varrida por um chute: o pé sai do lugar na direção do golpe e pisa onde ele o deixou.
+func sweep(i: int, n: int, by: Vector3) -> void:
+	var b := _now[i]
+	var foot := b.feet[n]
+	var go := flat(by) * 0.046
+	if not b.live or go.length() < 0.06:
+		return
+	foot.from = foot.ball
+	foot.to = flat(foot.ball) + go
+	foot.from_yaw = foot.yaw
+	foot.to_yaw = foot.yaw
+	foot.from_heel = foot.heel
+	foot.far = go.length()
+	foot.way = 0.0
+	foot.peak = 0.07
+	foot.clock = 0.0
+	foot.span = 0.15
+	foot.air = true
+	foot.swept = true
+	foot.down = 0.0
+	b.ready = -1
+	b.wait = 0.0
+	b.last_step = n
+	b.rest = 0.0
+
+
 ## Onde o peso está, para a luta acertar a conta dela.
 func seat(i: int) -> Vector3:
 	return _now[i].com
+
+
+## Os pés que estão no ar: direito e esquerdo.
+func lifted(i: int) -> Array[bool]:
+	var b := _now[i]
+	return [b.live and b.feet[0].air, b.live and b.feet[1].air]
 
 
 ## O corpo passa a ser este, como está na tela: `now` e `was` são as duas últimas poses, `dt` o tempo entre elas.
@@ -367,12 +446,13 @@ func adopt(i: int, s: Scene, now: PackedVector3Array, was: PackedVector3Array, p
 		foot.heel = clampf(asin(clampf(-sole.y / maxf(sole.length(), 0.01), -1.0, 1.0)), 0.0, 1.05)
 		foot.heel_v = 0.0
 		foot.turning = false
+		foot.swept = false
 		foot.down = 0.3
 		foot.air = toe.y > 0.10 * s.u
 		if foot.air:
 			# O pé que ainda vem no ar pousa: o passo começa de onde ele está.
 			foot.clock = 0.0
-			foot.span = 0.20
+			foot.span = clampf(0.16 + 0.055 * toe.y / s.u, 0.18, 0.34)
 			foot.from = toe
 			foot.to = flat(toe)
 			foot.from_yaw = foot.yaw
@@ -665,14 +745,17 @@ func _weigh(b: Body, s: Scene, dt: float) -> void:
 	# Com os dois pés no lugar o peso ainda passeia entre eles: acompanha o outro sem precisar de um passo.
 	var lean := flat(b.aim - mid)
 	mid += f * clampf(lean.dot(f) * 0.6, -0.13 * leg, 0.13 * leg) + r * clampf(lean.dot(r) * 0.6, -0.05 * leg, 0.05 * leg)
-	mid += hang + _sway(b, s)
+	mid += hang + _sway(b, s) + f * clampf(s.ahead, -0.20, 0.20) * leg
+	if s.check > 0.0:
+		# Uma perna no alto: o peso inteiro em cima da outra.
+		mid = mid.lerp(flat(b.feet[1 - b.lead].ball) - heading(b.feet[1 - b.lead].yaw) * 0.14 * s.u, 0.88 * s.check)
 	# Perna machucada descarrega: o peso mora na outra.
 	mid += flat(b.feet[0].ball - b.feet[1].ball) * clampf(s.sore.y - s.sore.x, -1.0, 1.0) * 0.16
 	if b.home.is_finite():
 		b.home_v = b.home_v.lerp(((mid - b.home) / dt).limit_length(TOP), 1.0 - exp(-dt / 0.050))
 	b.home = mid
 	b.loose = maxf(0.0, b.loose - dt / 0.34)
-	var w := lerpf(12.0, 4.5, b.loose) * (1.0 - 0.15 * s.tired)
+	var w := lerpf(lerpf(12.0, 19.0, maxf(s.check, 0.5 * s.quick)), 4.5, b.loose) * (1.0 - 0.15 * s.tired)
 	var was := b.vel
 	var left := dt
 	while left > 0.00001:
@@ -766,7 +849,7 @@ func _lift(b: Body, s: Scene, n: int) -> void:
 func _retarget(b: Body, s: Scene, foot: Foot) -> void:
 	var n := b.feet.find(foot)
 	var k := foot.clock / foot.span
-	if k > 0.78:
+	if k > 0.78 or foot.swept:
 		return
 	var spot := _landing(b, s, n, foot.span - foot.clock)
 	var go := flat((spot[0] as Vector3) - flat(foot.from)).limit_length(0.86 * s.build.leg)
@@ -814,6 +897,7 @@ func _step(b: Body, s: Scene, dt: float) -> void:
 			foot.heel_v = 0.0
 			if k >= 1.0:
 				foot.air = false
+				foot.swept = false
 				foot.ball = flat(foot.to)
 				foot.yaw = foot.to_yaw
 				foot.down = 0.0
@@ -873,29 +957,30 @@ func _trunk(b: Body, s: Scene, dt: float) -> void:
 	b.tilt = spring(b.tilt, tip + deg_to_rad(1.2) * wave(t * 1.1, s.salt + 8.0), 13.0, dt)
 	# O peito segue o outro; a bacia fica um pouco para trás nele.
 	var chest := b.face - hand * deg_to_rad(w.blade + w.chest) + clampf(lag, -0.5, 0.5) * 0.20 - reach * 0.7
-	chest += deg_to_rad(2.4) * wave(t * 1.5, s.salt + 6.0)
-	b.ribs = spring_angle(b.ribs, chest, 10.0, dt)
+	chest += deg_to_rad(2.4) * wave(t * 1.5, s.salt + 6.0) + s.twist
+	b.ribs = spring_angle(b.ribs, chest, lerpf(10.0, 20.0, s.quick), dt)
 	var lean := w.lean + 5.0 * s.tired + 9.0 * s.brace + 5.0 * s.cover + 7.0 * s.ribs - 7.0 * s.far * clampf(w.lean / 11.0, 0.3, 1.2)
 	lean += rad_to_deg(atan(b.acc.dot(f) / (GRAVITY * s.u))) * 0.42 + 1.3 * wave(t * 1.2, s.salt + 1.0) + 9.0 * s.dazed * (0.6 + 0.4 * wave(t * 2.0, s.salt + 3.0))
-	lean += -24.0 * s.slip.y + 6.0 * s.slip.z
-	b.pitch = spring(b.pitch, deg_to_rad(lean), 9.5, dt)
+	lean += -24.0 * s.slip.y + 6.0 * s.slip.z + rad_to_deg(s.tilt)
+	var brisk := lerpf(9.5, 21.0, s.quick)
+	b.pitch = spring(b.pitch, deg_to_rad(lean), brisk, dt)
 	var bow := -rad_to_deg(atan(b.acc.dot(r) / (GRAVITY * s.u))) * -0.30 + 1.0 * wave(t * 0.9, s.salt + 5.0) + 8.0 * s.dazed * wave(t * 1.6, s.salt + 9.0) + 21.0 * s.slip.x
-	b.side = spring(b.side, deg_to_rad(bow), 9.5, dt)
+	b.side = spring(b.side, deg_to_rad(bow), brisk, dt)
 	# Altura: a da escola, menos o que a passada, o cansaço e a defesa pedem, e nunca acima do que as pernas alcançam.
 	var tall := w.tall * m.leg
 	tall -= (0.055 * s.brace + 0.022 * s.cover + 0.032 * s.ribs + 0.10 * s.slip.z + 0.015 * s.tired + 0.035 * s.dazed * (1.0 + wave(t * 1.9, s.salt))) * m.leg
-	tall -= 0.014 * smoothstep(1.0, 5.0, b.aim_v.length()) * m.leg
+	tall -= (0.014 * smoothstep(1.0, 5.0, b.aim_v.length()) + s.dip) * m.leg
 	tall += 0.012 * s.far * m.leg
 	var bounce := w.hop * (1.0 - 0.8 * s.tired) * (1.0 - smoothstep(0.6, 3.0, b.aim_v.length()))
 	tall += (0.5 - 0.5 * cos(b.beat) - 0.6) * 0.026 * bounce * m.leg
 	tall = minf(tall, _ceiling(b, s, REACH))
-	b.high = spring(b.high, tall, 15.0, dt)
+	b.high = spring(b.high, maxf(tall, 0.58 * m.leg), lerpf(15.0, 22.0, s.quick), dt)
 	for n in 2:
 		var post := _post(b, s, n)
 		# A mão tem peso: quando o corpo arranca ela fica um instante para trás.
 		var drag := b.neck_v
 		var goal := post - Vector3(drag.dot(f), drag.y, drag.dot(r) * (1.0 if n == 0 else -1.0)) * 0.018
-		var stiff := lerpf(13.5, 10.0, s.tired)
+		var stiff := lerpf(lerpf(13.5, 10.0, s.tired), 29.0, maxf(s.quick, s.hold[n].w * 0.5))
 		for axis in 3:
 			var one := spring(Vector2(b.hand[n][axis], b.hand_v[n][axis]), goal[axis], stiff, dt)
 			b.hand[n][axis] = one.x
@@ -920,6 +1005,9 @@ static func _post(b: Body, s: Scene, n: int) -> Vector3:
 		out = out.lerp(Vector3(0.52, -0.62, 0.36), s.ribs)
 	if s.brace > 0.0:
 		out = out.lerp(Vector3(1.05, -1.25, 0.30) if ahead else Vector3(0.82, -1.15, 0.34), s.brace * 0.85)
+	var own := s.hold[n]
+	if own.w > 0.0:
+		out = out.lerp(Vector3(own.x, own.y, own.z), own.w)
 	return out * s.u
 
 
@@ -1004,8 +1092,9 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 		var shrug := Vector3(0.05 if n == b.lead else 0.0, 0.05 + 0.05 * s.cover, 0.0) * u * (1.0 - 0.7 * s.tired)
 		at[SH + n] = at[NECK] + chest * (m.shoulder[n] + shrug)
 	# Queixo para dentro, testa no adversário: a cabeça vai à frente da linha do peito e não balança com ele.
-	var nod := (Vector3.UP * 0.74 + che * 0.18 + f * (0.25 + 0.08 * s.cover) + r * sin(b.side.x) * 0.20).normalized()
+	var nod := (Vector3.UP * 0.74 + che * 0.18 + f * (0.25 + 0.08 * s.cover + 0.45 * s.chin + 0.35 * s.crown.z) + r * (sin(b.side.x) * 0.20 + 0.55 * s.crown.y)).normalized()
 	at[HEAD] = at[NECK] + nod * m.stalk
+	out.turn = Vector3.UP * s.crown.x - r * (s.crown.z * 0.9 + s.chin * 0.6) + f * s.crown.y * 0.9
 	if dt > 0.0:
 		var v := (at[NECK] - b.neck) / dt if b.neck != Vector3.ZERO else Vector3.ZERO
 		b.neck_v = b.neck_v.lerp(v.limit_length(14.0), 1.0 - exp(-dt / 0.045))
@@ -1037,6 +1126,8 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 		at[KN + n] = bent[0]
 		at[AN + n] = bent[1]
 		at[TO + n] = toe + (bent[1] - ankle)
+		if s.check > 0.0 and n == b.lead:
+			_raise(at, n, smoothstep(0.0, 1.0, s.check), f, r * sign, m)
 	# Braços.
 	for n in 2:
 		var sign := 1.0 if n == 0 else -1.0
@@ -1048,4 +1139,18 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 		at[WR + n] = bent[1]
 	out.at = at
 	out.gaze = (at[HEAD].direction_to(s.eyes) - Vector3.UP * 0.10).normalized()
+	out.palms = Vector2(0.16, 0.16) + (Vector2(0.10, 0.0) if b.lead == 0 else Vector2(0.0, 0.10)) * (1.0 - s.quick)
 	return out
+
+
+## O joelho da frente na altura da cintura, aberto, com a canela descendo na frente do corpo e a ponta do pé para baixo.
+static func _raise(at: PackedVector3Array, n: int, w: float, f: Vector3, out: Vector3, m: Flow.Build) -> void:
+	var socket := at[HP + n]
+	var thigh := (f * 0.86 + out * 0.42 - Vector3.UP * 0.16).normalized()
+	var knee := socket + at[HP + n].direction_to(at[KN + n]).slerp(thigh, w).normalized() * m.thigh
+	var shin := (Vector3.DOWN * 0.97 + f * 0.10 - out * 0.16).normalized()
+	var ankle := knee + at[KN + n].direction_to(at[AN + n]).slerp(shin, w).normalized() * m.shin
+	var sole := at[AN + n].direction_to(at[TO + n]).slerp((Vector3.DOWN * 0.62 + f * 0.78).normalized(), w).normalized()
+	at[KN + n] = knee
+	at[AN + n] = ankle
+	at[TO + n] = ankle + sole * m.foot

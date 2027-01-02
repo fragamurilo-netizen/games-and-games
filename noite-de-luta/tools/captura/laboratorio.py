@@ -166,8 +166,11 @@ def measure(t, i):
     out["pe_joelho"] = np.stack(kneeyaw, 1)
     v = np.zeros((n, 2))
     fl = t.floor[:, i]
-    fv = np.diff((fl[:, [AN, AN + 1]] + fl[:, [TO, TO + 1]]) * 0.5, axis=0) * [1, 0, 1]
-    on = (low[1:] < 0.16) & (low[:-1] < 0.16)
+    # Pé pisado é o que tem a bola na lona (menos de um centímetro): o que ela anda ali é escorregão. O pé de um passo passa baixo, e não conta.
+    ball = fl[:, [TO, TO + 1]]
+    fv = np.diff(ball, axis=0) * [1, 0, 1]
+    down = ball[:, :, 1] < 0.035
+    on = down[1:] & down[:-1]
     v[1:] = np.linalg.norm(fv, axis=2) * on * CM / 100 * FPS
     out["desliza"] = v
     out["pe_ar"] = (low > 0.2).sum(1)

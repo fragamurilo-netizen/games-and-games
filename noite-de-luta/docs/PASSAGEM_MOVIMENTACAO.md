@@ -90,7 +90,8 @@ Fotos numeradas em `/mnt/project-files/cagepulse-movimentacao/defeitos/` (não e
 - Não afrouxar limite de prova nem desligar teste. Não mexer nos outros jogos. Saves antigos continuam abrindo.
 - Provas com `XDG_DATA_HOME` e `XDG_CONFIG_HOME` vazios. Mudou passada ou captura: rodar juntas andar-*, rebolado, pernas-tremor, corpos, corpos-quedas, nocaute-queda,
   passos-palco, luz-da-luta.
-- Já falham na base 4.63, sem estas mudanças (medido pela thread da IA dos rivais): andar-canto, cabeca-braco, fluidez-3d, pendulo, corpos, pernas-no-chao, boxe-jogado.
+- As provas precisam de `CAGEPULSE_ATLETAS=referencia`, como no CI. Sem a variável, andar-canto, cabeca-braco, fluidez-3d, pendulo, corpos, pernas-no-chao e boxe-jogado
+  falham à toa. Com ela a 4.63 passa inteira: o que falhar é regressão desta branch.
 - O trailer está parado a pedido dele: quando a movimentação ficar pronta, perguntar antes de retomar.
 - Três outras branches saem da mesma base e precisam ser juntadas no fim: replay no pause, luta rápida lenta (PR 406) e IA dos rivais (PR 407).
 - Nada disto foi testado em celular nem em PC com placa de vídeo.

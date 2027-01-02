@@ -59,11 +59,10 @@ static func _sane(at: Vector3) -> Vector3:
 
 
 ## Preenche `s` com o que a luta quer de `i` neste quadro. `foe` é a figura do outro.
-static func read(s: Stand.Scene, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, foe: Dictionary, goal: PackedVector3Array, u: float) -> void:
+static func read(s: Stand.Scene, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, foe: Dictionary, u: float) -> void:
 	var cue := brain.motion_cue()
 	var other: Rig2D = foe.rig
 	s.u = u
-	s.build = Flow.build_of(r, f.body, goal, u)
 	s.root = Vector3(r.px, 0.0, float(f.depth) + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0)))
 	var spots: Array = foe.get("spots", [])
 	if spots.size() == 3:
