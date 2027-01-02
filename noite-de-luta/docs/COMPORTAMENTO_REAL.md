@@ -244,6 +244,13 @@ luta jogada fica com os da jogabilidade.
   pela cabeça dele. O editor pode trocar qualquer hábito em `vida.conduta`, dentro de `Conduta.LIMITES`.
 - **Uma régua para cada elenco.** Atleta de verdade tem a mão medida nas lutas dele, mais forte que a sorteada. Por isso há o fator
   de golpe por peso `REAL_HIT` e o de finalização `REAL_SUB`.
+- **Fora da elite a luta acaba mais cedo.** Em 9.983 lutas de outras ligas (Bellator, PFL, ONE, Cage Warriors, KSW, Rizin, LFA, Oktagon),
+  36% acabaram em nocaute, 27% em finalização e 36% em decisão. O motor fazia o contrário: no nível 45 dava 19% de nocautes e 70% de
+  decisões, porque dano e precisão crescem com o nível. `ROUGH` corrige por nível da dupla. No mundo inventado inteiro, a decisão foi de
+  64% para 51%.
+- **Luta desigual não vira finalização.** Medindo a força de cada um pelo cartel da época (Elo, 24 mil lutas), a maneira como a luta acaba
+  quase não muda com a diferença: no UFC, de 16% a 20% de finalizações entre a luta parelha e a mais desigual. No motor ia de 16% a 27%, e
+  passava de 35% nos casos extremos. `MISMATCH` segura isso. Sem ele as finalizações do mundo subiam ano a ano.
 
 @@TABELA_LUTA@@
 

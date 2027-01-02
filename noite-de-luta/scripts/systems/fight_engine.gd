@@ -587,6 +587,10 @@ var _hit_sim := 1.0
 ## tem números do UFC: [nível médio da dupla, golpe por peso, procura da finalização, chance de fechar o golpe].
 const ROUGH := [[42.0, 1.25, 2.4, 1.9], [50.0, 1.14, 2.1, 1.6], [60.0, 1.05, 1.5, 1.25], [70.0, 1.03, 1.0, 1.05], [80.0, 0.95, 0.85, 0.95], [88.0, 0.92, 0.8, 0.95]]
 var _lock_sim := 1.0
+## Em luta desigual o melhor leva para o chão e finalizava quase sempre: 27% com 12 a 20 pontos de diferença, contra 16% em luta
+## parelha. Na vida real a diferença de força quase não muda como a luta acaba (24 mil lutas, 16% a 20% de finalizações), e sem
+## isto as finalizações do mundo subiam ano a ano, conforme os níveis se espalhavam.
+const MISMATCH := 0.5
 var _mass_recovery := 0.0
 ## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
 ## dos lutadores gerados): o meio-pesado nocauteia quase tanto quanto o pesado (45% contra 47% no
@@ -1107,6 +1111,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_hit_sim *= lerpf(rough.x, 1.0, known)
 	_sub_volume *= lerpf(rough.y, 1.0, known)
 	_lock_sim = lerpf(rough.z, 1.0, known)
+	_sub_volume *= 1.0 - MISMATCH * smoothstep(3.0, 17.0, absf(fa.level() - fb.level()))
 	_tie_volume = TIE_VOLUME * (1.25 if women else 1.0)
 	_tank_sim = TANK * TANK_FIVE if rounds > 3 else TANK
 	_shot_sim = SHOT_SIM * (0.74 if women else 1.0)
