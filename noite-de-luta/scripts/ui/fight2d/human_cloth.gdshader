@@ -64,6 +64,7 @@ uniform vec4 side_ink : source_color, color_conversion_disabled = vec4(.95, .95,
 uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
 uniform bool under_shirt = false; // a camiseta de pano (shirt_3d.gd) cai por cima: o calção assenta na coxa até a barra dela
+uniform bool under_robe = false; // o roupão passa da barra do calção: ele assenta na coxa inteira
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
@@ -419,7 +420,8 @@ void vertex() {
 	}
 	// Por baixo da camiseta o calção assenta bem fundo (a pele da coxa também recua) e volta a abrir depois da barra dela, que
 	// cai a dois quintos da coxa. No calção curto, abre o bastante para a própria barra ficar por fora da pele.
-	if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
+	if (under_robe) push = -.11;
+	else if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }

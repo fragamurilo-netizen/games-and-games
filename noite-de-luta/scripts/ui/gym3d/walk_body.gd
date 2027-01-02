@@ -85,7 +85,7 @@ func _dress() -> void:
 	rig = Studio._studio_rig(_from_world(), _who, -1)
 	if String(_garb[0]) not in ["luta", "balanca"]:
 		rig.outfit = "walk"
-		rig.walk_top = 0 if String(_garb[0]) == "treino" else 1
+		rig.walk_top = 1 if String(_garb[0]) == "treino" else 2
 		rig.shirt = _garb[1]
 		rig.trim = _garb[2]
 		rig.walk_name = _garb[3]
