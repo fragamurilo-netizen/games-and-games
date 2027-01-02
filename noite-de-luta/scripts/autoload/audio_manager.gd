@@ -1,8 +1,8 @@
 extends Node
 ## Som do jogo: efeitos (assets/audio/efeitos e assets/audio/luta), a torcida da arena e a música
-## (assets/audio/musica), mais a vibração. Tudo é gerado no repositório (`tools/audio/`, sobre
-## `tools/gera_sons_mma.py`); desde a 4.25 as gravações de instrumento vêm do banco FluidR3_GM
-## (licença MIT). Origem de cada arquivo: `assets/audio/FONTES.md`. Como funciona: `docs/AUDIO.md`.
+## (assets/audio/musica), mais a vibração. Golpes e música são gerados no repositório (`tools/audio/`,
+## sobre `tools/gera_sons_mma.py`), com instrumentos do banco FluidR3_GM (licença MIT). Desde a 4.63
+## a torcida é gravação de torcida de verdade, toda CC0 (`tools/audio/gera_torcida.py`). Origem de cada arquivo: `assets/audio/FONTES.md`. Como funciona: `docs/AUDIO.md`.
 ##
 ## - `play(nome)`: toca uma das variações do som (`nome_1`, `nome_2`...), sem repetir a última,
 ##   com uma variação pequena de altura quando pedida (golpe nunca soa igual duas vezes). O golpe
@@ -10,6 +10,7 @@ extends Node
 ## - Torcida: três laços (calma, viva e quente) que se misturam pelo nível pedido (`crowd`), as
 ##   reações por cima (`react`: "uuuh", "grito", "explode", "aplauso", "vaia") e a vida própria
 ##   da arquibancada (gente solta, palmas em coro, suspense na sequência, fotógrafos no nocaute).
+##   Em cidade brasileira a casa puxa o "Uh, vai morrer!" (`death_chant`), quando o palco pede.
 ## - Música: uma faixa por vez, com cruzamento (`music`); "" para. Nos menus as faixas se revezam.
 ## Barramentos: SFX e Torcida seguem o volume de efeitos; Musica segue o volume da música. Um
 ## limitador no Master segura o pico quando muita coisa toca junta.
@@ -56,6 +57,11 @@ var _crowd_hot: AudioStreamPlayer
 var _stand_players: Array[AudioStreamPlayer] = []
 var _stand_rng := RandomNumberGenerator.new()
 var _stand_queue: Array[Dictionary] = []
+## O coro "Uh, vai morrer!": um por vez, e a casa descansa antes do próximo.
+var _chorus: AudioStreamPlayer
+var _chorus_db := -80.0
+var _chorus_rest := 0.0
+const CHORUS_DB := -3.5
 var _chatter := 3.0
 var _chant := 30.0
 var _tension := 0.0
@@ -117,6 +123,7 @@ func _ready() -> void:
 	_crowd_hot = _loop_player(&"Torcida")
 	for bus: StringName in [&"TorcidaE", &"TorcidaD", &"Torcida"]:
 		_stand_players.append(_loop_player(bus))
+	_chorus = _loop_player(&"Torcida")
 	for i in 3:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"Torcida"
@@ -493,6 +500,7 @@ func crowd_start(size: float = 1.0) -> void:
 	_chant = _stand_rng.randf_range(22.0, 40.0)
 	_tension = 0.0
 	_hold = 0.0
+	_chorus_rest = 0.0
 	for pair: Array in [[_crowd_calm, "torcida_calma"], [_crowd_live, "torcida_viva"], [_crowd_hot, "torcida_quente"]]:
 		var p: AudioStreamPlayer = pair[0]
 		var s := _load(DIRS[0] + String(pair[1]))
@@ -537,6 +545,7 @@ func _quiet_arena() -> void:
 		p.stop()
 	for p in _stand_players:
 		p.stop()
+	_chorus.stop()
 	for p in _reflections:
 		p.stop()
 	_ear.stop()
@@ -609,6 +618,43 @@ func _sense_finish() -> void:
 		_stand_queue.append({"sound": "torcida_suspense", "db": -5.0, "wait": 0.12, "side": 2})
 
 
+## A casa canta "Uh, vai morrer!". Quem chama é o palco, só em cidade brasileira e com alguém em apuros. Nunca vira laço:
+## depois de um coro ela passa pelo menos 45 s sem puxar outro. Devolve se o coro começou.
+func death_chant() -> bool:
+	if not AppSettings.sound or not _crowd_on or _crowd_size < 0.5 or _chorus_rest > 0.0 or _chorus.playing:
+		return false
+	if float(_reaction_windows.get("explode", 0.0)) > 0.0 or _hold > 0.0:
+		return false
+	var s := _pick("torcida_morrer")
+	if s == null:
+		return false
+	_chorus.stream = s
+	_chorus.pitch_scale = _stand_rng.randf_range(0.97, 1.03)
+	_chorus_db = CHORUS_DB
+	_chorus.volume_db = CHORUS_DB + linear_to_db(maxf(0.3, _crowd_size)) - _voice_db
+	_chorus.play()
+	_chorus_rest = s.get_length() + _stand_rng.randf_range(45.0, 80.0)
+	_chant = maxf(_chant, s.get_length() + 20.0)
+	_surge = maxf(_surge, 0.5)
+	return true
+
+
+func chanting() -> bool:
+	return _chorus != null and _chorus.playing
+
+
+## O coro cede à voz da cabine como o resto da casa, e morre na hora quando o nocaute ou o fim do round muda o assunto.
+func _chorus_mix(delta: float) -> void:
+	_chorus_rest = maxf(0.0, _chorus_rest - delta)
+	if not _chorus.playing:
+		return
+	var over := not _crowd_on or float(_reaction_windows.get("explode", 0.0)) > 0.0
+	_chorus_db = move_toward(_chorus_db, -60.0 if over else CHORUS_DB, delta * (70.0 if over else 20.0))
+	_chorus.volume_db = _chorus_db + linear_to_db(maxf(0.3, _crowd_size)) - _voice_db - 4.0 * _daze
+	if _chorus_db <= -59.0:
+		_chorus.stop()
+
+
 ## Som solto da arquibancada: um lado, o outro ou o meio (`side` 0, 1 ou 2).
 func _stand_play(sound: String, db: float, side: int) -> void:
 	if not AppSettings.sound:
@@ -639,7 +685,7 @@ func _stand_life(delta: float) -> void:
 	_chatter -= delta * (0.55 + 1.5 * _crowd_level)
 	if _chatter <= 0.0:
 		_chatter = _stand_rng.randf_range(2.4, 6.2)
-		if not busy:
+		if not busy and not _chorus.playing:
 			_stand_play("torcida_voz", _stand_rng.randf_range(-9.0, -4.0) + 3.0 * _crowd_level, _stand_rng.randi_range(0, 1))
 	_chant -= delta
 	if _chant <= 0.0:
@@ -681,6 +727,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_dizzy(delta)
+	_chorus_mix(delta)
 	_duck_db *= exp(-delta / 0.056)
 	_voice_db = move_toward(_voice_db, VOICE_DUCK if _voice_on else 0.0, delta * (30.0 if _voice_on else 9.0))
 	_mix_crowd()

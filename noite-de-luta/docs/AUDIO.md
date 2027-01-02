@@ -23,8 +23,8 @@ O aviso da licença MIT acompanha o jogo: o texto está em `assets/audio/LICENCA
 sudo apt install fluidsynth fluid-soundfont-gm ffmpeg
 pip install numpy scipy
 cd noite-de-luta
-python3 tools/audio/gera_luta.py            # golpes, quedas, sinos e torcida (uns 9 minutos na primeira vez)
-python3 tools/audio/gera_luta.py --so=golpes   # ou quedas, sinos, torcida, lacos, reacoes, solta
+python3 tools/audio/gera_luta.py            # golpes, quedas e sinos (a torcida é de gera_torcida.py)
+python3 tools/audio/gera_luta.py --so=golpes   # ou quedas, sinos
 python3 tools/audio/gera_trilha.py          # as dez faixas e as quatro vinhetas (uns 2 minutos)
 python3 tools/audio/gera_trilha.py --so=tema,noite
 CAGEPULSE_PISTAS=1 python3 tools/audio/gera_trilha.py --so=tema   # lista as pistas da faixa
@@ -52,19 +52,31 @@ Cada golpe é a base sintetizada mais as camadas de `RECEITA`: palma de mão gra
 
 ## Torcida
 
+Desde a 4.63 a torcida é **gravação de torcida de verdade** (32 gravações CC0, lista em
+[FONTES.md](../assets/audio/FONTES.md)), montada por `tools/audio/gera_torcida.py`. Pedido do dono (02/01/2027): "Sons de torcida mais
+realistas no octógono, no Brasil adicionar o UH VAI MORRER".
+
+```bash
+python3 tools/audio/gera_torcida.py --baixa       # traz as gravações para /tmp/cagepulse_torcida
+python3 tools/audio/gera_torcida.py --so=uuuh     # ou lacos, grito, explode, suspense, aplauso, vaia, voz, palmas
+pip install pyworld piper-tts kokoro-onnx         # só para o coro
+python3 tools/audio/gera_coro.py --modelos=PASTA --guarda=/tmp/gente.npy   # `--guarda` deixa mudar a mistura sem refazer as vozes
+```
+
 - **Três laços de 48 s**: `torcida_calma`, `torcida_viva` e `torcida_quente`. `_mix_crowd` cruza os três pelo nível que o palco pede em `Sfx.crowd`. A quente entra acima de 0,62 e toma metade do lugar da viva.
-- **Reações com mais tomadas**: `uuuh` 5, `grito` 4, `explode` 3, `aplauso` 3, `vaia` 2. O aplauso é gravado.
+- **Reações**: `uuuh` 7 tomadas, `grito` 7, `explode` 5, `aplauso` 4, `vaia` 4, `suspense` 3, gente solta 14. Cada uma é uma tomada inteira de arena com o ataque alinhado e outra gravação por trás. `grava()` mantém a sonoridade (LUFS) dos arquivos antigos, então a mistura não mudou.
+- **"Uh, vai morrer!"** (`torcida_morrer`, 3 tomadas): `FightStage2D._home_chant` pede e `AudioManager.death_chant` canta. Só em evento no Brasil (`house_nation()`), com alguém cambaleando, com um por cima há mais de 9 s, acuado no fim do round ou na abertura de um brasileiro contra alguém de fora. A casa não canta contra brasileiro. Um coro por vez, com 45 a 80 s de descanso, e o nocaute cala. Prova: `tools/coro_torcida_probe.gd`.
 - **Vida própria** (`_stand_life`), sem o palco pedir:
   - `torcida_voz`: alguém grita, assobia ou bate palma, de um lado ou do outro (`TorcidaE`, `TorcidaD`). Quanto mais quente a luta, mais vezes.
   - `torcida_canto`: palmas em coro, só em casa grande (`_crowd_size` acima de 0,8), com a luta morna, a cada 34 a 62 s.
   - `torcida_suspense`: uma vez por sequência, quando `_combination` passa de 0,86 (`_sense_finish`).
   - `flash`: duas rajadas de fotógrafos depois de `react("explode")`, e a arena fica de pé por 3,2 s (`_hold`).
 
-Três cuidados da geração (`gera_luta.py`), achados medindo:
+Cuidados da geração:
 
-- **Laço sem momento que se destaque.** `salto()` mede quanto o trecho mais alto passa do típico e a geração avisa acima de 3,5 dB. Um grito ou um aplauso mais alto voltaria igual a cada 48 s.
-- **Coro só em massa no fundo.** `coro_massa` toca dezenas de vozes de uma vez, fora do tom. Poucas vozes soltas soam a coral.
-- **Aplauso gravado cai 2,5 dB por segundo** no banco. `aplauso_fonte` cruza trechos de 3,4 s para ele não acabar no meio do laço.
+- **Laço sem momento que se destaque.** `nivela` e `amansa` seguram o grito isolado, e a geração escreve o `salto` (quanto o trecho mais alto passa do típico). Um grito mais alto voltaria igual a cada 48 s. Hoje: 0,6 a 1,2 dB.
+- **Grave que não é torcida** (pancada na tabela, surdo, caixa do ginásio) sai em `CORTA`.
+- **No coro, a palavra vem de trinta vozes juntas perto do microfone.** Com todas espalhadas no tempo sobrava só o ritmo: a transcrição automática ouvia "cu-mer-zan-te". Agora ouve "vai morrer".
 
 O palco não mudou: `FightStage2D` chama os mesmos nomes de som de antes.
 
@@ -117,5 +129,5 @@ Canal `Locucao`, com volume próprio, que abaixa a torcida enquanto fala. Ver [T
 
 - **Ninguém ouviu.** Quem fez não tem ouvido: conferiu sonoridade, pico, espectro, emenda do laço e se cada pista toca. O dono precisa ouvir no celular e dizer o que soa errado.
 - O banco FluidR3_GM é de 2002. Guitarra distorcida e metais soam a teclado em trecho exposto. Uma gravação de verdade (ou um banco melhor com licença clara) melhora mais do que qualquer ajuste.
-- A torcida ainda parte de vozes sintetizadas. Gravação de arena com licença livre seria o passo seguinte.
+- A torcida nova foi conferida por medida, espectro e transcrição. Ninguém a ouviu antes da entrega.
 - A voz antiga do locutor, sem licença registrada, saiu na 4.63. A nova é sintética (Kokoro, Apache 2.0): ver [CENAS_DE_TV.md](CENAS_DE_TV.md).
