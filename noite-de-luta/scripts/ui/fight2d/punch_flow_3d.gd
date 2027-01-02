@@ -832,7 +832,8 @@ func _advance(i: int, b: Punch, brain: FightStage2D, cue: Dictionary, dt: float)
 	if b.leave >= 0.0:
 		b.leave += dt
 	elif b.met and b.t >= b.lasting:
-		_return(b, 0.28)
+		# Quem parou mais longe da própria guarda demora mais para chegar nela.
+		_return(b, 0.28 + 0.20 * smoothstep(0.30, 1.0, b.last[HIP].distance_to(b.last_goal[HIP]) + 0.5 * absf(b.last[HEAD].y - b.last_goal[HEAD].y)))
 
 
 ## Quantos quadros faltam para o contato. O palco gasta a espera e o lance em quadros inteiros, um depois do outro.

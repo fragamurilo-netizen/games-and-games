@@ -1143,7 +1143,8 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 		_keep_off(i, b, m, out, foe)
 	b.hold_now = [out[TO], out[TO + 1]]
 	b.loose_feet[b.stand] = s > 0.0 and s < 1.0 and walk > 0.05 * m.u
-	b.loose_feet[other] = off > 0.0 and down < 1.0
+	# Ele também sai quando o corpo já foi longe demais para a perna alcançar onde ele estava.
+	b.loose_feet[other] = off > 0.0 and down < 1.0 or b.leave < 0.0 and down < 1.0 and out[TO + other].distance_to(toes[other]) > 0.01 * m.u
 	var sight: Vector3 = body.look
 	var spots: Array = foe.get("spots", [])
 	if spots.size() == 3 and b.kind != "giratorio":
