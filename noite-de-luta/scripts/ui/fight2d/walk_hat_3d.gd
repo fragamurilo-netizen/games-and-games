@@ -23,6 +23,12 @@ static func uniform(r: Rig2D, name: String, nation: String, who: int) -> void:
 		r.face["gray"] = 0.0
 		r.hair = r.hair.lerp(Color("#77746F"), 0.75 * gray)
 		r.beard = r.beard.lerp(Color("#6E6B67"), 0.75 * gray)
+	if not r.beard_recipe.is_empty():
+		r.beard_recipe = r.beard_recipe.duplicate()
+		r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
+		# Barba aparada: a cheia é de cacho, e a câmera do córner chega perto o bastante para ver cada um como um gomo.
+		r.beard_recipe["ln"] = minf(float(r.beard_recipe.get("ln", 0.0)), 0.03)
+		r.beard_length = clampf(float(r.beard_recipe.ln) * 1.09, 0.0, 0.51) if r.has_beard else 0.0
 	if float(r._hair_style.get("wing", 0.0)) > 0.0:
 		r._hair_style = r._hair_style.duplicate()
 		r._hair_style["wing"] = 0.0

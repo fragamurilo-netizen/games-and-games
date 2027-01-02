@@ -1743,6 +1743,8 @@ var _ref_lane := -1.0
 var _record_tick := 0.0
 var _history_seconds := 0.0
 var _medical_side := -1
+## Tempo oficial do fim: segundos de round já corridos, como o locutor lê. -1 sem luta encerrada.
+var fin_at := -1.0
 ## Intervalo compartilhado pelos visores. Técnicos e o apoio em cada banco.
 var coaches: Array = []
 var _bt := 0.0
@@ -3257,6 +3259,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		"fim":
 			_ended = true
 			_winner = side
+			fin_at = float(b.get("t", -1.0))
 			_method = "medical" if b.get("medical", false) else String(b.get("m", ""))
 			if boxing and _method in ["DU", "DD", "DM"]:
 				_method = "DEC"
