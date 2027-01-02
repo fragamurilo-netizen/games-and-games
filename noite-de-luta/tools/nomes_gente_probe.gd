@@ -91,6 +91,8 @@ func _people() -> void:
 			_ok(not (String(n.first) + String(n.last)).contains(":") and not (String(n.first) + String(n.last)).contains("*"), "peso dentro do nome em " + nation)
 			_ok(NameGenerator._key(n.first) != NameGenerator._key(n.main), "eco em %s: %s %s" % [nation, n.first, n.last])
 			_ok(not NameGenerator._is_famous(n.first, n.main, n.last), "lutador conhecido em %s: %s %s" % [nation, n.first, n.last])
+			if nation in ["USA", "AUS", "NZL"]:
+				_ok((String(n.first) + String(n.last)).to_utf8_buffer().size() == (String(n.first) + String(n.last)).length(), "acento em %s: %s %s" % [nation, n.first, n.last])
 			var key := nation + String(n.first)
 			firsts[key] = int(firsts.get(key, 0)) + 1
 			_ok(int(firsts[key]) <= PER_NATION / 5, "%s repete %s demais" % [nation, n.first])

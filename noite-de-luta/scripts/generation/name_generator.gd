@@ -7,6 +7,7 @@ extends RefCounted
 
 const People := preload("res://scripts/generation/name_people.gd")
 const MAX_TRIES := 60
+const ENGLISH := ["USA", "CAN", "ENG", "SCO", "WAL", "NIR", "IRL", "AUS", "NZL"]
 ## Marca dos mundos criados com as listas de gente.json. Os de antes calculam na hora alguns nomes
 ## que não ficam no save (rivais do começo da carreira, treinadores, marcas no quadro da academia), e
 ## eles têm de continuar os mesmos.
@@ -140,6 +141,20 @@ static func _key(value: String) -> String:
 	for ch in value.to_lower():
 		normalized += String(_fold_map.get(ch, ch))
 	return RealPhotos.slug(normalized, "").replace("-", " ")
+
+
+## Onde se fala inglês o nome da família imigrante perde os acentos: Müller vira Mueller, Ćosić vira Cosic.
+static func _plain(s: String, culture: String) -> String:
+	s = s.replace("ß", "ss")
+	if culture == "de":
+		for pair: Array in [["ä", "ae"], ["ö", "oe"], ["ü", "ue"], ["Ä", "Ae"], ["Ö", "Oe"], ["Ü", "Ue"]]:
+			s = s.replace(pair[0], pair[1])
+	_key("")
+	var out := ""
+	for ch in s:
+		var low := String(_fold_map.get(ch.to_lower(), RealPhotos.ACCENTS.get(ch.to_lower(), ch.to_lower())))
+		out += low if ch == ch.to_lower() else low.capitalize()
+	return out
 
 
 static func _is_famous(first: String, main: String, last: String, used: Dictionary = {}) -> bool:
@@ -316,6 +331,10 @@ static func _from_people(rng: RandomNumberGenerator, culture_id: String, used: D
 	var gc := _culture(String(given.c))
 	var c := _culture(String(family.c))
 	# Nomes compostos: os da lista ou, sem eles, os da cultura (José Luis, Juan Carlos).
+	var english := nation in ENGLISH
+	var kept := ["ie", "fr", "sn", "ml", "ci", "cm", "cd", "ga", "bf"] if nation == "CAN" else ["ie"]
+	var plain_first := english and not String(given.id).contains(":") and not String(given.c) in kept
+	var plain_last := english and not String(family.id).contains(":") and not String(family.c) in kept
 	var twins: Array = []
 	var chance := 0.14 if fem else float(gc.get("compound_chance", 0.0))
 	if pairs.is_empty() and not String(given.id).contains(":") and not given.g.has("ff"):
@@ -343,6 +362,11 @@ static func _from_people(rng: RandomNumberGenerator, culture_id: String, used: D
 				main = s1 if String(c.get("main_surname", "last")) == "first" else s2
 		if String(family.c) in ["br", "pt"] and last == main and rng.randf() < 0.26:
 			last = String(PARTICLES.get(main, "")) + main
+		if plain_first:
+			first = _plain(first, String(given.c))
+		if plain_last:
+			last = _plain(last, String(family.c))
+			main = _plain(main, String(family.c))
 		full = first + " " + last
 		# Lista pequena já gasta: antes repetir um nome do que dar o de um lutador de verdade.
 		if i >= MAX_TRIES * 3 and not _is_famous(first, main, last):

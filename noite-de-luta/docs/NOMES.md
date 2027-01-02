@@ -14,6 +14,8 @@ O jogo inventa milhares de pessoas. Os nomes saem de `data/names/gente.json`, li
 - **Região no Brasil.** Cinco listas, uma por região, e 84% dos atletas usam a da própria cidade.
 - **Sobrenome feminino e de parente.** Muda onde muda de verdade (Ivanova, Kowalska, Bērziņa, Kavaliova).
   `NameGenerator.kin` acerta a mãe, o pai e os irmãos.
+- **Onde se fala inglês**, a família de fora perde os acentos: Müller vira Mueller, Ćosić vira Cosic. Irlandeses
+  mantêm os deles, e no Canadá os de língua francesa também.
 - **Nome bloqueado.** `_is_famous` recusa lutador conhecido. Na edição da loja o bloqueio vai só como
   resumo (`#hash`) e cobre também todos os nomes reais que viraram personagem.
 
