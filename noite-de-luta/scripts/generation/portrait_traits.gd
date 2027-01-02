@@ -20,6 +20,8 @@ static var _all := PackedByteArray()
 static var _kl := 0
 static var _kc := 0
 static var _loaded := false
+## Os desenhos de luz médios, quatro pontos em cada `Vector4`: somar assim leva um décimo do tempo.
+static var _lights: Array[PackedVector4Array] = []
 
 
 static func _open() -> void:
@@ -34,6 +36,15 @@ static func _open() -> void:
 			_all = b.slice(16 + head).decompress(b.decode_s32(8), FileAccess.COMPRESSION_DEFLATE)
 			for name: String in info.nomes:
 				_ids[name] = _ids.size()
+			var n := W * H
+			var base := (n + CW * CH * 2 + _kl + _kc) * 4
+			for c in _kl:
+				var four := PackedVector4Array()
+				four.resize(n / 4)
+				for i in n / 4:
+					var at := base + c * n + i * 4
+					four[i] = Vector4(_all.decode_s8(at), _all.decode_s8(at + 1), _all.decode_s8(at + 2), _all.decode_s8(at + 3))
+				_lights.append(four)
 		_loaded = true
 	_lock.unlock()
 
@@ -66,18 +77,25 @@ static func image(slug: String) -> Image:
 	var unit := (n + m) * 4
 	var base := unit + (_kl + _kc) * 4
 	var code := base + _kl * n + _kc * m
-	var light := _sum(0, n, unit, base, code + row * _kl, _kl)
+	var light := _all.slice(0, n * 4).to_vector4_array()
+	for c in _kl:
+		var w := _all.decode_s8(code + row * _kl + c) * _all.decode_float(unit + c * 4)
+		if absf(w) < 1e-6:
+			continue
+		var four := _lights[c]
+		for i in four.size():
+			light[i] += four[i] * w
+	var bright := light.to_byte_array().to_float32_array()
 	var hue := _sum(n * 4, m, unit + _kl * 4, base + _kl * n, code + _ids.size() * _kl + row * _kc, _kc)
 	var tint := Image.create_empty(CW, CH, false, Image.FORMAT_RGBF)
 	for i in CW * CH:
 		tint.set_pixel(i % CW, i / CW, Color(hue[i * 2], -(hue[i * 2] * 0.30 + hue[i * 2 + 1] * 0.11) / 0.59, hue[i * 2 + 1]))
 	tint.resize(W, H, Image.INTERPOLATE_BILINEAR)
-	var c := tint.get_data().to_float32_array()
-	var out := PackedByteArray()
-	out.resize(n * 3)
+	var out := tint.get_data().to_vector3_array()
+	# 127,5 + valor × 127,5 em 255 avos. O motor corta a fração ao converter: meio ponto a mais arredonda.
 	for i in n:
-		for k in 3:
-			out[i * 3 + k] = clampi(roundi(127.5 + (light[i] + c[i * 3 + k]) * 127.5 / REACH), 0, 255)
-	var img := Image.create_from_data(W, H, false, Image.FORMAT_RGB8, out)
+		out[i] = (out[i] + Vector3.ONE * bright[i]) * (0.5 / REACH) + Vector3.ONE * (128.0 / 255.0)
+	var img := Image.create_from_data(W, H, false, Image.FORMAT_RGBF, out.to_byte_array())
+	img.convert(Image.FORMAT_RGB8)
 	img.resize(W * 3, H * 3, Image.INTERPOLATE_CUBIC)
 	return img

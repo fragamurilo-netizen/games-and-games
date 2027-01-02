@@ -15,6 +15,9 @@ static var _lock := Mutex.new()
 static var _loaded := false
 static var bodies: Array = []
 static var belts: Array = []
+## As folhas de corpo abertas por último, no tamanho das listas. Um punhado de corpos veste o elenco inteiro de um peso.
+const KEEP := 4
+static var _open := {}
 
 
 static func ready() -> bool:
@@ -127,7 +130,23 @@ static func pages(body: Dictionary, px: int) -> Dictionary:
 	if body.is_empty():
 		return {}
 	var b: Dictionary = bodies[body.id]
-	var side := Bank.tile if px > 256 else 512
+	if px > 256:
+		return _sheets(b, Bank.tile)
+	_lock.lock()
+	var got: Dictionary = _open.get(body.id, {})
+	_lock.unlock()
+	if got.is_empty():
+		got = _sheets(b, 512)
+	_lock.lock()
+	_open.erase(body.id)
+	_open[body.id] = got
+	while _open.size() > KEEP:
+		_open.erase(_open.keys()[0])
+	_lock.unlock()
+	return got
+
+
+static func _sheets(b: Dictionary, side: int) -> Dictionary:
 	return {"body_map": Bank.image(b.folha, side, "corpos"), "bust_map": Bank.image(b.recorte, side, "corpos"), "body_parts": Bank.image(b.mascara, 0, "corpos")}
 
 

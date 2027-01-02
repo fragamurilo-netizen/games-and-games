@@ -195,7 +195,8 @@ func _warm_step() -> void:
 ## plano: a seleção de lutador abre sem espera.
 func read_rosters() -> void:
 	if _warm_state == 2 and not GameManager.has_career():
-		load("res://scripts/systems/exhibition_roster.gd").warm(get_tree())
+		await load("res://scripts/systems/exhibition_roster.gd").warm(get_tree())
+		load("res://scripts/ui/screens/select_screen.gd").foresee(get_tree())
 
 
 ## Espera, com os quadros correndo (o aviso girando), o aquecimento ter compilado as telas.
