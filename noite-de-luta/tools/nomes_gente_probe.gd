@@ -21,7 +21,7 @@ func _ok(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	NameGenerator.reference = false
+	NameGenerator.pinned = false
 	var args := OS.get_cmdline_user_args()
 	_saves("--gravar" in args)
 	if not "--so-saves" in args and not "--gravar" in args:

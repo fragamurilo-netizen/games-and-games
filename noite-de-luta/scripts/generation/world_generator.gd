@@ -41,7 +41,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 	w.seed = seed_v
 	w.rng.seed = seed_v
 	w.event_counters["_v"] = Calendar.NUM_V
-	if not NameGenerator.reference:
+	if not NameGenerator.pinned:
 		w.event_counters[NameGenerator.MARK] = 1
 	_make_teams(w)
 	stage = 1
