@@ -601,6 +601,10 @@ static func kv(key: String, value: String, value_color: Color = UIColors.TEXT) -
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elif key.length() > 30:
+		# Nome longo também quebra, senão a coluna estreita do celular deitado passa por cima da vizinha.
+		k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
 		h.add_child(leader())
 	h.add_child(v)

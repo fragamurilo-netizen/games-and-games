@@ -24,8 +24,11 @@ static func letter(title: String, text: String, from: String) -> NewsClip:
 	var c := NewsClip.new()
 	c._build(null, title, text, null, Callable())
 	var texts := c.find_child("Words", true, false) as VBoxContainer
-	(texts.get_child(0) as Label).max_lines_visible = -1
-	(texts.get_child(1) as Label).max_lines_visible = -1
+	for i in 2:
+		var words := texts.get_child(i) as Label
+		words.max_lines_visible = -1
+		# Com reticências o texto não pede altura, e o bilhete saía em branco.
+		words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	(texts.get_child(1) as Label).theme_type_variation = &"Body"
 	texts.add_theme_constant_override(&"separation", 14)
 	var sign_ := UIKit.label(from, "Section")
