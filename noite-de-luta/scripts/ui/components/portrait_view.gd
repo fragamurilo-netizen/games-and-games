@@ -3491,6 +3491,8 @@ func _ink_frame(pc: Dictionary) -> Dictionary:
 ## Desenha uma peça: a tinta multiplica a pele já iluminada (o brilho e a sombra do corpo passam
 ## por ela), espalha um pouco embaixo da pele, desbota e azula com os anos.
 func _ink_piece(pc: Dictionary) -> void:
+	if pc.has("cm"):
+		return  # a gravura do catálogo só existe no retrato de estúdio e no corpo 3D
 	var fr := _ink_frame(pc)
 	var c: Vector2 = fr["c"]
 	var h: float = fr["h"] * float(pc.get("scale", 1.0))

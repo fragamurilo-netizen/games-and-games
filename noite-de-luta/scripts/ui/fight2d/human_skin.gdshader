@@ -33,6 +33,7 @@ uniform float brow_drop = 0.; // altura medida da sobrancelha
 uniform vec4 brow_style : source_color, color_conversion_disabled = vec4(.10, .018, .009, .016);
 uniform vec3 brow_trim : source_color, color_conversion_disabled = vec3(0.);
 uniform bool inked = false;
+uniform float ink_fit = 1.; // 2/3 quando a folha da tatuagem tem também cabeça, mãos e pés embaixo
 uniform bool fine_skin = true;
 uniform bool shoes = false;
 uniform vec4 ref_glove : source_color = vec4(.38, .47, .56, 1.);
@@ -348,11 +349,35 @@ void vertex() {
 }
 
 
-// Faixa da tatuagem: tronco, braço ou perna abertos em volta do eixo.
+// Lugar da tatuagem na folha: tronco, braço ou perna abertos em volta do eixo. Com ink_fit menor que 1 a folha tem
+// embaixo a cabeça, a coroa, as mãos e os pés (InkSkin faz as mesmas contas). O z é quanto de tinta aparece.
 vec3 ink_uv(vec3 p, float arm, float leg) {
 	float s = p.z > 0. ? 1. : -1.;
 	float half_side = p.z > 0. ? 0. : .5;
 	vec3 q = vec3(p.x, p.y, p.z * s);
+	if (ink_fit < 1.) {
+		vec3 e = vec3(-1.);
+		if (arm > .5) {
+			vec3 h = q - vec3(1.756, 2.451, 4.311);
+			float along = dot(h, vec3(.7499, -.5860, .3070));
+			e = along > 0. ? vec3((along + .05) / 1.9 * .24, .53 + (dot(h, vec3(.6531, .5820, -.4845)) + .65) / 1.4 * .215,
+				smoothstep(-.13, -.06, dot(h, vec3(.1052, .5638, .8192)))) : e;
+			e.x += .495 + half_side * .51;
+		} else if (leg > .5) {
+			vec3 h = q - vec3(.42, -7.30, 2.21);
+			float along = dot(h, vec3(.871, -.491, 0.));
+			e = along > 0. ? vec3((along + .05) / 1.9 * .24, .765 + (h.z + .65) / 1.3 * .215, smoothstep(-.34, -.26, dot(h, vec3(.491, .871, 0.)))) : e;
+			e.x += .495 + half_side * .51;
+		} else if (p.y > 7.95) {
+			vec3 d = normalize(p - vec3(.57, 7.40, 0.));
+			e = vec3(vec2(.235, .76) + vec2(d.z, -d.x) / (1. + d.y) * .3485, 1.);
+		} else if (p.y > 6.55 || (p.x > .68 && p.y > 5.98) || (p.x < 0. && p.y > 5.5)) {
+			e = vec3(atan(p.z * 1.13, p.x - .57) / TAU, .01 + (8.05 - p.y) / 2.6 * .50, 1.);
+		}
+		if (e.z > -.5) {
+			return vec3(e.x, mix(ink_fit, 1., e.y), e.z);
+		}
+	}
 	if (arm > .5) {
 		vec3 a = vec3(.146, 5.244, 1.677);
 		vec3 b = vec3(.132, 3.493, 3.129);
@@ -373,7 +398,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		o *= sign(dot(o, vec3(0., .6, 1.)));
 		vec3 v = q - base;
 		float ang = atan(dot(v, o), dot(v, f));
-		return vec3(ang / TAU * .5 + half_side, mix(.41, .68, (row + .1) / 2.76), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.41, .68, (row + .1) / 2.76) * ink_fit, step(row, 2.68));
 	}
 	if (leg > .5) {
 		float k = clamp((.486 - p.y) / 4.18, 0., 1.);
@@ -382,7 +407,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		c = mix(c, vec2(-.01, 2.195), low);
 		float ang = atan(q.z - c.y, q.x - c.x);
 		float row = (.486 - p.y) / 7.93 * 3.62;
-		return vec3(ang / TAU * .5 + half_side, mix(.69, .99, (row + .1) / 3.84), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.69, .99, (row + .1) / 3.84) * ink_fit, 1.);
 	}
 	// Na frente e nas costas a largura é medida em linha reta: pelo ângulo, o peito que avança
 	// inclinava o desenho para fora e a âncora virava um rabisco. Nas costelas volta o ângulo.
@@ -394,7 +419,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 	// O molde tem o braço aberto; com ele baixo ou em guarda, a pele do peito desce para o lado da axila.
 	float sag = .15 * max(0., q.z - .15) * smoothstep(.3, .8, deep) * smoothstep(3.7, 4.2, p.y) * (1. - smoothstep(5.0, 5.3, p.y));
 	float row = (p.y - sag - .486) / 5.4 * 2.56;
-	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47), step(p.y, 6.55));
+	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47) * ink_fit, step(p.y, 6.55));
 }
 
 // Planos de transição sobre a anatomia do próprio atleta. Altura em
@@ -1041,17 +1066,20 @@ void fragment() {
 	// Tatuagem: o pigmento fica sob a pele, um pouco azulado e nunca preto puro.
 	if (inked) {
 		vec3 iuv = ink_uv(tp, COLOR.r, COLOR.g);
-		if (iuv.z > .5) {
+		if (iuv.z > .01) {
 			vec2 gx = dFdx(iuv.xy);
 			vec2 gy = dFdy(iuv.xy);
 			gx.x -= round(gx.x * 2.) * .5;
 			gy.x -= round(gy.x * 2.) * .5;
+			// Na divisa de duas partes da folha a derivada salta: ela não anda mais do que a pele anda.
+			gx *= min(1., .36 * length(dFdx(tp)) / max(length(gx), .000001));
+			gy *= min(1., .36 * length(dFdy(tp)) / max(length(gy), .000001));
 			vec3 dye = textureGrad(ink_map, iuv.xy, gx, gy).rgb;
 			float top = max(dye.r, max(dye.g, dye.b));
 			float chroma = top - min(dye.r, min(dye.g, dye.b));
 			float k = 1. - dot(dye, vec3(.30, .59, .11));
 			// Traço cheio, sombreado que deixa a pele aparecer e o pigmento gasto de alguns anos.
-			k *= .90 + .20 * hn(tp * 9.) - .10 * near * abs(pore);
+			k *= (.90 + .20 * hn(tp * 9.) - .10 * near * abs(pore)) * iuv.z * (1. - ear);
 			// Preto e cinza ficam como antes; a tinta colorida guarda a própria cor sob a pele.
 			// Tinta cicatrizada fica sob a pele: escurece até um cinza azulado, nunca até o preto.
 			vec3 black = base * vec3(.19, .23, .26) + vec3(.008, .012, .015);

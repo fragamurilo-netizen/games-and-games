@@ -8095,7 +8095,8 @@ func _ink_hw(i: int) -> float:
 	var d: Dictionary = _ink_data[i]
 	if not d.has("prep"):
 		var pc: Dictionary = _inks[i]
-		d["prep"] = RigInk.prepare(RigInk.motif(pc), float(pc.get("fade", 0.2)), clampf(float(face.get("skin_i", 3.0)) / 9.0, 0.0, 1.0))
+		var dark := clampf(float(face.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
+		d["prep"] = RigInk.plate(pc, dark) if pc.has("cm") else RigInk.prepare(RigInk.motif(pc), float(pc.get("fade", 0.2)), dark)
 	return float((d["prep"] as Dictionary).get("hw", 0.0))
 
 
@@ -8120,6 +8121,11 @@ func _shade_v(t: float) -> float:
 func _ink_put(i: int, t0: float, u0: float, ht: float, fit: float, smin: float, ydir: float, dim: float, surf: int) -> void:
 	ht *= float(_inks[i].get("scale", 1.0))
 	var hw := _ink_hw(i)
+	if _inks[i].has("cm") and hw > 0.0:
+		# Peça do catálogo: o tamanho e a distância do centro vêm em centímetros. Uma unidade da figura tem uns 23,5.
+		ht = float(_ink_data[i].prep.half) / 23.5
+		t0 += ydir * float(_inks[i].y) / 23.5
+		u0 = clampf(u0 + float(_inks[i].x) / (16.0 if surf in [0, 1, 2, 3] else 8.0 if surf == 5 else 5.5), -0.7, 0.7)
 	var ax3 := _ink_axes(t0, u0)
 	var c: Vector2 = ax3[0]
 	var X: Vector2 = ax3[1]

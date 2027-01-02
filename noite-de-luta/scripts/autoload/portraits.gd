@@ -419,6 +419,7 @@ func _worker() -> void:
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
 					job.studio["ink_mask"] = Studio.ink_for(job.studio)
+					job.studio["ink_face"] = Studio.face_ink_for(job.studio)
 					job.studio["mesh"] = Studio.mesh_of(job.studio)
 					_page_slot.wait()
 					if _exit:

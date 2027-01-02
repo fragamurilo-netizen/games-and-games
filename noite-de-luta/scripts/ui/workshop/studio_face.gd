@@ -6,7 +6,8 @@ extends StudioBody
 const PORTRAIT := "retrato"
 const FIGHT := "luta"
 ## Ampliação e o ponto do quadro que fica no meio, por grupo.
-const CLOSE := {"Formato": [1.08, 0.40], "Olhos": [1.9, 0.335], "Nariz e boca": [1.9, 0.43], "Cabelo e barba": [1.0, 0.5], "Marcas": [1.36, 0.38]}
+const CLOSE := {"Formato": [1.08, 0.40], "Olhos": [1.9, 0.335], "Nariz": [1.9, 0.40], "Boca": [1.9, 0.46], "Queixo": [1.6, 0.49], "Orelhas": [1.36, 0.36], "Pele": [1.2, 0.4],
+	"Cabelo": [1.0, 0.5], "Barba": [1.5, 0.48], "Maquiagem": [1.5, 0.38]}
 
 ## Dois retratos: o novo entra quando fica pronto, sem a silhueta piscar no meio.
 var _cards: Array[Portrait] = []

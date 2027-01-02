@@ -9,6 +9,7 @@ uniform int kind = 0; // 0 cabelo, 1 barba, 2 sobrancelha
 uniform sampler2D roots : filter_nearest, repeat_disable;
 uniform sampler2D mould : filter_nearest, repeat_disable; // 0 posição e orelha, 1 boca aberta e pescoço, 2 dentes, 3 sorriso, 4 testa, 5 olho apertado
 uniform sampler2D form : filter_nearest, repeat_disable; // 0 posição deste atleta, 1 normal
+uniform float was = 0.; // criador de personagem: quanto vale a cabeça de antes, nas páginas 2 e 3 de `form`
 uniform int block = 67;
 uniform float girth = .0030; // grossura do fio, em dm
 uniform float dm = .44;
@@ -55,7 +56,12 @@ void vertex() {
 	vec3 p = m.xyz;
 	float ear = m.w;
 	vec3 at = MIX3(form, 0).xyz;
-	vec3 nn = normalize(MIX3(form, 1).xyz);
+	vec3 nn = MIX3(form, 1).xyz;
+	if (was != 0.) {
+		at = mix(at, MIX3(form, 2).xyz, was);
+		nn = mix(nn, MIX3(form, 3).xyz, was);
+	}
+	nn = normalize(nn);
 	// Cada fio tem a sua sorte; a da mecha é a do fio do meio dela.
 	float n = float(id);
 	vec3 luck = fract(n * vec3(.61803399, .75487767, .56984029) + vec3(.13, .57, .31));

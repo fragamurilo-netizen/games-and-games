@@ -2341,7 +2341,7 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 
 
 ## O que continua do dono quando a cabeça vem de outra semente.
-const BODY_KEYS := ["ink_seed", "texture_seed", "tattoo", "tattoo_seed", "tattoo_side", "body_tat", "ink_options", "chest_hair", "build", "muscle", "body_fat",
+const BODY_KEYS := ["ink_seed", "texture_seed", "tattoo", "tattoo_seed", "tattoo_side", "body_tat", "ink_options", "ink_free", "chest_hair", "build", "muscle", "body_fat",
 	"collar", "neck_w", "trap", "stature_cm", "weight_kg", "heavy", "bust", "waist", "hips", "anatomy"]
 
 
@@ -2370,6 +2370,8 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 		f["chest_hair"] = clampf(float(look.chest_hair), 0.0, 1.0)
 	if look.has("ink"):
 		f["ink_options"] = InkStudio.clean(look.ink)
+	if look.has("tinta"):
+		f["ink_free"] = InkCatalog.clean(look.tinta)
 	var youth := clampf((21.0 - age) / 6.0, 0.0, 1.0) # traços mais suaves no adolescente
 	var aging := clampf((age - 28.0) / 20.0, 0.0, 1.0)
 
