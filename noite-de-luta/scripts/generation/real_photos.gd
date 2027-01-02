@@ -546,6 +546,9 @@ static func model_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 			out[key] = f.look[key]
 		else:
 			out.erase(key)
+	if not f.look.has("ed") and not study.has("tt"):
+		# Sem registro de tatuagem, o atleta real entra limpo: o sorteio não inventa desenho em gente de verdade.
+		out["tt"] = 0
 	# O físico da ficha muda com a carreira. Um save de antes da 3.64 ainda tem o sorteado.
 	if int(f.look.get("fis", 0)) == 1 or not study.has("ms"):
 		for key: String in ["ms", "bf"]:

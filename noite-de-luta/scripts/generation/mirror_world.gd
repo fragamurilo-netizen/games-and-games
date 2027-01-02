@@ -333,19 +333,22 @@ static func disguise(f: Fighter, name: String, age: int = 28) -> void:
 	for k: String in BODY:
 		if f.look.has(k):
 			fresh[k] = f.look[k]
-	if f.vida.has("real"):
-		if not Edition.store and not f.vida.has("chave_ligas"):
-			# Na loja isto já veio na ficha (tools/edicao_loja.gd).
-			fresh.merge(build_of(key, f.is_female()), true)
-			for k: String in ["ms", "bf"]:
-				if f.look.has(k):
-					fresh[k] = f.look[k]
+	# Na loja a ficha já sai pronta com a chave do personagem (tools/edicao_loja.gd).
+	var known := {}
+	if not f.vida.has("chave_ligas"):
+		known = RealPhotos.seen(key) if Edition.store else build_of(key, f.is_female())
+	for k: String in known:
+		if k in BODY and not (k in ["ms", "bf"] and int(f.look.get("fis", 0)) == 1 and f.look.has(k)):
+			fresh[k] = known[k]
+	if f.vida.has("real") or not known.is_empty():
 		fresh[VisualIdentity.BORN] = f.face_seed
 		fresh.dna = VisualIdentity.genome(int(fresh.semente))
 		for axis: String in VisualIdentity.AXES:
 			if axis not in RealPhotos.HEAD_AXES and f.look.get("dna") is Dictionary and f.look.dna.has(axis):
 				fresh.dna[axis] = f.look.dna[axis]
 	var inked := ink_level(f.look)
+	if f.look.get("fis") == null and not known.is_empty():
+		inked = ink_level(known if Edition.store else RealPhotos.profile(key))
 	f.look = fresh
 	f.look0 = {}
 	VisualIdentity.sync(f)
