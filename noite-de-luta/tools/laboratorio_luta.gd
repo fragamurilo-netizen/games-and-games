@@ -13,7 +13,8 @@ extends SceneTree
 ##   rival     no modo jogo: true deixa o rival lutar, false o deixa parado
 ##   roteiro   [[t, x, y, "ação"], ...]: direcional e ação a partir de t; x positivo avança, y circula
 ##   lances    [[t, {beat}], ...]
-##   fotos     {"de": 1.0, "ate": 3.0, "cada": 4, "cam": "um0|um1|dupla|cima|frente0|..."}; só com tela
+##   fotos     {"de": 1.0, "ate": 3.0, "cada": 4, "cam": "um0|um1|dupla|cima|frente0|..."}; só com tela. O zero é quando os
+##             dois saem do canto. Para instantes soltos, "em": [1.2, 3.5] no lugar de "de", "ate" e "cada"
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const DT := 1.0 / 60.0
@@ -89,13 +90,15 @@ func _run(c: Dictionary) -> void:
 	st.setup(w, fa, fb)
 	st.time_scale = AppSettings.FIGHT_MOTION[int(c.get("ritmo", 0))]
 	var drawn := DisplayServer.get_name() != "headless"
-	st.size = Vector2(DisplayServer.window_get_size()) if drawn else Vector2(480, 320)
+	# Quem monta a vista estica o palco até ela, que ainda não tem tamanho: a medida da tela fica guardada aqui.
+	var screen := Vector2(DisplayServer.window_get_size()) if drawn else Vector2(480, 320)
+	st.size = screen
 	st.intro = false
 	if manual:
 		st.set_direct_state(e.direct_state())
 	var view := FightView3D.new()
 	view.setup(st)
-	view.size = st.size
+	view.size = screen
 	root.add_child(view)
 	st.set_process(false)
 	view.set_process(false)
@@ -181,9 +184,11 @@ func _run(c: Dictionary) -> void:
 			last_act = st._act_n
 			log.append([snappedf(real, 0.001), {"act": st._act.get("type", ""), "side": st._act.get("side", -1), "k": (st._act.get("b", {}) as Dictionary).get("k", ""), "dur": st._act.get("dur", 0.0)}])
 		_record(out, view, st)
-		if not photos.is_empty() and real >= float(photos.get("de", 0.0)) and real <= float(photos.get("ate", total)) and tick % int(photos.get("cada", 6)) == 0:
+		# O relógio das fotos é o do roteiro: zero é quando os dois saem do canto.
+		played = real - began if began >= 0.0 else -1.0
+		if not photos.is_empty() and played >= 0.0 and _due(photos, played, total):
 			for cam: String in String(photos.get("cam", "dupla")).split(","):
-				await _shoot(view, "%s/%s_%s_%04d.png" % [_dir, c.nome, cam, roundi(real * 1000.0)], cam, shot)
+				await _shoot(view, "%s/%s_%s_%05d.png" % [_dir, c.nome, cam, roundi(played * 1000.0)], cam, shot)
 				shot += 1
 	var file := FileAccess.open("%s/%s.bin" % [_dir, c.nome], FileAccess.WRITE)
 	file.store_buffer(out.data_array)
@@ -243,6 +248,13 @@ func _record(out: StreamPeerBuffer, view: FightView3D, st: FightStage2D) -> void
 				out.put_float(roll.z)
 		for v: float in [mouth, r.px, float(r.pose.get("orbit", 0.0)), r.dir, 1.0 if r.ko else 0.0, float(r.pose.get("zz", 0.0)), float(st._act.get("dur", 0.0)), r.winded]:
 			out.put_float(v)
+
+
+## Se este quadro é de foto: os instantes de "em" ou, sem eles, de "de" até "ate" a cada tantos quadros.
+func _due(photos: Dictionary, now: float, total: float) -> bool:
+	if photos.has("em"):
+		return (photos.em as Array).any(func(at: float) -> bool: return now >= at and now - DT < at)
+	return now >= float(photos.get("de", 0.0)) and now <= float(photos.get("ate", total)) and roundi(now / DT) % int(photos.get("cada", 6)) == 0
 
 
 func _shoot(view: FightView3D, path: String, cam: String, n: int) -> void:

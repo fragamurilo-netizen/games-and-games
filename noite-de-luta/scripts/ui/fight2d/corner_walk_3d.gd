@@ -79,8 +79,14 @@ const ARMS := Vector2(0.80, 0.42)
 const SETTLE_S := 0.26
 const BREAK_S := 0.16
 
+## A caminhada é reta. Quando o atleta sai dela para o lado, ou a lona gira embaixo dos pés, um pé pisado fica a mais que isto do
+## corpo, em pernas, e quem continua é a base de luta: daqui em diante a bacia teria de sentar para alcançar.
+const ASTRAY := 0.40
+const SUNK := 0.10
+
 ## Andando agora. Depois da chegada `_fade` ainda cede o corpo para a guarda.
 var on := false
+var _quit := false
 var _seen := -9
 var _fade := 0.0
 var _rate := 1.0
@@ -139,6 +145,7 @@ func reset() -> void:
 	on = false
 	_fade = 0.0
 	_wait = 0.0
+	_quit = false
 
 
 ## Ainda manda no corpo.
@@ -201,6 +208,8 @@ func pose(goal: PackedVector3Array, line: Array, r: Rig2D, body: Human3D, root: 
 	var south := (r.lead() == "n") == (r.dir > 0.0)
 	var side := [1, 0] if south else [0, 1]
 	left /= legs
+	if left < WORTH:
+		_quit = false
 	if on and left < 0.0:
 		# Um lance, a queda ou o corte da cena acabou com o caminho: a guarda assume de onde os pés estão.
 		_stop(SETTLE_S if _m < 0 else BREAK_S)
@@ -211,7 +220,7 @@ func pose(goal: PackedVector3Array, line: Array, r: Rig2D, body: Human3D, root: 
 			# Enquanto o árbitro não libera ele espera em guarda. O passo começa de onde os pés estiverem na hora.
 			_wait = maxf(_wait, left) if going else left
 			var still := seen.size() != LooseBody.COUNT or minf(seen[TO].y, seen[TO + 1].y) < 0.06 * u
-			if going and left < _wait - (STARTS if still else 3.0 * STARTS):
+			if going and not _quit and left < _wait - (STARTS if still else 3.0 * STARTS):
 				_start(seen if seen.size() == LooseBody.COUNT else goal, goal, r, root, _wait, left, stance, side, u)
 	if on:
 		var ahead := Vector3(r.dir, 0.0, 0.0)
@@ -221,12 +230,26 @@ func pose(goal: PackedVector3Array, line: Array, r: Rig2D, body: Human3D, root: 
 		_gone = gone
 		_age += dt
 		_walk(root + ahead * left * legs, ahead, left, goal, spin, stance, side, legs, dt)
+		if on and _astray(root, ahead, legs):
+			_stop(BREAK_S)
+			_quit = true
 	if on:
 		var out := _body(goal, line, r, body, root, maxf(left, 0.0), turn, side, legs, u, dt)
 		_keep(out, goal, line)
 		return out
 	_fade = maxf(0.0, _fade - dt * _rate)
 	return _hand_over(goal, line, u) if _fade > 0.0 and _over.size() == LooseBody.COUNT else {}
+
+
+## Um pé pisado ficou longe demais para o lado, ou a bacia já desce atrás dele?
+func _astray(root: Vector3, ahead: Vector3, legs: float) -> bool:
+	if _drop > SUNK * legs:
+		return true
+	var flying := (1 if _m % 2 == 0 else 0) if _flying else -1
+	for n in 2:
+		if n != flying and absf(((_spot[n] as Vector3) - root).dot(ahead.cross(Vector3.UP))) > ASTRAY * legs:
+			return true
+	return false
 
 
 ## O que a caminhada tem a mais que a guarda neste quadro: é isso que some aos poucos depois da chegada.

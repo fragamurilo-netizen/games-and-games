@@ -13,10 +13,14 @@ extends RefCounted
 ## - O pé pisado não escorrega. Ele gira na bola, levanta o calcanhar e mais nada.
 ## - Bacia, tronco, cabeça e mãos são molas em cima disso. Tudo continua de onde estava: depois de um golpe, de uma queda ou de
 ##   uma pegada, `adopt` recebe o corpo como ele está na tela e a base se refaz em passos.
+## - Como o passo acontece veio de 360 passos de boxeadores gravados (`passada.bin`, Carnegie Mellon): quanto dura, quanto o pé
+##   sobe, o que o calcanhar faz e quanto a bacia afunda antes de sair e sobe no meio (`_vault`). O balanço do tronco também é de
+##   gente (`sway_3d.gd`).
 ##
 ## A lona gira embaixo da dupla (`follow_mat`): o que está pisado vai com ela.
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Flow := preload("res://scripts/ui/fight2d/strike_flow_3d.gd")
+const Sway := preload("res://scripts/ui/fight2d/sway_3d.gd")
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
 const HEAD := LooseBody.HEAD
@@ -40,9 +44,16 @@ const CRUISE := 5.2
 ## Quanto da velocidade do lugar ele adivinha: com tudo, passaria do ponto a cada vez que a luta muda de ideia.
 const FORESIGHT := 0.55
 ## Ângulo que o tornozelo dobra antes de o calcanhar subir, em graus.
-const DORSI := 21.0
+const DORSI := 27.0
 ## Até onde a perna de apoio estica, em pernas.
 const REACH := 0.982
+## Quanto a bacia aceita descer para uma perna alcançar o pé dela, em pernas. Daí em diante quem espera é o peso: ninguém senta
+## para não perder um pé de vista.
+const SINK := 0.060
+## Até onde o calcanhar sobe para a perna que ficou ainda alcançar a lona, em radianos.
+const TIPTOE := 0.87
+## Quanto do balanço gravado o corpo leva: a parte de todos e a de quem luta na ponta dos pés.
+const LIFE := Vector2(0.60, 0.26)
 
 ## Base de cada escola, com a esquerda na frente:
 ## length, width  distância entre as bolas dos pés na linha da luta e para o lado, em pernas
@@ -55,21 +66,21 @@ const REACH := 0.982
 ## hop            balanço na ponta dos pés (0 a 1)
 ## pace           cadência da passada
 const SCHOOLS := {
-	"mma": {"length": 0.56, "width": 0.34, "tall": 0.916, "blade": 30.0, "chest": 3.0, "lean": 11.0, "heel": 9.0, "front": 11.0, "rear": 42.0, "load": 0.50, "hop": 0.28, "pace": 1.0},
-	"boxe": {"length": 0.57, "width": 0.30, "tall": 0.908, "blade": 37.0, "chest": 4.0, "lean": 12.0, "heel": 17.0, "front": 15.0, "rear": 46.0, "load": 0.48, "hop": 0.45, "pace": 1.08},
-	"thai": {"length": 0.43, "width": 0.34, "tall": 0.945, "blade": 20.0, "chest": 1.0, "lean": 4.0, "heel": 12.0, "front": 5.0, "rear": 34.0, "load": 0.41, "hop": 0.16, "pace": 0.92},
-	"kick": {"length": 0.53, "width": 0.32, "tall": 0.926, "blade": 31.0, "chest": 3.0, "lean": 7.0, "heel": 15.0, "front": 11.0, "rear": 43.0, "load": 0.48, "hop": 0.45, "pace": 1.05},
-	"dutch": {"length": 0.52, "width": 0.33, "tall": 0.915, "blade": 27.0, "chest": 2.0, "lean": 11.0, "heel": 13.0, "front": 11.0, "rear": 40.0, "load": 0.50, "hop": 0.30, "pace": 1.0},
-	"kyokushin": {"length": 0.46, "width": 0.36, "tall": 0.932, "blade": 18.0, "chest": 0.0, "lean": 5.0, "heel": 6.0, "front": 6.0, "rear": 33.0, "load": 0.48, "hop": 0.10, "pace": 0.9},
-	"karate": {"length": 0.76, "width": 0.24, "tall": 0.890, "blade": 52.0, "chest": 6.0, "lean": 3.0, "heel": 15.0, "front": 9.0, "rear": 64.0, "load": 0.48, "hop": 0.9, "pace": 1.18},
-	"tkd": {"length": 0.66, "width": 0.22, "tall": 0.922, "blade": 56.0, "chest": 6.0, "lean": 2.0, "heel": 17.0, "front": 12.0, "rear": 66.0, "load": 0.46, "hop": 1.0, "pace": 1.22},
-	"capoeira": {"length": 0.66, "width": 0.38, "tall": 0.875, "blade": 32.0, "chest": 4.0, "lean": 13.0, "heel": 13.0, "front": 12.0, "rear": 44.0, "load": 0.50, "hop": 0.35, "pace": 1.1},
-	"wrestler": {"length": 0.53, "width": 0.42, "tall": 0.868, "blade": 19.0, "chest": 1.0, "lean": 22.0, "heel": 13.0, "front": 6.0, "rear": 30.0, "load": 0.56, "hop": 0.18, "pace": 0.98},
-	"greco": {"length": 0.46, "width": 0.43, "tall": 0.892, "blade": 13.0, "chest": 0.0, "lean": 17.0, "heel": 9.0, "front": 5.0, "rear": 26.0, "load": 0.54, "hop": 0.10, "pace": 0.9},
-	"judo": {"length": 0.47, "width": 0.39, "tall": 0.920, "blade": 17.0, "chest": 0.0, "lean": 9.0, "heel": 6.0, "front": 6.0, "rear": 30.0, "load": 0.50, "hop": 0.08, "pace": 0.9},
-	"sambo": {"length": 0.54, "width": 0.38, "tall": 0.896, "blade": 23.0, "chest": 2.0, "lean": 15.0, "heel": 11.0, "front": 8.0, "rear": 35.0, "load": 0.53, "hop": 0.20, "pace": 0.97},
-	"sumo": {"length": 0.44, "width": 0.49, "tall": 0.835, "blade": 8.0, "chest": 0.0, "lean": 22.0, "heel": 4.0, "front": 4.0, "rear": 20.0, "load": 0.54, "hop": 0.0, "pace": 0.8},
-	"bjj": {"length": 0.53, "width": 0.35, "tall": 0.912, "blade": 25.0, "chest": 2.0, "lean": 11.0, "heel": 8.0, "front": 9.0, "rear": 37.0, "load": 0.50, "hop": 0.15, "pace": 0.93},
+	"mma": {"length": 0.63, "width": 0.34, "tall": 0.902, "blade": 30.0, "chest": 3.0, "lean": 12.0, "heel": 6.0, "front": 11.0, "rear": 42.0, "load": 0.50, "hop": 0.28, "pace": 1.0},
+	"boxe": {"length": 0.65, "width": 0.30, "tall": 0.898, "blade": 37.0, "chest": 4.0, "lean": 12.0, "heel": 9.0, "front": 15.0, "rear": 46.0, "load": 0.48, "hop": 0.45, "pace": 1.08},
+	"thai": {"length": 0.50, "width": 0.34, "tall": 0.930, "blade": 20.0, "chest": 1.0, "lean": 6.0, "heel": 8.0, "front": 5.0, "rear": 34.0, "load": 0.41, "hop": 0.16, "pace": 0.92},
+	"kick": {"length": 0.59, "width": 0.32, "tall": 0.912, "blade": 31.0, "chest": 3.0, "lean": 8.0, "heel": 10.0, "front": 11.0, "rear": 43.0, "load": 0.48, "hop": 0.45, "pace": 1.05},
+	"dutch": {"length": 0.58, "width": 0.33, "tall": 0.904, "blade": 27.0, "chest": 2.0, "lean": 12.0, "heel": 8.0, "front": 11.0, "rear": 40.0, "load": 0.50, "hop": 0.30, "pace": 1.0},
+	"kyokushin": {"length": 0.51, "width": 0.36, "tall": 0.920, "blade": 18.0, "chest": 0.0, "lean": 6.0, "heel": 5.0, "front": 6.0, "rear": 33.0, "load": 0.48, "hop": 0.10, "pace": 0.9},
+	"karate": {"length": 0.79, "width": 0.24, "tall": 0.880, "blade": 52.0, "chest": 6.0, "lean": 4.0, "heel": 11.0, "front": 9.0, "rear": 64.0, "load": 0.48, "hop": 0.9, "pace": 1.18},
+	"tkd": {"length": 0.69, "width": 0.22, "tall": 0.910, "blade": 56.0, "chest": 6.0, "lean": 4.0, "heel": 13.0, "front": 12.0, "rear": 66.0, "load": 0.46, "hop": 1.0, "pace": 1.22},
+	"capoeira": {"length": 0.69, "width": 0.38, "tall": 0.868, "blade": 32.0, "chest": 4.0, "lean": 13.0, "heel": 9.0, "front": 12.0, "rear": 44.0, "load": 0.50, "hop": 0.35, "pace": 1.1},
+	"wrestler": {"length": 0.59, "width": 0.42, "tall": 0.862, "blade": 19.0, "chest": 1.0, "lean": 21.0, "heel": 9.0, "front": 6.0, "rear": 30.0, "load": 0.56, "hop": 0.18, "pace": 0.98},
+	"greco": {"length": 0.52, "width": 0.43, "tall": 0.882, "blade": 13.0, "chest": 0.0, "lean": 17.0, "heel": 6.0, "front": 5.0, "rear": 26.0, "load": 0.54, "hop": 0.10, "pace": 0.9},
+	"judo": {"length": 0.53, "width": 0.39, "tall": 0.906, "blade": 17.0, "chest": 0.0, "lean": 10.0, "heel": 5.0, "front": 6.0, "rear": 30.0, "load": 0.50, "hop": 0.08, "pace": 0.9},
+	"sambo": {"length": 0.60, "width": 0.38, "tall": 0.886, "blade": 23.0, "chest": 2.0, "lean": 15.0, "heel": 8.0, "front": 8.0, "rear": 35.0, "load": 0.53, "hop": 0.20, "pace": 0.97},
+	"sumo": {"length": 0.48, "width": 0.49, "tall": 0.830, "blade": 8.0, "chest": 0.0, "lean": 21.0, "heel": 3.0, "front": 4.0, "rear": 20.0, "load": 0.54, "hop": 0.0, "pace": 0.8},
+	"bjj": {"length": 0.59, "width": 0.35, "tall": 0.900, "blade": 25.0, "chest": 2.0, "lean": 12.0, "heel": 6.0, "front": 9.0, "rear": 37.0, "load": 0.50, "hop": 0.15, "pace": 0.93},
 }
 
 ## Onde mora cada punho, a partir do centro da cabeça: para a frente, para cima e para o próprio lado, em U.
@@ -79,13 +90,13 @@ const REAR_HAND := Vector3(0.60, -0.68, 0.43)
 
 ## O jeito deste atleta, já com o que é só dele por cima da escola.
 class Manner extends RefCounted:
-	var length := 0.56
+	var length := 0.63
 	var width := 0.34
-	var tall := 0.916
+	var tall := 0.902
 	var blade := 30.0
 	var chest := 3.0
-	var lean := 11.0
-	var heel := 9.0
+	var lean := 12.0
+	var heel := 6.0
 	var front := 11.0
 	var rear := 42.0
 	var load := 0.5
@@ -187,6 +198,8 @@ class Body extends RefCounted:
 	var lead := 1
 	## Molas: valor e velocidade.
 	var high := Vector2.ZERO
+	## O que a passada soma à altura da bacia: afunda, sobe, afunda.
+	var vault := Vector2.ZERO
 	var hips := Vector2.ZERO
 	var tilt := Vector2.ZERO
 	var ribs := Vector2.ZERO
@@ -199,6 +212,10 @@ class Body extends RefCounted:
 	var neck := Vector3.ZERO
 	var beat := 0.0
 	var clock := 0.0
+	## O balanço gravado neste quadro (`sway_3d.gd`).
+	var breath: Sway.Breath
+	## Quanto dele aparece: quem se fecha ou se esquiva segura o corpo.
+	var life := 0.0
 	var last_step := -1
 	var rest := 9.0
 	## O pé que vai sair e há quanto tempo o peso está indo para o outro.
@@ -231,6 +248,7 @@ class Pose extends RefCounted:
 
 
 var _now: Array[Body] = [Body.new(), Body.new()]
+var _sway_tape := Sway.new()
 ## O relógio da luta: ele freia no impacto e na câmera lenta, e o corpo freia com ele.
 var _clock := -1.0
 var step := 0.0
@@ -238,6 +256,7 @@ var step := 0.0
 
 func clear() -> void:
 	_now = [Body.new(), Body.new()]
+	_sway_tape.clear()
 
 
 ## Uma vez por quadro, com o relógio da luta.
@@ -411,6 +430,10 @@ func adopt(i: int, s: Scene, now: PackedVector3Array, was: PackedVector3Array, p
 		b.root_v = Vector3.ZERO
 		b.clock = s.salt * 13.0
 		b.beat = s.salt * 5.0
+	b.vault = Vector2.ZERO
+	b.breath = null
+	b.life = 0.0
+	_sway_tape.calm(i)
 	b.aim = b.com
 	b.aim_v = b.vel
 	b.aim_a = Vector3.ZERO
@@ -492,6 +515,7 @@ func drive(i: int, s: Scene, dt: float) -> Pose:
 		_plan(b, s, dt)
 		_weigh(b, s, dt)
 		_step(b, s, dt)
+		_breathe(i, b, s, dt)
 		_trunk(b, s, dt)
 	var out := _shape(b, s, dt)
 	if adopted:
@@ -640,14 +664,28 @@ func _look(b: Body, s: Scene, dt: float) -> void:
 	b.face_v = clampf(turn.y, -7.0, 7.0)
 
 
-## O balanço de quem está vivo na guarda: o peso passeia entre os pés.
+## O balanço de quem está vivo na guarda, como foi gravado. Quem levanta a guarda, se esquiva ou está exausto segura o corpo.
+func _breathe(i: int, b: Body, s: Scene, dt: float) -> void:
+	var brisk := clampf(b.aim_v.length() / 3.2, 0.0, 1.0)
+	var tempo := lerpf(0.84, 1.06, s.manner.hop) * s.manner.pace * (1.0 - 0.22 * s.tired)
+	b.breath = _sway_tape.breathe(i, dt, brisk, tempo, s.salt, s.lead == 0)
+	var own := (LIFE.x + LIFE.y * s.manner.hop) * (1.0 - 0.70 * clampf(maxf(maxf(s.cover, s.ribs), maxf(s.brace, maxf(s.quick, s.check))), 0.0, 1.0)) * (1.0 - 0.25 * s.tired)
+	b.life = lerpf(b.life, own, 1.0 - exp(-dt / 0.11))
+
+
+## O que o balanço gravado pede agora, já no tamanho deste atleta.
+static func _felt(b: Body, n: int) -> float:
+	return b.breath.at[n] * b.life if b.breath != null else 0.0
+
+
+## O peso passeia entre os pés.
 static func _sway(b: Body, s: Scene) -> Vector3:
 	var calm := 1.0 - smoothstep(0.6, 3.0, b.aim_v.length())
 	var f := heading(b.face)
 	var r := f.cross(Vector3.UP)
 	var t := b.clock * s.manner.pace
-	var loose := 0.030 + 0.016 * s.manner.hop + 0.030 * s.dazed
-	var out := f * wave(t * 1.9, s.salt) * loose + r * wave(t * 1.3, s.salt + 4.0) * (0.020 + 0.050 * s.dazed)
+	var loose := 0.014 + 0.010 * s.manner.hop + 0.030 * s.dazed
+	var out := f * (wave(t * 1.9, s.salt) * loose + _felt(b, Sway.FORE)) + r * (wave(t * 1.3, s.salt + 4.0) * (0.010 + 0.050 * s.dazed) + _felt(b, Sway.ACROSS))
 	out += f * sin(b.beat * 0.5) * 0.020 * s.manner.hop
 	return out * calm * s.build.leg
 
@@ -675,10 +713,10 @@ static func _hurry(b: Body, s: Scene) -> float:
 	return clampf(maxf(smoothstep(0.8, 4.5, b.aim_v.length()), smoothstep(1.2, 4.5, b.vel.length())), 0.0, 1.0) * (1.0 - 0.35 * s.tired)
 
 
+## Quanto dura um passo. No treino gravado, 0,21 s num passo de um palmo e 0,30 num de meia perna; com pressa, um sexto a menos.
 static func _span(b: Body, s: Scene, far: float) -> float:
 	var pace := s.manner.pace * (1.0 - 0.20 * s.tired - 0.12 * s.dazed)
-	var k := far / s.build.leg
-	return clampf(lerpf(0.178 + 0.20 * k, 0.135 + 0.15 * k, _hurry(b, s)) / pace, 0.13, 0.36)
+	return clampf((0.142 + 0.33 * far / s.build.leg) * lerpf(1.06, 0.83, _hurry(b, s)) / pace, 0.165, 0.42)
 
 
 ## Quanto tempo os dois pés ficam na lona entre um passo e outro.
@@ -737,11 +775,11 @@ func _weigh(b: Body, s: Scene, dt: float) -> void:
 			# O corpo sai junto com o pé e não espera ele chegar.
 			var k := clampf(foot.clock / foot.span, 0.0, 1.0)
 			spots[n] = flat(foot.from).lerp(flat(foot.to), lerpf(k, smoothstep(0.0, 1.0, k), 0.35))
-			hang = flat(b.feet[1 - n].ball - foot.ball) * sin(PI * k) * lerpf(0.15, 0.05, _hurry(b, s))
+			hang = flat(b.feet[1 - n].ball - foot.ball) * sin(PI * k) * lerpf(0.09, 0.03, _hurry(b, s))
 	var mid := _between(b, s, spots[0], spots[1])
 	if b.ready >= 0:
-		# Antes de um pé sair, o peso passa para o outro.
-		hang = flat(b.feet[1 - b.ready].ball - b.feet[b.ready].ball) * 0.13
+		# Antes de um pé sair, o peso começa a passar para o outro. Quem luta mal se desloca para isso: o passo é curto e o corpo segue.
+		hang = flat(b.feet[1 - b.ready].ball - b.feet[b.ready].ball) * lerpf(0.07, 0.03, _hurry(b, s))
 	# Com os dois pés no lugar o peso ainda passeia entre eles: acompanha o outro sem precisar de um passo.
 	var lean := flat(b.aim - mid)
 	mid += f * clampf(lean.dot(f) * 0.6, -0.13 * leg, 0.13 * leg) + r * clampf(lean.dot(r) * 0.6, -0.05 * leg, 0.05 * leg)
@@ -764,7 +802,33 @@ func _weigh(b: Body, s: Scene, dt: float) -> void:
 		var pull := (mid - b.com) * w * w + (b.home_v * 0.72 - b.vel) * 2.0 * w
 		b.vel += pull.limit_length(RUSH * 1.9) * h
 		b.com += b.vel * h
+	_hold(b, s, dt)
 	b.acc = b.acc.lerp((b.vel - was) / dt, 1.0 - exp(-dt / 0.055))
+
+
+## O peso não foge do pé que está na lona: com a bacia na altura mais baixa que ela aceita e o calcanhar no alto, a perna tem um
+## alcance. Perto dele o corpo já segura; no fim dele, para.
+static func _hold(b: Body, s: Scene, dt: float) -> void:
+	var m := s.build
+	var low := maxf(0.60, s.manner.tall - SINK - s.dip - 0.055 * s.brace) * m.leg
+	var hip := _hip_at(b, s)
+	var side := heading(b.hips.x).cross(Vector3.UP)
+	for n in 2:
+		var foot := b.feet[n]
+		if foot.air:
+			continue
+		var ankle := _ankle(foot, s.u, TIPTOE)
+		var away := flat(hip) + side * m.half * (1.0 if n == 0 else -1.0) - flat(ankle)
+		var most := sqrt(maxf(0.04, pow(REACH * m.leg, 2.0) - pow(low - ankle.y, 2.0)))
+		var far := away.length()
+		if far <= 0.80 * most:
+			continue
+		var out := away / far
+		var go := b.vel.dot(out)
+		if go > 0.0:
+			b.vel -= out * go * (1.0 - exp(-dt * 26.0 * smoothstep(0.80, 1.0, far / most)))
+		if far > most:
+			b.com -= out * (far - most)
 
 
 ## Quem pisa agora, e onde.
@@ -838,7 +902,8 @@ func _lift(b: Body, s: Scene, n: int) -> void:
 	foot.to_yaw = foot.yaw + angle_difference(foot.yaw, spot[1])
 	foot.from_heel = foot.heel
 	foot.far = go.length()
-	foot.peak = clampf(0.085 + 0.24 * foot.far / m.leg, 0.09, 0.26) * s.u
+	# A bola do pé da frente passa a 4 ou 5 cm da lona; a do de trás, um dedo acima.
+	foot.peak = clampf((0.031 if n == b.lead else 0.040) + 0.046 * foot.far / m.leg, 0.032, 0.078) * m.leg
 	foot.way = clampf(go.dot(heading(foot.yaw)) / maxf(0.12 * m.leg, go.length()), -1.0, 1.0)
 	foot.down = 0.0
 	b.last_step = n
@@ -889,11 +954,15 @@ func _step(b: Body, s: Scene, dt: float) -> void:
 			at.y = foot.from.y * (1.0 - smoothstep(0.0, 0.8, k)) + height
 			foot.ball = at
 			foot.yaw = lerp_angle(foot.from_yaw, foot.to_yaw, smoothstep(0.05, 0.92, k))
-			# O calcanhar sai primeiro. Andando para trás quem chega primeiro é a bola do pé; para a frente, a sola quase inteira.
-			var off := deg_to_rad(10.0 + 20.0 * clampf(foot.far / (0.5 * m.leg), 0.0, 1.0) * (1.0 if foot.way > -0.2 else 0.6))
-			var land := deg_to_rad(5.0 if ahead else s.manner.heel + 4.0) + deg_to_rad(11.0) * maxf(0.0, -foot.way)
-			var lift := lerpf(foot.from_heel, maxf(off, foot.from_heel), smoothstep(0.0, 0.22, k))
-			foot.heel = lerpf(lift, land, smoothstep(0.30, 0.95, k))
+			# O calcanhar, como foi gravado: andando para a frente ele sobe na saída e a sola chega inteira; para trás sobe no fim,
+			# porque quem pisa primeiro é a bola do pé.
+			var back := maxf(-foot.way, 0.0)
+			var size := clampf(foot.far / (0.32 * m.leg), 0.35, 1.35)
+			var most := deg_to_rad(lerpf(13.0, 11.0, back) if ahead else lerpf(26.0, 15.0, back)) * size
+			var when := lerpf(lerpf(0.46, 0.30, maxf(foot.way, 0.0)), 0.72, back)
+			var land := deg_to_rad(1.0 + 3.0 * back if ahead else s.manner.heel + 3.0)
+			foot.heel = lerpf(foot.from_heel, land, smoothstep(0.12, 0.95, k))
+			foot.heel += maxf(0.0, most - 0.6 * foot.from_heel) * smoothstep(0.0, when, k) * (1.0 - smoothstep(when, 1.0, k))
 			foot.heel_v = 0.0
 			if k >= 1.0:
 				foot.air = false
@@ -901,8 +970,6 @@ func _step(b: Body, s: Scene, dt: float) -> void:
 				foot.ball = flat(foot.to)
 				foot.yaw = foot.to_yaw
 				foot.down = 0.0
-				# A perna recebe o peso.
-				b.high.y -= clampf(foot.far / m.leg, 0.1, 0.7) * 1.1 * s.u
 			continue
 		foot.down += dt
 		foot.ball.y = 0.0
@@ -919,10 +986,13 @@ func _step(b: Body, s: Scene, dt: float) -> void:
 		var want := deg_to_rad((0.0 if ahead else s.manner.heel) + 8.0 * bob)
 		if foot.turning:
 			want = maxf(want, deg_to_rad(7.0))
+		if b.ready == n:
+			# O calcanhar sai antes do pé.
+			want += deg_to_rad(3.0 if ahead else 9.0)
 		if b.points.size() == LooseBody.COUNT:
 			var shin := b.points[KN + n] - b.points[AN + n]
 			var over := atan2(shin.dot(heading(foot.yaw)), maxf(shin.y, 0.01)) - deg_to_rad(DORSI)
-			want = maxf(want, over * 1.15)
+			want = maxf(want, over)
 		var heel := spring(Vector2(foot.heel, foot.heel_v), clampf(want, 0.0, deg_to_rad(46.0)), 20.0, dt)
 		foot.heel = maxf(heel.x, 0.0)
 		foot.heel_v = heel.y
@@ -954,17 +1024,17 @@ func _trunk(b: Body, s: Scene, dt: float) -> void:
 	for n in 2:
 		if b.feet[n].air:
 			tip += deg_to_rad(3.2) * sin(PI * clampf(b.feet[n].clock / b.feet[n].span, 0.0, 1.0)) * (-1.0 if n == 0 else 1.0)
-	b.tilt = spring(b.tilt, tip + deg_to_rad(1.2) * wave(t * 1.1, s.salt + 8.0), 13.0, dt)
+	b.tilt = spring(b.tilt, tip + deg_to_rad(0.5) * wave(t * 1.1, s.salt + 8.0), 13.0, dt)
 	# O peito segue o outro; a bacia fica um pouco para trás nele.
 	var chest := b.face - hand * deg_to_rad(w.blade + w.chest) + clampf(lag, -0.5, 0.5) * 0.20 - reach * 0.7
-	chest += deg_to_rad(2.4) * wave(t * 1.5, s.salt + 6.0) + s.twist
+	chest += deg_to_rad(0.9) * wave(t * 1.5, s.salt + 6.0) + s.twist
 	b.ribs = spring_angle(b.ribs, chest, lerpf(10.0, 20.0, s.quick), dt)
-	var lean := w.lean + 5.0 * s.tired + 9.0 * s.brace + 5.0 * s.cover + 7.0 * s.ribs - 7.0 * s.far * clampf(w.lean / 11.0, 0.3, 1.2)
-	lean += rad_to_deg(atan(b.acc.dot(f) / (GRAVITY * s.u))) * 0.42 + 1.3 * wave(t * 1.2, s.salt + 1.0) + 9.0 * s.dazed * (0.6 + 0.4 * wave(t * 2.0, s.salt + 3.0))
+	var lean := w.lean + 5.0 * s.tired + 9.0 * s.brace + 5.0 * s.cover + 7.0 * s.ribs - 3.0 * s.far * clampf(w.lean / 11.0, 0.3, 1.2)
+	lean += rad_to_deg(atan(b.acc.dot(f) / (GRAVITY * s.u))) * 0.42 + 0.6 * wave(t * 1.2, s.salt + 1.0) + 9.0 * s.dazed * (0.6 + 0.4 * wave(t * 2.0, s.salt + 3.0))
 	lean += -24.0 * s.slip.y + 6.0 * s.slip.z + rad_to_deg(s.tilt)
 	var brisk := lerpf(9.5, 21.0, s.quick)
 	b.pitch = spring(b.pitch, deg_to_rad(lean), brisk, dt)
-	var bow := -rad_to_deg(atan(b.acc.dot(r) / (GRAVITY * s.u))) * -0.30 + 1.0 * wave(t * 0.9, s.salt + 5.0) + 8.0 * s.dazed * wave(t * 1.6, s.salt + 9.0) + 21.0 * s.slip.x
+	var bow := -rad_to_deg(atan(b.acc.dot(r) / (GRAVITY * s.u))) * -0.30 + 0.5 * wave(t * 0.9, s.salt + 5.0) + 8.0 * s.dazed * wave(t * 1.6, s.salt + 9.0) + 21.0 * s.slip.x
 	b.side = spring(b.side, deg_to_rad(bow), brisk, dt)
 	# Altura: a da escola, menos o que a passada, o cansaço e a defesa pedem, e nunca acima do que as pernas alcançam.
 	var tall := w.tall * m.leg
@@ -973,8 +1043,10 @@ func _trunk(b: Body, s: Scene, dt: float) -> void:
 	tall += 0.012 * s.far * m.leg
 	var bounce := w.hop * (1.0 - 0.8 * s.tired) * (1.0 - smoothstep(0.6, 3.0, b.aim_v.length()))
 	tall += (0.5 - 0.5 * cos(b.beat) - 0.6) * 0.026 * bounce * m.leg
-	tall = minf(tall, _ceiling(b, s, REACH))
+	var top := _ceiling(b, s, REACH)
+	tall = minf(tall, maxf(top, tall - SINK * m.leg))
 	b.high = spring(b.high, maxf(tall, 0.58 * m.leg), lerpf(15.0, 22.0, s.quick), dt)
+	b.vault = spring(b.vault, minf(_vault(b, s) * m.leg, maxf(0.0, top - b.high.x)), 30.0, dt)
 	for n in 2:
 		var post := _post(b, s, n)
 		# A mão tem peso: quando o corpo arranca ela fica um instante para trás.
@@ -985,6 +1057,31 @@ func _trunk(b: Body, s: Scene, dt: float) -> void:
 			var one := spring(Vector2(b.hand[n][axis], b.hand_v[n][axis]), goal[axis], stiff, dt)
 			b.hand[n][axis] = one.x
 			b.hand_v[n][axis] = one.y
+
+
+## Quanto a passada levanta ou afunda a bacia agora, em pernas. A bacia de ninguém anda em trilho: no passo gravado ela afunda
+## antes de o pé sair, sobe enquanto uma perna só carrega o corpo e afunda de novo quando o pé pisa, 4 cm para cada lado.
+static func _vault(b: Body, s: Scene) -> float:
+	var n := b.last_step
+	for k in 2:
+		if b.feet[k].air:
+			n = k
+	if n < 0 and b.ready < 0:
+		return 0.0
+	var phase := -0.35
+	var size := 0.25
+	if n >= 0:
+		var foot := b.feet[n]
+		size = foot.far / s.build.leg
+		if foot.air:
+			# A mola da bacia atrasa três centésimos: o perfil sai na frente dela.
+			phase = (foot.clock + 0.030) / foot.span
+		elif b.ready < 0:
+			phase = 1.0 + (foot.down + 0.030) / foot.span
+	var amp := (0.019 + 0.052 * clampf(size, 0.0, 0.60)) * (0.80 + 0.45 * s.manner.hop) * (1.0 - 0.35 * s.tired) * (1.0 - s.check)
+	if phase <= 1.30:
+		return amp * cos(PI * (phase - 0.5) / 0.8)
+	return -amp * exp(-(phase - 1.30) * 1.5)
 
 
 ## Onde o punho `n` quer estar, a partir da cabeça: para a frente, para cima e para o lado dele.
@@ -1014,13 +1111,13 @@ static func _post(b: Body, s: Scene, n: int) -> Vector3:
 ## A bacia, a partir do peso: o tronco inclinado para a frente leva peso com ele, e a bacia fica para trás.
 static func _hip_at(b: Body, s: Scene) -> Vector3:
 	var lean := _spine(b) * s.build.trunk
-	return Vector3(b.com.x, b.high.x, b.com.z) - flat(lean) * SHARE
+	return Vector3(b.com.x, b.high.x + b.vault.x, b.com.z) - flat(lean) * SHARE
 
 
 static func _spine(b: Body) -> Vector3:
 	var f := heading(b.face)
 	var r := f.cross(Vector3.UP)
-	return (Vector3.UP + f * tan(clampf(b.pitch.x, -0.6, 1.1)) + r * tan(clampf(b.side.x, -0.6, 0.6))).normalized()
+	return (Vector3.UP + f * tan(clampf(b.pitch.x + _felt(b, Sway.LEAN), -0.6, 1.1)) + r * tan(clampf(b.side.x + _felt(b, Sway.SIDE), -0.6, 0.6))).normalized()
 
 
 static func _ankle(foot: Foot, u: float, heel: float) -> Vector3:
@@ -1031,7 +1128,7 @@ static func _ankle(foot: Foot, u: float, heel: float) -> Vector3:
 static func _ceiling(b: Body, s: Scene, reach: float) -> float:
 	var m := s.build
 	var hip := _hip_at(b, s)
-	var z := heading(b.hips.x).cross(Vector3.UP)
+	var z := heading(b.hips.x + _felt(b, Sway.HIP_YAW)).cross(Vector3.UP)
 	var out := INF
 	for n in 2:
 		var foot := b.feet[n]
@@ -1067,21 +1164,25 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 	at.resize(LooseBody.COUNT)
 	var f := heading(b.face)
 	var r := f.cross(Vector3.UP)
-	b.high.x = minf(b.high.x, _ceiling(b, s, 0.9965))
+	# A perna que apoia não estica além dela: sobra primeiro para o sobe e desce do passo.
+	var over := b.high.x + b.vault.x - _ceiling(b, s, 0.9965)
+	if over > 0.0:
+		b.vault.x -= over
+		b.vault.y = minf(b.vault.y, 0.0)
 	var hip := _hip_at(b, s)
 	at[HIP] = hip
 	var spine := _spine(b)
 	# A bacia encaixa um pouco à frente; a coluna faz o resto da curva.
-	var hips := heading(b.hips.x)
+	var hips := heading(b.hips.x + _felt(b, Sway.HIP_YAW))
 	var hz := hips.cross(Vector3.UP)
-	hz = (hz + Vector3.UP * tan(b.tilt.x)).normalized()
+	hz = (hz + Vector3.UP * tan(b.tilt.x - _felt(b, Sway.HIP_ROLL))).normalized()
 	var pel := (Vector3.UP * 0.55 + spine * 0.45).normalized()
 	pel = (pel - hz * hz.dot(pel)).normalized()
 	out.pel = pel
 	for n in 2:
 		at[HP + n] = hip + hz * m.half * (1.0 if n == 0 else -1.0)
 	at[NECK] = hip + spine * m.trunk
-	var ribs := heading(b.ribs.x)
+	var ribs := heading(b.ribs.x + _felt(b, Sway.RIB_YAW))
 	var cz := ribs.cross(Vector3.UP)
 	# O peito inclina mais que a linha da coluna, e acompanha um terço da queda da bacia.
 	var che := (spine + (spine - Vector3.UP) * 0.35).normalized()
@@ -1092,9 +1193,10 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 		var shrug := Vector3(0.05 if n == b.lead else 0.0, 0.05 + 0.05 * s.cover, 0.0) * u * (1.0 - 0.7 * s.tired)
 		at[SH + n] = at[NECK] + chest * (m.shoulder[n] + shrug)
 	# Queixo para dentro, testa no adversário: a cabeça vai à frente da linha do peito e não balança com ele.
-	var nod := (Vector3.UP * 0.74 + che * 0.18 + f * (0.25 + 0.08 * s.cover + 0.45 * s.chin + 0.35 * s.crown.z) + r * (sin(b.side.x) * 0.20 + 0.55 * s.crown.y)).normalized()
+	var crown := s.crown + Vector3(_felt(b, Sway.HEAD_YAW), _felt(b, Sway.HEAD_ROLL), _felt(b, Sway.HEAD_NOD) * 0.6)
+	var nod := (Vector3.UP * 0.74 + che * 0.18 + f * (0.25 + 0.08 * s.cover + 0.45 * s.chin + 0.35 * crown.z) + r * (sin(b.side.x + _felt(b, Sway.SIDE)) * 0.20 + 0.55 * crown.y)).normalized()
 	at[HEAD] = at[NECK] + nod * m.stalk
-	out.turn = Vector3.UP * s.crown.x - r * (s.crown.z * 0.9 + s.chin * 0.6) + f * s.crown.y * 0.9
+	out.turn = Vector3.UP * crown.x - r * (crown.z * 0.9 + s.chin * 0.6) + f * crown.y * 0.9
 	if dt > 0.0:
 		var v := (at[NECK] - b.neck) / dt if b.neck != Vector3.ZERO else Vector3.ZERO
 		b.neck_v = b.neck_v.lerp(v.limit_length(14.0), 1.0 - exp(-dt / 0.045))
@@ -1108,8 +1210,8 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 		var ankle := _ankle(foot, u, heel)
 		var socket := at[HP + n]
 		# A perna que não alcança levanta o calcanhar; só depois disso o pé no ar encurta o passo.
-		for k in 7:
-			if socket.distance_to(ankle) <= 0.9955 * m.leg or heel > 0.92:
+		for k in 9:
+			if socket.distance_to(ankle) <= 0.9955 * m.leg or heel > TIPTOE:
 				break
 			heel += 0.10
 			ankle = _ankle(foot, u, heel)
@@ -1132,6 +1234,8 @@ func _shape(b: Body, s: Scene, dt: float) -> Pose:
 	for n in 2:
 		var sign := 1.0 if n == 0 else -1.0
 		var h := b.hand[n]
+		if b.breath != null:
+			h += b.breath.hand(Sway.FRONT if n == b.lead else Sway.REAR) * b.life * 0.55 * m.leg
 		var wrist := at[HEAD] + f * h.x + Vector3.UP * h.y + r * sign * h.z
 		var pole := Vector3.DOWN * (1.0 - 0.25 * s.cover) + r * sign * (0.42 - 0.20 * s.cover) - f * 0.18 + f * 0.55 * s.cover
 		var bent := limb(at[SH + n], wrist, pole, m.upper, m.fore)
