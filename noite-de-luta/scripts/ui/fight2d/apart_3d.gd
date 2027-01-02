@@ -246,7 +246,7 @@ class Fighter3:
 		var motion: RefCounted = f.get("motion")
 		if motion != null and motion.part == "a":
 			var fist := 0 if (motion.strike_side == "n") == (body.rig.dir > 0.0) else 3
-			var firm := smoothstep(0.0, 0.25, maxf(motion.travel, motion.contact))
+			var firm := maxf(smoothstep(0.0, 0.25, maxf(motion.travel, motion.contact)), float(f.get("firm", 0.0)))
 			give[fist + 1] = 1.0 - firm
 			give[fist + 2] = 1.0 - firm
 		lengths.resize(at.size())

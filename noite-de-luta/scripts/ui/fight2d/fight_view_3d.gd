@@ -3437,6 +3437,12 @@ func _stage_cast() -> void:
 		fig.staged = not show.is_empty()
 		staged = staged or fig.staged
 		_pose_fighter(fig,0.0,show if fig.staged else (contacts[i] if paired else {}))
+		if slot == 0 and live and paired and striker.x >= 0.0 and not staged:
+			# Quem recebe fica com a pose que vai para a tela antes de o outro procurar o corpo dele: o assentar pode mover a cabeça
+			# um palmo, e a luva ou o pé parava onde ela estaria.
+			_figs[i].rig.pose = kept[i]
+			_steady_one(i, _steady_scene(corner))
+			_sat = i
 	for i in kept.size():
 		_figs[i].rig.pose = kept[i]
 	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
@@ -3664,6 +3670,8 @@ func _part_bodies(mounted := false) -> void:
 		amount = maxf(amount, smoothstep(0.0, 1.0, _landed))
 	var fence := Vector2.ZERO if brain.ring else Vector2(brain.bounds + 0.50, 24.0 if brain._circle else float(brain.cage_sides))
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
+	for i in _figs.size():
+		_figs[i].firm = _fist.firm(i) if i < 2 and not brain.in_replay() else 0.0
 	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick, fence)) == 0:
 		return
 	for f: Dictionary in _figs:
@@ -3677,6 +3685,23 @@ func _part_bodies(mounted := false) -> void:
 ## O corpo que vai para a tela não salta, não estica e não dobra para o lado errado (`steady_3d.gd`). É o último
 ## passo da pose, ao vivo e na reprise. No corte de cena a pose nova vale inteira.
 func _steady_bodies(corner: bool) -> void:
+	var scene := _steady_now if _sat >= 0 else _steady_scene(corner)
+	for i in _figs.size():
+		if i != _sat:
+			_steady_one(i, scene)
+	_sat = -1
+	if not brain.in_replay():
+		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
+		brain.laid_head = Vector3.INF
+		if brain._ended and brain._winner in [0, 1] and _loose[1 - brain._winner] != null:
+			var out: PackedVector3Array = Steady.points(_figs[1 - brain._winner])
+			if out.size() == LooseBody.COUNT:
+				brain.laid_head = out[LooseBody.HEAD]
+				brain.laid_hip = out[LooseBody.HIP]
+
+
+## O que os dois corpos têm em comum no assentar deste quadro.
+func _steady_scene(corner: bool) -> Dictionary:
 	var stamp := [brain.in_replay(), int(brain.replay.get("take", -1)), float(brain.replay.get("hold", 0.0)) > 0.0, corner, brain._loc_on()]
 	var clock := float(brain.replay.get("t", 0.0)) if brain.in_replay() else 0.0
 	var cut := _snap or stamp != _steady_stamp or clock < _steady_clock
@@ -3687,49 +3712,49 @@ func _steady_bodies(corner: bool) -> void:
 	var held := String(cue.get("pos", "solto")) != "solto" or String(cue.get("type", "")) in ["queda", "clinch"]
 	# No chão e no clinch o próprio encaixe já deixou os braços dentro do que a junta permite, sem entrar no outro corpo.
 	var locked := maxf(_floor.weight, _tie.weight) > 0.97
-	for i in _figs.size():
-		var f: Dictionary = _figs[i]
-		f.locked = locked
-		f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty() or i < 2 and _corner[i].on
-		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
-			f.erase("steady")
-			f.erase("shown")
-			continue
-		if taped:
-			var take: Array = brain.capture_tape[i]
-			# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
-			# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
-			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
-				Steady.settle(f, _dt, _tick, true, held)
-		else:
-			var turn_phase := 0.0
-			var heel_target := Vector3.INF
-			if cue.get("k") == "chute_giratorio" and cue.get("side") == i and cue.get("zone") == "body" and cue.get("hit"):
-				if absf(float(cue.p)-float(cue.at)) < .24:
-					var other: Dictionary = _figs[1-i]
-					var frame := Steady.points(other)
-					if frame.size() >= LooseBody.COUNT:
-						var belly := frame[Steady.HIP].lerp(frame[Steady.NECK],.43)
-						var near := belly.direction_to(f.frame_hip).slide(Vector3.UP).normalized()
-						heel_target = belly + near*(.46*float(other.joints.U)+.12*float(f.joints.U))
-				# Só a entrada. A volta à base segue o ritmo normal.
-				if float(cue.p) <= float(cue.at):
-					turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
-			# No fim da queda, a ponta do pé pode erguer o joelho que
-			# já recebeu o peso do tronco. Conservar os apoios do chão.
-			var support := Vector2.INF
-			if _floor.live and i == _floor._top and not _floor._lift.is_empty() and cue.get("type") == "queda":
-				var landed: PackedVector3Array = _floor.shown[i]
-				support = Vector2(landed[Mat.KN].y, landed[Mat.KN+1].y)
-			Steady.settle(f, _dt, _tick, cut, held, turn_phase, support, heel_target)
-	if not brain.in_replay():
-		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
-		brain.laid_head = Vector3.INF
-		if brain._ended and brain._winner in [0, 1] and _loose[1 - brain._winner] != null:
-			var out: PackedVector3Array = Steady.points(_figs[1 - brain._winner])
-			if out.size() == LooseBody.COUNT:
-				brain.laid_head = out[LooseBody.HEAD]
-				brain.laid_hip = out[LooseBody.HIP]
+	_steady_now = {"cut": cut, "taped": taped, "cue": cue, "held": held, "locked": locked}
+	return _steady_now
+
+
+func _steady_one(i: int, scene: Dictionary) -> void:
+	var cue: Dictionary = scene.cue
+	var cut: bool = scene.cut
+	var held: bool = scene.held
+	var locked: bool = scene.locked
+	var f: Dictionary = _figs[i]
+	f.locked = locked
+	f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty() or i < 2 and _corner[i].on
+	if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
+		f.erase("steady")
+		f.erase("shown")
+		return
+	if scene.taped:
+		var take: Array = brain.capture_tape[i]
+		# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
+		# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
+		if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
+			Steady.settle(f, _dt, _tick, true, held)
+	else:
+		var turn_phase := 0.0
+		var heel_target := Vector3.INF
+		if cue.get("k") == "chute_giratorio" and cue.get("side") == i and cue.get("zone") == "body" and cue.get("hit"):
+			if absf(float(cue.p)-float(cue.at)) < .24:
+				var other: Dictionary = _figs[1-i]
+				var frame := Steady.points(other)
+				if frame.size() >= LooseBody.COUNT:
+					var belly := frame[Steady.HIP].lerp(frame[Steady.NECK],.43)
+					var near := belly.direction_to(f.frame_hip).slide(Vector3.UP).normalized()
+					heel_target = belly + near*(.46*float(other.joints.U)+.12*float(f.joints.U))
+			# Só a entrada. A volta à base segue o ritmo normal.
+			if float(cue.p) <= float(cue.at):
+				turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
+		# No fim da queda, a ponta do pé pode erguer o joelho que
+		# já recebeu o peso do tronco. Conservar os apoios do chão.
+		var support := Vector2.INF
+		if _floor.live and i == _floor._top and not _floor._lift.is_empty() and cue.get("type") == "queda":
+			var landed: PackedVector3Array = _floor.shown[i]
+			support = Vector2(landed[Mat.KN].y, landed[Mat.KN+1].y)
+		Steady.settle(f, _dt, _tick, cut, held, turn_phase, support, heel_target)
 
 
 ## A sombra e o limite da lente seguem o último ajuste do punho e do pé.
@@ -3774,6 +3799,9 @@ func _frame_supports() -> void:
 
 
 var _steady_stamp: Array = []
+## Quem já assentou neste quadro antes de o outro posar, ou -1, e a cena em que foi.
+var _sat := -1
+var _steady_now := {}
 var _steady_clock := 0.0
 
 
