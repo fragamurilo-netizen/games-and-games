@@ -12,7 +12,7 @@ const PLACES := {"academia": ["Academia do bairro", "Gente que nunca lutou. Sai 
 	"noitada": ["Noite de ginásio", "Profissional sem empresário, com cartel para olhar."],
 	"viagem": ["Viajar atrás de talento", "Gente de outro país, quase sempre melhor do que a daqui."]}
 const LANDS := ["América do Sul", "América do Norte", "Europa", "África", "Ásia e Pacífico"]
-const PROMISE := {"": "Nenhuma", "ativo": "Quatro lutas por ano", "nacional": "Cinturão nacional em dois anos", "casa": "Luta em casa", "mundial": "Cinturão mundial em quatro anos"}
+const PROMISE := {"": "Nada", "ativo": "Quatro lutas por ano", "nacional": "Cinturão nacional em dois anos", "casa": "Luta em casa", "mundial": "Cinturão mundial em quatro anos"}
 const WISHES := [["casa", "Luta para ganhar cartel", "Alguém com nome e menos perna."], ["teste", "Luta dura", "Gente do mesmo tamanho. Vale mais no ranking."],
 	["estrada", "Bolsa maior fora de casa", "Paga bem e a torcida é do outro lado."], ["cinturao", "Um cinturão", "Nacional, continental ou internacional."]]
 const MOOD := ["Você está brincando comigo.", "Eu esperava mais do que isso.", "Está chegando perto. Me convence.", "Onde é que eu assino?"]
