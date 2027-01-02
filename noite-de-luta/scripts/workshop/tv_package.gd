@@ -70,7 +70,7 @@ static func fields() -> Array:
 
 			_drawn(D.pick("letra", "Letra", faces, "jogo", "Letra")),
 			_drawn(D.pick("numero", "Números", [["igual", "Igual à letra"]] + faces, "igual", "Letra")),
-			D.pick("caixa", "Caixa", [["alta", "TUDO ALTO"], ["normal", "Como se escreve"]], "alta", "Letra"),
+			D.pick("caixa", "Maiúsculas", [["alta", "TUDO ALTO"], ["normal", "Como se escreve"]], "alta", "Letra"),
 			D.num("espaco", "Espaço entre letras", -0.03, 0.22, 0.0, "Letra"),
 			D.num("inclina", "Inclinação", 0.0, 0.32, 0.0, "Letra"),
 

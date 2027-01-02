@@ -745,7 +745,8 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 		if k.begins_with("chute_panturrilha"):
 			return {"a": p[KN + front].lerp(p[AN + front], 0.62), "b": p[KN + front].lerp(p[AN + front], 0.22), "lo": 0.66, "hi": 1.06, "flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_SHIN)])}
 		return {"a": p[KN + front].lerp(p[HP + front], 0.14), "b": p[KN + front].lerp(p[HP + front], 0.62), "lo": 0.58, "hi": 1.04,
-			"flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_THIGH), Body3D.side_bone(front, Body3D.P_SHIN)])}
+			"flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_THIGH), Body3D.side_bone(front, Body3D.P_SHIN)]),
+			"stop": _flesh(foe, LEGS + [Body3D.B_PELVIS])}
 	if zone in ["head", "body"] and guard in ["block", "cover", "shell", "guard"] and not bool(cue.get("hit", false)):
 		var s := _near_arm(b, p)
 		var arm := [_bone(p[EL + s], p[WR + s].lerp(p[EL + s], -0.35), Apart.volumes_of(foe).arm[3] * 1.05)]
@@ -1243,6 +1244,10 @@ static func _guard_hand(_b: Blow, m: Build, goal: PackedVector3Array, p: PackedV
 	var rest := goal[WR + s] - goal[HEAD]
 	rest.y = clampf(rest.y, -0.44 * m.u, 0.10 * m.u)
 	var hand := p[WR + s].lerp(p[HEAD] + rest, keep)
+	# Ela não fica esquecida lá na frente: perto do rosto, a um antebraço dele no máximo.
+	var far := (hand - p[HEAD]).length() / m.u
+	if far > 0.90:
+		hand = p[HEAD] + (hand - p[HEAD]) * lerpf(1.0, (1.04 - 0.14 * exp((0.90 - far) / 0.14)) / far, minf(1.0, keep * 1.6))
 	var mid := (p[SH + s] + hand) * 0.5
 	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(goal[EL + s] - (goal[SH + s] + goal[WR + s]) * 0.5 + Vector3.DOWN * 0.25 * m.u, keep)
 	var arm := Motion.solve(p[SH + s], mid + bend, hand, bend, p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), 0.1, 1.0)

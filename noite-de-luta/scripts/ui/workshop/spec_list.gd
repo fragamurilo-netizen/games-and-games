@@ -35,7 +35,7 @@ func _add(f: Dictionary, v: Variant, data: Dictionary) -> void:
 	if f.tipo == "itens":
 		_items(f, v, data)
 		return
-	var name_ := I18n.t(String(f.nome))
+	var name_ := DesignSpec.word(String(f.nome))
 	var note := I18n.t(String(f.dica)) if String(f.dica) != "" else ""
 	var say := func(now: Variant) -> void: changed.emit(k, now)
 	var row: OptionRow
@@ -43,7 +43,7 @@ func _add(f: Dictionary, v: Variant, data: Dictionary) -> void:
 		"num":
 			row = SlideRow.make(f, v, say)
 		"lista" when not wide(f):
-			row = OptionRow.pick(name_, (f.ops as Array).map(func(op: Array) -> Array: return [op[0], I18n.t(String(op[1]))]), v, say, note)
+			row = OptionRow.pick(name_, (f.ops as Array).map(func(op: Array) -> Array: return [op[0], DesignSpec.word(String(op[1]))]), v, say, note)
 		"chave":
 			row = OptionRow.toggle(name_, v, say, note)
 		"cor":
@@ -60,7 +60,7 @@ func _add(f: Dictionary, v: Variant, data: Dictionary) -> void:
 ## As peças, da que está por cima para a que está por baixo.
 func _items(f: Dictionary, list: Array, data: Dictionary) -> void:
 	_has_items = true
-	var fresh := OptionRow.go(I18n.t("Criar") + ": " + I18n.t(String(f.nome)).to_lower(), adding.emit.bind(f), "", DesignSpec.shown(f, list) if not list.is_empty() else "")
+	var fresh := OptionRow.go(I18n.t("Criar") + ": " + DesignSpec.word(String(f.nome)).to_lower(), adding.emit.bind(f), "", DesignSpec.shown(f, list) if not list.is_empty() else "")
 	fresh.name = "Nova"
 	add(fresh)
 	for n in list.size():

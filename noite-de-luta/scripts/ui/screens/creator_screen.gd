@@ -250,7 +250,7 @@ func _sync_rail() -> void:
 		_tab_box.add_child(UIKit.scroll_tabs(_tabs(), _tab, _open_tab))
 	if _strip_box != null:
 		UIKit.clear(_strip_box)
-		var items := _parts(_tab).map(func(it: Array) -> Array: return [_part_key(it), CHILD.get(_part_key(it), it[1])])
+		var items := _parts(_tab).map(func(it: Array) -> Array: return [_part_key(it), DesignSpec.word(CHILD.get(_part_key(it), it[1]))])
 		if items.size() > 1:
 			_strip_box.add_child(UIKit.scroll_tabs(items, _part_key([_kind, _group]), _turn_to))
 

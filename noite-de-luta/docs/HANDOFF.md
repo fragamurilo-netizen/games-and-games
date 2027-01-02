@@ -22,9 +22,16 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
 
-## Em aberto — Interface e menus em cartaz e fita
+### Modo atleta (frente 9)
 
-Frente 8 da 4.63, branch `claude/project-thread-81073x`. A versão e o código do APK não subiram. [As peças e as regras](INTERFACE_CARTAZ.md).
+- Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).
+- A aba Propostas virou **Celular**. `athlete_screen.gd` saiu.
+- O relatório de `fight_training.gd` diz quem venceu o round (`winner`), e `sparring_screen.gd` esconde "Mais um round" quando a carreira pede um round só (`one`).
+- Uns 4 mil textos novos em inglês e espanhol, sem revisão de falante nativo.
+
+### Interface e menus em cartaz e fita (frente 8)
+
+Branch `claude/project-thread-81073x`. A versão e o código do APK não subiram. [As peças e as regras](INTERFACE_CARTAZ.md).
 
 - Todas as telas fora da luta foram redesenhadas: menu, Assistir, opções, pausa, empresário, presidente, modos, boxe rápido, notícias. Os fundos feitos por IA saíram; entraram fotos da arena e da academia do próprio jogo.
 - Opções gráficas: 33 ajustes, iguais na pausa e no menu. O que cada um faz na imagem está em `scripts/core/graphics_options.gd`.

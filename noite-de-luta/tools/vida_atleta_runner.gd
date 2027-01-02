@@ -913,10 +913,10 @@ func _week() -> void:
 	if not check(p.screen_name == "promo", "A tecla abre a cena"):
 		return
 	for k: String in steps:
-		for i in 90:
+		# A cena espera o corpo dos dois ficar pronto: conta tempo, não quadros (PC com placa roda 90 quadros num piscar).
+		var wait := Time.get_ticks_msec()
+		while not (p._act != null and String(p._step) == k and p._jobs.is_empty()) and Time.get_ticks_msec() - wait < 30000:
 			await frames(1)
-			if p._act != null and String(p._step) == k and p._jobs.is_empty():
-				break
 		check(String(p._step) == k and p._act != null, "Cena aberta: " + k)
 		Promo.skip(w, f, k)
 		p._after(true)
@@ -1901,12 +1901,13 @@ func _farewell() -> void:
 		return
 	var a: Control = s._act
 	a.touch = not "--pc" in OS.get_cmdline_user_args()
-	a.get_script().ROBOT = int(arg("escolha", "1"))
+	var robot: GDScript = a.get_script()
+	robot.ROBOT = int(arg("escolha", "1"))
 	var times: Array = Array(arg("fotos", "2,7,14,16,21,24,27,28.4,31,34,38,43,46").split(",")).map(func(t: String) -> float: return float(t))
 	var t := 0.0
 	var taken := 0
 	var last := ""
-	while not s._done and t < float(arg("ate", "90")):
+	while is_instance_valid(s) and not s._done and t < float(arg("ate", "90")):
 		t += 0.034
 		s._process(0.034)
 		s._view._process(0.034)
@@ -1916,7 +1917,7 @@ func _farewell() -> void:
 		if taken < times.size() and t > float(times[taken]):
 			taken += 1
 			await shot("%02d-%s" % [taken, a.phase])
-	a.get_script().ROBOT = -1
+	robot.ROBOT = -1
 	check(f.retired and UIManager.current().screen_name == "athlete_turn", "Carreira fechada em %.0f s" % t)
 	await rest(0.5)
 	await shot("99-depois")

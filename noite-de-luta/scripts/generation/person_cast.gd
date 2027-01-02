@@ -190,11 +190,11 @@ static func cost(want: Dictionary, who: Dictionary) -> float:
 		score += 1.4
 	var cut: String = who.corte
 	if cut != want.cut:
-		score += 0.55 * float(want.cuts.get(cut, FAR))
+		score += 0.55 * float(want.cuts.get(cut, FAR)) * float(want.get("firm", 1.0))
 	var beard: String = who.barba
 	if beard != want.beard:
-		score += 0.55 * float(want.beards.get(beard, FAR))
-	score += absf(float(want.root) - float(who.raiz)) * 3.0
+		score += 0.55 * float(want.beards.get(beard, FAR)) * float(want.get("firm", 1.0))
+	score += absf(float(want.root) - float(who.raiz)) * 3.0 * float(want.get("firm", 1.0))
 	var gap := float(who.idade) - float(want.age)
 	score += maxf(0.0, absf(gap) - 3.0) * (0.20 if gap > 0.0 else 0.10)
 	# Peso pesado tem cara e pescoço de peso pesado: longe demais da balança, a foto desmente a ficha.
@@ -292,19 +292,28 @@ static func mark(used: Dictionary, pairs: Dictionary, code: int) -> void:
 		pairs[b] = int(pairs.get(b, 0)) + 1
 
 
+## Até onde um corte ou uma barba ainda é vizinho do que a foto mostra.
+const KEEP := 1.25
+
+
 ## O desenho 2D, o 3D e o texto da ficha passam a mostrar o corte, a barba e a
 ## cor de cabelo que se veem na foto.
 static func dress(f: Fighter, face: Dictionary, person: int) -> void:
 	var who: Dictionary = People.people[first_of(int(f.look[FIELD]))]
 	var cut := String(who.corte)
 	var style := int(face.style)
-	if cut_kind(style, bool(face.get("balding", false))) != cut:
+	# O personagem do mundo fictício fica com o cabelo e a barba do atleta quando a foto mostra algo vizinho.
+	var firm := f.look.has(VisualIdentity.BORN)
+	var kind := cut_kind(style, bool(face.get("balding", false)))
+	if kind != cut and not (firm and float((NEAR.get(kind, {}) as Dictionary).get(cut, FAR)) <= KEEP):
 		var list: Array = STYLE_FOR_WOMAN.get(cut, STYLE_FOR[cut]) if f.is_female() else STYLE_FOR[cut]
 		style = int(list[posmod(hash([person, "corte"]), list.size())])
 	f.look["hs"] = style
 	if not f.is_female():
 		var beard := int(face.beard)
-		f.look["bd"] = beard if beard_kind(beard) == String(who.barba) else int(BEARD_FOR[who.barba])
+		var grown := beard_kind(beard)
+		var same := grown == String(who.barba) or (firm and float((BEARD_NEAR.get(grown, {}) as Dictionary).get(who.barba, FAR)) <= KEEP)
+		f.look["bd"] = beard if same else int(BEARD_FOR[who.barba])
 	var colors: Array = HAIR_FOR.get(who.cor, [])
-	if not colors.is_empty() and int(face.hair_i) not in colors:
+	if not colors.is_empty() and int(face.hair_i) not in colors and not (firm and absf(float(who.raiz) - sqrt((face.hair as Color).get_luminance())) < 0.09):
 		f.look["hc"] = int(colors[0])

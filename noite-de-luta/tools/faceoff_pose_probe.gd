@@ -11,7 +11,7 @@ var ground_error := 0.0
 func _test(r: Rig2D) -> void:
 	var actor := Node3D.new()
 	var b := Human3D.make(r, actor)
-	var lengths := [r.upper_arm, r.forearm, r.thigh_length, r.shin_length]
+	var lengths := [r.upper_arm, r.forearm, r.thigh_length, b.shank(0)]
 	for side in 2:
 		Guard.pose(b, r, null, side)
 		var chest: Transform3D = b._world[Body3D.B_CHEST]

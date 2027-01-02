@@ -11,7 +11,7 @@ var _photo: Texture2D
 static func make(f: Dictionary, now: int, act: Callable, note := "") -> PersonRow:
 	var r := PersonRow.new()
 	r.kind = Kind.GO
-	r.title = I18n.t(String(f.nome))
+	r.title = DesignSpec.word(String(f.nome))
 	r.hint = note
 	r.values = [[0, I18n.t(String(f.get("vazio", "")))]]
 	r._bank = f.banco
