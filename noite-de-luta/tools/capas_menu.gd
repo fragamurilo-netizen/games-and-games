@@ -29,6 +29,14 @@ const PLANOS := {
 		"olho": Vector3(-3.4, -1.5, 7.4), "mira": Vector3(-2.2, -0.35, 0), "lente": 36.0,
 		"olho_cel": Vector3(-3.4, -1.5, 7.4), "mira_cel": Vector3(-1.5, -0.3, 0), "lente_cel": 40.0},
 }
+## Cenários sem ninguém, para o fundo das telas (`--planos=arena,grade,…`): a luta sai da frente da câmera.
+const CENARIOS := {
+	"arena": {"cena": "vazia", "semente": 21, "olho": Vector3(-34, 24, 52), "mira": Vector3(0, 6, 0), "lente": 62.0},
+	"octogono": {"cena": "vazia", "semente": 21, "olho": Vector3(20, 9, 34), "mira": Vector3(-4, 5, 0), "lente": 55.0},
+	"grade": {"cena": "vazia", "semente": 21, "grade": true, "olho": Vector3(-12, 5, 16.5), "mira": Vector3(4, 4.5, -4), "lente": 38.0},
+	"passarela": {"cena": "corredor", "t": 3.0, "semente": 78, "olho": Vector3(-90, 8, 0), "mira": Vector3(0, 6, 0), "lente": 50.0},
+	"academia": {"cena": "salao", "semente": 7, "olho": Vector3(20, 6, 16), "mira": Vector3(-10, 4, -10), "lente": 60.0},
+}
 
 var _cmd := {}
 
@@ -55,7 +63,7 @@ func _run() -> void:
 			jobs.append([key, int(n)])
 	for job: Array in jobs:
 		var key: String = job[0]
-		var p: Dictionary = PLANOS[key].duplicate()
+		var p: Dictionary = (PLANOS[key] if PLANOS.has(key) else CENARIOS[key]).duplicate()
 		if _arg("t") != "":
 			p["t"] = float(_arg("t"))
 		if _arg("golpe") != "":
@@ -69,6 +77,9 @@ func _run() -> void:
 				p[n] = p[n + "_cel"]
 		if p.cena == "fila":
 			await _line_up(p, key, out)
+			continue
+		if p.cena == "salao":
+			await _gym(p, key, out)
 			continue
 		var pair := await _stage(p)
 		if pair.is_empty():
@@ -210,6 +221,36 @@ func _line_up(p: Dictionary, key: String, out: String) -> void:
 	await process_frame
 
 
+## O salão da academia 3D, sem ninguém.
+func _gym(p: Dictionary, key: String, out: String) -> void:
+	var view: Control = (load("res://scripts/ui/gym3d/place_view.gd") as GDScript).new()
+	root.add_child(view)
+	var gym: RefCounted = (load("res://scripts/ui/gym3d/place_gym.gd") as GDScript).new()
+	view.call("build", func(place: Variant): gym.call("build", place, {"tier": int(_arg("nivel", "3")), "name": "CagePulse", "short": "CP", "c1": Color("#8C1D2B"),
+		"c2": Color("#F1F0EC"), "seed": int(p.semente), "wins": 4, "flags": ["BRA", "USA", "MEX", "ARG", "GEO", "RUS"], "clock": "18:42", "posters": []}))
+	view.set_process(false)
+	var cams: Array = [[p.olho, p.mira, p.lente]]
+	if _arg("ensaio") != "" and _arg("cams") != "":
+		cams = []
+		for row in _arg("cams").split(";"):
+			var n := row.split_floats(",")
+			cams.append([Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]), n[6]])
+	view.size = root.size
+	await process_frame
+	var cam: Camera3D = view.get("cam")
+	(view.get("_view") as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for i in cams.size():
+		cam.look_at_from_position(cams[i][0], cams[i][1])
+		cam.fov = cams[i][2]
+		cam.force_update_transform()
+		for k in 3:
+			RenderingServer.force_draw()
+		root.get_texture().get_image().save_png("%s/%s_%02d.png" % [out, key, i] if cams.size() > 1 else "%s/%s.png" % [out, key])
+		print("foto ", key, " ", i)
+	view.queue_free()
+	await process_frame
+
+
 func _stage(p: Dictionary) -> Array:
 	seed(int(p.semente))
 	var w := GameWorld.new()
@@ -226,8 +267,8 @@ func _stage(p: Dictionary) -> Array:
 	else:
 		st.setup(w, a, b)
 	st.production = 2
-	st.intro = scene in ["encarada", "entrada"]
-	st.walkout = scene == "entrada"
+	st.intro = scene in ["encarada", "entrada", "corredor"]
+	st.walkout = scene in ["entrada", "corredor"]
 	st.time_scale = AppSettings.FIGHT_MOTION[0]
 	st.size = Vector2(root.size)
 	st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": "Luta principal", "rounds": 5, "title": scene == "campeao"}
@@ -241,7 +282,11 @@ func _stage(p: Dictionary) -> Array:
 	match scene:
 		"troca", "ringue":
 			await _exchange(st, view, p)
-		"entrada":
+		"vazia":
+			for i in 40:
+				await _tick(st, view, 0.05)
+			_clear(view)
+		"entrada", "corredor":
 			st.add_beat({"type": "round", "side": -1, "pos": "solto", "top": -1, "g": "", "cage": false, "dist": 1, "r": 1, "n": 1, "t": 0.0})
 			for i in 4:
 				st._process(1.0 / 60.0)
@@ -251,6 +296,8 @@ func _stage(p: Dictionary) -> Array:
 			view._snap = true
 			for i in 24:
 				await _tick(st, view)
+			if scene == "corredor":
+				_clear(view)
 		"encarada":
 			st.add_beat({"type": "round", "side": -1, "pos": "solto", "top": -1, "g": "", "cage": false, "dist": 1, "r": 1, "n": 1, "t": 0.0})
 			var guard := 0
@@ -261,6 +308,14 @@ func _stage(p: Dictionary) -> Array:
 		"campeao":
 			await _champion(st, view, w, a, b, p)
 	return [st, view]
+
+
+## Tira os lutadores e o árbitro da cena. O público, as câmeras e os córneres ficam.
+func _clear(view: FightView3D) -> void:
+	print("raio do octógono ", view._oct, " câmera ", view._cam_pos, " mira ", view._cam_look)
+	for fig: Dictionary in view._figs + [view._ref_fig]:
+		if fig.has("root"):
+			(fig.root as Node3D).visible = false
 
 
 func _tick(st: FightStage2D, view: FightView3D, dt := 1.0 / 60.0) -> void:

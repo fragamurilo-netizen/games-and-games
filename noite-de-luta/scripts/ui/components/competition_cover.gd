@@ -4,8 +4,6 @@ extends Control
 const Watch := preload("res://scripts/systems/competition_watch.gd")
 const Guide := preload("res://scripts/ui/components/competition_guide.gd")
 const Index := preload("res://scripts/ui/components/league_index.gd")
-const ARENA := preload("res://assets/ui/menu/bastidores.png")
-const STAGE := preload("res://assets/ui/eventos/noites.png")
 var _p: Dictionary
 var _portraits: Array[Portrait] = []
 var _logo: TextureRect
@@ -120,11 +118,7 @@ func _draw() -> void:
 	var ink: Color = _p.stripe
 	var key: Color = _p.highlight
 	var style := String(_p.layout)
-	var bg := STAGE if style in ["seal","ticket","mast"] else ARENA
-	var idx := 1 if style == "seal" else (2 if style in ["rail","ticket"] else 0)
-	var band := Vector2(bg.get_width()-8,bg.get_height()/3.0-8)
-	var target := size * minf(band.x/w,band.y/h)
-	draw_texture_rect_region(bg,box,Rect2(Vector2(4,idx*bg.get_height()/3.0+4)+(band-target)/2,target))
+	ArenaArt.paint(self, box, ArenaArt.Scene.CAGE if style in ["seal","ticket","mast"] else ArenaArt.Scene.ARENA)
 	draw_rect(box,Color(_p.panel,0.61))
 	OrgLook.draw_pattern(self,box,_p.pattern,Color(key,0.075),1.5)
 	match style:

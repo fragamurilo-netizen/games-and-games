@@ -12,6 +12,8 @@ var _head: Control
 var _key := ""
 var _delay: Timer
 var _next := Callable()
+## As abas da página, que param no alto quando ela corre: a peça para embaixo delas.
+var cover: Control
 
 
 func _init() -> void:
@@ -73,7 +75,7 @@ func _soon(key: String, build: Callable) -> void:
 func settle() -> void:
 	if not is_instance_valid(_head) or not is_instance_valid(_page) or not is_inside_tree():
 		return
-	var top := global_position.y - _page.global_position.y
+	var top := global_position.y - _page.global_position.y - (cover.size.y if is_instance_valid(cover) else 0.0)
 	_head.position.y = clampf(_scroll.scroll_vertical + UITokens.S2 - top, 0.0, maxf(0.0, size.y - _head.size.y))
 	# Mexer na posição antes de a coluna ter largura gravaria a largura mínima da peça como sobra à direita.
 	_head.offset_left = 0.0

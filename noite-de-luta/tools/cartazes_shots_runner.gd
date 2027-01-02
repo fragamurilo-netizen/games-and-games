@@ -6,7 +6,6 @@ extends Node
 
 const NightArt := preload("res://scripts/ui/night_art/night_art.gd")
 const NightPoster := preload("res://scripts/ui/night_art/night_poster.gd")
-const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 const NightFigure := preload("res://scripts/ui/night_art/night_figure.gd")
 var out_dir := "user://cartazes"
 var fails := 0
@@ -80,9 +79,8 @@ func _ready() -> void:
 			if page < 2:
 				grid.add_child(NightPoster.make(w, it[0], room.x / 4.0 - 6.0))
 			else:
-				var hold := NightHero.stage(w, it[0], it[1], int(room.y / 3.0) - 8, null, true)
-				FeaturedArt.opening_background(hold, w, it[0], it[1])
-				hold.custom_minimum_size.x = room.x / 3.0 - 6
+				var hold := FightPoster.of_bout(w, it[1], it[0], true)
+				hold.custom_minimum_size = Vector2(room.x / 3.0 - 6, room.y / 3.0 - 8)
 				grid.add_child(hold)
 		for i in 900:
 			await get_tree().process_frame

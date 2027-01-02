@@ -261,35 +261,6 @@ static func social_money_card(w: GameWorld, f: Fighter) -> Control:
 
 # --- Peso e dieta ----------------------------------------------------------------------------
 
-static func diet_card(w: GameWorld, f: Fighter, on_change: Callable) -> Control:
-	var card := UIKit.card("Card", UITokens.S1)
-	var c := WeightPlan.cut_for(f, f.division)
-	_head(card, "Peso e dieta", WeightPlan.cut_label(c), WeightPlan.cut_color(c), -1 if WeightPlan.cut_color(c) in [UIColors.RED, UIColors.ORANGE] else 1)
-	card.add_child(UIKit.kv("Corte para a categoria", "%d%%" % int(round(c * 100.0)), WeightPlan.cut_color(c)))
-	var items: Array = []
-	for k: String in WeightPlan.DIETS:
-		items.append([k, WeightPlan.diet_name(k)])
-	card.add_child(UIKit.segment(items, f.diet, func(k: String):
-		WeightPlan.set_diet(w, f, k)
-		GameManager.save_now()
-		on_change.call()))
-	card.add_child(UIKit.label(String(WeightPlan.diet_of(f).get("desc", "")), "Small", true))
-	var why := WeightPlan.block_reason(w, f)
-	var btn := UIKit.button("Avaliar troca de categoria", "GhostButton", func():
-		var msg := WeightPlan.request(w, f)
-		GameManager.save_now()
-		var d := Decisions.find(w, "div", f.id)
-		if not d.is_empty():
-			DecisionSheet.open(w, int(d["id"]), on_change)
-		elif msg != "":
-			UIManager.info("Categoria", msg)
-		on_change.call())
-	btn.disabled = why != ""
-	card.add_child(btn)
-	if why != "":
-		card.add_child(UIKit.label(why, "Muted", true))
-	return UIKit.card_panel(card)
-
 
 # --- Evolução e lutas ------------------------------------------------------------------------
 
@@ -396,21 +367,3 @@ static func alumni_block(w: GameWorld, limit: int = 30) -> Control:
 		var why := "%s · %s" % [Alumni.why_text(String(st.get("why", ""))), Fmt.month_year(int(d["month"]), int(d["year"]))]
 		box.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "Hoje: %s" % Alumni.now_text(w, f), Color(0, 0, 0, 0), Alumni.stint_text(st), null, why))
 	return box
-
-
-## Clima da comissão técnica e o jeito de cada um.
-static func crew_card(w: GameWorld) -> Control:
-	var t := w.user_team()
-	if t == null:
-		return null
-	var card := UIKit.card("Card", UITokens.S1)
-	_head(card, "Comissão técnica", Crew.climate_label(t.climate), Crew.climate_color(t.climate), -1 if Crew.climate_color(t.climate) in [UIColors.RED, UIColors.ORANGE] else (1 if Crew.climate_color(t.climate) == UIColors.GREEN else 0))
-	card.add_child(UIKit.bar(t.climate, 100.0, Crew.climate_color(t.climate), 8))
-	if t.staff.is_empty():
-		card.add_child(UIKit.label("Sem staff contratado.", "Muted", true))
-	for s: Dictionary in t.staff:
-		card.add_child(UIKit.kv("%s · %s" % [String(s["name"]), StaffMarket.role_name(String(s["role"])).to_lower()], Crew.pers_name(s)))
-	var pair := Crew.conflict_pair(t)
-	if not pair.is_empty():
-		card.add_child(UIKit.colored("%s e %s não se bicam." % [String((pair[0] as Dictionary)["name"]), String((pair[1] as Dictionary)["name"])], UIColors.ORANGE, "Small", true))
-	return UIKit.card_panel(card)

@@ -430,7 +430,7 @@ func _physio(c: Vector2, turn := 0.0) -> void:
 func _tv(at: Vector3, span: Vector2, turn: float, seat: Vector2) -> void:
 	s.box(at, Vector3(span.x, span.y, 0.05), BLACK, Place.METAL, turn)
 	var out := Vector3(sin(turn), 0, cos(turn))
-	s.slice(at + out * 0.030, span - Vector2(0.06, 0.06), load("res://assets/ui/eventos/confronto.jpg"), Rect2(0.02, 0.0, 0.96, 1.0), turn, Color(1, 1, 1))
+	s.slice(at + out * 0.030, span - Vector2(0.06, 0.06), load(ART[0]), Rect2(0.02, 0.0, 0.96, 1.0), turn, Color(1, 1, 1))
 	s.lamp(at + out * 0.5, Color("#6FA6D8"), 0.35, 2.0)
 	s.props["tv"] = {"at": at + out * 0.034, "turn": turn, "span": span - Vector2(0.07, 0.07)}
 	s.spot("video", "Sala de vídeo", seat, Vector2(at.x, at.z), 1.1)
@@ -468,7 +468,7 @@ func _logo_wall(at: Vector3, tall: float, turn: float, title: String) -> void:
 # --- Parede com história ---------------------------------------------------------------------
 
 const FLAGS := preload("res://scripts/ui/components/nation_flag.gd")
-const ART := ["res://assets/ui/eventos/noites.png", "res://assets/ui/menu/bastidores.png"]
+const ART := ["res://assets/ui/cenarios/octogono.webp", "res://assets/ui/cenarios/passarela.webp", "res://assets/ui/cenarios/arena.webp"]
 
 
 ## Bandeiras de quem treina na casa.
@@ -493,8 +493,8 @@ func _poster(at: Vector3, turn: float, tall: float, card: Dictionary, pick: int)
 		return
 	var wide := tall * 0.70
 	s.box(at, Vector3(wide + 0.05, tall + 0.05, 0.02), BLACK, Place.PAINT, turn)
-	var art: Texture2D = load(ART[pick % 2])
-	s.slice(at + out * 0.014, Vector2(wide, tall), art, Rect2(0.08 + 0.17 * (pick % 4), 0.02 + 0.333 * (pick % 3), 0.233, 0.30), turn, [Color(0.95, 0.62, 0.58), Color(0.66, 0.78, 0.98), Color(0.98, 0.86, 0.62)][pick % 3])
+	var art: Texture2D = load(ART[pick % ART.size()])
+	s.slice(at + out * 0.014, Vector2(wide, tall), art, Rect2(0.16 + 0.09 * (pick % 4), 0.02, 0.3885, 0.9866), turn, [Color(0.95, 0.62, 0.58), Color(0.66, 0.78, 0.98), Color(0.98, 0.86, 0.62)][pick % 3])
 	var names := [String(card.get("a", "")), String(card.get("b", ""))]
 	for k in 2:
 		var text: String = names[k].to_upper()

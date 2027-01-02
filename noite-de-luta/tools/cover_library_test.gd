@@ -28,12 +28,6 @@ func test() -> void:
 	sliders[2].value = 1.77
 	Photo._framing.clear()
 	assert(Photo.framing(key).is_equal_approx(Vector3(.5, .82, 1.77)))
-	var old := AppSettings.cover_filter
-	for i in 3:
-		AppSettings.cover_filter = i
-		Photo.apply_filter(shelf.preview)
-		await process_frame
-	AppSettings.cover_filter = old
 	Photo.restore(key)
 	assert(not Photo.custom(key))
 	assert(FileAccess.get_file_as_bytes(location) == data)

@@ -25,7 +25,7 @@ static func make(title: String, heads: Array, rows: Array, second := UIColors.L_
 	t._heads = heads
 	t._lines = rows
 	t._second = second
-	t.custom_minimum_size.y = 44.0 + rows.size() * t._row
+	t.custom_minimum_size.y = t._high() + rows.size() * t._row
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.resized.connect(t.queue_redraw)
@@ -49,8 +49,13 @@ func bill() -> PaperTable:
 	_ranked = false
 	_cut = _lines.size() - 1
 	_row = 40.0
-	custom_minimum_size.y = 44.0 + _lines.size() * _row
+	custom_minimum_size.y = _high() + _lines.size() * _row
 	return self
+
+
+## A altura do cabeçalho; sem título nem nome de coluna, a tabela começa na primeira linha.
+func _high() -> float:
+	return 44.0 if _title != "" or _heads.any(func(h: Variant) -> bool: return String(h) != "") else 2.0
 
 
 ## Duas casas comparadas: sem posição, sem soma, e a maior de cada linha em tinta cheia.
@@ -80,11 +85,13 @@ func _draw() -> void:
 		PosterLabel.print_line(self, Rect2(x, 0, cols[k], 36), String(_heads[k]).to_upper(), 21, Color(_ink, 0.62), 84.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		x += cols[k]
 	var left := 38.0 if _ranked else 0.0
+	var high := _high() - 2.0
 	for i in _lines.size():
 		var r: Array = _lines[i]
-		var y := 42.0 + i * _row
+		var y := high + i * _row
 		var heavy := i == _cut
-		draw_rect(Rect2(0, y, w, 3.0 if heavy else 1.0), Color(_ink, 0.9 if heavy else 0.22))
+		if y > 0.0:
+			draw_rect(Rect2(0, y, w, 3.0 if heavy else 1.0), Color(_ink, 0.9 if heavy else 0.22))
 		if _ranked:
 			PosterLabel.print_line(self, Rect2(0, y, 32, _row), str(_places[i] if not _places.is_empty() else i + 1), 26, Color(_ink, 0.62), 90.0)
 		var tall := 33 if _ranked else (30 if heavy else 26)
