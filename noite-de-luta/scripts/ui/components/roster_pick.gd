@@ -12,7 +12,6 @@ signal stepped(direction: int)
 
 const Roster := preload("res://scripts/systems/exhibition_roster.gd")
 const FACE_TEXT := 25.0
-const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 
 ## 1 é a lista; mais que isso, a parede de rostos.
 var cols := 1:
@@ -85,7 +84,7 @@ func fill(list: Array, at: int, world_of: Callable) -> void:
 	var pair := func(f: Fighter) -> Array: return [world_of.call(f), f]
 	if cols == 1:
 		# Na lista o rosto é menor que o do cartaz, que precisa do dele pronto para trocar na hora.
-		prepare(list.slice(maxi(0, seen_to - _faces.size()), seen_to).map(pair), MatchPoster.BUST)
+		prepare(list.slice(maxi(0, seen_to - _faces.size()), seen_to).map(pair), MatchPoster.DRAFT)
 	prepare(list.slice(seen_to, seen_to + _faces.size()).map(pair), int(_face_side()))
 
 
@@ -222,7 +221,7 @@ func _process(delta: float) -> void:
 		_speed = 0.0 if _off <= 0.0 or _off >= _most() else _speed * exp(-delta * 4.0)
 	else:
 		_speed = 0.0
-		if not _ahead.is_empty() and Portraits.pending() < (1 if Figure.busy() else 4):
+		if not _ahead.is_empty() and Portraits.pending() < 4:
 			var next: Array = _ahead.pop_front()
 			Portraits.want(Portraits.spec_of(next[0], next[1]), int(next[2]))
 		if _ahead.is_empty():

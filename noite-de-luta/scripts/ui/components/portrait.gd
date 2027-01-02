@@ -367,6 +367,8 @@ var bust := false:
 		if is_inside_tree() and _spec.has("photo_path"):
 			_ask()
 
+## O tamanho menor que fica no lugar enquanto o pedido não chega, se já estiver na memória (o rosto da lista).
+var draft := 0
 var _spec: Dictionary = {}
 var _px := 64
 var _key := 0
@@ -488,30 +490,46 @@ func _exit_tree() -> void:
 	_asked = false
 
 
-func _fiction() -> bool:
-	return _spec.get("procedural", false) and not _spec.get("roster", false) and not _spec.has("photo") and not _spec.has("scan")
+func _fiction(spec := _spec) -> bool:
+	return spec.get("procedural", false) and not spec.get("roster", false) and not spec.has("photo") and not spec.has("scan")
 
 
 func _ask() -> void:
 	if _asked and not _real:
 		Portraits.release(_key, self)
 	_asked = true
-	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
-	var px := int(_px * zoom) if cutout and not _spec.get("studio", false) else _px
-	var spec := _spec
-	if cutout and _fiction() and _px >= 96 and not _spec.has("press_side"):
-		spec = _spec.duplicate()
+	var spec := _posed(_spec)
+	_key = Portraits.want(spec, _size_of(spec, _px), self)
+	_tex = Portraits.texture(_key)
+	_real = _tex != null
+	if not _real and draft > 0:
+		_tex = Portraits.texture(Portraits.key_of(_spec, Portraits.bucket_for(draft)))
+	_pick_material()
+	queue_redraw()
+
+
+## Deixa pronta a foto de outro atleta, no mesmo quadro em que ela vai aparecer aqui.
+func prepare(spec: Dictionary, px: int) -> void:
+	if spec.has("photo_path"):
+		RealPhotos.bind_photo(spec)
+	Portraits.want(_posed(spec), _size_of(spec, px))
+
+
+## Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
+func _size_of(spec: Dictionary, px: int) -> int:
+	return int(px * zoom) if cutout and not spec.get("studio", false) else px
+
+
+func _posed(spec: Dictionary) -> Dictionary:
+	if cutout and _fiction(spec) and _px >= 96 and not spec.has("press_side"):
+		spec = spec.duplicate()
 		spec["press_side"] = -1 if flip else 1
-	if bust and cutout and _spec.has("photo"):
-		spec = _spec.duplicate()
+	if bust and cutout and spec.has("photo"):
+		spec = spec.duplicate()
 		spec.photo = String(spec.photo) + ("#pose" if ranking_pose else "#bust")
 		spec["ranking_pose"] = ranking_pose
 		spec["bust"] = true
-	_key = Portraits.want(spec, px, self)
-	_tex = Portraits.texture(_key)
-	_real = _tex != null
-	_pick_material()
-	queue_redraw()
+	return spec
 
 
 ## O pedido foi descartado quando ninguém olhava e alguém voltou a olhar: pede de novo.

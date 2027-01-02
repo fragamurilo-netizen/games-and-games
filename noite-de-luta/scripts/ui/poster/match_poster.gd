@@ -2,19 +2,24 @@ class_name MatchPoster
 extends FightPoster
 ## O cartaz que se monta ao vivo na seleção de lutador: a tinta e a marca da competição, os dois corpos em 3D
 ## impressos em guarda, um de frente para o outro, e os nomes em tipo de madeira. Trocar de atleta, de liga ou de
-## cinturão reimprime só o que mudou. Sem 3D no aparelho entram os bustos, como nos outros cartazes.
+## cinturão reimprime só o que mudou. Na seleção de lutador, e sem 3D no aparelho, entram as fotos, como nos outros cartazes.
 
 const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 const PRINT := preload("res://scripts/ui/poster/corpo.gdshader")
 ## Onde começa a cabeça e onde a folha corta o corpo, em fração da altura da imagem.
 const CROWN := 0.10
 const CUT := 0.545
+const FACE := 300
+## A foto menor, a da lista: fica no lugar até a grande chegar.
+const DRAFT := 150
 const CORNERS := [Color("#D20A0A"), Color("#1F55B4")]
 
 signal touched(side: int)
 
 ## Com um atleta só (Fliperama, Torneio, Reinado), o cartaz é dele e traz as marcas na outra metade.
 var alone := false
+## Só as fotos, sem montar corpo nenhum: trocar de atleta é na hora.
+var photo := false
 ## De quem é a vez de escolher: a fita vai no nome dele. -1 quando a escolha aparece ao lado, na lista.
 var turn := -1:
 	set(v):
@@ -34,17 +39,15 @@ var marks: Array = []
 ## O que vai em letra de cartaz no lugar do nome de cada um (a escola dele); o nome desce para o pé, no lugar do cartel.
 var titles: Array = []
 var _bodies: Array[Figure] = []
-## O rosto de cada um, que aparece na hora e fica até o corpo dele sair da montagem.
-var _busts: Array[Portrait] = []
-const BUST := 150
 ## Os corpos são mais altos que o cartaz: o que passa da folha dos nomes fica cortado aqui.
 var _stage: Control
 var _taps: Array[Button] = []
 
 
-static func table(single := false) -> MatchPoster:
+static func table(single := false, only_photo := false) -> MatchPoster:
 	var p := MatchPoster.new()
 	p.alone = single
+	p.photo = only_photo or not Figure.solid()
 	p._make()
 	for i in (1 if single else 2):
 		p._tap(i)
@@ -71,18 +74,13 @@ func _cast() -> void:
 	_stage = Control.new()
 	_stage.clip_contents = true
 	_layer(_stage, false)
-	if not Figure.solid():
-		return
 	for i in (1 if alone else 2):
-		var face := Portrait.new()
-		face.cutout = true
-		face.inked = true
-		face.flip = i == 1
-		face.hide()
-		_busts.append(face)
-		_stage.add_child(face)
+		if photo:
+			_face(i, null, null)
+			_faces[i].draft = DRAFT
+			_faces[i].hide()
+			continue
 		var g := Figure.new(i)
-		g.waiting.connect(_stand_in.bind(i))
 		g.faceoff = true
 		g.printed = true
 		var m := ShaderMaterial.new()
@@ -92,21 +90,6 @@ func _cast() -> void:
 		_stage.add_child(g)
 
 
-func _stand_in(on: bool, i: int) -> void:
-	var face := _busts[i]
-	if face.has_meta(&"saida"):
-		(face.get_meta(&"saida") as Tween).kill()
-		face.remove_meta(&"saida")
-	if on or not face.visible or not Anim.on() or not is_inside_tree():
-		face.modulate.a = 1.0
-		face.visible = on
-		return
-	var leave := create_tween()
-	leave.tween_property(face, ^"modulate:a", 0.0, 0.14)
-	leave.tween_callback(face.hide)
-	face.set_meta(&"saida", leave)
-
-
 ## Põe o atleta no lado dele. `guard` é a escolha confirmada: ele vira de perfil para o rival.
 func seat(i: int, w: GameWorld, f: Fighter, guard := false) -> void:
 	if i == 0:
@@ -114,32 +97,27 @@ func seat(i: int, w: GameWorld, f: Fighter, guard := false) -> void:
 	else:
 		b = f
 	_taps[i].accessibility_name = f.display_name() if f != null else ""
+	if photo:
+		_faces[i].visible = f != null
 	if f == null:
 		_type.queue_redraw()
 		return
-	if _bodies.is_empty():
-		if _faces.size() <= i:
-			_face(_faces.size(), w, f)
-			move_child(_faces[-1], _back.get_index() + 1)
-		else:
-			_faces[i].setup(Portraits.spec_of(w, f), 300)
-			_faces[i].custom_minimum_size = Vector2.ZERO
+	if photo:
+		_faces[i].setup(Portraits.spec_of(w, f), FACE)
+		_faces[i].custom_minimum_size = Vector2.ZERO
 	else:
 		var tall := maxi(a.height_cm if a != null else 0, b.height_cm if b != null else 0)
 		for g in _bodies:
 			g.rival_cm = tall
-		_busts[i].setup(Portraits.spec_of(w, f), BUST)
-		_busts[i].custom_minimum_size = Vector2.ZERO
 		_bodies[i].show_athlete(w, f, guard)
 	_place()
 
 
-## Os próximos da lista, para os corpos ficarem prontos antes da escolha.
+## Os próximos da lista, [mundo, atleta], para as fotos ficarem prontas antes da escolha.
 func warm(i: int, people: Array) -> void:
-	if i < _bodies.size():
+	if photo:
 		for one: Array in people:
-			Portraits.want(Portraits.spec_of(one[0], one[1]), BUST)
-		_bodies[i].warm(people)
+			_faces[i].prepare(Portraits.spec_of(one[0], one[1]), FACE)
 
 
 ## A noite: a tinta da competição, o nome da edição, a arena e o pé (peso, cinturão, rounds).
@@ -196,12 +174,12 @@ func _place() -> void:
 		var mid := size.x * (0.30 if alone else 0.5) + (0.0 if alone else (apart if i == 1 else -apart))
 		_bodies[i].size = Vector2(w, h).round()
 		_bodies[i].position = Vector2(mid - w * 0.5, _fold - h * CUT).round()
-	var side := minf(size.x * 0.60, (_fold - 30.0 * _unit) / 0.915)
-	for faces: Array[Portrait] in [_faces, _busts]:
-		for i in faces.size():
+	if not _faces.is_empty():
+		var side := minf(size.x * 0.60, (_fold - 30.0 * _unit) / 0.915)
+		for i in _faces.size():
 			var mid := size.x * 0.30 if alone else size.x * 0.5 + side * (0.36 if i == 1 else -0.36)
-			faces[i].size = Vector2(side, side).round()
-			faces[i].position = Vector2(mid - side * 0.5, _fold - side * 0.915).round()
+			_faces[i].size = Vector2(side, side).round()
+			_faces[i].position = Vector2(mid - side * 0.5, _fold - side * 0.915).round()
 	_back.queue_redraw()
 	_type.queue_redraw()
 

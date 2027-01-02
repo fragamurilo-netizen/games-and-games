@@ -39,7 +39,6 @@ var scan := {}
 ## O retrato que o jogo mostra, lido por `HumanPortrait`: pele, cor e contorno do cabelo.
 var portrait := {}
 var scan_gain := GAIN
-const StudioPortrait := preload("res://scripts/generation/studio_portrait.gd")
 static var _maps := {}
 static var _ink_cache := {}
 
@@ -1357,32 +1356,13 @@ func mitts(src: Array, d: HumanData, pads := true) -> Array:
 ## Tatuagens da ficha abertas em faixas (tronco, braço e perna), as mesmas da vista 2D. Com peça na cabeça, na nuca, na mão ou
 ## no pé a folha ganha a parte de baixo (`InkSkin`) e fica mais densa, porque o rosto é visto de perto.
 static func ink_layer(rig: Rig2D) -> Texture2D:
-	# As contas da tinta são as mesmas dos retratos, que correm em outras linhas: uma de cada vez. A textura nasce fora
-	# da vez, porque pede resposta à linha principal.
-	var turn: Mutex = StudioPortrait._ink_turn
-	turn.lock()
-	var made := _ink_image(rig)
-	turn.unlock()
-	if made.is_empty() or _ink_cache.has(made[0]):
-		return _ink_cache[made[0]] if not made.is_empty() else null
-	if _ink_cache.size() > 8:
-		_ink_cache.clear()
-	var tex := ImageTexture.create_from_image(made[1])
-	if made[2]:
-		tex.set_meta("more", true)
-	_ink_cache[made[0]] = tex
-	return tex
-
-
-## [chave, folha, se tem a parte de baixo]. Vazio sem tatuagem; só a chave quando a folha já existe.
-static func _ink_image(rig: Rig2D) -> Array:
 	var pieces := RigInk.for_face(rig.face)
 	if pieces.is_empty():
-		return []
+		return null
 	var level := int(Quality.of("texturas"))
 	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), level >= Quality.HIGH])
 	if _ink_cache.has(key):
-		return [key]
+		return _ink_cache[key]
 	var fine := level >= Quality.HIGH
 	var more := pieces.any(func(pc: Dictionary) -> bool: return String(pc.z) in InkSkin.EXTRA)
 	var wide := 1024 if fine or more else 512
@@ -1390,7 +1370,12 @@ static func _ink_image(rig: Rig2D) -> Array:
 	var image := Image.create(wide, roundi(tall / InkSkin.BODY) if more else tall, false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
 	if not Body3D.paint_ink(image, rig, pieces, InkSkin.BODY if more else 1.0):
-		return []
+		return null
 	image.convert(Image.FORMAT_RGB8)
 	image.generate_mipmaps()
-	return [key, image, more]
+	if _ink_cache.size() > 8:
+		_ink_cache.clear()
+	_ink_cache[key] = ImageTexture.create_from_image(image)
+	if more:
+		_ink_cache[key].set_meta("more", true)
+	return _ink_cache[key]

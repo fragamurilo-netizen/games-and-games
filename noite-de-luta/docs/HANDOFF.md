@@ -34,12 +34,12 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 
 Branch `claude/project-thread-p09umv`. A versão e o código do APK não subiram.
 
-- **Cartaz.** O rosto do atleta entra na hora e fica até o corpo 3D chegar. O corpo é montado fora da linha principal (`athlete_figure.gd`), um por vez para o jogo todo (`gate` em `Human3D.make`), e espera a leitura do retrato em vez de ser montado duas vezes.
-- **Conserto.** `corpo.gdshader` ignorava a opacidade: o corpo de quem saiu ficava na tela com o nome de quem entrou.
-- **Celular.** A imagem de cada atleta agora fica guardada no aparelho, como já era no PC: na pasta de cache do sistema, até 260.
+- **Só a foto.** A pedido do Eduardo (02/01/2027), o cartaz da seleção usa só a foto dos atletas, no celular e no PC: `MatchPoster.table(solo, true)`. Vale também no Fliperama, no Torneio e no Reinado, que usam a mesma tela. Nenhum corpo 3D é montado ali. Os cartazes da carreira, do boxe e do Duelo de estilos continuam com o corpo.
+- **Troca.** A foto da lista entra na hora (`Portrait.draft`) e a grande toma o lugar dela assim que fica pronta. Com a escolha parada por 0,3 s, `select_screen._settle` prepara as fotos dos vizinhos e a leitura do rosto que a luta 3D usa. Sem essa leitura, a luta começa com o rosto da ficha.
+- **Conserto.** `corpo.gdshader` ignorava a opacidade: nos cartazes com corpo, quem saiu ficava na tela com o nome de quem entrou.
 - **Lista.** Três rostos são preparados ao mesmo tempo (`_list_slot` em `portraits.gd`) e a conta de `portrait_traits.gd` caiu de 127 para 19 ms. Os próximos da lista e os pesos vizinhos saem aos poucos, e o menu já deixa prontos os da última mesa (`select_screen.foresee`).
-- **Medição**: `tools/selecao_tempo_runner.gd`. No servidor, sem placa de vídeo: rostos ao abrir, de 10,9 s para 1,3 a 2,6 s; ao passar para o peso de cima, de 8,2 para 0,1 s; maior travada ao trocar de atleta, de 1,1 para 0,4 s. O corpo 3D de quem nunca foi aberto leva de 1,3 a 2 s, com o rosto na tela; antes levava 1,1 s, com a tela parada.
-- **Threads.** A seleção não monta corpo enquanto um retrato é lido, e a tinta do corpo e a do retrato têm a mesma vez (`_ink_turn`), pelo motivo escrito em `studio_portrait._turn`.
+- **Medição**: `tools/selecao_tempo_runner.gd` (`--pc`, `--fotos --out=PASTA`). No servidor, sem placa de vídeo, com tela de celular: a foto do próximo atleta troca em 5 a 8 ms; rostos ao abrir, de 10,9 s para 1,8 a 2,9 s; ao passar para o peso de cima, de 8,2 para 0,1 s.
+- **Em aberto.** Uma vez por abertura do jogo, um quadro leva de 1,2 a 1,8 s na seleção, sempre perto da leitura do rosto para a luta 3D. A suspeita é a primeira compilação de um shader.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
 ### Modo atleta (frente 9)

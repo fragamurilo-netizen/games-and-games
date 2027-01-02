@@ -16,6 +16,7 @@ const Edit := preload("res://scripts/systems/career_edit.gd")
 const Presets := preload("res://scripts/ui/components/athlete_preset_sheet.gd")
 const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
+const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 const Sparring := preload("res://scripts/ui/screens/sparring_screen.gd")
 const PREFS := "user://luta_rapida.cfg"
 ## Quanto da apresentação passa antes do sino: a noite inteira, só a parte dentro do octógono ou nada.
@@ -45,6 +46,7 @@ var _turn := 0
 
 var _root: Control
 var _poster: MatchPoster
+var _rest := Timer.new()
 var _wheels: Array[RosterPick] = []
 var _orgs: Array[Button] = []
 var _badges: Array[Control] = []
@@ -781,9 +783,13 @@ func _build() -> void:
 	var body := scroll().get_parent()
 	body.add_child(_root)
 	body.move_child(_root, 0)
-	_poster = MatchPoster.table(_solo)
+	_poster = MatchPoster.table(_solo, true)
 	_poster.touched.connect(_touch)
 	_root.add_child(_poster)
+	_rest.one_shot = true
+	_rest.wait_time = 0.3
+	_rest.timeout.connect(_settle)
+	_root.add_child(_rest)
 	_weight = TapedButton.new()
 	_weight.pressed.connect(func():
 		Sfx.click()
@@ -913,10 +919,23 @@ func _paint(i: int) -> void:
 	if _solo:
 		_poster.marks = Compare.STATS.map(func(row: Array) -> Array: return [row[0], f.avg(row[1])])
 	_poster.seat(i, _world_of(f), f, _ready_side[i])
-	if not _ready_side[i]:
+	if _rest.is_inside_tree():
+		_rest.start()
+
+
+## A escolha parou: prepara as fotos dos vizinhos e a leitura do rosto que a luta em 3D vai usar.
+func _settle() -> void:
+	for i in _sides():
+		var f := _pick[i]
+		if f == null:
+			continue
+		if Figure.solid():
+			HumanPortrait.ensure(f, _world_of(f))
+		if _ready_side[i]:
+			continue
 		var list := _wheels[i]._list
 		var near := []
-		for d: int in ([1, -1, 2, -2, 3] if AppSettings.only_3d() else [1, -1]):
+		for d: int in [1, -1, 2, -2]:
 			if list.size() > absi(d) * 2:
 				var other: Fighter = list[posmod(_wheels[i].index + d, list.size())]
 				near.append([_world_of(other), other])
