@@ -76,12 +76,12 @@ const CIRCUIT_SCHOOLS := {
 }
 
 
-static func _circuit_school(f: Fighter, original: String) -> String:
+static func _circuit_school(f: Fighter, original: String, name_seed: int) -> String:
 	var confed := String(DataDB.nation(f.nation).get("confed", ""))
 	if not CIRCUIT_SCHOOLS.has(confed):
 		return original
 	var local := RandomNumberGenerator.new()
-	local.seed = hash(["circuito", f.first, f.last, f.id])
+	local.seed = hash(["circuito", name_seed, f.id])
 	if local.randf() >= 0.19:
 		return original
 	return String(RngUtil.weighted_key(local, CIRCUIT_SCHOOLS[confed]))
@@ -102,16 +102,15 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.eth = int(origin["eth"])
 	var placeholder := RealWorld.is_real(w) and w.week == 0 and not (amateur and Promotions.expanded(w)) and not w.has_meta(&"casas")
 	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not placeholder
-	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation if generated else "")
-	f.first = String(nm["first"])
-	f.last = String(nm["last"])
-	f.family_first = bool(nm.get("family_first", false))
+	# O nome sai lá embaixo, quando a cidade e a idade já se conhecem. A semente é daqui, e é ela que
+	# alimenta os sorteios à parte: mudar uma lista de nomes não muda a pessoa.
+	var name_seed := rng.randi()
 	var cities: Array = DataDB.cities(f.nation)
 	if not cities.is_empty():
 		f.city = String((cities[rng.randi_range(0, mini(cities.size() - 1, 14))] as Array)[0])
 	# Sorteio à parte para a terra, a arte rara e o dom (não mexe no resto do mundo gerado).
 	var vr := RandomNumberGenerator.new()
-	vr.seed = hash([f.id, f.first, f.last, "vida"])
+	vr.seed = hash([f.id, name_seed, "vida"])
 	var hm := Bio.home(vr, f.nation, String(origin["c"]))
 	if hm != "":
 		f.city = hm
@@ -119,7 +118,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	# O Mundo real prepara vagas antes de aplicar fichas e históricos na
 	# semana inicial. Mantém os sorteios dessas vagas e da importação.
 	if generated:
-		f.base = _circuit_school(f, f.base)
+		f.base = _circuit_school(f, f.base, name_seed)
 	var rare := Bio.rare_base(vr, fem)
 	if rare != "":
 		f.base = rare
@@ -137,6 +136,11 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 			age = GenReal.age_for(rng, level, div, fem)
 	f.birth_month = rng.randi_range(1, 12)
 	f.birth_year = w.year() - age - (1 if f.birth_month > w.month() else 0)
+	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation,
+		{"seed": name_seed, "born": f.birth_year, "eth": f.eth, "city": f.city})
+	f.first = String(nm["first"])
+	f.last = String(nm["last"])
+	f.family_first = bool(nm.get("family_first", false))
 	f.peak_age = clampi(int(round(rng.randfn(29.5 + float(d.get("wt", 0.5)) * 1.5, 1.6))), 26, 34)
 	if generated:
 		Profile.body(f, rng, d)

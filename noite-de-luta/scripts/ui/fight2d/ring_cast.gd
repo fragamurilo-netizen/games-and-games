@@ -15,19 +15,20 @@ const FIRST_ID := 7700000
 const CREWS := [
 	[
 		{"nome": "Dandara", "gente": 492, "idade": 26, "cm": 172, "kg": 61.0, "ms": 0.50, "bf": 0.20, "bu": 0.50, "ws": 0.30, "hp": 0.62, "hs": 32,
-			"corte": {"lado": 22.0, "nuca": 24.0, "frente": 20.0, "volume": 4.6, "volume_lado": 6.2, "onda": 16.0, "camadas": 0.7, "risca": 0.10, "cor": ["#2b201a", "#4a372b", "#6b4f3c"]}},
+			"corte": {"lado": 32.0, "nuca": 36.0, "frente": 28.0, "volume": 3.8, "volume_lado": 4.2, "onda": 22.0, "camadas": 0.7, "risca": 0.10, "cor": ["#2b201a", "#4a372b", "#6b4f3c"]}},
 		{"nome": "Zuri", "gente": 750, "idade": 27, "cm": 175, "kg": 62.5, "ms": 0.56, "bf": 0.19, "bu": 0.42, "ws": 0.28, "hp": 0.55, "hs": 240, "preso": 1},
 		{"nome": "Naomi", "gente": 397, "idade": 28, "cm": 170, "kg": 60.0, "ms": 0.52, "bf": 0.20, "bu": 0.45, "ws": 0.34, "hp": 0.66, "hs": 6,
 			"corte": {"lado": 9.5, "nuca": 9.0, "frente": 9.5, "volume": 6.0, "volume_lado": 6.0, "onda": 9.0, "camadas": 0.1, "arma": 1.0, "cor": ["#1a1412", "#2c211c", "#44322a"]}},
-		{"nome": "Imani", "gente": 245, "idade": 28, "cm": 168, "kg": 58.5, "ms": 0.48, "bf": 0.21, "bu": 0.55, "ws": 0.32, "hp": 0.68, "hs": 29},
+		{"nome": "Imani", "gente": 245, "idade": 28, "cm": 168, "kg": 58.5, "ms": 0.48, "bf": 0.21, "bu": 0.55, "ws": 0.32, "hp": 0.68, "hs": 76,
+			"corte": {"lado": 38.0, "nuca": 42.0, "frente": 34.0, "volume": 2.8, "volume_lado": 2.4, "onda": 36.0, "camadas": 0.5, "risca": 0.08, "cor": ["#1c1613", "#33251f", "#4c382d"]}},
 	],
 	[
 		{"nome": "Luana", "gente": 1030, "idade": 30, "cm": 168, "kg": 59.0, "ms": 0.46, "bf": 0.215, "bu": 0.55, "ws": 0.30, "hp": 0.68, "hs": 76,
 			"corte": {"lado": 38.0, "nuca": 42.0, "frente": 34.0, "volume": 2.4, "volume_lado": 1.7, "onda": 46.0, "camadas": 0.5, "risca": 0.12, "cor": ["#33261f", "#553e31", "#6a4b38"]}},
 		{"nome": "Yasmin", "gente": 582, "idade": 25, "cm": 166, "kg": 57.0, "ms": 0.44, "bf": 0.215, "bu": 0.48, "ws": 0.34, "hp": 0.62, "hs": 32,
-			"corte": {"lado": 17.0, "nuca": 17.0, "frente": 16.0, "volume": 5.0, "volume_lado": 5.6, "onda": 14.0, "camadas": 0.8, "risca": -0.08, "cor": ["#1e1714", "#2e2019", "#6e4b36"]}},
+			"corte": {"lado": 36.0, "nuca": 40.0, "frente": 32.0, "volume": 3.0, "volume_lado": 2.8, "onda": 32.0, "camadas": 0.8, "risca": -0.08, "cor": ["#1e1714", "#2e2019", "#6e4b36"]}},
 		{"nome": "Jade", "gente": 1095, "idade": 31, "cm": 171, "kg": 62.0, "ms": 0.50, "bf": 0.21, "bu": 0.58, "ws": 0.33, "hp": 0.66, "hs": 32,
-			"corte": {"lado": 24.0, "nuca": 27.0, "frente": 22.0, "volume": 4.4, "volume_lado": 5.2, "onda": 18.0, "camadas": 0.7, "risca": -0.10, "cor": ["#2b1f19", "#47301f", "#5e3f2c"]}},
+			"corte": {"lado": 40.0, "nuca": 44.0, "frente": 36.0, "volume": 3.0, "volume_lado": 2.6, "onda": 36.0, "camadas": 0.7, "risca": -0.10, "cor": ["#2b1f19", "#47301f", "#5e3f2c"]}},
 		{"nome": "Nina", "gente": 247, "idade": 26, "cm": 169, "kg": 58.0, "ms": 0.45, "bf": 0.205, "bu": 0.44, "ws": 0.28, "hp": 0.55, "hs": 76,
 			"corte": {"lado": 34.0, "nuca": 38.0, "frente": 30.0, "volume": 2.5, "volume_lado": 1.8, "onda": 40.0, "camadas": 0.5, "risca": 0.04, "cor": ["#2c1f19", "#4b3026", "#5a382a"]}},
 		{"nome": "Samira", "gente": 28, "idade": 29, "cm": 170, "kg": 60.0, "ms": 0.43, "bf": 0.22, "bu": 0.60, "ws": 0.30, "hp": 0.64, "hs": 76,
@@ -37,9 +38,9 @@ const CREWS := [
 		{"nome": "Ingrid", "gente": 376, "idade": 27, "cm": 177, "kg": 64.0, "ms": 0.48, "bf": 0.205, "bu": 0.50, "ws": 0.32, "hp": 0.52, "hs": 76,
 			"corte": {"lado": 36.0, "nuca": 40.0, "frente": 32.0, "volume": 2.6, "volume_lado": 2.4, "onda": 44.0, "camadas": 0.6, "risca": 0.02, "cor": ["#8a6c50", "#b08a62", "#cfaa7a"]}},
 		{"nome": "Sofie", "gente": 520, "idade": 26, "cm": 174, "kg": 60.5, "ms": 0.44, "bf": 0.20, "bu": 0.42, "ws": 0.30, "hp": 0.48, "hs": 8,
-			"corte": {"lado": 40.0, "nuca": 44.0, "frente": 36.0, "volume": 1.6, "volume_lado": 1.0, "onda": 0.0, "camadas": 0.2, "risca": 0.0, "cor": ["#7e6244", "#ab8a5f", "#d0b489"]}},
+			"corte": {"lado": 40.0, "nuca": 44.0, "frente": 36.0, "volume": 2.2, "volume_lado": 1.6, "onda": 50.0, "camadas": 0.2, "risca": 0.0, "cor": ["#7e6244", "#ab8a5f", "#d0b489"]}},
 		{"nome": "Vitória", "gente": 392, "idade": 31, "cm": 168, "kg": 59.0, "ms": 0.56, "bf": 0.19, "bu": 0.52, "ws": 0.30, "hp": 0.60, "hs": 8,
-			"corte": {"lado": 32.0, "nuca": 36.0, "frente": 28.0, "volume": 1.9, "volume_lado": 1.3, "onda": 0.0, "camadas": 0.4, "risca": 0.10, "cor": ["#7c624a", "#b39a78", "#c4a67e"]}},
+			"corte": {"lado": 36.0, "nuca": 40.0, "frente": 32.0, "volume": 2.5, "volume_lado": 2.0, "onda": 44.0, "camadas": 0.4, "risca": 0.10, "cor": ["#7c624a", "#b39a78", "#c4a67e"]}},
 		{"nome": "Scarlet", "gente": 127, "idade": 30, "cm": 173, "kg": 62.0, "ms": 0.47, "bf": 0.21, "bu": 0.56, "ws": 0.29, "hp": 0.60, "hs": 76,
 			"corte": {"lado": 40.0, "nuca": 44.0, "frente": 36.0, "volume": 2.8, "volume_lado": 2.6, "onda": 48.0, "camadas": 0.6, "risca": 0.0, "cor": ["#7c432a", "#9a5230", "#a85a34"]}},
 		{"nome": "Maeve", "gente": 228, "idade": 26, "cm": 167, "kg": 57.5, "ms": 0.45, "bf": 0.21, "bu": 0.46, "ws": 0.33, "hp": 0.56, "hs": 76,
@@ -112,7 +113,7 @@ static func ensure(who: Dictionary, w: GameWorld, then := Callable()) -> bool:
 
 
 const LOOSE := {"lado": 30.0, "nuca": 33.0, "frente": 28.0, "de": 0.0, "volume": 2.2, "volume_lado": 1.6, "risca": 0.0, "franja": "", "camadas": 0.4, "onda": 0.0,
-	"solta": 0.35, "orelha": false}
+	"solta": 0.35, "orelha": false, "alto": 0.95}
 
 
 ## O boneco dela, ainda sem uniforme. Sem o retrato (aparelho sem vídeo, modo desenhado) vale o rosto da ficha.

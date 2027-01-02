@@ -146,11 +146,15 @@ static func _grow(to: HumanLocks, cut: Dictionary, cask: Dictionary, trunk: Dict
 		waves.append(rng.randf() * TAU)
 	var low_sin := sin(-0.36)
 	var line_y := float(cut.get("testa", 8.02))
+	# Risca arrumada: as raízes encostam nela e a mecha já nasce por cima do couro, que ali aparecia como uma mancha.
+	var neat := cut.has("alto")
+	var tight := 0.35 if neat else 1.0
+	var clear := 0.045 if neat else 0.0
 	var placed := 0
 	var k := 0
 	while placed < count and k < count * 6:
 		k += 1
-		var on_part := k % 5 == 0 and from <= 0.0
+		var on_part := (k % 5 == 0 or (k % 5 == 3 and cut.has("alto"))) and from <= 0.0
 		var on_line := k % 5 == 2 and from <= 0.0
 		var az: float
 		var el: float
@@ -161,8 +165,8 @@ static func _grow(to: HumanLocks, cut: Dictionary, cask: Dictionary, trunk: Dict
 		elif on_part:
 			# A risca é o que se vê de cima e de frente: mais raízes ao longo dela.
 			var t := rng.randf()
-			var x := lerpf(0.74, -0.45, t)
-			var z := sin(parting * 1.6) * smoothstep(-0.5, 0.6, x) * 0.8 + rng.randf_range(-0.10, 0.10)
+			var x := lerpf(float(cut.get("alto", 0.74)), -0.45, t)
+			var z := sin(parting * 1.6) * smoothstep(-0.5, 0.6, x) * 0.8 + rng.randf_range(-0.10, 0.10) * tight
 			az = atan2(z, x)
 			el = acos(clampf(Vector2(x, z).length() / 0.98, 0.0, 1.0))
 		else:
@@ -173,7 +177,7 @@ static func _grow(to: HumanLocks, cut: Dictionary, cask: Dictionary, trunk: Dict
 		placed += 1
 		var luck := rng.randf()
 		var out := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
-		var q := out * (HumanPortrait.cask_at(cask, az, el) / un + 0.005)
+		var q := out * (HumanPortrait.cask_at(cask, az, el) / un + 0.005 + clear)
 		var line := sin(parting * 1.6) * smoothstep(-0.5, 0.6, q.x) * 0.8
 		var side := 1.0 if q.z >= line else -1.0
 		var rank := clampf((sin(el) - low_sin) / (1.0 - low_sin), 0.0, 1.0)
@@ -240,7 +244,7 @@ static func _grow(to: HumanLocks, cut: Dictionary, cask: Dictionary, trunk: Dict
 					# Passa por trás da orelha.
 					a = move_toward(a, 2.0 * side, ds * 2.2)
 					ear = 0.0
-				var wall := HumanPortrait.cask_at(cask, a, maxf(e, -0.42)) / un + maxf(0.022 + 0.03 * luck, room) + ear
+				var wall := HumanPortrait.cask_at(cask, a, maxf(e, -0.42)) / un + maxf(0.022 + 0.03 * luck, room) + ear + clear
 				if e < -0.42:
 					# Abaixo da orelha o crânio fecha e a mecha já está solta: ela desce a prumo, no volume da lateral.
 					wall = minf(wall, far + 0.02)

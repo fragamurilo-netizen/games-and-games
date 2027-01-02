@@ -107,7 +107,7 @@ static func divisions(fem: bool) -> Array:
 static func names(r: RandomNumberGenerator, s: Dictionary) -> void:
 	var fem := int(s.get("fem", 0)) == 1
 	var from: Dictionary = NameGenerator.pick_origin(r, String(s.nation), fem)
-	var nm := NameGenerator.generate(r, String(from["c"]), {}, fem, {}, String(s.nation))
+	var nm := NameGenerator.generate(r, String(from["c"]), {}, fem, {}, String(s.nation), {"eth": from.eth, "city": String(s.get("city", "")), "born": 2005})
 	s["first"] = String(nm["first"])
 	s["last"] = String(nm["last"])
 	var list: Array = DataDB.cities(String(s.nation))

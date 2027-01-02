@@ -14,8 +14,11 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	await _frames(8)
 	var w := Career.new_career("Equipe Nova Era", "NE", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
-	for i in 3:
+	# Três semanas de mundo, ou as que faltarem até haver um nocaute que passou do primeiro round.
+	for i in 12:
 		Career.advance_week(w, true)
+		if i >= 2 and w.bouts.values().any(func(b: Bout) -> bool: return b.reel.size() >= 2 and b.result.get("method") == "KO"):
+			break
 	w = GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	GameManager.world = w
 	Tutorial.skip(w)

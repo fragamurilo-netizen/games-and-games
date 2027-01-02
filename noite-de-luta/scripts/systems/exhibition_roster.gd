@@ -15,7 +15,7 @@ const FILE := "user://elencos_%s.bin"
 const SHIPPED := "res://data/world/elencos_%s.bin"
 const MAGIC := 0x43504c31
 ## Marcas do mundo que mudam nomes, regras e identidade. O resto da carreira não vai junto.
-const FLAGS := ["_real", "_mirror", "_ufc_full", "_pfl8", "_top", "_roster", "_circuitos_reais"]
+const FLAGS := ["_real", "_mirror", "_ufc_full", "_pfl8", "_top", "_roster", "_circuitos_reais", "_nomes"]
 ## Atletas sem organização.
 const FREE := "livres"
 ## As maiores casas abrem a lista. As outras seguem pelo tamanho do elenco.

@@ -35,7 +35,7 @@ static func make(w: GameWorld, role: String, quality: float, rng: RandomNumberGe
 	var nat := FighterGenerator.pick_nation(r, false)
 	var origin := NameGenerator.pick_origin(r, nat)
 	var fem := r.randf() < 0.18
-	var nm := NameGenerator.generate(r, String(origin["c"]), {}, fem)
+	var nm := NameGenerator.generate(r, String(origin["c"]), {}, fem, null, nat, {"eth": origin.eth, "born": w.year() - 46})
 	var full := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 	var q := clampf(quality, 15.0, 95.0)
 	var age := clampi(int(round(28.0 + q * 0.32 + r.randfn(0.0, 6.0))), 26, 70)

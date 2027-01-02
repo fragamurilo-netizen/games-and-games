@@ -176,7 +176,7 @@ func _christen(p: Pug) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p.seed
 	var origin := NameGenerator.pick_origin(rng, p.nation, fem(p.div), FighterGenerator.elite_t(p.level0))
-	var n := NameGenerator.generate(rng, String(origin["c"]), used, fem(p.div), null, p.nation)
+	var n := NameGenerator.generate(rng, String(origin["c"]), used, fem(p.div), null, p.nation, {"eth": origin.eth, "born": 2027 + floori(p.born / 52.0)})
 	p.first = String(n["first"])
 	p.last = String(n["last"])
 	p.flip = bool(n.get("family_first", false))

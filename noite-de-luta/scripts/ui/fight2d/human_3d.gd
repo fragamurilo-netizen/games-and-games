@@ -1430,6 +1430,9 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 		frown *= .5
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
+	if rig.outfit == "ring":
+		# Mostrar os dentes puxa a testa para baixo no molde: em quem sorri ela sobe de volta.
+		frown = -(1.0 if eye_read else 0.45) * grit
 	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))
 	if rig.fem:
 		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.

@@ -1243,6 +1243,14 @@ void fragment() {
 
 	// O rosto lido da foto não passa pela conta de cima: a base chega nele aqui, para não ficar mais pálido que o colo.
 	base *= mix(vec3(1.), vec3(1.07, 1.0, .945), glam * scan);
+	if (glam > 0. && tp.x > 1.0 && tp.y > 7.28 && tp.y < 7.86) {
+		// A borda da sobrancelha do retrato saía laranja: escura, ela guarda só a claridade, num castanho neutro.
+		float seen = dot(base, vec3(.3, .6, .1));
+		float dark = (1. - smoothstep(.72, 1.10, seen / max(lum, .01))) * smoothstep(7.28, 7.40, tp.y) * (1. - smoothstep(7.74, 7.86, tp.y)) * smoothstep(.07, .14, abs(tp.z)) * (1. - smoothstep(.76, .90, abs(tp.z)));
+		// De maquiagem o arco é macio: o preto cheio pesava o olhar, ainda mais na loira.
+		seen = mix(seen, lum * .58, .38);
+		base = mix(base, seen * vec3(1.20, .95, .80), .80 * dark * scan * glam);
+	}
 	// Pelos e detalhes da pele no mesmo referencial dos marcos de HumanFit.
 	vec3 q = (tp - vec3(.7, 7.283, 0.)) * .5;
 	vec2 eye = vec2(abs(tp.z) - .31, tp.y - 7.283);
@@ -1274,6 +1282,12 @@ void fragment() {
 			accent *= mix(vec3(1.), vec3(.80, .70, .68), glam * .8 * shadow);
 			accent *= 1. - glam * .72 * max(liner, wing);
 			accent *= mix(vec3(1.), vec3(1.01, .94, .945), glam * feature(vec2(abs(tp.z) - .46, tp.y - 6.99 - .35 * (abs(tp.z) - .46)), vec2(.20, .11)));
+		}
+		if (glam > 0.) {
+			// Com o retrato fica só o delineado, fino, na raiz dos cílios.
+			float root = eye.y - .060 + 1.37 * eye.x * eye.x + .048 * eye.x;
+			float line = max(feature(vec2(eye.x - .030, root), vec2(.170, .018)), feature(vec2(eye.x - .165, root - .005 - .5 * (eye.x - .165)), vec2(.046, .015)));
+			base *= 1. - .55 * glam * scan * line;
 		}
 		accent *= 1. + vec3(.03,-.055,-.045) * blush * (complexion.y - .41) * (1. - beard);
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));
