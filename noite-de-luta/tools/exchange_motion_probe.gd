@@ -282,9 +282,8 @@ func _test(seed_: int, hz: int, div: String, lateral := false) -> void:
 			if cue.get("type") == "golpe":
 				if flat:
 					pass
-				elif gallery == "":
-					arena._stage_cast()
 				else:
+					# O corpo 3D tem relógio próprio: sem ele o soco gravado não anda.
 					arena._process(dt)
 				var drawings := []
 				for i in 2:

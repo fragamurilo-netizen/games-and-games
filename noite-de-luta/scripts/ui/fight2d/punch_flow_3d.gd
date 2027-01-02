@@ -383,7 +383,7 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal: PackedVect
 				due = _commit(brain, plan, clampf(0.19 + 0.55 * need, 0.0, ENTRY))
 		if starts:
 			var was := b
-			b = _begin(draft, i, brain, r, f, goal, seen, prior, u, line, ups if ups.size() == 2 else line, foe, due, dt)
+			b = _begin(draft, i, brain, r, f, goal, seen, prior, u, line, ups if ups.size() == 2 else line, foe, due, maxf(dt, 0.0005))
 			_draft[i] = null
 			b.waiting = not mine
 			_now[i] = b
@@ -576,7 +576,7 @@ func _drafted(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2
 	# As gravações têm a esquerda na frente.
 	b.flip = b.front == 0
 	b.dir = r.dir
-	b.drive = 0.35 if b.name.begins_with("gancho") or b.name == "overhand" else 1.0
+	b.drive = 0.35 if b.name.begins_with("gancho") or b.name == "overhand" else (0.45 if b.name.begins_with("uppercut") else 1.0)
 	b.wide = _in_vain(brain, cue)
 	b.hit = _book.sample(take, float(take.hit), b.flip)
 	var past := rad_to_deg(_azimuth(b.hit[Takes.CHE_F])) * (1.0 if b.arm == 0 else -1.0)
@@ -1129,7 +1129,8 @@ func _ideal(b: Punch, m: Flow.Build, goal: PackedVector3Array, tau: float) -> Fl
 ## Até onde a mão vai buscar o soco, em U a partir do próprio ombro: para trás e para baixo. Nos exercícios gravados ela sai da
 ## cintura e de trás do corpo; numa luta isso avisa o outro e abre o queixo.
 const LOAD := {"jab": Vector2(0.55, -0.55), "jab_longo": Vector2(0.50, -0.60), "jab_corpo": Vector2(0.45, -0.95), "direto": Vector2(0.20, -0.60),
-	"direto_corpo": Vector2(0.20, -0.95), "gancho": Vector2(0.05, -0.75), "gancho_tras": Vector2(-0.05, -0.75), "overhand": Vector2(0.0, -0.70)}
+	"direto_corpo": Vector2(0.20, -0.95), "gancho": Vector2(0.05, -0.75), "gancho_tras": Vector2(-0.05, -0.75), "overhand": Vector2(0.0, -0.70),
+	"uppercut": Vector2(0.20, -1.00), "uppercut_tras": Vector2(0.14, -0.98)}
 static func _short_load(b: Punch, m: Flow.Build, at: PackedVector3Array, front: Vector3) -> void:
 	var least: Vector2 = LOAD.get(b.name, Vector2(0.10, -1.30))
 	var a := at[SH + b.arm]

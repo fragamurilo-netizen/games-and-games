@@ -1243,6 +1243,10 @@ static func _guard_hand(_b: Blow, m: Build, goal: PackedVector3Array, p: PackedV
 	var rest := goal[WR + s] - goal[HEAD]
 	rest.y = clampf(rest.y, -0.44 * m.u, 0.10 * m.u)
 	var hand := p[WR + s].lerp(p[HEAD] + rest, keep)
+	# Ela não fica esquecida lá na frente: perto do rosto, a um antebraço dele no máximo.
+	var far := (hand - p[HEAD]).length() / m.u
+	if far > 0.90:
+		hand = p[HEAD] + (hand - p[HEAD]) * lerpf(1.0, (1.04 - 0.14 * exp((0.90 - far) / 0.14)) / far, minf(1.0, keep * 1.6))
 	var mid := (p[SH + s] + hand) * 0.5
 	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(goal[EL + s] - (goal[SH + s] + goal[WR + s]) * 0.5 + Vector3.DOWN * 0.25 * m.u, keep)
 	var arm := Motion.solve(p[SH + s], mid + bend, hand, bend, p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), 0.1, 1.0)
