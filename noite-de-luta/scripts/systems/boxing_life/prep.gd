@@ -71,7 +71,7 @@ static func week(card: Dictionary, camp: Dictionary, kind: String, teach: float,
 	card.gas = clampf(float(card.gas) + _toward(float(card.gas), fx[0] * _boost(camp, "gas")) * use, 20.0, 100.0)
 	card.ritmo = clampf(float(card.ritmo) + _toward(float(card.ritmo), fx[1] * _boost(camp, "ritmo")) * use, 20.0, 100.0)
 	card.leitura = clampf(float(card.leitura) + _toward(float(card.leitura), fx[2] * (0.75 + teach * 0.6) * _boost(camp, "leitura")) * use, 0.0, 100.0)
-	card.load = clampf(float(card.load) * (0.9 if _boost(camp, "carga") <= 1.0 else 0.84) + fx[3], 0.0, 100.0)
+	card.load = clampf(float(card.load) * (0.9 if _boost(camp, "carga") <= 1.0 else 0.84) + fx[3] + float(card.get("shift", 0.0)), 0.0, 100.0)
 	var limit := float(camp.get("limit", 0.0))
 	if limit > 0.0:
 		var left := maxi(1, int(camp.weeks) - int(camp.done))

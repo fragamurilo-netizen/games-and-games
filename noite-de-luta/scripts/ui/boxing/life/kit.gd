@@ -12,8 +12,8 @@ const KIND := {"casa": "Luta em casa", "teste": "Luta de teste", "estrada": "Lut
 	"mundial": "Título mundial", "defesa": "Defesa do título", "obrigatoria": "Defesa obrigatória", "unificacao": "Unificação", "revanche": "Revanche", "rival": "Contra o maior rival",
 	"amador": "Boxe amador"}
 ## O que cada tipo de proposta quer dizer para quem vai assinar.
-const KIND_SAYS := {"casa": "Cartel e nome. O rival vem para trabalhar.", "teste": "Rival do seu tamanho. É aqui que se descobre quem é quem.",
-	"estrada": "Paga mais porque a torcida e a cidade são do outro.", "cinturao": "Um cinturão menor abre a porta do ranking mundial.",
+const KIND_SAYS := {"casa": "Cartel e nome. Luta para ganhar rodagem.", "teste": "Gente do seu tamanho. É aqui que se descobre quem é quem.",
+	"estrada": "Paga mais porque a torcida e a cidade são do outro lado.", "cinturao": "Um cinturão menor abre a porta do ranking mundial.",
 	"eliminatoria": "Quem vence vira desafiante obrigatório.", "mundial": "Doze rounds pelo cinturão do mundo.", "defesa": "O cinturão vai para a mesa.",
 	"obrigatoria": "A entidade manda. Recusar custa o cinturão.", "unificacao": "Dois cinturões do mundo na mesma noite.", "revanche": "A conta que ficou aberta.",
 	"rival": "A luta que a carreira inteira preparou."}
@@ -23,9 +23,9 @@ const CAMP_SAYS := {"fisico": "Corrida, escada e peso. Enche o gás e cansa.", "
 	"sparring": "Ritmo de luta de verdade. Cansa e pode abrir um corte.", "estudo": "Vídeo do rival com o treinador. Descansa o corpo.",
 	"descanso": "Solta o corpo. Sem isso o cansaço sobe ao ringue junto."}
 const FOCUS := {"jab": "Jab e distância", "curta": "Curta distância", "contra": "Contragolpe", "tronco": "Golpe no corpo", "rapidez": "Velocidade de mão", "escudo": "Defesa"}
-const WHY := {"alcance": "Seu braço é maior. Jab na cara e nada de trocação curta.", "pressao": "Ele vem para cima o tempo todo. Espere e cobre cada entrada.",
-	"folego": "O gás dele acaba. Bata no corpo e deixe os últimos rounds trabalharem.", "encurtar": "De longe ele ganha. Entre, bata curto e não deixe respirar.",
-	"mao_pesada": "Um golpe dele decide. Guarda alta e pés no lugar certo.", "lento": "Sua mão chega antes. Bata duas vezes e saia.",
+const WHY := {"alcance": "Seu braço é maior. Jab na cara e nada de trocação curta.", "pressao": "Vem para cima o tempo todo. Espere e cobre cada entrada.",
+	"folego": "O gás do outro lado acaba. Bata no corpo e deixe os últimos rounds trabalharem.", "encurtar": "De longe você perde. Entre, bata curto e não deixe respirar.",
+	"mao_pesada": "Um golpe de lá decide a luta. Guarda alta e pés no lugar certo.", "lento": "Sua mão chega antes. Bata duas vezes e saia.",
 	"parelho": "Não tem truque nesta. Jab, pé e calma."}
 const EXTRAS := {"parceiros": "Parceiros de sparring", "preparador": "Preparador físico", "video": "Analista de vídeo", "nutri": "Nutricionista", "fisio": "Fisioterapeuta", "altitude": "Camp na altitude"}
 const EXTRA_SAYS := {"parceiros": "ritmo", "preparador": "gás", "video": "leitura do rival", "nutri": "peso", "fisio": "descanso", "altitude": "gás"}
@@ -263,6 +263,44 @@ static func person_row(who: Dictionary, go := Callable()) -> PaperRow:
 	r._face.setup({"seed": int(s.face), "eth": int(s.eth), "age": int(s.age), "look": {"fem": 1, "staff_role": ""} if bool(s.fem) else {"staff_role": ""}, "suit": true, "accent": BoxKit.MUSTARD}, 128)
 	r._face.custom_minimum_size = Vector2.ZERO
 	return r
+
+
+## Quem fala, com o rosto recortado e a frase entre aspas: o treinador, o empresário, a promotora.
+static func says(who: Dictionary, text: String) -> HBoxContainer:
+	var h := UIKit.hbox(UITokens.S2)
+	var face: Portrait
+	if who.get("fighter") != null:
+		face = FightKit.cutout(who.world, who.fighter, 92, false, 1.1)
+	else:
+		face = FightKit.staff_portrait(who.sheet, 92, BoxKit.MUSTARD)
+		face.cutout = true
+	face.size_flags_vertical = Control.SIZE_SHRINK_END
+	h.add_child(face)
+	var v := UIKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(PosterLabel.make(String(who.name), 27, UIColors.TEXT, 96.0))
+	v.add_child(plain("“%s”" % text, "Body"))
+	h.add_child(v)
+	return h
+
+
+## Um texto que já chegou traduzido e quebra linha.
+static func plain(text: String, kind := "", tint := Color(0, 0, 0, 0)) -> Label:
+	var q := UIKit.label(text, kind, true)
+	q.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	if tint.a > 0.0:
+		q.add_theme_color_override(&"font_color", UIColors.ink(tint))
+	return q
+
+
+## O que mudou, em verde e vermelho, com o assunto na frente.
+static func moved(words: String, list: Array) -> Control:
+	var v := UIKit.vbox(2)
+	if words != "":
+		v.add_child(UIKit.section_header(words))
+	v.add_child(PressKit.effects(list))
+	return v
 
 
 # ---------------------------------------------------------------- efeitos em palavras

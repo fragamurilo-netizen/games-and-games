@@ -92,7 +92,8 @@ func begin(who: Dictionary) -> void:
 	if not hero.is_empty():
 		hero.id = p.id
 	balance = int(int(o.cash) * (0.5 + 0.5 * Purse.local_rate(home)))
-	life = {"job": String(o.job), "level": 0 if int(o.cash) < 1000 else 1, "things": [], "kids": 0, "home": home}
+	life = {"job": "", "level": 0 if int(o.cash) < 1000 else 1, "things": [], "kids": 0, "home": home}
+	set_job(String(o.job))
 	var kin := String(o.kin)
 	people = {"familia": kin, "amigo": _person(false), "par": {}, "empresario": {}, "promotora": {}, "rival": 0}
 	rel = {"treinador": 62.0, "empresario": 50.0, "familia": 72.0, "par": 0.0, "amigo": 60.0, "torcida": 20.0, "promotora": 50.0}
@@ -214,6 +215,11 @@ func _next_cup() -> void:
 	if origin == "selecao" and level < 2 and key != "jogos":
 		key = "nacional" if won.is_empty() else "continental"
 	cup = {"key": key, "week": when, "stage": 0, "rounds": int(CUPS[key][0]), "city": Atlas.city_of(w.rng, p.nation if int(CUPS[key][1]) < 3 else _nation(p.div), 3), "path": [], "out": false, "done": false}
+
+
+## Mais um ciclo de luva e capacete.
+func stay_amateur() -> void:
+	_next_cup()
 
 
 func cup_ready() -> bool:
@@ -504,11 +510,11 @@ func can_advance() -> bool:
 	return stop().kind in ["livre", "camp", "propostas"]
 
 
-## Anda até algo pedir resposta. Em camp, uma semana por vez, a menos que `rush`.
-func advance(rush: bool = false) -> Dictionary:
+## Anda até algo pedir resposta. Em camp, uma semana por vez, a menos que `rush`. `most` é o limite de semanas.
+func advance(rush: bool = false, most: int = 12) -> Dictionary:
 	digest.clear()
 	var weeks := 0
-	var limit := 1 if stop().kind == "camp" and not rush else 12
+	var limit := 1 if stop().kind == "camp" and not rush else most
 	while weeks < limit and can_advance():
 		if stop().kind == "propostas" and weeks > 0:
 			break
@@ -614,6 +620,12 @@ func sponsors() -> int:
 	if phase != "pro" or p.fame < 12.0:
 		return 0
 	return Purse.tidy(pow(p.fame - 8.0, 2.0) * 2.1 * (1.0 if p.fame < 55.0 else exp((p.fame - 55.0) / 14.0)) * (1.25 if flags.has("patrocinio") else 0.8))
+
+
+## Quem trabalha fora chega ao treino cansado: o turno entra no desgaste de cada semana.
+func set_job(key: String) -> void:
+	life.job = key
+	my_card().shift = 0.0 if key == "" else 2.5
 
 
 ## Vida fora do ringue reage ao dinheiro: quem ganha mais gasta mais, quer queira, quer não.
@@ -1031,7 +1043,7 @@ func _effect(key: String, value: Variant, out: Array) -> void:
 		"kg": c.kg = float(c.kg) * (1.0 + float(value) * 0.01)
 		"flag": flags[String(value)] = w.week
 		"unflag": flags.erase(String(value))
-		"job": life.job = String(value)
+		"job": set_job(String(value))
 		"level": set_level(int(life.level) + int(value))
 		"par":
 			if int(value) > 0:

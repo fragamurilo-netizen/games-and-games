@@ -256,6 +256,7 @@ func _card_week(id: int) -> Array:
 		var kind := String((camp.plan as Array)[int(camp.done)])
 		var got := Prep.week(c, camp, kind, teach(id), 0.82 + p.temper[0] * 0.0026)
 		study(p, c, kind, float(got.use), String(camp.focus))
+		(camp.get_or_add("trail", []) as Array).append(roundi(float(c.load)))
 		if kind == "sparring" and w.rng.randf() < 0.022 + maxf(0.0, float(c.load) - 50.0) * 0.0012 + maxf(c.scar[0], c.scar[1]) * 0.0006:
 			out.append({"kind": "treino_lesao", "id": id, "what": "sobrancelha" if w.rng.randf() < 0.55 else ("mao" if w.rng.randf() < 0.6 else "costela"), "weeks": w.rng.randi_range(4, 9)})
 	if posmod(w.week, 4) == 0:
@@ -441,7 +442,23 @@ func weigh(deal: Dictionary) -> Dictionary:
 	deal.scale = s
 	if float(s.over) > 0.0:
 		deal.fine = 0.2
+	if float(s.foe_over) > 0.0:
+		# A multa de quem estourou vai para o bolso de quem bateu o peso.
+		deal.gift = Purse.tidy(int(deal.foe) * 0.2)
 	return s
+
+
+## O rival passou do peso: aceitar a multa dele e lutar assim mesmo ou ir para casa. Campeão que estoura perde o
+## cinturão ali, na balança, e só quem bateu o peso pode sair com ele.
+func take_heavy(deal: Dictionary, go: bool) -> void:
+	deal.heavy = true
+	for k: int in deal.belts:
+		if int(belts[deal.d][k]) == int(deal.b):
+			vacate(int(deal.d), k, "balanca")
+	if go:
+		deal.purse = int(deal.purse) + int(deal.get("gift", 0))
+	else:
+		drop(deal, 2)
 
 
 func stage_name(deal: Dictionary) -> String:
@@ -501,6 +518,9 @@ func _foe_night(deal: Dictionary, q: Pug) -> Dictionary:
 	if bool(deal.terms.rehyd):
 		out.forca = -3.0
 		out.potencia = -2.0
+	if deal.has("heavy"):
+		out.forca = float(out.get("forca", 0.0)) + 2.0
+		out.potencia = float(out.get("potencia", 0.0)) + 1.5
 	if int(deal.home) < 0:
 		out.coracao = 3.0
 		out.qi = float(out.qi) + 1.0
@@ -589,10 +609,11 @@ func _close(row: Dictionary, outcome: Dictionary) -> void:
 	q.booked = false
 	bouts.erase(deal)
 	var item := settle(deal, [side, int(METHODS.get(String(outcome.method), 0)), int(outcome.round)])
-	if won and float(deal.get("scale", {}).get("over", 0.0)) > 0.0:
-		for k: int in deal.belts:
-			if int(belts[d][k]) == p.id:
-				vacate(d, k, "balanca")
+	for x: Array in [[p, "over", won], [q, "foe_over", side == 1]]:
+		if bool(x[2]) and float(deal.get("scale", {}).get(x[1], 0.0)) > 0.0:
+			for k: int in deal.belts:
+				if int(belts[d][k]) == int(x[0].id):
+					vacate(d, k, "balanca")
 	_rank(d)
 	row.took = []
 	for k: int in deal.belts:

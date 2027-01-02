@@ -49,7 +49,7 @@ func begin(who: Dictionary) -> void:
 	mode = "empresario"
 	home = String(who.nation)
 	var o: Array = ORIGINS[String(who.origin)]
-	chief = {"first": who.first, "last": who.last, "nation": home, "city": who.get("city", ""), "origin": who.origin, "fem": bool(who.get("fem", false)), "since": w.week}
+	chief = {"first": who.first, "last": who.last, "nation": home, "city": who.get("city", ""), "origin": who.origin, "fem": bool(who.get("fem", false)), "since": w.week, "seed": int(who.get("seed", w.rng.randi()))}
 	balance = int(int(o[0]) * (0.55 + 0.45 * Purse.local_rate(home)))
 	rep = float(o[1])
 	skills = {"olho": float(o[2]), "nego": float(o[3]), "cuidado": float(o[4]), "contatos": float(o[5])}

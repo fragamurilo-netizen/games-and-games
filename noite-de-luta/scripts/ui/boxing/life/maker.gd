@@ -56,5 +56,8 @@ func cancel() -> void:
 
 
 func _notification(what: int) -> void:
+	# Aqui não se chama método nenhum deste objeto: ele já está sendo apagado.
 	if what == NOTIFICATION_PREDELETE:
-		cancel()
+		_stop = true
+		if _thread.is_started():
+			_thread.wait_to_finish()
