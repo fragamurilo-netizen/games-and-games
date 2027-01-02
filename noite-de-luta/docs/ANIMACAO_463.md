@@ -52,7 +52,7 @@ Um corte pedido de propósito (`skip()`) troca a cena inteira de uma vez, sem de
   grudado nas costas a pegada continua direta, porque ali os dois andam juntos.
 - Recuo em guarda: `combat_motion.gd` limita quanto o tronco cai para trás (`LEAN`). Esquiva, pêndulo e cobertura ficam de fora.
 - Queda derrubando o outro: aí o tronco não espera (`hauled`), porque o ombro vai colado no quadril até a lona.
-- Quem acorda do nocaute: a canela dobrada abre rente à lona, sempre pelo mesmo lado (`_swept`, em `tv_release_3d.gd`).
+- Quem acorda do nocaute: a canela dobrada varre a lona até o outro lado, sem pular (`_swept`, em `tv_release_3d.gd`).
 - Parada no chão: o árbitro escolhe um lugar de onde o braço alcança os dois (`_mark_ref`, em `fight_view_3d.gd`).
 
 ## Três provas em que a medida mudou

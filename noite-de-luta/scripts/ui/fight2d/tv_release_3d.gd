@@ -40,8 +40,9 @@ var _plant := Vector3.ZERO
 ## Até que altura cada pé sobe para passar por cima de quem está deitado.
 var _over := [0.0, 0.0]
 ## Onde quem bateu descansa: {at, axis, near, prone}.
+var _sweep := PackedVector3Array()
+var _sweep_t := 0.0
 var _bed := {}
-var _ways := {} ## Por que lado cada canela e cada braço de quem perdeu está abrindo.
 var _chosen := false
 ## Quem caiu acordado: há quanto tempo está na lona, e quanto os braços já cobriram o rosto.
 var _down_for := 0.0
@@ -78,6 +79,7 @@ func begin() -> void:
 	_there = -1.0
 	_chosen = false
 	_bed = {}
+	_sweep = PackedVector3Array()
 	_from = [PackedVector3Array(), PackedVector3Array()]
 
 
@@ -262,7 +264,6 @@ func _pummel() -> void:
 ## Onde quem bateu fica: de costas no lugar em que estava, um pouco para o lado quando quem apertava está embaixo dele. De
 ## bruços ele recolhe os joelhos e apoia a testa nas mãos: ninguém dá meia-volta deitado à toa.
 func _make_bed() -> void:
-	_ways = {}
 	var st := v.brain
 	var held := _held[1 - st._winner]
 	var won := _held[st._winner]
@@ -586,7 +587,8 @@ func _play_beaten(free: float) -> void:
 	var risen := groggy and bool(_bed.prone)
 	if risen:
 		w = smoothstep(0.5, 3.9, free)
-	var body := _kneel_up(held, rest_at.p, w, fig.rig, _ways) if risen else _rolled(held, rest_at.p, w, fig.rig.height_k, arms, _ways)
+	var body := _kneel_up(held, rest_at.p, w, fig.rig) if risen else _rolled(held, rest_at.p, w, fig.rig.height_k, arms)
+	body = _swept(body, fig.rig.height_k, free)
 	var look := Look.new(body, rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
 	# A cabeça vira junto com o peito: girar só o olhar quebrava o pescoço no meio do caminho.
 	var a := P.chest_of(held)
@@ -623,7 +625,7 @@ static func _dropped(a: PackedVector3Array, r: Rig2D, w: float) -> PackedVector3
 
 
 ## De uma pose a outra com o corpo rolando: o tronco gira inteiro e cada osso vai dentro do quadro dele.
-static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: float, arms: float, ways := {}) -> PackedVector3Array:
+static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: float, arms: float) -> PackedVector3Array:
 	if w <= 0.0 and arms <= 0.0:
 		return a
 	if w >= 1.0 and arms >= 1.0:
@@ -645,14 +647,11 @@ static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: f
 			# Direções quase opostas não têm caminho curto: a perna passa pelo lado dos pés, o braço por fora do ombro.
 			var leg := int(e[0]) >= P.HP
 			var open := (b[P.HIP] - b[P.NECK]).normalized() + Vector3.UP * 0.1 if leg else (b[P.SH + (int(e[1]) - P.EL) % 2] - b[P.NECK]).normalized() + Vector3.UP * 0.5
-			if int(e[0]) >= P.KN:
-				# Por baixo do joelho não há espaço: a canela dobrada abre rente à lona, pelo mesmo lado por onde vai deitar.
-				open += _swept(one * FLAT, two * FLAT, 0.5, ways, int(e[1])) * 1.6 * smoothstep(0.0, 1.0, -(one * FLAT).dot(two * FLAT) * 2.0)
 			var via := (one + two + open * 0.5).normalized()
 			out[e[1]] = out[e[0]] + (one * (1.0 - k) * (1.0 - k) + via * 2.0 * k * (1.0 - k) + two * k * k).normalized() * lerpf(from.length(), to.length(), k)
 			continue
 		out[e[1]] = out[e[0]] + c * from.normalized().slerp(to.normalized(), k) * lerpf(from.length(), to.length(), k)
-	return _grounded(out, a, b, w, u, ways)
+	return _grounded(out, a, b, w, u)
 
 
 ## O tronco rola encostado na lona: desce ou sobe até o ponto mais baixo dele tocar nela. Mão ou pé que passaria por baixo
@@ -667,16 +666,40 @@ static func air_of(p: PackedVector3Array, u: float) -> float:
 	return air
 
 
-static func _grounded(out: PackedVector3Array, a: PackedVector3Array, b: PackedVector3Array, w: float, u: float, ways: Dictionary) -> PackedVector3Array:
+static func _grounded(out: PackedVector3Array, a: PackedVector3Array, b: PackedVector3Array, w: float, u: float) -> PackedVector3Array:
 	var keep := air_of(a, u) * (1.0 - smoothstep(0.0, 0.22, w)) + air_of(b, u) * smoothstep(0.78, 1.0, w)
 	var fix := Vector3.UP * (keep - air_of(out, u))
 	for n in P.COUNT:
 		out[n] += fix
-	return _limbs_up(out, a, b, w, u, ways)
+	return _limbs_up(out, a, b, w, u)
+
+
+## Perna ou braço que troca de lado varre a lona até lá. Um osso quase em pé, ao deitar, escolhia o lado oposto de um
+## quadro para o outro, e o pé pulava. Só o rumo na lona tem limite: a altura de cada ponta é a da pose.
+func _swept(p: PackedVector3Array, u: float, free: float) -> PackedVector3Array:
+	var dt := free - _sweep_t
+	var out := p.duplicate()
+	if _sweep.size() == P.COUNT and dt >= 0.0 and dt < 0.2:
+		var step := 3.5 * u * dt
+		for s in 2:
+			for chain: Array in [[P.SH + s, P.EL + s, P.WR + s], [P.HP + s, P.KN + s, P.AN + s, P.TO + s]]:
+				for k in range(1, chain.size()):
+					var i: int = chain[k - 1]
+					var j: int = chain[k]
+					var was := (_sweep[j] - _sweep[i]) * FLAT
+					var now := (p[j] - p[i]) * FLAT
+					if was.distance_to(now) > step and was.length() > 0.02 * u and now.length() > 0.02 * u:
+						var turn := was.signed_angle_to(now, Vector3.UP)
+						var most := step / now.length()
+						now = was.normalized().rotated(Vector3.UP, clampf(turn, -most, most)) * now.length()
+					out[j] = out[i] + now + Vector3.UP * (p[j].y - p[i].y)
+	_sweep = out
+	_sweep_t = free
+	return out
 
 
 ## Braço, perna e pé que ficariam embaixo da lona deitam nela, do ombro e do quadril para as pontas.
-static func _limbs_up(out: PackedVector3Array, a: PackedVector3Array, b: PackedVector3Array, w: float, u: float, ways := {}) -> PackedVector3Array:
+static func _limbs_up(out: PackedVector3Array, a: PackedVector3Array, b: PackedVector3Array, w: float, u: float) -> PackedVector3Array:
 	var was := out.duplicate()
 	for s in 2:
 		for chain: Array in [[P.SH + s, P.EL + s, P.WR + s], [P.HP + s, P.KN + s, P.AN + s, P.TO + s]]:
@@ -684,21 +707,8 @@ static func _limbs_up(out: PackedVector3Array, a: PackedVector3Array, b: PackedV
 				var from: Vector3 = out[chain[k - 1]]
 				var end_a := (a[chain[k]] - a[chain[k - 1]]) * FLAT
 				var end_b := (b[chain[k]] - b[chain[k - 1]]) * FLAT
-				out[chain[k]] = _above(from, from + was[chain[k]] - was[chain[k - 1]], P.RADIUS[chain[k]] * 0.9 * u, _swept(end_a, end_b, w, ways, chain[k]))
+				out[chain[k]] = _above(from, from + was[chain[k]] - was[chain[k - 1]], P.RADIUS[chain[k]] * 0.9 * u, end_a.lerp(end_b, w))
 	return out
-
-
-## De um lado para o outro rente à lona, em ritmo igual. Em linha reta, a canela que abre de trás para a frente passava
-## por baixo do joelho e o pé dava meia volta em um décimo de segundo.
-## `ways` guarda o lado por onde cada osso vai: com as pontas quase opostas, um grau a mais trocava o lado no meio do caminho.
-static func _swept(a: Vector3, b: Vector3, w: float, ways: Dictionary, bone: int) -> Vector3:
-	if a.length() < 0.001 or b.length() < 0.001:
-		return a.lerp(b, w)
-	var angle := a.signed_angle_to(b, Vector3.UP)
-	if ways.has(bone):
-		angle = float(ways[bone]) + wrapf(angle - float(ways[bone]), -PI, PI)
-	ways[bone] = angle
-	return a.normalized().rotated(Vector3.UP, angle * w) * lerpf(a.length(), b.length(), w)
 
 
 ## O osso de `from` a `to` com a ponta nunca abaixo de `least`, do mesmo tamanho. `lie` é para onde ele deita quando está
@@ -713,11 +723,11 @@ static func _above(from: Vector3, to: Vector3, least: float, lie: Vector3) -> Ve
 
 ## De bruços até ajoelhado, com apoio: as mãos firmam na lona, os joelhos escorregam por ela até ficarem debaixo do
 ## quadril, que sobe por cima deles, e então ele senta nos calcanhares.
-func _kneel_up(a: PackedVector3Array, b: PackedVector3Array, w: float, r: Rig2D, ways: Dictionary) -> PackedVector3Array:
+func _kneel_up(a: PackedVector3Array, b: PackedVector3Array, w: float, r: Rig2D) -> PackedVector3Array:
 	var u := r.height_k
 	var thigh := r.thigh_length * u
 	var knee := 0.25 * u
-	var out := _rolled(a, b, w, u, w, ways)
+	var out := _rolled(a, b, w, u, w)
 	var from := -acos(clampf((a[P.HIP].y - knee) / thigh, 0.02, 1.0))
 	var tucked := 0.0
 	for s in 2:
