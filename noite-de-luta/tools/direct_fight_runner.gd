@@ -29,6 +29,7 @@ func _run() -> void:
 	AppSettings.no_rigs = false
 	AppSettings.fight_speed = 2
 	AppSettings.fight_theater = false
+	AppSettings.fight_panels = true
 	AppSettings.reduce_motion = DisplayServer.get_name() == "headless"
 	if GameManager.has_save():
 		printerr("Use uma pasta de dados vazia para o ensaio de carreira.")
@@ -89,7 +90,8 @@ func _run() -> void:
 	_touch(pad, 1, stick, true)
 	_touch(pad, 2, pad._cells.guarda.get_center(), true)
 	screen._process(0.1)
-	_check(e.direct_guard == "guarda" and e._edge(mine, e.lane) < 0.0, "Dois dedos para circular protegendo")
+	# Para cima na tela é para cima nos dois cantos: a faixa é a do ringue, não a de quem joga.
+	_check(e.direct_guard == "guarda" and e.lane < 0.0, "Dois dedos para circular protegendo")
 	_touch(pad, 2, pad._cells.guarda.get_center(), false)
 	_touch(pad, 1, stick, false)
 	_key(KEY_Y)

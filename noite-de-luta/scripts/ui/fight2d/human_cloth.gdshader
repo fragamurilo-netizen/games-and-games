@@ -125,8 +125,11 @@ float drape(float t, vec2 dir) {
 	vec2 q = vec2(dir.y * 1.7 + t * .9, dir.x * 1.3 + t * 1.1);
 	float bend = cn(q * 1.4 + 5.);
 	float fall = smoothstep(-.75, -.05, t);
-	float a = 1. - abs(2. * cn(vec2(q.x * 2.3 + bend * 1.6, t * mix(2.6, .9, fall) + dir.x * 1.8)) - 1.);
-	float b = 1. - abs(2. * cn(vec2(dir.y * 4.6 - t * 1.2 + bend, dir.x * 3.6 + t * .8) + 11.) - 1.);
+	// Crista redonda: com o bico do valor absoluto o pano claro mostrava uma linha pontilhada no alto da dobra.
+	float a = 2. * cn(vec2(q.x * 2.3 + bend * 1.6, t * mix(2.6, .9, fall) + dir.x * 1.8)) - 1.;
+	float b = 2. * cn(vec2(dir.y * 4.6 - t * 1.2 + bend, dir.x * 3.6 + t * .8) + 11.) - 1.;
+	a = 1.374 - sqrt(a * a + .14);
+	b = 1.374 - sqrt(b * b + .14);
 	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
 }
 
@@ -837,7 +840,8 @@ void fragment() {
 					}
 				}
 				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
-				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(rest_side * sign(around.y) * .6, around.x));
+				// `flanco` cruza o meio do peito e das costas sem salto: o lado sem sinal abria um risco pontilhado ali.
+				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(flanco * .6, around.x));
 			}
 		} else {
 			if (art > 0) col = all_over(col, pattern_at(t, UV));
@@ -1296,7 +1300,8 @@ void fragment() {
 	// No pano claro a costura é um fio de sombra, não um risco preto.
 	col *= 1. - mix(.35, .16, smoothstep(.25, .7, dot(col, vec3(.33)))) * seam;
 	// Onde o ângulo dá a volta no meio de um triângulo a dobra perde o sentido.
-	float whole = smoothstep(.55, .9, length(around)) * (1. - smoothstep(.0, .5, 4. * arm * (1. - arm)));
+	// Na cava, o triângulo que mistura tronco e manga fica liso inteiro: um corte no meio dele vira pontilhado.
+	float whole = smoothstep(.55, .9, length(around)) * (1. - step(2e-4, fwidth(arm)));
 	h *= whole;
 	cr *= whole;
 	if (fight_kit) {
@@ -1371,7 +1376,10 @@ void light() {
 	float nl = max(dot(NORMAL,LIGHT),0.);
 	// Luz que a lona devolve à face inferior da bainha. A marca de
 	// contato do uniforme continua controlando as regiões ocluídas.
-	if (fight_kit) {
+	// Calça, polo e algodão: pano grosso, sem face lisa. A luz entra pelos lados e a sombra não fecha de uma vez.
+	// Com a virada curta do calção a calça escura do árbitro parecia couro.
+	bool coarse = upper.x > 1.5 && !fight_kit;
+	if (fight_kit || coarse) {
 		float below = max(.0,-dot(NORMAL,VIEW_MATRIX[1].xyz));
 		// A lona clara enche por baixo também o que está na sombra do quadril: sem ela a virilha do calção
 		// branco virava uma mancha.
@@ -1380,7 +1388,8 @@ void light() {
 	if ((fight_kit && !boxing_kit) || (upper.x > 1.5 && upper.w < .5)) {
 		// A fibra curta espalha parte da luz para as faces oblíquas.
 		// A penugem reflete mais no contorno, inclusive nos tecidos escuros.
-		float wrap = max(.0,(dot(NORMAL,LIGHT) + .135)/1.135);
+		float turn = coarse ? .48 : .135;
+		float wrap = max(.0,(dot(NORMAL,LIGHT) + turn)/(1. + turn)) * (coarse ? .80 : 1.);
 		float view = clamp(dot(NORMAL,VIEW),0.,1.);
 		float grazing = 1. - view;
 		// O tecido fosco espalha o reflexo nos fios. O cetim concentra
@@ -1394,6 +1403,7 @@ void light() {
 		// prensada. A face fosca ainda pega luz em ângulo rasante.
 		float sheen = exp2(-19.*across*across) * pow(nh,10.+14.*polish);
 		nap += sheen * (.004 + polish * (fight_kit ? .044 : .025));
+		if (coarse) nap *= .45;
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl - .032*satin) / PI;
 		if (satin > .0 && nl > .0) {
 			// Reflexo alongado das fibras. Em uma prega o brilho

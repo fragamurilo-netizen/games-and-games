@@ -223,7 +223,7 @@ func _hero(w: GameWorld, f: Fighter) -> Control:
 	var side := 132 if UILayout.is_short() else 216
 	return UIKit.ink_card(func(v: VBoxContainer):
 		var panel: Control = v.get_parent()
-		ArenaArt.mount(panel, ArenaArt.profile(w, f), 0.6)
+		ArenaArt.mount(panel, ArenaArt.profile(w, f), 0.6, -1.0, f)
 		var h := UIKit.hbox(UITokens.S2)
 		var text := UIKit.vbox(4)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL

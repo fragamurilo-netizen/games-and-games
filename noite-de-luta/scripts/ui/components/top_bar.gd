@@ -18,6 +18,8 @@ var mail_btn: Button
 var menu_btn: Button
 var _mail_badge: CountBadge
 var _money_box: MarginContainer
+var _titles: VBoxContainer
+var _hushed := false
 var _cash := 0.0
 var _cash_team := -1
 ## Tela de noite à vista (luta, gala, abertura): a barra fica transparente sobre a arena. Nos menus,
@@ -45,6 +47,7 @@ func _ready() -> void:
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(badge)
 	var titles := UIKit.vbox(-5)
+	_titles = titles
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(UIKit.gap(8))
@@ -148,6 +151,18 @@ func set_state(title: String, subtitle: String, show_back: bool, team: Team, sho
 		_cash_team = team.id
 	else:
 		_cash_team = -1
+
+
+## O nome sai da barra enquanto o cartaz da página já o mostra.
+func hush(on: bool, slide := true) -> void:
+	if on == _hushed and slide:
+		return
+	_hushed = on
+	var to := 0.0 if on else 1.0
+	if slide and Anim.on():
+		_titles.create_tween().tween_property(_titles, "modulate:a", to, 0.12)
+	else:
+		_titles.modulate.a = to
 
 
 ## Faixa preta nos menus (claros e escuros); transparente sobre a arena nas telas de noite.

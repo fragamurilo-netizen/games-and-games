@@ -276,6 +276,11 @@ func step(brain: FightStage2D, figs: Array) -> void:
 			_hold = 0.0
 	for i in 2:
 		_measure(i, figs[i])
+	# A queda gravada (`mat_flow_3d.gd`) leva os dois desde a pose em pé, sem esperar a descida da transmissão.
+	var flow := ground and not brain._ended and not brain._between and _takes_over(brain, figs, type, p)
+	if flow:
+		want = true
+		landing = false
 	if landing and not brain.ring:
 		# Escolher a marca da bacia antes da rotação do tronco. A
 		# referência lateral ainda é a pegada em pé neste instante.
@@ -293,7 +298,7 @@ func step(brain: FightStage2D, figs: Array) -> void:
 				_lift.clear()
 				break
 			_lift.append(_carried(last[0]))
-	if want and (_g == "" or weight <= 0.0 and not live):
+	if want and not flow and (_g == "" or weight <= 0.0 and not live):
 		_begin(brain, state)
 	if want or weight > 0.0:
 		_grip(brain, held, type, p, dt)
@@ -302,11 +307,33 @@ func step(brain: FightStage2D, figs: Array) -> void:
 		_drift(dt, type)
 		_solve(brain, act, type, p, t, dt)
 	live = want
-	if not _lift.is_empty() and want:
+	if want and (flow or not _lift.is_empty()):
 		weight = 1.0
 	weight = move_toward(weight, 1.0 if want else 0.0, dt / (0.42 if want else (0.85 if brain._ended else 0.36) + 0.2 * absf(_twist())))
 	if weight <= 0.0 and not ground:
 		clear()
+
+
+## Quem herda desta classe pode tomar a queda desde o começo, pedir a pose a outra fonte e dizer que ela já vem pronta.
+func _takes_over(_brain: FightStage2D, _figs: Array, _type: String, _p: float) -> bool:
+	return false
+
+
+func _aim(sheet: Dictionary, nudge: Array) -> Array:
+	return _place(sheet, nudge)
+
+
+## A postura de onde a finalização sai quando os dois estão longe dela.
+func _base_of(spec: Dictionary) -> int:
+	return int(spec.get("near", 0))
+
+
+func flowing() -> bool:
+	return false
+
+
+func playing() -> bool:
+	return false
 
 
 ## A pose da transmissão já no lugar e na direção em que os dois estão na lona, misturada com a do chão.
@@ -493,11 +520,11 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 		_prey = 1 - int(brain._sub.a)
 		_stage = _entry(type)
 		var spec: Dictionary = Positions.V[_g][_pick % (Positions.V[_g] as Array).size()]
-		if spec.has("near") and not brain._ended:
+		if (spec.has("near") or flowing()) and not brain._ended:
 			# Em pé na guarda, no norte-sul ou de bruços o encaixe fica do outro lado do corpo: antes de atacar os
 			# dois voltam para a postura mais próxima da posição, senão a canela cortava caminho por dentro do peito.
 			_fin = _fin.duplicate()
-			_fin.base = Positions.V[_g][int(spec.near)]
+			_fin.base = Positions.V[_g][_base_of(spec)]
 			_stage = "base"
 			_go(_pick, clampf(span * 0.34, 0.38, 0.6), brain)
 		else:
@@ -509,13 +536,18 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 		_stage = "lock"
 		_go(_pick, clampf(span * 0.44, 0.35, 0.8), brain)
 	_act_n = brain._act_n
+	_tighten(brain, type, p, dt, _stage == "lock" and _u >= 1.0)
+
+
+## O quanto a finalização aperta, se quem está preso já apagou e a mão que bate pedindo para parar.
+func _tighten(brain: FightStage2D, type: String, p: float, dt: float, locked: bool) -> void:
 	var goal := 0.0
 	if brain._ended:
 		goal = 1.0 if brain._end_t < 0.55 or brain._fin_how == "sleep" and brain._end_t < 1.1 else 0.0
 	elif type == "aperta":
 		# Cada etapa aperta um pouco mais, com o esforço subindo e cedendo dentro dela.
 		goal = clampf((float(brain._sub.get("peak", 0.62)) - 0.62) / 0.2, 0.0, 1.0) * 0.72 + 0.28 * sin(PI * p)
-	elif _stage == "lock" and _u >= 1.0:
+	elif locked:
 		goal = 0.22
 	_taut = move_toward(_taut, goal, dt * 2.6)
 	var slept := brain._ended and brain._fin_how == "sleep"
@@ -632,6 +664,7 @@ func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_beat += 1
 	_rolling = false
 	_from_leg = false
+	_from_afar = false
 	_pick = pick
 	if _now[0] != null:
 		_from = _now.duplicate()
@@ -832,7 +865,7 @@ func _post(i: int, b: Stance, s: int, load: float) -> void:
 func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: float, dt: float) -> void:
 	var list: Array = Positions.V[_g]
 	var sheet: Dictionary = list[_pick % list.size()] if _key == "" else _tight(_fin[_stage])
-	var ride := _key == "" and _g == "costas" and _pick == 2
+	var ride := _key == "" and _g == "costas" and _pick == 2 and not flowing()
 	if ride:
 		sheet = Fins.V.mata_leao.lock
 	var nudge := _struggle(brain, t, dt)
@@ -893,11 +926,12 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			if action != "":
 				var take := 1.0 - smoothstep(0.02, 0.56, float(state.get("winds", 0.0)))
 				work = _contest(nudge, action, 0.32 * take, {})
-	var aim := _place(sheet, nudge)
-	if _key == "mata_leao":
+	var aim := _aim(sheet, nudge)
+	var hugged := _key == "mata_leao" and not flowing()
+	if hugged:
 		# As pernas do defensor se mexem antes da colocação dos ganchos.
 		_suffer(aim,t)
-	if ride or _key == "mata_leao":
+	if ride or hugged:
 		_back_control(aim, ride, t)
 	var bodies: Array = [aim[0], aim[1]]
 	if _u < 1.0 and _from[0] != null:
@@ -910,16 +944,19 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			_limbs_round(bodies, aim)
 			if _from_leg:
 				_break_off(bodies)
-	if _key == "" and _g != "costas":
-		_rest_head(bodies)
+			if _from_afar:
+				_make_room(bodies)
+	if _key == "" and _g != "costas" and not playing():
+		if not flowing():
+			_rest_head(bodies)
 		if action != "":
 			_exchange(bodies, action, work)
 	_now = [bodies[0], bodies[1]]
-	if _key != "" and _key != "mata_leao":
+	if _key != "" and not hugged:
 		_suffer(bodies, t)
 	if _u >= 1.0:
 		_leaving = false
-	_untangle(bodies, _leaving or _key != "" and (_key != "mata_leao" or _u < 1.0), dt)
+	_untangle(bodies, not flowing() and (_leaving or _key != "" and (_key != "mata_leao" or _u < 1.0)), dt)
 	_cower(brain, blow, action, bodies, dt)
 	if not blow.is_empty():
 		bodies = _strike(blow, bodies)
@@ -952,7 +989,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if _ease[0] != null and _ease_age < EASE_S:
 		for i in 2:
 			bodies[i] = (_ease[i] as Stance).mixed(bodies[i], smoothstep(0.0, 1.0, _ease_age / EASE_S))
-	if _key == "" and type in SHIFTS:
+	if _key == "" and type in SHIFTS and not playing():
 		# A cabeça acompanha primeiro a rotação do peito. No meio da
 		# raspagem, quem troca de lado ainda não está inteiramente por cima.
 		var upper: Stance = bodies[_top]
@@ -979,7 +1016,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		gaze[i] = Basis(b.head).x
 		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
 		open[i] = Vector2(b.open[0], b.open[1])
-	if _key == "" and _g == "guarda":
+	if _key == "" and _g == "guarda" and not playing():
 		var close := smoothstep(0.54,0.657,p) if type == "queda" else 1.0
 		_guard_shell(bodies,close)
 	if _key == "" and (type in SHIFTS or not _lift.is_empty()):
@@ -988,12 +1025,15 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	for i in 2:
 		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
 		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
-	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
-	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
+	_solid.pinned = 0.6 if flowing() else Solid.PINNED
+	_solid.brisk = move_toward(_solid.brisk, 2.2 if playing() else 1.0, dt * 6.0)
+	_solid.yielding = move_toward(_solid.yielding, 2.5 if flowing() else 1.0, dt * 6.0)
+	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if hugged else _choking()
+	_solid.grab = 1 - _top if ride or hugged else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
 	if not _lift.is_empty() and type == "queda":
 		_brace_landing(bodies[_top], p)
-	if ride or _key == "mata_leao":
+	if ride or hugged:
 		_hold_hooks(smoothstep(0.74, 1.0, _u))
 	_shoulders(dt)
 	if not brain.ring:
@@ -1638,6 +1678,30 @@ func _break_off(bodies: Array) -> void:
 	bodies[low] = bot
 
 
+## Chegando a uma ficha a partir de uma pose que não é ficha nenhuma, os dois abrem um palmo no meio do caminho para braços e
+## pernas acharem o lugar deles.
+const ROOM := 0.5
+var _from_afar := false
+
+
+func _make_room(bodies: Array) -> void:
+	var arc := sin(PI * smoothstep(0.0, 1.0, _u))
+	var top: Stance = (bodies[_top] as Stance).mixed(bodies[_top], 1.0)
+	var bot: Stance = bodies[1 - _top]
+	var a := _trunk(_top, top)
+	var b := _trunk(1 - _top, bot)
+	var away := (a[HIP] + a[NECK] - b[HIP] - b[NECK]) * 0.5 + Vector3.UP * 0.35 * _build[_top].u
+	if arc <= 0.001 or away.length() < 0.05:
+		return
+	var by := away.normalized() * ROOM * _build[_top].u * arc
+	by.y = maxf(by.y, 0.0)
+	top.hip += by
+	for s in 2:
+		top.hand[s] += by * 0.6
+		top.foot[s] += by * Vector3(0.4, 0.2, 0.4)
+	bodies[_top] = top
+
+
 ## Trocando de postura, a mão ou o pé que passa de um lado para o outro do tronco do rival dá a volta por fora dele. Em linha
 ## reta ela atravessava o peito: na saída do mata-leão, o braço ia do pescoço para baixo da axila por dentro das costelas.
 func _limbs_round(bodies: Array, aim: Array) -> void:
@@ -1845,6 +1909,11 @@ func _exchange(bodies: Array, action: String, work: Vector4) -> void:
 		top.foot[s] += (side*0.24*balance + Vector3.UP*0.115*work.x)*u
 		top.toe[s] += Vector3.DOWN*0.37*balance
 	bot.knee[1-s] += (Vector3.UP*0.22-side*0.24)*work.y
+
+
+## Quem está estrangulando e com qual braço, quando a pose não vem das fichas.
+func _choking() -> Vector2i:
+	return Vector2i(-1, -1)
 
 
 ## Quem está preso esperneia enquanto tem força, e quem apagou larga tudo.
@@ -2168,9 +2237,12 @@ static func _knee_way(b: Stance, s: int, line: Vector3) -> Vector3:
 	var front := hinge.cross(dir)
 	var out := hinge * (1.0 if s == 0 else -1.0)
 	var off := atan2(hint.dot(out), hint.dot(front))
-	if off < -KNEE_IN - 0.7:
-		off += TAU
-	return b.knee[s] if off >= -KNEE_IN and off <= KNEE_OUT else front * cos(clampf(off, -KNEE_IN, KNEE_OUT)) + out * sin(clampf(off, -KNEE_IN, KNEE_OUT))
+	if off >= -KNEE_IN and off <= KNEE_OUT:
+		return b.knee[s]
+	# Passou para dentro: perto do limite ele para ali, e bem além dele volta aberto para fora. A troca é gradual.
+	var over := wrapf(-KNEE_IN - off, 0.0, TAU)
+	off = lerpf(-KNEE_IN, KNEE_OUT, smoothstep(0.15, 1.25, over))
+	return front * cos(off) + out * sin(off)
 
 
 func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
@@ -2199,6 +2271,34 @@ func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Arra
 	p[TO + s] = got[1] + b.toe[s].normalized() * 0.55 * m.u
 	if p[TO + s].y < LooseBody.RADIUS[TO] * m.u:
 		p[TO + s] = _on_mat(got[1],p[TO + s],0.55*m.u,LooseBody.RADIUS[TO]*m.u)
+	return p
+
+
+## A perna de quem está em pé: a sola pousa inteira (`low` é a altura do tornozelo, em U) e, quando a perna não alcança, o
+## calcanhar sobe e o apoio fica na bola do pé.
+func _stand_leg(i: int, s: int, b: Stance, p: PackedVector3Array, low: float) -> PackedVector3Array:
+	var m := _build[i]
+	var tip := b.foot[s]
+	tip.y = maxf(tip.y, low * m.u)
+	var hip := p[HP + s]
+	var span := (m.leg[0] + m.leg[1]) * 0.985
+	var way := b.toe[s].normalized()
+	if hip.distance_to(tip) > span and tip.y < 0.5 * m.u:
+		# O pé que empurra de longe apoia na bola: o calcanhar sobe até a perna alcançar.
+		var toe := tip + Vector3(way.x, 0.0, way.z).normalized() * 0.55 * m.u
+		var flat := Vector3(way.x, 0.0, way.z).normalized()
+		for n in 8:
+			var angle := deg_to_rad(8.0) * float(n + 1)
+			tip = toe - (flat * cos(angle) - Vector3.UP * sin(angle)) * 0.55 * m.u
+			if hip.distance_to(tip) <= span:
+				break
+		way = tip.direction_to(toe)
+	var got := _bend(hip, tip, _knee_way(b, s, tip - hip), m.leg[0], m.leg[1], 0.0)
+	p[KN + s] = got[0]
+	p[AN + s] = got[1]
+	p[TO + s] = got[1] + way * 0.55 * m.u
+	if p[TO + s].y < 0.0:
+		p[TO + s] = _on_mat(got[1], p[TO + s], 0.55 * m.u, 0.0)
 	return p
 
 

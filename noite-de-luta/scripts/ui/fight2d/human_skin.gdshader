@@ -18,6 +18,7 @@ uniform float scanned = 0.;
 uniform vec2 neck_pose = vec2(0.); // giro lateral e flexão em relação ao tórax
 uniform vec3 scan_gain : source_color, color_conversion_disabled = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
+uniform float pure_map = 0.; // mapa já sem a luz do estúdio (human_likeness.gd): os remendos da foto crua não entram
 uniform sampler2D face_fine : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable; // poro, sarda, ruga e fio curto da foto, de frente, pela metade
 uniform float crisp = 0.;
 uniform vec4 tone : source_color, color_conversion_disabled = vec4(.75, .55, .43, 1.);
@@ -72,26 +73,47 @@ uniform int deposit_count = 0;
 uniform vec4 deposits[6];
 uniform float deposit_age[6];
 uniform vec4 deposit_run[6];
+// Tratamento do corner, de 0 a 1 por lesão (sobrancelha, olho e maçã, nariz, boca): gelo, vaselina e cotonete.
+uniform vec4 care_cold : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 care_gel : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 care_press : source_color, color_conversion_disabled = vec4(0.);
 uniform vec4 spill : source_color, color_conversion_disabled = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
 uniform float spill_wet = 0.;
 
 #include "skin_flow.gdshaderinc"
+#include "sweat_skin.gdshaderinc"
 #include "contact_light.gdshaderinc"
 varying float covered_sky;
 varying vec3 tp;
 varying float gore;
 varying float moisture;
+varying float gleam; // água com volume: gota e fio, que refletem a lâmpada como um ponto
+varying float coat_k; // película contínua do corpo encharcado
 varying float oil_map;
 varying float translucency;
+varying float ear_edge; // orelha inteira, com as dobras de dentro
 varying float scatter;
 varying float displacement;
 varying float response_dm;
 varying float pressure_depth;
 varying vec3 dermis;
+varying float warm_fill; // lábio e base do nariz: carne fina, que não fica preta na sombra
 
 float spot(vec2 q, vec2 radius) {
 	vec2 xy = q / radius;
 	return exp2(-1.67 * dot(xy, xy));
+}
+
+// Quanto de gelo, de vaselina e de pressão existe neste ponto do rosto.
+vec3 care_at(vec3 p) {
+	if (dot(care_cold + care_gel + care_press, vec4(1.)) < .002 || p.y < 6.2 || p.x < .55) return vec3(0.);
+	vec4 z = p.z * site_side;
+	vec4 k = vec4(spot(vec2(z.x - .44, p.y - 7.47 - .10 * (z.x - .44)), vec2(.38, .16)),
+		spot(vec2(z.y - .46, p.y - 7.11), vec2(.35, .26)),
+		spot(vec2(p.z, p.y - 6.99), vec2(.25, .28)),
+		spot(vec2(z.w - .14, p.y - 6.59), vec2(.35, .18)));
+	k = smoothstep(vec4(.10), vec4(.60), k);
+	return clamp(vec3(dot(k, care_cold), dot(k, care_gel), dot(k, care_press)), 0., 1.);
 }
 
 // x é a espessura em decímetros, y a fração de céu coberta. Derivar no
@@ -528,6 +550,7 @@ void fragment() {
 	vec3 mc = (fract(tp * 5.) - .5 - .3 * vec3(fract(mole * 71.), fract(mole * 37.), 0.));
 	base *= 1. - .38 * step(.975, mole) * (1. - smoothstep(.03, .10, length(mc))) * light_skin;
 
+	vec3 bare = base;
 	// Lábios: o tom da própria pele puxado para o rosa, mais fechado no canto e na linha da boca.
 	vec2 lq = vec2(tp.z / .245, (tp.y - 6.605) / (tp.y > 6.605 ? .094 + .022 * smoothstep(.0, .05, abs(tp.z)) : .125));
 	float mouth = face * step(1.15, tp.x) * (1. - smoothstep(.72, 1.08, length(lq)));
@@ -575,29 +598,35 @@ void fragment() {
 			vec3 under = textureLod(face_map, face_uv(vec3(tp.x, 7.080, sign(tp.z) * mix(abs(tp.z), .36, .35))), 4.).rgb;
 			map.rgb = mix(map.rgb, mix(under * vec3(.93, .87, .86), above, .32), lid_skin);
 		}
-		// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
-		float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
-		map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth);
-		// O contraluz do estúdio deixa a maçã e a têmpora cinza na pele negra e morena. A claridade fica, a cor é a do atleta.
-		float map_l = dot(map.rgb, vec3(.3, .6, .1));
-		vec3 own = tone.rgb * map_l / max(lum, .01);
-		// O rosto fotografado sob luz fria não pode ficar mais pálido que o pescoço: um terço do matiz é o do corpo.
-		map.rgb = mix(map.rgb, own, .36 * smoothstep(.45, .80, map_l / max(lum, .01)) * (1. - mouth));
-		// Lábio na pele escura: a foto com flash o devolvia alaranjado e mais claro que o rosto.
-		float lip_dark = mouth * smoothstep(.58, .34, lum);
-		map.rgb = mix(map.rgb, tone.rgb * vec3(1.04, .80, .80) * min(map_l / max(lum, .01), .96), .72 * lip_dark);
-		float ashy = smoothstep(.01, .15, (own.r - own.b) / max(own.r, .01) - (map.r - map.b) / max(map.r, .01)) * (1. - mouth);
-		float lit_skin = smoothstep(.38, .60, map_l / max(lum, .01));
-		map.rgb = mix(map.rgb, own, .9 * ashy * lit_skin);
-		// O fio preto borrado no mapa vira cinza-azulado: sobrancelha e bigode voltam para o escuro do fio.
-		map.rgb = mix(map.rgb, map_l * .62 * vec3(1.06, .98, .90), .8 * ashy * (1. - lit_skin));
-		// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
-		float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
-		map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
-		// A bochecha magra vinha com a sombra lateral do estúdio pintada, uma mancha escura que não mudava com a
-		// luz da arena. O volume já faz essa sombra: aqui ela volta para perto do tom da pele.
-		float hollow = spot(vec2(abs(tp.z) - .56, tp.y - 6.72), vec2(.30, .42)) * (1. - smoothstep(.04, .30, beard)) * (1. - mouth);
-		map.rgb *= mix(1., clamp(lum * .80 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.4), clamp(hollow * 1.7, 0., .85));
+		if (pure_map > .5) {
+			// O mapa diz quanto cada ponto foge do tom do atleta. A mancha, o poro e o calor da pele são os do corpo
+			// inteiro: assim o rosto não termina numa borda na têmpora e no pescoço.
+			map.rgb *= scan_gain * bare / max(tone.rgb, vec3(.004));
+		} else {
+			// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
+			float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
+			map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth);
+			// O contraluz do estúdio deixa a maçã e a têmpora cinza na pele negra e morena. A claridade fica, a cor é a do atleta.
+			float map_l = dot(map.rgb, vec3(.3, .6, .1));
+			vec3 own = tone.rgb * map_l / max(lum, .01);
+			// O rosto fotografado sob luz fria não pode ficar mais pálido que o pescoço: um terço do matiz é o do corpo.
+			map.rgb = mix(map.rgb, own, .36 * smoothstep(.45, .80, map_l / max(lum, .01)) * (1. - mouth));
+			// Lábio na pele escura: a foto com flash o devolvia alaranjado e mais claro que o rosto.
+			float lip_dark = mouth * smoothstep(.58, .34, lum);
+			map.rgb = mix(map.rgb, tone.rgb * vec3(1.04, .80, .80) * min(map_l / max(lum, .01), .96), .72 * lip_dark);
+			float ashy = smoothstep(.01, .15, (own.r - own.b) / max(own.r, .01) - (map.r - map.b) / max(map.r, .01)) * (1. - mouth);
+			float lit_skin = smoothstep(.38, .60, map_l / max(lum, .01));
+			map.rgb = mix(map.rgb, own, .9 * ashy * lit_skin);
+			// O fio preto borrado no mapa vira cinza-azulado: sobrancelha e bigode voltam para o escuro do fio.
+			map.rgb = mix(map.rgb, map_l * .62 * vec3(1.06, .98, .90), .8 * ashy * (1. - lit_skin));
+			// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
+			float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
+			map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
+			// A bochecha magra vinha com a sombra lateral do estúdio pintada, uma mancha escura que não mudava com a
+			// luz da arena. O volume já faz essa sombra: aqui ela volta para perto do tom da pele.
+			float hollow = spot(vec2(abs(tp.z) - .56, tp.y - 6.72), vec2(.30, .42)) * (1. - smoothstep(.04, .30, beard)) * (1. - mouth);
+			map.rgb *= mix(1., clamp(lum * .80 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.4), clamp(hollow * 1.7, 0., .85));
+		}
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
@@ -708,9 +737,10 @@ void fragment() {
 	vec3 sky = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
 	float tucked = dot(NORMAL - n, sky) * body_mask;
 	// A face de cima do lábio de baixo fica na sombra da boca. Sem isto a luz do teto desenhava nela um risco branco.
-	float mouth_in = face * step(1.05, tp.x) * (1. - smoothstep(.22, .30, abs(tp.z))) * smoothstep(6.52, 6.57, tp.y)
-		* (1. - smoothstep(6.63, 6.66, tp.y)) * smoothstep(.30, .70, dot(NORMAL, sky));
-	base *= mix(vec3(1.), vec3(.34, .24, .24), mouth_in);
+	float mouth_in = face * step(1.05, tp.x) * (1. - smoothstep(.22, .30, abs(tp.z))) * smoothstep(6.578, 6.600, tp.y)
+		* (1. - smoothstep(6.63, 6.66, tp.y)) * smoothstep(.45, .85, dot(NORMAL, sky));
+	base *= mix(vec3(1.), vec3(.44, .32, .32), mouth_in);
+	warm_fill = clamp(mouth * (1. - mouth_in) + .62 * face * step(1.3, tp.x) * spot(vec2(tp.y - 6.90, tp.z), vec2(.10, .21)), 0., 1.);
 	// O relevo gira junto com a pele. A derivada em espaço da câmera
 	// preserva o lado iluminado ao trocar a guarda ou esticar o braço.
 	// A altura em dm vem de três geometrias já filtradas em 3D antes
@@ -719,6 +749,7 @@ void fragment() {
 	float mask = smoothstep(-7.35,-6.78,tp.y) * body_mask;
 	// Dos três perfis fica a dobra do atleta pesado; o músculo em repouso já veio da escultura.
 	float height = mask * dot(profiles_dm,relief_weights * vec3(.12,.18,.85)) * (.42 + 1.05 * amount * amount) * (1. - core * max(.33, padding));
+	float slack = 0.; // o quanto o músculo cresceu ou esticou com o gesto
 	if (fine_skin && !shoes && tp.y > -7.35 && tp.y < 6.28) {
 		// A inclinação desta superfície também muda quando o volume sobe.
 		// No close, diferenciar a curva do músculo em vez da superfície
@@ -729,9 +760,11 @@ void fragment() {
 			float detail_load = relief_at(tp,COLOR.rg,response_dm);
 			tension = mix(displacement, detail_load, resolved_load);
 		}
-		height += tension * (1. - .45*padding) * mask;
+		slack = tension * (1. - .45*padding) * mask;
+		height += slack;
 	}
 	height *= 1. - .49 * flatten;
+	slack *= 1. - .49 * flatten;
 	if (fine_skin && !shoes && body_mask > .0 && px < .29) {
 		float lean = (.16+.84*amount)*(1.-padding)*(1.-.52*padding);
 		float resolved = (1.-smoothstep(.117,.29,px))*(1.33+.34*wide);
@@ -743,7 +776,7 @@ void fragment() {
 	// do que a luz difusa espalhada pelo tecido logo abaixo da epiderme.
 	float cavity = COLOR.a * (1. - .53 * face - .22 * scanned * face) * (1. - .42 * padding * body_mask) * (1. - (.8 - .55 * wet.w) * lid_skin);
 	cavity *= 1. - .58*flatten;
-	covered_sky = max(min(.87, cervical.y + cavity * .69), mouth_in);
+	covered_sky = max(min(.87, .55 * cervical.y + cavity * .69), mouth_in);
 	height += cervical.x * .82;
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
@@ -775,8 +808,10 @@ void fragment() {
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
 	n = normalize(n - grad * inversesqrt(1. + 4. * dot(grad,grad)));
 	height -= swollen;
-	// A normal faz o volume. Só as depressões retêm a oclusão.
-	base *= 1. + clamp(height * (1.40 + .9 * amount * body_mask),-.20,.034);
+	// A normal faz o volume. Só as depressões retêm a oclusão. O músculo que esticou ficou mais baixo, mas não é um sulco:
+	// contado como sulco, o tríceps em guarda virava uma mancha alaranjada sem céu nenhum.
+	float sunk = height - slack;
+	base *= 1. + clamp(sunk * (1.40 + .9 * amount * body_mask),-.20,.034);
 	vec3 smooth_n = n;
 	// A camada vascular recebe luz através da epiderme e dos poros.
 	// Manter os planos do rosto, a flexão e a marca de pressão na
@@ -798,7 +833,7 @@ void fragment() {
 	// Na borda de uma inserção, o horizonte da pele fecha primeiro
 	// embaixo. Separar o plano que avança da cavidade, sem desenhar
 	// uma sombra fixa quando o braço gira ou o joelho recolhe.
-	float fold_shadow = smoothstep(.004,.046,-height)*body_mask*(1.-.61*padding);
+	float fold_shadow = smoothstep(.004,.046,-sunk)*body_mask*(1.-.61*padding);
 	groove = max(groove,.54*fold_shadow);
 	ao = 1. - groove;
 	base *= mix(vec3(1.), mix(vec3(.80, .745, .72), vec3(1.), ao), .85);
@@ -845,7 +880,7 @@ void fragment() {
 	}
 	// A luz que atravessa o tecido perde azul mais depressa. Reservar
 	// margem nos fototipos claros para reflexo sem descolorir a pele.
-	base *= 1. - vec3(.40,.47,.50) * cervical.y;
+	base *= 1. - vec3(.31,.32,.325) * cervical.y;
 	base *= 1. - vec3(.17,.20,.215) * cavity;
 	// O ponto de branco do estúdio deixa pouca margem no ombro ao
 	// receber a luz lateral. Preservar o cromatismo sob o refletor.
@@ -924,10 +959,10 @@ void fragment() {
 		covered_sky = max(covered_sky,.66 * hair_shadow);
 	}
 	// A beira da barba rareia fio a fio; só a barba comprida fecha.
-	float thick = mix(mix(.61, .88, whole_fur), .91, smoothstep(.01, .09, beard_b.w));
+	float thick = mix(mix(.61, .88, min(whole_fur, 1.)), .91, smoothstep(.01, .09, beard_b.w));
 	float grown = mix(clamp(beard * thick, 0., 1.), smoothstep(grit * .55, grit * .55 + .50, beard) * thick, .75 * dots);
 	// Na lateral do rosto a barba da foto sai do mapa e nasce aqui, fio a fio; a clara, no rosto inteiro.
-	float strandy = max(beard_off, whole_fur * smoothstep(.070, .100, abs(fuv.x - .5)) * smoothstep(6.95, 6.80, tp.y));
+	float strandy = max(beard_off, min(whole_fur, 1.) * smoothstep(.070, .100, abs(fuv.x - .5)) * smoothstep(6.95, 6.80, tp.y));
 	if (strandy > .0) {
 		// Cada fio tem a sua cor, com a pele limpa no meio.
 		float lay = hn(vec3(tp.x * 34. + tp.z * 60., tp.y * 26., abs(tp.z) * 74. - tp.x * 30.) + 5. * hn(tp * 6.));
@@ -1018,7 +1053,7 @@ void fragment() {
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));
 		if (fine_skin && near > .001 && (tp.y > 7.04 || (tp.y < 6.87 && abs(tp.z) < .42))) {
 			float lid = clamp(tp.z > 0. ? lids.x : lids.y, 0., 1.);
-			vec4 folds = expression_folds(base, tone.rgb, tp, eye, expression, lid, beard, scan, fine_k, skin_phase);
+			vec4 folds = expression_folds(base, tone.rgb, tp, eye, expression, lid, beard, scan * (1. - pure_map), fine_k, skin_phase);
 			float weight = near * smoothstep(1.13, 1.24, tp.x);
 			base = mix(base, folds.rgb, weight);
 			expression_fold = folds.a * weight;
@@ -1205,7 +1240,10 @@ void fragment() {
 			float calf = spot(vec2(tp.x + .1, tp.y + 5.3), vec2(.7, .95));
 			float outer = smoothstep(-.2, .5, (abs(tp.z) - 1.5));
 			bruise = lead * (thigh * body_marks.y + calf * body_marks.z) * (.45 + .55 * outer);
-			ripe = .55;
+			// Chute repetido não pinta a perna por igual: o vermelho falha e o meio das manchas fica roxo.
+			float patchy = smoothstep(.28, .74, .64 * hn(tp * vec3(2.3, 1.5, 2.3) + skin_phase * 31.) + .36 * hn(tp * 7.3));
+			bruise *= .58 + .66 * patchy;
+			ripe = .26 + .62 * patchy * smoothstep(.35, .95, max(thigh * body_marks.y, calf * body_marks.z));
 		} else if (COLOR.r > .5) {
 			// Guarda marcada: manchas onde o golpe bateu no osso, nunca o antebraço inteiro de uma cor só.
 			float hits = hn(tp * vec3(2.6, 3.4, 2.6) + skin_phase * 23.);
@@ -1214,7 +1252,9 @@ void fragment() {
 		} else {
 			float x = tp.z * site_side.y;
 			bruise = body_marks.x * spot(vec2(x - .95, tp.y - 2.75 + .3 * x), vec2(.75, .62)) * smoothstep(-.4, .5, tp.x);
-			ripe = .5;
+			float patchy = smoothstep(.28, .74, .64 * hn(tp * vec3(2.4, 2.0, 2.4) + skin_phase * 29.) + .36 * hn(tp * 7.1));
+			ripe = .24 + .56 * patchy * smoothstep(.35, .95, bruise);
+			bruise *= .60 + .62 * patchy;
 		}
 	}
 	// Vergões: a faixa inclinada do punho ou da canela, vermelha no começo e funda depois.
@@ -1300,6 +1340,19 @@ void fragment() {
 			}
 		}
 	}
+	// O corner trabalhando: o cotonete e a gaze levam o sangue e deixam o corte apertado, com a borda branca; o gelo
+	// fecha os vasos, e a pele fica pálida, rosada na beira e molhada; a vaselina cobre tudo com um brilho grosso.
+	vec3 care = care_at(tp);
+	if (care.x + care.y + care.z > .001) {
+		blood *= 1. - care.z * (.96 - .30 * gash_h);
+		gash *= 1. - .48 * care.z;
+		live *= 1. - .9 * care.z;
+		pale = max(pale, .85 * care.z * lip_edge);
+		blood *= 1. - .42 * care.y * (1. - gash);
+		bruise *= 1. - .26 * care.x;
+		scraped *= 1. - .35 * care.x;
+		fresh_red *= 1. - .6 * care.x;
+	}
 	// O modo reduzido preserva a posição e o relevo da lesão. A
 	// saturação de um hematoma não deve parecer um novo sangramento.
 	float hurt = clamp(pose.w, 0., 1.);
@@ -1316,6 +1369,9 @@ void fragment() {
 	base = mix(base, base * vec3(1.02, .66, .62) + vec3(.030, .006, .006), .62 * lip_edge);
 	base = mix(base, mix(vec3(.31, .040, .034), vec3(.105, .006, .006), gash_h), gash * .96);
 
+	base = mix(base, mix(vec3(dot(base, vec3(.32, .58, .10))), base, .62) * vec3(1.02, 1.05, 1.09) + .012, .72 * care.x);
+	base *= 1. + vec3(.05, -.05, -.03) * 4. * care.x * (1. - care.x) * light_skin;
+
 	// --- Suor ---
 	float zone = .55 + .45 * smoothstep(-2., 4., tp.y) + .3 * spot(vec2(tp.z, tp.y - 7.75), vec2(.6, .2));
 	// Em plano aberto o brilho se concentra nas partes mais altas
@@ -1323,46 +1379,67 @@ void fragment() {
 	float dry_patches = clamp(.6 + .69*blot - .46*cavity, 0., 1.);
 	zone += (.34*pec + .40*shoulder_blade + .24*COLOR.r) * dry_patches;
 	float damp_k = clamp(wet.x * zone, 0., 1.) * (1. - max(hair, beard) * .78);
+	// O gelo derrete em cima da pele: a área tratada fica molhada mesmo no atleta seco.
+	damp_k = max(damp_k, .86 * care.x * (1. - max(hair, beard) * .78));
 	// Passagem larga entre a pele seca e a molhada: com o corte curto o suor virava mancha recortada.
 	float film = damp_k * smoothstep(.10, 1.05, hn(tp * vec3(3., 1.6, 3.) + skin_phase * 41.) + damp_k * .55);
 	film = mix(film, max(film, damp_k * dry_patches), wide);
+	// A água com volume: gotas que nascem finas e crescem com o esforço, e as que se soltam e escorrem. O desenho vem
+	// pronto de uma folha; a descida segue a gravidade de verdade, então no braço em guarda o suor corre para o cotovelo.
 	float bead = 0.;
-	if (fine_skin && near > .01 && damp_k > .05) {
-		vec3 c = tp * vec3(18., 14., 18.);
-		vec3 id = floor(c);
-		float r = hh(id + 17. + skin_phase);
-		vec3 o = fract(c) - vec3(.3 + .4 * fract(r * 17.), .3 + .4 * fract(r * 53.), .3 + .4 * fract(r * 91.));
-		// O nascimento da gota é gradual. Filtrar a calota quando a
-		// sua largura se aproxima da de um pixel evita cintilações.
-		float seed = smoothstep(.0, .17, r - 1. + .90*damp_k);
-		float radius = .112 + .030 * smoothstep(.5, 1., wet.x) + .088 * fract(r * 39.) + .021 * seed;
-		float falloff = min(.12, 6.1 * px);
-		bead = seed * (1. - smoothstep(.027,radius + falloff,length(o))) * near;
-		// Fios de suor que escorrem da têmpora, do peito e das costas.
-		float lane = tp.z * 7. + tp.x * 3. + .5 * sin(tp.y * 3. + tp.z * 5.);
-		float r2 = hh(vec3(floor(lane), 3., floor(skin_phase * 91.)));
-		float run = fract(tp.y * .28 + wet.y * .5 + r2);
-		// Gota na frente de cada trilha. Afinar a cauda e romper
-		// o filme nas extremidades, sem saltar quando a fase dá a volta.
-		float lateral = abs(fract(lane)-.5);
-		float head = length(vec2(lateral*1.7,(run-.592)*8.));
-		// As gotas se unem nas cristas sobre o olho e a clavícula.
-		// O contorno arredondado produz uma borda estreita à contraluz.
-		float crest_bead = spot(vec2(abs(tp.z)-.433,tp.y-7.55), vec2(.46,.153))
-			+ spot(vec2(abs(tp.z)-.772,tp.y-5.167),vec2(.71,.249));
-		float size = .174 + .118 * crest_bead;
-		bead = max(bead,smoothstep(.38,.79,r2) * damp_k * near * (1. - smoothstep(.008,size,head)));
-		// O rastro retém um filme fino. Só a frente da gota tem
-		// espessura para distorcer a luz como uma lente.
-		float tail = smoothstep(.62,.81,r2) * (1. - smoothstep(.012,.122,lateral))
-			* smoothstep(.58,.64,run) * (1.-smoothstep(.64,.91,run)) * near;
-		film = mix(film, 1., tail * damp_k);
-		bead = max(bead, .14 * tail * damp_k);
+	float drip = 0.;
+	float veil = .5;
+	vec3 water_n = vec3(0.);
+	vec3 tp_x = dFdx(tp);
+	vec3 tp_y = dFdy(tp);
+	float turn_k = dot(dpx, p2);
+	turn_k = abs(turn_k) < 1e-9 ? 1e-9 : turn_k;
+	if (fine_skin && damp_k > .04 && px < .15) {
+		float pixel_dm = max(4e-4, sqrt(length(tp_x) * length(tp_y)));
+		// O mapa do corpo dá mais área ao rosto que às costas: cada região acerta a medida para a gota ter o mesmo tamanho.
+		float patch_k = tp.y > 6.12 ? 4.25 : max(COLOR.r, COLOR.g) > .5 ? 9. : tp.x > .1 ? 5.9 : 9.;
+		float born = clamp(damp_k * (.90 + .30 * blot), 0., 1.);
+		vec4 sheet = beads_seen(UV * patch_k + skin_phase * vec2(5.3, 2.9), born, pixel_dm);
+		veil = sheet.w;
+		bead = sheet.z;
+		water_n = (T * sheet.x + B * sheet.y) * inv * (turn_k < 0. ? -1. : 1.);
+		if (damp_k > .30) {
+			vec3 across;
+			vec3 along;
+			vec2 lane = drip_lane(tp, COLOR.r, COLOR.g, across, along);
+			vec3 go_u = (p2 * dot(tp_x, across) + p1 * dot(tp_y, across)) / turn_k * dm;
+			vec3 go_v = (p2 * dot(tp_x, along) + p1 * dot(tp_y, along)) / turn_k * dm;
+			float fall = -dot(go_v, sky);
+			float drip_lod = max(0., log2(pixel_dm * float(textureSize(water_map, 0).x) / DRIP_TILE));
+			vec4 path = textureLod(water_map, vec3(lane.x / DRIP_TILE + skin_phase * 7.3, lane.y / (2. * DRIP_TILE) + skin_phase * 3.1, 1.), drip_lod);
+			// A gota para, junta água e desce de uma vez. Atrás dela o caminho fica molhado e volta a secar.
+			float beat = wet.y + .13 * sin(TAU * (wet.y + path.a));
+			float since = fract(beat - (fall < 0. ? -1. : 1.) * lane.y * .22 + path.a * 5.);
+			float front = smoothstep(0., .005, since) * exp(-since * 52.);
+			float behind = exp(-since * 4.6);
+			float open_k = mix(1.10, .36, smoothstep(.30, 1., damp_k)) - .34 * front - .20 * behind;
+			float soft_k = .05 + .05 * drip_lod;
+			drip = smoothstep(open_k - soft_k, open_k + soft_k, path.b * (1. + .55 * max(0., drip_lod - 1.)))
+				* smoothstep(.22, .70, abs(fall));
+			vec2 lean_k = (path.rg - .498) * 4.016 * (.55 + .45 * front);
+			water_n = mix(water_n, (go_u * lean_k.x + go_v * lean_k.y) * (1. + .5 * max(0., drip_lod - 1.)), drip);
+			bead = max(bead * (1. - drip), drip);
+			film = mix(film, 1., max(drip, .5 * behind * smoothstep(.10, .30, path.b)) * smoothstep(.3, .8, damp_k));
+		}
 	}
-	n = normalize(mix(n, smooth_n, film * .5));
-	{
-		vec3 g = (p2 * dFdx(bead) + p1 * dFdy(bead)) / max(abs(dot(dpx, p2)), 1e-9);
-		n = normalize(n - g * .006 * dm * sign(dot(dpx, p2)));
+	film *= mix(.62, 1.16, veil);
+	n = normalize(mix(n, smooth_n, clamp(film * .5, 0., 1.)));
+	if (bead > .001) {
+		// A gota é transparente: quem recebe a luz é a pele embaixo dela, e a borda de baixo ainda junta a luz que entrou
+		// por cima. Sem desfazer a sombra da inclinação ela parecia uma espinha da cor da pele.
+		float flat_lit = .55 + .45 * dot(n, sky);
+		n = normalize(n + water_n);
+		float drop_lit = .55 + .45 * dot(n, sky);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		base *= mix(1., pow(clamp(flat_lit / max(drop_lit, .15), .45, 2.2), .66), bead);
+#else
+		base *= mix(1., pow(clamp(flat_lit / max(drop_lit, .15), .45, 1.9), .24), bead);
+#endif
 	}
 	// Sangue fino é transparente e escurece a pele; só o filete grosso cobre.
 	// O suor dilui a película que já não corre e devolve um pouco do vermelho.
@@ -1415,10 +1492,18 @@ void fragment() {
 	rough += coated*(.092*(1.-natural_oil)-.038*high_plane*(.39+.61*pump));
 	rough += body_mask * sheen * (.072-.072*sebum);
 	// O fundo do sulco não enxerga a treliça: sem isto a prega do ombro virava um fio branco.
-	covered_sky = max(covered_sky, max(.48*groove, .88*smoothstep(.0,.030,-height))*body_mask);
+	covered_sky = max(covered_sky, max(.48*groove, .88*smoothstep(.0,.030,-sunk))*body_mask);
 	float liquid = max(bead, max(blood * wet_blood, .52 * lid_ridge * damp_k));
 	rough = mix(rough, .25, liquid);
 	moisture = max(sheen,liquid) * (1. - max(hair,beard)*.85);
+	gleam = bead * (1. - max(hair,beard));
+	coat_k = smoothstep(.30, .95, wet.x) * sheen * (1. - max(hair,beard));
+	// A vaselina é grossa e guarda o risco do dedo que a passou.
+	float salve = care.y * (.74 + .52 * hn(vec3(tp.z * 7., tp.y * 31., tp.x * 7.) + skin_phase * 11.));
+	rough = mix(rough, .30, clamp(salve, 0., 1.) * .92);
+	moisture = max(moisture, .88 * care.y);
+	coat_k = max(coat_k, .80 * care.y);
+	base = mix(base, base * .90 + .062, .55 * care.y);
 	// A crosta não devolve o brilho do suor. A película nova
 	// ainda reflete a luz do teto nas margens do corte.
 	rough = mix(rough, .66, blood * (1. - wet_blood));
@@ -1426,9 +1511,22 @@ void fragment() {
 	rough = mix(rough, .34, gash);
 	// Menisco do sangue fresco e brilho da gota. Derivadas fora dos ramos
 	// de ferimento evitam emendas nas quádruplas de pixels da GPU.
-	float liquid_h = (1.30 * blood * (.30 + .70 * wet_blood) + .62 * lip_edge - 2.10 * gash_h * gash - .30 * scraped + 1.10 * lid_ridge - 1.02 * crease) * near - (fine_skin ? wrinkle * .96 : 0.);
+	float liquid_h = (2.6 * salve + 1.30 * blood * (.30 + .70 * wet_blood) + .62 * lip_edge - 2.10 * gash_h * gash - .30 * scraped + 1.10 * lid_ridge - 1.02 * crease) * near - (fine_skin ? wrinkle * .96 : 0.);
 	vec3 slope = (p2 * dFdx(liquid_h) + p1 * dFdy(liquid_h)) / max(abs(dot(dpx, p2)), 1e-9);
-	n = normalize(n - slope * .0032 * dm * sign(dot(dpx, p2)));
+	// Cartilagem fina: de longe a beira da orelha juntava todo o reflexo num risco branco.
+	rough = mix(rough, .68, .75 * ear);
+	moisture *= 1. - .70 * ear;
+	oil_map *= 1. - .70 * ear;
+	slope *= .0032 * dm * sign(dot(dpx, p2));
+	// Parede do corte e beira do filete: mais em pé que isto o reflexo vira um fio branco de um pixel em volta
+	// da ferida. A inclinação para num limite e o degrau perde o brilho, como carne úmida vista de lado.
+	float cliff = length(slope);
+	slope *= .95 / max(.95, cliff);
+	cliff = smoothstep(.42, 1.25, cliff);
+	n = normalize(n - slope);
+	rough = mix(rough, .66, cliff);
+	moisture *= 1. - .82 * cliff;
+	oil_map *= 1. - .78 * cliff;
 	// Se a curvatura ocupar menos de um pixel, espalhar o reflexo.
 	// Evita pontos acesos e apagados na borda da dobra do cotovelo.
 	vec3 dn = fwidth(smooth_n);
@@ -1448,14 +1546,21 @@ void fragment() {
 	}
 	// Transmissão no pavilhão da orelha e na asa do nariz.
 	// Evitar tingir o restante do crânio ou o cabelo a contraluz.
-	translucency = (.56 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
+	ear_edge = ear;
+	translucency = (.36 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
 		* (1. - covered_sky) * gore * (.65 + .35*light_skin);
 	// O sangue sob a pele espalha mais vermelho que azul. Cavidades,
 	// cabelo e tecido escuro recebem menos dessa luz de retorno.
 	scatter = clamp((.58 + .20*light_skin + .17*perfusion + .14*rosy)
 		* gore * (1.-.65*covered_sky) * (1.-.65*pressed),0.,1.);
 	NORMAL = n;
-	ALBEDO = clamp(base * visibility * (1. - .052 * damp_k), vec3(.003), vec3(.92));
+	// A pele molhada fica mais escura e mais viva: a água tira o véu branco da superfície seca.
+	base *= mix(vec3(1.), vec3(.915, .890, .875), clamp(film, 0., 1.) * damp_k * (1. - max(hair, beard)));
+	// Na dobra o véu branco do reflexo some, e a cor de dentro da pele ficava sozinha: uma mancha laranja na base do pescoço
+	// e na virilha. Ali a pele é mais escura e mais cinza, não mais laranja.
+	float fold = smoothstep(.18, .75, covered_sky) * body_mask * gore;
+	base = mix(base, vec3(dot(base, vec3(.3, .6, .1))) * vec3(1.02, .99, .97), .30 * fold) * (1. - .20 * fold);
+	ALBEDO = clamp(base * visibility, vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
 	SPECULAR = (.23 + (.42 + .16 * smoothstep(.45, 1., wet.x)) * moisture) * (1. - .9 * mouth_in);
 	AO = mix(1., ao, .85);
@@ -1465,7 +1570,7 @@ void fragment() {
 	// do desenho delas a pele devolve. Seca, um véu largo no ombro; molhada, a faixa da lâmpada inteira.
 	// SSS_STRENGTH fica de fora de propósito: com ele, o MSAA e a lente (textura da tela) juntos, o motor
 	// perde TODO o brilho da cena. O espalhamento da pele é o da light().
-	SPECULAR = (.27 + .17*oil_map + .36*moisture) * (1. - .9*mouth_in) * (1. - .8*max(hair,beard)) * (1. - .55*covered_sky);
+	SPECULAR = (.27 + .17*oil_map + .25*moisture) * (1. - .9*mouth_in) * (1. - .8*max(hair,beard)) * (1. - .55*covered_sky);
 	// No contorno a reflexão chega perto de um: sem isto o corpo inteiro ganhava um fio branco em volta.
 	SPECULAR *= mix(1., .40, pow(1. - clamp(dot(n, VIEW), 0., 1.), 2.5));
 	// A luz branca de cima tira cor da pele; o espalhamento por dentro punha laranja demais na sombra.
@@ -1513,8 +1618,8 @@ void fragment() {
 
 // Luz que atravessa a pele: o vermelho avança para a sombra antes do verde e do azul.
 void light() {
-	float ndl = dot(NORMAL, LIGHT);
 	float deep = dot(dermis, LIGHT);
+	float ndl = mix(dot(NORMAL, LIGHT), deep, gleam);
 	// Com o vermelho avançando demais a sombra virava uma faixa laranja de cera: a diferença entre os canais é pequena.
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
@@ -1528,17 +1633,22 @@ void light() {
 	float face_light = clamp(dot(NORMAL, VIEW),0.,1.);
 	float retro = max(0.,dot(LIGHT, VIEW) - face_light * ndl);
 	float diffuse = .823 + .114 * retro * ROUGHNESS * (1. - moisture);
-	DIFFUSE_LIGHT += (soft * diffuse + through * vec3(.20,.060,.036)) * ATTENUATION * LIGHT_COLOR / PI;
+	// Beira da orelha: é a única parte que escapa da sombra da própria cabeça, e virava um risco branco de um pixel.
+	// A cartilagem é fina e deixa a luz passar, avermelhada, em vez de devolver tudo.
+	float thin = max(smoothstep(.10, .30, translucency), smoothstep(.2, .6, ear_edge)) * (1. - smoothstep(.40, .92, dot(VIEW, LIGHT)));
+	vec3 brim = mix(vec3(1.), vec3(.15, .07, .05), thin);
+	DIFFUSE_LIGHT += (soft * diffuse * brim + through * vec3(.20,.060,.036)) * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
 		// coxa com o cinza da própria lona, e a sombra da pele deixa de ser só o vermelho que sobra.
 		float down = clamp(.5 - .5 * dot(NORMAL, normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.76, .83, .94) * (.16 + .84 * down * down)
-			* .098 * (1.-.63*covered_sky) * visibility;
+			* .190 * (1.-.50*covered_sky) * visibility;
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(1., .74, .70) * .115 * warm_fill * (.35 + .65 * down) * visibility;
 		// O ginásio inteiro também se reflete na pele. É um véu fraco e sem cor: sem ele a sombra ficava
 		// só com o vermelho e o amarelo de dentro da pele, laranja como a de um boneco.
 		float graze = pow(1. - max(dot(NORMAL, VIEW), 0.), 4.);
-		SPECULAR_LIGHT += LIGHT_COLOR * vec3(.72, .86, 1.) * (.0010 + .0038 * graze) * (1. - .6 * down) * (1. - covered_sky) * visibility * gore;
+		SPECULAR_LIGHT += LIGHT_COLOR * vec3(.72, .86, 1.) * (.0034 + .0050 * graze) * (1. - .6 * down) * (1. - covered_sky) * visibility * gore;
 	}
 	vec3 lamp = LIGHT;
 	vec2 spill_k = vec2(0.);
@@ -1569,7 +1679,7 @@ void light() {
 		vec3 spec = vec3(0.);
 		// Dois lóbulos: o brilho largo da pele e o fino da oleosidade e do suor.
 		for (int i = 0; i < 2; i++) {
-			float r = i == 0 ? max(.51, ROUGHNESS * 1.16) : max(.236, ROUGHNESS * .686);
+			float r = i == 0 ? max(.51, ROUGHNESS * 1.16) : max(mix(.236, .165, gleam), ROUGHNESS * .686);
 			float a = r * r;
 			float a2 = a * a;
 			float d = nh * nh * (a2 - 1.) + 1.;
@@ -1578,7 +1688,7 @@ void light() {
 			float G = 1. / ((nv * (1. - k) + k) * (nl * (1. - k) + k) * 4.);
 			// Lâmpada larga espalha a mesma energia por mais pele.
 			D *= a2 / ((a + spill_k.x) * (a + spill_k.y));
-			spec += D * G * (i == 0 ? .73 - .16 * moisture : .155 * oil_map + .52 * moisture);
+			spec += D * G * (i == 0 ? .73 - .16 * moisture : .155 * oil_map + .52 * moisture + .62 * coat_k + .9 * gleam);
 		}
 		// A luz que vem por trás recorta a silhueta só no lado exposto.
 		// A oclusão entre os atletas também modula esse reflexo.
@@ -1591,7 +1701,7 @@ void light() {
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;
-		shine /= 1. + shine * mix(6.7, 4.57, moisture);
-		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+		shine /= 1. + shine * mix(mix(6.7, 4.57, moisture), 2.3, max(gleam, .75 * coat_k));
+		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * (1. - .94 * thin) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

@@ -111,16 +111,16 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.045
-	if cinema and level >= Quality.BALANCED:
-		env.glow_enabled = true
+	if cinema:
+		env.glow_enabled = level >= Quality.BALANCED
 		env.glow_intensity = 0.4
 		env.glow_bloom = 0.0
 		env.glow_hdr_threshold = 1.6
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	if not full() or level < Quality.BALANCED:
+	if not full():
 		return
-	# Oclusão de contato: axila, virilha, queixo, pé na lona e os dois corpos colados.
-	env.ssao_enabled = true
+	# Oclusão de contato (ligar e desligar: `ViewTuning`): axila, virilha, queixo, pé na lona e os dois corpos colados.
+	env.ssao_enabled = level >= Quality.BALANCED
 	# A escala ao redor do rosto é bem menor que a distância entre
 	# os dois corpos. Evitar o halo escuro que atravessava o nariz.
 	env.ssao_radius = 1.62
@@ -130,13 +130,12 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	env.ssao_horizon = 0.06
 	env.ssao_sharpness = 0.87
 	env.ssao_light_affect = 0.30
-	if level >= Quality.HIGH:
-		# A lona clara devolve luz para a perna e o calção; o calção devolve cor para a coxa.
-		env.ssil_enabled = true
-		env.ssil_radius = 7.0
-		env.ssil_intensity = 0.74
-		env.ssil_sharpness = 0.98
-		env.ssil_normal_rejection = 1.0
+	# A lona clara devolve luz para a perna e o calção; o calção devolve cor para a coxa.
+	env.ssil_enabled = level >= Quality.HIGH
+	env.ssil_radius = 7.0
+	env.ssil_intensity = 0.74
+	env.ssil_sharpness = 0.98
+	env.ssil_normal_rejection = 1.0
 
 
 ## As caixas de luz. No celular a da frente vira um refletor largo no mesmo lugar: a luz de área do motor lê duas
@@ -242,6 +241,25 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		sp.transform = Transform3D(Basis.looking_at(Vector3(-sin(a) * 2.0, 3.0, -cos(a) * 2.0) - from, Vector3.UP), from)
 		parent.add_child(sp)
 		_spots.append(sp)
+
+
+## Sombra das luzes da treliça, para quem desliga as sombras nos ajustes.
+func shade(on: bool) -> void:
+	for sp in _spots:
+		sp.shadow_enabled = on
+	for box in _boxes:
+		if box is AreaLight3D:
+			box.shadow_enabled = on
+
+
+## Baixa as luzes de sombra numa deixa de palco, a partir da luz da luta. `dim(false)` devolve.
+func gain(k: float) -> void:
+	if _shine != null:
+		_shine.light_energy = SHINE_ENERGY * k
+	for sp in _spots:
+		sp.light_energy = SPOT_ENERGY * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0)) * k
+	for box in _boxes:
+		box.light_energy = float(box.get_meta(&"power")) * k
 
 
 ## Na entrada só o corredor fica aceso; a treliça baixa junto com o resto.

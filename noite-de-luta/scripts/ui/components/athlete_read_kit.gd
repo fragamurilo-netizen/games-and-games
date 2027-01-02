@@ -2,7 +2,7 @@ extends RefCounted
 ## Pontos fortes e pontos fracos lado a lado (4.22), iguais na ficha, antes da luta e nas consultas de
 ## fora da carreira.
 
-const SIDES := [["Pontos fortes", "pros", "plus"], ["Pontos fracos", "cons", "minus"]]
+const SIDES := [["Pontos fortes", "pros"], ["Pontos fracos", "cons"]]
 
 
 ## Os principais de cada lado (`count` 0 mostra todos).
@@ -16,7 +16,7 @@ static func columns(read: Dictionary, count := AthleteRead.SHOW, titles := true)
 			col.add_child(UIKit.label(String(side[0]), "Section"))
 		var list: Array = read[side[1]]
 		for it: Dictionary in AthleteRead.top(list, count) if count > 0 else list:
-			col.add_child(_row(it, String(side[2])))
+			col.add_child(_row(it))
 		pair.add_child(col)
 	return pair
 
@@ -32,15 +32,12 @@ static func areas(read: Dictionary) -> Control:
 				continue
 			box.add_child(UIKit.label(String(a.name), "Caps"))
 			for it: Dictionary in a[side[1]]:
-				box.add_child(_line(it, String(side[2])))
+				box.add_child(_line(it))
 	return box
 
 
-static func _line(it: Dictionary, icon: String) -> Control:
+static func _line(it: Dictionary) -> Control:
 	var h := UIKit.hbox(8)
-	var mark := UIKit.icon_rect(icon, 22, UIColors.ink(UIColors.GREEN if icon == "plus" else UIColors.ORANGE))
-	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(mark)
 	var l := UIKit.label(String(it.text), "", true)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_stretch_ratio = 1.15
@@ -78,26 +75,19 @@ static func matchup(w: GameWorld, b: Bout) -> Control:
 	for it: Array in [[a, z], [z, a]]:
 		var col := UIKit.vbox(UITokens.S2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(UIKit.label(I18n.t("A favor de %s") % (it[0] as Fighter).short_name(), "Caps", true))
+		col.add_child(UIKit.label(I18n.t("A favor de %s") % (it[0] as Fighter).short_name(), "H3", true))
 		var list: Array = AthleteRead.versus(w, it[0], it[1], b).pros
 		if list.is_empty():
 			col.add_child(UIKit.label("Nada claro", "Meta", true))
 		for r: Dictionary in list.slice(0, 5):
-			col.add_child(_row(r, "plus"))
+			col.add_child(_row(r))
 		pair.add_child(col)
 	return pair
 
 
-static func _row(it: Dictionary, icon: String) -> Control:
-	var h := UIKit.hbox(8)
-	var mark := UIKit.icon_rect(icon, 22, UIColors.ink(UIColors.GREEN if icon == "plus" else UIColors.ORANGE))
-	var hold := UIKit.margin(mark, 0, 8, 0, 0)
-	hold.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(hold)
+static func _row(it: Dictionary) -> Control:
 	var v := UIKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UIKit.label(String(it.text), "", true))
 	if String(it.note) != "":
-		v.add_child(UIKit.label(String(it.note), "Meta", true))
-	h.add_child(v)
-	return h
+		v.add_child(UIKit.label(String(it.note), "Small", true))
+	return v

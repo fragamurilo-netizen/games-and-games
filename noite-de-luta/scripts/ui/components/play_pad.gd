@@ -10,6 +10,7 @@ enum Device { TOUCH, KEYBOARD, GAMEPAD }
 
 const ActionPanel := preload("res://scripts/ui/components/fight_pad.gd")
 const Ring := preload("res://scripts/ui/components/sub_ring.gd")
+const Essential := preload("res://scripts/ui/fight2d/essential_tv.gd")
 const PADS := {JOY_BUTTON_X: "oeste", JOY_BUTTON_Y: "norte", JOY_BUTTON_A: "sul", JOY_BUTTON_B: "leste",
 	JOY_BUTTON_LEFT_SHOULDER: "l1", JOY_BUTTON_RIGHT_SHOULDER: "r1", JOY_BUTTON_LEFT_STICK: "l3", JOY_BUTTON_RIGHT_STICK: "r3",
 	JOY_BUTTON_DPAD_UP: "dpad", JOY_BUTTON_DPAD_DOWN: "dpad", JOY_BUTTON_DPAD_LEFT: "dpad", JOY_BUTTON_DPAD_RIGHT: "dpad",
@@ -17,10 +18,16 @@ const PADS := {JOY_BUTTON_X: "oeste", JOY_BUTTON_Y: "norte", JOY_BUTTON_A: "sul"
 const KEYS := {KEY_U: "oeste", KEY_I: "norte", KEY_J: "sul", KEY_K: "leste", KEY_Q: "l1", KEY_E: "l2", KEY_SHIFT: "r1", KEY_C: "r2",
 	KEY_X: "l3", KEY_F: "r3", KEY_T: "dpad", KEY_SPACE: "start", KEY_P: "start", KEY_V: "select"}
 const KEY_NAMES := {"oeste": "U", "norte": "I", "sul": "J", "leste": "K", "l1": "Q", "l2": "E", "r1": "Shift", "r2": "C", "l3": "X", "r3": "F",
-	"le_frente": "D", "le_tras": "A", "le_gira": "WASD", "ld_frente": "→", "ld_cima": "↑", "ld_baixo": "↓", "ld_tras": "←", "ld_gira": "↑→↓←"}
+	"le_frente": "D", "le_tras": "A", "le_gira": "WASD", "ld_frente": "→", "ld_cima": "↑", "ld_baixo": "↓", "ld_tras": "←", "ld_gira": "↑→↓←",
+	"ld_no": "↑", "ld_ne": "↑", "ld_so": "↓", "ld_se": "↓"}
 const MOVE_KEYS := [KEY_W, KEY_A, KEY_S, KEY_D]
 const GRAB_KEYS := [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 const LIMBS := {"oeste": PadMoves.HAND_LEFT, "norte": PadMoves.HAND_RIGHT, "sul": PadMoves.LEG_LEFT, "leste": PadMoves.LEG_RIGHT}
+## Soco no analógico direito: a mão, a linha e a peça que a dica mostra.
+const FLICKS := [[PadMoves.HAND_LEFT, "reto", "ld_no"], [PadMoves.HAND_RIGHT, "reto", "ld_ne"], [PadMoves.HAND_LEFT, "arco", "ld_tras"],
+	[PadMoves.HAND_RIGHT, "arco", "ld_frente"], [PadMoves.HAND_LEFT, "sobe", "ld_so"], [PadMoves.HAND_RIGHT, "sobe", "ld_se"]]
+## Segundos em que o soco seguinte ainda é da mesma série e troca de mão sozinho.
+const SERIES := 1.15
 const DEAD := 0.18
 const STEP_ON := 0.40
 const RED := Color("#ef3648")
@@ -29,6 +36,10 @@ const INK := Color("#0c0f15")
 const STEEL := Color("#aeb6c4")
 const GOLD := Color("#ffd274")
 const OPEN := Color("#65e2bf")
+## O que o juiz do ringue diz, e por quanto tempo fica na tela: para quem joga e sobre o rival.
+const CALL_S := 1.9
+const RING_CALL := {"solta": ["Solta! Um passo atrás", ""], "responda": ["Responda ou o juiz para!", ""],
+	"advertencia": ["Advertência por amarrar", "Ele foi advertido por amarrar"], "ponto": ["Menos um ponto por amarrar", "Ele perdeu um ponto por amarrar"]}
 
 var _e: FightEngine
 var _player := -1
@@ -41,6 +52,10 @@ var _left := PadGestures.new()
 var _right := PadGestures.new()
 var _queued := ""
 var _lean := Vector2.ZERO
+## Girou o analógico com a guarda alta: a cabeça segue o polegar até ele soltar.
+var _rolling := false
+var _hand := -1
+var _hand_time := 0.0
 var _stepping := 0.0
 var _spun := 0.0
 var _waiting := false
@@ -53,6 +68,8 @@ var replaying := false:
 			clear_input()
 			queue_redraw()
 var _view3d := false
+## Luta de cinturão: o placar leva o filete dourado.
+var belt_fight := false
 var _clock := ""
 var _round := 1
 var _names := ["", ""]
@@ -68,6 +85,9 @@ var _guide := ""
 var _spots := {}
 var _touches := {}
 var _origin := [Vector2.ZERO, Vector2.ZERO]
+## O traço em curso no vidro: até onde o dedo foi e em que rumo.
+var _far := Vector2.ZERO
+var _course := Vector2.ZERO
 var _ring: Ring
 var _rumble := 0.0
 var _flash := {}
@@ -100,7 +120,7 @@ func setup(e: FightEngine, spatial: bool) -> void:
 	_ring.setup(e)
 	_light_up()
 	_layout()
-	sync(e, Fmt.clock(FightEngine.ROUND_S - e.t), spatial, false, 0.0)
+	sync(e, Fmt.clock(e.round_s - e.t), spatial, false, 0.0)
 
 
 ## DualSense e DualShock acendem na cor do canto.
@@ -121,6 +141,8 @@ func clear_input() -> void:
 	_right.clear()
 	_queued = ""
 	_lean = Vector2.ZERO
+	_rolling = false
+	_hand = -1
 	_stepping = 0.0
 	_spun = 0.0
 	_touches.clear()
@@ -138,6 +160,35 @@ func _oriented(v: Vector2) -> Vector2:
 	return Vector2(-v.x if _player == 1 else v.x, v.y)
 
 
+## O pé segue a tela. O motor conta a frente e o lado a partir do corpo, então quem está virado para
+## a esquerda inverte os dois eixos. Inverter só a frente levava o canto azul para cima quando o
+## polegar apontava para baixo.
+func _ground(v: Vector2) -> Vector2:
+	return -v if _player == 1 else v
+
+
+## Luta de boxe: só existem as mãos, e o analógico direito soca sempre, com qualquer preferência.
+func in_ring() -> bool:
+	return _e != null and _e.boxe != null
+
+
+## A voz do juiz do ringue, enquanto ainda vale.
+func _referee(e: FightEngine) -> String:
+	if not in_ring() or e.t - e.boxe.call_at > CALL_S or not RING_CALL.has(e.boxe.call):
+		return ""
+	return RING_CALL[e.boxe.call][1 if e.boxe.call_to == 1 - e.control_side else 0]
+
+
+## A contagem está aberta. Só o equilíbrio de quem caiu responde.
+func counting() -> bool:
+	return in_ring() and _e.boxe.counting()
+
+
+## Em pé, com a preferência de boxe, o analógico direito soca e os botões das mãos agarram.
+func boxing() -> bool:
+	return in_ring() or AppSettings.pad_right == "socar" and _e != null and _e.pos == "solto" and not _dueling()
+
+
 func _stick(i: int) -> Vector2:
 	var v: Vector2 = _sticks[i]
 	if v.length() <= DEAD:
@@ -146,15 +197,27 @@ func _stick(i: int) -> Vector2:
 
 
 func direction() -> Vector2:
+	if counting():
+		var left := _stick(0)
+		var right := _stick(1)
+		return _ground(left if left.length() >= right.length() else right)
 	if _queued in ["esquiva", "passo"]:
 		return _lean
-	if _e != null and _e.direct_duel != null:
+	if _e != null and _e.direct_duel != null or lean() != Vector2.ZERO:
 		return Vector2.ZERO
 	# A borda do analógico aciona a esquiva. Segurar o direcional depois
 	# permite andar protegido, com o custo e o limite de velocidade da guarda.
 	if _held("r1") and _e != null and _e.pos == "solto" and _e.direct_guard == "esquiva":
 		return Vector2.ZERO
-	return _oriented(_stick(0)).limit_length()
+	return _ground(_stick(0)).limit_length()
+
+
+## Cabeça solta: com R1 e R2 juntos, ou girando o analógico com a guarda alta, o tronco segue o
+## polegar e os pés ficam plantados.
+func lean() -> Vector2:
+	if _waiting or _dueling() or _e == null or _e.pos != "solto" or not _held("r1") or not (_held("r2") or _rolling):
+		return Vector2.ZERO
+	return _ground(_stick(0))
 
 
 ## Nocaute do jogador: até o árbitro chegar, qualquer botão de golpe leva o atleta para cima.
@@ -180,6 +243,8 @@ func aim() -> Vector2:
 
 
 func anchored() -> bool:
+	if boxing():
+		return _held("l2") and _held("r2")
 	return not _dueling() and _oriented(_stick(1)).x < -0.55 and absf(_stick(1).y) < 0.60
 
 
@@ -203,6 +268,7 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_stepping = maxf(0.0, _stepping - dt)
+	_hand_time = maxf(0.0, _hand_time - dt)
 	for key: String in _flash.keys():
 		_flash[key] = float(_flash[key]) - dt
 		if _flash[key] <= 0.0:
@@ -211,10 +277,17 @@ func _process(dt: float) -> void:
 
 
 func _read(dt: float) -> void:
-	for gesture in _left.feed(_oriented(_stick(0)), dt):
+	for gesture in _left.feed(_ground(_stick(0)), dt):
 		_left_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
+	if not _left.engaged or not _held("r1"):
+		_rolling = false
+	elif _e != null and _e.pos == "solto" and _e.direct_guard == "esquiva" and WAYS[PadGestures.name_of(_left.axis)] != _lean:
+		_rolling = true
 	for gesture in _right.feed(_oriented(_stick(1)), dt):
-		_right_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
+		if not boxing():
+			_right_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
+		elif gesture.begins_with("empurra"):
+			_flick(_stick(1))
 	_left.spin()
 	_spun += _right.spin()
 
@@ -258,6 +331,31 @@ func _right_gesture(kind: String, what: String) -> void:
 		_send(PadMoves.grapple(_e, what, _held("l1"), _held("l2")))
 
 
+func _flick(v: Vector2) -> void:
+	if _waiting or counting():
+		return
+	if _held("r1") and _held("r2"):
+		_send("finta")
+		return
+	var cut := PadMoves.cut(v, _e.direct_stance(), _hand if _hand_time > 0.0 else -1)
+	_hand = cut.hand
+	_hand_time = SERIES
+	if _e.pos == "clinch":
+		_send(PadMoves.inside(cut.line, _held("l2")))
+		return
+	_send(PadMoves.punch(_e, cut.hand, cut.line, _ground(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+
+
+## O comando de um dos quatro botões com o que está apertado agora.
+func _limb(key: String) -> String:
+	var way := _ground(_stick(0))
+	if in_ring():
+		return PadMoves.ring_button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0)
+	if boxing():
+		return PadMoves.grip_button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0, _held("r1"), _held("r2"))
+	return PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0)
+
+
 func _send(action: String) -> void:
 	# O retorno do analógico no mesmo quadro gera um passo. Não apague
 	# um golpe que o polegar direito já pediu.
@@ -286,7 +384,7 @@ func _press(key: String) -> void:
 	if finishing and key in ["oeste", "norte", "sul", "leste", "r1", "r2", "l1", "l2"]:
 		_queued = "segue"
 		return
-	if _waiting or _e == null:
+	if _waiting or _e == null or counting():
 		return
 	if _dueling():
 		if key == "r3":
@@ -303,15 +401,15 @@ func _press(key: String) -> void:
 			_send(PadMoves.left_click(_e))
 			if _queued == "arrancada":
 				_stepping = STEP_ON
-		"r3": _send(PadMoves.right_click(_e))
+		"r3": _send(PadMoves.right_click(_e, _held("l1")))
 		"dpad":
 			if _e.pos == "solto":
-				_send("provocar")
+				_send("trocar_base" if in_ring() else "provocar")
 		"oeste", "norte", "sul", "leste":
 			if _e.pos == "solto" and _held("r1") and _held("r2"):
-				_send("finta")
+				_send("finta_queda" if boxing() and not in_ring() and key == "norte" else "finta")
 				return
-			_send(PadMoves.button(_e, LIMBS[key], _oriented(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+			_send(_limb(key))
 
 
 func _release(key: String) -> void:
@@ -473,7 +571,8 @@ func _touch(id: int, at: Vector2, pressed: bool) -> void:
 	_touches[id] = best
 	if best in ["le", "ld"]:
 		var i := 0 if best == "le" else 1
-		_origin[i] = _spots[best].at
+		# O soco é um traço: vale de onde o dedo encostou, não do centro do desenho.
+		_origin[i] = at if best == "ld" and boxing() else _spots[best].at
 		_drag(id, at)
 	else:
 		_press(best)
@@ -498,8 +597,33 @@ func _drag(id: int, at: Vector2) -> void:
 	if role not in ["le", "ld"]:
 		return
 	var i := 0 if role == "le" else 1
-	var v: Vector2 = (at - _origin[i]) / (float(_spots[role].r) * 0.80)
-	_sticks[i] = v.limit_length()
+	var reach := float(_spots[role].r) * 0.80
+	if i == 1 and boxing():
+		_swipe(at, reach * 0.52)
+		return
+	_sticks[i] = (at - _origin[i]).limit_length(reach) / reach
+
+
+## Traços emendados sem levantar o dedo. Virar de lado começa outro soco no ponto da virada. Voltar
+## pelo mesmo caminho é só recolher a mão, e o soco oposto sai depois de cruzar o começo do traço.
+func _swipe(at: Vector2, reach: float) -> void:
+	var v: Vector2 = at - _origin[1]
+	if _right.engaged:
+		var gone: Vector2 = at - _far
+		var turn := absf(_course.angle_to(gone))
+		if turn < 0.55:
+			_far = at
+		elif turn < 2.3:
+			if gone.length() < reach * 0.34:
+				return
+			_origin[1] = _far
+			_sticks[1] = Vector2.ZERO
+			_read(0.0)
+			v = gone
+	if not _right.engaged:
+		_far = at
+		_course = v.normalized()
+	_sticks[1] = v.limit_length(reach) / reach
 
 
 # --- Retrato da luta -----------------------------------------------------------------------
@@ -518,7 +642,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	for i in 2:
 		_gas[i] = float(e.s[i].st)
 	var context := "%s/%s%s/%d/%d/%s" % [e.pos, e.gpos, FightEngine.Holds.current(e), e.top, e.tie_owner, _dueling()]
-	context += "/%d/%d" % [AppSettings.pad_size, AppSettings.pad_position]
+	context += "/%d/%d/%s/%s" % [AppSettings.pad_size, AppSettings.pad_position, AppSettings.pad_right, counting()]
 	if context != _context:
 		_queued = ""
 		_stepping = 0.0
@@ -534,8 +658,11 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 		_notice_color = GOLD
 	elif stopped:
 		_notice = I18n.t("Luta interrompida")
-	elif _dueling() or _waiting:
+	elif _dueling() or _waiting or counting():
 		pass
+	elif _referee(e) != "":
+		_notice = I18n.t(_referee(e))
+		_notice_color = GOLD
 	elif e.direct_scramble() > 0.0 and e.pos == "solto":
 		_notice = I18n.t("Gire o analógico direito e insista")
 		_notice_color = GOLD
@@ -571,6 +698,7 @@ static func title_of(e: FightEngine, action: String) -> String:
 	match action:
 		"montar": return I18n.t("Montar")
 		"agarrar": return I18n.t("Agarrar golpe")
+		"empurrar": return I18n.t("Empurrar")
 		"arrancada": return I18n.t("Avançar")
 		"provocar": return I18n.t("Provocar")
 		"soltar": return I18n.t("Soltar")
@@ -585,6 +713,8 @@ func _hint_list() -> Array:
 	if _dueling() or e.pos == "solto":
 		return []
 	var out: Array = []
+	if in_ring():
+		return [["oeste", "soco_curto"], ["sul", "gancho_costela"], ["r3", "soltar"]]
 	var pro := AppSettings.pad_level == "pro"
 	var minor := PadMoves.grapple(e, "cima", false, false)
 	var major := PadMoves.grapple(e, "baixo", false, false)
@@ -618,7 +748,7 @@ func _read_links() -> void:
 	if _e.pos in ["solto", "clinch"]:
 		if _e.pos == "solto" and _held("r1") and _held("r2"):
 			return
-		if _e.pos == "clinch":
+		if _e.pos == "clinch" and not in_ring():
 			var pro := AppSettings.pad_level == "pro"
 			if _touching():
 				# No toque, acenda primeiro o modificador. Com ele pressionado
@@ -643,10 +773,16 @@ func _read_links() -> void:
 				_mark_link("l1,oeste", "soco_curto")
 				_mark_link("l1,sul", "joelhada_puxada")
 			_mark_link("l3", "soltar")
-		var way := _oriented(_stick(0))
+		var way := _ground(_stick(0))
 		for key: String in LIMBS:
-			_mark_link(key, PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0))
-		if _e.pos == "solto" and _e.direct_opening_kind() == "weave":
+			_mark_link(key, _limb(key))
+		if boxing() and _e.pos == "solto":
+			for cut: Array in FLICKS:
+				_mark_link(cut[2], PadMoves.punch(_e, cut[0], cut[1], way, _held("l1"), _held("l2"), _stepping > 0.0))
+			if not _held("l1") and not _held("l2") and (_guide.is_empty() or not _links[_guide].reply):
+				for cut: Array in FLICKS:
+					_mark_link("l2" if _touching() else "l2," + cut[2], PadMoves.punch(_e, cut[0], cut[1], way, false, true, false))
+		elif _e.pos == "solto" and _e.direct_opening_kind() == "weave":
 			_weave_hint(way)
 	elif _e.pos == "chao":
 		_mark_link("l3", PadMoves.left_click(_e))
@@ -689,7 +825,7 @@ func _name_buttons() -> void:
 		return
 	var feint := _e.pos == "solto" and _held("r1") and _held("r2")
 	for key: String in LIMBS:
-		_captions[key] = I18n.t("Finta") if feint else title_of(_e, PadMoves.button(_e, LIMBS[key], _oriented(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+		_captions[key] = I18n.t("Finta") if feint else title_of(_e, _limb(key))
 	_captions.l1 = I18n.t("Técnica")
 	_captions.l2 = I18n.t("Baixo")
 	_captions.r1 = I18n.t("Bloqueio alto")
@@ -697,7 +833,13 @@ func _name_buttons() -> void:
 	_captions.l3 = title_of(_e, PadMoves.left_click(_e))
 	var click := PadMoves.right_click(_e)
 	_captions.r3 = title_of(_e, click) if not click.is_empty() else ""
-	_captions.ld = I18n.t("Agarrar") if _e.pos == "solto" else I18n.t("Transição")
+	if in_ring():
+		_captions.l1 = I18n.t("Força")
+		_captions.l2 = I18n.t("Corpo")
+		_captions.r3 = I18n.t("Soltar") if _e.pos == "clinch" else (I18n.t("Empurrar") if _held("l1") else I18n.t("Amarrar"))
+		_captions.ld = I18n.t("Socar")
+		return
+	_captions.ld = (I18n.t("Socar") if boxing() else I18n.t("Agarrar")) if _e.pos == "solto" else I18n.t("Transição")
 	if _e.pos == "clinch":
 		if _held("l1"):
 			_captions.ld = I18n.t("↑ Calço  ↓ Cintura")
@@ -719,6 +861,8 @@ func header_height() -> float:
 ## Reserve espaço abaixo do relógio e do último comando aceito.
 func caption_top() -> float:
 	var wide := size.x > size.y
+	if not AppSettings.tv_full:
+		return 10.0 if _strip_low() else Essential.head(size.x, size.y)
 	return 148.0 * (size.y if wide else size.x) / 720.0 if _touching() or not wide else 10.0
 
 
@@ -767,6 +911,20 @@ func _layout() -> void:
 		for key: String in ["oeste", "norte", "sul", "leste"]:
 			var v: Vector2 = {"oeste": Vector2.LEFT, "norte": Vector2.UP, "sul": Vector2.DOWN, "leste": Vector2.RIGHT}[key]
 			_spots[key] = {"at": diamond + v * gap, "r": 58 * u}
+		if boxing():
+			# O polegar direito risca o soco num alvo grande. Os quatro botões ficam ao redor dele.
+			var target := diamond + (Vector2(0, -14) if wide else Vector2(18, 6)) * u
+			var big := (124 if wide else 108) * u
+			var small := (44 if wide else 40) * u
+			_spots.ld = {"at": target, "r": big}
+			for k in 4:
+				var around := deg_to_rad([50.0, 17.0, -17.0, -50.0][k])
+				_spots[["norte", "oeste", "sul", "leste"][k]] = {"at": target - Vector2(cos(around), sin(around)) * (big + small + 9 * u), "r": small}
+			if wide:
+				_spots.r3 = {"at": Vector2(w - 456 * u, h - 110 * u), "r": 44 * u}
+		if counting():
+			# Na lona só as pernas importam: um analógico grande, sem mais nada para apertar.
+			_spots = {"start": _spots.start, "select": _spots.select, "le": _spots.le}
 		if _dueling():
 			# Na disputa só existem os dois analógicos e o que se pode fazer com a chave.
 			var stick: Dictionary = _spots.le
@@ -802,7 +960,12 @@ func _draw() -> void:
 		return
 	if tray_height() > 0.0:
 		draw_rect(Rect2(0, size.y - tray_height(), size.x, tray_height()), INK)
-	if _broadcast():
+	if counting() and int(_e.boxe.count.side) == _player:
+		# Na lona a tela é só a contagem e o equilíbrio.
+		pass
+	elif not AppSettings.tv_full:
+		_draw_strip()
+	elif _broadcast():
 		_draw_broadcast(u)
 	else:
 		_draw_seal(u, wide)
@@ -829,7 +992,7 @@ func _draw() -> void:
 		_draw_hints(u, _hints)
 	if not _notice.is_empty() and not _ring.visible:
 		var y := size.y - tray_height() - (54 if tray_height() > 0.0 else 116) * u
-		if _broadcast() and AppSettings.pad_hints and (_hint_left > 0.0 or not _guide.is_empty()):
+		if _strip_low() and AppSettings.pad_hints and (_hint_left > 0.0 or not _guide.is_empty()):
 			y -= 52 * u
 		_text(Fonts.ui(880, 74), _notice.to_upper(), Vector2(size.x * 0.5, y), roundi(26 * u), _notice_color, true)
 
@@ -852,6 +1015,22 @@ func _draw_replay(u: float) -> void:
 ## comandos. No toque e nas telas estreitas, mantém o relógio junto do polegar.
 func _broadcast() -> bool:
 	return not _touching() and size.x >= 1.32 * size.y and AppSettings.desktop_build
+
+
+## O placar está no pé da tela e os avisos sobem para não cair em cima dele.
+func _strip_low() -> bool:
+	return _broadcast() if AppSettings.tv_full else not _touching() and size.x > size.y
+
+
+## O mesmo placar de quem assiste, com o fôlego de cada um. No toque ele fica no alto: o pé da tela é dos dedos.
+func _draw_strip() -> void:
+	if not AppSettings.theater_score or _e == null or _e.finished:
+		return
+	var burst := [1.0, 1.0]
+	for i in 2:
+		burst[i] = 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0)
+	Essential.score(self, size.x, size.y, {"a": _names[0], "b": _names[1], "r": _round, "clock": _clock, "title": belt_fight,
+		"accent": Essential.corner(_player), "gas": _gas, "burst": burst, "mine": _player}, 1.0, not _strip_low())
 
 
 func _draw_broadcast(u: float) -> void:
@@ -998,7 +1177,7 @@ func _draw_hints(u: float, hints: Array) -> void:
 		parts.append([keys, text, mark, icon, wide])
 		total += icon + wide + 34 * u
 	var x := maxf(14 * u, (size.x - total) * 0.5 + 14 * u)
-	var y := size.y - (100 if _broadcast() else 50) * u
+	var y := size.y - (104 if _strip_low() else 50) * u
 	var fade := clampf(_hint_left / 0.6, 0.0, 1.0) if _guide.is_empty() else 1.0
 	var strip := Rect2(x - 14 * u, y - h * 0.8, total, h * 1.6)
 	draw_rect(strip, Color(INK, (0.62 if _guide.is_empty() else 0.88) * fade))

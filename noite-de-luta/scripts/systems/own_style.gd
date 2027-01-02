@@ -297,12 +297,20 @@ static func pace(speed: float) -> float:
 	return clampf(1.0 + (speed - 1.0) * PACE_K, PACE_MIN, PACE_MAX)
 
 
+## A guarda do atleta: a da escola e do jeito em pé dele, acertada pelo perfil de movimento (`Movimento`, 4.63).
 static func _guard(f: Fighter, family: String) -> Dictionary:
 	if off or no_guard:
 		return {}
 	if _capture == null:
 		_capture = load(CAPTURE)
 	var tables := _capture.get_script_constant_map()
+	var school := _school_guard(f, family, tables)
+	if school.is_empty():
+		school = ((tables["STYLES"] as Dictionary).get(family, (tables["STYLES"] as Dictionary)["mma"]) as Dictionary).duplicate()
+	return Movimento.guarda(f, family, school, {"BASES": tables["BASES"], "TASTE": (tables["GuardPlay"] as GDScript).get_script_constant_map()["TASTE"]})
+
+
+static func _school_guard(f: Fighter, family: String, tables: Dictionary) -> Dictionary:
 	var c := card(f)
 	var change: Dictionary = c["guarda"]
 	# Guarda inteira escrita na ficha: vale como está, também no mundo fictício e na edição da loja.
@@ -310,6 +318,8 @@ static func _guard(f: Fighter, family: String) -> Dictionary:
 		return change
 	var own: Dictionary = (tables["OWN"] as Dictionary).get(key(f), {})
 	if not own.is_empty():
+		own = own.duplicate()
+		own["whole"] = true
 		return own
 	if change.is_empty():
 		return {}

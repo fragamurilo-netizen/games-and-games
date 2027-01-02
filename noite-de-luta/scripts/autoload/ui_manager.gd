@@ -4,8 +4,12 @@ extends Node
 
 const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
+	"athlete_camp": "res://scripts/ui/screens/athlete_camp_screen.gd",
+	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
+	"place": "res://scripts/ui/screens/place_screen.gd",
+	"promo": "res://scripts/ui/screens/promo_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
@@ -13,6 +17,8 @@ const SCREENS := {
 	"cup": "res://scripts/ui/screens/cup_screen.gd",
 	"campaign": "res://scripts/ui/screens/campaign_screen.gd",
 	"arcade": "res://scripts/ui/screens/arcade_screen.gd",
+	"historic": "res://scripts/ui/modes/historic_screen.gd",
+	"reign": "res://scripts/ui/modes/reign_screen.gd",
 	"card_builder": "res://scripts/ui/screens/card_builder_screen.gd",
 	"free_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
@@ -95,7 +101,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight", "settings", "workshop"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -106,12 +112,12 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
-		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete_camp",
+		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
 		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
 		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
 		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
-		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
+		"offer": "athlete_phone", "offer_set": "athlete_phone", "world_editor": "career_editor"},
 }
 
 var main: Node = null # scripts/ui/main.gd
@@ -161,6 +167,14 @@ func _warm_step() -> void:
 	_warm = ResourceLoader.load_threaded_get(WARMUP)
 	_warm_state = 2
 	get_tree().process_frame.disconnect(_warm_step)
+	read_rosters()
+
+
+## Com as telas compiladas e o menu na frente, os elencos da Luta rápida são lidos do disco em segundo
+## plano: a seleção de lutador abre sem espera.
+func read_rosters() -> void:
+	if _warm_state == 2 and not GameManager.has_career():
+		load("res://scripts/systems/exhibition_roster.gd").warm(get_tree())
 
 
 ## Espera, com os quadros correndo (o aviso girando), o aquecimento ter compilado as telas.
@@ -207,7 +221,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 
@@ -231,7 +245,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real == "campaign":
+	if real in ["campaign", "place"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -278,7 +292,7 @@ func _veil(name: String, params: Dictionary) -> Control:
 	var names := _corner_names(params)
 	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
 	if names.is_empty():
-		v.add_child(PosterLabel.make(I18n.t("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono"), px / 2, UIColors.D_TEXT, 104.0))
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name == "place" else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
 	else:
 		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
 		var mid := UIKit.hbox(18)
@@ -646,6 +660,12 @@ func refresh_chrome() -> void:
 		_apply_chrome(cur)
 
 
+## A tela rolou: a barra do alto mostra ou esconde o nome (ver `BaseScreen.big_title`).
+func hush_title(screen: BaseScreen) -> void:
+	if current() == screen and main != null and main.desktop == null:
+		main.top_bar.hush(screen.title_on_page())
+
+
 func _redraw_tree(n: Node) -> void:
 	if n is CanvasItem:
 		(n as CanvasItem).queue_redraw()
@@ -743,8 +763,12 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 		cap = 1080.0
 	if vw > cap + 2.0 * side:
 		side = int((vw - cap) / 2.0)
-	holder.add_theme_constant_override(&"margin_left", side)
-	holder.add_theme_constant_override(&"margin_right", side)
+	var right := side
+	if as_sheet and side > 0 and vw >= 1000.0 and vw > layer.get_viewport_rect().size.y * 1.15:
+		# Deitado e no computador, a folha abre sobre a coluna da direita: o cartaz da esquerda continua à vista.
+		right = UITokens.GUTTER + int(safe.size.x)
+	holder.add_theme_constant_override(&"margin_left", side * 2 - right)
+	holder.add_theme_constant_override(&"margin_right", right)
 	holder.add_theme_constant_override(&"margin_top", int(safe.position.y) + 60)
 	holder.add_theme_constant_override(&"margin_bottom", 0 if as_sheet else int(safe.size.y) + 60)
 	dim.add_child(holder)
@@ -768,17 +792,7 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	if as_sheet:
 		var inner := MarginContainer.new()
 		inner.add_theme_constant_override(&"margin_bottom", int(safe.size.y))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override(&"separation", 14)
-		# Alça da folha: o traço no topo que diz "isto desliza e fecha".
-		var grab := ColorRect.new()
-		grab.color = Color(UIColors.TEXT, 0.22)
-		grab.custom_minimum_size = Vector2(64, 6)
-		grab.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		grab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(grab)
-		col.add_child(body)
-		inner.add_child(col)
+		inner.add_child(body)
 		panel.add_child(inner)
 	else:
 		panel.add_child(body)
@@ -800,6 +814,13 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	tw.tween_property(dim, "modulate:a", 1.0, 0.09)
 	tw.tween_property(holder, "position:y", 0.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return dim
+
+
+## Abre um assunto numa folha. `build` devolve o bloco pronto; nulo não abre nada.
+func open_sheet(build: Callable) -> void:
+	var panel: Control = build.call()
+	if panel != null:
+		show_modal(UIKit.as_sheet(panel), true)
 
 
 ## Cobre a tela inteira com um conteúdo próprio (a pausa da luta, a medição do aparelho). Entra na mesma pilha
@@ -919,7 +940,7 @@ func _focus_modal(layer: Control, content: Control) -> void:
 		return
 	for button: BaseButton in content.find_children("*","BaseButton",true,false):
 		if button.is_visible_in_tree() and not button.disabled and button.get_focus_mode_with_override() == Control.FOCUS_ALL:
-			button.grab_focus()
+			button.grab_focus(not by_keys)
 			return
 	# Texto informativo sem botões também isola o teclado da tela ao fundo.
 	layer.focus_mode = Control.FOCUS_ALL
@@ -1027,7 +1048,16 @@ var _toast_at := 0
 
 
 ## Tocar em qualquer lugar tira o aviso da frente na hora, sem gastar o toque.
+## Quem joga está com o teclado ou o controle na mão? Só então a escolha aparece marcada ao abrir uma folha: no
+## toque e no mouse, a fita é de quem foi apertado.
+var by_keys := false
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		by_keys = true
+	elif event is InputEventMouseButton or event is InputEventScreenTouch:
+		by_keys = false
 	var press: bool = (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed
 	if press and is_instance_valid(_toast_live) and Time.get_ticks_msec() - _toast_at > 120:
 		var p := _toast_live

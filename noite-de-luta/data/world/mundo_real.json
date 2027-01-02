@@ -5294,6 +5294,7 @@
 				"mes": 10,
 				"ufcstats": "2b6a37a97541a4fd",
 				"estilo": "mma",
+				"canhoto": false,
 				"altura": 179,
 				"envergadura": 183
 			},
@@ -12353,6 +12354,7 @@
 				"ufc": "anthony-romero-0",
 				"sem_resultado": 1,
 				"cidade": "Los Angeles",
+				"canhoto": true,
 				"altura": 165,
 				"envergadura": 168,
 				"peso_ficha": 66.0
@@ -12483,6 +12485,7 @@
 				"mes": 1,
 				"ufcstats": "1c02b964466c10e4",
 				"estilo": "mma",
+				"canhoto": true,
 				"altura": 177,
 				"envergadura": 185
 			},

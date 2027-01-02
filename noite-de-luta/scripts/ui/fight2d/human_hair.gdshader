@@ -82,7 +82,7 @@ void vertex() {
 		// Afina até a ponta. A largura some a distância, quando o
 		// fio seria menor que um pixel durante o plano aberto.
 		float depth = max(.001, -(MODELVIEW_MATRIX * vec4(VERTEX,1.)).z);
-		float projected = .5 * VIEWPORT_SIZE.y * dm * PROJECTION_MATRIX[1][1] / depth;
+		float projected = .5 * VIEWPORT_SIZE.y * dm * LENTE / depth;
 		float visible = smoothstep(25., 78., projected) * smoothstep(.045,.116,len);
 		float phase = COLOR.r * 6.283;
 		vec3 fan = cos(phase) * side + sin(phase) * fwd;
@@ -140,7 +140,7 @@ void fragment() {
 	if (fly < .5) {
 		if (layer > height * (.35 + .75 * cover)) discard;
 		// A barba curta da foto já está na pele: as camadas só põem fio solto por cima, sem fechar numa placa.
-		if (beard && s.a > mix(.72 * (1. - whole_fur), 1.1, smoothstep(.08, .24, beard_b.w)) * smoothstep(.20, .90, cover)) discard;
+		if (beard && s.a > mix(.72 * (1. - min(whole_fur, 1.)), 1.1, smoothstep(.08, .24, beard_b.w)) * smoothstep(.20, .90, cover)) discard;
 		// Onde rareia (degradê, borda, falha) some o fio inteiro, da raiz à ponta. No fio curto quem faz o
 		// degradê é a raiz pintada na pele: a casca só fecha por cima quando já há cabelo.
 		if (s.a > mix(smoothstep(.62, .98, cover) * 1.05, cover * 1.12 + .03, body)) discard;

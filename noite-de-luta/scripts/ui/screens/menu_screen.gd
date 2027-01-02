@@ -75,17 +75,20 @@ func lines(save: Dictionary) -> Array[Dictionary]:
 	# Modos que outras partes do jogo oferecem (lutas históricas, defesas de cinturão).
 	if ResourceLoader.exists(ModesPath):
 		for m: Dictionary in load(ModesPath).call("cards"):
-			out.append({"key": String(m.key), "title": I18n.t(String(m.title)), "art": String(m.get("art", "luta")), "rank": Rank.CARD,
-				"go": m.open, "note": I18n.t(String(m.get("sub", "")))})
+			var going := String(m.get("resume", ""))
+			add.call(String(m.key), String(m.title), String(m.key), Rank.CARD, m.open, going if going != "" else String(m.get("sub", "")))
 	var print_ := func(key: String, title: String, go: Callable):
 		out.append({"key": key, "title": I18n.t(title), "art": "", "rank": Rank.PRINT, "go": go, "note": ""})
 	print_.call("opcoes", "Opções", UIManager.push.bind("settings"))
 	print_.call("assistir", "Assistir", UIManager.push.bind("menu", {"tv": true}))
 	if not save.is_empty() or Promotions.licensed():
 		print_.call("atletas", "Atletas", _search_athletes)
-	if Promotions.licensed():
-		print_.call("editor", "Editor", UIManager.push.bind("world_editor"))
-	print_.call("mods", "Mods", UIManager.push.bind("mods"))
+	if "workshop" in UIManager.SCREENS:
+		print_.call("oficina", "Oficina", UIManager.push.bind("workshop"))
+	else:
+		if Promotions.licensed():
+			print_.call("editor", "Editor", UIManager.push.bind("world_editor"))
+		print_.call("mods", "Mods", UIManager.push.bind("mods"))
 	print_.call("creditos", "Créditos", UIManager.push.bind("credits"))
 	return out
 
@@ -333,6 +336,7 @@ func on_show() -> void:
 	# As lutas fora da carreira trocam os nomes das ligas pelos do mundo escolhido em Opções.
 	if GameManager.world != null:
 		RealWorld.sync(GameManager.world)
+	UIManager.read_rosters()
 	if _desktop:
 		refresh()
 		return

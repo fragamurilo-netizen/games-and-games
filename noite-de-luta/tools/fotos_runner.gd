@@ -5,7 +5,8 @@ extends Node
 ## Depois, quantas vezes quiser, copiando essa pasta:
 ##   --runner=fotos_runner --papel=empresario|presidente|atleta|nenhum --out=PASTA --telas=LISTA
 ## Cada item da LISTA (separados por vírgula): `nome`, `area.nome` (troca a aba), com opções coladas:
-##   `:chave=valor` (repete) · `~600` rola até 600 · `!metodo` chama um método da tela depois de abrir.
+##   `:chave=valor` (repete) · `~600` rola até 600 · `!metodo` chama um método da tela depois de abrir ·
+##   `?Texto` aperta o botão que tem esse texto (repete: `?Equipe?Miller` aperta um e depois o outro).
 ## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @offer.
 ## Com --fixed-fps 60 o desenho fica desligado nas esperas. Não use partículas de GPU nas telas fotografadas.
 
@@ -57,7 +58,9 @@ func _run() -> void:
 	get_tree().quit()
 
 
-func _take(item: String) -> void:
+func _take(whole: String) -> void:
+	var item := whole.get_slice("?", 0)
+	var taps := whole.split("?", false).slice(1)
 	var method := item.get_slice("!", 1) if "!" in item else ""
 	var rest := item.get_slice("!", 0)
 	var down := int(rest.get_slice("~", 1)) if "~" in rest else 0
@@ -78,22 +81,44 @@ func _take(item: String) -> void:
 	if method != "":
 		UIManager.current().call(method)
 		await _frames(6)
+	for words in taps:
+		_press(words)
+		await _frames(12)
 	if down > 0 and UIManager.current().scroll() != null:
 		UIManager.current().scroll().scroll_vertical = down
 		await _frames(4)
+	# Retrato novo é fotografado num SubViewport: precisa do desenho ligado.
+	RenderingServer.render_loop_enabled = Portraits.pending() > 0
 	var guard := 0
 	while Portraits.pending() > 0 and guard < 1200:
 		await get_tree().process_frame
 		guard += 1
+	# A vitrine do cinturão lê a peça em segundo plano e imprime a gravação num SubViewport.
+	guard = 0
+	while guard < 600 and get_tree().get_nodes_in_group(BeltStage.SIDE).any(func(s: Node) -> bool: return s.is_visible_in_tree() and (s._belt == null or s._belt.ink.texture == null)):
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		guard += 1
+	RenderingServer.render_loop_enabled = false
 	await _frames(40)
 	RenderingServer.render_loop_enabled = true
 	await _frames(5)
 	await RenderingServer.frame_post_draw
 	_n += 1
-	var label := item.replace(":", "_").replace("=", "-").replace("~", "_r").replace("!", "_").replace("@", "").replace(".", "_")
+	var label := whole.replace("?", "_").replace("/", "-").replace(" ", "-").replace(":", "_").replace("=", "-").replace("~", "_r").replace("!", "_").replace("@", "").replace(".", "_")
 	get_viewport().get_texture().get_image().save_png("%s/%s%02d_%s.png" % [out_dir, prefix, _n, label])
 	RenderingServer.render_loop_enabled = false
-	print("[foto] ", item)
+	print("[foto] ", whole)
+
+
+func _press(words: String) -> void:
+	var under: Node = get_tree().root if UIManager._modals.is_empty() else UIManager._modals.back()
+	for b: BaseButton in under.find_children("*", "BaseButton", true, false):
+		var said := (String(b.get(&"text")) if b is Button else "") + "|" + b.accessibility_name
+		if b.is_visible_in_tree() and not b.disabled and words.to_lower() in said.to_lower():
+			b.pressed.emit()
+			return
+	print("[foto] sem botão: ", words)
 
 
 func _value(v: String) -> Variant:
@@ -121,6 +146,11 @@ func _value(v: String) -> Variant:
 			return next.id if next != null else -1
 		"@offer":
 			return int(w.offers[0]["id"]) if not w.offers.is_empty() else -1
+		"@set":
+			for o: Dictionary in w.offers:
+				if int(o.get("set", -1)) >= 0:
+					return int(o["set"])
+			return -1
 		"true", "false":
 			return v == "true"
 	return int(v) if v.is_valid_int() else v

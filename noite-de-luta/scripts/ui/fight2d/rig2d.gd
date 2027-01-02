@@ -204,17 +204,38 @@ var talk := 0.0
 ## Suor na pele (0 seco, 1 encharcado): brilho na testa, no ombro e no peito.
 var sheen := 0.0
 var sweat_phase := 0.0
+## Tratamento do corner visto no rosto, de 0 a 1 por lesão, na ordem de `sites` (sobrancelha, olho e maçã, nariz, boca):
+## gelo (pele fria e molhada), vaselina (camada brilhante) e cotonete ou gaze (sangue limpo, corte apertado). Quem trata
+## escreve; depois o gelo derrete, a vaselina sai com as pancadas e o corte volta a abrir. Só imagem.
+var care_cold := Vector4.ZERO
+var care_gel := Vector4.ZERO
+var care_press := Vector4.ZERO
+
+
+func wear_off(dt: float) -> void:
+	care_cold = (care_cold - Vector4.ONE * dt / 22.0).max(Vector4.ZERO)
+	care_gel = (care_gel - Vector4.ONE * dt / 210.0).max(Vector4.ZERO)
+	care_press = (care_press - Vector4.ONE * dt / 75.0).max(Vector4.ZERO)
+
+
 ## Hemácias aderidas à pele. O que já secou fica no curso antigo
 ## quando o fluxo livre muda de direção com a inclinação da cabeça.
 var traces := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
 
+## Suor com que o atleta chegou ao banco.
+var _soaked := 0.0
+
+
 ## As glândulas continuam ativas depois de uma troca. Uma pausa reduz
 ## primeiro o brilho superficial e o corner seca o rosto entre rounds.
 func perspire(dt: float, exertion: float, corner: bool) -> void:
+	wear_off(dt)
 	var effort_k := clampf(exertion, 0.0, 1.0)
-	var goal := 0.115 if corner else clampf(0.16 + 1.04 * effort_k, 0.0, 1.0)
+	# A toalha tira a maior parte, mas quem está encharcado volta do banco ainda úmido.
+	_soaked = _soaked if corner else sheen
+	var goal := 0.115 + 0.30 * _soaked if corner else clampf(0.16 + 1.04 * effort_k, 0.0, 1.0)
 	var rate := 0.72 if corner else (0.39 if goal > sheen else 0.048)
 	sheen = lerpf(sheen, goal, 1.0 - exp(-rate * dt))
 	sweat_phase = fposmod(sweat_phase + dt * (0.083 + 0.32 * sheen), 1.0)
@@ -284,7 +305,10 @@ func age_pressure(dt: float) -> void:
 const CHEEK := 4
 ## Cinturão de campeão na cintura (0 a 1: entra no anúncio do vencedor).
 var belt := 0.0
-var league_belt := ""
+## A foto do cinturão na cintura, com a placa virada para onde o atleta olha (BeltStudio, "cintura").
+var belt_photo: Texture2D
+var _belt_quad := PackedVector2Array()
+var _belt_at := -1
 ## Castigo acumulado na luta (0 a 1): coxa da frente (chutes baixos) e costela.
 var leg_dmg := 0.0
 var body_dmg := 0.0
@@ -307,6 +331,8 @@ var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 ## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
 var capture_style := {}
+## Qual gravação este atleta usa em cada golpe (`StrikeFlow.options`). Sem a chave do golpe a escolha é pelo corpo dele.
+var strike_takes := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
@@ -430,8 +456,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 				r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
 		var label := PhotoHair.cut(f)
 		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
-		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown))
-	if r.tie == 0:
+		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown), PhotoHair.seen_size(f))
+	if r.face.has("real_key") and HumanPortrait.allowed(f, w) and HumanLikeness.has(r.face.real_key):
+		HumanLikeness.groom(r, r.face.real_key, f.is_female())
+	elif r.tie == 0:
 		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
@@ -520,6 +548,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		+ (FightSkills.rating(f, "jab") - FightSkills.rating(f, "grade")) / 38.0, -1.0, 1.0)
 	r.manner["level_change"] = clampf((FightSkills.rating(f, "entrada") - f.a("chutes")) / 32.0, -1.0, 1.0)
 	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
+	# Passo, ritmo, distância e manias de cada um (4.63).
+	Movimento.no_boneco(r, f)
 	MovesDesign.on_rig(r, f)
 	var mood := NightDesign.mood(f)
 	if mood != "":
@@ -796,10 +826,12 @@ func dress_staff(job: String) -> void:
 			trim = Color("#E4E6EF")
 		"medico":
 			outfit = "ref"
-			shirt = Color("#347680")
-			shorts = Color("#214950")
-			hand = Color("#89C9DC")
-			trim = Color("#B3DDDB")
+			# Polo azul-gelo com vivo marinho, calça marinho e luva de nitrila: é a única
+			# camisa clara em volta da jaula, e ele se distingue do árbitro de longe.
+			shirt = Color("#70828F")
+			shorts = Color("#1B2433")
+			hand = Color("#4C88C4")
+			trim = Color("#18253C")
 		"tecnico", "auxiliar", "seguranca":
 			outfit = "polo"
 		"locutor", "reporter", "promotor":
@@ -4264,6 +4296,8 @@ func _pass(j: Dictionary, layer: int) -> void:
 	if layer != 5:
 		_leg(j, "nl", hpo, sk, 1.0, Uh)
 		_shorts_leg(j, "nl", hpo, 1.0, Uh)
+	if not _belt_quad.is_empty() and _ol <= 0.0:
+		_belt_at = _mp.size()
 	if layer == 0:
 		_arm(j, "na", sk, 1.0, Uh)
 	if late:
@@ -7545,7 +7579,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		if not _inks.is_empty():
 			_torso_ink(open)
 	if belt > 0.0 and not is_ref:
-		_belt(Uh, tdir, tn)
+		_belt()
 	if _ol > 0.0:
 		return
 	var lw := maxf(1.0, Uh * 0.04)
@@ -8412,63 +8446,29 @@ func _hood(j: Dictionary, Uh: float) -> void:
 	_pl(PackedVector2Array([T * Vector2(0.1, 1.29), T * Vector2(-0.6, 1.02), T * Vector2(-1.06, 0.3)]), Color(shirt.darkened(0.38), 0.7), maxf(0.7, r * 0.04))
 
 
-## Cinturão: tira de couro preto em volta da cintura, placas laterais douradas e a placa grande
-## na frente (aro, centro mais claro e a pedra vermelha), com o brilho da luz de cima.
-func _belt(Uh: float, tdir: Vector2, tn: Vector2) -> void:
-	var a := clampf(belt, 0.0, 1.0)
-	var gold := Color("#D2A12A")
-	var gold_hi := Color("#F6DA78")
-	var lift := (1.0 - a) * 0.5
-	var y0 := 0.28 + lift
-	var y1 := 0.66 + lift
-	_cquad(PackedVector2Array([_at(y1, -1.06), _at(y1, 1.06), _at(y0, 1.06), _at(y0, -1.06)]), Color(Color("#17120D"), a))
-	if _ol <= 0.0:
-		_ln(_at(y1 - 0.03, -1.0), _at(y1 - 0.03, 1.0), Color(gold, 0.9 * a), maxf(1.0, Uh * 0.035))
-		_ln(_at(y0 + 0.03, -1.0), _at(y0 + 0.03, 1.0), Color(gold, 0.9 * a), maxf(1.0, Uh * 0.035))
-		for u: float in [-0.62, -0.18]:
-			var c := _at((y0 + y1) * 0.5, u)
-			_cov(c, tdir * Uh * 0.13, tn * Uh * 0.11, 8, Color(gold.darkened(0.1), a))
-			_ov(c + tdir * Uh * 0.03, tdir * Uh * 0.05, tn * Uh * 0.05, 6, Color(gold_hi, 0.6 * a))
-	# Placa no desenho do cinturão oficial (1.25): octógono com aro cromado, aro dourado, fundo
-	# preto e a faixa dourada atravessada no meio.
-	var pc := _at((y0 + y1) * 0.5, 0.52)
-	if league_belt != "":
-		# Placa vista de lado, no lote do tronco. No ONE há abas douradas nas laterais.
-		var oval := league_belt == "one"
-		var width := 0.51 if oval else 0.43
-		var n := 20 if oval else 10
-		_cov(pc, tdir * Uh * 0.375, tn * Uh * width, n, Color("#835328",a))
-		if _ol <= 0.0:
-			_ov(pc, tdir * Uh * 0.345, tn * Uh * (width - 0.027), n, Color(gold_hi,a))
-			_ov(pc, tdir * Uh * 0.296, tn * Uh * (width - 0.076), n, Color("#4A2913",a))
-			_ov(pc, tdir * Uh * 0.26, tn * Uh * 0.286, n, Color(gold,a))
-			_ov(pc, tdir * Uh * 0.224, tn * Uh * 0.24, n, Color("#161317",a))
-			_ov(pc, tdir * Uh * 0.155, tn * Uh * (width - 0.117), 8, Color("#1F1912",a))
-			for i in 3:
-				var at := pc + tn * Uh * (i-1) * 0.12
-				var skew := tn * (0.026 if oval else 0.0)
-				_ln(at - Uh * (0.063 * tdir + skew), at + Uh * (0.063 * tdir + skew), Color(gold_hi,a), maxf(1.0, Uh * 0.072))
-			if not oval:
-				_ov(pc + Uh * 0.135 * tdir, tdir * Uh * 0.042, tn * Uh * 0.073, 5, Color(gold_hi,a))
+## Cinturão: a foto do cinturão 3D fechado na cintura, na altura do cós e na largura do tronco. Entra no meio da malha
+## do corpo (ver `_pass` e `_flush`), por cima do calção e por baixo do braço da frente.
+func _belt() -> void:
+	if belt_photo == null or _ol > 0.0:
 		return
-	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.44, 8, Color("#8E939B", a))
-	if _ol <= 0.0:
-		_ov(pc + tdir * Uh * 0.02, tdir * Uh * 0.3, tn * Uh * 0.37, 8, Color("#E3E6EA", a))
-		_ov(pc, tdir * Uh * 0.27, tn * Uh * 0.33, 8, Color(gold, a))
-		_ov(pc, tdir * Uh * 0.2, tn * Uh * 0.25, 8, Color("#0D0D0F", a))
-		_cquad(PackedVector2Array([pc - tn * Uh * 0.3 - tdir * Uh * 0.08, pc + tn * Uh * 0.3 - tdir * Uh * 0.08,
-			pc + tn * Uh * 0.3 + tdir * Uh * 0.08, pc - tn * Uh * 0.3 + tdir * Uh * 0.08]), Color(gold_hi, a))
-		_ln(pc - tn * Uh * 0.3 + tdir * Uh * 0.07, pc + tn * Uh * 0.3 + tdir * Uh * 0.07, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.02))
-		# Rebites dos aros e pedra na travessa da placa, no mesmo lote do tronco.
-		for i in 8:
-			var phi := i * TAU / 8.0
-			var stud := pc + (tdir * 0.318 * sin(phi) + tn * 0.398 * cos(phi)) * Uh
-			_ov(stud, tdir * Uh * 0.023, tn * Uh * 0.023, 6, Color("#614620", a))
-			_ov(stud + tdir * Uh * 0.008, tdir * Uh * 0.012, tn * Uh * 0.012, 5, Color("#FFF6DA", a))
-		_ov(pc, tdir * Uh * 0.106, tn * Uh * 0.119, 8, Color("#754418", a))
-		_ov(pc, tdir * Uh * 0.084, tn * Uh * 0.097, 8, Color("#F8DA80", a))
-		_ov(pc, tdir * Uh * 0.059, tn * Uh * 0.067, 6, Color("#860F1A", a))
-		_ov(pc + (tdir - tn) * Uh * 0.026, tdir * Uh * 0.015, tn * Uh * 0.019, 5, Color("#FFECE0", a))
+	var y := 0.47 + (1.0 - clampf(belt, 0.0, 1.0)) * 0.5
+	var back := _at(y, -1.0)
+	var half := (_at(y, 1.0) - back) * 0.5
+	_belt_quad = belt_frame(back + half, half * dir)
+
+
+## Os quatro cantos da foto "cintura" (BeltStudio) em volta de um tronco: `across` é meia largura dele, para a direita da
+## tela. A foto passa do corpo para a frente, que é onde a placa salta.
+func belt_frame(middle: Vector2, across: Vector2) -> PackedVector2Array:
+	var right := across * 1.42
+	var down := right.orthogonal() * -float(belt_photo.get_height()) / float(belt_photo.get_width())
+	var c := middle + right * (0.07 * dir)
+	return PackedVector2Array([c - right - down, c + right - down, c - right + down, c + right + down])
+
+
+static func draw_belt(ci: CanvasItem, tex: Texture2D, quad: PackedVector2Array, tint: Color) -> void:
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array([0, 1, 2, 1, 3, 2]), quad, PackedColorArray([tint, tint, tint, tint]),
+		PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]), PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 
 static func _skull(deg: float) -> Vector2:
@@ -13083,12 +13083,24 @@ func _push_flat(pts: PackedVector2Array, col: Color) -> void:
 
 
 func _flush(ci: CanvasItem) -> void:
-	var rows := _mp.size() >> 1
+	# O cinturão tem a textura dele: a fita do corpo é cortada ali e continua por cima.
+	if _belt_at >= 4:
+		_strip(ci, _mp.slice(0, _belt_at), _mc.slice(0, _belt_at), _mu.slice(0, _belt_at))
+		draw_belt(ci, belt_photo, _belt_quad, Color(Color.WHITE, clampf(belt * 1.6, 0.0, 1.0)))
+		_strip(ci, _mp.slice(_belt_at), _mc.slice(_belt_at), _mu.slice(_belt_at))
+		_belt_at = -1
+		_belt_quad = PackedVector2Array()
+		return
+	_strip(ci, _mp, _mc, _mu)
+
+
+func _strip(ci: CanvasItem, points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array) -> void:
+	var rows := points.size() >> 1
 	if rows < 2:
 		return
 	var need := (rows - 1) * 6
 	_ensure_idx(need)
-	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), _mp, _mc, _mu, PackedInt32Array(), PackedFloat32Array(), _shading())
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), _shading())
 
 
 ## Índices da fita (dois triângulos por fileira), crescendo quando precisa.

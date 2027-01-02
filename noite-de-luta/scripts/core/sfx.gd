@@ -88,3 +88,10 @@ static func voice_over(on: bool) -> void:
 	var a := _a()
 	if a != null:
 		a.voice_over(on)
+
+
+## O atleta da pessoa está tonto (0 a 1): o som da arena abafa enquanto isto for chamado.
+static func daze(k: float) -> void:
+	var a := _a()
+	if a != null:
+		a.daze(k)

@@ -84,7 +84,7 @@ func _play_from_plan(b: Bout, president := false) -> bool:
 	if president:
 		if not await _tap("Assistir ao confronto"):
 			return false
-	elif not await _tap("Preparar a luta") or not await _tap("Entrar no octógono"):
+	elif not await _tap("Preparar a luta") or not await _tap("Assistir"):
 		return false
 	var fight := UIManager.current()
 	if not _check(fight.screen_name == "fight" and fight.params.bout == b.id and fight._stage.visible,"Abriu a luta prevista no 2D padrão"):

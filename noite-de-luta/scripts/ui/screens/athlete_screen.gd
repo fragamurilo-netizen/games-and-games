@@ -9,6 +9,9 @@ const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Profile := preload("res://scripts/ui/components/athlete_panel.gd")
 const Desk := preload("res://scripts/ui/components/editor_ui.gd")
 const Art := preload("res://scripts/ui/components/menu_art.gd")
+const Gym := preload("res://scripts/systems/gym_day.gd")
+const Place := preload("res://scripts/ui/gym3d/place_card.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const TITLES := {"hub":"Meu camp", "athlete_train":"Treino", "athlete_offers":"Propostas",
 	"inbox":"Propostas", "rankings":"Ranking", "athlete_history":"Trajetória", "fighter":"Adversário"}
 var _w: GameWorld
@@ -103,41 +106,20 @@ func _actions() -> void:
 
 
 func _fight() -> void:
-	if _bout != null and _bout.week == _w.week and _bout.status == "marcada":
-		GameManager.flush()
-		UIManager.push("fight_plan",{"bout":_bout.id})
+	Turn.to_night(_w,_f)
+
+
+func key() -> Dictionary:
+	return Turn.key(_w,_f)
 
 
 func _advance() -> void:
 	if _turning or GameManager.turning or _f.retired:
 		return
-	if FullCareer.locked(_w):
-		UIManager.push("full_career")
-		return
-	if not Career.pending_user_bouts(_w).is_empty():
-		_fight()
-		return
-	for d: Dictionary in Decisions.of_fighter(_w,_f.id):
-		if int(d.due) == _w.week:
-			UIManager.confirm("Decisão vence hoje", "%s\nSe avançar, a escolha será “%s”." % [d.t,Decisions.default_label(d)], "Avançar", _next_week)
-			return
-	for o: Dictionary in Mode.offers(_w,_f):
-		if int(o.expires) == _w.week:
-			UIManager.confirm("Proposta vence hoje", "Ao avançar a semana você perde a proposta. Confira os termos em Propostas.", "Avançar", _next_week)
-			return
-	await _next_week()
-
-
-func _next_week() -> void:
-	if _turning or GameManager.turning or not Career.pending_user_bouts(_w).is_empty():
-		return
 	_turning = true
-	await UIManager.busy("Fechando a semana…", "Treinos, recuperação e resultados dos eventos.")
-	await GameManager.advance_week_async()
-	UIManager.busy_done()
+	var gone: bool = await Turn.advance(_w,_f)
 	_turning = false
-	DashKit.free_year_notice(_w)
-	if is_inside_tree():
+	if gone and is_inside_tree():
 		if screen_name == "hub":
 			refresh()
 			scroll_to_top()
@@ -147,6 +129,12 @@ func _next_week() -> void:
 
 func _home(left: VBoxContainer, right: VBoxContainer) -> void:
 	left.add_child(Profile.identity(_w,_f))
+	if not _f.retired and not AppSettings.no_rigs:
+		var tier := Gym.tier(_w)
+		var door: Place = Place.make("academia%d" % int(_w.athlete.get("home", -1)), "res://assets/ui/atleta/academia_%d.webp" % tier, Gym.gym_name(_w), "", 230, UIManager.push.bind("place"))
+		door.open_n = Gym.left(_w,_f)
+		door.total = Gym.slots(_w,_f)
+		left.add_child(door)
 	var status := Profile.card(left,"Estado físico")
 	Profile.meter(status,"Condição",_f.condition, UIColors.GREEN if _f.condition >= 75 else UIColors.ORANGE)
 	Profile.meter(status,"Moral",_f.morale,UIColors.GOLD)

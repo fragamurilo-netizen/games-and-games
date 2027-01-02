@@ -16,6 +16,7 @@ extends RefCounted
 
 ## Segundos de cada um no corredor.
 const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
+const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
 const WALK_S := 10.4
 const SLOW_AT := 8.55
 const STOP_AT := 9.6
@@ -142,6 +143,26 @@ func who() -> int:
 	return int(order[clampi(int(t / seg_s), 0, 1)])
 
 
+## Entrada com cortes de TV (`tv_walk_3d.gd`): abre nos bastidores e só depois ele aparece na boca do túnel. O nome, o grito
+## da casa e o fogo esperam por isso.
+func on_tv() -> bool:
+	return arrive_s > 0.0 and st.tv_cuts() and Tape.ready()
+
+
+const REVEAL := 3.8
+## No MMA a camisa sai depois do abraço no técnico, no corte para o cutman.
+const STRIP_AT := 13.0
+
+
+func reveal_at() -> float:
+	return REVEAL if on_tv() else 0.0
+
+
+## Quando o nome de quem entra vai ao ar (a tela limpa mostra por poucos segundos).
+func name_at() -> float:
+	return 0.9 + reveal_at()
+
+
 func local_t() -> float:
 	return t - float(clampi(int(t / seg_s), 0, 1)) * seg_s
 
@@ -192,7 +213,7 @@ func tick(dt: float) -> void:
 	if seg == 1:
 		# Quem entrou primeiro já espera no canto, de roupa de luta.
 		_undress(int(order[0]))
-	if arrive_t() >= 0.0 and not st.boxing:
+	if arrive_t() >= 0.0 and (lt >= STRIP_AT or not on_tv()) and not st.boxing:
 		# No MMA a camisa fica com o córner antes da escada; o pugilista sobe de roupão.
 		_undress(i)
 	_arrive_cues(seg, i)
@@ -214,7 +235,7 @@ func tick(dt: float) -> void:
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
-	if not _cheer[seg] and lt > 0.45:
+	if not _cheer[seg] and lt > (reveal_at() + 0.05 if on_tv() else 0.45):
 		_cheer[seg] = true
 		st._crowd_react(String(c["crowd"]), -5.0 if String(c["crowd"]) != "aplauso" else -7.0)
 	# Vinheta da casa cobrindo o corte para o próximo (e para o locutor, no fim).

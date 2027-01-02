@@ -207,6 +207,15 @@ func _buttons(th: Theme) -> void:
 	var tint: Color = lv(Color(0, 0, 0, 1), Color(1, 1, 1, 1))
 	_button_states(th, "TextButton", sb(clear, 0, clear, 0, 8, 4), sb(Color(tint, 0.07), 0, clear, 0, 8, 4),
 		sb(Color(tint, 0.14), 0, clear, 0, 8, 4), sb(clear, 0, clear, 0, 8, 4))
+	# A letra alinha com o texto de cima; o fundo do toque é que sobra para os lados.
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]:
+		if th.has_stylebox(state, "TextButton"):
+			var bare := th.get_stylebox(state, "TextButton") as StyleBoxFlat
+			if bare != null:
+				bare.content_margin_left = 0
+				bare.content_margin_right = 0
+				bare.expand_margin_left = 8
+				bare.expand_margin_right = 8
 	_button_colors(th, "TextButton", UIColors.MUTED, UIColors.TEXT)
 	th.set_color(&"font_hover_color", "TextButton", UIColors.TEXT)
 	th.set_font(&"font", "TextButton", f_semi)
@@ -286,7 +295,13 @@ func _buttons(th: Theme) -> void:
 	# Camada clicável transparente sobre linhas (ver UIKit.tap_row)
 	th.add_type("RowOverlay")
 	th.set_type_variation("RowOverlay", "Button")
-	_button_states(th, "RowOverlay", empty, sb(Color(tint, 0.035), 0, clear, 0, 0, 0), sb(Color(tint, 0.09), 0, clear, 0, 0, 0), empty)
+	var held := TapeBox.make(Color("#232325") if not UIColors.light else Color("#E7E4DC"), 0, 0, 7.0)
+	held.spill = Vector2(8, 8)
+	var near := TapeBox.make(Color("#19191A") if not UIColors.light else Color("#EFEDE6"), 0, 0, 7.0)
+	near.spill = Vector2(8, 8)
+	_button_states(th, "RowOverlay", empty, near, held, empty)
+	# Na linha, o foco é a fita cinza inteira; o nome do atleta ganha a vermelha (NamePlate).
+	th.set_stylebox(&"focus", "RowOverlay", held)
 	_button_colors(th, "RowOverlay", UIColors.TEXT, UIColors.TEXT)
 	# Ícone (barra superior)
 	th.add_type("IconButton")
@@ -320,7 +335,6 @@ func _panels(th: Theme) -> void:
 	th.set_stylebox(&"panel", "Panel", sb(UIColors.SURFACE, 0))
 	# A diferença de tom separa o papel dos painéis vizinhos.
 	_panel_var(th, "Card", _sheet())
-	_panel_var(th, "CardFlat", sb(UIColors.SURFACE_2, 0, UIColors.LINE, 1, 16, 12))
 	# O destaque usa a cor de fundo. As margens mantêm a posição dos controles.
 	_panel_var(th, "CardHighlight", sb(UIColors.SURFACE_2, 0, clear, 0, 20, 18))
 	_panel_var(th, "CardInset", sb(lv(UIColors.SURFACE_2, UIColors.BG), 0, clear, 0, 16, 12))
@@ -331,6 +345,11 @@ func _panels(th: Theme) -> void:
 	row.border_color = hair
 	row.border_width_bottom = 1
 	_panel_var(th, "RowPanel", row)
+	# Uma opção entre outras (folha de decisão, conversa, plano): a mesma linha, com mais altura para o dedo.
+	var choice := row.duplicate() as StyleBoxFlat
+	choice.content_margin_top = 14
+	choice.content_margin_bottom = 14
+	_panel_var(th, "CardFlat", choice)
 	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, 0, clear, 0, 10, 2))
 	# Caixa que agrupa SegmentButtons
 	_panel_var(th, "Segment", sb(lv(UIColors.L_SURFACE_3, UIColors.D_SURFACE_2), 0, clear, 0, 3, 3))
@@ -348,8 +367,9 @@ func _panels(th: Theme) -> void:
 	nav.border_color = UIColors.LINE
 	nav.border_width_top = 2
 	_panel_var(th, "BottomBar", nav)
-	_panel_var(th, "Sheet", sb(UIColors.SURFACE, 0, clear, 0, 24, 22))
-	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
+	# O que abre por cima da tela é papel rasgado: a folha no alto, o diálogo nas duas pontas.
+	_panel_var(th, "Sheet", TornBox.make(UIColors.SURFACE, 24, 30, 22))
+	_panel_var(th, "Dialog", TornBox.make(UIColors.SURFACE, 26, 32, 32, true))
 	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))
 	# Aviso: faixa grafite com régua vermelha à esquerda nos dois modos (aparece por cima de tudo,
 	# até da barra de cima, que é preta: o grafite um tom acima separa o aviso dela).

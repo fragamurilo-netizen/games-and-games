@@ -1,6 +1,8 @@
 extends RefCounted
+## Os destaques do mundo: quem vem embalado, os novos, quem evoluiu e quem caiu. O primeiro é o cartaz; com a tela
+## larga, o cartaz acompanha quem está em foco na lista.
+
 const Watch := preload("res://scripts/systems/form_watch.gd")
-const Index := preload("res://scripts/ui/components/league_index.gd")
 const FILTERS := [["hot","Embalados"],["youth","Até 25"],["up","Evolução"],["down","Queda"]]
 
 
@@ -34,100 +36,63 @@ static func picks(w: GameWorld, mode: String, scope: String, div := "") -> Array
 	return out
 
 
-static func profile(w: GameWorld, f: Fighter, data: Container) -> void:
-	var m := Watch.movement(w,f)
-	var tag := Watch.headline(w,f,m)
-	var parts := PackedStringArray()
-	if not tag.is_empty():
-		parts.append(tag)
-	if absi(f.streak) >= 2:
-		parts.append("%d %s" % [absi(f.streak), "vitórias seguidas" if f.streak > 0 else "derrotas seguidas"])
-	if m.delta != 0:
-		parts.append("GER %d → %d · %d sem." % [m.base,m.now,m.weeks])
-	if not parts.is_empty():
-		var tone := UIColors.GREEN if m.delta > 0 or (m.delta == 0 and f.streak > 0) else UIColors.RED
-		data.add_child(UIKit.colored("  ·  ".join(parts),tone,"Small",true))
+static func _run(f: Fighter) -> String:
+	if absi(f.streak) < 2:
+		return f.record_text()
+	return (I18n.t("%d vitórias seguidas") if f.streak > 0 else I18n.t("%d derrotas seguidas")) % absi(f.streak)
 
 
-static func row(w: GameWorld, d: Dictionary, featured := false) -> Control:
+static func _why(w: GameWorld, f: Fighter) -> String:
+	return " · ".join([Watch.league(w, f), Matchmaker.division_short(f.division), _run(f)])
+
+
+## Quanto o nível andou no período, ao lado do nível de hoje.
+static func _delta(d: Dictionary) -> Label:
+	var by := int(d.change.delta)
+	return UIKit.colored(("▲%d" % by if by > 0 else "▼%d" % -by) if by != 0 else "", UIColors.ink(UIColors.GREEN if by > 0 else UIColors.RED), "Caps")
+
+
+static func _poster(w: GameWorld, d: Dictionary, title: String) -> AthletePoster:
 	var f: Fighter = d.fighter
-	var m: Dictionary = d.change
-	var body := UIKit.hbox(12)
-	var side := 124 if featured else 100
-	if featured:
-		ArenaArt.mount(body, ArenaArt.Scene.BLUE if d.home else ArenaArt.Scene.RED)
-		ArenaArt.shade(body,0.16,0.87)
-	var face := Index.face(w,f,side,side)
-	if not featured and not UIColors.light:
-		BrandBackdrop.corner_light(face, d.home)
-	body.add_child(face)
-	var text := UIKit.vbox(0)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var main := Color.WHITE if featured else UIColors.TEXT
-	var sub := Color("#D9DEE5") if featured else UIColors.MUTED
-	var cap := "%s  /  %s  /  %d ANOS" % [Watch.league(w,f), Matchmaker.division_short(f.division), w.age_of(f)]
-	text.add_child(Index.line(cap.to_upper(),18,sub,"headline"))
-	var title := UIKit.hbox(7)
-	title.add_child(UIKit.flag(f.nation,28))
-	title.add_child(Index.line(f.display_name().to_upper(),28,main,"headline"))
-	text.add_child(title)
-	var detail := f.record_text()
-	if absi(f.streak) >= 2:
-		detail += "  ·  " + I18n.t("%dV seguidas" if f.streak > 0 else "%dD seguidas") % absi(f.streak)
-	text.add_child(Index.line(detail,20,sub))
-	if m.delta != 0:
-		text.add_child(Index.line("GER %d → %d  ·  %d sem." % [m.base,m.now,m.weeks],19,sub))
-	body.add_child(text)
-	var score := UIKit.vbox(0)
-	score.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	score.custom_minimum_size.x = 76
-	var value := "%+d" % m.delta if m.delta != 0 else str(m.now)
-	var accent := Color("#FFCF7C") if featured else (UIColors.RED if m.delta < 0 else UIColors.GREEN)
-	var large := Index.line(value,36,accent,"poster")
-	large.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score.add_child(large)
-	var label := Index.line("GER",17,sub,"headline")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score.add_child(label)
-	body.add_child(score)
-	return Index.link(body,UIManager.push.bind("fighter",{"id":f.id}),f.display_name())
+	var p := AthletePoster.of_prize(w, f, title, _run(f) if absi(f.streak) >= 2 else Matchmaker.division_short(f.division))
+	p.custom_minimum_size.y = clampf(UILayout.viewport.y - 230.0, 300.0, 820.0) if UILayout.side_by_side() else 560.0
+	return p.open(UIManager.push.bind("fighter", {"id": f.id}), f.display_name())
 
 
-static func hub(w: GameWorld, c: Container) -> void:
-	var all := picks(w,"hot","all")
-	if all.is_empty():
-		return
-	c.add_child(UIKit.section_header("Embalados", "Ver destaques", UIManager.push.bind("rankings",{"spotlight":true})))
-	for home: bool in [true,false]:
-		for d: Dictionary in all:
-			if d.home == home:
-				c.add_child(row(w,d,true))
-				break
-
-
-static func build(w: GameWorld, c: Container, screen) -> void:
-	var mode := String(screen.params.get("form_filter","hot"))
-	var scope := String(screen.params.get("form_scope","all"))
-	var div := String(screen.params.get("div",""))
-	c.add_child(Index.choices([["all","Mundo"],["home",w.league_short()],["away","Outras ligas"]],scope,func(key: String):
-		screen.params["form_scope"] = key
-		screen.refresh(),21))
-	c.add_child(Index.choices(FILTERS,mode,func(key: String):
-		screen.params["form_filter"] = key
-		screen.refresh(),21))
-	var divs := [["","Todas"]]
-	for item: Dictionary in DataDB.divisions():
-		divs.append([item.id,Matchmaker.division_short(item.id)])
-	c.add_child(UIKit.scroll_tabs(divs,div,func(key: String):
-		screen.params["div"] = key
-		screen.refresh()))
-	var list := picks(w,mode,scope,div).slice(0,30)
+static func build(w: GameWorld, screen: BaseScreen) -> void:
+	var c := screen.reset()
+	c.add_theme_constant_override(&"separation", UITokens.S3)
+	var mode := String(screen.params.get("form_filter", "hot"))
+	var again := func(key: String, value: String):
+		screen.params[key] = value
+		screen.set_meta(&"scroll_y", 0)
+		screen.refresh()
+	screen.sections(FILTERS, mode, func(key: String): again.call("form_filter", key))
+	var scope := func() -> String: return String(screen.params.get("form_scope", "all"))
+	var div := func() -> String: return String(screen.params.get("div", ""))
+	var found := func() -> Array: return picks(w, mode, scope.call(), div.call())
+	var list: Array = found.call()
+	var places: Array = [["all", "Mundo"], ["home", w.league_short()], ["away", "Outras ligas"]]
+	var title := String(FILTERS.filter(func(x: Array) -> bool: return x[0] == mode)[0][1])
+	var filter := ProgrammeLine.make(I18n.t("Filtro"), "%s · %s" % [I18n.t(places.filter(func(x: Array) -> bool: return x[0] == scope.call())[0][1]), Matchmaker.division_short(div.call()) if div.call() != "" else I18n.t("todas as categorias")], func():
+		PickSheet.filters("Filtro", [
+			["Onde", places, scope, func(key: String): again.call("form_scope", key)],
+			["Categoria", PickSheet.division_items("Todas"), div, func(key: String): again.call("div", key)]],
+			func() -> String: return I18n.t("Ver %d") % mini(30, found.call().size())))
 	if list.is_empty():
-		c.add_child(UIKit.label("Sem variação registrada neste período." if mode in ["up","down"] else "Sem sequência recente nesta seleção.", "Muted",true))
+		c.add_child(HubKit.index([filter]))
+		c.add_child(HubKit.idle(I18n.t("Ninguém com esse filtro")))
 		return
-	var header := UIKit.section_header("Últimos seis meses" if mode in ["up","down"] else "Destaques")
-	Portrait.add_group_button(header,w,list.map(func(d: Dictionary): return d.fighter))
-	c.add_child(header)
-	for i in list.size():
-		c.add_child(row(w,list[i],i == 0))
+	# Em pé, o primeiro vira o cartaz e a lista segue do segundo.
+	var page := screen.beside(_poster(w, list[0], title), 0.62)
+	page.add_child(HubKit.index([filter]))
+	var rows := UIKit.vbox(0)
+	page.add_child(rows)
+	var from := 0 if screen.look != null else 1
+	UIKit.fill_rows(rows, clampi(list.size() - from, 0, 30), func(i: int) -> Control:
+		var d: Dictionary = list[i + from]
+		var f: Fighter = d.fighter
+		var row := FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), _why(w, f), Color(0, 0, 0, 0), "", _delta(d))
+		if screen.look != null:
+			screen.look.follow(row.find_child("Tap", true, false), str(f.id), _poster.bind(w, d, title))
+		return row, 7, 4)

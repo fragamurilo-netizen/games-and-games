@@ -305,7 +305,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		var lean := (lane if not is_zero_approx(lane) else turn) * protect.y * upright
 		slip = u * 0.37 * lean
 		pelvis_turn = -0.15 * turn * lean
-		if cue.has("weave") and kind != "golpe":
+		if cue.has("weave"):
 			# O pêndulo dura 340 ms. A bacia carrega o apoio de trás,
 			# os joelhos cedem, o peito cruza por baixo da luva e a
 			# cabeça reaparece por fora, já sobre o pé da frente.
@@ -333,7 +333,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			grip = 0.62*weave_guard
 			release_air = 0.28*leave
 		var low := clampf(float(cue.get("low_guard", 0.0)), 0.0, 1.0) * upright
-		if low > 0.0 and kind != "golpe":
+		if low > 0.0:
 			# O antebraço da frente desce primeiro. A outra mão continua
 			# perto do queixo enquanto o cotovelo fecha a lateral do tronco.
 			ribs_arm = r.lead()
@@ -347,6 +347,30 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		sprawl = upright * float(cue.get("sprawl", 0.0))
 		slip -= turn * u * 0.09 * sprawl
 		pelvis_turn -= 0.13 * sprawl
+	var held := []
+	if cue.has("room") and i == int(cue.get("player", -1)):
+		# O golpe do rival desenha a própria reação logo abaixo. A defesa que a pessoa já
+		# segurava espera aqui e volta somada, cedendo o corpo à medida que a luva chega.
+		held = [hip, chest, chin, shift, slip, transfer_side, hip_turn, shoulder_turn, pelvis_turn, turn_head, shrug,
+			cover, evade_cover, grip, evade_front, evade_rear]
+		hip = Vector2.ZERO
+		chest = Vector2.ZERO
+		chin = Vector2.ZERO
+		shift = 0.0
+		slip = 0.0
+		transfer_side = 0.0
+		hip_turn = 0.0
+		shoulder_turn = 0.0
+		pelvis_turn = 0.0
+		turn_head = 0.0
+		shrug = 0.0
+		cover = 0.0
+		block = 0.0
+		ribs = 0.0
+		evade_cover = 0.0
+		grip = 0.0
+		catch_front = Vector4.ZERO
+		catch_rear = Vector4.ZERO
 	if i == int(cue.get("check_side",-1)):
 		check_lift = float(cue.check_lift) * upright
 	# No giratório a rotação do corpo controla as duas pernas sem
@@ -975,6 +999,25 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				hip += Vector2(-0.24,0.134)*stuff
 				chest += Vector2(0.079,0.202)*stuff
 				pelvis_turn -= turn*0.184*stuff
+	if not held.is_empty():
+		var stay := float(cue.room)
+		hip += held[0] * stay
+		chest += held[1] * stay
+		chin += held[2] * stay
+		shift += held[3] * stay
+		slip += held[4] * stay
+		transfer_side += held[5] * stay
+		hip_turn += held[6] * stay
+		shoulder_turn += held[7] * stay
+		pelvis_turn += held[8] * stay
+		turn_head += held[9] * stay
+		shrug = maxf(shrug, held[10] * stay)
+		cover = maxf(cover, held[11] * stay)
+		if held[12] * stay > evade_cover:
+			evade_cover = held[12] * stay
+			evade_front = held[14]
+			evade_rear = held[15]
+		grip = maxf(grip, held[13] * stay)
 	if check_lift > 0.0:
 		hip += Vector2(-0.29,-0.19)*check_lift
 		chest += Vector2(-0.398,-0.035)*check_lift

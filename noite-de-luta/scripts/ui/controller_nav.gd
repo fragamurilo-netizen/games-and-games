@@ -67,7 +67,7 @@ func _mark(c:Control) -> void:
 
 ## Linha de cartaz e linha de ajuste já ganham a fita vermelha com o foco.
 static func _taped(c:Control) -> bool:
-	return c is PosterButton or c is OptionRow
+	return c is TapedButton
 
 
 func _draw_focus() -> void:

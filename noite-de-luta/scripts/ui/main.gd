@@ -331,11 +331,11 @@ func _update_safe_area() -> void:
 
 
 ## Onde os avisos aparecem. Nos menus, logo acima do rodapé ou da navegação: no alto eles tapavam
-## o título e o botão de voltar. Na noite, com janela aberta e no PC, no alto.
+## o título e o botão de voltar. Na noite e com janela aberta, no alto.
 func place_toasts() -> void:
 	var tbox := toast_host.get_parent() as MarginContainer
 	var cur := UIManager.current()
-	var low := desktop == null and not _is_night and not UIManager.has_modal() and is_instance_valid(cur) and cur.scroll() != null
+	var low := not _is_night and not UIManager.has_modal() and is_instance_valid(cur) and cur.scroll() != null
 	toasts_low = low
 	toast_host.size_flags_vertical = Control.SIZE_SHRINK_END if low else Control.SIZE_SHRINK_BEGIN
 	toast_host.alignment = BoxContainer.ALIGNMENT_END if low else BoxContainer.ALIGNMENT_BEGIN
@@ -346,7 +346,7 @@ func place_toasts() -> void:
 	tbox.add_theme_constant_override(&"margin_bottom", below)
 
 
-## Os avisos estão embaixo (menus) ou no alto (noite, janela aberta, PC).
+## Os avisos estão embaixo (menus) ou no alto (noite, janela aberta).
 var toasts_low := false
 
 
@@ -392,6 +392,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 		bottom_nav.hide()
 		desktop.header.sync(screen, can_go_back)
 		desktop.restore_focus.call_deferred(screen)
+		place_toasts.call_deferred()
 		return
 	top_bar.visible = screen.show_top
 	# Celular deitado: a altura é curta, a barra superior encolhe.
@@ -399,6 +400,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	bottom_nav.visible = screen.show_nav and GameManager.has_career()
 	if screen.show_top:
 		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team, screen.show_money)
+		top_bar.hush(screen.title_on_page(), false)
 		var count := 0
 		if team != null:
 			count = preload("res://scripts/systems/athlete_career.gd").pending(GameManager.world) if GameManager.world.role == "atleta" else Inbox.pending(GameManager.world).size()

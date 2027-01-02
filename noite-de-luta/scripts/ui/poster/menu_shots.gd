@@ -5,7 +5,7 @@ extends RefCounted
 
 const PHONE := "res://assets/ui/capas/%s.webp"
 const COMPUTER := "menus/%s.webp"
-const KEYS := ["luta", "carreira", "campanha", "torneio", "noite", "arcade", "boxe"]
+const KEYS := ["luta", "carreira", "campanha", "torneio", "noite", "arcade", "boxe", "historicas", "reinado"]
 ## Onde está o assunto em cada foto, para o corte quando o quadro tem outra proporção.
 const FOCUS := {
 	"luta": Vector2(0.62, 0.34), "carreira": Vector2(0.55, 0.5), "campanha": Vector2(0.55, 0.3), "torneio": Vector2(0.52, 0.42),
@@ -23,7 +23,7 @@ static func own() -> bool:
 static func photo(key: String) -> Texture2D:
 	if key == OWN:
 		return Cover.photo(OWN)
-	var name_ := key if key in KEYS else "luta"
+	var name_ := key if key in KEYS and ResourceLoader.exists(PHONE % key) else "luta"
 	var small := PHONE % name_
 	return PcAssets.take(COMPUTER % name_, small if ResourceLoader.exists(small) else "") as Texture2D
 

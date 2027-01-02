@@ -5,7 +5,7 @@ extends Control
 ## nos gráficos a foto volta às cores da luta, para o ajuste aparecer na hora. Serve ao MMA e ao boxe.
 ##
 ## Quem abre passa: `stage` (Callable que devolve o Control com a luta), `head` (o que vai no alto: round e
-## relógio), `lines`, `jump` (a `key` da linha que já abre), `hide` (o que some enquanto a pausa está na tela) e
+## relógio), `lines`, `jump` (a `key` da linha ou da página que já abre), `hide` (o que some enquanto a pausa está na tela) e
 ## `closed`. Cada linha é um dicionário com `title` e um destes:
 ##   go    fecha a pausa e faz (`drop` = sem soltar a luta antes, para quem vai sair dela)
 ##   stay  faz sem fechar; o que devolver vira o nome da linha
@@ -66,9 +66,13 @@ func _ready() -> void:
 	_path = [{"title": "", "lines": spec.lines}]
 	resized.connect(_build)
 	for i in (spec.lines as Array).size():
-		if String(spec.get("jump", "")) != "" and spec.lines[i].get("key", "") == spec.jump and spec.lines[i].has("lines"):
-			_path[0]["at"] = i
+		if String(spec.get("jump", "")) == "" or spec.lines[i].get("key", "") != spec.jump:
+			continue
+		_path[0]["at"] = i
+		if spec.lines[i].has("lines"):
 			_path.append({"title": spec.lines[i].title, "lines": spec.lines[i].lines})
+		elif spec.lines[i].has("page"):
+			_path.append(_page_of(spec.lines[i]))
 	_build()
 
 
@@ -276,8 +280,7 @@ func _press(line: Dictionary, i: int) -> void:
 		_path.append({"title": line.title + "?" if line.get("ask", false) else line.title, "lines": line.lines})
 		_build()
 	elif line.has("page"):
-		var tabs: Array = line.get("tabs", [])
-		_path.append({"title": line.title, "page": line.page, "tabs": tabs, "tab": String(line.get("tab", tabs[0][0] if not tabs.is_empty() else ""))})
+		_path.append(_page_of(line))
 		_build()
 	elif line.has("stay"):
 		var said: Variant = (line.stay as Callable).call()
@@ -289,6 +292,11 @@ func _press(line: Dictionary, i: int) -> void:
 
 
 # --- Páginas -----------------------------------------------------------------------------------
+
+static func _page_of(line: Dictionary) -> Dictionary:
+	var tabs: Array = line.get("tabs", [])
+	return {"title": line.title, "page": line.page, "tabs": tabs, "tab": String(line.get("tab", tabs[0][0] if not tabs.is_empty() else ""))}
+
 
 func _title(words: String) -> Control:
 	var row := UIKit.hbox(14)

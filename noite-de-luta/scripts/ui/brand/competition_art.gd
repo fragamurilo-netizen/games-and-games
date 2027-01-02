@@ -17,7 +17,7 @@ static func ident_of(w: GameWorld, f: Fighter) -> Dictionary:
 	if w == null or f == null:
 		return {}
 	if Promotions.on_roster(w, f):
-		return Promotions.ident_of_name(w, Promotions.top_name() + " 1")
+		return OrgLook.top_ident(w)
 	var lg := Leagues.org_of(f)
 	if lg != "":
 		return Promotions._league_ident(lg)

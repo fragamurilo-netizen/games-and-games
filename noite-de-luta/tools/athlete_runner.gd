@@ -190,7 +190,7 @@ func _ready() -> void:
 	if has_video:
 		check(w.athlete.has("video"),"Contrato de vídeo restaurado")
 	UIManager.restart_career()
-	await UIManager.current().call("_next_week")
+	await UIManager.current().call("_advance")
 	check(w.week == date + 1 and w.athlete.diary.size() == 1 and w.athlete.activity == "livre","Atividade resolvida uma única vez")
 	check(w.user_team().balance > training_money,"Receita do seminário")
 	if has_video:

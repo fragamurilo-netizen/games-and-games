@@ -165,9 +165,7 @@ func _heading(px: int) -> Control:
 func _sync_rail() -> void:
 	if _strip_box != null:
 		UIKit.clear(_strip_box)
-		# Seis nomes lado a lado no celular: a letra aperta para nenhum sair da tela.
-		for b: Node in sections(PAGES, _tab, _turn_to.bind(true), _strip_box).find_children("*", "Button", true, false):
-			(b as Button).add_theme_font_override(&"font", Fonts.cut(760.0, 70.0))
+		sections(PAGES, _tab, _turn_to.bind(true), _strip_box)
 		return
 	# Com o foco na lista, a página da vez fica marcada sem disputar o vermelho com a linha.
 	var here := get_viewport().gui_get_focus_owner() if is_inside_tree() else null

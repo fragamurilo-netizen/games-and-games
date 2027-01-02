@@ -4,7 +4,8 @@ const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const COVER := "res://assets/ui/menu/disputa.png"
 const STRIPS := "res://assets/ui/menu/modalidades.png"
 ## Capas de modo fora da prancha de modalidades: arquivo e faixa (−1 = imagem inteira).
-const EXTRA := {7: ["res://assets/ui/menu/bastidores.png", 1], 4: ["res://assets/ui/menu/arena.png", -1], 5: ["res://assets/ui/profile/octogono.png", 1], 6: ["res://assets/ui/menu/academia.png", -1]}
+const EXTRA := {7: ["res://assets/ui/menu/bastidores.png", 1], 4: ["res://assets/ui/menu/arena.png", -1], 5: ["res://assets/ui/profile/octogono.png", 1], 6: ["res://assets/ui/menu/academia.png", -1],
+	8: ["res://assets/ui/eventos/noites.png", 2], 9: ["res://assets/ui/eventos/noites.png", 1]}
 
 
 static func texture(idx: int) -> Texture2D:
@@ -112,7 +113,9 @@ static func mode(idx: int, title: String, action: Callable, height: int, vertica
 		var x := 24.0
 		var y := s.y*0.50 + 1.0 if vertical else s.y - 48.0
 		var narrow := s.x < 330.0
-		var room := s.x - 72.0 if narrow else s.x*0.71
+		# Com muitos modos numa linha só, a seta sai para o nome caber.
+		var slim := s.x < 170.0
+		var room := (s.x - (36.0 if slim else 72.0)) if narrow else s.x*0.71
 		var px := 36 if vertical else 41
 		var rows := lines(text, font, mini(px, 30), room) if narrow else PackedStringArray([text])
 		for row in rows:
@@ -124,7 +127,8 @@ static func mode(idx: int, title: String, action: Callable, height: int, vertica
 			var line_y := y + (k - 0.5*(rows.size()-1))*px*1.04
 			b.draw_string(font,Vector2(x,line_y+0.5*(font.get_ascent(px)-font.get_descent(px))),rows[k],0,-1,px,Color.WHITE)
 		var right := Vector2(s.x-33,y)
-		b.draw_polyline(PackedVector2Array([right+Vector2(-7,-10),right+Vector2(3,0),right+Vector2(-7,10)]),Color.WHITE,3,true)
+		if not slim:
+			b.draw_polyline(PackedVector2Array([right+Vector2(-7,-10),right+Vector2(3,0),right+Vector2(-7,10)]),Color.WHITE,3,true)
 		if active:
 			b.draw_rect(Rect2(Vector2.ZERO,s),Color.WHITE if b.has_focus() else Kit.RED,false,4.0,true))
 	return b

@@ -275,7 +275,7 @@ func _light(at: float, inside: float, champion: bool) -> void:
 	aisle._back.position = local + Vector3(lerpf(4.0, -4.0, front), 3.0, -1.6)
 	aisle._fill.position = local + Vector3(lerpf(-5.0, 6.2, front), 4.0, 2.7)
 	aisle._fans.set_shader_parameter("star", Vector4(_star.x, 0, 0, 9.5))
-	var low := 0.16 if view._quality.level > FightView3D.FightQuality.PERFORMANCE else 0.6
+	var low := 0.16 if not view._adv or view._quality.level > FightView3D.FightQuality.PERFORMANCE else 0.6
 	# O ringue acende aos poucos enquanto ele sobe: a casa vê para onde ele vai antes de ele chegar.
 	var marks := RingEntry.marks(view.brain.ring)
 	var rise := smoothstep(float(marks[0]), float(marks[1]), at) * 0.38

@@ -3,6 +3,7 @@ extends BaseScreen
 ## do titular, inclusive ao voltar de uma luta ou reabrir o arquivo.
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
 const Profile := preload("res://scripts/ui/components/athlete_panel.gd")
 const Desk := preload("res://scripts/ui/components/editor_ui.gd")
@@ -31,6 +32,10 @@ func _change(key: String) -> void:
 func _save() -> void:
 	GameManager.save_now()
 	refresh()
+
+
+func key() -> Dictionary:
+	return Turn.key(world(), Mode.selected(world())) if world() != null else {}
 
 
 func refresh() -> void:

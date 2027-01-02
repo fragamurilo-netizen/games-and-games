@@ -68,6 +68,7 @@ func _run() -> void:
 	AppSettings.music = false
 	AppSettings.sound = false
 	AppSettings.fight_theater = false
+	AppSettings.fight_panels = true
 	ui = root.get_node("UIManager")
 	root.add_child(load("res://scenes/main.tscn").instantiate())
 	await _frames(6)
