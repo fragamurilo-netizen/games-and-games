@@ -282,7 +282,7 @@ static func index(lines: Array) -> Control:
 static func common(w: GameWorld, refresh: Callable) -> Array:
 	var goals := Season.items(w)
 	var done := goals.filter(func(g: Dictionary) -> bool: return bool(Season.progress(w, g).ok)).size()
-	var score := I18n.t("%d de %d metas") % [done, goals.size()] if not goals.is_empty() else Season.meter_short(w)
+	var score := I18n.t("%d de %d metas") % [done, goals.size()] if not goals.is_empty() else I18n.t(Season.meter_short(w))
 	var lines: Array = []
 	var goal := Scenarios.line(w)
 	if goal != "":

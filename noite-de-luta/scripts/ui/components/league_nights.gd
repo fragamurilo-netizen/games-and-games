@@ -38,7 +38,7 @@ static func bill(s: BaseScreen, w: GameWorld, ev: FightEvent) -> Control:
 	var n := Card.bouts(w, ev).filter(func(b: Bout) -> bool: return b.status != "cancelada").size()
 	var air := LeagueFile.channel_of(OrgLook.of_event(w, ev))
 	v.add_child(DuelSheet.facts([
-		[SeasonKit.cap(w.weeks_from_now(ev.week)), Fmt.plural(n, "luta", "lutas") if n > 0 else I18n.t("Card em montagem")],
+		[SeasonKit.cap(I18n.t(w.weeks_from_now(ev.week))), Fmt.plural(n, "luta", "lutas") if n > 0 else I18n.t("Card em montagem")],
 		[I18n.t("Transmissão"), air]]))
 	return v
 

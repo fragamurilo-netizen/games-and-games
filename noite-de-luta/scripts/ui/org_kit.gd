@@ -54,12 +54,12 @@ static func followed_section(w: GameWorld, c: VBoxContainer) -> void:
 		if f.retired:
 			line = I18n.t("Aposentada") if f.is_female() else I18n.t("Aposentado")
 		elif b != null and b.status == "marcada":
-			line = I18n.t("Contra %s, %s") % [w.fighter(b.other(f.id)).short_name(), w.weeks_from_now(b.week)]
+			line = I18n.t("Contra %s, %s") % [w.fighter(b.other(f.id)).short_name(), I18n.t(w.weeks_from_now(b.week))]
 			col = UIColors.TEXT
 		elif not f.history.is_empty():
 			var h: Dictionary = f.history.back()
 			var res := String(h.get("res", ""))
-			line = "%s %s, %s" % [{"V": I18n.t("Venceu"), "D": I18n.t("Perdeu de"), "E": I18n.t("Empatou com")}.get(res, res), String(h.get("opp_name", "")), w.weeks_from_now(int(h.get("week", w.week)))]
+			line = "%s %s, %s" % [{"V": I18n.t("Venceu"), "D": I18n.t("Perdeu de"), "E": I18n.t("Empatou com")}.get(res, res), String(h.get("opp_name", "")), I18n.t(w.weeks_from_now(int(h.get("week", w.week))))]
 			col = UIColors.GREEN if res == "V" else (UIColors.RED if res == "D" else Color(0, 0, 0, 0))
 		v.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": id}), line, col))
 	for row: Dictionary in pins.values():

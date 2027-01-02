@@ -14,14 +14,14 @@ static func lines(w: GameWorld) -> Array:
 		if ev != null:
 			var main_b := _main_bout(w, ev)
 			var who := ("%s vs %s" % [w.fighter(main_b.a).short_name(), w.fighter(main_b.b).short_name()]) if main_b != null else ""
-			out.append(["Próximo evento", ("%s, %s: %s" % [ev.name, w.weeks_from_now(ev.week), who]) if who != "" else ("%s, %s" % [ev.name, w.weeks_from_now(ev.week)]), UIColors.ACCENT])
+			out.append(["Próximo evento", ("%s, %s: %s" % [ev.name, I18n.t(w.weeks_from_now(ev.week)), who]) if who != "" else ("%s, %s" % [ev.name, I18n.t(w.weeks_from_now(ev.week))]), UIColors.ACCENT])
 	else:
 		var b := _next_bout(w)
 		if b != null:
 			var ev := w.event(b.event_id)
 			var mine := w.fighter(b.a) if w.is_user_fighter(w.fighter(b.a)) else w.fighter(b.b)
 			var opp := w.fighter(b.other(mine.id))
-			var when := w.weeks_from_now(b.week) if b.week > w.week else "nesta semana"
+			var when := I18n.t(w.weeks_from_now(b.week) if b.week > w.week else "nesta semana")
 			var txt := ("%s vs %s no %s, %s" % [mine.short_name(), opp.short_name(), ev.name, when]) if ev != null else ("%s vs %s, %s" % [mine.short_name(), opp.short_name(), when])
 			out.append(["Próxima luta", txt, UIColors.ACCENT])
 	var head := Combate.teaser(w)

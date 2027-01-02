@@ -75,7 +75,7 @@ static func _poster(lg: LeagueFile, div: String) -> AthletePoster:
 	var w := lg.w
 	var champ := lg.champion(div)
 	var b := lg.booked(div)
-	var soon := I18n.t("Em jogo %s") % w.weeks_from_now(b.week) if b != null else ""
+	var soon := I18n.t("Em jogo %s") % I18n.t(w.weeks_from_now(b.week)) if b != null else ""
 	if champ == null:
 		return AthletePoster.of_vacant(w, lg.look, Matchmaker.division_short(div), soon)
 	var r := lg.reign(div)

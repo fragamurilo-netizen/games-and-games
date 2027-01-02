@@ -88,7 +88,7 @@ func _bill(w: GameWorld, ev: FightEvent) -> Control:
 	var heat := float(ev.report.get("draw", 0.0)) if ev.closed else Hype.event_value(w, ev)
 	var money := _money(w, ev)
 	v.add_child(DuelSheet.facts([
-		[SeasonKit.cap(w.weeks_from_now(ev.week)), Fmt.plural(n, "luta", "lutas") if ev.closed or n >= ev.slots else I18n.t("%d de %d lutas") % [n, ev.slots], UIColors.TEXT if ev.closed or n >= ev.slots else UIColors.ORANGE],
+		[SeasonKit.cap(I18n.t(w.weeks_from_now(ev.week))), Fmt.plural(n, "luta", "lutas") if ev.closed or n >= ev.slots else I18n.t("%d de %d lutas") % [n, ev.slots], UIColors.TEXT if ev.closed or n >= ev.slots else UIColors.ORANGE],
 		[I18n.t("Interesse do público"), "%d · %s" % [roundi(heat), I18n.t(Hype.label(heat))] if n > 0 and heat > 0.0 else ""],
 		[I18n.t("Lucro") if ev.closed else I18n.t("Previsão"), Fmt.money(money), UIColors.GREEN if money >= 0.0 else UIColors.RED]]))
 	if UILayout.side_by_side():

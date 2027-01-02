@@ -53,7 +53,7 @@ func _goals(w: GameWorld) -> void:
 	var met := items.filter(func(g: Dictionary) -> bool: return bool(Season.progress(w, g)["ok"])).size()
 	var head := UIKit.vbox(UITokens.S4)
 	head.add_child(PaperStrip.make(str(int(w.goals.get("year", w.year()))), [I18n.t("Temporada"), I18n.t("Faltam %s") % Fmt.plural(SeasonKit.weeks_left(w), "semana", "semanas")],
-		[I18n.t("%d de %d metas") % [met, items.size()], "", "%s %d" % [Season.meter_short(w), roundi(Season.value_of(w))]]))
+		[I18n.t("%d de %d metas") % [met, items.size()], "", "%s %d" % [I18n.t(Season.meter_short(w)), roundi(Season.value_of(w))]]))
 	if Season.gala_pending(w):
 		var y := int(w.gala["year"])
 		head.add_child(UIKit.button(I18n.t("Noite de gala de %d") % y, "InkButton", UIManager.push.bind("gala", {"year": y})))
@@ -115,7 +115,7 @@ func _support(w: GameWorld) -> void:
 		var tv := UIKit.vbox(0)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_child(UIKit.label(String(e[2]), "", true))
-		tv.add_child(UIKit.label(SeasonKit.cap(w.weeks_from_now(int(e[0]))), "Small"))
+		tv.add_child(UIKit.label(SeasonKit.cap(I18n.t(w.weeks_from_now(int(e[0])))), "Small"))
 		row.add_child(tv)
 		var n := UIKit.colored("%s%s" % ["+" if d > 0.0 else "−", Fmt.dec(absf(d), 1)], UIColors.GREEN if d > 0.0 else UIColors.RED, "Value")
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -209,7 +209,7 @@ func _years(w: GameWorld, c: VBoxContainer) -> void:
 		var rep := float(p.get("rep1", 0.0)) - float(p.get("rep0", 0.0))
 		facts.append([I18n.t("Caixa no ano"), "%s%s" % ["+" if cash >= 0.0 else "−", Fmt.money(absf(cash))], UIColors.GREEN if cash >= 0.0 else UIColors.RED])
 		facts.append([I18n.t("Prestígio") if pres else I18n.t("Reputação"), "%s%s" % ["+" if rep >= 0.0 else "−", Fmt.dec(absf(rep), 1)], UIColors.GREEN if rep >= 0.0 else UIColors.RED])
-		facts.append([Season.meter_short(w), I18n.t("%d para %d") % [roundi(float(p.get("v0", 50.0))), roundi(float(p.get("v1", 50.0)))]])
+		facts.append([I18n.t(Season.meter_short(w)), I18n.t("%d para %d") % [roundi(float(p.get("v0", 50.0))), roundi(float(p.get("v1", 50.0)))]])
 		v.add_child(DuelSheet.facts(facts))
 		v.add_child(ProgrammeLine.make(I18n.t("Noite de gala"), I18n.t("Rever"), UIManager.push.bind("gala", {"year": y, "review": true})))
 		c.add_child(v)

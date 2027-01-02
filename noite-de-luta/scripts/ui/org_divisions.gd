@@ -269,7 +269,7 @@ func poster() -> FightPoster:
 	var ev := _event()
 	var seats := [I18n.t("Quem será"), {"title": I18n.t("o campeão?"), "interim": I18n.t("o interino?"), "qualifier": I18n.t("o próximo?")}[kind]] if two[0] == null else ["", I18n.t("Contra quem?")]
 	var words: String = {"title": I18n.t("Cinturão"), "interim": I18n.t("Cinturão interino"), "qualifier": I18n.t("Eliminatória")}[kind]
-	var p := FightPoster.of_pair(w, two[0], two[1], RealOrgs.title_of(w, ev, false).get_slice(" · ", 0) if ev != null else w.league_name(),
+	var p := FightPoster.of_pair(w, two[0], two[1], RealOrgs.title_of(w, ev, false).get_slice(" · ", 0) if ev != null else I18n.t(w.league_name()),
 		"%s · %s" % [words, Matchmaker.division_short(div)], OrgLook.of_event(w, ev) if ev != null else OrgLook.of(OrgLook.top_ident(w)), false, seats)
 	if ev != null:
 		p.date = GameWorld.fight_date_text(ev.week, false, ev.weekday())

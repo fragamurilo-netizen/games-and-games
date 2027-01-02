@@ -144,7 +144,7 @@ func _page(w: GameWorld, fa: Fighter, fb: Fighter) -> void:
 	var b := Rivalry.booked(w, fa, fb)
 	if b != null:
 		var ev := w.event(b.event_id)
-		facts.append([String(series.next) if not series.history.is_empty() else I18n.t("Luta marcada"), "%s, %s" % [ev.name if ev != null else "", w.weeks_from_now(b.week)], UIColors.GOLD])
+		facts.append([String(series.next) if not series.history.is_empty() else I18n.t("Luta marcada"), "%s, %s" % [ev.name if ev != null else "", I18n.t(w.weeks_from_now(b.week))], UIColors.GOLD])
 	elif not series.history.is_empty() and not fa.retired and not fb.retired:
 		facts.append([I18n.t("Próximo encontro"), String(series.next)])
 	page.add_child(DuelSheet.facts(facts))

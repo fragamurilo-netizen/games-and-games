@@ -81,7 +81,7 @@ func _house(w: GameWorld, t: Team) -> Control:
 		var stars := w.fighters.values().filter(func(f: Fighter) -> bool: return Org.eligible(w, f) and f not in kings)
 		stars.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.popularity > y.popularity)
 		kings.append_array(stars.slice(0, 6 - kings.size()))
-	var p := CrowdPoster.make(w, kings, null, w.league_name(), OrgLook.of(OrgLook.top_ident(w)),
+	var p := CrowdPoster.make(w, kings, null, I18n.t(w.league_name()), OrgLook.of(OrgLook.top_ident(w)),
 		[I18n.t("Prestígio %d") % roundi(t.reputation), Fmt.money(t.balance)], Fmt.plural(belts, "campeão", "campeões"))
 	p.custom_minimum_size.y = clampf(HubKit.free_height(true) - 12.0, 260.0, 780.0) if HubKit.wide() else clampf(UILayout.viewport.y * 0.5, 520.0, 680.0)
 	return p
@@ -93,7 +93,7 @@ func _lines(w: GameWorld, t: Team) -> Control:
 	var out: Array = [ProgrammeLine.make(I18n.t("Contrato de TV"), Fmt.plural(w.tv_offers.size(), "proposta", "propostas") if TVDeal.pending(w) else "%s · %s" % [TVDeal.partner_of(w)["name"], I18n.t("%d sem.") % left],
 		UIManager.push.bind("tv"), UIColors.RED if TVDeal.pending(w) else (UIColors.ORANGE if left <= TVDeal.NOTICE else Color(0, 0, 0, 0)))]
 	var show := Reality.state(w)
-	out.append(ProgrammeLine.make(Reality.SHOW, {"escolha": I18n.t("Escolher os técnicos"), "casa": I18n.t("No ar"), "final": I18n.t("Final")}.get(show, I18n.t("Em fevereiro")),
+	out.append(ProgrammeLine.make(I18n.t(Reality.SHOW), {"escolha": I18n.t("Escolher os técnicos"), "casa": I18n.t("No ar"), "final": I18n.t("Final")}.get(show, I18n.t("Em fevereiro")),
 		RealitySheet.show.bind(w, refresh), UIColors.RED if show == "escolha" else Color(0, 0, 0, 0)))
 	if not w.rival.is_empty():
 		out.append(ProgrammeLine.make(I18n.t("Liga rival"), Rival.name(w) if Rival.alive(w) else I18n.t("Fechou"), _rival.bind(w, t)))

@@ -68,9 +68,9 @@ static func board(screen: BaseScreen, entries: Array) -> void:
 		var row := _row(w, first, func(): UIManager.open_sheet(func() -> Control: return table(w, e)))
 		row.under = first.changed if String(first.changed) != "" else String(first.name)
 		row.loud = String(first.changed) != ""
-		row.title = String(e.title)
+		row.title = I18n.t(String(e.title))
 		row.side = String(e.get("top", first.text))
-		row.accessibility_name = "%s: %s" % [e.title, first.name]
+		row.accessibility_name = "%s: %s" % [row.title, first.name]
 		if screen.look != null:
 			screen.look.follow(row, str(i), func() -> Control: return table(w, e))
 		into.add_child(row), int(screen.get_meta(&"scroll_y", 0)))
@@ -94,7 +94,7 @@ static func table(w: GameWorld, e: Dictionary) -> Control:
 			if w != null and w.fighter(int(r.fid)) != null:
 				UIManager.push("fighter", {"id": int(r.fid)})
 			else:
-				ArchiveRoutes.named(r.name, "%s, %s" % [e.title, r.text]))
+				ArchiveRoutes.named(r.name, "%s, %s" % [I18n.t(String(e.title)), r.text]))
 		row.title = String(r.name)
 		if not bool(e.get("loose", false)):
 			row.lead = str(values.find(String(r.text)) + 1)
@@ -103,7 +103,7 @@ static func table(w: GameWorld, e: Dictionary) -> Control:
 		row.side = String(r.text)
 		rows.append(row)
 	var v := UIKit.vbox(UITokens.S2)
-	v.add_child(PaperSheet.list(String(e.title), rows))
+	v.add_child(PaperSheet.list(I18n.t(String(e.title)), rows))
 	if String(e.get("note", "")) != "":
 		v.add_child(UIKit.label(String(e.note), "Small", true))
 	return v

@@ -81,7 +81,7 @@ func _poster(w: GameWorld, div: String) -> AthletePoster:
 	var champ := _champ(w, div)
 	var tag := Matchmaker.division_short(div)
 	var b := Titles.booked(w, div)
-	var soon := I18n.t("Em jogo %s") % w.weeks_from_now(b.week) if b != null else ""
+	var soon := I18n.t("Em jogo %s") % I18n.t(w.weeks_from_now(b.week)) if b != null else ""
 	var p: AthletePoster
 	if champ == null:
 		p = AthletePoster.of_vacant(w, OrgLook.top(w), tag, soon)

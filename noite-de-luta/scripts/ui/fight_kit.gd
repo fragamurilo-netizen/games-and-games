@@ -85,7 +85,7 @@ static func status_text(w: GameWorld, f: Fighter, short: bool = false) -> Array:
 	var b := w.bout(f.bout_id)
 	if b != null:
 		var o := w.fighter(b.other(f.id))
-		return ["Luta %s contra %s" % [w.weeks_from_now(b.week), o.short_name()], UIColors.TEXT]
+		return [I18n.t("Luta %s contra %s") % [I18n.t(w.weeks_from_now(b.week)), o.short_name()], UIColors.TEXT]
 	if int(f.dope.get("left", 0)) > 0:
 		return ["Suspensão no antidoping · %d sem." % int(f.dope["left"]), UIColors.RED]
 	if Reality.busy(f):

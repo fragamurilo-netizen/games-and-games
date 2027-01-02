@@ -72,7 +72,7 @@ func _poster(w: GameWorld, s: Dictionary) -> Control:
 	var club := w.user_team()
 	var out: AthletePoster
 	if w.is_president():
-		out = AthletePoster.of_staff(w, club, s, w.league_name(), [I18n.t("Matchmaker"), "", ""])
+		out = AthletePoster.of_staff(w, club, s, I18n.t(w.league_name()), [I18n.t("Matchmaker"), "", ""])
 	else:
 		out = AthletePoster.of_staff(w, club, s, club.name, [I18n.t("Assistente"), "", I18n.t("Cuida de %d de %d áreas") % [Assistant.count_on(w), Assistant.AREAS.size()]])
 	out.custom_minimum_size.y = clampf(HubKit.free_height(true) - (84.0 if _page == "tasks" and w.is_president() else 0.0), 260.0, 640.0) if HubKit.wide() else 430.0

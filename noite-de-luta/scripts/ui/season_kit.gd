@@ -72,9 +72,14 @@ static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
 	var now := String(p["text"])
+	# "2 de 4" é contagem: o molde solto leria esse "de" como origem ("2 from 4").
+	var count := now.split(" de ")
+	if count.size() == 2 and not now.contains(":"):
+		now = I18n.t("%s de %s") % [count[0], count[1]]
 	# Andamento curto ("2 de 4") vira o número grande; o comprido (dinheiro) desce uma linha.
 	var big := now.length() <= 10
 	var st := UIKit.label(now, "Stat" if big else "Small")
+	st.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if count.size() == 2 else Node.AUTO_TRANSLATE_MODE_INHERIT
 	st.add_theme_font_size_override(&"font_size", 30 if big else 20)
 	if ok:
 		st.add_theme_color_override(&"font_color", UIColors.ink(UIColors.GREEN))
@@ -90,7 +95,7 @@ static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro:
 	if detailed:
 		var prize := Season.reward_text(w, g).replace(", ", " · ")
 		if bool(p["final"]):
-			prize = I18n.t("Cumprida %s") % w.weeks_from_now(int(g["done"]))
+			prize = I18n.t("Cumprida %s") % I18n.t(w.weeks_from_now(int(g["done"])))
 		elif bool(p["hold"]):
 			prize = I18n.t("Fecha no fim do ano") + " · " + prize
 		v.add_child(UIKit.label(prize, "Small", true))

@@ -88,7 +88,7 @@ func _everything(w: GameWorld, page: VBoxContainer, list: Array, fresh: int) -> 
 		if int(m["wk"]) != week:
 			week = int(m["wk"])
 			box = UIKit.vbox(0)
-			box.add_child(UIKit.section_header(_cap(w.weeks_from_now(week))))
+			box.add_child(UIKit.section_header(_cap(I18n.t(w.weeks_from_now(week)))))
 			page.add_child(box)
 		if Inbox.is_open(m):
 			_add_line(w, m, box)
