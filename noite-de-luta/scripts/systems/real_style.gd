@@ -45,6 +45,31 @@ const OWN := {
 	"renato-moicano": {"festa": 5, "vitoria": 5, "voz": "provocador"},
 	"leon-edwards": {"entrada": "concentrado", "jeito": 0, "voz": "seco"},
 	"magomed-ankalaev": {"entrada": "concentrado", "ritual": "aponta_ceu", "jeito": 0, "voz": "seco"},
+	"diego-lopes": {"entrada": "festa", "festa": 5, "voz": "humilde"},
+	"jean-silva": {"entrada": "agitado", "ritual": "grito", "jeito": 9, "festa": 9, "voz": "brincalhao"},
+	"carlos-prates": {"entrada": "festa", "jeito": 2, "festa": 9, "voz": "brincalhao"},
+	"caio-borralho": {"entrada": "festa", "voz": "brincalhao"},
+	"brandon-moreno": {"entrada": "saudacao", "jeito": 1, "voz": "brincalhao"},
+	"joaquin-buckley": {"entrada": "agitado", "jeito": 9, "festa": 5, "voz": "provocador"},
+	"ian-machado-garry": {"entrada": "intimidador", "jeito": 9, "voz": "provocador"},
+	"jack-della-maddalena": {"entrada": "concentrado", "voz": "seco"},
+	"robert-whittaker": {"entrada": "concentrado", "jeito": 1, "voz": "humilde"},
+	"paulo-costa": {"entrada": "intimidador", "festa": 5, "voz": "provocador"},
+	"marvin-vettori": {"entrada": "intimidador", "jeito": 0, "voz": "provocador"},
+	"bo-nickal": {"voz": "religioso"},
+	"beneil-dariush": {"entrada": "concentrado", "voz": "religioso"},
+	"gilbert-burns": {"entrada": "saudacao", "voz": "religioso"},
+	"nassourdine-imavov": {"entrada": "concentrado", "ritual": "aponta_ceu", "voz": "seco"},
+	"jamahal-hill": {"entrada": "intimidador", "jeito": 9, "voz": "provocador"},
+	"khalil-rountree-jr": {"entrada": "concentrado", "voz": "emotivo"},
+	"aljamain-sterling": {"entrada": "festa", "festa": 9, "voz": "brincalhao"},
+	"marlon-vera": {"entrada": "concentrado", "voz": "provocador"},
+	"movsar-evloev": {"entrada": "concentrado", "ritual": "aponta_ceu", "voz": "seco"},
+	"kayla-harrison": {"entrada": "intimidador", "jeito": 0, "voz": "religioso"},
+	"julianna-pena": {"entrada": "intimidador", "jeito": 9, "voz": "provocador"},
+	"amanda-nunes": {"entrada": "festa", "festa": 5, "voz": "humilde"},
+	"mackenzie-dern": {"entrada": "festa", "voz": "brincalhao"},
+	"alexa-grasso": {"entrada": "saudacao", "voz": "humilde"},
 }
 
 
@@ -52,4 +77,4 @@ const OWN := {
 static func of(f: Fighter) -> Dictionary:
 	if f == null:
 		return {}
-	return NightDesign.over(OWN.get(RealPhotos.slug_of(f), {}) if RealWorld.is_real_fighter(f) else {}, f)
+	return NightDesign.over(OWN.get(OwnStyle.key(f), {}) if RealWorld.is_real_fighter(f) else {}, f)

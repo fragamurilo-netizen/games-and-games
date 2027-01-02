@@ -14,6 +14,19 @@ func _capture(page: String) -> void:
 		_check(get_viewport().get_texture().get_image().save_png(out_dir.path_join(page+".png")) == OK, page)
 
 
+## Um ajuste da página aberta das Opções, pelo nome impresso.
+func _row(title: String) -> OptionRow:
+	for row: OptionRow in (UIManager.current().get("_list") as OptionList).rows():
+		if row.title == title:
+			return row
+	return null
+
+
+func _page(key: String) -> void:
+	UIManager.current().call("_turn_to", key)
+	await _frames(6)
+
+
 func _ready() -> void:
 	if GameManager.any_save() or FileAccess.file_exists(AppSettings.PATH):
 		push_error("Use perfil de teste vazio.")
@@ -25,7 +38,6 @@ func _ready() -> void:
 	get_tree().root.add_child(main)
 	await _frames(6)
 	await UIManager.screens_ready()
-	var pc: bool = main.desktop != null
 	var f := Fighter.new()
 	f.face_seed = 628401
 	f.sex = "f"
@@ -34,15 +46,27 @@ func _ready() -> void:
 	var seed_data := f.look.duplicate(true)
 	var previous := Portraits.spec_of(null,f)
 	_check(previous.get("procedural",false), "Realista no primeiro uso")
-	await _tap("Opções")
+	UIManager.goto("menu")
+	await _frames(6)
+	await _tap_prefix("Opções")
+	_check(UIManager.current().screen_name == "settings", "Opções abre do menu")
+	await _page("jogo")
 	await _capture("mundo")
 	if AppSettings.only_3d():
 		# 4.62: a edição de computador é só em 3D. Não há escolha de desenho, de luta em texto nem de vista 2D.
-		for page: String in ["Tela", "Luta ao vivo"]:
-			await _tap(page)
-			for gone: String in ["Selecionar retrato", "2D", "Texto", "Só texto nas lutas"]:
-				_check(_action(gone) == null, "Opção de 2D fora do PC: " + gone)
-		_check(_action("Perto") != null, "Câmera de quem joga nas opções")
+		for page: String in ["graficos", "controles", "luta", "jogo"]:
+			await _page(page)
+			_check(_row("Retratos") == null, "Opção de desenho fora do PC: " + page)
+			for row: OptionRow in (UIManager.current().get("_list") as OptionList).rows():
+				for v: Array in row.values:
+					_check(String(v[1]) not in ["2D", "Texto", "Só texto"], "Opção de 2D fora do PC: %s / %s" % [row.title, v[1]])
+		var near := false
+		for page: String in ["controles", "luta"]:
+			await _page(page)
+			var cam := _row("Câmera")
+			near = near or (cam != null and cam.values.any(func(v: Array) -> bool: return String(v[1]) == "Perto"))
+		_check(near, "Câmera de quem joga nas opções")
+		await _page("jogo")
 		var old := ConfigFile.new()
 		old.load(AppSettings.PATH)
 		old.set_value("jogo", "estilo_retratos", "2d")
@@ -54,11 +78,12 @@ func _ready() -> void:
 		_check(Portraits.spec_of(null, f) == previous and f.look == seed_data, "Mesmo rosto com a preferência antiga")
 		await _capture("retratos")
 	else:
-		# 4.26: no celular as Opções têm abas. Retratos fica em Tela, o mundo em Geral e os Mods em Dados.
-		await _tap("Tela")
+		# No celular os retratos desenhados seguem nas Opções, em Jogo.
 		await _capture("retratos")
-		await _tap_prefix("Selecionar retrato 2D")
-		_check(_action("2D").button_pressed, "Toque na imagem seleciona também a legenda")
+		_check(_row("Retratos").size.y >= 44, "Alvo de toque: Retratos")
+		_row("Retratos").nudge(1)
+		await _frames(4)
+		_check(_row("Retratos").value() == "2d", "O ajuste mostra o desenho escolhido")
 		AppSettings._read()
 		_check(AppSettings.portrait_style == "2d", "Desenho salvo")
 		var draw := Portraits.spec_of(null, f)
@@ -66,51 +91,47 @@ func _ready() -> void:
 		_check(Portraits.key_v(draw,2,Portraits.VERSION) != Portraits.key_v(previous,2,Portraits.VERSION), "Cache por estilo")
 		_check(f.look == seed_data, "Atleta intacta")
 		await _capture("retrato-2d")
-		await _tap("Realista")
-		await _tap("2D")
-		_check(AppSettings.portrait_style == "2d", "Seleção pelo botão")
-		await _tap_prefix("Selecionar retrato REALISTA")
-		_check(_action("Realista").button_pressed, "Toque na imagem restaura o estilo realista")
+		_row("Retratos").nudge(-1)
+		await _frames(4)
+		_check(AppSettings.portrait_style == "realista", "A outra seta devolve o realista")
 		_check(Portraits.spec_of(null,f) == previous, "Mesmo rosto depois da troca")
-	await _tap("Mundo" if pc else "Geral")
-	await _tap("Mundo fictício")
+	_row("Mundo").nudge(1)
+	await _frames(6)
 	await _capture("afc")
 	_check(not AppSettings.world_real, "Fictício selecionado")
-	await _tap("Mods" if pc else "Dados")
-	await _tap("Abrir Mods")
+	_check(_row("Mundo").value() == "ficticio", "O ajuste mostra o mundo escolhido")
+	await _page("dados")
+	_row("Mods").pressed.emit()
+	await _frames(6)
 	await _tap("Instalados")
 	await _capture("pacotes")
 	_check(_action("Baixar Mundo Real") != null and _action("Instalar Mundo Real do arquivo") != null, "Instalação direta ou por arquivo")
 	UIManager.back()
 	UIManager.back()
 	await _capture("capa-afc")
-	# A galeria agora é a mesma no PC e no celular. Percorra todas
-	# as capas fictícias, inclusive com os bonecos desativados.
-	var menu := UIManager.current()
+	# As fotos do menu são do próprio jogo: nenhuma linha promete atleta do acervo no mundo fictício, com ou sem bonecos.
 	var original := AppSettings.no_rigs
 	for static_cast: bool in [false, true]:
 		AppSettings.no_rigs = static_cast
-		_check(menu.get("_cover") == 0, "Arte original na abertura")
-		await _tap("Próxima capa")
-		var duels := 0
+		UIManager.goto("menu")
+		await _frames(6)
+		var menu := UIManager.current()
+		var entries: Array = menu.get("_entries")
+		_check(entries.size() >= 6, "Os modos estão no menu")
+		for b: Button in entries:
+			var art := String(b.get_meta(&"art", ""))
+			_check(art == "" or MenuShots.photo(art) != null, "Foto da linha " + b.accessibility_name)
 		for node: Node in menu.find_children("*", "Control", true, false):
-			if node is FighterStage and node.is_visible_in_tree():
-				duels += 1
-				_check(node._photos == static_cast and node._cast.size() == 2, "Dupla conforme as opções de vídeo")
-				for athlete: Fighter in node._cast:
-					_check(not RealPhotos.real_identity(athlete, node._world), "Identidade fictícia na galeria")
-		_check(duels == 1 and menu.get("_cover") == 1, "Segunda capa com duelo fictício")
-		for card: Array in menu.COVERS:
-			_check(not _said(card[1]), "Sem atleta do acervo no fictício")
-		await _tap("Próxima capa")
-		_check(menu.get("_cover") == 0, "Galeria fictícia fecha em duas capas")
+			_check(not node is FighterStage and not node is Portrait, "O menu não monta atletas do acervo")
 	AppSettings.no_rigs = original
-	await _tap("Opções")
-	await _tap("Mundo real")
+	await _tap_prefix("Opções")
+	await _page("jogo")
+	_row("Mundo").nudge(1)
+	await _frames(4)
 	UIManager.back()
 	await _capture("capa-real")
 	_check(AppSettings.world_real, "Real reativado")
-	_check(_action("Editor") != null, "Uma entrada de Editor")
+	_check(_action("Editor") != null or _action("Oficina") != null, "Uma entrada de Editor")
 	main.queue_free()
 	await _frames(3)
 	UIManager.stack.clear()

@@ -272,7 +272,7 @@ static func finish(w: GameWorld) -> void:
 		var source := (f.first + " " + f.last).strip_edges()
 		var key := String(f.vida.get("chave_ligas", ""))
 		var name := String(_book.homonimos.get(key, athlete(source)))
-		disguise(f, _distinct(name, used))
+		disguise(f, _distinct(name, used), w.age_of(f))
 	for f: Fighter in w.fighters.values():
 		# Um gerado aleatório nunca deve ocupar o nome reservado de um campeão.
 		if not f.vida.has("espelho"):
@@ -306,8 +306,19 @@ static func finish(w: GameWorld) -> void:
 	_building = false
 
 
-## Troca a identidade do atleta pela do personagem: nome, rosto, cabelo e apelido.
-static func disguise(f: Fighter, name: String) -> void:
+## O que o personagem herda do atleta que o inspirou: o porte, o cabelo, a barba, a pele e o calção. Os traços do rosto, o
+## olho e as tatuagens ficam de fora: o rosto sai do gerador e a tinta, do catálogo do jogo.
+const BODY := ["wt", "ms", "bf", "tr", "cu", "fem", "sk", "er", "fis", "mc", "gris", "chest_hair",
+	"hs", "hc", "bd", "bc", "hair_taper", "hair_tint", "an_volume", "an_density",
+	"an_shoulders", "an_ribs", "an_lats", "an_waist", "an_hips", "an_torso", "an_neck", "an_neck_width", "an_upper", "an_lower", "an_delts",
+	"an_pecs", "an_abdomen", "an_cuts", "an_veins", "an_arms", "an_legs", "an_hands", "an_feet", "an_slope", "an_forearms", "an_calves",
+	"an_wrists", "an_ankles", "an_biceps", "an_triceps", "an_bicep_peak", "an_waist_height", "an_quads", "an_hamstrings", "an_calf_height",
+	"kit_cut", "sh_c", "sh_t", "sh_ink", "sh_d", "sh_print", "sh_fabric", "sh_title", "sh_thread"]
+
+
+## Troca a identidade do atleta pela do personagem: nome, rosto, tatuagens e apelido. O porte e a aparência geral ficam.
+static func disguise(f: Fighter, name: String, age: int = 28) -> void:
+	var key := RealPhotos.slug_of(f)
 	f.vida["espelho"] = 1
 	f.vida.erase("portrait_key")
 	f.first = name.get_slice(" ", 0)
@@ -318,19 +329,63 @@ static func disguise(f: Fighter, name: String) -> void:
 		# Na loja o elenco já nasce com o nome fictício. O visual e o apelido são os dele.
 		return
 	# Não reutilizar recortes, retratos ou o molde de rosto da pessoa real.
-	# Preservar só constituição física, cultura e sexo para o desenhista.
 	var fresh := {"semente":hash(["espelho", name])}
-	for k: String in ["wt","ms","bf","tr","cu","fem","sk"]:
+	for k: String in BODY:
 		if f.look.has(k):
 			fresh[k] = f.look[k]
+	# Na loja a ficha já sai pronta com a chave do personagem (tools/edicao_loja.gd).
+	var known := {}
+	if not f.vida.has("chave_ligas"):
+		known = RealPhotos.seen(key) if Edition.store else build_of(key, f.is_female())
+	for k: String in known:
+		if k in BODY and not (k in ["ms", "bf"] and int(f.look.get("fis", 0)) == 1 and f.look.has(k)):
+			fresh[k] = known[k]
+	if f.vida.has("real") or not known.is_empty():
+		fresh[VisualIdentity.BORN] = f.face_seed
+		fresh.dna = VisualIdentity.genome(int(fresh.semente))
+		for axis: String in VisualIdentity.AXES:
+			if axis not in RealPhotos.HEAD_AXES and f.look.get("dna") is Dictionary and f.look.dna.has(axis):
+				fresh.dna[axis] = f.look.dna[axis]
+	var inked := ink_level(f.look)
+	if f.look.get("fis") == null and not known.is_empty():
+		inked = ink_level(known if Edition.store else RealPhotos.profile(key))
 	f.look = fresh
 	f.look0 = {}
 	VisualIdentity.sync(f)
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([name, "estilo"])
-	FighterGenerator._grooming(f, r, String(f.look.get("cu", "en")))
+	if not fresh.has("hs") or not fresh.has("bd"):
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([name, "estilo"])
+		FighterGenerator._grooming(f, r, String(f.look.get("cu", "en")))
+		f.look.merge(fresh, true)
+	if inked > 0:
+		# Quem luta tatuado continua tatuado, com outras peças, de outro tatuador.
+		var pieces := InkWear.outfit(hash([name, "tinta"]), inked, InkWear.land(f), f.is_female(), age)
+		if not pieces.is_empty():
+			f.look.tinta = pieces
 	if not f.vida.has("apelido0"):
 		f.nickname = _nickname(f, name)
+
+
+## Porte, cabelo, barba e pele do estudo de um atleta, sem os traços do rosto.
+static func build_of(key: String, female: bool) -> Dictionary:
+	var out := {}
+	var study := RealPhotos.profile(key)
+	for k: String in study:
+		if k in BODY:
+			out[k] = study[k]
+	# O corte, a barba e a cor do cabelo conferidos na foto oficial valem sobre o estudo.
+	out.merge(HumanLikeness.catalogue(key, female, out), true)
+	return out
+
+
+## Quanto da pele é tatuada, de 0 (nada) a 3 (corpo fechado), sem dizer o quê nem onde.
+static func ink_level(look: Dictionary) -> int:
+	if not look.get("ink") is Dictionary:
+		return clampi(int(look.get("tt", 0)), 0, 3)
+	var n := 0
+	for spot: Variant in (look.ink as Dictionary).values():
+		n += int(spot is Dictionary and String(spot.get("m", "none")) != "none")
+	return 0 if n == 0 else (1 if n <= 2 else (2 if n <= 5 else 3))
 
 
 static func _text_fields(value: Variant) -> void:

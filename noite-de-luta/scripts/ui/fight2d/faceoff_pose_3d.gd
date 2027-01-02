@@ -42,7 +42,7 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation :
 		var height := 0.065 * sin(style + s * 1.3)
 		var guard := Vector3(0.62 + load, -0.29 + height, flank * 0.96) if near else Vector3(1.37 - load, -0.06 + height, flank * 0.29)
 		if r.boxing:
-			guard += Vector3(0.03, -0.08, flank * 0.08) if near else Vector3(0.10, -0.08, 0.0)
+			guard += Vector3(0.03, 0.01, flank * 0.08) if near else Vector3(0.10, -0.08, 0.0)
 		var pole := Vector3(0.02, -1.0, flank * (0.29 if near else 0.09))
 		var arm := Motion.solve(shoulder, shoulder, neck + guard, pole, r.upper_arm, r.forearm, 0.24, 1.0)
 		var elbow: Vector3 = arm[0]

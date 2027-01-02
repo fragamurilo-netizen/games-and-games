@@ -97,7 +97,10 @@ func _injuries(id: String) -> void:
 	r.swelling = 0.52
 	r.sheen = 0.54
 	_body.damage([], 0)
-	_check(mat.get_shader_parameter("sites") == Vector4.ZERO, "Contusão sem corte")
+	# Cada ferida tem lugar próprio no rosto (`face_harm.gdshaderinc`): a lista de cortes e os três mapas de roxo.
+	_check(int(mat.get_shader_parameter("cut_count")) == 0, "Contusão sem corte")
+	var purple := _ink(mat)
+	_check(purple > 0.1, "Hematoma no rosto")
 	_check(mat.get_shader_parameter("welt_count") == 1, "Marca no tronco")
 	await _photo(id + "-contusao", true)
 	r.cut = 0.48
@@ -109,25 +112,32 @@ func _injuries(id: String) -> void:
 	r.wear.tick(14.0, r.bleed, false)
 	r.wear.run_film(r.tracks, PackedFloat32Array([r.bleed, 0.0, 0.0, 0.0]), 14.0, false)
 	_body.damage([], 0)
-	# O filete é uma frente que anda na pele (`run_up`) e o quanto ela ainda corre (`run_live`).
-	var live: Vector4 = mat.get_shader_parameter("run_live")
-	var front: Vector4 = mat.get_shader_parameter("run_up")
-	_check(live == Vector4(1, 0, 0, 0) and front.x > 0.5 and Vector3(front.y, front.z, front.w) == Vector3.ZERO, "Um só corte ativo")
+	# O filete é uma frente que anda na pele (`cut_run`: em pé e deitado) e o quanto ela ainda corre (o terceiro número).
+	var run: Vector4 = mat.get_shader_parameter("cut_run")[0]
+	_check(int(mat.get_shader_parameter("cut_count")) == 1 and run.z > 0.9 and run.x + run.y > 0.3, "Um só corte ativo")
 	await _photo(id + "-corte", true)
 	r.bleed = 0.0
 	r.wear.tick(10.0, 0.0, true)
 	r.advance_tracks(10.0, true)
 	_body.damage([], 0)
-	var held: Vector4 = mat.get_shader_parameter("run_live")
-	var wiped: Vector4 = mat.get_shader_parameter("run_up")
-	print("Filete: correndo %.3f até %.3f; no intervalo %.3f até %.3f" % [live.x, front.x, held.x, wiped.x])
-	_check(held.x < live.x and wiped.x < front.x and Vector3(held.y, held.z, held.w) == Vector3.ZERO, "Fluxo contido")
+	var held: Vector4 = mat.get_shader_parameter("cut_run")[0]
+	print("Filete: correndo %.3f até %.3f; no intervalo %.3f até %.3f" % [run.z, run.x + run.y, held.z, held.x + held.y])
+	_check(held.z <= run.z and held.x + held.y < run.x + run.y, "Fluxo contido")
 	await _photo(id + "-intervalo", true)
 	for level in [1, 2]:
 		AppSettings.injuries = level
 		_body.damage([], 0)
-		_check(mat.get_shader_parameter("sites") == Vector4.ZERO and mat.get_shader_parameter("spill") == Vector4.ZERO, "Sangue oculto")
-		var marks: Vector4 = mat.get_shader_parameter("face_marks")
-		_check(marks.is_equal_approx(r.face_marks * AppSettings.damage_scale()), "Intensidade dos hematomas")
+		_check(int(mat.get_shader_parameter("cut_count")) == 0 and mat.get_shader_parameter("spill") == Vector4.ZERO, "Sangue oculto")
+		var shown := _ink(mat)
+		print("Hematoma: inteiro %.3f, nível %d %.3f, escala %.2f" % [purple, level, shown, AppSettings.damage_scale()])
+		_check(shown < purple * 0.9 if level == 1 else shown == 0.0, "Intensidade dos hematomas")
 		await _photo(id + ("-reduzido" if level == 1 else "-oculto"), true)
 	AppSettings.injuries = 0
+
+
+## Soma dos roxos do rosto que chegam à pele.
+func _ink(mat: ShaderMaterial) -> float:
+	var sum := 0.0
+	for v: Vector4 in mat.get_shader_parameter("bruises"):
+		sum += absf(v.x) + absf(v.y) + absf(v.z) + absf(v.w)
+	return sum
