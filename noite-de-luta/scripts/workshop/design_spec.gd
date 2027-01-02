@@ -50,9 +50,11 @@ static func words(k: String, title: String, limit: int, group := "", hint := "")
 
 
 ## O número da régua sai na medida de verdade (18 cm, 45°) em vez de contar a partir do padrão.
-static func measured(f: Dictionary, unit := "", times := 1.0) -> Dictionary:
+static func measured(f: Dictionary, unit := "", times := 1.0, decimals := 0) -> Dictionary:
 	f["unidade"] = unit
 	f["vezes"] = times
+	if decimals > 0:
+		f["casas"] = decimals
 	return f
 
 
@@ -294,6 +296,9 @@ static func shown(f: Dictionary, v: Variant) -> String:
 static func number(f: Dictionary, v: float) -> String:
 	if f.has("unidade"):
 		var real := v * float(f.get("vezes", 1.0))
+		if f.has("casas"):
+			var words := ("%." + str(int(f.casas)) + "f") % real
+			return (words if I18n.lang == "en" else words.replace(".", ",")) + String(f.unidade)
 		return "%d%s" % [roundi(real), f.unidade]
 	var k := 0.0
 	if v > float(f.ini):

@@ -444,6 +444,14 @@ func setup(spec: Dictionary, px: int) -> Portrait:
 	return self
 
 
+## O lugar de quem ainda não foi escolhido: só a silhueta.
+func nobody() -> Portrait:
+	_tex = Portraits.SILHOUETTE
+	_pick_material()
+	queue_redraw()
+	return self
+
+
 func _photo_changed(path: String) -> void:
 	if is_inside_tree() and _spec.has("photo_path") and (path.is_empty() or path == _spec.photo_path):
 		RealPhotos.bind_photo(_spec)
@@ -568,6 +576,8 @@ func _draw() -> void:
 		r = Rect2(r.position, Vector2(-s, s))
 	if cutout:
 		if _tex != null:
+			# No papel do cartaz, a silhueta sai em meio-tom.
+			var ink := Color(0.58, 0.58, 0.58) if inked and _tex == Portraits.SILHOUETTE else Color.WHITE
 			# Foto e retrato de estúdio já saem no quadro das fotos oficiais: entram inteiros,
 			# para o desenho ficar do mesmo tamanho da foto ao lado.
 			if zoom > 1.0 and not _tex.has_meta(&"photograph") and not _spec.get("studio", false):
@@ -575,9 +585,9 @@ func _draw() -> void:
 				var cw := ts / zoom
 				# Mantém o alto da cabeça no quadro: o corte sai dos lados e de baixo.
 				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, minf(ts.y * 0.012, ts.y - cw.y)), cw)
-				draw_texture_rect_region(_tex, r, src)
+				draw_texture_rect_region(_tex, r, src, ink)
 			else:
-				draw_texture_rect(_tex, r, false, Color(0.58, 0.58, 0.58) if inked and _tex == Portraits.SILHOUETTE else Color.WHITE)
+				draw_texture_rect(_tex, r, false, ink)
 		return
 	var base := tone if tone.a > 0.0 else UIColors.PORTRAIT
 	draw_texture_rect(_tex if _tex != null else _blank, r, false, Color(base.r, base.g, base.b, 1.0))

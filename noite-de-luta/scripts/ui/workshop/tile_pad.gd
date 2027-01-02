@@ -17,27 +17,34 @@ var _family := ""
 
 ## `draw_one`: opção -> Texture2D, ou Callable() para grade só de nomes.
 static func make(f: Dictionary, now: Variant, column: float, act: Callable) -> TilePad:
-	var v := TilePad.new()
-	v.add_theme_constant_override(&"separation", 10)
-	v._act = act
-	v._now = now
-	v._draw_one = f.get("mini", Callable())
+	return TilePad.new()._fill(f, now, column, act)
+
+
+func _fill(f: Dictionary, now: Variant, column: float, act: Callable) -> TilePad:
+	add_theme_constant_override(&"separation", 10)
+	_act = act
+	_now = now
+	_draw_one = f.get("mini", Callable())
 	var ops: Array = f.ops
 	if ops.size() > SEARCH_FROM:
-		v._search()
-		v._families(ops)
-	v._grid = GridContainer.new()
-	v._grid.add_theme_constant_override(&"h_separation", 8)
-	v._grid.add_theme_constant_override(&"v_separation", 8)
-	var drawn: bool = v._draw_one.is_valid()
+		_search()
+		_families(ops)
+	_grid = GridContainer.new()
+	_grid.add_theme_constant_override(&"h_separation", 8)
+	_grid.add_theme_constant_override(&"v_separation", 8)
+	var drawn: bool = _draw_one.is_valid()
 	var named: bool = drawn and bool(f.get("nomes", false))
-	var least := 150.0 if not drawn else (112.0 if named else 84.0)
-	v._grid.columns = maxi(2, floori((column + 8.0) / (least + 8.0)))
-	v.add_child(v._grid)
+	_grid.columns = maxi(2, floori((column + 8.0) / (_least(drawn, named) + 8.0)))
+	add_child(_grid)
 	for op: Array in ops:
-		v._tile(op, drawn, named, (column - 8.0 * (v._grid.columns - 1)) / v._grid.columns)
-	v.set_process(not v._queue.is_empty())
-	return v
+		_tile(op, drawn, named, (column - 8.0 * (_grid.columns - 1)) / _grid.columns)
+	set_process(not _queue.is_empty())
+	return self
+
+
+## Largura mínima de uma peça da grade.
+func _least(drawn: bool, named: bool) -> float:
+	return 150.0 if not drawn else (112.0 if named else 84.0)
 
 
 func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
@@ -77,10 +84,8 @@ func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
 	_tiles.append([b, op[0], words.to_lower(), String(op[2]) if op.size() > 2 else ""])
 
 
-func _choose(b: Button, v: Variant) -> void:
-	_now = v
-	for it: Array in _tiles:
-		(it[0] as Button).set_pressed_no_signal(it[0] == b)
+func _choose(_b: Button, v: Variant) -> void:
+	show_value(v)
 	Sfx.play("tab", -6.0)
 	_act.call(v)
 

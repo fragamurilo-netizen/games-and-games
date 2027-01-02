@@ -193,8 +193,7 @@ static func _fold(name: String) -> String:
 
 
 static func _original(f: Fighter) -> String:
-	var full := (f.first + " " + f.last).strip_edges()
-	return MirrorWorld.original(full) if f.vida.has("espelho") else full
+	return MirrorWorld.source(f) if f.vida.has("espelho") else " ".join(f.root_name()).strip_edges()
 
 
 static func _fname(f: Fighter) -> String:

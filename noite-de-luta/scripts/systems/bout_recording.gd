@@ -39,6 +39,10 @@ static func capture(w: GameWorld, bout: Bout, e: FightEngine) -> void:
 			"model": RealPhotos.model_look(f, w), "kit": Wardrobe.fight_kit(w, f)}
 		for k: String in FIELDS:
 			row[k] = f.get(k)
+		# A guarda, os golpes e a entrada da Oficina valem na reprise como valeram na noite.
+		var own := Workshop.card_of(f)
+		if not own.is_empty():
+			row["oficina"] = own
 		pair.append(row)
 	bout.result["cast"] = _pack(pair)
 	if e.narrate and not e.beats.is_empty():
@@ -65,6 +69,8 @@ static func fighters(w: GameWorld, bout: Bout) -> Array[Fighter]:
 				f.set(k, row[k])
 		f.birth_year = w.year() - int(row.age)
 		f.birth_month = w.month()
+		if row.get("oficina") is Dictionary:
+			Workshop.set_card(f, Workshop.clean_parts(row.oficina))
 		f.replay_look = row.model
 		f.replay_kit = row.kit
 		pair[side] = f

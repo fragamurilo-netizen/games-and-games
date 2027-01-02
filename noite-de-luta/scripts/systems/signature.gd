@@ -196,7 +196,7 @@ const GENRES := {
 
 static func _rng(f: Fighter, salt: String) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([f.id, f.face_seed, f.first, f.last, salt])
+	r.seed = hash([f.id, f.face_seed, f.root_name()[0], f.root_name()[1], salt])
 	return r
 
 

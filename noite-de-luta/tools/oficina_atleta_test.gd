@@ -7,6 +7,7 @@ extends SceneTree
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 const Casting := preload("res://scripts/generation/portrait_cast.gd")
 const Sample := preload("res://tools/career_editor_probe.gd")
+const Preset := preload("res://scripts/systems/athlete_preset.gd")
 
 const BONES := ["face_shape", "chin_type", "eye_shape", "eye_i", "nose_type", "mouth_type", "ear_type"]
 
@@ -33,6 +34,8 @@ func _run() -> void:
 		_kind(kind)
 	_faces()
 	_looks_elsewhere()
+	_models()
+	_traits()
 	print("oficina no atleta: %d conferências, falhas: %d" % [_done, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -170,6 +173,80 @@ func _faces() -> void:
 			check(DesignSpec.same(x.anatomy[k], y.anatomy[k]), "%s: o corpo não muda (%s: %s, %s)" % [words, k, x.anatomy[k], y.anatomy[k]])
 		check(_near(x.skin, y.skin), "%s: a pele não muda (%s, %s)" % [words, x.skin, y.skin])
 	print("medida do rosto copiado: maior diferença %.3f, média %.4f (régua de -1,7 a 1,7)" % [worst, all / maxf(1.0, counted)])
+
+
+## "Meus modelos" leva o rosto que se vê na tela, e quem recebe o modelo aparece com ele.
+func _models() -> void:
+	var people := _people(24)
+	for i in 12:
+		var from := people[i]
+		var to := Workshop.sample(from.sex)
+		to.id = 91000 + i
+		to.birth_year = from.birth_year
+		VisualIdentity.assign(_w, to)
+		var p := Preset.decode(JSON.stringify(Preset.capture(_w, from)))
+		check(not p.is_empty(), "modelo de %d: abre de novo" % from.id)
+		if p.is_empty():
+			continue
+		RosterLook.apply({"visual": p.visual}, to)
+		VisualIdentity.sync(to)
+		var a := Studio.recipe(_spec(from, _w))
+		var b := Studio.recipe(_spec(saved(to), _w))
+		check(a.has("pessoa") == b.has("pessoa"), "modelo de %d: foto continua foto" % from.id)
+		if a.has("pessoa") and b.has("pessoa"):
+			check(a.pessoa.id == b.pessoa.id and a.pessoa.flip == b.pessoa.flip and a.pessoa.other == b.pessoa.other, "modelo de %d: a mesma pessoa" % from.id)
+		else:
+			check(a.parts == b.parts and a.cap == b.cap and a.whiskers == b.whiskers, "modelo de %d: as mesmas cabeças" % from.id)
+
+
+## Cada opção das grades da montagem mexe no retrato, e o rosto sorteado não dobra a malha sobre ela mesma.
+func _traits() -> void:
+	var Heads: Script = load("res://scripts/generation/face_bank.gd")
+	var heads := {"m": 12, "f": 120}
+	for k: String in ["fs", "cn", "es", "bw", "ns", "mt", "er", "ex"]:
+		var plain := {}
+		var n := 0
+		for op: Array in DesignSpec.field(FaceDesign.fields(), k).ops:
+			n += 1
+			for sex: String in (["m", "f"] if n == 1 else [["m", "f"][n % 2]]):
+				var d := {"tipo": "montagem", "sexo": sex, "forte": true, k: op[0]}
+				for part: String in FaceDesign.DONORS:
+					d[part] = heads[sex]
+				var r := _recipe(d)
+				var pts: PackedVector2Array = Heads.mesh_of(r)
+				if n == 1:
+					plain[sex] = [pts, r]
+					continue
+				var most := 0.0
+				for i in pts.size():
+					most = maxf(most, pts[i].distance_to(plain[sex][0][i]))
+				var other: Dictionary = plain[sex][1]
+				check(most > 2.0 or r.lids != other.lids or r.mentum != other.mentum, "%s %s não muda o rosto (%.1f px)" % [k, op[1], most])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var folded := 0
+	for n in 120:
+		var d := DesignSpec.full(FaceDesign.fields(), {})
+		d["tipo"] = "montagem"
+		d["sexo"] = ["m", "f"][n % 2]
+		FaceDesign.settle(d, "sexo")
+		for g: String in DesignSpec.groups(FaceDesign.fields()):
+			d = Workshop.shuffle("rosto", g, rng, d)
+		d["tipo"] = "montagem"
+		d["forte"] = true
+		var pts: PackedVector2Array = Heads.mesh_of(_recipe(d))
+		for t: int in Heads._skin:
+			var at := [Heads.triangles[t], Heads.triangles[t + 1], Heads.triangles[t + 2]]
+			var was: float = (Heads.canon[at[1]] - Heads.canon[at[0]]).cross(Heads.canon[at[2]] - Heads.canon[at[0]])
+			if absf(was) > 200.0 and (pts[at[1]] - pts[at[0]]).cross(pts[at[2]] - pts[at[0]]) * signf(was) < 0.0:
+				folded += 1
+				break
+	print("malha dobrada em %d de 120 rostos sorteados" % folded)
+	check(folded <= 3, "rostos sorteados com a malha dobrada: %d" % folded)
+
+
+func _recipe(d: Dictionary) -> Dictionary:
+	return Studio.recipe(_spec(FaceDesign.model(d), _w))
 
 
 static func _close(a: Vector4, b: Vector4) -> bool:

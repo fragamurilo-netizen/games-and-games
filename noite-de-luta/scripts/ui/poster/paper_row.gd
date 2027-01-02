@@ -19,16 +19,28 @@ var _face: Portrait
 
 
 static func of(w: GameWorld, f: Fighter, go := Callable()) -> PaperRow:
+	var r := _blank(f.short_name(), f.display_name(), go)
+	r._face.setup(Portraits.spec_of(w, f), 128)
+	r._face.custom_minimum_size = Vector2.ZERO
+	return r
+
+
+## O lugar sem dono (um cinturão vago): a silhueta e o que escrever no lugar do nome.
+static func nobody(words: String, go := Callable()) -> PaperRow:
+	var r := _blank(words, words, go)
+	r._face.nobody()
+	return r
+
+
+static func _blank(words: String, spoken: String, go: Callable) -> PaperRow:
 	var r := PaperRow.new()
-	r.title = f.short_name()
-	r.accessibility_name = f.display_name()
+	r.title = words
+	r.accessibility_name = spoken
 	r.custom_minimum_size.y = tall()
 	r._face = Portrait.new()
 	r._face.cutout = true
 	r._face.inked = true
 	r._face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r._face.setup(Portraits.spec_of(w, f), 128)
-	r._face.custom_minimum_size = Vector2.ZERO
 	r.add_child(r._face)
 	r.resized.connect(r._seat)
 	if go.is_valid():

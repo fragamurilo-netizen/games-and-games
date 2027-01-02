@@ -437,6 +437,7 @@ func _open_decoded(got: Dictionary, size: int, t0: int) -> bool:
 		return false
 	_dirty = false
 	MirrorWorld.refit(got["data"])
+	AthleteEdit.settle(got["data"])
 	ModPacks.fit(got["data"])
 	world = GameWorld.from_dict(got["data"])
 	RealWorld.sync(world)
