@@ -280,9 +280,9 @@ func month() -> int:
 
 
 ## "sáb, 9 jan 2027" (o sábado da semana `w`, dia das lutas).
-static func fight_date_text(w: int, with_year: bool = true) -> String:
-	var d := date_of(w, 5)
-	return Fmt.fight_day(int(d["day"]), int(d["month"]), int(d["year"]) if with_year else -1)
+static func fight_date_text(w: int, with_year: bool = true, weekday: int = 5) -> String:
+	var d := date_of(w, weekday)
+	return Fmt.fight_day(int(d["day"]), int(d["month"]), int(d["year"]) if with_year else -1, weekday == 1)
 
 
 static func week_text(w: int) -> String:

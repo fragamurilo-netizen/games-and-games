@@ -429,6 +429,40 @@ static func _loc(w: GameWorld, ev: FightEvent, f: Fighter, cache: Dictionary) ->
 	return v
 
 
+## Promessa invicta do circuito: até os 29 anos e a oitava vitória, o promotor escolhe quem ela deve vencer.
+static func protegida(w: GameWorld, f: Fighter) -> bool:
+	return int(f.record.l) == 0 and int(f.record.w) < DEGRAU.size() and w.age_of(f) <= 29
+
+
+## Quantos pontos de nível abaixo da promessa fica o adversário que o promotor procura, por número de vitórias: começa longe e vai
+## subindo até quase parelho. Metade dos chamados para o Contender Series chega lá sem derrota por causa disso.
+const DEGRAU := [13.0, 13.0, 12.0, 12.0, 11.0, 9.0, 7.0, 5.0]
+
+
+## Quem assinou no Contender Series estreia contra quem dá para vencer: 56 de 81 venceram a primeira luta no UFC (temporadas 8 e 9).
+static func _calouro(w: GameWorld, a: Fighter, b: Fighter) -> float:
+	var na := String(a.promo.get("how", "")) == "dwcs" and Ritmo.experiencia(w, a) == 0
+	var nb := String(b.promo.get("how", "")) == "dwcs" and Ritmo.experiencia(w, b) == 0
+	if na == nb:
+		return 0.0
+	return clampf(0.35 * ((b.level() - a.level()) if na else (a.level() - b.level())) + 1.0, -1.5, 4.0)
+
+
+## A distância entre os dois na fila do circuito (`d`) vira a distância até o degrau que o promotor quer. Dois invictos só se cruzam
+## quando a luta já vale alguma coisa.
+static func promessa_cost(w: GameWorld, a: Fighter, b: Fighter, d: float) -> float:
+	var pa := protegida(w, a)
+	var pb := protegida(w, b)
+	if not pa and not pb:
+		return d
+	if pa and pb:
+		return d + (14.0 if int(a.record.w) > 0 and int(b.record.w) > 0 else 0.0)
+	var f := a if pa else b
+	var o := b if pa else a
+	var off := o.level() - (f.level() - float(DEGRAU[int(f.record.w)]))
+	return minf(14.0, off * 1.9) if off > 0.0 else off * -1.0
+
+
 ## `pools` é a fila desta noite (só quem chega pronto); `master`, a da semana, de onde sai quem já
 ## foi casado ou ficou sem par; `loc`, o quanto cada um é da casa nesta noite.
 static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary, master: Dictionary = {}, loc: Dictionary = {}) -> bool:
@@ -481,7 +515,10 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		var rb := w.rank_of(fb)
 		if tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(ra, rb):
 			continue
-		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
+		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999))
+		if tier < 2:
+			d = promessa_cost(w, fa, fb, d)
+		d += w.rng.randf_range(0.0, 3.0)
 		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo. 1.68: puxa de verdade (a
 		# 0,06 por grau, uma rivalidade com nome virava luta duas vezes por ano no mundo todo).
@@ -596,7 +633,7 @@ static func _fill_top(w: GameWorld, ev: FightEvent, pools: Dictionary, master: D
 			d += gap * 0.5
 		d += clampf(float(fila[fb.id]), -8.0, 14.0) * 0.24
 		d += minf(1.6, absf(fa.rating - fb.rating) / 165.0)
-		d += _momento(fa, fb)
+		d += _momento(fa, fb) + _calouro(w, fa, fb)
 		var xb := Ritmo.experiencia(w, fb)
 		if xa == 0 and xb == 0:
 			d += 0.5

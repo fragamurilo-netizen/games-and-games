@@ -24,7 +24,7 @@ static func of_offer(w: GameWorld, offer: Dictionary) -> FightTicket:
 	var t := FightTicket.new()
 	t._inks = FightPoster.inks(OrgLook.of_event(w, ev))
 	t._head = "%s VS %s" % [me.short_name(), opp.short_name()]
-	t._when = " · ".join([RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false)])
+	t._when = " · ".join([RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false, ev.weekday())])
 	t._pay = I18n.t("%s + %s por vitória") % [Fmt.money(float(offer.show)), Fmt.money(float(offer.win))]
 	t._tag = I18n.t("Cinturão") if bool(offer.get("title", false)) else (I18n.t("Cinturão interino") if bool(offer.get("interim", false)) else Matchmaker.division_short(me.division))
 	t._make(w, me, opp)
@@ -41,7 +41,7 @@ static func of_bout(w: GameWorld, b: Bout, stake: String) -> FightTicket:
 	var t := FightTicket.new()
 	t._inks = FightPoster.inks(OrgLook.of_event(w, ev))
 	t._head = "%s VS %s" % [left.short_name(), right.short_name()]
-	t._when = " · ".join([RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false)])
+	t._when = " · ".join([RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false, ev.weekday())])
 	t._pay = stake
 	t._make(w, left, right)
 	return t
