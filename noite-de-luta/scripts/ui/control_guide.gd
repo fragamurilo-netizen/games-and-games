@@ -59,6 +59,8 @@ const PAGES := [
 		["l2,ld_cima", "Prenda a nuca para preparar a joelhada. No Pro, use o quarto de volta menor."],
 		["l2,ld_baixo", "Passe o braço por dentro para soltar a nuca ou preparar o giro"],
 		["", "Depois de ganhar o braço, mantenha o analógico esquerdo para cima ou para baixo por meio segundo. Domine ou solte para girar."],
+		["le_gira", "Preso na grade: ande de lado, finja para um lado e saia pelo outro. O botão acende quando o quadril está livre"],
+		["le_frente", "Prendendo na grade: empurre para manter o peso e acompanhe o passo dele para os lados"],
 		["r2", "Bloqueie no instante da joelhada para abrir o calço"],
 		["sul|leste", "No clinch: joelhadas. Com L2, na coxa"],
 		["ld_cima|ld_baixo", "Ganhar o braço ou dominar. Com controle, derruba"],

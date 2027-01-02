@@ -915,6 +915,9 @@ func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
 	var state := _direct_state()
+	if _pilot._wall.on:
+		# Grade: peso em cima, quadril fora da linha (eixo `lane`), braço por dentro e quem prende.
+		state["wall"] = _pilot._wall.state()
 	if ducking():
 		# Metros de cada cabeça a partir da guarda parada: x na direção do outro, y para a esquerda do próprio corpo, z para
 		# baixo. `over` é o quanto cada um tombou atrás de um soco que não achou nada.
@@ -4305,6 +4308,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		if _pilot != null and depth == 0:
 			p += 0.12 * _pilot._grapple.bonus(self, i, forced if forced in ["trip", "corpo"] else "queda")
+			p += _pilot._wall.shot(i)
 			if _pilot._grapple.ready(self, o, "esgrima"):
 				p -= 0.12 * _support(o)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
