@@ -92,7 +92,11 @@ func _people() -> void:
 			_ok(NameGenerator._key(n.first) != NameGenerator._key(n.main), "eco em %s: %s %s" % [nation, n.first, n.last])
 			_ok(not NameGenerator._is_famous(n.first, n.main, n.last), "lutador conhecido em %s: %s %s" % [nation, n.first, n.last])
 			if nation in ["USA", "AUS", "NZL"]:
-				_ok((String(n.first) + String(n.last)).to_utf8_buffer().size() == (String(n.first) + String(n.last)).length(), "acento em %s: %s %s" % [nation, n.first, n.last])
+				# O acento agudo fica: é o dos irlandeses (Róisín, Seán).
+				var plain := String(n.first) + String(n.last)
+				for ch: String in ["á", "é", "í", "ó", "ú", "Á", "É", "Ó"]:
+					plain = plain.replace(ch, "")
+				_ok(plain.to_utf8_buffer().size() == plain.length(), "acento em %s: %s %s" % [nation, n.first, n.last])
 			var key := nation + String(n.first)
 			firsts[key] = int(firsts.get(key, 0)) + 1
 			_ok(int(firsts[key]) <= PER_NATION / 5, "%s repete %s demais" % [nation, n.first])
