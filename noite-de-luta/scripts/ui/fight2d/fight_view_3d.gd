@@ -1258,6 +1258,7 @@ const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 const VictoryCast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
 const TvScenes := preload("res://scripts/ui/fight2d/tv_scenes_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
@@ -2253,6 +2254,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var whip := Basis(Reel._turn(loose.turn))
 		hf = whip * hf
 		hu = whip * hu
+	# Para onde quer que ele olhe, o pescoço não vira mais do que um pescoço.
+	var skull := Biomech.nape((body._world[Body3D.B_CHEST] as Transform3D).basis.orthonormalized(), Basis(hf, hu, hf.cross(hu).normalized()).orthonormalized())
+	hf = skull.x
+	hu = skull.y
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
 	var hr := Uh * head_scale

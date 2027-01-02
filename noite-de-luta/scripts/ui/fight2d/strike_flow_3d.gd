@@ -9,6 +9,7 @@ extends RefCounted
 ## uma coisa e outra: o pé de apoio pisa onde a canela alcança o alvo, o corpo gira na bola desse pé e a perna corrige os
 ## últimos centímetros no ar.
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Takes := preload("res://scripts/ui/fight2d/takes_3d.gd")
@@ -260,6 +261,8 @@ class Blow extends RefCounted:
 	var hold: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var sole: Array[Vector3] = [Vector3.UP, Vector3.UP]
 	var hip0 := Vector3.ZERO
+	## Quanto a bacia na tela estava longe de onde a luta conta com ela quando o golpe nasceu. O corpo sai de onde está.
+	var trail := Vector3.ZERO
 	var w := 0.0
 	var leave := -1.0
 	var left := 1.0
@@ -460,6 +463,17 @@ func over(i: int, brain: FightStage2D, r: Rig2D, body: Human3D, goal: PackedVect
 	if b.w <= 0.0 and b.leave >= 0.0:
 		_now[i] = null
 		return {}
+	if b.trail != Vector3.ZERO:
+		# No eixo da dupla quem se acerta é a luta, que passa a contar com ele ali; para o lado ele volta com o golpe.
+		var pay := b.trail.x * (1.0 - exp(-_step * 12.0))
+		var from := b.trail
+		b.trail -= Vector3(pay, 0.0, b.trail.z * (1.0 - exp(-_step * 5.0)))
+		brain.stand_at(i, pay)
+		if b.trail.length() < 0.01 * u:
+			b.trail = Vector3.ZERO
+		goal = goal.duplicate()
+		for n in goal.size():
+			goal[n] += from
 	var m := build_of(r, body, goal, u)
 	if b.guard != "":
 		return _shape(i, b, m, goal, line, foe) if b.stand >= 0 else _shape_cover(b, m, goal, line, foe)
@@ -530,6 +544,9 @@ static func _settle(b: Blow, brain: FightStage2D, cue: Dictionary, r: Rig2D, goa
 		b.hold[s] = now[TO + s]
 		b.sole[s] = (now[AN + s] - now[TO + s]).normalized()
 	b.hip0 = now[HIP]
+	var off := (now[HIP] - goal[HIP]) * Vector3(1, 0, 1)
+	if off.length() > 0.20 * (goal[HP].distance_to(goal[KN]) + goal[KN].distance_to(goal[AN])):
+		b.trail = off
 	b.turn = 0.0 if r.dir > 0.0 else PI
 	if b.stand >= 0:
 		b.from = b.hold[b.stand] * Vector3(1, 0, 1)
@@ -1139,6 +1156,9 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	for n in 2:
 		_stand_on(out, n, toes[n], soles[n], m)
 	_arms(b, m, goal, out, spin, tau)
+	var rib := LooseBody._basis(out[NECK] - out[HIP], out[SH] - out[SH + 1]).transposed()
+	for n in 2:
+		Biomech.socket(rib, out, n, b.w)
 	if b.leave < 0.0:
 		_stop_at_skin(i, b, m, out)
 	if b.wide and off > 0.5 and down < 0.9 and foe.get("spots", []).size() == 3:

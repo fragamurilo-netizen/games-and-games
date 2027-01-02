@@ -96,6 +96,35 @@ static func strain(inv: Basis, sh: Vector3, el: Vector3, wr: Vector3, side: floa
 	return over
 
 
+## O braço que a gravação jogou para trás das costas ou atravessado no peito, de volta ao que o ombro deixa. O braço inteiro
+## gira no ombro, sem mudar a dobra do cotovelo.
+static func socket(inv: Basis, p: PackedVector3Array, s: int, keep: float) -> void:
+	var sh := p[SH + s]
+	var side := 1.0 if s == 0 else -1.0
+	var was := inv * (p[EL + s] - sh)
+	var length := was.length()
+	if keep <= 0.0 or length < 0.001:
+		return
+	var a := was / length
+	var back := lerpf(0.78, 0.40, smoothstep(0.0, 0.24, a.y))
+	var to := a
+	to.x = maxf(to.x, -back)
+	to.z = side * maxf(side * to.z, -0.72)
+	if to.is_equal_approx(a):
+		return
+	# O que se tirou de trás ou do lado vai para as outras direções, para o braço continuar do mesmo tamanho.
+	for turn in 4:
+		to = to.normalized()
+		to.x = maxf(to.x, -back)
+		to.z = side * maxf(side * to.z, -0.72)
+	to = to.normalized()
+	var swing := Quaternion(a, to) if a.dot(to) > -0.99 else Quaternion.IDENTITY
+	swing = Quaternion.IDENTITY.slerp(swing, minf(1.0, keep))
+	var out := inv.transposed()
+	for n: int in [EL + s, WR + s]:
+		p[n] = sh + out * (swing * (inv * (p[n] - sh)))
+
+
 ## A mão que a junta não alcança (atrás das costas, do outro lado do corpo) vem para a frente do peito até alcançar.
 static func hand(inv: Basis, sh: Vector3, wr: Vector3, pole: Vector3, a: float, b: float, side: float, before: Vector3, mat: float, u: float) -> Vector3:
 	var front := inv.transposed().x
@@ -197,6 +226,41 @@ static func hips(low: Basis, chest: Basis, trunk: Vector3, hit: float) -> Basis:
 	return out.orthonormalized()
 
 
+## A cintura de quem está no chão ou caindo. A gravação diz onde estão quadris e ombros, mas com o corpo enrolado as
+## marcas somam na cintura uma volta que é do quadril e das escápulas: o que passa do que ela deixa se divide entre os dois.
+const LOIN_FLEX := [9.0, 21.0]
+const LOIN_SIDE := [2.0, 6.0]
+const LOIN_TWIST := [5.0, 11.0]
+
+
+static func loin(low: Basis, chest: Basis) -> Array[Basis]:
+	var pel := low
+	var che := chest
+	for turn in 2:
+		var line := pel.y + che.y
+		if line.length_squared() < 0.04:
+			return [low, chest]
+		line = line.normalized()
+		var flex := atan2(line.dot(pel.x), line.dot(pel.y))
+		var fix := flex - _soft(flex, LOIN_FLEX)
+		var axis := pel.z
+		pel = Basis(axis, -fix) * pel
+		che = Basis(axis, fix) * che
+		var side := atan2(line.dot(pel.z), line.dot(pel.y))
+		fix = side - _soft(side, LOIN_SIDE)
+		axis = pel.x
+		pel = Basis(axis, fix) * pel
+		che = Basis(axis, -fix) * che
+		var a := pel.x.slide(line)
+		var b := che.x.slide(line)
+		if a.length_squared() > 0.04 and b.length_squared() > 0.04:
+			var twist := a.normalized().signed_angle_to(b.normalized(), line)
+			fix = (twist - _soft(twist, LOIN_TWIST)) * 0.5
+			pel = Basis(line, fix) * pel
+			che = Basis(line, -fix) * che
+	return [pel.orthonormalized(), che.orthonormalized()]
+
+
 ## A cabeça que virou mais do que o pescoço deixa volta para o lado do peito. O golpe que gira o tronco leva o rosto
 ## junto em vez de o deixar olhando por cima do ombro. As duas bases têm a frente em X e o alto em Y.
 static func nape(chest: Basis, skull: Basis) -> Basis:
@@ -205,11 +269,18 @@ static func nape(chest: Basis, skull: Basis) -> Basis:
 		return skull
 	var turn := ahead.normalized().signed_angle_to(skull.x, skull.y)
 	var easy := deg_to_rad(NECK_EASY)
-	if absf(turn) <= easy:
-		return skull
 	var room := deg_to_rad(NECK_MOST - NECK_EASY)
-	var most := easy + room * (1.0 - exp(-(absf(turn) - easy) / room))
-	return Basis(skull.y.normalized(), signf(turn) * (most - absf(turn))) * skull
+	var out := skull
+	if absf(turn) > easy:
+		var most := easy + room * (1.0 - exp(-(absf(turn) - easy) / room))
+		out = Basis(skull.y.normalized(), signf(turn) * (most - absf(turn))) * skull
+	# Com a cabeça tombada a volta em torno dela não é a volta do pescoço: a mesma conta vale vista do peito.
+	var way := out.x.slide(chest.y)
+	if way.length_squared() > 0.04:
+		turn = chest.x.signed_angle_to(way.normalized(), chest.y)
+		if absf(turn) > easy:
+			out = Basis(chest.y.normalized(), signf(turn) * (easy + room * (1.0 - exp(-(absf(turn) - easy) / room)) - absf(turn))) * out
+	return out
 
 
 ## Um pé: preso na lona, no meio de um passo ou solto (chute, chão, queda).
