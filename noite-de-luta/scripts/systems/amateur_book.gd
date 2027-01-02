@@ -73,6 +73,19 @@ const READY := {
 }
 ## Quem assina, perde o direito de voltar: a frase é dita olho no olho.
 const NO_RETURN := "Assinou a primeira bolsa, acabou o amador. Não tem volta."
+## A conversa no canto da matrícula. `#quem` é alguém da família, pelo quanto estão próximos hoje.
+const PRO := {
+	"lembra": ["Você assinou a ficha bem aqui, lembra?", "Foi nessa parede que eu te medi no primeiro dia."],
+	"abre": ["Fecha a porta. Então é isso mesmo?"],
+	"muda": ["Round de cinco minutos. Ninguém de caneleira. E cotovelo abre a cara de qualquer um.", "Em troca vem a bolsa. Pequena no começo, mas é sua."],
+	"vai": ["Assinou a primeira bolsa, acabou o amador. Não tem volta.", "Lê com calma. Depois assina."],
+	"nao": ["Boa. Quando for a hora, o papel está aqui."],
+	"perto": ["#quem me ligou ontem. Vai na estreia nem que seja a pé."],
+	"meio": ["#quem não falou nada. Ficou olhando o contrato em cima da mesa."],
+	"longe": ["#quem pediu para eu te convencer a parar. Não vou fazer isso."],
+	"feito": ["Parabéns. Agora começa a parte difícil.", "Segunda, sete horas. Nada mudou."],
+}
+const PRO_ASK := {"vai": "Quero assinar.", "muda": "O que muda?", "casa": "E lá em casa?", "nao": "Ainda não."}
 
 ## Conselho do técnico entre uma luta e outra: o que o corpo está pedindo agora.
 const ADVICE := {
