@@ -1457,7 +1457,7 @@ var _circle_left := 0.0
 var _circle_n := 0
 var _circle_pivot := 0.5
 ## Rapidez do giro, do passeio lento à volta de quem foge da pressão, em rad/s, e o limite de saída para o lado, em U.
-const CIRCLE := Vector2(0.14, 0.48)
+const CIRCLE := Vector2(0.16, 0.61)
 const CIRCLE_SIDE := 4.6
 var _yaw_s := 0.0
 var _yaw_c := 1.0

@@ -11,6 +11,19 @@ extends RefCounted
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
+const Takes := preload("res://scripts/ui/fight2d/takes_3d.gd")
+const BASE := Takes.BASE
+const PEL_F := Takes.PEL_F
+const PEL_U := Takes.PEL_U
+const CHE_F := Takes.CHE_F
+const CHE_U := Takes.CHE_U
+const SKU_F := Takes.SKU_F
+const SKU_U := Takes.SKU_U
+const LINE := Takes.LINE
+const ARM_R := Takes.ARM_R
+const ARM_L := Takes.ARM_L
+const LEG_R := Takes.LEG_R
+const LEG_L := Takes.LEG_L
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
 const HEAD := LooseBody.HEAD
@@ -27,80 +40,24 @@ const FOOT := 0.55
 ## Quanto da parada da canela no escudo não aparece na luta, em segundos.
 const DWELL := 0.08
 
-static var _raw := PackedByteArray()
-static var _from := 0
-static var _scale := 1.0 / 8192.0
-static var _clips := {}
-static var _lock := Mutex.new()
+static var _book := Takes.new(PATH)
 
 
 ## Abre o arquivo uma vez. Pode ser chamado de uma thread enquanto a luta carrega.
 static func ready() -> bool:
-	_lock.lock()
-	if _clips.is_empty() and FileAccess.file_exists(PATH):
-		var all := FileAccess.get_file_as_bytes(PATH).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
-		if all.size() > 8 and all.slice(0, 4).get_string_from_ascii() == "NLM1":
-			var size := all.decode_u32(4)
-			var info: Variant = JSON.parse_string(all.slice(8, 8 + size).get_string_from_utf8())
-			if info is Dictionary:
-				_from = 8 + size + posmod(-(8 + size), 4)
-				_scale = 1.0 / float(info.escala)
-				_raw = all
-				_clips = info.clipes
-	_lock.unlock()
-	return not _clips.is_empty()
+	return _book.ready()
 
 
 static func takes(name: String) -> Array:
-	return _clips[name] if ready() and _clips.has(name) else []
+	return _book.takes(name)
 
 
 static func _at(c: Dictionary, frame: int, field: int) -> Vector3:
-	var o := _from + ((int(c.at) + clampi(frame, 0, int(c.n) - 1)) * 73 + field) * 2
-	return Vector3(_raw.decode_s16(o), _raw.decode_s16(o + 2), _raw.decode_s16(o + 4)) * _scale
+	return _book.at(c, frame, field)
 
 
-## Uma pose inteira da gravação: 24 vetores. Cada perna e cada braço ocupa quatro lugares seguidos.
-enum {BASE, PEL_F, PEL_U, CHE_F, CHE_U, SKU_F, SKU_U, LINE, ARM_R, ARM_L = 12, LEG_R = 16, LEG_L = 20, SIZE = 24}
-## Destes, os que são lugar e não direção.
-const PLACES: Array[int] = [BASE, ARM_R, ARM_L, LEG_R + 3, LEG_L + 3]
-
-
-## A pose no quadro `t`, com fração. `flip` troca direita e esquerda.
 static func sample(c: Dictionary, t: float, flip: bool) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	out.resize(SIZE)
-	var a := floori(t)
-	var k := t - a
-	for n in SIZE:
-		out[n] = _at(c, a, n * 3).lerp(_at(c, a + 1, n * 3), k)
-	return mirrored(out) if flip else out
-
-
-static func mirrored(p: PackedVector3Array) -> PackedVector3Array:
-	var out := p.duplicate()
-	for n in 4:
-		out[ARM_R + n] = p[ARM_L + n]
-		out[ARM_L + n] = p[ARM_R + n]
-		out[LEG_R + n] = p[LEG_L + n]
-		out[LEG_L + n] = p[LEG_R + n]
-	for n in SIZE:
-		out[n].z = -out[n].z
-	return out
-
-
-static func mixed(a: PackedVector3Array, b: PackedVector3Array, w: float) -> PackedVector3Array:
-	if w <= 0.001:
-		return a
-	if w >= 0.999:
-		return b
-	var out := PackedVector3Array()
-	out.resize(SIZE)
-	for n in SIZE:
-		out[n] = a[n].lerp(b[n], w)
-		if n not in PLACES:
-			out[n] = out[n].normalized()
-	return out
+	return _book.sample(c, t, flip)
 
 
 ## Medidas do corpo deste atleta no palco.
@@ -671,14 +628,14 @@ static func _pair(low: Dictionary, high: Dictionary, mix: float, flip: bool, tau
 	if high.is_empty() or mix <= 0.001:
 		return sample(low, float(low.hit) + tau * FPS, flip)
 	var top := sample(high, float(high.hit) + tau * FPS, flip)
-	return top if mix >= 0.999 else mixed(sample(low, float(low.hit) + tau * FPS, flip), top, mix)
+	return top if mix >= 0.999 else Takes.mixed(sample(low, float(low.hit) + tau * FPS, flip), top, mix)
 
 
 static func _posture(b: Blow, tau: float) -> PackedVector3Array:
 	if b.loose <= 0.001 or b.air_low.is_empty():
 		return _pair(b.low, b.high, b.mix, b.flip, tau)
 	var free := _pair(b.air_low, b.air_high, b.air_mix, b.flip, tau)
-	return free if b.loose >= 0.999 else mixed(_pair(b.low, b.high, b.mix, b.flip, tau), free, b.loose)
+	return free if b.loose >= 0.999 else Takes.mixed(_pair(b.low, b.high, b.mix, b.flip, tau), free, b.loose)
 
 
 ## A parte da perna que pode tocar o outro: pontos da canela e do pé, ou a sola no chute de frente.
