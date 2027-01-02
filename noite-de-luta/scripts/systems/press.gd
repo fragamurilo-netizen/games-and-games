@@ -670,6 +670,35 @@ static func duel(w: GameWorld, b: Bout, n: int) -> Array:
 	return out
 
 
+## A coletiva vista de fora (empresário, presidente, fã): `n` trocas entre os dois, cada um no próprio jeito. Alterna quem abre; quem
+## ouve responde ao assunto. [{"fid", "t", "hot"}]
+static func film(w: GameWorld, b: Bout, n: int) -> Array:
+	var r := _rng(w, b, "filme")
+	var out: Array = []
+	var used := {}
+	var said := {}
+	for i in n:
+		var a := w.fighter(b.a if i % 2 == 0 else b.b)
+		var z := w.fighter(b.other(a.id))
+		var pool := [_opp_raw(w, b, z)] if i < 2 else []
+		var more := _opp_pool(w, b, z)
+		for j in more.size():
+			pool.append(more.pop_at(r.randi() % more.size()))
+		for raw: String in pool:
+			var tema := String(((_pages().get("frases", {}) as Dictionary).get(raw, {}) as Dictionary).get("tema", ""))
+			if tema == "" or used.has(tema) or said.has(raw):
+				continue
+			used[tema] = true
+			said[raw] = true
+			var way := SemanaLuta.jeito(w, b, z, "coletiva")
+			var tone := promise_kind(z) if way == "prometer" else way
+			var back := _duel_row(r, tema, tone, true, z, a)
+			out.append({"fid": a.id, "t": _say(I18n.t(raw), a, z.short_name(), z), "hot": tema in KIN[0]})
+			out.append({"fid": z.id, "t": String(back.t), "hot": tone == "provocar"})
+			break
+	return out
+
+
 static func _duel_opts(r: RandomNumberGenerator, tema: String, used: Dictionary, fin: String, me: Fighter, opp: Fighter) -> Array:
 	var tones := ["respeito", "provocar", fin]
 	tones.remove_at(r.randi() % 3)

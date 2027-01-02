@@ -95,6 +95,9 @@ func _wanted() -> String:
 		if st._celebration_time() > 0.3:
 			# Ainda em cima de quem apagou: a imagem espera no plano aberto, com o árbitro.
 			return "espera"
+	# Entre o fim do lance e a fita, a festa continua no ar: sem isto a câmera voltava um instante para a jaula vazia.
+	if on == "festa" and st._ended and st._act.is_empty() and st.replay.is_empty():
+		return "festa"
 	return ""
 
 

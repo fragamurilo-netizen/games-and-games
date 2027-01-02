@@ -3,7 +3,7 @@ extends PanelContainer
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 const NightPoster := preload("res://scripts/ui/night_art/night_poster.gd")
-const FaceoffFilm := preload("res://scripts/ui/faceoff/faceoff_film.gd")
+const Film := preload("res://scripts/ui/screens/film_screen.gd")
 const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 ## Cartaz da noite no topo do evento (1.24.0), como a arte oficial de uma organização grande:
 ## fundo preto com a cor da casa vindo de baixo e faixas inclinadas, o logo (oficial no UFC
@@ -147,8 +147,8 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 func _full(w: GameWorld, ev: FightEvent, main: Bout) -> Control:
 	var row := UIKit.hbox(UITokens.S2)
 	var buttons: Array = [UIKit.button("Ver cartaz", "GhostButton", NightPoster.open.bind(w, ev), "star")]
-	if FaceoffFilm.ready_for(w, main):
-		buttons.append(UIKit.button("Ver encarada", "GhostButton", FaceoffFilm.open.bind(w, ev, main), "play"))
+	if Film.ready_for(w, ev, main, "encarada"):
+		buttons.append(UIKit.button("Ver encarada", "GhostButton", Film.open.bind(w, ev, main, "encarada"), "play"))
 	buttons.append(UIKit.button("Arte", "GhostButton", pick_art, "palette"))
 	for b: Button in buttons:
 		b.custom_minimum_size.y = UIKit.segment_height()

@@ -11,6 +11,8 @@ const GASTO := 0.42
 ## Segundos de silêncio antes de cada resposta e de leitura depois dela.
 const ESPERA := 0.85
 const LEITURA := 1.25
+## A cena do anúncio na jaula do estúdio.
+const FILME := "res://scripts/ui/screens/film_screen.gd"
 
 
 static func cabe(w: GameWorld, ev: FightEvent) -> bool:
@@ -65,7 +67,7 @@ class Palco extends PaperSheet:
 		_tally()
 		if closed and not deciding and int(ev.report.get("cs_v", 0)) == 0 and w.week - ev.week <= 2 and Anim.on():
 			_hide()
-			ready.connect(func() -> void: _play.call_deferred(), CONNECT_ONE_SHOT)
+			ready.connect(func() -> void: _show_it.call_deferred(), CONNECT_ONE_SHOT)
 		elif closed and not deciding:
 			ev.report["cs_v"] = 1
 
@@ -87,6 +89,19 @@ class Palco extends PaperSheet:
 		_head.count = "0"
 		for row in _duels:
 			row.cover()
+
+	## O anúncio é uma cena na jaula do estúdio; na volta a folha já está completa. Com o cinema desligado, ele sai aqui mesmo.
+	func _show_it() -> void:
+		var night := Card.bouts(_w, _ev)
+		if AppSettings.cinema and not AppSettings.reduce_motion and not night.is_empty() and bool(load(FILME).open(_w, _ev, night.back(), "contratos")):
+			_ev.report["cs_v"] = 1
+			_live = false
+			for row in _duels:
+				row.light(true)
+				row.finish()
+			_tally()
+			return
+		_play()
 
 	## Um nome por vez, na ordem do anúncio. Tocar em qualquer lugar mostra o resto de uma vez.
 	func _play() -> void:

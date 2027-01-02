@@ -181,15 +181,16 @@ func _truss(p: Place, n: int, led: Vector2, left: Color, right: Color) -> void:
 
 
 ## Balança com mostrador, as marcas da encarada e o púlpito do locutor.
-func _scale(p: Place, _d: Dictionary) -> void:
+func _scale(p: Place, d: Dictionary) -> void:
 	var z := -0.75
-	p.box(Vector3(0, 0.045, z), Vector3(0.66, 0.09, 0.66), Color("#1B1D22"), Place.METAL)
-	p.box(Vector3(0, 0.093, z), Vector3(0.56, 0.012, 0.56), Color("#0C0D0F"), Place.RUBBER)
-	p.tube(Vector3(0.50, 0.0, z - 0.12), Vector3(0.50, 1.18, z - 0.12), 0.032, Color("#A9ACB3"))
-	p.box(Vector3(0.50, 1.26, z - 0.10), Vector3(0.44, 0.24, 0.07), Color("#131418"), Place.PAINT)
-	p.box(Vector3(0.50, 1.26, z - 0.060), Vector3(0.38, 0.17, 0.012), Color("#1A0506"), Place.PAINT)
-	screen = p.words(Vector3(0.50, 1.258, z - 0.048), "0,0", 0.13, Color("#FF4A3C"), 0.0, true, Fonts.cut(800.0, 90.0))
-	screen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not bool(d.get("bare", false)):
+		p.box(Vector3(0, 0.045, z), Vector3(0.66, 0.09, 0.66), Color("#1B1D22"), Place.METAL)
+		p.box(Vector3(0, 0.093, z), Vector3(0.56, 0.012, 0.56), Color("#0C0D0F"), Place.RUBBER)
+		p.tube(Vector3(0.50, 0.0, z - 0.12), Vector3(0.50, 1.18, z - 0.12), 0.032, Color("#A9ACB3"))
+		p.box(Vector3(0.50, 1.26, z - 0.10), Vector3(0.44, 0.24, 0.07), Color("#131418"), Place.PAINT)
+		p.box(Vector3(0.50, 1.26, z - 0.060), Vector3(0.38, 0.17, 0.012), Color("#1A0506"), Place.PAINT)
+		screen = p.words(Vector3(0.50, 1.258, z - 0.048), "0,0", 0.13, Color("#FF4A3C"), 0.0, true, Fonts.cut(800.0, 90.0))
+		screen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for s: float in [-1.0, 1.0]:
 		p.box(Vector3(s * 0.34, 0.013, 1.0), Vector3(0.34, 0.004, 0.05), Color("#E9E6DD"), Place.PAINT)
 		p.box(Vector3(s * 0.34, 0.013, 1.0), Vector3(0.05, 0.004, 0.34), Color("#E9E6DD"), Place.PAINT)
