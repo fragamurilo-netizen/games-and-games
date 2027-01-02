@@ -183,6 +183,8 @@ func _mount(parent: Node3D) -> void:
 
 func _flesh() -> void:
 	rig.dir = 1.0
+	# No 3D o lado de perto é a direita do corpo: a base troca de sinal, como na luta (`spatial_view`).
+	rig.southpaw = not rig.southpaw
 	u = float(rig.joints(0.0, 0.0, 1.0).U)
 	body = Human3D.make(rig, root)
 	locks = HumanLocks.make(rig, root)

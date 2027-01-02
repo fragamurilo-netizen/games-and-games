@@ -97,7 +97,7 @@ func southpaw() -> bool:
 ## Perfil como na luta: o alvo fica à direita de quem é destro e à esquerda do canhoto.
 func _profile(target: Vector2, keep: Array = [], cut := false, near := 1.0) -> void:
 	var tall := size.y > size.x
-	var side := _way.orthogonal() * (-1.0 if southpaw() else 1.0)
+	var side := _way.orthogonal() * (1.0 if southpaw() else -1.0)
 	hands.ahead = -1.0 if southpaw() else 1.0
 	# Em pé, a tela é estreita: a câmera vai mais para trás do ombro e os dois cabem na largura.
 	var mid: Vector2 = (hero.at as Vector2).lerp(target, 0.62 if tall else 0.52)
