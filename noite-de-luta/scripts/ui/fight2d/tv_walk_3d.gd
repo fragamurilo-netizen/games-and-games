@@ -299,7 +299,7 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 		_:
 			_play_street(hero)
 	# Com a câmera dentro do facho a névoa lavava a camisa preta: ela rareia nos planos fechados da passarela.
-	v._aisle.haze = 0.34 if _now in ["frente", "abraco", "cutman", "luvas"] else 1.0
+	v._aisle.haze = (0.08 if v._adv else 0.34) if _now in ["frente", "abraco", "cutman", "luvas"] else 1.0
 	# Os projetores da casa: contraluz na boca do túnel e canhão nele, com o nome na lona, lá dentro.
 	if _now == "boca":
 		v.cues.tunnel(1.0, 1.0 - smoothstep(0.5, 1.6, _t))

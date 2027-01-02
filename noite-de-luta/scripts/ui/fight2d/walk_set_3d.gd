@@ -556,7 +556,7 @@ func _sweep(clock: float, beat: float, champion: bool) -> void:
 		_beam_mat.set_shader_parameter(&"clock", clock)
 		_edge_mat.set_shader_parameter(&"clock", clock)
 		_stairs.set_shader_parameter(&"clock", clock)
-		_stairs.set_shader_parameter(&"power", 1.22 if still else lerpf(.24, 1.46, smoothstep(4.6, 7.4, clock)))
+		_stairs.set_shader_parameter(&"power", (1.22 if still else lerpf(.24, 1.46, smoothstep(4.6, 7.4, clock))) * haze)
 		_edge_mat.set_shader_parameter(&"power", lerpf(.67, .38, lift) + .036 * beat)
 		_edge_mat.set_shader_parameter(&"tint", Color("#FFE3AC") if champion else Color("#D4E9FF"))
 		for k in 2:
