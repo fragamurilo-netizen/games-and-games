@@ -483,7 +483,7 @@ class Marks extends Control:
 		draw_rect(stub, band)
 		var tone := Color.WHITE if band.get_luminance() < 0.45 else ink
 		PosterLabel.print_line(self, Rect2(stub.position + Vector2(3, 3), Vector2(high - 6.0, 20)), str(int(d.day)), 25, tone, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
-		PosterLabel.print_line(self, Rect2(stub.position + Vector2(3, 24), Vector2(high - 6.0, 12)), I18n.t(String(FighterInfo.MONTHS[int(d.month) - 1])).to_upper(), 14, tone, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
+		PosterLabel.print_line(self, Rect2(stub.position + Vector2(3, 24), Vector2(high - 6.0, 12)), Fmt.month(int(d.month)).to_upper(), 14, tone, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
 		var from := high + 8.0 + (high if _faces.has(p.key()) else 0.0)
 		var room := Rect2(box.position + Vector2(from, 3), Vector2(box.size.x - from - 7.0, 20))
 		PosterLabel.print_line(self, room, _head_of(p)[0], 20, ink, 96.0)

@@ -406,7 +406,7 @@ func _last_fight(w: GameWorld, f: Fighter) -> String:
 	if h.is_empty():
 		return I18n.t("Ainda não lutou aqui")
 	var say: String = {"V": "Venceu %s", "D": "Perdeu %s", "E": "Empatou %s"}.get(String(h.get("res", "")), "%s")
-	return I18n.t(say) % w.weeks_from_now(int(h.get("week", w.week)))
+	return I18n.t(say) % I18n.t(w.weeks_from_now(int(h.get("week", w.week))))
 
 
 # --- O cartaz e as condições -------------------------------------------------------------------

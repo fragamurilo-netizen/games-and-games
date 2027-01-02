@@ -71,6 +71,10 @@ func load_entries(entries: Dictionary) -> void:
 			_forms[src] = dst.split("|")
 			dst = String(_forms[src][0])
 		_exact[src] = dst if has_tok else _finish(dst, false)
+		# Botão em caixa-alta já traduzido ("OPEN CARD") não passa de novo pelos moldes ("CARD OPEN").
+		if not has_tok and dst.contains(" "):
+			_outs[_exact[src]] = true
+			_outs[String(_exact[src]).to_upper()] = true
 		# "MÉDIO" em maiúsculas é o de "Médio" (o peso), não o de "médio" no meio de uma frase.
 		var up := src.to_upper()
 		if not _exact_upper.has(up) or src.substr(0, 1) != src.substr(0, 1).to_lower():
@@ -136,7 +140,7 @@ func lookup(src: String, depth: int = 0) -> String:
 	var hit: Variant = _exact.get(src, null)
 	if hit != null:
 		return hit
-	if depth == 0 and _outs.has(src):
+	if depth == 0 and _outs.has(src) and not _exact_upper.has(src):
 		return ""
 	# "de Melo", "da Silva": sobrenome com partícula não é frase ("from Melo").
 	if people.has(src.get_slice(" ", 1)) and src.get_slice(" ", 0) in ["de", "da", "do", "dos", "das", "del", "di", "van"] and src.count(" ") <= 2:

@@ -93,7 +93,7 @@ func _lines(w: GameWorld, t: Team) -> Control:
 	var out: Array = [ProgrammeLine.make(I18n.t("Contrato de TV"), Fmt.plural(w.tv_offers.size(), "proposta", "propostas") if TVDeal.pending(w) else "%s · %s" % [TVDeal.partner_of(w)["name"], I18n.t("%d sem.") % left],
 		UIManager.push.bind("tv"), UIColors.RED if TVDeal.pending(w) else (UIColors.ORANGE if left <= TVDeal.NOTICE else Color(0, 0, 0, 0)))]
 	var show := Reality.state(w)
-	out.append(ProgrammeLine.make(Reality.SHOW, {"escolha": I18n.t("Escolher os técnicos"), "casa": I18n.t("No ar"), "final": I18n.t("Final")}.get(show, I18n.t("Em fevereiro")),
+	out.append(ProgrammeLine.make(I18n.t(Reality.SHOW), {"escolha": I18n.t("Escolher os técnicos"), "casa": I18n.t("No ar"), "final": I18n.t("Final")}.get(show, I18n.t("Em fevereiro")),
 		RealitySheet.show.bind(w, refresh), UIColors.RED if show == "escolha" else Color(0, 0, 0, 0)))
 	if not w.rival.is_empty():
 		out.append(ProgrammeLine.make(I18n.t("Liga rival"), Rival.name(w) if Rival.alive(w) else I18n.t("Fechou"), _rival.bind(w, t)))
