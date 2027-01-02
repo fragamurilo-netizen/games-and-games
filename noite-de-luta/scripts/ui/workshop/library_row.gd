@@ -40,7 +40,7 @@ func _hover() -> void:
 
 
 func _draw() -> void:
-	if _near and _grow <= 0.0 and not DisplayServer.is_touchscreen_available():
+	if _near and _stuck() <= 0.0 and not DisplayServer.is_touchscreen_available():
 		draw_rect(Rect2(-12.0, 2.0, size.x + 24.0, size.y - 4.0), Color(UIColors.TEXT, 0.07))
 	if thumb == null:
 		super._draw()
@@ -53,9 +53,9 @@ func _draw() -> void:
 	var wide := tall_ * thumb.get_width() / maxf(1.0, thumb.get_height())
 	draw_texture_rect(thumb, Rect2(0, 5.0, wide, tall_), false)
 	var box := _value_box()
-	_line(title, Rect2(wide + 16.0, 0, size.x - wide - 16.0 - (box.size.x if value_name() != "" else 0.0), size.y), px, 640.0, ink, HORIZONTAL_ALIGNMENT_LEFT)
+	write(title, Rect2(wide + 16.0, 0, size.x - wide - 16.0 - (box.size.x if value_name() != "" else 0.0), size.y), px, 640.0, ink, HORIZONTAL_ALIGNMENT_LEFT)
 	if value_name() != "":
-		_line(value_name(), box, px, 560.0, Color(ink, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+		write(value_name(), box, px, 560.0, Color(ink, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _value_box() -> Rect2:

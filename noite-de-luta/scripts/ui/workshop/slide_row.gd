@@ -71,14 +71,14 @@ func _rail() -> Rect2:
 func _draw() -> void:
 	if size.x < 40.0:
 		return
-	if _grow > 0.0:
+	if _stuck() > 0.0:
 		TapeBox.paint(get_canvas_item(), Rect2(Vector2.ZERO, size).grow_individual(0, -2, 0, -2), UIColors.L_RED, 6.0, 0.0, 0.0, true, Vector2(12, 12), _grow)
 	var ink := Color.WHITE if _grow > 0.0 else UIColors.TEXT
 	var box := _value_box()
 	var mid := size.y * 0.5
 	var px := 22 if AppSettings.only_3d() else 24
-	_line(title, Rect2(0, 0, box.position.x - NUMBER_W - 8.0, size.y), px, 640.0, ink, HORIZONTAL_ALIGNMENT_LEFT)
-	_line(value_name(), Rect2(box.position.x - NUMBER_W, 0, NUMBER_W - 6.0, size.y), px, 780.0, ink, HORIZONTAL_ALIGNMENT_RIGHT)
+	write(title, Rect2(0, 0, box.position.x - NUMBER_W - 8.0, size.y), px, 640.0, ink, HORIZONTAL_ALIGNMENT_LEFT)
+	write(value_name(), Rect2(box.position.x - NUMBER_W, 0, NUMBER_W - 6.0, size.y), px, 780.0, ink, HORIZONTAL_ALIGNMENT_RIGHT)
 	_arrow(Vector2(box.position.x + 13.0, mid), -1.0, Color(ink, 0.85 if amount > float(field.min) else 0.25))
 	_arrow(Vector2(box.end.x - 13.0, mid), 1.0, Color(ink, 0.85 if amount < float(field.max) else 0.25))
 	var rail := _rail()
