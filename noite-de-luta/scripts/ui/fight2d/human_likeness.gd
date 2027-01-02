@@ -25,7 +25,7 @@ const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 ## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
 const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
 ## Íris, da preta à azul, na ordem do bloco `iris`.
-const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#50503A"), Color("#5E7D93"), Color("#68757C")]
+const IRIS := [Color("#170F0B"), Color("#26180F"), Color("#382315"), Color("#4A3824"), Color("#50503A"), Color("#4A6478"), Color("#525D63")]
 ## Barba, na ordem do bloco `barba_tipo`: tipo, bigode, mosca, queixo, mandíbula e comprimento. Onde ela nasce sai do mapa.
 const BEARDS := [
 	[HairShape.BD_NONE, 0, 0.0, 0.0, 0.0, 0.0], [HairShape.BD_STUBBLE, 1, 1.0, 1.0, 1.0, 0.0], [HairShape.BD_MUSTACHE, 3, 0.0, 0.0, 0.0, 0.04],
@@ -417,6 +417,8 @@ static func draw(sheet: Dictionary, then: Callable) -> void:
 		mat.set_shader_parameter("seen_rest", HumanDress.SEEN_REST)
 		mat.set_shader_parameter("seen_gain", Vector3(lit.r / maxf(c.r, 0.02), lit.g / maxf(c.g, 0.02), lit.b / maxf(c.b, 0.02)))
 		mat.set_shader_parameter("fur", float(half))
+		var tt := OS.get_environment("TESTE").split_floats(",") # TESTE
+		if tt.size() == 4: mat.set_shader_parameter("teste", Vector4(tt[0], tt[1], tt[2], tt[3])) # TESTE
 		var item := MeshInstance2D.new()
 		item.mesh = mesh
 		item.material = mat

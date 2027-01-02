@@ -129,10 +129,10 @@ func _skin_unlit(c: Color) -> Color:
 
 ## Como a jaula devolve o tom do material, canal por canal: `teto * (1 - exp(-(força * tom ^ curva + sobra)))`.
 ## Medido com tools/semelhanca_sheet.gd --tons: erro médio de 5 em 255 no vermelho e no verde e 8 no azul.
-const SEEN_TOP := Vector3(0.978, 0.876, 0.793)
-const SEEN_FORCE := Vector3(5.660, 5.820, 7.055)
-const SEEN_CURVE := Vector3(1.726, 1.633, 1.528)
-const SEEN_REST := Vector3(0.247, 0.250, 0.250)
+const SEEN_TOP := Vector3(0.988, 0.819, 0.650)
+const SEEN_FORCE := Vector3(4.282, 3.731, 6.703)
+const SEEN_CURVE := Vector3(1.655, 1.369, 1.719)
+const SEEN_REST := Vector3(0.086, 0.0, 0.073)
 
 
 ## O tom de material que aparece na luta com a cor `c`, a da pele na foto oficial. A televisão mostra a pele um pouco
@@ -152,6 +152,9 @@ static func skin_seen(c: Color) -> Color:
 	# Na pele mais escura a conta deixaria o azul perto de zero, e a sombra viraria laranja.
 	out.g = maxf(out.g, out.r * 0.52)
 	out.b = maxf(out.b, out.r * 0.36)
+	# Na pele clara o vermelho chega ao teto antes, e a parte mais iluminada saía esverdeada.
+	out.g = minf(out.g, out.r * 0.84)
+	out.b = minf(out.b, out.r * 0.68)
 	return out
 
 

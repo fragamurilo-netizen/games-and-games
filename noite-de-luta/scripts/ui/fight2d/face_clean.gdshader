@@ -29,6 +29,7 @@ uniform vec3 seen_force = vec3(1.);
 uniform vec3 seen_curve = vec3(1.);
 uniform vec3 seen_rest = vec3(0.);
 uniform vec3 seen_gain = vec3(0.);
+uniform vec4 teste = vec4(1.); // TESTE
 varying vec2 at;
 varying float front;
 
@@ -162,9 +163,14 @@ void fragment() {
 	float own_m = (soft_l - usual.g) * mix(trust * aside, mix(.12, 1., trust), fibre);
 	vec4 most = mix(vec4(.90, .36, .42, .20), vec4(1.40, .50, 1.20, .16), fibre);
 	most = mix(most, vec4(.55, .26, .36, .12), lips);
+	own_f *= mix(1., teste.y, max(facial * (1. - lips), .6 * brow)); // o pelo de verdade vem por cima: aqui fica só a sombra dele
 	own_f = own_f < 0. ? -most.x * tanh(-own_f / most.x) : most.y * tanh(own_f / most.y);
 	own_m = own_m < 0. ? -most.z * tanh(-own_m / most.z) : most.w * tanh(own_m / most.w);
-	float ll = usual.b * mix(.25, 1., trust) + (own_f + own_m) * usual.a * 2.;
+	float ll = teste.x * usual.b * mix(.25, 1., trust) + (own_f + teste.z * own_m) * usual.a * 2.;
+	// Na pele lisa o poro e a mancha saíam uma vez e meia mais fortes que na foto (tools/modelagem/semelhanca/sujeira.py).
+	// O desenho do olho, da boca, da sobrancelha e da barba é o que faz reconhecer a pessoa e fica inteiro.
+	float drawn = max(fibre, max(smoothstep(.34, .10, eye), smoothstep(.22, .05, mouth)));
+	ll = mix(usual.b * mix(.25, 1., trust) + (own_f * teste.w + own_m * teste.z) * usual.a * 2., ll, drawn);
 	// Narina e risco da boca: o boneco tem os dois em relevo. Pintados de preto, viravam tinta.
 	ll = max(ll, mix(-4., -1.1, smoothstep(.10, .55, nostril) * (1. - .8 * facial)));
 	// Da cor fica o corado e o queimado de sol. O roxo e o amarelo são resto da luz do estúdio.
