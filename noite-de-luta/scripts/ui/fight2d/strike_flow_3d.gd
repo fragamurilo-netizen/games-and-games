@@ -498,6 +498,9 @@ func _begin(i: int, brain: FightStage2D, cue: Dictionary, r: Rig2D, goal: Packed
 		b.air_high = _twin("alto_ar", who, r, salt, pick)
 	b.air_low = b.low if b.snap else _twin(first + "_ar", who, r, salt, pick)
 	_settle(b, brain, cue, r, goal, seen)
+	if not brain._act.has("flight"):
+		# A perna já saiu: quem vai receber não continua indo embora dela.
+		brain._act.sure = true
 	b.lead_in = clampf(0.68 if b.kind == "giratorio" else 0.36, -b.born, maxf(0.1, -b.born) * 1.5)
 	b.wide = _in_vain(brain, cue)
 	b.loose = 1.0 if b.wide else 0.0

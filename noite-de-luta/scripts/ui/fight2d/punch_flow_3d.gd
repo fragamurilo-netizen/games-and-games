@@ -158,6 +158,9 @@ class Punch extends RefCounted:
 	var spare := PackedVector3Array([Vector3.ZERO])
 	var spare_v := PackedVector3Array([Vector3.ZERO])
 	var last := PackedVector3Array()
+	## Por que lado o braço passa da cabeça que saiu da frente, escolhido uma vez só, e quanto ele se afasta dela agora.
+	var aside := Vector3.ZERO
+	var swerve := 0.0
 	var ups: Array[Vector3] = [Vector3.UP, Vector3.UP]
 	var last_goal := PackedVector3Array()
 
@@ -287,6 +290,7 @@ func follow_mat(from: Vector2, to: Vector2) -> void:
 		b.miss = b.miss.rotated(Vector3.UP, spin)
 		b.way = b.way.rotated(Vector3.UP, spin)
 		b.stance = b.stance.rotated(Vector3.UP, spin)
+		b.aside = b.aside.rotated(Vector3.UP, spin)
 		b.spare[0] = b.spare[0].rotated(Vector3.UP, spin)
 		b.spare_v[0] = b.spare_v[0].rotated(Vector3.UP, spin)
 		if b.skin.is_finite():
@@ -304,7 +308,8 @@ func follow_mat(from: Vector2, to: Vector2) -> void:
 			for n in list.size():
 				list[n] = FightStage2D.on_mat(list[n], from, to)
 		for k: String in b.ghost:
-			b.ghost[k] = FightStage2D.on_mat(b.ghost[k], from, to)
+			if b.ghost[k] is Vector3:
+				b.ghost[k] = FightStage2D.on_mat(b.ghost[k], from, to)
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -399,7 +404,7 @@ static func _queued(i: int, brain: FightStage2D, r: Rig2D) -> Dictionary:
 		"tecnica": b.get("tecnica", ""), "pos": "solto"}
 	if not b.has("def") and not bool(out.hit):
 		out.defense = brain._defense(b, brain.rigs[1 - i])
-	var wait := maxf(0.0, release - float(act.p)) * float(act.dur) + at * float(FightStage2D.DUR.golpe)
+	var wait := maxf(0.0, release - float(act.p)) * float(act.dur) + at * float(FightStage2D.DUR.golpe) + FightStage2D.punch_wind(k, true, own and String(act.b.get("k", "")).begins_with("chute"), FightStage2D.DUR.golpe)
 	var gap := absf(float(brain.rigs[1].px) - float(brain.rigs[0].px)) - brain._strike_gap(b) - 0.30
 	if brain.spatial_view and not brain.boxing:
 		wait += clampf(gap / 4.5, 0.0, 0.34) * 0.55
@@ -757,7 +762,16 @@ static func _surface(foe: Dictionary) -> Dictionary:
 	if guard != null and String(guard.ribs_arm) != "":
 		near = String(guard.ribs_arm) == "n"
 	var s := 0 if near == (r.dir > 0.0) else 1
-	return {"head": q[HEAD], "body": q[NECK].lerp(q[HIP], 0.45), "chest": q[NECK].lerp(q[HIP], 0.24), "shoulder": q[SH + s], "elbow": q[EL + s], "wrist": q[WR + s]}
+	return {"head": q[HEAD], "body": q[NECK].lerp(q[HIP], 0.45), "chest": q[NECK].lerp(q[HIP], 0.24), "shoulder": q[SH + s], "elbow": q[EL + s], "wrist": q[WR + s], "arm": s}
+
+
+## Onde a guarda fecha no contato, medido nas lutas: punho a partir da cabeça e cotovelo a partir do ombro daquele braço, para a
+## frente, para cima e para fora.
+const SHIELD := {
+	"head": [Vector3(0.49, -0.11, 0.50), Vector3(1.15, -0.25, 0.12)],
+	"parry": [Vector3(1.15, -0.24, 0.68), Vector3(1.08, -0.50, 0.38)],
+	"body": [Vector3(0.28, -0.88, 0.75), Vector3(0.32, -1.16, 0.33)],
+}
 
 
 ## A guarda do outro só sobe no último instante. Até lá o soco mira onde ela vai estar, e não a mão que ainda está baixa.
@@ -766,17 +780,11 @@ static func _raised(b: Punch, surface: Dictionary, foe: Dictionary) -> void:
 	if there <= 0.0:
 		return
 	var q: PackedVector3Array = (foe.spots as Array)[0]
-	var u := float((foe.joints as Dictionary).U)
-	var ahead := (q[SH] - q[SH + 1]).cross(Vector3.UP).normalized()
-	if ahead.dot(_flat(b.hip0 - q[HIP])) < 0.0:
-		ahead = -ahead
-	var wrist: Vector3 = surface.head + (ahead * 0.52 + Vector3.DOWN * 0.10) * u
-	var elbow: Vector3 = surface.shoulder + (ahead * 0.62 + Vector3.DOWN * 0.95) * u
-	if b.zone == "body":
-		wrist = surface.chest + (ahead * 0.95 + Vector3.UP * 0.35) * u
-		elbow = surface.body + ahead * 0.72 * u
-	surface.wrist = (surface.wrist as Vector3).lerp(wrist, there)
-	surface.elbow = (surface.elbow as Vector3).lerp(elbow, there)
+	var out := _flat(q[SH] - q[SH + 1]).normalized()
+	var at := Basis(Vector3.UP.cross(out), Vector3.UP, out if int(surface.arm) == 0 else -out).scaled(Vector3.ONE * float((foe.joints as Dictionary).U))
+	var form: Array = SHIELD["body" if b.zone == "body" else ("parry" if b.form.defense == "parry" else "head")]
+	surface.wrist = (surface.wrist as Vector3).lerp(surface.head + at * (form[0] as Vector3), there)
+	surface.elbow = (surface.elbow as Vector3).lerp(surface.shoulder + at * (form[1] as Vector3), there)
 
 
 ## Onde a bacia fica no contato, para onde o corpo vira e o que o braço ainda precisa corrigir. `keen`: quanto da conta nova vale.
@@ -786,6 +794,7 @@ func _solve(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, keen: float) -> 
 		return
 	if b.form.blocked:
 		_raised(b, surface, foe)
+	var head: Vector3 = surface.head
 	if b.wide:
 		# Quem erra bateu onde o outro estava antes de sair.
 		if b.ghost.is_empty() or b.t < -0.16:
@@ -805,6 +814,8 @@ func _solve(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, keen: float) -> 
 		target = Strike._point(b.form, surface, plant + spin * b.root, plant + spin * b.tip, flank, foe_u, r.boxing)
 		if b.wide and b.form.defense == "":
 			target += (flank * 0.34 + Vector3.UP * 0.12) * foe_u
+		if b.wide and b.t > -0.16:
+			target = _beside(b, plant + spin * b.root, target, head, flank, _room(r, foe_u))
 		var gap := _flat(target - b.hip0)
 		var d := maxf(gap.length(), 0.05 * m.u)
 		var along := gap / d
@@ -1109,8 +1120,8 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 	var sunk := _feet(b, m, out, goal, tau, w)
 	if b.leave < 0.0:
 		_reach(b, m, r, out, tau, foe, sunk, dt)
-	if b.wide and b.leave < 0.0 and b.t > -0.20:
-		_clear(b, r, foe, out)
+	if b.wide and b.leave < 0.0 and b.t > -0.12:
+		_clear(b, m, r, foe, out, dt)
 	if b.leave < 0.0 and b.aged > maxf(b.join, -b.born):
 		# Guardada para a volta: a velocidade do corpo na tela.
 		for n in LooseBody.COUNT:
@@ -1155,6 +1166,8 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 	var toes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var soles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var start := _tau(b, b.born)
+	if b.leave < 0.0:
+		_release(b, m, out, tau)
 	for s in 2:
 		var ball := b.from[s]
 		var walk := b.step[s]
@@ -1185,13 +1198,33 @@ func _feet(b: Punch, m: Flow.Build, out: PackedVector3Array, goal: PackedVector3
 			var free := toes[s]
 			_tow(out, s, toes, soles, m)
 			if toes[s] != free:
-				# Ele pousa mais perto do corpo, e não volta ao lugar marcado.
-				b.to[s] += _flat(toes[s] - free) / maxf(0.35, smoothstep(0.0, 1.0, clampf((tau - b.step[s].x) / maxf(0.03, b.step[s].y - b.step[s].x), 0.0, 1.0)))
+				# No começo do passo muda de onde ele saiu; perto do fim ele pousa mais perto do corpo. Nunca volta num pulo.
+				var e := smoothstep(0.0, 1.0, clampf((tau - b.step[s].x) / maxf(0.03, b.step[s].y - b.step[s].x), 0.0, 1.0))
+				if e < 0.5:
+					b.from[s] += _flat(toes[s] - free) / (1.0 - e)
+				else:
+					b.to[s] += _flat(toes[s] - free) / e
 			b.ball[s] = toes[s]
 	var sunk := _settle(out, toes, soles, m)
 	for s in 2:
 		Flow._stand_on(out, s, toes[s], soles[s], m)
 	return sunk
+
+
+## O corpo já está longe do pé que ficou: o passo dele começa agora, antes de a perna esticada puxar a bacia para baixo.
+static func _release(b: Punch, m: Flow.Build, p: PackedVector3Array, tau: float) -> void:
+	var s := 1 - b.front
+	var walk := b.step[s]
+	if b.in_air[s] or walk != Vector2.ZERO and tau >= walk.x:
+		return
+	var far := (_flat(p[HIP]) - _flat(b.from[s])).dot(b.line)
+	if far < 0.50 * m.leg:
+		return
+	var go := _flat(b.to[s] - b.from[s])
+	if walk == Vector2.ZERO or go.dot(b.line) < far - 0.46 * m.leg:
+		go = b.line * (far - 0.40 * m.leg)
+		b.to[s] = _flat(b.from[s]) + go
+	b.step[s] = Vector2(tau - 0.001, maxf(walk.y if walk != Vector2.ZERO else 0.0, tau + 0.16 + 0.40 * go.length() / m.leg))
 
 
 ## Um pé no ar não segura ninguém: se a bacia se afasta, ele vai atrás.
@@ -1233,13 +1266,64 @@ static func _settle(p: PackedVector3Array, toes: Array[Vector3], soles: Array[Ve
 	return sunk
 
 
-## O soco que errou passa rente: a luva e o antebraço contornam a cabeça que saiu da linha.
-func _clear(b: Punch, r: Rig2D, foe: Dictionary, out: PackedVector3Array) -> void:
+## A que distância do centro da cabeça passa o braço que errou.
+static func _room(r: Rig2D, foe_u: float) -> float:
+	return (0.663 if r.boxing else 0.56) * 1.07 * foe_u
+
+
+## O soco que errou sai para `target`, mas a cabeça já foi para `head`: ele passa rente, pelo lado que escolheu, ou fica curto
+## quando ela foi para trás.
+static func _beside(b: Punch, from: Vector3, target: Vector3, head: Vector3, flank: Vector3, room: float) -> Vector3:
+	for n in 2:
+		var d := from.direction_to(target)
+		var size := from.distance_to(target)
+		var along := (head - from).dot(d)
+		var g := from + d * clampf(along, 0.0, size) - head
+		if g.length() >= room or along <= 0.05 * size:
+			break
+		if along > size and g.slide(d).length() < 0.5 * g.length():
+			target += g.normalized() * (room - g.length())
+			continue
+		_choose_side(b, g.slide(d), flank, room)
+		var a := b.aside.slide(d).normalized()
+		target += a * (sqrt(maxf(0.0, room * room - (g - a * g.dot(a)).length_squared())) - g.dot(a)) * size / clampf(along, 0.5 * size, size)
+	return target
+
+
+## Por fora da cabeça, por cima dela ou por dentro: o lado por onde o braço já passava. Quase em cheio ele abre para fora.
+static func _choose_side(b: Punch, gap: Vector3, flank: Vector3, room: float) -> void:
+	if b.aside == Vector3.ZERO:
+		b.aside = (gap + flank * maxf(0.0, 0.14 * room - gap.length())).normalized()
+
+
+## O soco que errou passa rente: a luva e o antebraço contornam a cabeça que saiu da linha, sempre pelo mesmo lado dela, também
+## enquanto a mão volta.
+func _clear(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, out: PackedVector3Array, dt: float) -> void:
 	var surface := _surface(foe)
 	if surface.is_empty():
 		return
-	var side := "n" if (b.arm == 0) == (r.dir > 0.0) else "f"
-	var chain := [out[SH + b.arm], out[EL + b.arm], out[WR + b.arm]]
-	Strike.pass_by(r, {"motion": b.form, "past": surface, "foe_u": float((foe.joints as Dictionary).U)}, side, chain)
-	out[EL + b.arm] = chain[1]
-	out[WR + b.arm] = chain[2]
+	var head: Vector3 = surface.head
+	var room := _room(r, float((foe.joints as Dictionary).U))
+	var s := b.arm
+	var sh := out[SH + s]
+	var el := out[EL + s]
+	var wr := out[WR + s]
+	var line := el.direction_to(wr)
+	var tip := wr + line * Strike._padding(r, "n" if (s == 0) == (r.dir > 0.0) else "f", m.u)
+	var close := Geometry3D.get_closest_point_to_segment(head, el, tip)
+	var g := close - head
+	var need := 0.0
+	var a := Vector3.ZERO
+	if g.length() < room or b.aside != Vector3.ZERO:
+		_choose_side(b, g.slide(line), Vector3.BACK if (s == 0) == (r.dir > 0.0) else Vector3.FORWARD, room)
+		a = b.aside.slide(line).normalized()
+		var off := (g - a * g.dot(a)).length_squared()
+		if off < room * room:
+			need = maxf(0.0, sqrt(room * room - off) - g.dot(a))
+	b.swerve += (need - b.swerve) * (1.0 - exp(-dt * (130.0 if need > b.swerve else 16.0)))
+	if b.swerve < 0.002 * m.u:
+		return
+	var goal := wr + a * b.swerve * clampf(sh.distance_to(wr) / maxf(0.01, sh.distance_to(close)), 1.0, 1.6)
+	var arm := Motion.solve(sh, el, goal, el - (sh + wr) * 0.5, m.upper, m.fore, 0.1, 1.0)
+	out[EL + s] = arm[0]
+	out[WR + s] = arm[1]

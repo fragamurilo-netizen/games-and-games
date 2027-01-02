@@ -3151,6 +3151,7 @@ func _start(b: Dictionary) -> void:
 		if b.get("counted", false):
 			count = 0
 		d = COUNT_IN + float(count) + COUNT_OUT if count > 0 else 2.6
+	var kicked := String(_act.get("type", "")) == "golpe" and int(_act.get("side", -1)) == int(b["side"]) and String((_act.b as Dictionary).get("k", "")).begins_with("chute")
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
 	if b.has("flight"):
 		_act["flight"] = int(b.flight)
@@ -3222,11 +3223,8 @@ func _start(b: Dictionary) -> void:
 				if CONTACT.has(k) and String(CONTACT[k][0]).begins_with("L") and not chained:
 					hurry += 0.10
 				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
-			elif not chained and CONTACT.has(k) and String(CONTACT[k][0]).ends_with("a"):
-				# O soco nasce no pé e passa pela bacia e pelo ombro: da guarda ao alvo são uns dois décimos e meio. Na combinação ele
-				# já sai do soco anterior.
-				var hurry := 0.25 if k.begins_with("jab") else (0.34 if k.begins_with("overhand") else 0.30)
-				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
+			elif CONTACT.has(k) and String(CONTACT[k][0]).ends_with("a"):
+				_act["wind"] = punch_wind(k, chained, kicked, float(_act.dur))
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -8992,6 +8990,15 @@ static func on_mat(at: Vector3, from: Vector2, to: Vector2) -> Vector3:
 	var out := (at + Vector3(0, 0, from.y)).rotated(Vector3.UP, from.x - to.x)
 	out.z -= to.y
 	return out
+
+
+## Quantos segundos o soco se prepara antes de o lance andar. Ele nasce no pé e passa pela bacia e pelo ombro: da guarda ao alvo são
+## uns dois décimos e meio. Na combinação ele já sai do soco anterior, e depois de um chute a perna primeiro desce.
+static func punch_wind(k: String, chained: bool, kicked: bool, seconds: float) -> float:
+	if chained and not kicked:
+		return 0.0
+	var hurry := 0.25 if k.begins_with("jab") else (0.34 if k.begins_with("overhand") else 0.30)
+	return maxf(0.0, (0.28 if chained else hurry) - _contact_time(k) * seconds)
 
 
 ## O golpe levou o corpo do atleta `i` `step` para o lado no eixo da dupla, e não para onde o palco contava. O palco passa a contar
