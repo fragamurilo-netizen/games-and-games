@@ -605,7 +605,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		for key: String in scan.values:
 			values[key] = scan.values[key]
 	var ink := {}
-	for k in ["fem", "eth", "ink_seed", "body_tat", "tattoo", "age", "skin_i", "ink_options"]:
+	for k in ["fem", "eth", "ink_seed", "body_tat", "tattoo", "age", "skin_i", "ink_options", "ink_free"]:
 		if grooming.has(k):
 			ink[k] = grooming[k]
 	var params := {
@@ -741,6 +741,13 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 
 static func ink_for(params: Dictionary) -> Image:
 	return Bodies.ink(params)
+
+
+## Tatuagens do rosto e da cabeça na cabeça média, para os shaders do rosto.
+static func face_ink_for(params: Dictionary) -> Image:
+	if (params.ink.get("ink_free", []) as Array).is_empty():
+		return null
+	return InkSkin.face_sheet(RigInk.for_face(params.ink), clampf(float(params.ink.get("skin_i", 3.0)) / 9.0, 0.0, 1.0))
 
 
 ## Malha e materiais do retrato, para um SubViewport de `px` pixels.

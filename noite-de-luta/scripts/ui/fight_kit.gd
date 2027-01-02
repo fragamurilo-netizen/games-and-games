@@ -437,7 +437,7 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 	if float(lk.get("tr", 0.0)) >= 0.6:
 		parts.append("pescoço e trapézio de quem vive no clinch")
 	var tt := int(lk.get("tt", 0))
-	if tt > 0 or lk.has("ink"):
+	if tt > 0 or lk.has("ink") or lk.has("tinta"):
 		var pcs := RigInk.for_face(FaceGen.features(f.face_seed, f.eth, age, lk))
 		if pcs.size() > 0:
 			parts.append(Fmt.plural(pcs.size(), "tatuagem", "tatuagens"))
