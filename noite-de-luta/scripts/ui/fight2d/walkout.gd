@@ -374,8 +374,9 @@ func _cast_of(i: int) -> Dictionary:
 		crew.append(_crew(coach, -2.76, 0.87, 0.34, v, r, "coach"))
 	var aide := Rig2D.referee(r, true)
 	aide.dress_staff("auxiliar")
-	aide.shirt = shirt
-	aide.trim = trim
+	aide.shirt = coach.shirt if coach != null else shirt
+	aide.trim = coach.trim if coach != null else trim
+	WalkHat3D.uniform(aide, KitLabel.text_of(f), f.nation, hash([f.id, "bone"]))
 	aide.shorts = Color("#1E2027")
 	aide.hand = aide.skin
 	crew.append(_crew(aide, -5.12, 0.81, 0.47, v, r, "aide"))

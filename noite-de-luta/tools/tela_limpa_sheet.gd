@@ -58,7 +58,7 @@ class Board extends Control:
 			"fala":
 				TV.subtitle(self, w, h, "Tá tomando muito na cabeça. Mexe essa cabeça e encurta a distância!", "DUTRA", TV.GOLD, 1.0)
 			"numeros":
-				TV.round_stats(self, w, h, ["Topuria", "Holloway"], [["GOLPES", "23", "14", 23, 14], ["QUEDAS", "1", "0", 1, 0], ["CONTROLE", "1:12", "0:20", 72.0, 20.0]], 1, _in(0.9), 0.0, ["ESP", "USA"])
+				TV.round_stats(self, w, h, ["Topuria", "Holloway"], [["GOLPES", "23", "14", 23, 14], ["QUEDAS", "1", "0", 1, 0], ["CONTROLE", "1:12", "0:20", 72.0, 20.0]], 1, _in(0.9), 0.0, [Color("#15161A"), Color("#C2203A")], minf(t, 2.0))
 			"cartoes":
 				TV.cards(self, w, h, [["Sal Prado", 48, 47], ["Derek Couto", 48, 47], ["Ivo Reis", 49, 46]], [t, t - 0.10, t - 0.20], 0.0)
 			"cartoes_div":

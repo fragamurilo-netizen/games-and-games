@@ -2205,6 +2205,7 @@ func _dress_coach(c: Rig2D, w: GameWorld, f: Fighter, i: int) -> void:
 		c.beard = c.face.get("beard_col", c.hair)
 		c._read_face()
 	c.dress_staff("tecnico")
+	WalkHat3D.uniform(c, KitLabel.text_of(f), f.nation, hash([nm, "bone"]))
 	c.corner = UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
 
 

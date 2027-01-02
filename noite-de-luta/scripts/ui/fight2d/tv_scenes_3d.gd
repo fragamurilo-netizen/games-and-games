@@ -172,6 +172,7 @@ func extra(side: int) -> Rig2D:
 		casting.seed = hash([v.brain._fgt[side].id, "segundo"])
 		var r := Rig2D.referee(casting, true)
 		r.dress_staff("auxiliar")
+		WalkHat3D.uniform(r, coach.walk_name, coach.kit_nation, hash([v.brain._fgt[side].id, "bone"]))
 		r.shirt = coach.shirt
 		r.trim = coach.trim
 		r.shorts = Color("#1E2027")
@@ -189,6 +190,7 @@ func cutman(_side: int) -> Rig2D:
 		r.dress_staff("medico")
 		# Mesma roupa de trabalho e luva, sem a cruz nem a credencial do médico.
 		r.duty = "cutman"
+		WalkHat3D.uniform(r, "", "", 0)
 		r.shirt = Color("#17191E")
 		r.trim = v._org
 		r.shorts = Color("#1E2027")

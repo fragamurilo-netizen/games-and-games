@@ -21,6 +21,8 @@ var _shot := ""
 var _round := -1
 var _exam := 0.0
 var _heads := [Vector3.ZERO, Vector3.ZERO]
+## Onde está a garrafa de quem bebe agora (o corpo é posto antes das peças).
+var _sipping: Variant = null
 var _faces: Array = [null, null]
 
 ## Tratamento na mão do jogador: lado (-1 = ninguém), ferramenta, ponto do rosto e força.
@@ -150,6 +152,7 @@ func play() -> void:
 		_shot = ""
 	_aim = _aim.lerp(aim, 1.0 - exp(-12.0 * v._dt))
 	_press = lerpf(_press, press, 1.0 - exp(-10.0 * v._dt))
+	_sipping = null
 	for i in 2:
 		if standing():
 			_waits(i)
@@ -220,13 +223,35 @@ func _athlete(i: int) -> void:
 	look.mood[1] = clampf(look.mood[1] * (0.65 + 0.5 * breath), 0.0, 1.0)
 	look.mood[0] = maxf(look.mood[0], 1.0 if fmod(clock + i * 1.7, 3.4) < 0.14 else 0.0)
 	if drink > 0.0:
-		look.eyes = turn(look.eyes, (ahead + Vector3.UP * 0.75).normalized(), drink)
-		look.crown = turn(look.crown, (Vector3.UP - ahead * 0.75).normalized(), drink)
-		look.p[P.HEAD] = look.p[P.NECK] + (look.p[P.HEAD] - look.p[P.NECK]).slerp((Vector3.UP * 0.95 - ahead * 0.30) * 0.9 * u, drink)
+		var own := treat != i
+		# Na mão dele o queixo quase não sobe; servido pelo cutman, ele entrega a cabeça para trás.
+		var back := 0.30 if own else 0.75
+		look.eyes = turn(look.eyes, (ahead + Vector3.UP * back).normalized(), drink)
+		look.crown = turn(look.crown, (Vector3.UP - ahead * back).normalized(), drink)
+		look.p[P.HEAD] = look.p[P.NECK] + (look.p[P.HEAD] - look.p[P.NECK]).slerp((Vector3.UP * 0.95 - ahead * 0.30 * back / 0.75) * 0.9 * u, drink)
 		look.mood[1] = lerpf(look.mood[1], 0.35, drink)
+		if own:
+			_sip(look, r, i, drink)
 	wear(fig, look)
 	_faces[i] = look
 	_heads[i] = look.p[P.HEAD]
+
+
+## A garrafa na mão do lado livre, o que dá para a câmera: sobe da coxa, encosta na boca e desce.
+func _sip(look: Look, r: Rig2D, i: int, k: float) -> void:
+	var u := r.height_k
+	var s := 0 if _hand(i) < 0.0 else 1
+	var z := 1.0 if s == 0 else -1.0
+	var right: Vector3 = corner(i).right
+	var mouth := look.p[P.HEAD] + (look.eyes * 0.52 - look.crown * 0.27) * u
+	var hold := mouth + (look.eyes * 0.34 - Vector3.UP * 0.66 + right * z * 0.14) * u
+	Actor.reach(look.p, r, s, look.p[P.WR + s].lerp(hold, k), right * z * 0.9 - Vector3.UP * 0.8)
+	look.palms = Vector2(lerpf(0.42, 0.20, k), 0.42) if s == 0 else Vector2(0.42, lerpf(0.42, 0.20, k))
+	var g := grip(look, r, s)
+	# Na boca ela aponta para os lábios; na coxa fica em pé na mão.
+	var axis := Vector3.UP.slerp((mouth - g[0]).normalized(), smoothstep(0.55, 1.0, k))
+	var flat := axis.cross(look.eyes).normalized()
+	_sipping = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), g[0] + axis * 0.06 * u)
 
 
 ## Machucado o bastante para o cutman entrar.
@@ -245,7 +270,7 @@ func _drinks(i: int) -> float:
 		return _press * 0.8 if tool == "agua" else 0.0
 	if medical() or treat >= 0 or i != _who or _cares(i):
 		return 0.0
-	return smoothstep(0.35, 0.75, _since) * (1.0 - smoothstep(1.75, 2.15, _since))
+	return smoothstep(0.55, 1.15, _since) * (1.0 - smoothstep(2.75, 3.35, _since))
 
 
 func cast() -> void:
@@ -277,6 +302,8 @@ func cast() -> void:
 	if treat == _who or _cares(_who) or _hurt(_who):
 		_cutman(_who)
 	_aide(_who)
+	if _sipping != null:
+		thing("garrafa dele", _bottle).transform = _sipping
 
 
 func _stool(i: int) -> void:
@@ -297,9 +324,14 @@ func _coach(i: int, near: float) -> void:
 	var u := r.height_k
 	var c := corner(i)
 	var hand := _hand(i)
-	var at: Vector3 = c.seat + c.ahead * 2.45 * u + c.right * hand * 2.15 * u
+	# Curvado para a frente, com a cabeça abaixo da do atleta: quem fala olha para cima, e o rosto dele fica livre.
+	var at: Vector3 = c.seat + c.ahead * 3.05 * u + c.right * hand * 2.55 * u
 	var to: Vector3 = (_heads[i] - at) * FLAT
-	var look := knelt(r, fig.body, at, Actor.yaw_of(to), clock + i * 2.0, 0.06)
+	var look := knelt(r, fig.body, at, Actor.yaw_of(to), clock + i * 2.0, 0.30)
+	# Perto do rosto dele, nunca colado: quando o tronco sobe na gravação, o corpo inteiro recua o que passou.
+	var gap: Vector3 = (look.p[P.HEAD] - _heads[i]) * FLAT
+	if gap.length() < 2.15 * u:
+		move(look.p, gap.normalized() * (2.15 * u - gap.length()))
 	borrow_arms(look, r, "fala_solta" if i == 0 else "fala_outro", clock * 1.1 + i * 3.0, 0.9, hand < 0.0)
 	# Uma mão volta e meia segura o joelho dele.
 	var hold := smoothstep(0.2, 0.7, sin(clock * 0.9 + i)) * near
@@ -311,6 +343,8 @@ func _coach(i: int, near: float) -> void:
 	watch(look, _heads[i], 0.95)
 	look.mood = PackedFloat32Array(URGE)
 	look.mood[1] = 0.12 + 0.55 * absf(sin(clock * 7.9 + i)) * (0.55 + 0.45 * sin(clock * 1.9))
+	if near > 0.0 and _shot == "alto":
+		v._subjects.append(fig)
 	wear(fig, look)
 
 
@@ -435,7 +469,7 @@ func _hold(what: String, look: Look, r: Rig2D, s: int, point: Vector3, off: Vect
 			n.transform = Transform3D(Basis(flat, Vector3.UP, flat.cross(Vector3.UP)).scaled(Vector3.ONE * u), g[0])
 
 
-## O auxiliar do outro lado: a garrafa na boca, depois a bolsa de gelo na nuca.
+## O auxiliar do outro lado, com a bolsa de gelo na nuca dele.
 func _aide(i: int) -> void:
 	var r: Rig2D = v._tv.finish.aide(i)
 	if r == null:
@@ -444,35 +478,28 @@ func _aide(i: int) -> void:
 	var u := r.height_k
 	var side := _hand(i)
 	var c := corner(i)
-	var at: Vector3 = c.seat + c.right * side * 2.10 * u - c.ahead * 0.25 * u
+	var at: Vector3 = c.seat + c.right * side * 2.45 * u + c.ahead * 0.20 * u
 	var to: Vector3 = (_heads[i] - at) * FLAT
-	var look := idle(fig, at, rad_to_deg(Actor.yaw_of(to)) + 14.0 * side, "fala_outro", clock + 4.0, 0.5, 0.15, false)
-	squat(look, r, 0.35 * u, 0.15 * u)
-	lean(look.p, P.chest_of(look.p).z, -0.24)
+	var look := idle(fig, at, rad_to_deg(Actor.yaw_of(to)) + 10.0 * side, "fala_outro", clock + 4.0, 0.5, 0.15, false)
+	squat(look, r, 0.50 * u, 0.25 * u)
+	lean(look.p, P.chest_of(look.p).z, -0.42)
 	var face: Look = _faces[i]
 	var ch := P.chest_of(look.p)
 	var right := face.eyes.cross(face.crown).normalized()
-	var drink := _drinks(i) if treat < 0 else 0.0
 	var s := 1 if side > 0.0 else 0
 	var z := 1.0 if s == 0 else -1.0
 	var nape := face.p[P.NECK].lerp(face.p[P.HEAD], 0.35) - face.eyes * 0.66 * u + right * side * 0.30 * u
-	var mouth := face.p[P.HEAD] + (face.eyes * 0.50 - face.crown * 0.26) * u
-	var bottle := mouth + (face.eyes * 0.66 + Vector3.UP * 0.12 + right * side * 0.46) * u
-	Actor.reach(look.p, r, s, nape.lerp(bottle, drink), ch.z * z - Vector3.UP * 0.6)
+	Actor.reach(look.p, r, s, nape, ch.z * z - Vector3.UP * 0.6)
 	var o := 1 - s
 	var back := face.p[P.SH + (0 if side > 0.0 else 1)] + Vector3.UP * 0.34 * u
 	Actor.reach(look.p, r, o, back, -ch.z * z - Vector3.UP * 0.6)
 	look.palms = Vector2(0.2, 0.6) if s == 0 else Vector2(0.6, 0.2)
-	watch(look, mouth, 0.9)
+	watch(look, face.p[P.HEAD], 0.9)
 	look.mood = PackedFloat32Array(CAREFUL)
+	if _shot == "alto":
+		v._subjects.append(fig)
 	wear(fig, look)
-	var g := grip(look, r, s)
-	if drink > 0.35:
-		var axis := (mouth - g[0]).normalized()
-		var flat := axis.cross(Vector3.UP).normalized()
-		thing("agua", _bottle).transform = Transform3D(Basis(flat, axis, flat.cross(axis)).scaled(Vector3.ONE * u), g[0] + axis * 0.10 * u)
-	else:
-		thing("gelo", _bag).transform = Transform3D(Basis(right, face.crown, -face.eyes).scaled(Vector3.ONE * u), nape - face.eyes * 0.02 * u)
+	thing("gelo", _bag).transform = Transform3D(Basis(right, face.crown, -face.eyes).scaled(Vector3.ONE * u), nape - face.eyes * 0.02 * u)
 
 
 # --- Médico ---------------------------------------------------------------------------------
@@ -663,14 +690,24 @@ func lens(dt: float, cut: bool) -> void:
 		want = "exame" if _exam < FINGER else "veredito"
 	elif _cares(_who) and _since > 1.3 or _seen[_who] % 2 == 1 and _hurt(_who) and _since > 1.3 and _since < 1.9:
 		want = "rosto"
+	elif _seen[_who] % 2 == 1:
+		want = "alto"
 	if want != _shot:
 		_shot = want
 		cut = true
 		v._snap = false
-		_yaw = float(c.yaw) + {"canto": 0.46, "rosto": 0.16, "exame": 1.05, "veredito": 0.95}[want] * -hand
+		_yaw = float(c.yaw) + {"canto": 0.46, "alto": 0.62, "rosto": 0.16, "exame": 1.05, "veredito": 0.95}[want] * -hand
 	_yaw += dt * 0.025 * hand
 	var head := p[P.HEAD]
 	match _shot:
+		"alto":
+			# A câmera de mão dentro da jaula, por cima dos ombros de quem está agachado: olha para baixo, perto e aberta, e
+			# a torcida aparece atrás da tela.
+			v._cam.fov = 44.0 if not narrow else 58.0
+			var near_in := 0.0 if AppSettings.reduce_motion else 0.35 * smoothstep(0.0, 4.5, _since)
+			var look_at: Vector3 = head + (Vector3.DOWN * (1.0 if not narrow else 1.4) + c.ahead * 0.55 + c.right * hand * (0.85 if not narrow else 0.35)) * u
+			var from := look_at + eye(_yaw, deg_to_rad(27.0)) * (7.6 - near_in) * u
+			place(from + sway(v._t) * 1.1, look_at, 4.0, dt, cut)
 		"rosto":
 			if treat >= 0:
 				v._cam.fov = 40.0 if not narrow else 46.0

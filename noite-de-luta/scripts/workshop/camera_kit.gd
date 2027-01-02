@@ -77,7 +77,7 @@ static func look(league := {}) -> Dictionary:
 
 # --- Direção -----------------------------------------------------------------------------------
 
-const GROUND := ["fechado", "cima", "lateral", "aberto", "cima"]
+const GROUND := ["fechado", "aberto", "lateral", "aberto", "cima"]
 
 
 ## A ordem dos cortes só com os planos escolhidos. Um plano que a ordem do jogo não usa também entra.

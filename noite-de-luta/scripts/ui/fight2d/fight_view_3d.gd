@@ -2749,6 +2749,8 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 ## juntas da transmissão e ficam fora da árvore de desenho quando saem de cena.
 func _guest(rig: Rig2D, depth: float, walking := false) -> Dictionary:
 	if not _cast.has(rig):
+		if rig.duty in WalkHat3D.CREW:
+			rig.tee_cap_mark = brain._tv_mark()
 		_cast[rig] = _build_fighter(rig)
 	var fig: Dictionary = _cast[rig]
 	fig.root.visible = true
@@ -3622,11 +3624,12 @@ func _round_sign(fig: Dictionary, n := 0) -> void:
 ## e de lado) e de cima (no chão mostra bem quem está por cima). Corta de plano a cada poucos
 ## segundos, corta para o fechado no knockdown e no fim, e enquadra a dupla inteira sozinho
 ## (cabeça e pés sempre dentro).
+## `mat`: a altura com a luta no chão. A principal é a mesma do alto da grade, só que fechada nos dois.
 const SHOTS := {
-	"aberto": {"yaw": 0.22, "pitch": 13.0, "pad": 1.31},
-	"lateral": {"yaw": -0.15, "pitch": 6.0, "pad": 1.24},
-	"fechado": {"yaw": 0.48, "pitch": 8.0, "pad": 1.0},
-	"cima": {"yaw": 0.1, "pitch": 64.0, "pad": 1.3},
+	"aberto": {"yaw": 0.22, "pitch": 13.0, "pad": 1.31, "mat": 21.0},
+	"lateral": {"yaw": -0.15, "pitch": 6.0, "pad": 1.24, "mat": 8.0},
+	"fechado": {"yaw": 0.48, "pitch": 8.0, "pad": 1.0, "mat": 10.0},
+	"cima": {"yaw": 0.1, "pitch": 42.0, "pad": 1.24},
 	"grua": {"yaw": 0.30, "pitch": 22.0, "pad": 1.4},
 	"baixa": {"yaw": 0.40, "pitch": 1.5, "pad": 1.2},
 	"rosto": {"yaw": 0.60, "pitch": 2.0, "pad": 1.2},
@@ -3686,9 +3689,9 @@ var _struck := 1 ## quem recebeu o golpe do replay
 ## `clear` é quanto espaço, em U, sobra entre os dois quadris na imagem: a câmera nunca gira além disso.
 ## `crop` corta até o joelho, como a câmera da beira da jaula (some quando alguém chuta ou derruba).
 const LIVE := {
-	"aberto": {"fov": 30.0, "pitch": 8.6, "fill": 0.86, "side": 0.22, "tall": 0.62, "clear": 2.9, "crop": 0.0, "hold": 8.4, "hand": 0.0},
-	"lateral": {"fov": 26.0, "pitch": 5.4, "fill": 0.916, "side": 0.52, "tall": 0.84, "clear": 2.5, "crop": 0.35, "hold": 5.0, "hand": 1.0},
-	"fechado": {"fov": 25.0, "pitch": 3.6, "fill": 0.945, "side": 0.70, "tall": 0.94, "clear": 2.4, "crop": 1.0, "hold": 4.4, "hand": 1.0},
+	"aberto": {"fov": 25.0, "pitch": 16.5, "fill": 0.87, "side": 0.20, "tall": 0.60, "clear": 2.9, "crop": 0.0, "hold": 8.4, "hand": 0.0},
+	"lateral": {"fov": 25.0, "pitch": 4.6, "fill": 0.93, "side": 0.44, "tall": 0.84, "clear": 2.5, "crop": 1.35, "hold": 5.0, "hand": 1.0},
+	"fechado": {"fov": 23.0, "pitch": 3.2, "fill": 0.95, "side": 0.66, "tall": 0.94, "clear": 2.4, "crop": 1.6, "hold": 4.4, "hand": 1.0},
 	"ombro": {"fov": 33.0, "pitch": 7.4, "fill": 0.93, "side": 1.06, "tall": 1.14, "clear": 1.85, "crop": 1.0, "hold": 3.8, "hand": 1.2},
 	"baixa": {"fov": 40.0, "pitch": 0.8, "fill": 0.95, "side": 0.46, "tall": 0.70, "clear": 2.6, "crop": 0.0, "hold": 4.2, "hand": 0.7},
 	"grua": {"fov": 29.0, "pitch": 21.0, "fill": 0.76, "side": 0.30, "tall": 0.56, "clear": 2.7, "crop": 0.0, "hold": 4.6, "hand": 0.0},
@@ -3753,6 +3756,8 @@ func _face_cut(delta: float, lull: bool) -> String:
 	_study = _study + delta if standing and lull else 0.0
 	if not standing or not lull or _face_rest > 0.0 or _shot == "grua" or _shot_age < 1.4:
 		return ""
+	if _backdrop_busy(_face_next if _face_next >= 0 else _shot_n % 2):
+		return ""
 	if _face_next >= 0:
 		_face_of = _face_next
 		_face_next = -1
@@ -3761,8 +3766,22 @@ func _face_cut(delta: float, lull: bool) -> String:
 		_face_next = 1 - _face_of
 	else:
 		return ""
-	_face_rest = 11.0
+	_face_rest = 15.0
 	return "rosto"
+
+
+## O árbitro colado atrás de quem a lente mostraria: o corte espera ele andar.
+func _backdrop_busy(i: int) -> bool:
+	if _ref_fig.is_empty() or not _ref_fig.root.visible or not _ref_fig.has("ground"):
+		return false
+	var f: Dictionary = _figs[i]
+	var face: Vector3 = f.frame_face
+	var ahead := atan2(face.x, face.z)
+	var turn := -signf(sin(ahead)) if absf(sin(ahead)) > 0.05 else 1.0
+	var yaw := ahead + turn * _clear_backdrop(f.frame_head, ahead, turn)
+	var man := ((_ref_fig.ground as Vector3) - (f.frame_head as Vector3)) * Vector3(1, 0, 1)
+	var away := Vector3(-sin(yaw), 0, -cos(yaw))
+	return man.length() < 9.0 and man.dot(away) > 0.0 and away.angle_to(man.normalized()) < 0.36
 
 
 var _face_open := 0.86
@@ -3802,8 +3821,8 @@ func _follow_face(delta: float, cut: bool, aspect: float) -> void:
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var axis := Vector3(sin(yaw) * 0.999, 0.03, cos(yaw) * 0.999)
 	var aim: Vector3 = f.frame_head
-	aim.y -= 0.34 * h
-	var dist := 3.05 * h / (2.0 * tv) * maxf(1.0, 0.82 / aspect)
+	aim.y -= 0.62 * h
+	var dist := 3.7 * h / (2.0 * tv) * maxf(1.0, 0.82 / aspect)
 	_cam_look = _cam_look.lerp(aim, 1.0 if cut else 1.0 - exp(-5.2 * delta))
 	if cut:
 		_live_yaw = yaw
@@ -3949,7 +3968,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	# Com uma lente mais longa, o atleta mais próximo não encobre o outro
 	# quando os dois avançam na diagonal. No controle direto o eixo é fixo.
 	if _shot == "aberto" and brain.direct_side() < 0 and not still and AppSettings.cinema:
-		_cam.fov = lerpf(_cam.fov, 23.5, smoothstep(1.0, 1.55, aspect))
+		_cam.fov = lerpf(30.0, _cam.fov, smoothstep(1.0, 1.55, aspect))
 	if cut:
 		_live_side = _pick_side(_shot)
 		_pair_yaw = _across()
@@ -4009,7 +4028,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		# guarda ficam na reprise, quando o contato já foi mostrado.
 		var angle := lerpf(_arc, minf(_arc, lerpf(0.34, 0.50, _tallness())), _tight)
 		yaw = _pair_yaw + clampf(yaw - _pair_yaw, -angle, angle)
-		pitch = lerpf(pitch, deg_to_rad(12.0), _tight)
+		pitch = lerpf(pitch, maxf(pitch, deg_to_rad(12.0)), _tight)
 	_live_yaw = yaw
 	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
@@ -4441,7 +4460,7 @@ func _direct(delta: float) -> void:
 		_down_for = 0.0 if falling or String(brain.st.get("pos", "solto")) != "chao" else _down_for + delta
 		var ground := String(brain.st.get("pos", "solto")) == "chao" and (_down_for > DOWN_HOLD or _last_ground)
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
-			want = _kit.mat("fechado" if _floor._walled else "cima")
+			want = _kit.mat("fechado" if _floor._walled else "aberto")
 			_shot_left = 3.55
 		elif (_shot_left <= 0.0 and lull) or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
 			want = _pick_shot()
@@ -4508,15 +4527,16 @@ func _direct(delta: float) -> void:
 	if _scene == "luta" and not rep and not brain._ended and _shot != "cima":
 		# O operador acompanha a roda da luta em volta da grade, então os dois rostos aparecem.
 		yaw += 0.26 * sin(_t * 0.19) + 0.14 * sin(_t * 0.083 + 1.3)
+	var tilt := 27.0 if detail else float(sp.get("mat", sp.pitch)) if _scene == "luta" and _on_mat() else float(sp.pitch)
 	if cut:
 		_side = 0.0
-		if _scene == "luta" and _shot != "cima" and _on_mat():
-			_side = _open_side(yaw, deg_to_rad(27.0 if detail else float(sp["pitch"]))) - yaw
+		if _scene == "luta" and (_shot != "cima" or brain.direct_side() < 0) and _on_mat():
+			_side = _open_side(yaw, deg_to_rad(tilt)) - yaw
 			_last_yaw = yaw + _side
 	yaw += _side
 	if AppSettings.reduce_motion:
 		yaw = 0.0
-	var pitch := deg_to_rad(27.0 if detail else float(sp["pitch"]))
+	var pitch := deg_to_rad(tilt)
 	# O locutor, a entrada e o anúncio de cada canto têm planos separados.
 	# Afastar na passagem do nome para a ficha mostra a arena antes do toque.
 	var portrait := _scene in ["azul","vermelho","locutor","vitoria","festa"]
