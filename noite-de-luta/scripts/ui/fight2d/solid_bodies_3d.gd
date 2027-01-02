@@ -59,6 +59,8 @@ const TURNS := 10
 const SCAN := 4 ## De quantas em quantas voltas todos os pares são olhados; no meio, só os que estão se tocando.
 const PULL := 4.0 ## O desvio que não faz mais falta some nesse ritmo (1/s).
 const CARRY := 1.5 ## O mais que o tronco sai do lugar da ficha, em U.
+const SETTLE := 24.0 ## Com que pressa o tronco vai para o lugar em que cabe, em 1/s.
+const HEAVE := 110.0 ## O mais que ele acelera nesse caminho, em U/s² (cerca de 2,4 g).
 const ORBIT := 9.0 ## Quanto um tronco roda em volta do outro, em rad/s.
 const SPEED := 16.0 ## O mais que o tronco anda na tela, em U/s.
 const SWING := 13.0 ## Quanto cada osso pode girar para sair do outro, em rad/s.
@@ -71,6 +73,7 @@ const BONES: Array[Vector2i] = [Vector2i(HP, KN), Vector2i(HP + 1, KN + 1), Vect
 
 ## O desvio de cada corpo no quadro anterior: quanto o tronco andou e quanto cada osso girou.
 var _shift: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _pace: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] ## A velocidade dele, em U/s.
 var _turn: Array = [[], []]
 var _seen: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _way := {}
@@ -134,6 +137,7 @@ func fit(i: int, waist: float, hips: float, forearm: float, calf: float, own := 
 
 
 func clear() -> void:
+	_pace = [Vector3.ZERO, Vector3.ZERO]
 	_shift = [Vector3.ZERO, Vector3.ZERO]
 	_turn = [[], []]
 	_seen = [PackedVector3Array(), PackedVector3Array()]
@@ -293,7 +297,25 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		_move(b, HIP, extra)
 	for i in 2:
 		var to := a if i == 0 else b
-		_shift[i] = (_shift[i] + (to[HIP] - raw[i][HIP] - _shift[i]) * soft).limit_length(CARRY * units[i])
+		# O tronco tem massa: ganha e perde velocidade aos poucos até o lugar em que os dois cabem. Ir direto ao pedido de cada
+		# quadro, que muda com a mão e o joelho do outro, fazia a cabeça e a bacia tremerem na lona.
+		var spot := to[HIP] - raw[i][HIP]
+		if grab >= 0 or _held != Vector2.ZERO:
+			# Com o peito colado nas costas os dois são um corpo só: a pegada não espera.
+			var moved := (_shift[i] + (spot - _shift[i]) * soft).limit_length(CARRY * units[i])
+			_pace[i] = (moved - _shift[i]) / maxf(dt, 0.001)
+			_shift[i] = moved
+		elif dt > 0.0:
+			var rate := SETTLE * haste
+			var gap := _shift[i] - spot
+			var ahead := (_pace[i] + gap * rate) * dt
+			var fade := exp(-rate * dt)
+			var next := spot + (gap + ahead) * fade
+			var pace := (next - _shift[i]) / dt
+			pace = _pace[i] + (pace - _pace[i]).limit_length(HEAVE * haste * haste * units[i] * dt)
+			var moved := (_shift[i] + pace * dt).limit_length(CARRY * units[i])
+			_pace[i] = (moved - _shift[i]) / dt
+			_shift[i] = moved
 		if _seen[i].size() > BONES.size():
 			var was := _seen[i][BONES.size()]
 			_shift[i] = was + (raw[i][HIP] + _shift[i] - was).limit_length(SPEED * haste * units[i] * dt) - raw[i][HIP]

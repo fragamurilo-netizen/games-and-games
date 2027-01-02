@@ -27,9 +27,7 @@ static func doc() -> Dictionary:
 static func graus(city: String, nation: String) -> Vector2:
 	var d := doc()
 	var here: Dictionary = (d.cidades as Dictionary).get(nation, {})
-	var p: Variant = here.get(city)
-	if p == null and city.contains(","):
-		p = here.get(city.get_slice(",", 0))
+	var p: Variant = here.get(_grafia(here, city))
 	if p == null:
 		p = (d.paises as Dictionary).get(nation)
 	return Vector2(p[0], p[1]) if p != null else Vector2(-38.0, 20.0)
@@ -41,7 +39,21 @@ static func nome(city: String) -> String:
 
 
 static func conhece(city: String, nation: String) -> bool:
-	return ((doc().cidades as Dictionary).get(nation, {}) as Dictionary).has(city)
+	var here: Dictionary = (doc().cidades as Dictionary).get(nation, {})
+	return here.has(_grafia(here, city))
+
+
+## A cidade como está no atlas: sem o estado ("Las Vegas, NV") e no nome de lá ("Joanesburgo" é Johannesburg).
+static func _grafia(here: Dictionary, city: String) -> String:
+	if here.has(city):
+		return city
+	var plain := city.get_slice(",", 0)
+	if here.has(plain):
+		return plain
+	for k: String in here:
+		if String(Pauta.CITY.get(k, "")) == plain:
+			return k
+	return city
 
 
 static func _miller(lat: float) -> float:

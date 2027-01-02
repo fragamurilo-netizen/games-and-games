@@ -18,6 +18,8 @@ const EASE := 22.0
 ## Aceleração máxima do tronco que se afasta do outro, em U/s².
 const HEAVE := 120.0
 const HEAVE_DEEP := 1400.0
+## A mesma, com os dois na lona: ali a separação só arruma o encaixe e não pode aparecer como tranco.
+const SETTLE := 70.0
 const ANKLE := 0.95
 ## Quanto a canela pode passar para a frente da linha da coxa (seno do ângulo): o joelho quase não estica além de reto.
 const KNEE_OVER := 0.06
@@ -201,6 +203,8 @@ class Fighter3:
 	var shift := Vector3.ZERO
 	var core := Vector3.ZERO
 	var moved := false
+	## Deitado na lona, com o outro por cima.
+	var lies := false
 	## Distância do centro até a tela, zero sem grade: junto dela o joelho não estica a perna.
 	var wall := 0.0
 	## A perna do chute gravado vem com o corpo atrás: diante de um braço, é ele que sai da frente ou fica prensado.
@@ -259,9 +263,13 @@ class Fighter3:
 			backs.append(frames[-1].affine_inverse())
 			core += frames[-1].origin
 		core /= vol.blobs.size()
+		lies = bool(f.get("lands", false)) and core.y < 1.0 * u
 
 	func carry(by: Vector3) -> void:
-		var left := (shift + by).limit_length(TRUNK_ROOM * u) - shift
+		var to := (shift + by).limit_length(TRUNK_ROOM * u)
+		if lies:
+			to.y = maxf(to.y, 0.0)
+		var left := to - shift
 		if left.length_squared() < 0.00000001:
 			return
 		shift += left
@@ -615,6 +623,11 @@ static func _pull(s: Fighter3) -> void:
 ## A correção pronta para mostrar: com o peso do momento e sem pular de um quadro para o outro.
 static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int) -> void:
 	var last: Dictionary = s.f.get("parting", {})
+	if last.is_empty() and bool(s.f.get("lands", false)):
+		# Os dois acabam de ir para a lona depois de um knockdown: o espaço entre eles abre a partir daqui, e não num quadro.
+		var none := PackedVector3Array()
+		none.resize(s.at.size())
+		last = {"tick": tick - 1, "by": none, "shift": Vector3.ZERO}
 	if not s.moved and last.is_empty():
 		if trunk:
 			var none := PackedVector3Array()
@@ -631,14 +644,19 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 		var most := EASE * s.u * dt
 		var had: PackedVector3Array = last.by
 		s.shift = (last.shift as Vector3) + (s.shift - (last.shift as Vector3)).limit_length(most)
-		if trunk and dt > 0.0 and bool(s.f.get("tie_feet", false)):
+		if trunk and dt > 0.0 and (bool(s.f.get("tie_feet", false)) or bool(s.f.get("lands", false))):
 			# Agarrados em pé. O tronco tem massa: a separação ganha e perde velocidade aos poucos, e a mão e o joelho vão junto com ele.
 			var before: Vector3 = last.get("pace", Vector3.ZERO)
 			var asked: Vector3 = s.shift
 			pace = (asked - (last.shift as Vector3)) / dt
 			# Encosto de leve entra macio. Corpo que já afundou no outro sai depressa.
 			var lag := asked.distance_to((last.shift as Vector3) + before * dt) / s.u
-			pace = before + (pace - before).limit_length(lerpf(HEAVE, HEAVE_DEEP, smoothstep(0.07, 0.22, lag)) * s.u * dt)
+			var heave := SETTLE if bool(s.f.get("lands", false)) else lerpf(HEAVE, HEAVE_DEEP, smoothstep(0.07, 0.22, lag))
+			if bool(s.f.get("lands", false)):
+				# Freia a tempo de parar no lugar: sem isso o corpo passava dele e voltava balançando.
+				var way := asked - (last.shift as Vector3)
+				pace = way.limit_length(minf(way.length(), 0.8 * sqrt(2.0 * heave * s.u * way.length()) * dt)) / dt
+			pace = before + (pace - before).limit_length(heave * s.u * dt)
 			s.shift = ((last.shift as Vector3) + pace * dt).limit_length(TRUNK_ROOM * s.u)
 			for n in by.size():
 				if n < 8 or n in [10, 11]:
@@ -897,8 +915,16 @@ static func _trunks(one: Fighter3, two: Fighter3) -> bool:
 			if deep <= 0.001:
 				continue
 			any = true
-			one.carry(dir * deep * 0.5)
-			two.carry(-dir * deep * 0.5)
+			var up := dir * deep * 0.5
+			var down := -up
+			if one.lies or two.lies:
+				# Quem já está deitado não afunda na lona: o que ele desceria sobe no corpo de quem está por cima.
+				var rest := maxf(0.0, -down.y) if two.lies else 0.0
+				var sunk := maxf(0.0, -up.y) if one.lies else 0.0
+				up.y += rest + sunk
+				down.y += rest + sunk
+			one.carry(up)
+			two.carry(down)
 	return any
 
 

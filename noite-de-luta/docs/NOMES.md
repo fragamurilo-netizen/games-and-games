@@ -39,6 +39,13 @@ marca, `NameGenerator.recall` usa as listas antigas. Por isso `names.json`, `fig
 
 `0_dados.txt` vem de `gera_base.py`, que precisa das fontes baixadas à parte.
 
+## Atletas de referência
+
+Muitas provas de animação e de luta medem um par de atletas sorteado por uma semente, com limite fixo. Como o nome
+entra em sorteios do jeito de cada um, mexer numa lista trocaria o par medido. Com `CAGEPULSE_ATLETAS=referencia`, o
+Godot do editor gera os atletas de antes das listas novas, iguais campo por campo. Os trabalhos de corpo e luta da
+integração contínua usam assim; os de mundo, carreira, loja e UFC usam os nomes novos. O jogo exportado ignora isso.
+
 ## Fontes
 
 - Brasil: IBGE, Censo 2022, API de nomes (frequência, sexo, idade mediana e ranking por estado).

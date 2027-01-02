@@ -309,6 +309,9 @@ func step(brain: FightStage2D, figs: Array) -> void:
 			_lift.append(_carried(last[0]))
 	if want and not flow and (_g == "" or weight <= 0.0 and not live):
 		_begin(brain, state)
+		for i in 2:
+			var seen: Array = figs[i].get("spots", [])
+			_left[i] = seen[0] if seen.size() == 3 and weight <= 0.0 else PackedVector3Array()
 	if want or weight > 0.0:
 		_grip(brain, held, type, p, dt)
 		if held == "":
@@ -319,6 +322,8 @@ func step(brain: FightStage2D, figs: Array) -> void:
 	if want and (flow or cut or not _lift.is_empty()):
 		weight = 1.0
 	cut = false
+	if not want or weight >= 1.0:
+		_left = [PackedVector3Array(), PackedVector3Array()]
 	weight = move_toward(weight, 1.0 if want else 0.0, dt / (0.42 if want else (0.85 if brain._ended else 0.36) + 0.2 * absf(_twist())))
 	if weight <= 0.0 and not ground:
 		clear()
@@ -350,6 +355,10 @@ func playing() -> bool:
 func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
 	if _g == "":
 		return goal
+	if live and weight < 1.0 and (_left[i] as PackedVector3Array).size() == LooseBody.COUNT and not (shown[i] as PackedVector3Array).is_empty():
+		# Quem chega à lona depois de um knockdown sai da pose em que está. A da transmissão, no mesmo quadro, já é outra: os dois
+		# pulavam para ela e vinham tremendo até a posição.
+		return LooseBody.blend(_left[i], shown[i], smoothstep(0.0, 1.0, weight))
 	var body := goal
 	var turn := _twist()
 	if absf(turn) > 0.001 or _flat.distance_squared_to(_at) > 0.0001:
@@ -366,6 +375,8 @@ func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
 
 
 var _keeps := false
+## A pose que estava na tela quando o chão assumiu, enquanto ele ainda entra.
+var _left := [PackedVector3Array(), PackedVector3Array()]
 
 
 ## Nenhuma mão nem pé troca de lugar num quadro, e o cotovelo não vira para o outro lado de repente.

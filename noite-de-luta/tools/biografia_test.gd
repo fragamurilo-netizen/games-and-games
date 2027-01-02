@@ -9,6 +9,7 @@ var _checks := 0
 var _lang := ""
 const BROKEN := ["%s", "%d", "<null>", "Null", "  ", " .", " ,", ",,", "..", "()", "[]", "{", "}", " 1 vitórias", "uma vitórias", "uma derrotas", "nenhuma derrotas", "zero", "-1º", "99999"]
 const LEFT := [" não ", " uma ", " foi ", " também ", " dele ", " dela ", " até ", "ação ", " lutas ", " cinturão"]
+static var NAMES := RegEx.create_from_string("\\p{Lu}\\w*ação\\b|\\bdela (?=\\p{Lu})")
 
 
 func check(ok: bool, what: String) -> void:
@@ -93,8 +94,10 @@ func _read(w: GameWorld, f: Fighter, bio: Dictionary) -> void:
 	for t: String in _plain(bio):
 		# No Mundo real há história escrita só em português: a cobrança é a do mundo da loja.
 		if _lang != "" and not bool(CareerLog.of(w, f).real) and not OS.get_cmdline_user_args().has("--real"):
+			# Sobrenome não conta: Anunciação e "dela Cruz" são de gente.
+			var bare := NAMES.sub(t, "", true)
 			for b: String in LEFT:
-				check(not t.contains(b), "%s: ficou em português: %s" % [who, t.substr(0, 220)])
+				check(not bare.contains(b), "%s: ficou em português: %s" % [who, t.substr(0, 220)])
 		for b: String in BROKEN:
 			check(not t.contains(b), "%s: \"%s\" em: %s" % [who, b, t.substr(0, 220)])
 	check(String(bio.title) != "" and String(bio.lead) != "", "%s sem abertura" % who)

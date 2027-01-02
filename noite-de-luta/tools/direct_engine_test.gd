@@ -7,6 +7,7 @@ var _checks := 0
 var _errors := 0
 var _a: Fighter
 var _b: Fighter
+var _grappler: Fighter
 
 
 func _expect(ok: bool, tag: String) -> void:
@@ -225,6 +226,19 @@ func _record(fps: int, narrate := true) -> FightEngine:
 	return e
 
 
+func _guarding(number: int) -> FightEngine:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = number
+	var e := FightEngine.new()
+	e.setup(_a, _grappler, 1, false, rng, {"narrate": false, "timeline": true, "adjustments": true})
+	e.begin_round()
+	e.set_control(0)
+	for n in 300:
+		if not e.direct_step(1.0, Vector2.ZERO, "guarda"):
+			break
+	return e
+
+
 func _determinism() -> bool:
 	var first := _record(30)
 	for fps in [60, 120]:
@@ -232,24 +246,24 @@ func _determinism() -> bool:
 		_expect(first.beats == other.beats and first.timeline == other.timeline and first.rng.state == other.rng.state, "lances a %d FPS" % fps)
 	var cpu := _record(60, false)
 	_expect(first.round_stats == cpu.round_stats and first.reel.pack() == cpu.reel.pack(), "controle sem palco")
-	# Só guardar pode levar ao chão e a uma finalização: depende de o rival saber finalizar, o que acontece
-	# em um de cada três pares sorteados. O par 902 termina antes da buzina na sequência 88.
-	# A 89, com o par de sempre, cobre todo o round e os três juízes.
-	var usual := [_a, _b]
-	_pair(902)
-	var held := _fight(0, 88, {"narrate": false, "timeline": true, "adjustments": true})
-	for n in 300:
-		if not held.direct_step(1.0, Vector2.ZERO, "guarda"):
+	# Só guardar contra um lutador de chão pode acabar em finalização, ou durar o round todo até os três juízes.
+	# A semente de cada caso muda quando o gerador de atletas muda, por isso a prova procura as duas.
+	var held: FightEngine
+	var complete: FightEngine
+	for number in range(88, 128):
+		var e := _guarding(number)
+		if held == null and e.finished and e.finalize().method == "FIN":
+			held = e
+		elif complete == null and not e.finished:
+			complete = e
+		if held != null and complete != null:
 			break
+	if held == null or complete == null:
+		_expect(false, "40 lutas só na guarda sem os dois desfechos")
+		return true
 	_expect(held.finished and held.t < 300.0 and held.s[0].total.sig_att == 0, "interrupção antes da buzina")
-	_expect(held.finalize().method == "FIN" and held.result.winner == 1, "finalização em guarda passiva")
+	_expect(held.result.method == "FIN" and held.result.winner == 1, "finalização em guarda passiva")
 	print("Luta em guarda: %.2f s, %s, %d ataques do rival" % [held.t, held.result.method, held.s[1].total.sig_att])
-	_a = usual[0]
-	_b = usual[1]
-	var complete := _fight(0, 89, {"narrate": false, "timeline": true, "adjustments": true})
-	for n in 300:
-		if not complete.direct_step(1.0, Vector2.ZERO, "guarda"):
-			break
 	_expect(not complete.round_live and complete.t == 300.0, "duração regulamentar")
 	_expect(complete.timeline[0][0] + complete.timeline[0][1] + complete.timeline[0][2] == roundi(complete.t), "tempo por fase")
 	_expect(complete.s[0].total.sig_att == 0 and complete.s[1].total.sig_att > 0, "sem ataques automáticos do jogador")
@@ -258,15 +272,12 @@ func _determinism() -> bool:
 	return true
 
 
-func _pair(seed_v: int) -> void:
+func _initialize() -> void:
 	var w := GameWorld.new()
-	w.rng.seed = seed_v
+	w.rng.seed = 907
 	_a = FighterGenerator.make(w, "M77", 67.0)
 	_b = FighterGenerator.make(w, "M77", 67.0)
-
-
-func _initialize() -> void:
-	_pair(907)
+	_grappler = FighterGenerator.make(w, "M77", 67.0, 0, false, "", "bjj")
 	for test: Callable in [_input_test, _boundaries, _contexts, _submissions, _determinism]:
 		_expect(test.call() == true, test.get_method())
 	print("Controle direto: %d verificações, %d falhas" % [_checks, _errors])
