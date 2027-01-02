@@ -8,6 +8,7 @@ const SCREENS := {
 	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
+	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
 	"promo": "res://scripts/ui/screens/promo_screen.gd",
 	"athlete_create": "res://scripts/ui/screens/athlete_create_screen.gd",
@@ -117,7 +118,7 @@ var _dark_theme: Theme = null
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
-	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete_camp",
+	"atleta": {"hub": "athlete_home", "rankings": "athlete", "athlete_train": "athlete_camp",
 		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
 		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
 		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",

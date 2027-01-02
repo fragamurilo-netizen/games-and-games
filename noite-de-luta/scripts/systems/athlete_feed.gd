@@ -400,6 +400,31 @@ static func keep_photo(w: GameWorld, f: Fighter, img: Image, score: float) -> vo
 	_write(img, path)
 
 
+## A foto de quando ele saiu da academia pela última vez: é ela que abre a tela inicial do celular.
+static func keep_home(w: GameWorld, f: Fighter, img: Image, flat := false) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Promo.FOLDER))
+	var path := Promo.file(w, "casa")
+	state(w, f)["casa"] = {"w": w.week, "p": path, "g": int(w.athlete.get("home", -1)), "d": flat}
+	home_shot = ImageTexture.create_from_image(img)
+	_write(img, path)
+
+
+## A mesma foto, já na memória enquanto o jogo está aberto.
+static var home_shot: Texture2D
+
+
+static func home(w: GameWorld, f: Fighter, flat := false) -> Texture2D:
+	var c: Dictionary = state(w, f).get("casa", {})
+	# Tirada em pé, ele fica no canto que a tela deitada cobre: aí vale o retrato.
+	if c.is_empty() or flat and not bool(c.get("d", false)) or w.week - int(c.w) > 6 or int(c.get("g", -1)) != int(w.athlete.get("home", -1)) or not FileAccess.file_exists(String(c.p)):
+		return null
+	if home_shot == null:
+		var img := Image.load_from_file(String(c.p))
+		if img != null and not img.is_empty():
+			home_shot = ImageTexture.create_from_image(img)
+	return home_shot
+
+
 ## Gravar a imagem custa alguns quadros: fica para outra linha. A tarefa é recolhida no fim; esquecida, ela derruba o
 ## jogo na hora de fechar.
 static func _write(img: Image, path: String) -> void:

@@ -130,6 +130,12 @@ func _ready() -> void:
 			await _novice_camp()
 		"profissional":
 			await _pro()
+		"casa":
+			await _home()
+		"fotos_casa":
+			await _stills()
+		"saida":
+			await _leave()
 		"nada":
 			pass
 	await _bye()
@@ -221,6 +227,139 @@ func _novice_camp() -> void:
 	UIManager.current().refresh()
 	await frames(8)
 	await shot("03_depois")
+
+
+## Sai da academia de verdade e volta para a tela inicial com a foto tirada na porta.
+func _leave() -> void:
+	const Feed := preload("res://scripts/systems/athlete_feed.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	f.condition = float(arg("condicao", "88"))
+	if arg("luta", "") != "":
+		_book_fight()
+	UIManager.goto("hub")
+	await frames(6)
+	UIManager.push("place")
+	await frames(20)
+	var s := UIManager.current()
+	check(s.screen_name == "place", "Na academia")
+	await run(1.5)
+	RenderingServer.render_loop_enabled = true
+	s._door("menu")
+	for i in 30:
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = false
+	check(UIManager.current().screen_name == "hub", "De volta à tela inicial")
+	check(Feed.home(w, f) != null, "Foto da saída guardada: %s" % (Feed.home(w, f).get_size() if Feed.home(w, f) != null else Vector2.ZERO))
+	UIManager.current().refresh()
+	await faces()
+	await shot("01_casa_com_foto")
+	if Feed.home_shot != null:
+		Feed.home_shot.get_image().save_png(out_dir.path_join("02_foto.png"))
+
+
+## As fotos da academia vazia de dono que vão no pacote (assets/ui/atleta/academia_N.webp), do mesmo lugar da câmera da tela inicial.
+func _stills() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	for tier in 3:
+		var s: Control = load("res://scripts/ui/home/home_stage.gd").new()
+		get_tree().root.add_child(s)
+		s.size = Vector2(1600, 900)
+		s.area = Rect2(0.347, 0.035, 0.387, 0.90)
+		s.build(w, f, tier, true)
+		s._queue.pop_front()
+		await frames(3)
+		s._view.hero.root.visible = false
+		for i in 200:
+			s._process(0.034)
+			s._view._process(0.034)
+			if i % 20 == 0:
+				await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
+			s._view._process(0.05)
+			await RenderingServer.frame_post_draw
+		var img: Image = s._view._view.get_texture().get_image()
+		RenderingServer.render_loop_enabled = false
+		img.convert(Image.FORMAT_RGB8)
+		img.save_png(out_dir.path_join("academia_%d.png" % tier))
+		photos += 1
+		print("academia ", tier, " ", img.get_size())
+		s.queue_free()
+		await frames(3)
+
+
+## A tela inicial em cada momento da carreira. --estados=livre,inscrito,luta,semana,lesao,venceu,perdeu,cansado,fim
+func _home() -> void:
+	const Rt := preload("res://scripts/systems/athlete_camp.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	if Am.on(w):
+		_novice()
+	var n := 0
+	for k: String in arg("estados", "livre,inscrito" if Am.on(w) else "livre,luta,semana,lesao").split(","):
+		f.injury = {}
+		f.suspension = 0
+		f.condition = 88.0
+		f.retired = false
+		f.last_fight_week = w.week - 9
+		if f.bout_id >= 0:
+			w.bouts.erase(f.bout_id)
+			f.bout_id = -1
+		match k:
+			"inscrito":
+				Am.state(w)["entry"] = {}
+				for ev: Dictionary in Am.calendar(w, f, w.week + 1, w.week + 30):
+					if Am.gate(w, f, ev) == "" and String(ev.k) != "inter":
+						Am.enter(w, f, ev)
+						break
+			"luta", "semana":
+				var b := _book_fight()
+				b.week = w.week + (5 if k == "luta" else 0)
+				var ev := w.event(b.event_id)
+				if ev != null:
+					ev.week = b.week
+				Rt.reset_plan(w, f)
+			"lesao":
+				f.injury = {"name": "Lesão no joelho", "weeks": 6}
+			"venceu", "perdeu":
+				f.last_fight_week = w.week
+				f.history.append({"week": w.week, "opp": -1, "opp_name": "Rival", "res": "V" if k == "venceu" else "D", "method": "ko", "round": 2, "time": 120.0, "event": "", "title": false, "tier": 0, "bout": -1})
+			"cansado":
+				f.condition = 44.0
+			"fim":
+				f.retired = true
+		GameManager.rev += 1
+		UIManager.goto("hub")
+		await frames(10)
+		var s := UIManager.current()
+		check(s.get_script().resource_path.ends_with("athlete_home_screen.gd"), "Tela inicial: " + k)
+		if n == 0:
+			print("tela ", s.size, " logo ao abrir, cena ", s._stage != null)
+			await shot("%02d_%s_foto" % [n, k])
+		var t0 := Time.get_ticks_msec()
+		if s._live():
+			while s._stage == null or s._stage._view == null or s._stage._view.hero == null:
+				await get_tree().process_frame
+			print("cena montada em ", Time.get_ticks_msec() - t0, " ms")
+			await frames(4)
+			# A casa chega aos poucos; depois o lugar anda um pouco antes da foto.
+			for i in 160:
+				s._stage._process(0.034)
+				s._stage._view._process(0.034)
+				if i % 20 == 0:
+					await get_tree().process_frame
+			print("gente ", s._stage._view.people.size())
+		await faces()
+		await shot("%02d_%s" % [n, k])
+		if s.scroll() != null and s.scroll().is_visible_in_tree() and s.scroll().get_v_scroll_bar().max_value > s.scroll().size.y + 10.0:
+			s.scroll().scroll_vertical = 100000
+			await frames(4)
+			await shot("%02d_%s_baixo" % [n, k])
+		if k in ["venceu", "perdeu"]:
+			f.history.pop_back()
+		n += 1
 
 
 ## O mesmo dia de campeonato no quadro de papel, para aparelho sem bonecos: do peso à súmula.

@@ -10,7 +10,6 @@ const Plates := preload("res://scripts/ui/amateur/hall_hud.gd")
 const Bracket := preload("res://scripts/ui/amateur/bracket_sheet.gd")
 const Folio := preload("res://scripts/ui/amateur/folio.gd")
 const Wall := preload("res://scripts/ui/amateur/wall_parts.gd")
-const Lens := preload("res://scripts/ui/gym3d/place_lens.gd")
 const Rope := preload("res://scripts/ui/gym3d/drill_rope.gd")
 const Medal := preload("res://scripts/ui/gym3d/neck_medal.gd")
 const Z := preload("res://scripts/ui/create/sheet_size.gd")
@@ -34,6 +33,11 @@ var _said := ""
 var _noise_t := 4.0
 var _heat := 0.12
 var _card: Label
+
+
+## A foto da tela inicial é a da academia: no ginásio não há.
+func _souvenir() -> void:
+	pass
 
 
 func setup(p: Dictionary) -> void:

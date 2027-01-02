@@ -60,7 +60,7 @@ var _skip := 0
 func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F25"), accent := Color("#D20A0A"), print := "") -> void:
 	fid = f.id
 	label = f.display_name()
-	rig = Studio._studio_rig(null, f, -1)
+	rig = Studio._studio_rig(_career(), f, -1)
 	_tall = clampf(f.height_cm / 179.0, 0.86, 1.14)
 	if wear not in ["luta", "balanca"]:
 		rig.outfit = "walk"
@@ -73,6 +73,12 @@ func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F2
 		for piece in body.skel.get_children():
 			if piece is MeshInstance3D and (piece as MeshInstance3D).material_override == body.glove_mat:
 				(piece as MeshInstance3D).visible = false
+
+
+## O mundo da carreira: é por ele que o corpo encontra o mesmo rosto do retrato.
+static func _career() -> GameWorld:
+	var box := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"GameManager")
+	return box.get(&"world") as GameWorld if box != null else null
 
 
 ## Quem já tem corpo e roupa prontos (o dirigente da casa).
