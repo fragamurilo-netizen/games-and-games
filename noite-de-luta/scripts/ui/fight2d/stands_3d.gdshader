@@ -93,10 +93,15 @@ void vertex() {
 		}
 	}
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
+	// Vista por trás (câmera no meio do público) a figura é só um vulto: a foto dela é de frente.
+	float away_from = 1. - turn;
+	away_from *= smoothstep(.12, -.22, dot(normalize(vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z)), normalize(CAMERA_POSITION_WORLD - seat)));
+	tint *= 1. - .93 * away_from;
+	ambient *= 1. - .45 * away_from;
 	lit = up;
 	// Queda com o quadrado da distância até a beira da plataforma.
 	float away = max(0., distance_to_cage - 24.) / 27.;
-	cage = spill * (1. - .49 * crowd) / (1. + away * away);
+	cage = spill * (1. - .49 * crowd) / (1. + away * away) * (1. - away_from);
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
 	if (turn > .5) {
 		vec3 to = CAMERA_POSITION_WORLD - seat;

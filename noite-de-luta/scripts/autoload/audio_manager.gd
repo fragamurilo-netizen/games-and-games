@@ -284,12 +284,12 @@ func _ring_bus(sound: String, beat: Dictionary) -> StringName:
 	if beat.is_empty() or sound in ["sino_round", "sino_fim", "batida_10s", "applause"]:
 		return &"SFX"
 	var side := int(beat.get("side", -1))
-	if sound == "passo":
+	if sound in ["passo", "arrasto"]:
 		side = int(beat.get("mover", side))
 	if side in [0, 1] and beat.has("audio_x0") and beat.has("audio_x1"):
 		# No contracampo muda o lado visível. O ar parte da boca de
 		# quem golpeia e o som do contato sai da posição do adversário.
-		var source := side if sound in ["sopro_f", "sopro_m", "passo", "vento"] else 1 - side
+		var source := side if sound in ["sopro_f", "sopro_m", "passo", "arrasto", "vento"] or sound.begins_with("ar_") else 1 - side
 		var x := float(beat.audio_x0 if source == 0 else beat.audio_x1)
 		return RINGSIDE[clampi(2 + roundi(x * 2.76), 0, 4)]
 	var offset := clampf(float(beat.get("space", 0.0)), -1.0, 1.0) * 1.62
@@ -298,7 +298,7 @@ func _ring_bus(sound: String, beat: Dictionary) -> StringName:
 		var distance := clampi(int(beat.get("dist", 1)), 0, 2)
 		var spread := 1.02 - 0.24 * distance if wide else 0.20
 		var direction := 1.0 if side == 0 else -1.0
-		if sound in ["sopro_f", "sopro_m", "passo"]:
+		if sound in ["sopro_f", "sopro_m", "passo", "arrasto"] or sound.begins_with("ar_"):
 			direction *= -1.0
 		offset += spread * direction
 	return RINGSIDE[clampi(2 + roundi(offset), 0, 4)]
@@ -401,7 +401,10 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 		"sopro_f", "sopro_m":
 			volume_db += 1.4 + 3.4 * close
 			pitch *= lerpf(1.045, 0.912, clampf(inverse_lerp(-13.0, -9.0, volume_db), 0.0, 1.0))
-		"passo":
+		"ar_dentro_m", "ar_dentro_f", "ar_fora_m", "ar_fora_f":
+			# De perto a boca aberta se ouve; no plano aberto a arena cobre.
+			volume_db += 5.0 * close
+		"passo", "arrasto":
 			if beat.get("move", "") == "cortar":
 				volume_db += 1.7
 				pitch *= 0.95

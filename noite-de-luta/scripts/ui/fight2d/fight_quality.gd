@@ -15,6 +15,8 @@ const DENSITY := [0.74, 0.92, 1.12, 1.42]
 const MOBILE_PIXELS := [520000, 1080000, 2880000, 8294400]
 const DESKTOP_PIXELS := [900000, 1640000, 3686400, 14745600]
 const CROWD_ROWS := [4, 6, 7, 8]
+## Filas do chão em que a torcida tem corpo em 3D; as outras são figuras.
+const CROWD_BODIES := [0, 1, 3, 5]
 const PHONES := [104, 260, 420, 580]
 const BANKS := [16, 32, 48, 56]
 

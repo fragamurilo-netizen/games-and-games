@@ -5302,6 +5302,21 @@ func _animate_ref(dt: float) -> void:
 const SPENT := 0.72
 
 
+## Quem está sem ar se ouve: o puxão quando o peito começa a subir, a soltada quando ele desce.
+func _pant(i: int, was: float) -> void:
+	var r: Rig2D = rigs[i]
+	var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
+	var need := smoothstep(0.30, 0.95, maxf(r.winded, 0.72 * float(_strain[i]) + 0.30 * tired))
+	if need < 0.05 or r.ko or time_scale > 1.5 or _ended or _queue.size() > 5 or not _audible():
+		return
+	for half in 2:
+		var turn := PI * (half - 0.42)
+		if floorf((float(_breath_phase[i]) - turn) / TAU) > floorf((was - turn) / TAU):
+			var beat := _audio_beat()
+			beat["side"] = i
+			Sfx.fight(("ar_fora_" if half == 1 else "ar_dentro_") + ("f" if r.fem else "m"), lerpf(-26.0, -13.5, need) + 1.5 * half, 0.05, beat)
+
+
 ## Integra a cadência em vez de multiplicar o tempo total pela frequência nova.
 ## Assim um golpe no fim do round não teletransporta o corpo no ciclo da passada.
 func _advance_rhythm(dt: float) -> void:
@@ -5323,7 +5338,9 @@ func _advance_rhythm(dt: float) -> void:
 		r.sting *= exp(-dt / 15.0)
 		var cycle := float(_rhythm_phase[i]) * 0.66 + float(r.manner.phase)
 		var drift := lerpf(_hash01(floori(cycle), i), _hash01(floori(cycle) + 1, i), smoothstep(0.0, 1.0, fposmod(cycle, 1.0)))
+		var was := float(_breath_phase[i])
 		_breath_phase[i] += dt * (1.6 + 0.16 * tempo + 3.2 * strain + 1.48 * r.winded)
+		_pant(i, was)
 		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain) * (0.87 + 0.26 * drift - 0.15 * r.sting) * _response.cadence[i]
 
 
@@ -13377,7 +13394,8 @@ func _tick_sound(delta: float) -> void:
 			if r.steps_landed > 0:
 				r.steps_landed = 0
 				if _snd_rng.randf() < 0.45:
-					_sound("passo", -14.0 + _snd_rng.randf_range(-3.0, 1.0), "passo", 0.16, 0.06)
+					# Nem todo passo bate: muitos só arrastam a sola.
+					_sound("arrasto" if _snd_rng.randf() < 0.42 else "passo", -14.0 + _snd_rng.randf_range(-3.0, 1.0), "passo", 0.16, 0.06)
 	else:
 		for r: Rig2D in rigs:
 			r.steps_landed = 0

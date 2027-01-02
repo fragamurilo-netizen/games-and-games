@@ -39,6 +39,7 @@ var _house: VenueDesign
 var _bowl: ArenaBowl
 var _bowl_mats: Array[ShaderMaterial] = []
 var _fans := ShaderMaterial.new()
+var _people: CrowdPeople # as primeiras filas em 3D
 var _press: ShaderMaterial
 var _lamps: Array[SpotLight3D] = []
 var _wire_mat: ShaderMaterial
@@ -804,18 +805,31 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	var seat_rng := RandomNumberGenerator.new()
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
-	var rows := mini(FightQuality.CROWD_ROWS[_quality.pick("torcida")] / 2 + 1, 5)
+	var lively: int = _quality.pick("torcida")
+	var rows := mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
+	# As filas mais perto são gente em 3D (CrowdPeople); as de trás continuam figuras.
+	var near: int = 0 if CrowdPeople.pack(_adv).is_empty() else FightQuality.CROWD_BODIES[lively]
+	var bodies: Array = []
 	var first := _bowl.apothem + _bowl.walkway + 9.0
 	for row in rows:
 		var r := first + row * 4.3
-		var cnt := int(TAU * r / 2.5)
+		var cnt := int(TAU * r / (2.5 if row >= near else 2.7))
 		for i in cnt:
 			var a := TAU * float(i) / float(cnt) + rng.randf() * 0.02 + row * 0.03
 			if posmod(i, 18) < 2:
 				continue
-			spots.append([Vector3(sin(a) * r, _bowl.ground + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(0.70, 0.80), 0.12 * row / rows])
+			var far := 0.12 * row / rows
+			if row < near:
+				bodies.append([Vector3(sin(a) * r, _bowl.ground, cos(a) * r), a + PI + rng.randf_range(-0.07, 0.07), rng.randf_range(0.84, 0.93),
+					lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.80, 1.12), CrowdPeople.Place.SEAT, row / 2])
+				continue
+			spots.append([Vector3(sin(a) * r, _bowl.ground + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(0.70, 0.80), far])
 	for place: Array in ArenaSet.ringside(self, _bowl.apothem + _bowl.walkway + 3.4, _org, _quality.level, _bowl.ground):
-		spots.push_front(place)
+		if near > 0:
+			bodies.append([place[0], float(place[1]) + PI, 0.88, 0.72 * seat_rng.randf_range(0.85, 1.08), CrowdPeople.Place.DESK, 0])
+		else:
+			spots.push_front(place)
+	_people = CrowdPeople.make(_venue, bodies, _fans, _adv, _house.light, seat_rng)
 	# De trás para a frente, para o recorte suave não apagar quem está atrás.
 	spots.reverse()
 	var quad := QuadMesh.new()
@@ -4380,6 +4394,8 @@ func _process(delta: float) -> void:
 	_dt = delta
 	_film_dt = _film_step()
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
+	if _people != null:
+		_people.follow()
 	_press.set_shader_parameter(&"reaction", brain.audience_cue())
 	_fans.set_shader_parameter(&"boo", _booing(delta))
 	for m in _bowl_mats:
