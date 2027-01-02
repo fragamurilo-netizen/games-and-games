@@ -17,6 +17,17 @@ static func of(content: Control, side := 18, paper := FightPoster.PAPER) -> Pape
 	return p
 
 
+## Uma lista impressa: o título em letra de cartaz, na segunda tinta, e as linhas embaixo.
+static func list(title: String, rows: Array, second := UIColors.L_RED) -> PaperSheet:
+	var v := UIKit.vbox(0)
+	if title != "":
+		v.add_child(PosterLabel.make(title.to_upper(), 34, second, 104.0))
+		v.add_child(UIKit.gap(6))
+	for row: Control in rows:
+		v.add_child(row)
+	return of(v)
+
+
 func _lay(side := 0, paper := FightPoster.PAPER) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL

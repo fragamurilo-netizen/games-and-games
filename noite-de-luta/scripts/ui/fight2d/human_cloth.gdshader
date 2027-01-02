@@ -379,7 +379,7 @@ void vertex() {
 			// inclusive na rotação do braço em guarda, sem levantar a alça.
 			float cup = smoothstep(.457,.571,-cc.y) * (1. - smoothstep(.725,.82,-cc.y))
 				* smoothstep(.04,.72,around.x);
-			if (fight_kit && !boxing_kit) {
+			if (fight_kit) {
 				// A malha comprime o tórax e encontra a pele no ombro.
 				// A alça assenta no trapézio. Reduzir o afastamento
 				// junto à nuca impede que a costura flutue no perfil.
@@ -664,7 +664,7 @@ void fragment() {
 			float y = -t;
 			if (upper.x < 1.5) {
 				// Top de luta: faixa no peito e alças largas até o ombro.
-				bool sport = (fight_kit && !boxing_kit) || promo;
+				bool sport = fight_kit || promo;
 				float z = rest_side;
 				float rim = 0.;
 				float neckline = .74 + .06 * smoothstep(.2, .7, z);
@@ -730,7 +730,7 @@ void fragment() {
 				}
 				if (fight_kit) {
 					float bra = min(abs(y - .518), abs(y - neckline + .02) * (1. + 18. * strap));
-					if (!boxing_kit) {
+					{
 						// O painel sob o braço é de malha respirável. A alça
 						// e a faixa de compressão têm o próprio sentido de fio.
 						yarn.x = atan(abs(UV.y),UV.x-.10) * 1.46;
@@ -749,7 +749,7 @@ void fragment() {
 					col = mix(col, binding ? piping.rgb : trim_c.rgb, .89 * piping_edge);
 					seam = max(seam, 1. - smoothstep(.0, .006 + aa, abs(y - .535)));
 				}
-				h = (fight_kit && !boxing_kit ? .078 : .25) * sin(ang_z * 9. + t * 30.);
+				h = (fight_kit ? .078 : .25) * sin(ang_z * 9. + t * 30.);
 			} else {
 				float gola = .86;
 				if (COLOR.b < gola) discard;

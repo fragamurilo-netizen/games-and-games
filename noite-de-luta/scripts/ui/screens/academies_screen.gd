@@ -11,6 +11,7 @@ var _loading := false
 var _editor := false
 var _clubs := {}
 var _results: VBoxContainer
+var _look_box: VBoxContainer
 var _query: LineEdit
 var _first := ""
 var _tab := "active"
@@ -21,7 +22,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	_editor = bool(p.get("editor", false)) or world() == null
 	show_nav = not _editor
-	max_content_width = 1480 if Desk.wide() else 915
+	max_content_width = 1480
 	screen_title = "Academias"
 	scroll().follow_focus = true
 
@@ -48,7 +49,7 @@ func refresh() -> void:
 	elif _clubs.has(requested):
 		_profile(host, w, _clubs[requested])
 	else:
-		host.add_child(UIKit.state_block("empty", "Equipe indisponível"))
+		host.add_child(HubKit.idle(I18n.t("Equipe indisponível"), "academia"))
 	UIManager.refresh_chrome()
 
 
@@ -64,7 +65,7 @@ func _prepare() -> void:
 func _add_club(key: String, title: String, city: String, nation: String, t: Team) -> void:
 	var place := city
 	if nation != "":
-		place += (" · " if place != "" else "") + DataDB.nation_name(nation)
+		place += (", " if place != "" else "") + I18n.t(DataDB.nation_name(nation))
 	_clubs[key] = {"key":key, "title":title, "place":place, "nation":nation, "team":t,
 		"active":[], "past":[], "camps":[], "ranked":0, "agenda":[], "names":[],
 		"keywords":Search.search_key(title + " " + place + " " + nation + " " + (t.short if t != null else ""))}
@@ -129,22 +130,40 @@ func _collect(w: GameWorld, requested: String) -> void:
 
 
 func _directory(host: VBoxContainer, w: GameWorld) -> void:
-	screen_subtitle = "Equipes e atletas"
-	var cols := Desk.split(host, 0.68)
-	var rail: VBoxContainer = cols[0]
-	rail.add_child(Desk.banner("Academias", Fmt.plural(_clubs.size(), "equipe", "equipes"), "Elencos e trajetória" if _editor else "Elencos, agenda e trajetória"))
+	screen_title = "Academias"
+	var tools := UIKit.vbox(UITokens.S2)
 	_query = Desk.search("Equipe, atleta, cidade ou país", params.get("q", ""), _filter, func():
 		if _first != "":
 			_open(_first))
-	rail.add_child(_query)
-	rail.add_child(UIKit.tabs([["size","Elenco"],["top","Top 15"],["az","A–Z"]], _order, func(k: String):
+	tools.add_child(_query)
+	var order := OptionList.new()
+	order.add(OptionRow.pick(I18n.t("Ordem"), [["size", I18n.t("Maior elenco")], ["top", I18n.t("Mais gente no top 15")], ["az", I18n.t("Nome")]], _order, func(k: String):
 		_order = k
 		_filter(_query.text)))
-	if not _editor and w.role == "empresario" and w.user_team() != null:
-		rail.add_child(UIKit.menu_row("glove", w.user_team().name, "Minha academia", UIManager.switch_area.bind("team")))
-	_results = UIKit.vbox(6)
-	cols[1].add_child(_results)
+	tools.add_child(order)
+	_results = UIKit.vbox(0)
+	if UILayout.side_by_side():
+		host.add_child(tools)
+		_look_box = UIKit.vbox(0)
+		beside(_look_box, 0.8).add_child(_results)
+	else:
+		host.add_child(tools)
+		host.add_child(_results)
 	_filter(_query.text)
+
+
+## A casa no cartaz: os rostos de quem ela tem de melhor ou, sem time no mundo, a foto do lugar.
+func _poster(w: GameWorld, club: Dictionary) -> Control:
+	var crew: Array = (club.active as Array).duplicate()
+	crew.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
+	var p: Control
+	if club.team != null and not crew.is_empty():
+		var faced := crew.filter(func(f: Fighter) -> bool: return Portraits.has_face(w, f))
+		p = AthletePoster.of_team(w, club.team, faced + crew.filter(func(f: Fighter) -> bool: return f not in faced))
+	else:
+		p = CoverPoster.make(club.title, "academia", club.place)
+	p.custom_minimum_size.y = clampf(HubKit.free_height(true), 280.0, 700.0) if UILayout.side_by_side() else 400.0
+	return p
 
 
 func _filter(q: String) -> void:
@@ -167,24 +186,26 @@ func _filter(q: String) -> void:
 			return a.active.size() > b.active.size()
 		return a.title.naturalnocasecmp_to(b.title) < 0)
 	if hits.is_empty():
-		_results.add_child(UIKit.state_block("empty", "Nenhuma academia encontrada"))
+		_results.add_child(HubKit.idle(I18n.t("Nenhuma academia encontrada"), "academia"))
 		return
 	_first = hits.front().key
-	_results.add_child(UIKit.section_header(Fmt.plural(hits.size(), "equipe", "equipes")))
+	var w := WorldEditorBase.world() if _editor else world()
+	if look != null:
+		UIKit.clear(_look_box)
+		_look_box.add_child(_poster(w, hits.front()))
 	var list := Entries.new()
-	_results.add_child(list)
-	list.start(scroll(), UIKit.vbox(6), hits.size(), func(rows: Container, i: int):
+	_results.add_child(PaperSheet.of(list))
+	list.start(scroll(), UIKit.vbox(0), hits.size(), func(rows: Container, i: int):
 		var club: Dictionary = hits[i]
-		var detail := Fmt.plural(club.active.size(), "atleta", "atletas") if _order != "top" else "%d no top 15" % club.ranked
-		if club.place != "":
-			detail += " · " + club.place
-		var icon: Control = null
-		if club.team != null:
-			var badge := TeamBadge.new()
-			badge.team = club.team
-			badge.custom_minimum_size = Vector2(54,54)
-			icon = badge
-		rows.add_child(UIKit.menu_row("", club.title, detail, _open.bind(club.key), icon)))
+		var row := PaperRow.house(club.team, _open.bind(club.key)) if club.team != null else PaperRow.plain(club.title, _open.bind(club.key))
+		row.title = club.title
+		row.under = club.place
+		row.side = str(club.active.size() if _order != "top" else club.ranked)
+		row.low = I18n.t("no top 15") if _order == "top" else I18n.t("atletas")
+		row.mine = club.team != null and not _editor and club.team.id == w.user_team_id
+		if look != null:
+			look.follow(row, club.key, _poster.bind(w, club))
+		rows.add_child(row), int(get_meta(&"scroll_y", 0)))
 
 
 func _open(key: String) -> void:
@@ -192,11 +213,8 @@ func _open(key: String) -> void:
 
 
 func _profile(host: VBoxContainer, w: GameWorld, club: Dictionary) -> void:
-	screen_subtitle = club.title
-	var cols := Desk.split(host, 0.76)
-	var rail: VBoxContainer = cols[0]
-	var panel: VBoxContainer = cols[1]
-	rail.add_child(Desk.banner(club.title, club.place, Fmt.plural(club.active.size(), "atleta em atividade", "atletas em atividade")))
+	screen_title = club.title
+	var panel := beside(_poster(w, club), 0.9)
 	var divisions := {}
 	var styles := {}
 	var leader := ""
@@ -205,22 +223,21 @@ func _profile(host: VBoxContainer, w: GameWorld, club: Dictionary) -> void:
 		styles[f.base] = 1 + int(styles.get(f.base,0))
 		if int(styles[f.base]) > int(styles.get(leader,0)):
 			leader = f.base
-	var stats := UIKit.hbox(10)
-	stats.add_child(UIKit.stat(str(divisions.size()),"Categorias"))
-	stats.add_child(UIKit.stat(str(club.ranked),"Top 15", UIColors.GOLD))
-	if leader != "":
-		stats.add_child(UIKit.stat(Styles.short(leader),"Base mais comum"))
-	rail.add_child(stats)
+	panel.add_child(DuelSheet.facts([
+		[I18n.t("Cidade"), club.place if club.team != null else ""],
+		[I18n.t("Categorias"), str(divisions.size()) if not divisions.is_empty() else ""],
+		[I18n.t("No top 15"), str(club.ranked) if club.ranked > 0 else ""],
+		[I18n.t("Base mais comum"), Styles.short(leader) if leader != "" else ""]]))
 	if not club.agenda.is_empty():
 		club.agenda.sort_custom(func(a: Bout, b: Bout) -> bool: return a.week < b.week)
-		rail.add_child(UIKit.section_header("Próximas lutas"))
-		for b: Bout in club.agenda.slice(0,3):
+		panel.add_child(HubKit.index(club.agenda.slice(0,3).map(func(b: Bout) -> Control:
 			var a := w.fighter(b.a)
 			var z := w.fighter(b.b)
 			var ev := w.event(b.event_id)
-			if a != null and z != null and ev != null:
-				rail.add_child(UIKit.menu_row("calendar", a.last + " vs " + z.last, GameWorld.week_short(b.week) + " · " + ev.name, UIManager.push.bind("event", {"id":ev.id})))
-	var tabs := [["active","Equipe"]]
+			if a == null or z == null or ev == null:
+				return null
+			return ProgrammeLine.make("%s vs %s" % [a.short_name(), z.short_name()], GameWorld.fight_date_text(b.week, false, ev.weekday()), UIManager.push.bind("event", {"id": ev.id})))))
+	var tabs := [["active", "Equipe"]]
 	if not club.camps.is_empty() or _unmatched.any(func(m: Dictionary) -> bool: return m.kind in ["associada","camp"]):
 		tabs.append(["camps","Treinos"])
 	if not club.past.is_empty() or _unmatched.any(func(m: Dictionary) -> bool: return m.kind == "historia"):
@@ -228,15 +245,12 @@ func _profile(host: VBoxContainer, w: GameWorld, club: Dictionary) -> void:
 	if club[_tab].is_empty() and tabs.size() > 1 and _unmatched.is_empty():
 		_tab = tabs[1][0]
 	if tabs.size() > 1:
-		panel.add_child(UIKit.tabs(tabs, _tab, func(k: String):
+		panel.add_child(UIKit.segment(tabs, _tab, func(k: String):
 			_tab = k
 			_roster(w, club)))
-	else:
-		panel.add_child(UIKit.section_header("Equipe"))
-	_results = UIKit.vbox(6)
+	_results = UIKit.vbox(0)
 	panel.add_child(_results)
 	_roster(w, club)
-	rail.add_child(UIKit.button("Todas as academias", "GhostButton", UIManager.push.bind("academias", {"editor":_editor}), "search"))
 
 
 func _roster(w: GameWorld, club: Dictionary) -> void:
@@ -244,24 +258,25 @@ func _roster(w: GameWorld, club: Dictionary) -> void:
 	var group: Array = club[_tab]
 	group.sort_custom(func(a: Fighter, b: Fighter) -> bool:
 		return a.level() > b.level() if a.level() != b.level() else a.last < b.last)
-	var list := Entries.new()
-	_results.add_child(list)
-	list.start(scroll(), UIKit.vbox(6), group.size(), func(rows: Container, i: int):
-		var f: Fighter = group[i]
-		var info := Matchmaker.division_short(f.division) + " · " + f.record_text() + " · " + Styles.short(f.base)
-		var line := FightKit.fighter_row(w, f, _athlete.bind(w,f), info)
-		line.find_child("Tap", true, false).accessibility_name = f.display_name()
-		rows.add_child(line))
-	var extra := 0
+	if not group.is_empty():
+		var list := Entries.new()
+		_results.add_child(PaperSheet.of(list))
+		list.start(scroll(), UIKit.vbox(0), group.size(), func(rows: Container, i: int):
+			var f: Fighter = group[i]
+			var row := PaperRow.of(w, f, _athlete.bind(w, f))
+			row.under = "%s, %s" % [Matchmaker.division_short(f.division), Styles.short(f.base)]
+			row.side = f.record_text()
+			row.low = "" if f.retired else w.rank_text(f)
+			row.mine = not _editor and w.is_user_fighter(f)
+			rows.add_child(row), int(get_meta(&"scroll_y", 0)))
+	var extra: Array = []
 	for m: Dictionary in _unmatched:
-		var bucket := "camps" if m.kind in ["associada", "camp"] else ("past" if m.kind == "historia" else "active")
-		if _tab == bucket:
-			if extra == 0 and bucket == "active":
-				_results.add_child(UIKit.section_header(I18n.t("Outros atletas da academia")))
-			extra += 1
-			_results.add_child(UIKit.menu_row("user", m.name, club.title, _archived.bind(m)))
-	if group.is_empty() and extra == 0:
-		_results.add_child(UIKit.state_block("empty", "Sem atletas em atividade"))
+		if _tab == ("camps" if m.kind in ["associada", "camp"] else ("past" if m.kind == "historia" else "active")):
+			extra.append(PaperRow.plain(m.name, _archived.bind(m)))
+	if not extra.is_empty():
+		_results.add_child(PaperSheet.list(I18n.t("Outros atletas da academia") if _tab == "active" else "", extra))
+	if group.is_empty() and extra.is_empty():
+		_results.add_child(HubKit.idle(I18n.t("Sem atletas em atividade"), "academia"))
 
 
 func _archived(m: Dictionary) -> void:

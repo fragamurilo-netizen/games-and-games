@@ -20,6 +20,12 @@ var _unit := Vector2.ONE
 var _loose: Array = []
 var _home := Transform3D.IDENTITY
 var at := 1.0
+var _instead := {}
+
+
+## A malha de mistura que está em `mi` entrou no lugar da `old`.
+func stands_for(mi: MeshInstance3D, old: Mesh) -> bool:
+	return _instead.get(mi) == old
 
 
 ## O que é preciso lembrar de um corpo pronto: as malhas, onde cada osso ficou, o tamanho e a cabeça dos fios.
@@ -120,6 +126,7 @@ static func weave(was: Dictionary, now: Dictionary, model: Node3D) -> StudioMorp
 			fresh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, here, (b.kept[mine[n]][2] as Array) + [[spot, there[Mesh.ARRAY_NORMAL], null]], {}, Human3D.FMT)
 			fresh.surface_set_material(n, old.surface_get_material(n))
 		fresh.custom_aabb = old.custom_aabb
+		m._instead[mi] = old
 		mi.mesh = fresh
 		m._shown.append(mi)
 		m._ways.append(fresh.get_blend_shape_count() - 1)

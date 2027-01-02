@@ -173,6 +173,7 @@ func _board() -> Control:
 	grid.vertical = not _wide
 	grid.add_theme_constant_override(&"separation", 8 if _wide else 6)
 	v.add_child(grid)
+	var eve := Promo.day_of(_w, _bout, "pesagem")
 	for d in 7:
 		var box := BoxContainer.new()
 		box.vertical = _wide
@@ -202,9 +203,9 @@ func _board() -> Control:
 			if d < SUNDAY:
 				_cells.append([])
 			continue
-		if fight and d >= 4 and d < SUNDAY:
-			# Sexta tem a balança e sábado tem a luta: não há treino para trocar.
-			var steps: Array = Promo.road(_w, _f, _bout).filter(func(k: String) -> bool: return int(Promo.DAY[k]) == d) if d == 4 else ["luta"]
+		if fight and d >= eve and d < SUNDAY:
+			# Sexta tem a balança e sábado tem a luta (segunda e terça no Contender Series): não há treino para trocar.
+			var steps: Array = Promo.road(_w, _f, _bout).filter(func(k: String) -> bool: return Promo.day_of(_w, _bout, k) == d) if d == eve else (["luta"] if d == eve + 1 else [])
 			for k: String in steps:
 				var one := _errand(k)
 				one.custom_minimum_size.y = (tall * 2 + 5 - 5 * (steps.size() - 1)) / float(steps.size()) if _wide else float(tall)
@@ -228,7 +229,7 @@ func _board() -> Control:
 			pair.append(s)
 		if fight:
 			for k: String in Promo.road(_w, _f, _bout):
-				if int(Promo.DAY[k]) == d:
+				if Promo.day_of(_w, _bout, k) == d:
 					var one := _errand(k)
 					one.custom_minimum_size.y = tall
 					box.add_child(one)

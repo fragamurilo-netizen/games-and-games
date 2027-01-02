@@ -405,7 +405,7 @@ class Announced extends HBoxContainer:
 	func of(page: BaseScreen, pair: Array) -> Announced:
 		add_theme_constant_override(&"separation", 10)
 		for r: Dictionary in pair:
-			var side: PaperRow = PaperRow.known(String(r.title).get_slice(" ", String(r.title).get_slice_count(" ") - 1), page._face(r), page._open.bind(r))
+			var side: PaperRow = PaperRow.known(surname(String(r.title)), page._face(r), page._open.bind(r))
 			var fight: Dictionary = r.bio.proxima
 			side.under = page._fight_type(fight) if fight.titulo != "" or int(fight.ordem) == 0 else Matchmaker.division_short(r.div)
 			side.loud = fight.titulo != ""
@@ -413,3 +413,9 @@ class Announced extends HBoxContainer:
 			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			add_child(side)
 		return self
+
+	## "Khalil Rountree Jr." assina "Rountree Jr.".
+	static func surname(title: String) -> String:
+		var parts := title.split(" ", false)
+		var n := 2 if parts.size() > 2 and parts[-1] in ["Jr.", "Jr", "Sr.", "II", "III", "IV"] else 1
+		return " ".join(parts.slice(parts.size() - n))

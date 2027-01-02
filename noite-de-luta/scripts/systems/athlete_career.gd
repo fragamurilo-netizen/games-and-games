@@ -9,6 +9,8 @@ const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
+const Contender := preload("res://scripts/systems/athlete_contender.gd")
+const Path := preload("res://scripts/systems/athlete_path.gd")
 ## Semanas entre um retrato dos atributos e o outro.
 const TRAIL := 8
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
@@ -129,8 +131,12 @@ static func finish_week(w: GameWorld) -> void:
 	if f == null or f.retired:
 		return
 	Am.week(w, f)
+	Contender.week(w, f)
 	_arms(w, f)
 	_trail(w, f)
+	var passed := Path.week(w, f)
+	if not passed.is_empty():
+		Story.say(w, f, People.one(w, "tecnico"), String(passed[0]), false, passed[1])
 	Rt.close_week(w, f)
 	Promo.tidy(w)
 	Feed.week(w, f)

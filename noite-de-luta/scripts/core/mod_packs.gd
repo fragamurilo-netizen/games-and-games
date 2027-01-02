@@ -567,18 +567,22 @@ static func model(f: Fighter, base: String) -> void:
 	var preset: Dictionary = book().modelos.get(base, {})
 	var parts: Dictionary = book().oficina.get(base, {})
 	var own := not preset.is_empty() and String(preset.sexo) == f.sex
-	if not (own or parts.has("calcao") or parts.has("rosto")) or int(f.look.get("ed", 0)) == 1 or not ShortsDesign.of(f.look).is_empty():
+	if not (own or LOOKS.any(func(k: String) -> bool: return parts.has(k))) or int(f.look.get("ed", 0)) == 1 or not ShortsDesign.of(f.look).is_empty():
 		return
 	var plain := {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
 	if own:
 		RosterLook.apply({"visual": preset.visual}, f)
-	for kind: String in ["rosto", "calcao"]:
+	for kind: String in LOOKS:
 		if parts.has(kind):
 			Workshop.put_on(kind, f, parts[kind])
 	# Sem isto o editor da carreira trataria o visual do pacote como edição do jogador.
 	f.look.erase("gente")
 	plain["marca"] = _look_mark(f.look)
 	f.vida["mod_look"] = plain
+
+
+## As criações que moram no visual.
+const LOOKS := ["rosto", "corpo", "tinta", "calcao"]
 
 
 ## O save arredonda e troca inteiros por decimais: a marca compara o visual já nessa forma. O que o

@@ -179,6 +179,16 @@ class Plate extends Control:
 		_hands = null
 		queue_redraw()
 
+	## Só palavras: o que vai em cima, em letra grande e embaixo.
+	func bare_text(top: String, name_: String, lines: Array, big: int) -> void:
+		place = top
+		title = name_
+		facts = lines
+		px = big
+		tag = ""
+		accessibility_name = ", ".join([name_, top] + lines)
+		queue_redraw()
+
 	func wear(k: String, f: Fighter, lines: Array, big: int) -> void:
 		title = I18n.t(Arms.label(k, f))
 		place = I18n.t(String(Arms.PLACES[Arms.slot_of(k)]))

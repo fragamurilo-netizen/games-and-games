@@ -10,7 +10,7 @@ const Diary := preload("res://scripts/ui/card_diary_kit.gd")
 const Tournament := preload("res://scripts/ui/tournament_path_kit.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 const Report := preload("res://scripts/systems/post_fight_report.gd")
-const FaceoffFilm := preload("res://scripts/ui/faceoff/faceoff_film.gd")
+const Film := preload("res://scripts/ui/screens/film_screen.gd")
 
 
 func setup(p: Dictionary) -> void:
@@ -90,8 +90,11 @@ static func _headliner(w: GameWorld, fights: Array) -> Bout:
 
 func _lines(w: GameWorld, ev: FightEvent, fights: Array, main: Bout) -> Array:
 	var out: Array = []
-	if main != null and FaceoffFilm.ready_for(w, main):
-		out.append(ProgrammeLine.make(I18n.t("Ver a encarada"), "", FaceoffFilm.open.bind(w, ev, main)))
+	if ev.kind == "dwcs" and ContenderSeries.fechada(w, ev) and not fights.is_empty() and Film.ready_for(w, ev, fights.back(), "contratos"):
+		out.append(ProgrammeLine.make(I18n.t("Ver o anúncio dos contratos"), "", Film.open.bind(w, ev, fights.back(), "contratos")))
+	elif main != null:
+		for it: Array in Film.week(w, ev, main):
+			out.append(ProgrammeLine.make(String(it[1]), "", Film.open.bind(w, ev, main, it[0])))
 	if fights.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
 		out.append(ProgrammeLine.make("CagePulse TV", I18n.t("Melhores momentos"), UIManager.push.bind("highlights", {"event": ev.id})))
 	if ev.kind == "vfl" and fights.any(func(b: Bout) -> bool: return b.lg.begins_with("vfl:")):

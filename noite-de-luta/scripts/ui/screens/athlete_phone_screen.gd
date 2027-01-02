@@ -520,6 +520,8 @@ func _deal_area(p: Dictionary, o: Dictionary) -> void:
 	var opp := _w.fighter(int(o.opp))
 	var facts := PackedStringArray()
 	if why == "":
+		if bool(o.get("dwcs", false)):
+			facts.append(I18n.t("Vale contrato"))
 		var r := OfferRead.read(_w, o)
 		facts.append(_favorite(float(r.chance)))
 		if _f.is_pro() and int(r.win_rank) <= 15:
@@ -536,7 +538,7 @@ func _deal_area(p: Dictionary, o: Dictionary) -> void:
 	yes.disabled = why != ""
 	grid2.add_child(yes)
 	var open := Negotiation.ORDER.filter(func(key: String) -> bool: return Negotiation.block_reason(_w, o, key) == "")
-	var more := Parts.Reply.make(I18n.t("Quero negociar"), "" if not open.is_empty() else I18n.t("Já pediu tudo o que dava"), func() -> void:
+	var more := Parts.Reply.make(I18n.t("Quero negociar"), "" if not open.is_empty() else (I18n.t("Bolsa de tabela") if bool(o.get("dwcs", false)) else I18n.t("Já pediu tudo o que dava")), func() -> void:
 		Sfx.click()
 		_asking = true
 		refresh())
@@ -576,7 +578,7 @@ func _refuse(p: Dictionary, o: Dictionary) -> void:
 
 func _sign(p: Dictionary, o: Dictionary) -> void:
 	var opp := _w.fighter(int(o.opp))
-	UIManager.confirm(I18n.t("Assinar a luta?"), "%s  ·  %s" % [opp.display_name(), GameWorld.fight_date_text(int(o.week))], I18n.t("Assinar"), func() -> void:
+	UIManager.confirm(I18n.t("Assinar a luta?"), "%s  ·  %s" % [opp.display_name(), GameWorld.fight_date_text(int(o.week), true, _w.event(int(o.event)).weekday())], I18n.t("Assinar"), func() -> void:
 		var reason := Mode.book(_w, o)
 		if reason != "":
 			UIManager.toast(reason, UIColors.RED)
@@ -801,7 +803,7 @@ func _crew() -> void:
 		return
 	var b := Camp.bout_of(_w, _f)
 	var ev := _w.event(b.event_id)
-	_title(I18n.t("Produção do evento"), "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(b.week)] if ev != null else GameWorld.fight_date_text(b.week), Names.letter("P", Parts.RED))
+	_title(I18n.t("Produção do evento"), "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(b.week, true, ev.weekday())] if ev != null else GameWorld.fight_date_text(b.week), Names.letter("P", Parts.RED))
 	for i in rows.size():
 		if bool(rows[i][2]):
 			var print_ := Posts.Poster.stored(Promo.poster_of(_w, b))

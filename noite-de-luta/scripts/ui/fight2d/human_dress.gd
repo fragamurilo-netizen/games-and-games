@@ -968,7 +968,7 @@ func bridge(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
 		var line := front if x > 0.0 else back
 		var gap := lerpf(line[i],line[i+1],row-i) - absf(p[k].x)
 		out[k].x += signf(x) * weight * clampf(gap,0.0,lerpf(0.35, 0.62, slack)*body.unit)
-	if r.fem and not r.boxing:
+	if r.fem:
 		_seat_straps(d, p, out)
 	return out
 
@@ -1213,7 +1213,7 @@ func glove() -> ShaderMaterial:
 
 
 ## A luva nasce da própria mão: dedos de fora, almofada nos nós e tira no punho.
-func mitts(src: Array, d: HumanData) -> Array:
+func mitts(src: Array, d: HumanData, pads := true) -> Array:
 	var c0: PackedFloat32Array = src[Mesh.ARRAY_CUSTOM0]
 	var v0: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
@@ -1321,7 +1321,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 	out[Mesh.ARRAY_WEIGHTS] = ws
 	out[Mesh.ARRAY_INDEX] = tri
 	out[Mesh.ARRAY_TEX_UV] = edge
-	MmaGlove.pads(body, out)
+	if pads:
+		MmaGlove.pads(body, out)
 	return out
 
 

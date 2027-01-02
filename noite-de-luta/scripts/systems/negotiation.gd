@@ -121,6 +121,8 @@ static func block_reason(w: GameWorld, o: Dictionary, key: String) -> String:
 	var a: Dictionary = ASKS.get(key, {})
 	if a.is_empty():
 		return "Pedido desconhecido."
+	if bool(o.get("dwcs", false)):
+		return "No Contender Series a bolsa e a noite já vêm fechadas."
 	if patience(o) <= 0:
 		return "A organização não quer mais conversa: é aceitar ou recusar."
 	if asked(o, String(a["group"])):

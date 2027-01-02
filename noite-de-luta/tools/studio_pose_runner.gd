@@ -301,7 +301,7 @@ func navigation() -> void:
 	check(UIManager.current().find_child("StudioPoses", true, false) == null, "Sem ensaio fictício no perfil real")
 	f.vida.erase("real")
 	var draft := Fighter.from_dict(f.to_dict().duplicate(true))
-	UIManager.push("look", {"id": f.id, "sample": draft, "tab": "rosto"})
+	UIManager.push("wardrobe", {"id": f.id, "sample": draft, "tab": "rosto"})
 	var page: Variant = UIManager.current()
 	page._set_view("frente")
 	page._put("an_width", -0.83)

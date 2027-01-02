@@ -2,7 +2,6 @@ extends RefCounted
 ## Próximos passos da ficha. Representar o atleta e marcar uma luta usam
 ## permissões independentes. As leituras não enviam proposta nem mudam a agenda.
 const LegendSheet := preload("res://scripts/ui/components/legend_return_sheet.gd")
-const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 const Market := preload("res://scripts/systems/athlete_market_read.gd")
 
 
@@ -164,29 +163,26 @@ static func agenda_button(w: GameWorld, f: Fighter, route: Dictionary, done: Cal
 	return UIKit.button(String(route.label),style,_open_agenda.bind(w,f,route,done))
 
 
+## O contrato e a agenda num bloco só: a ação vermelha é a proposta; sem ela, o motivo.
 static func card(w: GameWorld, f: Fighter, done: Callable) -> Control:
 	if LegendSheet.Return.candidate(w, f):
 		return LegendSheet.invitation(w, f, done)
-	var v := UIKit.card("Card",UITokens.S1)
-	v.add_child(UIKit.label("Contrato e agenda", "Section"))
+	var v := UIKit.vbox(UITokens.S1)
+	v.name = "ContratoEAgenda"
 	var why := Market.proposal_reason(w,f)
 	if f.promo.has("legend_fee") and Promotions.on_roster(w,f):
-		v.add_child(UIKit.kicker(I18n.t("Despedida") if int(f.promo.legend_n) == 1 else I18n.t("Volta ao UFC"), UIColors.GOLD))
-		v.add_child(UIKit.kv(I18n.t("Contrato"), Fmt.plural(int(f.promo.n),"luta restante","lutas restantes")))
-		v.add_child(UIKit.kv(I18n.t("Bolsa mínima"), Fmt.money(float(f.promo.legend_fee))))
+		var facts: Array = [
+			[I18n.t("Despedida") if int(f.promo.legend_n) == 1 else I18n.t("Volta ao UFC"), Fmt.plural(int(f.promo.n),"luta restante","lutas restantes")],
+			[I18n.t("Bolsa mínima"), Fmt.money(float(f.promo.legend_fee))]]
 		if f.bout_id < 0 and f.rest_until > w.week:
-			v.add_child(UIKit.kv(I18n.t("Pode lutar a partir de"), GameWorld.week_short(Matchmaker.free_from(w,f))))
+			facts.append([I18n.t("Pode lutar a partir de"), GameWorld.week_short(Matchmaker.free_from(w,f))])
+		v.add_child(DuelSheet.facts(facts))
 	elif why.is_empty():
-		if not w.is_president():
-			v.add_child(Metrics.line("book", I18n.t("Pode propor contrato de representação"), UIColors.GREEN))
-		v.add_child(contract_button(w,f,done))
-	else:
-		v.add_child(Metrics.line("book", why))
-	v.add_child(UIKit.separator())
+		v.add_child(contract_button(w,f,done,"PrimaryButton"))
+	elif not (w.is_president() and Promotions.on_roster(w,f)) and not w.is_user_fighter(f):
+		v.add_child(UIKit.label(why, "H3", true))
 	var route := agenda(w,f)
-	v.add_child(Metrics.line("clock", String(route.text)))
 	if route.has("screen"):
 		v.add_child(agenda_button(w,f,route,done))
-	var panel := UIKit.card_panel(v)
-	panel.name = "ContratoEAgenda"
-	return panel
+	v.add_child(UIKit.label(String(route.text), "Muted", true))
+	return v
