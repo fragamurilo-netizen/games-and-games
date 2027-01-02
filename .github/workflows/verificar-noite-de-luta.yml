@@ -81,6 +81,7 @@ jobs:
           bash tools/ci_run.sh feridas res://tools/wounds_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
+          bash tools/ci_run.sh grade-jogada res://tools/grade_jogada_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
           bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
