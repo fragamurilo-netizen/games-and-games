@@ -13,6 +13,8 @@ const SCREENS := {
 	"cup": "res://scripts/ui/screens/cup_screen.gd",
 	"campaign": "res://scripts/ui/screens/campaign_screen.gd",
 	"arcade": "res://scripts/ui/screens/arcade_screen.gd",
+	"historic": "res://scripts/ui/modes/historic_screen.gd",
+	"reign": "res://scripts/ui/modes/reign_screen.gd",
 	"card_builder": "res://scripts/ui/screens/card_builder_screen.gd",
 	"free_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
@@ -94,7 +96,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.

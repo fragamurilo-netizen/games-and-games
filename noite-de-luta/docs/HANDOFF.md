@@ -2,6 +2,17 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
+## Em aberto — Lutas históricas, Reinado e Grand Prix numa noite só
+
+Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem junta as frentes da 4.63 faz isso. [Como funciona cada modo](MODOS_DE_JOGO.md) e [o estudo que pediu os modos](ESTUDO_JOGOS_MMA.md).
+
+- Lutas históricas: 386 noites com dia, arena, cartel e atletas da época, três objetivos de cada lado, início no round decisivo e comparação com o que aconteceu.
+- Reinado: defesa de cinturão sem limite, com desafiante e data escolhidos, corpo que só o tempo cura e parada quando o jogador quiser.
+- Grand Prix numa noite só: o dano vai de uma luta para a outra, e um reserva entra no lugar de quem não consegue voltar.
+- `historia_real.json`: método e round das lutas de cinturão de 2026 conferidos com as carreiras, e cartel da Amanda Nunes por método. A impressão de 26 semanas é a mesma.
+- O menu ganhou duas entradas por `ModeCards`. A frente dos menus pode desenhar do jeito dela.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ## Em aberto — Luta rápida, Competição, Noite e Arcade
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.

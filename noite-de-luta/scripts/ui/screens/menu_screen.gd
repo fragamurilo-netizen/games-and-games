@@ -139,6 +139,9 @@ func refresh() -> void:
 	else:
 		items.push_front([3,"Luta rápida",UIManager.push.bind("quick_fight")])
 	items.insert(1, [7,"Campanha",UIManager.push.bind("campaign")])
+	for n in 2:
+		var extra: Dictionary = ModeCards.cards()[n]
+		items.insert(2 + n, [8 + n, extra.title, extra.open])
 	var height := 116 if short else clampi(roundi(UILayout.viewport.y * 0.224), 118, 272)
 	if vertical:
 		height = clampi(roundi(UILayout.viewport.y * 0.34 / ceili(items.size() * 0.5)), 82, 154)
