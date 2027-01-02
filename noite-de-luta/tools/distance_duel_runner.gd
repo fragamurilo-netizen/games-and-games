@@ -40,7 +40,7 @@ func _run() -> void:
 	var b: Bout = w.bouts.values()[0]
 	screen._world = w
 	screen._resume()
-	screen._side = -1
+	screen._side = "-1"
 	screen._view = "2d"
 	screen.refresh()
 	await _shot("01-card")

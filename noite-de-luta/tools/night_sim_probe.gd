@@ -38,7 +38,7 @@ func _run() -> void:
 		await screen._simulate(w, ev, [all.front()])
 		assert(not UIManager.has_modal() and all.front().status == "feita")
 		assert(screen.find_child("Result%d" % all.front().id, true, false) != null)
-		Night.Cycle.show(w, ev, all.front())
+		BoutSheet.open(w, ev, all.front())
 		assert(UIManager.has_modal())
 		UIManager.close_modal()
 		var first_result: Dictionary = all.front().result.duplicate(true)

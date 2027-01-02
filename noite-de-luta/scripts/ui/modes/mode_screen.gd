@@ -1,13 +1,9 @@
 extends BaseScreen
-## O que as telas dos modos históricos têm em comum: esperam o elenco do mundo escolhido, mandam
-## uma luta para o palco e recebem o resultado de volta em `_finished`.
+## O que as telas dos modos históricos têm em comum: esperam o elenco do mundo escolhido, mandam uma luta para o palco e
+## recebem o resultado de volta em `_finished`.
 const Roster := preload("res://scripts/systems/exhibition_roster.gd")
-const Page := preload("res://scripts/ui/components/front_page.gd")
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
-const Art := preload("res://scripts/ui/modes/mode_art.gd")
 const Strip := preload("res://scripts/ui/modes/goal_strip.gd")
-const ViewChoice := preload("res://scripts/ui/components/view_choice.gd")
-const GOLD := Color("#FFCF4A")
+const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
 
 var _loaded := false
 var _live: GameWorld
@@ -18,10 +14,8 @@ var _late := false
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
-	max_content_width = 1480.0
-	_view = "octagon3d" if not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d" else "2d"
-	if UILayout.is_landscape():
-		_margin_node.add_theme_constant_override(&"margin_bottom", UITokens.S2)
+	max_content_width = 1700.0
+	_view = ModeKit.view_now()
 
 
 func on_show() -> void:
@@ -69,42 +63,12 @@ func _fight(w: GameWorld, goals: Array, late := false) -> void:
 	UIManager.push("fight", params_of)
 
 
-# --- Peças ---------------------------------------------------------------------------------------
-
-## Celular em pé: uma coluna. Tela larga: duas, com a primeira em `share` da largura.
-func _columns(c: VBoxContainer, share := 0.5) -> Array[VBoxContainer]:
-	var left := UIKit.vbox(UITokens.S3)
-	var right := UIKit.vbox(UITokens.S3)
-	var out: Array[VBoxContainer] = [left, right]
-	if not UILayout.is_landscape():
-		c.add_child(left)
-		c.add_child(right)
-		return out
-	var row := UIKit.hbox(UITokens.S5)
-	c.add_child(row)
-	left.custom_minimum_size.x = content_width() * share
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
-	row.add_child(right)
-	return out
+func _camera() -> OptionRow:
+	return ModeKit.camera(_view, func(key: String): _view = key)
 
 
-func _face_px() -> int:
-	if not UILayout.is_landscape():
-		return 210
-	return clampi(roundi(UILayout.viewport.y * 0.215), 130, 340) if UILayout.viewport.y > 640.0 else 110
-
-
-## Linha de texto com o nome de gente ou de evento, que não passa pela tradução.
-func _plain(text: String, variation := "Meta", wrap := true) -> Label:
-	var l := UIKit.label(text, variation, wrap)
-	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	return l
-
-
-func _main_button(text: String, cb: Callable) -> Button:
-	var go := UIKit.button(text, "PrimaryButton", cb)
-	go.name = "PCDefault"
-	go.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	footer().add_child(go)
-	return go
+## As teclas do pé; a última é a vermelha, a que o Enter e o A apertam.
+func _answer(list: Array) -> void:
+	UIKit.clear(footer())
+	DuelSheet.answers(footer(), list)
+	(footer().find_children("*", "Button", true, false)[-1] as Button).name = "PCDefault"

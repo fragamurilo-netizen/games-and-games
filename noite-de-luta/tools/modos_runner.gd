@@ -1,5 +1,5 @@
 extends "res://tools/luta_rapida_runner.gd"
-## Modo Competição, Modo Noite e Arcade de ponta a ponta, em diretório de dados isolado.
+## Torneio, Noite de lutas e Arcade de ponta a ponta, em diretório de dados isolado.
 ## bash tools/ci_run.sh modos res://tools/design_shots.gd -- --runner=modos_runner [--ficticio]
 ## Com tela, grava as fotos de cada fase em --out.
 const Cup := preload("res://scripts/systems/cup_run.gd")
@@ -68,22 +68,22 @@ func _choose(at: int) -> Fighter:
 
 func _cup() -> void:
 	UIManager.goto("menu")
-	await _tap("Modo Competição")
+	await _tap("Torneio")
 	var c: Variant = UIManager.current()
 	await _loaded(c)
 	await _shot("c1-montar")
 	await _tap("Escolher lutador")
 	var me := await _choose(5)
-	_check(UIManager.current() == c and c._mine.display_name() == me.display_name(), "O atleta volta para a competição")
+	_check(UIManager.current() == c and c._mine.display_name() == me.display_name(), "O atleta volta para o torneio")
 	await _shot("c2-montar")
-	await _tap("Começar competição")
+	await _tap("Começar torneio")
 	var run: Cup = c._run
 	_check(run != null and run.state.cards.size() == 8 and run.stage_total() == 3, "Chave de oito")
 	var first := (run.state.stages[0] as Array).map(func(m: Dictionary) -> int: return m.a + m.b)
 	_check(first == [7, 7, 7, 7], "Cabeças de chave cruzam com os últimos")
 	_check(not run.mine().is_empty(), "O jogador tem luta na primeira fase")
 	await _shot("c3-chave")
-	await _tap("Entrar na luta")
+	await _tap("Lutar")
 	var fight := UIManager.current() as FightScreen
 	_check(fight != null and fight.world().fighter(fight._b.a).display_name() == me.display_name(), "O jogador entra no canto vermelho")
 	await _finish(fight)
@@ -105,11 +105,12 @@ func _cup() -> void:
 	_check(run.finished() and Cup.history().size() == 1, "Um campeão, guardado uma vez")
 	await _settle()
 	await _shot("c5-campeao")
-	await _tap("Nova competição")
+	await _tap("Novo torneio")
 	_check(Cup.restore() == null, "Começa do zero")
-	await _tap("Temporada")
+	await _tap("Formato")
+	_check(c._format == "temporada", "O formato troca na linha")
 	await _tap("Só assistir")
-	await _tap("Começar competição")
+	await _tap("Começar torneio")
 	run = c._run
 	_check(run.state.cards.size() == 6 and run.state.stages.size() == 5, "Seis atletas em cinco rodadas")
 	var met := {}
@@ -131,13 +132,16 @@ func _cup() -> void:
 
 func _night() -> void:
 	UIManager.goto("menu")
-	await _tap("Modo Noite")
+	await _tap("Noite de lutas")
 	await _frames(6)
 	var b := UIManager.current() as Builder
 	_check(b != null, "Sem noite guardada, abre a mesa do card")
 	if b == null:
 		return
 	await _loaded(b)
+	_check(b._bouts.size() == Builder.START, "A mesa abre com um card pronto para lutar")
+	b._bouts.clear()
+	b.refresh()
 	await _tap("Adicionar luta")
 	var s := UIManager.current() as Select
 	await _wait_ready(s)
@@ -147,7 +151,8 @@ func _night() -> void:
 	s._start()
 	await _frames(6)
 	_check(UIManager.current() == b and b._bouts.size() == 1 and b._bouts[0].belt and b._bouts[0].rounds == 5, "A dupla entra no card com cinturão")
-	await _tap("Completar com 5 lutas")
+	b._set_count(5)
+	await _frames(4)
 	_check(b._bouts.size() == 5 and b._fighter(b._bouts[4], "a").display_name() == pair[0].display_name(), "Completa o card e mantém a principal")
 	await _shot("n2-card")
 	var names := {}
@@ -172,7 +177,7 @@ func _night() -> void:
 	for i in 5:
 		order.append(n._pick.id)
 		if i == 0:
-			n._side = -1
+			n._side = "-1"
 			n._open()
 			await _frames(6)
 			await _finish(UIManager.current())

@@ -197,7 +197,7 @@ float hair_edge(vec3 p) {
 		vec2 uv = face_uv(p);
 		// De frente a foto espreme a lateral da cabeça: passada a quina da testa quem desenha a têmpora é o corte.
 		float mine = 1. - smoothstep(.115, .20, abs(uv.x - .5));
-		if (mine > .0) rim = mix(rim, max((textureLod(fur_map, uv, 1.6).g - .5) * mix(.30, .40, rimmed), (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5) - .7 * jag, mine * furred);
+		if (mine > .0) rim = mix(rim, max(max((textureLod(fur_map, uv, whole_fur > 1.5 ? 2.7 : 1.6).g - .5) * mix(.30, .40, rimmed), (p.y - 8.10) * .8), min(rim - .11, .36)) + .04 * (hn(p * 21.) - .5) - .7 * jag, mine * furred);
 	}
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);
@@ -215,8 +215,8 @@ float cornrow(vec3 p) {
 	return lane * hair_c.y + .047 * sin(path * 5.9 + lane*8.) + braid_bend;
 }
 
-// 0 fora, 1 cobertura cheia; já com o degradê das laterais.
-float hair_cover(vec3 p, float ear) {
+// 0 fora, 1 cobertura cheia; já com o degradê das laterais. edge_at é hair_edge(p).
+float hair_cover_at(vec3 p, float ear, float edge_at) {
 	if (hair_c.z <= .0) return 0.;
 	// A navalha recorta a testa. Na nuca e junto à orelha a mesma
 	// máquina deixa uma faixa progressivamente mais curta de raízes.
@@ -229,7 +229,7 @@ float hair_cover(vec3 p, float ear) {
 	if (hair_c.w < .5 && p.y > 7.48 && p.x > .62) {
 		n += .052 * (hn(vec3(p.x * 62., p.y * 8., (p.z + .19 * p.y * scalp_growth.y) * 75.)) - .5);
 	}
-	float k = smoothstep(-.031 - .094*taper, soft, hair_edge(p) + n) * (1. - smoothstep(.42, .76, ear));
+	float k = smoothstep(-.031 - .094*taper, soft, edge_at + n) * (1. - smoothstep(.78, .97, ear));
 	if (hair_b.x > .5) {
 		// Degradê baixo, médio e alto: raspado junto da orelha, cheio perto do alto.
 		float from = hair_b.x > 2.5 ? 7.52 : (hair_b.x > 1.5 ? 7.34 : 7.10);
@@ -251,8 +251,12 @@ float hair_cover(vec3 p, float ear) {
 	return k * hair_c.z;
 }
 
-// Comprimento do fio (dm) na raiz `p`.
-float hair_length(vec3 p) {
+float hair_cover(vec3 p, float ear) {
+	return hair_c.z <= .0 ? 0. : hair_cover_at(p, ear, hair_edge(p));
+}
+
+// Comprimento do fio (dm) na raiz `p`. edge_at é hair_edge(p).
+float hair_length_at(vec3 p, float edge_at) {
 	float crown = smoothstep(7.55, 8.15, p.y);
 	// O alto cresce para cima; quase nada da altura vai para os lados.
 	float len = mix(hair_a.y, mix(hair_a.x, hair_a.y, .55 * smoothstep(.30, .62, abs(p.z))), crown);
@@ -276,7 +280,11 @@ float hair_length(vec3 p) {
 		float scalp = smoothstep(7.29,7.85,p.y) + (1.-smoothstep(-.1,.36,p.x));
 		len = .012 + .081 * min(1.,scalp) * sqrt(max(0., 1. - q*q));
 	}
-	return len * smoothstep(-.02, mix(.30, .42, soft_line), hair_edge(p));
+	return len * smoothstep(-.02, mix(.30, .42, soft_line), edge_at);
+}
+
+float hair_length(vec3 p) {
+	return hair_length_at(p, hair_edge(p));
 }
 
 float beard_cover(vec3 p, float ear) {
@@ -330,7 +338,11 @@ float beard_cover(vec3 p, float ear) {
 		// Mapa completo (human_likeness.gd): já traz a costeleta e o lado da mandíbula que a foto de frente não vê.
 		if (whole_fur > 1.5) {
 			float own = texture(fur_map, uv).r;
-			k = smoothstep(.06, .62, own + .30 * n * smoothstep(.02, .30, own)) * step(.46, p.x);
+			// A beira de cima rareia fio a fio na bochecha: fechada de uma vez, ela virava uma barba postiça.
+			float thin = hn(p * 31. + beard_growth.z * 7.) - .5;
+			k = smoothstep(.08, .86, own + (.34 * n + .30 * thin) * smoothstep(.02, .30, own) * (1. - smoothstep(.70, .95, own))) * step(.46, p.x) * (1. - smoothstep(.30, .66, ear));
+			// Debaixo do queixo a foto mede a sombra do pescoço como pelo, e sobrava um tufo solto na garganta.
+			k *= smoothstep(6.13, 6.25, p.y + n * .08 + .9 * max(0., beard_b.w - .06));
 		}
 		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), min(whole_fur, 1.));
 	}

@@ -137,11 +137,11 @@ void vertex() {
 	} else {
 		float bent = MIX3(mould, 1).w;
 		at = mix(at, (neck_turn * vec4(at, 1.)).xyz, bent);
-		cover = hair_cover(p, ear);
-		len = hair_length(p);
+		float edge_at = hair_edge(p);
+		cover = hair_cover_at(p, ear, edge_at);
+		len = hair_length_at(p, edge_at);
 		// As camadas precisavam afinar na linha da testa para não virar degrau. O fio não: na frente ele nasce quase inteiro
 		// e cai sobre a pele, e é isso que desfaz a cara de capacete.
-		float edge_at = hair_edge(p);
 		float brink = smoothstep(.55, .95, p.x) * smoothstep(7.60, 7.90, p.y) * (1. - tie.w);
 		len *= mix(1., mix(.62, 1., smoothstep(-.02, .09, edge_at)) / max(smoothstep(-.02, mix(.30, .42, soft_line), edge_at), .10), brink);
 		float long_k = smoothstep(.07, .30, len);
@@ -190,7 +190,7 @@ void vertex() {
 		if (tie.w > .5) {
 			// Cabelo preso: o fio sai rente ao couro, estica até o elástico e acompanha a volta do crânio. O volume é
 			// só a pilha de fios, e perto da testa sobra uma penugem que não alcançou o rabo.
-			float pile = clamp(len, .016, .085) * (.25 + .80 * luck.y);
+			float pile = clamp(len, .016, mix(.085, .19, rimmed)) * (.25 + .80 * luck.y);
 			float baby = (1. - smoothstep(.0, .14, edge_at)) * step(.84, luck.z);
 			len = mix(.27 + .09 * lock.x, .10, baby);
 			// O pente corre sobre uma esfera; a cabeça é mais comprida que ela, e sem assentar no couro o fio da nuca entrava no crânio.
@@ -284,7 +284,7 @@ void vertex() {
 	pig = mix(pig, tips.rgb * (.8 + .4 * luck.y), tips.a * smoothstep(.3, .8, s));
 	float skin_k = (1. - smoothstep(.25, .95, cover)) * (1. - smoothstep(.06, .24, len));
 	pig = mix(pig, root_tone.rgb, (kind == 1 ? .34 : .40) * skin_k * (1. - .6 * s));
-	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, .55);
+	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, brow_photo > 1.5 ? .82 : .55);
 	// O pelo escuro guarda um resto de castanho: preto puro vira um buraco na barba.
 	if (kind == 1) pig += (1. - smoothstep(.056, .14, lum)) * vec3(.036, .025, .022) * (.5 + .7 * luck.y);
 	pigment = pig;

@@ -35,6 +35,12 @@ static func arrange(c: VBoxContainer, parts: Array) -> void:
 	c.add_child(row)
 
 
+## Deitado e no computador, a altura livre entre o topo e a barra de baixo, com ou sem a fileira de abas.
+static func free_height(tabs := false) -> float:
+	var bars := 222.0 if AppSettings.only_3d() else 212.0
+	return UILayout.viewport.y - bars - (96.0 if tabs else 0.0)
+
+
 static func poster(w: GameWorld, b: Bout, ev: FightEvent, go: Callable) -> Control:
 	return sized(FightPoster.of_bout(w, b, ev).open(go))
 

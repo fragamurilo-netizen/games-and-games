@@ -51,13 +51,17 @@ void vertex() {
 void fragment() {
 	float behind = max(0., -VERTEX.z - focal_depth);
 	float lens = smoothstep(2.9,7.3,LENTE);
-	float blur = cinema ? smoothstep(1.8,15.,behind) * (.42 + .58*lens) : 0.;
+	// Nos quadros de transmissão o losango preto do fundo aparece inteiro, riscando a torcida. Só a lente bem longa o desmancha.
+	float blur = cinema ? smoothstep(4.,24.,behind) * (.04 + .55*lens*lens) : 0.;
 	// O arame entre a lente e a dupla sai de foco e quase some, como na câmera colada na grade.
 	// Meio nítido, ele riscava a pele de quem luta com listras verticais.
 	float near = smoothstep(.4,3.4,focal_depth + VERTEX.z);
-	float footprint = 1. + blur * (1.8 + 1.75*lens) + 7.5*near;
+	float footprint = .70 + blur * (1.8 + 1.75*lens) + 7.5*near;
 	vec4 link = textureGrad(chain,UV,dFdx(UV)*footprint,dFdy(UV)*footprint);
+	// De longe o fio tem menos de um ponto de largura e a média da textura o apagava: a força volta aqui.
+	float thin = smoothstep(.02,.12,length(fwidth(UV)));
+	float wire = link.a * (1. + .42*thin*(1. - near));
 	ALBEDO = link.rgb * (1. - .37*tension);
-	ALPHA = link.a * (1. - blur * .31) * (1. - .68*near);
+	ALPHA = min(wire,.93) * (1. - blur * .31) * (1. - .68*near);
 	COR_SAIDA
 }

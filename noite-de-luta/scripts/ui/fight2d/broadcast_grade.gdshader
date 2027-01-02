@@ -132,6 +132,9 @@ void fragment() {
 			c *= cut.x*cut.y;
 		}
 	}
+	// Preto de transmissão: nos quadros de referência o escuro da casa fica entre 10 e 16 de 255, nunca em zero. Os filtros
+	// da Oficina cuidam do próprio preto.
+	c = mix(c, vec3(.037,.036,.037) + c * .963, grade * (1. - own));
 	// O preto fica preto e o branco não passa do branco: só o meio do tom sobe ou desce.
 	COLOR = vec4(1. - pow(1. - clamp(c,vec3(0.),vec3(1.)),vec3(bright)),1.);
 }

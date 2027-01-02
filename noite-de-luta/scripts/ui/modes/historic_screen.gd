@@ -1,9 +1,10 @@
 extends "res://scripts/ui/modes/mode_screen.gd"
-## Lutas históricas: a lista das noites e a página de cada luta. Em pé, a página abre por cima da
-## lista; na tela larga, as duas ficam lado a lado.
+## Lutas históricas: a parede com o cartaz de cada noite e a página da luta escolhida. No celular a página abre por cima
+## da parede; no computador ela fica ao lado, parada, enquanto a parede corre.
 const Historic := preload("res://scripts/systems/historic_fights.gd")
 const Reign := preload("res://scripts/systems/reign_run.gd")
 const TOP := "maiores"
+const GAP := 12
 
 ## Filtro em uso, lembrado enquanto o jogo está aberto.
 static var _era := TOP
@@ -15,8 +16,7 @@ var _side := 0
 var _result := {}
 var _rows: Array = []
 var _detail: VBoxContainer
-var _list: ScrollContainer
-var _buttons := {}
+var _posters := {}
 
 
 func setup(p: Dictionary) -> void:
@@ -30,8 +30,20 @@ func _ready_to_play() -> void:
 		_side = int(params.get("side", 0))
 
 
+## A página ao lado da parede: só onde as duas cabem.
 func _wide() -> bool:
-	return UILayout.is_landscape()
+	return HubKit.wide() and UILayout.viewport.y > 700.0
+
+
+func on_show() -> void:
+	# A parede já pendurada fica onde o jogador a deixou: só os objetivos podem ter mudado.
+	if _loaded and _live == null and not _posters.is_empty() and not _wide():
+		RealWorld.sync(Roster.world())
+		for row: Dictionary in _rows:
+			if is_instance_valid(_posters.get(row.key)):
+				_posters[row.key].done = _done(row)
+		return
+	super.on_show()
 
 
 func _finished(w: GameWorld) -> void:
@@ -43,9 +55,8 @@ func _finished(w: GameWorld) -> void:
 
 func refresh() -> void:
 	var c := reset()
-	_buttons = {}
+	_posters = {}
 	_detail = null
-	_list = null
 	if not _loaded:
 		return
 	_rows = Historic.list(-1 if _era == TOP else int(_era), _div)
@@ -54,89 +65,79 @@ func refresh() -> void:
 			_row = Historic.find(_last) if _last != "" else {}
 		if _row.is_empty() and not _rows.is_empty():
 			_row = _rows[0]
-		_build_wide(c)
+		_detail = UIKit.vbox(18)
+		var page := beside(_detail, 0.64)
+		_build_detail()
+		_wall(page)
 	elif params.has("key") and not _row.is_empty():
 		_detail = c
 		_build_detail()
 	else:
-		_filters(c)
-		_fill(c)
+		_wall(c)
 
 
-# --- Lista ---------------------------------------------------------------------------------------
+# --- A parede ------------------------------------------------------------------------------------
 
-func _build_wide(c: VBoxContainer) -> void:
-	var cols := _columns(c, 0.44)
-	_filters(cols[0])
-	_list = ScrollContainer.new()
-	_list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var inner := UIKit.vbox(4)
-	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_child(inner)
-	cols[0].add_child(_list)
-	_fill(inner)
-	_detail = cols[1]
-	_build_detail()
-	_fit_list.call_deferred()
-	_show_row.call_deferred()
-	if not scroll().resized.is_connected(_fit_list):
-		scroll().resized.connect(_fit_list)
+func _done(row: Dictionary) -> int:
+	var n := 0
+	for side in 2:
+		for bit in 3:
+			n += (Historic.marks(row, side) >> bit) & 1
+	return n
 
 
-## A lista ocupa o que sobra de altura, e só ela rola.
-func _fit_list() -> void:
-	if not is_instance_valid(_list):
-		return
-	var top := _list.global_position.y - content().global_position.y
-	_list.custom_minimum_size.y = maxf(260.0, scroll().size.y - top - UITokens.S3 - UITokens.S6)
-
-
-## A linha escolhida aparece mesmo quando está no fim da lista, que ainda chega aos poucos.
-func _show_row() -> void:
-	for guard in 30:
-		await get_tree().process_frame
-		if not is_instance_valid(_list):
-			return
-		var b: Variant = _buttons.get(_row.get("key", ""))
-		if is_instance_valid(b) and guard > 2:
-			var step: float = b.size.y + 4.0
-			_list.scroll_vertical = roundi(maxf(0.0, b.position.y - _list.size.y * 0.35) / step) * int(step)
-			return
-
-
-func _filters(parent: VBoxContainer) -> void:
-	var line := UIKit.hbox(UITokens.S1)
-	var world := Roster.world()
-	var periods := History.eras(world)
-	var name := I18n.t("As maiores") if _era == TOP else _years(periods[int(_era)])
-	line.add_child(PickSheet.button(name, func():
-		var items := [[TOP, "As maiores"]]
-		for n in periods.size():
-			items.append([str(n), _years(periods[n])])
-		PickSheet.open("Época", items, _era, func(key: String):
-			_era = key
-			_reload()), _era != TOP, "Época"))
-	line.add_child(PickSheet.button(Matchmaker.division_short(_div) if _div != "" else "Todos os pesos", func():
-		PickSheet.divisions("Todos os pesos", _div, func(key: String):
-			_div = key
-			_reload()), _div != "", "Categoria"))
-	parent.add_child(line)
-	var got := Historic.tally(_rows)
-	var head := UIKit.hbox(UITokens.S2)
-	var title := Kit.fitted((I18n.t("As maiores noites") if _era == TOP else String(periods[int(_era)].nome)).to_upper(), 32)
-	title.add_theme_font_override(&"font", Fonts.display())
-	head.add_child(title)
-	# O número conta objetivos, não lutas. A marca é a mesma da lista e da página da luta.
-	var aims := UIKit.hbox(UITokens.S1)
-	aims.add_child(Art.mark(got.x > 0, 20.0))
-	aims.add_child(Kit.line("%d/%d" % [got.x, got.y], 26, GOLD if got.x > 0 else UIColors.D_DIM))
-	head.add_child(aims)
-	parent.add_child(head)
+func _period() -> String:
+	return I18n.t("As maiores") if _era == TOP else _years(History.eras(Roster.world())[int(_era)])
 
 
 func _years(period: Dictionary) -> String:
 	return I18n.t("%d a %d") % [int(period.de), int(period.ate)]
+
+
+func _wall(c: VBoxContainer) -> void:
+	c.add_child(ProgrammeLine.make(I18n.t("Filtro"), _period() + (" · " + Matchmaker.division_short(_div) if _div != "" else ""), _filter))
+	if _rows.is_empty():
+		c.add_child(HubKit.idle(I18n.t("Nada nesse peso"), "noite"))
+		return
+	var got := Historic.tally(_rows)
+	if got.x > 0:
+		c.add_child(DuelSheet.facts([[I18n.t("Objetivos"), "%d / %d" % [got.x, got.y]]]))
+	var grid := GridContainer.new()
+	grid.columns = clampi(roundi(content_width() / 225.0), 2, 7)
+	grid.add_theme_constant_override(&"h_separation", GAP)
+	grid.add_theme_constant_override(&"v_separation", GAP)
+	c.add_child(grid)
+	var each := floorf((content_width() - GAP * (grid.columns - 1)) / grid.columns)
+	# A parede chega aos poucos: trocar o filtro no meio não pode misturar as duas.
+	var rows := _rows
+	var posters := _posters
+	UIKit.fill_rows(grid, rows.size(), func(i: int) -> Control:
+		var row: Dictionary = rows[i]
+		var p := HistoryPoster.hang(Historic.night(row, 0), row)
+		p.open(_choose.bind(row), "%s vs %s, %d, %s" % [Historic.short_name(row.a), Historic.short_name(row.b), int(row.year), row.event])
+		p.custom_minimum_size = Vector2(each, roundf(each * 1.34))
+		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		p.done = _done(row)
+		p.chosen = _wide() and row.key == _row.get("key", "")
+		if _wide():
+			(p.get_node("Tap") as Button).focus_entered.connect(_preview.bind(row))
+		posters[row.key] = p
+		return p, grid.columns * 2, 2)
+
+
+func _filter() -> void:
+	var periods := History.eras(Roster.world())
+	var eras := [[TOP, "As maiores"]]
+	for n in periods.size():
+		eras.append([str(n), _years(periods[n]), I18n.t(String(periods[n].nome))])
+	PickSheet.filters(I18n.t("Filtro"), [
+		["Época", eras, func() -> String: return _era, func(key: String):
+			_era = key
+			_reload()],
+		["Peso", PickSheet.division_items("Todos"), func() -> String: return _div, func(key: String):
+			_div = key
+			_reload()]],
+		func() -> String: return I18n.t("Ver %s") % Fmt.plural(_rows.size(), "luta", "lutas"))
 
 
 func _reload() -> void:
@@ -148,47 +149,21 @@ func _reload() -> void:
 	scroll().scroll_vertical = 0
 
 
-func _fill(parent: VBoxContainer) -> void:
-	if _rows.is_empty():
-		parent.add_child(UIKit.label(I18n.t("Nenhuma luta deste peso nessa época."), "Body", true))
-		return
-	parent.add_theme_constant_override(&"separation", 4 if _wide() else UITokens.S1)
-	var height := 76.0 if _wide() else 86.0
-	# A lista chega aos poucos: trocar o filtro no meio não pode misturar as duas.
-	var rows := _rows
-	var buttons := _buttons
-	UIKit.fill_rows(parent, rows.size(), func(i: int) -> Control:
-		var row: Dictionary = rows[i]
-		var title := "%s × %s" % [Historic.short_name(row.a), Historic.short_name(row.b)]
-		var b := Art.row(str(int(row.year)), title, _caption(row), [Historic.marks(row, 0), Historic.marks(row, 1)], _wide() and row.key == _row.get("key", ""), height)
-		b.pressed.connect(_choose.bind(row))
-		if _wide():
-			b.focus_entered.connect(_preview.bind(row))
-		buttons[row.key] = b
-		return b)
-
-
-func _caption(row: Dictionary) -> String:
-	return "%s   ·   %s" % [row.event, I18n.t("Sem limite de peso") if row.open else Matchmaker.division_short(row.div)]
-
-
 func _choose(row: Dictionary) -> void:
-	Sfx.click()
 	_last = row.key
-	if not _wide():
+	if _wide():
+		_preview(row)
+	else:
 		UIManager.push("historic", {"key": row.key})
-		return
-	_preview(row)
 
 
-## Na tela larga a página acompanha a linha escolhida, sem remontar a lista.
+## No computador a página acompanha o cartaz escolhido, sem remontar a parede.
 func _preview(row: Dictionary) -> void:
 	if row.key == _row.get("key", "") or not is_instance_valid(_detail):
 		return
 	for key: String in [_row.get("key", ""), row.key]:
-		if _buttons.has(key) and is_instance_valid(_buttons[key]):
-			_buttons[key].set_meta(&"chosen", key == row.key)
-			_buttons[key].queue_redraw()
+		if is_instance_valid(_posters.get(key)):
+			_posters[key].chosen = key == row.key
 	_row = row
 	_last = row.key
 	_side = 0
@@ -201,7 +176,6 @@ func _again() -> void:
 		refresh()
 		return
 	UIKit.clear(_detail)
-	UIKit.clear(_footer_box)
 	_build_detail()
 
 
@@ -210,79 +184,67 @@ func _again() -> void:
 func _build_detail() -> void:
 	if _row.is_empty():
 		return
-	var c := _detail
-	c.add_theme_constant_override(&"separation", UITokens.S2 if _wide() else UITokens.S3)
 	var world := Historic.night(_row, _side)
 	var b: Bout = world.bouts.values()[0]
 	var pair := [world.fighter(b.a), world.fighter(b.b)]
-	var head := Page.heading(_row.event, I18n.t("Comparar"), func():
-		preload("res://scripts/ui/components/athlete_compare.gd").open(pair))
-	c.add_child(head)
-	var where := _plain(Fmt.date_long(int(_row.day), int(_row.month), int(_row.year)) + "   ·   " + (_row.venue + ", " if _row.venue != "" else "") + _row.city, "Meta", not _wide())
-	if _wide():
-		# Com a tela deitada a data cabe na linha do título.
-		where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		where.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		for n in head.get_children():
-			if n is Label:
-				n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				n.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		head.add_child(where)
-		head.move_child(where, head.get_child_count() - 2)
+	var look_ := HistoryPoster.look_of(world, world.events.values()[0], int(_row.era))
+	var prize := I18n.t("Cinturão") if _row.belt else ""
+	var weight := I18n.t("Sem limite de peso") if _row.open else Matchmaker.division_short(_row.div)
+	var poster := FightPoster.of_pair(world, pair[0], pair[1], _row.event, " · ".join([prize, weight].filter(func(x: String) -> bool: return x != "")), look_)
+	poster.date = Fmt.date_short(int(_row.day), int(_row.month), int(_row.year))
+	poster.place = _row.city
+	poster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	poster.custom_minimum_size.y = clampf(UILayout.viewport.y * (0.33 if _wide() else 0.56), 260.0, 460.0) if HubKit.wide() else clampf(UILayout.viewport.y * 0.42, 460.0, 580.0)
+	poster.open(Compare.open.bind(pair))
+	var second: Color = FightPoster.inks(look_)["second"]
+	var parts: Array = [[HubKit.LOOK, poster]]
+	if _result.is_empty():
+		parts.append_array(_before(second, pair))
 	else:
-		c.add_child(where)
-	# Na tela larga o resultado inteiro cabe sem rolar: os rostos cedem altura, e no celular deitado
-	# dão lugar à comparação, que já traz os nomes.
-	var short_result := _wide() and not _result.is_empty()
-	if not (short_result and UILayout.viewport.y <= 640.0):
-		c.add_child(FightKit.faceoff(world, pair[0], pair[1], roundi(_face_px() * (0.74 if short_result else 1.0)), true, false, _row.belt, true))
-	if not _result.is_empty():
-		_outcome(c)
-		return
+		parts.append_array(_after(second, poster))
+	if _wide():
+		for part: Array in parts:
+			if part[1] != null:
+				_detail.add_child(part[1])
+	else:
+		HubKit.arrange(_detail, parts)
+
+
+func _before(second: Color, pair: Array) -> Array:
+	var parts: Array = []
 	if _row.story != "":
-		c.add_child(_plain(_row.story, "Body"))
-	var who := UIKit.segment([["0", Historic.short_name(_row.a)], ["1", Historic.short_name(_row.b)]], str(_side), func(key: String):
-		_side = int(key)
-		_again())
-	var plan := UIKit.vbox(UITokens.S2)
-	var rules := UIKit.vbox(UITokens.S2)
-	if _wide():
-		var row := UIKit.hbox(UITokens.S4)
-		for half: VBoxContainer in [plan, rules]:
-			half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(half)
-		c.add_child(row)
-		rules.size_flags_stretch_ratio = 1.6
-		rules.add_child(UIKit.setting(I18n.t("Lutador"), who))
-	else:
-		c.add_child(who)
-		c.add_child(plan)
-		c.add_child(rules)
-	var twist: bool = _side == 1 or _row.kind == "e"
-	plan.add_child(UIKit.colored(I18n.t("Mude a história") if twist else I18n.t("Repita a história"), GOLD, "Section"))
-	_goal_rows(plan, Historic.marks(_row, _side), 0)
+		parts.append([HubKit.ACT, _plain(_row.story)])
+	parts.append([HubKit.ACT, _goals(second, 0)])
+	var rows := OptionList.new()
+	rows.add(OptionRow.pick(I18n.t("Você"), [[0, Historic.short_name(_row.a)], [1, Historic.short_name(_row.b)]], _side, func(key: int):
+		_side = key
+		_again.call_deferred()))
 	var start := Historic.late_round(_row)
 	if start > 0:
-		rules.add_child(UIKit.setting(I18n.t("Começa"), UIKit.segment([["0", "Do início"], ["1", I18n.t("No %dº round") % start]], "1" if _late else "0", func(key: String): _late = key == "1")))
-	rules.add_child(UIKit.setting(I18n.t("Câmera"), ViewChoice.segment(_view, func(key: String): _view = key)))
-	_main_button(I18n.t("Lutar com %s") % Historic.short_name(_row.a if _side == 0 else _row.b), _enter)
+		rows.add(OptionRow.pick(I18n.t("Começa"), [[false, I18n.t("Do início")], [true, I18n.t("No %dº round") % start]], _late, func(on: bool): _late = on))
+	rows.add(_camera())
+	parts.append([HubKit.ACT, rows])
+	if not _wide():
+		parts.append([HubKit.ACT, HubKit.index([ProgrammeLine.make(I18n.t("Comparar"), I18n.t("Atributos"), Compare.open.bind(pair))])])
+	_answer([[I18n.t("Lutar"), "PrimaryButton", _enter]])
+	return parts
 
 
-func _goal_rows(c: VBoxContainer, done: int, fresh: int) -> void:
+## Nome de gente ou de evento no meio: o texto já chega traduzido.
+func _plain(text: String) -> Label:
+	var l := UIKit.label(text, "", true)
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return l
+
+
+func _goals(second: Color, fresh: int) -> Control:
+	var done := Historic.marks(_row, _side)
 	var list := Historic.goals(_row, _side)
-	var box := UIKit.vbox(UITokens.S1)
+	var lines := []
 	for n in list.size():
-		var line := UIKit.hbox(UITokens.S2)
-		var on := (done >> n) & 1 == 1
-		var cut := Art.mark(on, 24.0)
-		line.add_child(cut)
-		line.add_child(UIKit.label(list[n].text, "H3", true) if not on else UIKit.colored(list[n].text, GOLD, "H3", true))
-		line.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(line)
-		if (fresh >> n) & 1:
-			Anim.pulse(cut, 1.5, 0.5)
-	c.add_child(box)
+		lines.append([list[n].text, (done >> n) & 1 == 1, (fresh >> n) & 1 == 1])
+	var twist: bool = _side == 1 or _row.kind == "e"
+	return PaperSheet.of(PaperChecks.make(I18n.t("Mude a história") if twist else I18n.t("Repita a história"), lines, second))
 
 
 func _enter() -> void:
@@ -293,65 +255,30 @@ func _enter() -> void:
 
 # --- Depois da luta ------------------------------------------------------------------------------
 
-func _outcome(c: VBoxContainer) -> void:
+func _after(second: Color, poster: FightPoster) -> Array:
 	var res: Dictionary = _result.res
-	var stamp: Label = null
-	if int(_result.fresh) & 8 or Historic.exact(_row, _side, res):
-		stamp = Kit.fitted(I18n.t("Igual à história").to_upper(), 34 if _wide() else 52, GOLD)
-		stamp.add_theme_font_override(&"font", Fonts.display())
-		if not _wide():
-			stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			c.add_child(stamp)
-	var two := UIKit.hbox(UITokens.S3)
 	var winner := int(res.get("winner", -1))
+	poster.won = winner
 	var refs := [_row.a, _row.b] if _side == 0 else [_row.b, _row.a]
-	var now_time: String = I18n.t("Luta inteira") if Bout.full_time(res) else Historic.clock_text((int(res.round) - 1) * 300.0 + float(res.time))
-	var then_time: String = I18n.t("Luta inteira") if _row.kind in ["dec", "e"] else Historic.clock_text(_row.end)
-	var cards := [[I18n.t("Em %d") % int(_row.year), "" if _row.kind == "e" else Historic.short_name(_row.a), Historic.method_name(_row), then_time, UIColors.D_MUTED],
-		[I18n.t("Com você"), "" if winner < 0 else Historic.short_name(refs[winner]), _how(res), now_time, GOLD]]
-	for card: Array in cards:
-		var v := UIKit.vbox(0)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(UIKit.colored(card[0], card[4], "Meta"))
-		var who := Kit.fitted((card[1] if card[1] != "" else I18n.t("Empate")).to_upper(), 38)
-		who.add_theme_font_override(&"font", Fonts.display())
-		v.add_child(who)
-		v.add_child(UIKit.label(card[2], "Small", true))
-		v.add_child(UIKit.label(card[3], "Meta"))
-		two.add_child(v)
-	var card_of := UIKit.card_panel(_boxed(two))
-	if _wide():
-		var row := UIKit.hbox(UITokens.S4)
-		var aims := UIKit.vbox(0)
-		aims.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		aims.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		aims.size_flags_stretch_ratio = 0.72
-		card_of.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(card_of)
-		row.add_child(aims)
-		c.add_child(row)
-		if stamp != null:
-			aims.add_child(stamp)
-		_goal_rows(aims, Historic.marks(_row, _side), int(_result.fresh))
-	else:
-		c.add_child(card_of)
-		_goal_rows(c, Historic.marks(_row, _side), int(_result.fresh))
+	var same: bool = (int(_result.fresh) & 8) != 0 or Historic.exact(_row, _side, res)
+	var now_time := "" if Bout.full_time(res) else ", " + Historic.clock_text((int(res.round) - 1) * 300.0 + float(res.time))
+	var then_time := "" if _row.kind in ["dec", "e"] else ", " + Historic.clock_text(_row.end)
+	var nights := Nights.new().say([[I18n.t("Em %d") % int(_row.year), I18n.t("Empate") if _row.kind == "e" else Historic.short_name(_row.a), Historic.method_name(_row) + then_time],
+		[I18n.t("Com você"), I18n.t("Empate") if winner < 0 else Historic.short_name(refs[winner]), _how(res) + now_time]], second, same)
+	var parts: Array = [[HubKit.ACT, PaperSheet.of(nights)], [HubKit.ACT, _goals(second, int(_result.fresh))]]
 	var echo := Historic.consequence(_row, _side, res)
 	if echo != "":
-		c.add_child(_plain(echo, "Body"))
-	var pair := UIKit.hbox(UITokens.S2)
+		parts.append([HubKit.ACT, _plain(echo)])
+	var lines: Array = []
 	if _row.belt and not _row.open and winner == 0 and _result.has("w"):
-		(pair if _wide() else c).add_child(UIKit.button(I18n.t("Defender este cinturão"), "GhostButton", _keep_going))
-	pair.add_child(UIKit.button(I18n.t("Lutar de novo"), "GhostButton", _enter))
-	pair.add_child(UIKit.button(I18n.t("Trocar de lado"), "GhostButton", func():
+		lines.append(ProgrammeLine.make(I18n.t("Defender este cinturão"), I18n.t("Reinado"), _keep_going))
+	lines.append(ProgrammeLine.make(I18n.t("Trocar de lado"), Historic.short_name(refs[1]), func():
 		_side = 1 - _side
 		_result = {}
 		_again()))
-	for b: Button in pair.get_children():
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIKit.shrink_button(b)
-	c.add_child(pair)
-	_main_button(I18n.t("Próxima luta"), _next)
+	parts.append([HubKit.ACT, HubKit.index(lines)])
+	_answer([[I18n.t("Lutar de novo"), "GhostButton", _enter], [I18n.t("Próxima luta"), "PrimaryButton", _next]])
+	return parts
 
 
 ## O título ganho aqui vira um Reinado, contra quem veio depois na história.
@@ -371,12 +298,6 @@ static func _how(res: Dictionary) -> String:
 	return text.left(1).to_upper() + text.substr(1)
 
 
-func _boxed(inner: Control) -> VBoxContainer:
-	var card := UIKit.card("Card", 4)
-	card.add_child(inner)
-	return card
-
-
 ## A luta seguinte da lista em uso.
 func _next() -> void:
 	var at := -1
@@ -394,3 +315,41 @@ func _next() -> void:
 	_result = {}
 	refresh()
 	scroll().scroll_vertical = 0
+
+
+## As duas noites lado a lado: a da história e a do jogador. Iguais em tudo, levam o carimbo.
+class Nights extends Control:
+	var _two: Array = []
+	var _tint := FightPoster.INK
+	var _same := false
+
+	func say(two: Array, tint: Color, same: bool) -> Nights:
+		_two = two
+		_tint = tint
+		_same = same
+		# O carimbo fica acima das duas colunas, sem cobrir nome nenhum.
+		custom_minimum_size.y = 124.0 + (34.0 if same else 0.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		resized.connect(queue_redraw)
+		return self
+
+	func _draw() -> void:
+		var half := size.x * 0.5
+		var top := 34.0 if _same else 0.0
+		draw_rect(Rect2(half - 1.5, top + 4, 3, size.y - top - 8), Color(FightPoster.INK, 0.9))
+		for i in 2:
+			var x := 0.0 if i == 0 else half + 18.0
+			var room := half - 18.0
+			PosterLabel.print_line(self, Rect2(x, top, room, 30), String(_two[i][0]).to_upper(), 25, _tint if i == 1 else Color(FightPoster.INK, 0.62), 92.0)
+			PosterLabel.print_line(self, Rect2(x, top + 34, room, 44), String(_two[i][1]).to_upper(), 46, FightPoster.INK, 104.0)
+			PosterLabel.print_line(self, Rect2(x, top + 86, room, 30), String(_two[i][2]), 24, Color(FightPoster.INK, 0.8), 88.0)
+		if not _same:
+			return
+		var words := I18n.t("Igual à história").to_upper()
+		var font := Fonts.cut(900.0, 92.0)
+		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+		draw_set_transform(Vector2(wide * 0.5 + 12.0, 12.0), deg_to_rad(-2.0))
+		TapeBox.paint(get_canvas_item(), Rect2(-wide * 0.5 - 14.0, -20, wide + 28.0, 40), UIColors.L_RED, 6.0)
+		draw_string(font, Vector2(-wide * 0.5, 27 * PosterLabel.CAP * 0.5), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color.WHITE)
+		draw_set_transform(Vector2.ZERO)

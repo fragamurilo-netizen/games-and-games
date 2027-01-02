@@ -1050,6 +1050,9 @@ const MEETING := -1.8
 ## Passo de luta: frente e trás e, para o lado, o pé que cruza mais devagar do que avança.
 const WALK := 0.80
 const ACROSS := 0.45
+## E o quanto disso a dupla anda na tela: o pé que cruza leva mais tempo que a decisão de cortar o caminho.
+const DRAWN := 0.80
+var _circled := Vector2.ZERO ## Para que lado a dupla circula e há quanto tempo: o primeiro passo sai inteiro.
 
 
 func _move(e: FightEngine, dt: float) -> void:
@@ -1126,6 +1129,10 @@ func _move(e: FightEngine, dt: float) -> void:
 	pressure[side] = step.x
 	pressure[ai] = chase
 	_step.intercept(across, pressure)
+	var way := signf(across[side])
+	_circled = Vector2(way, _circled.y + dt) if way == _circled.x else Vector2(way, 0.0)
+	if _slip <= 0.0:
+		across[side] *= lerpf(1.0, DRAWN, smoothstep(0.10, 0.55, _circled.y))
 	# O desenho anda no passo de gente; a vantagem de ângulo e a saída da grade seguem o comando do jogador.
 	var route := e._edge(side, step.y) * 0.80 / WALK * dt
 	e.lane = clampf(e.lane + route + arc, -1.0, 1.0)
@@ -1805,6 +1812,11 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 	_shared = lock
 	if old_pos != e.pos or old_top != e.top or old_hold != e.gpos or e._submission != null:
 		reset_position(e)
+
+
+## Nenhum golpe no ar nem armado: é quando o árbitro consegue entrar entre os dois.
+func at_ease() -> bool:
+	return _flight.is_empty() and _preparing.is_empty() and maxf(float(_cool[0]), float(_cool[1])) < 0.30
 
 
 func reset_position(e: FightEngine) -> void:

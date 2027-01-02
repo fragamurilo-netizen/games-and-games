@@ -165,6 +165,8 @@ static func outcome(result: Dictionary, beats: Array, names: Array) -> String:
 		if result.get("medical",false):
 			for beat in beats:
 				if beat.type == "medico" and beat.get("stop",false):
+					if beat.get("kind","") == "cabeca":
+						return I18n.t("O médico interrompeu porque os olhos não acompanhavam a luz.")
 					return I18n.t("O médico interrompeu por inchaço no olho.") if beat.get("eye",false) else I18n.t("O médico interrompeu por sangramento.")
 			return I18n.t("O médico pediu a interrupção.")
 		return I18n.t("%s acertou uma série sem resposta. O árbitro interrompeu a luta.") % names[result.winner]

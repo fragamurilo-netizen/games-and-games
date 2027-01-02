@@ -63,6 +63,13 @@ func has(fid: int) -> bool:
 	return fid == a or fid == b
 
 
+## Quem ficou com a vitória. -1 no empate, sem resultado e na luta que a comissão anulou.
+func winner() -> int:
+	if bool(result.get("overturned", false)) or String(result.get("method", "")) in ["SR", "NC"]:
+		return -1
+	return int(result.get("winner_id", -1))
+
+
 ## Voto por juiz, pela luta inteira. O JSON pode devolver os índices como floats.
 func split_ballots() -> bool:
 	var sides: Array = result.get("ballots", []).map(func(v): return int(v))

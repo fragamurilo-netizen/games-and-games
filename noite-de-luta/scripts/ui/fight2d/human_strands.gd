@@ -9,22 +9,26 @@ extends RefCounted
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const SHADER := preload("res://scripts/ui/fight2d/human_strands.gdshader")
 const PATH := "res://data/corpo3d/fios.bin"
+## No computador a lista tem o dobro de raízes, com fio mais fino.
+const PATH_PC := "imagem/fios.bin"
 const WIDE := 64
 const CHUNK := 1024
 ## As expressões que mexem onde há fio, na ordem das páginas da textura do molde.
 const MOODS := ["open", "grit", "smile", "frown", "slit"]
-## Grossura do fio (dm) com a cabeça cheia, e quantos fios são a cabeça cheia.
+## Grossura do fio (dm) com esta quantidade de fios; com mais ou com menos, ela acompanha.
 const GIRTH := 0.0030
-const FULL := [24576, 12288, 2048]
+const USUAL := [24576, 12288, 3072]
 enum Kind { HAIR, BEARD, BROW }
 ## Fios por nível dos ajustes (cabelo): [cabelo, barba, sobrancelha]. Zero é só a camada de sempre.
-const PHONE := [[0, 0, 0], [5120, 2560, 0], [9216, 4096, 1024], [15360, 7168, 1024]]
-const DESKTOP := [[0, 0, 0], [8192, 4096, 0], [17408, 8192, 2048], [24576, 12288, 2048]]
+const PHONE := [[0, 0, 0], [5120, 2560, 1024], [12288, 6144, 2048], [20480, 10240, 3072]]
+const DESKTOP := [[0, 0, 0], [10240, 5120, 2048], [28672, 14336, 4096], [49152, 24576, 6144]]
 ## Pedaços de cada fio: mais no cacho.
 const ROWS := [3, 3, 4, 5]
 const ROWS_CURL := [4, 5, 7, 8]
 
 static var _roots: Array[ImageTexture] = []
+## Quantas raízes a lista carregada tem, por tipo.
+static var _full: Array[int] = []
 static var _mould: ImageTexture
 static var _rows := 0
 static var _meshes := {}
@@ -47,10 +51,13 @@ static func budget(kind: Kind) -> int:
 static func _load(d: HumanData, tags: PackedColorArray) -> void:
 	_lock.lock()
 	if _roots.is_empty():
-		var raw := FileAccess.get_file_as_bytes(PATH)
+		var raw := PcAssets.bytes(PATH_PC)
+		if raw.is_empty():
+			raw = FileAccess.get_file_as_bytes(PATH)
 		var at := 20
 		for k in 3:
 			var n := raw.decode_u32(8 + 4 * k)
+			_full.append(n)
 			_roots.append(ImageTexture.create_from_image(Image.create_from_data(256, n / 128, false, Image.FORMAT_RGBAF, raw.slice(at, at + n * 32))))
 			at += n * 32
 		var span: Array = d.info.parts["head"]
@@ -136,7 +143,8 @@ static func wanted(r: Rig2D, kind: Kind) -> bool:
 		return r.beard_kind != HairShape.BD_NONE
 	if kind == Kind.BROW:
 		return true
-	return not r.bald and not r.hair_shape.is_empty() and int(HumanLocks.shape(r).get("rows", 0)) == 0
+	# Duas ou três tranças de mulher só puxam o cabelo para trás (`HumanDress.head_fields`): o couro não fica à mostra.
+	return not r.bald and not r.hair_shape.is_empty() and int(HumanLocks.shape(r).get("rows", 0)) < (5 if r.fem else 1)
 
 
 ## Monta os fios deste atleta. `scalp` são os arrays da cabeça; os primeiros vértices são os do molde.
@@ -168,7 +176,7 @@ func has(kind: Kind) -> bool:
 
 
 func _add(body: Human3D, kind: Kind, m: ShaderMaterial) -> void:
-	var count := budget(kind)
+	var count := mini(budget(kind), _full[kind])
 	var level := clampi(Quality.of("cabelo"), 0, 3)
 	var curly := kind == Kind.HAIR and bool(body.rig.hair_shape.get("curly", false))
 	var rows: int = 2 if kind == Kind.BROW else (ROWS_CURL if curly else ROWS)[level]
@@ -177,7 +185,7 @@ func _add(body: Human3D, kind: Kind, m: ShaderMaterial) -> void:
 		var tall := float(body.rig.hair_shape.get("top", 0.1)) if kind == Kind.HAIR else body.rig.beard_length * 1.6
 		if tall < 0.16:
 			var short_rows := 2 if tall < 0.09 and not curly else maxi(2, rows - 1)
-			count = mini(FULL[kind], int(ceilf(count * (rows * 2.0 + 1.0) / (short_rows * 2.0 + 1.0) / CHUNK)) * CHUNK)
+			count = mini(_full[kind], int(ceilf(count * (rows * 2.0 + 1.0) / (short_rows * 2.0 + 1.0) / CHUNK)) * CHUNK)
 			rows = short_rows
 	m.shader = SHADER
 	m.set_shader_parameter("kind", int(kind))
@@ -186,7 +194,7 @@ func _add(body: Human3D, kind: Kind, m: ShaderMaterial) -> void:
 	m.set_shader_parameter("form", _form)
 	m.set_shader_parameter("block", _rows)
 	# Menos fios, cada um mais grosso: a cabeça continua coberta.
-	m.set_shader_parameter("girth", GIRTH * pow(float(FULL[kind]) / count, 0.6))
+	m.set_shader_parameter("girth", GIRTH * pow(float(USUAL[kind]) / count, 0.6))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _mesh(rows)

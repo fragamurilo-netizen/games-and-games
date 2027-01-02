@@ -58,6 +58,8 @@ const TIP := 0.02
 const ANKLE := 0.12
 const FOOT := 0.55
 const FLAT := 0.183
+## Até onde o calcanhar sobe no fim do empurrão, em radianos.
+const HEEL_UP := 1.0
 ## Largura da passada no meio do caminho, em relação à da guarda.
 const NARROW := 0.62
 ## Até onde a perna estica, em pernas, quanto a bacia anda abaixo da gravada e quanto ela guarda da altura da guarda: quem
@@ -73,8 +75,6 @@ const FOLLOW := 26.0
 ## Quanto o braço e o antebraço saem da guarda no meio do caminho: o cotovelo desce para o lado do corpo e balança com o
 ## passo, as mãos ficam prontas na altura do peito.
 const ARMS := Vector2(0.80, 0.42)
-## Quanto o corpo ainda vai andar depois da chegada, em pernas, para o passo de guarda sair na hora.
-const KEEPS := 0.12
 ## Quanto a guarda leva para assumir o corpo depois da chegada, ou quando um lance interrompe o caminho.
 const SETTLE_S := 0.26
 const BREAK_S := 0.16
@@ -125,9 +125,6 @@ var _hip := Vector3.ZERO
 var _origin := Vector3.ZERO
 var _gone := 0.0
 var _speed := 0.0
-## Onde fica a chegada, contada da largada, e a velocidade dela: o jogador segue em frente ou recua antes de chegar.
-var _aim := 0.0
-var _drift := 0.0
 var _age := 0.0
 ## Sobra da caminhada sobre a guarda na hora em que ela acaba: pontos, linha da bacia e do peito, olhar e mãos.
 var _over := PackedVector3Array()
@@ -188,10 +185,6 @@ func drive(view: FightView3D, f: Dictionary, i: int, goal: PackedVector3Array, l
 		var feet: Capture.Footwork = view._capture._walk[i]
 		if on or not _flying:
 			feet.adopt(_spot[0], _spot[1], 0.45 * u)
-			# Chegou e continua andando: o pé do lado para onde ele vai sai já, e não depois de o corpo passar por cima dele.
-			var next := _aim - _gone + _drift * 0.3
-			if not on and absf(next) > KEEPS:
-				feet._hurry = 1 if next > 0.0 else 0
 		else:
 			feet.adopt(_shown[0], _shown[1], 0.10 * u)
 		feet.lift = [0.0, 0.0]
@@ -225,9 +218,7 @@ func pose(goal: PackedVector3Array, line: Array, r: Rig2D, body: Human3D, root: 
 		var gone := (root - _origin).dot(ahead) / legs
 		if dt > 0.0:
 			_speed = lerpf(_speed, maxf(0.0, (gone - _gone) / dt), 1.0 - exp(-dt * 20.0))
-			_drift = lerpf(_drift, (gone + left - _aim) / dt, 1.0 - exp(-dt * 12.0))
 		_gone = gone
-		_aim = gone + left
 		_age += dt
 		_walk(root + ahead * left * legs, ahead, left, goal, spin, stance, side, legs, dt)
 	if on:
@@ -322,8 +313,6 @@ func _start(seen: PackedVector3Array, goal: PackedVector3Array, r: Rig2D, root: 
 	_origin = root
 	_gone = 0.0
 	_speed = 0.0
-	_aim = left
-	_drift = 0.0
 	_age = 0.0
 	for n in 2:
 		var s: int = side[n]
@@ -478,6 +467,22 @@ static func _slerp(a: Vector3, b: Vector3, w: float) -> Vector3:
 	return a if w <= 0.0 else a.slerp(b, w).normalized()
 
 
+## Quem fica para trás na passada sobe na ponta do pé: o calcanhar levanta até a perna alcançar, em vez de a bacia
+## afundar atrás dele. É assim que a perna empurra o corpo.
+static func _push_off(hip: Vector3, toe: Vector3, sole: Vector3, reach: float, u: float) -> Vector3:
+	var flat := Vector3(sole.x, 0.0, sole.z)
+	if flat.length_squared() < 0.0001 or hip.distance_to(toe + sole * FOOT * u) <= reach:
+		return sole
+	flat = flat.normalized()
+	var low := asin(clampf(sole.y, 0.0, 1.0))
+	for n in 5:
+		low = minf(low + 0.2, HEEL_UP)
+		sole = flat * cos(low) + Vector3.UP * sin(low)
+		if hip.distance_to(toe + sole * FOOT * u) <= reach:
+			break
+	return sole
+
+
 func _body(goal: PackedVector3Array, line: Array, r: Rig2D, body: Human3D, root: Vector3, left: float, turn: float, side: Array, legs: float, u: float, dt: float) -> Dictionary:
 	var at := func(v: Vector3) -> Vector3: return Capture.world(v, r.dir, false, turn)
 	var pull := (_t - _beat.x) * FOLLOW * FOLLOW - 2.0 * FOLLOW * _beat.y
@@ -527,7 +532,7 @@ func _body(goal: PackedVector3Array, line: Array, r: Rig2D, body: Human3D, root:
 		var joint := hip + pelvis.z * half * (1.0 if s == 0 else -1.0)
 		var behind := (tip - hip).dot(at.call(Vector3.RIGHT)) < 0.0
 		if behind:
-			sole = Capture._push_off(joint, tip, sole, legs * REACH, u)
+			sole = _push_off(joint, tip, sole, legs * REACH, u)
 		var ankle := tip + sole * FOOT * u
 		var across := Vector2(ankle.x - joint.x, ankle.z - joint.z).length()
 		var short := joint.y - ankle.y - sqrt(maxf(0.0, legs * legs * REACH * REACH - across * across))

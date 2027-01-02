@@ -8,6 +8,7 @@ const FEED := [Vector2i(256, 144), Vector2i(320, 180), Vector2i(480, 270), Vecto
 ## De quantos em quantos quadros a cópia é refeita, por nível de qualidade.
 const EVERY := [4, 3, 2, 1]
 const ANGLES := [PI, PI - 1.02, PI + 1.02, 0.0]
+const Art := preload("res://scripts/ui/fight2d/canvas_art.gd")
 
 var boards: Array[Board] = []
 var _feed: SubViewport
@@ -35,10 +36,13 @@ func setup(view: FightView3D, source: SubViewport, low: bool, top: float, reach:
 	glass.shader = preload("res://scripts/ui/fight2d/jumbotron_3d.gdshader")
 	glass.set_shader_parameter("feed", _feed.get_texture())
 	glass.set_shader_parameter("tint", view._org)
-	var wide := 15.0 if low else 21.5
+	if not low:
+		_cube(view, glass, top, 42.0)
+		return
+	var wide := 15.0
 	var tall := wide * 9.0 / 16.0
 	# A borda de baixo fica acima da cabeça de quem está na passarela e fora do quadro da câmera da luta.
-	var base := 16.0 if low else 19.6
+	var base := 16.0
 	var metal := FightView3D._mat(Color("#1B1D22"), 0.5)
 	for angle: float in (ANGLES.slice(0, 1) if level == FightQuality.PERFORMANCE else ANGLES):
 		var hang := Node3D.new()
@@ -62,6 +66,42 @@ func setup(view: FightView3D, source: SubViewport, low: bool, top: float, reach:
 		boards.append(board)
 
 
+## Ginásio e estádio: o cubo da casa, pendurado do teto logo acima da treliça, com uma tela em cada face, o placar embaixo
+## e uma tarja de LED em cima. É a peça mais clara do plano geral.
+func _cube(view: FightView3D, glass: Material, top: float, wide: float) -> void:
+	var tall := wide * 9.0 / 16.0
+	var strip := wide * 0.125
+	var belt := wide * 0.075
+	var base := top + 6.5
+	var high := tall + strip + belt + 1.4
+	var metal := FightView3D._mat(Color("#14151A"), 0.5)
+	_part(self, ArenaSet._box(wide + 1.2, high, wide + 1.2), metal, Vector3(0, base + high * 0.5, 0))
+	_part(self, ArenaSet._box(wide * 0.55, wide * 0.16, wide * 0.55), metal, Vector3(0, base - wide * 0.08, 0))
+	for x: float in [-0.4, 0.4]:
+		for z: float in [-0.4, 0.4]:
+			_part(self, ArenaSet._box(0.3, 60.0, 0.3), metal, Vector3(x * wide, base + high + 30.0, z * wide))
+	var lamp := view._lit(Color.WHITE)
+	lamp.vertex_color_is_srgb = true
+	lamp.disable_fog = true
+	var name := view._logo.to_upper() if not view._logo.is_empty() else "CAGEPULSE MMA"
+	for k in 4:
+		var angle := PI * 0.5 * k
+		var hang := Node3D.new()
+		hang.position = Vector3(sin(angle), 0.0, cos(angle)) * (wide * 0.5 + 0.62)
+		hang.rotation.y = angle
+		add_child(hang)
+		_hangs.append(hang)
+		var pane := QuadMesh.new()
+		pane.size = Vector2(wide, tall)
+		_part(hang, pane, glass, Vector3(0, base + 0.4 + strip + tall * 0.5, 0.06))
+		_part(hang, Art.strip([name, name], Vector2(wide, belt), Color("#14161A"), Color("#E3A521"), false), lamp, Vector3(0, base + 0.9 + strip + tall + belt * 0.5, 0.06))
+		var board := Board.new()
+		board.prepare_strip(view._logo, wide, strip)
+		board.position = Vector3(0, base + 0.2 + strip * 0.5, 0.06)
+		hang.add_child(board)
+		boards.append(board)
+
+
 func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -71,12 +111,20 @@ func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> void:
 	parent.add_child(mi)
 
 
-## O telão do lado da câmera sai da frente dela. Com todos fora, a cópia da imagem também para.
+## O telão do lado da câmera sai da frente dela. Com todos fora, a cópia da imagem também para. No cubo cada face só
+## existe para quem está do lado dela.
 func frame(camera: Vector3, walking: bool) -> void:
 	var flat := Vector3(camera.x, 0.0, camera.z)
+	var seen := false
 	for hang in _hangs:
 		var out := hang.position.normalized()
-		hang.visible = flat.dot(out) < 18.0 and not (walking and out.x < -0.5)
+		if _hangs.size() == 4 and hang.basis.z.dot(out) > 0.0:
+			hang.visible = (flat - hang.position).dot(out) > 0.0
+		else:
+			hang.visible = flat.dot(out) < 18.0 and not (walking and out.x < -0.5)
+		seen = seen or hang.visible
+	if not seen:
+		return
 	_tick += 1
 	if _tick % _every == 0:
 		_feed.render_target_update_mode = SubViewport.UPDATE_ONCE

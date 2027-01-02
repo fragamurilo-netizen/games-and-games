@@ -63,6 +63,7 @@ var shape_joints := PackedVector3Array()
 var parts := {}
 var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
+var lash_mat: ShaderMaterial
 ## Quanto o olhar sobe em relação à cabeça, em radianos.
 var _sight := 0.0
 ## Resposta de cada lado do rosto ao último contato, na ordem anatômica.
@@ -783,6 +784,7 @@ const Refine := preload("res://scripts/ui/fight2d/human_refine.gd")
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
+	HumanFit.seat_lashes(d, p)
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
 	if r.outfit in ["", "walk"]:
 		HumanShape.skin_normals(ns, _padding)
@@ -828,6 +830,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
 		# índices da pele, da arcada e da língua nas superfícies anteriores.
 		var lashes := ShaderMaterial.new()
+		lash_mat = lashes
 		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
 		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
 		lashes.set_shader_parameter("fullness", float(r.fem))
@@ -1318,7 +1321,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	# Quem está lutando arregala um pouco: a pálpebra sobe e a íris aparece inteira sob a sobrancelha.
-	var follow := _sight * 1.43 + (0.0 if rig.ko or rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
+	var follow := _sight * 1.43 + (0.0 if rig.fem else ALERT * (1.0 - clampf(blink, 0.0, 1.0)))
 	var lids := Vector2.ZERO
 	for side in 2:
 		var index := 0 if side == 0 else 6
@@ -1342,6 +1345,8 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
+	if lash_mat != null:
+		lash_mat.set_shader_parameter("lift", Vector2(maxf(0.0, -head_mesh.get_blend_shape_value(0)), maxf(0.0, -head_mesh.get_blend_shape_value(6))))
 
 
 ## Cabelo e barba respondem à inércia da cabeça. `dt` é o tempo de luta deste quadro; negativo é corte de câmera.
