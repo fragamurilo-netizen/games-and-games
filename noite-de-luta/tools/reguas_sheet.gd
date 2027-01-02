@@ -6,7 +6,7 @@ extends SceneTree
 
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 ## Onde a câmera olha e quantos decímetros cabem na altura, por grupo.
-const FRAMES := {"Proporções": [8.9, 20.5], "Ombros e peito": [13.0, 8.6], "Cintura e quadril": [10.2, 7.4], "Braços": [11.6, 9.4], "Pernas": [4.9, 10.8], "Pele": [10.4, 13.0]}
+const FRAMES := {"Proporções": [8.9, 20.5], "Ombros e peito": [13.0, 8.6], "Cintura e quadril": [10.2, 7.4], "Braços": [11.6, 9.4], "Pernas": [4.9, 10.8], "Pele": [10.4, 13.0], "Mãos e pés": [4.0, 9.0]}
 const HEAD := [15.9, 3.1]
 const CELL := Vector2i(230, 330)
 
