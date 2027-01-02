@@ -1,9 +1,0 @@
-WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
-     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-
-30 Hz · canto 0 · 210 quadros · correlação tórax 1.000 · desvio do comprimento 0.00000 U · excursão da cabeça 22.60 cm · cabeça P95 1.22 pico 2.38 g · luvas P95 1.60 pico 2.72 g
-30 Hz · canto 1 · 210 quadros · correlação tórax 1.000 · desvio do comprimento 0.00000 U · excursão da cabeça 23.27 cm · cabeça P95 0.85 pico 1.86 g · luvas P95 0.94 pico 1.91 g
-60 Hz · canto 0 · 420 quadros · correlação tórax 1.000 · desvio do comprimento 0.00000 U · excursão da cabeça 20.48 cm · cabeça P95 1.47 pico 2.45 g · luvas P95 1.61 pico 3.39 g
-60 Hz · canto 1 · 420 quadros · correlação tórax 1.000 · desvio do comprimento 0.00000 U · excursão da cabeça 22.81 cm · cabeça P95 0.83 pico 1.62 g · luvas P95 0.96 pico 1.58 g
-Guarda natural · falhas 0
