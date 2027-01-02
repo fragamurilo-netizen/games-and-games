@@ -156,6 +156,9 @@ func _place() -> void:
 	if title != "" and 20.0 * _unit + PosterLabel.span(title.to_upper(), roundi(42.0 * _unit), _title_room(), 96.0) > head:
 		h = (_fold - 54.0 * _unit) / (CUT - CROWN)
 		apart = clampf(h * 0.205, size.x * 0.19, size.x * 0.27)
+	# Sozinho e com as marcas do lado, a luva da frente para antes da primeira letra.
+	if alone and not marks.is_empty():
+		h = minf(h, size.x * ((0.60 if _wide() else 0.57) - 0.30) / 0.192)
 	var w := h * Figure.ASPECT
 	for i in _bodies.size():
 		var mid := size.x * (0.30 if alone else 0.5) + (0.0 if alone else (apart if i == 1 else -apart))

@@ -278,7 +278,7 @@ func _close_cup(row: Dictionary, outcome: Dictionary) -> void:
 	w.fighters.erase(int(row.b))
 	p.ama[0 if won else 1] += 1
 	q.ama[1 if won else 0] += 1
-	(cup.path as Array).append({"foe": q.id, "name": q.name(), "nation": q.nation, "won": won, "method": String(outcome.method), "round": int(outcome.round)})
+	(cup.path as Array).append({"foe": q.id, "name": q.name(), "last": q.last if q.last != "" else q.first, "nation": q.nation, "won": won, "method": String(outcome.method), "round": int(outcome.round)})
 	cup.bout = {}
 	cup.stage = int(cup.stage) + 1
 	c.cond = clampf(float(c.cond) - 9.0 - float((outcome.get("damage", [0.2, 0.2]) as Array)[0]) * 30.0, 30.0, 100.0)

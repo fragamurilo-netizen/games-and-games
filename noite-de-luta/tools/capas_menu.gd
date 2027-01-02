@@ -28,6 +28,9 @@ const PLANOS := {
 	"boxe": {"cena": "ringue", "golpe": "direto", "quem": 0, "semente": 5, "rosto": 1,
 		"olho": Vector3(-3.4, -1.5, 7.4), "mira": Vector3(-2.2, -0.35, 0), "lente": 36.0,
 		"olho_cel": Vector3(-3.4, -1.5, 7.4), "mira_cel": Vector3(-1.5, -0.3, 0), "lente_cel": 40.0},
+	"corner": {"cena": "ringue", "golpe": "direto", "quem": 0, "semente": 11,
+		"olho": Vector3(15, 7.6, 22), "mira": Vector3(-6, 4.8, 0), "lente": 46.0,
+		"olho_cel": Vector3(15, 7.6, 22), "mira_cel": Vector3(0.6, 4.6, 0), "lente_cel": 46.0},
 }
 
 var _cmd := {}

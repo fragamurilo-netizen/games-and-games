@@ -93,7 +93,7 @@ func refresh() -> void:
 # ---------------------------------------------------------------- de onde vem
 
 func _origins(c: VBoxContainer) -> void:
-	var cover := CoverPoster.make(I18n.t("De onde você vem"), "boxe" if role == "boxeador" else "noite")
+	var cover := CoverPoster.make(I18n.t("De onde você vem"), "boxe" if role == "boxeador" else "corner")
 	BoxKit.tall(cover, 0.30, false, 0.92)
 	var v := UIKit.vbox(0)
 	for it: Array in (BOXER_FROM if role == "boxeador" else BOSS_FROM):
@@ -299,7 +299,7 @@ func _tailor() -> void:
 # ---------------------------------------------------------------- o empresário
 
 func _boss(c: VBoxContainer) -> void:
-	var face := {"name": _full_name(), "role": _origin_name(), "sheet": Kit.sheet(int(who.seed), String(who.nation), bool(who.fem), 46), "low": String(who.city)}
+	var face := {"name": _full_name(), "sheet": Kit.sheet(int(who.seed), String(who.nation), bool(who.fem), 46), "low": _origin_name(), "far": String(who.city)}
 	# O rosto sai da mesma semente que a carreira guarda.
 	var rows := OptionList.new()
 	rows.add(OptionRow.go(I18n.t("Nome"), _names, "", _full_name()))

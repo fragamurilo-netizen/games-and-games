@@ -148,6 +148,12 @@ func _dress(f: Fighter, p: Pug) -> void:
 	f.title_defenses = defenses_of(p.id) if p.crowned > 0 else 0
 	f.record = {"w": p.rec[Pug.W], "l": p.rec[Pug.L], "d": p.rec[Pug.D], "nc": 0, "ko_w": p.rec[Pug.KW], "ko_l": p.rec[Pug.KL],
 		"sub_w": 0, "sub_l": 0, "dec_w": p.rec[Pug.W] - p.rec[Pug.KW], "dec_l": p.rec[Pug.L] - p.rec[Pug.KL]}
+	# Quem ainda não estreou no profissional mostra o cartel do amador.
+	if p.debut == 0 and p.fights() == 0 and p.ama[0] + p.ama[1] > 0:
+		f.record.w = p.ama[0]
+		f.record.l = p.ama[1]
+		f.record.dec_w = p.ama[0]
+		f.record.dec_l = p.ama[1]
 
 
 # ---------------------------------------------------------------- dinheiro e diário

@@ -73,7 +73,7 @@ func _now(c: VBoxContainer) -> void:
 		"evento": _scene(c, g.scene(), _voice())
 		"ringue":
 			if int(l.pending.deal.get("ama", 0)) == 1:
-				_ring_page(c, "%s, %s" % [I18n.t(Kit.CUPS[g.cup.key]), Kit.cup_stage(int(g.cup.rounds), int(g.cup.stage)).to_lower()], [[HubKit.ACT, _cup_path()]])
+				_ring_page(c, [Kit.cup_stage(int(g.cup.rounds), int(g.cup.stage)), I18n.t(Kit.CUPS[g.cup.key])], [[HubKit.ACT, _cup_path()]])
 			else:
 				_ring_page(c)
 		"depois_torneio": _cup_end(c)
@@ -281,7 +281,7 @@ func _cup_path() -> Control:
 	var rows: Array = []
 	for i in (g.cup.path as Array).size():
 		var x: Dictionary = g.cup.path[i]
-		rows.append([String(x.name), Kit.cup_stage(int(g.cup.rounds), i), _short_method(x)])
+		rows.append([String(x.get("last", x.name)), Kit.cup_stage(int(g.cup.rounds), i), _short_method(x)])
 	return PaperSheet.of(PaperTable.make(I18n.t("No torneio"), ["", ""], rows).versus()) if not rows.is_empty() else null
 
 

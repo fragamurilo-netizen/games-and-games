@@ -256,7 +256,7 @@ func _scene(c: VBoxContainer, s: Dictionary, who: Dictionary, data := {}) -> voi
 		if r.disabled:
 			r.modulate.a = 0.45
 		rows.add_child(r)
-	HubKit.arrange(c, [[HubKit.LOOK, Kit.person(who, 0.36, false)], [HubKit.ACT, v], [HubKit.ACT, rows]])
+	HubKit.arrange(c, [[HubKit.LOOK, Kit.person(who, 0.36, stack.is_empty())], [HubKit.ACT, v], [HubKit.ACT, rows]])
 
 
 func _result_page(c: VBoxContainer, d: Dictionary) -> void:
@@ -466,7 +466,7 @@ func _camp(c: VBoxContainer, id: int, deal: Dictionary, tabs := false) -> void:
 	if not news.is_empty():
 		parts.append([HubKit.LOOK if HubKit.wide() else HubKit.ACT, _told()])
 	parts.append_array([[HubKit.ACT, PaperSheet.of(sheet, 12)], [HubKit.ACT, _explained(rows)],
-		[HubKit.ACT, PaperSheet.of(PaperTable.make("", [I18n.t("Hoje"), I18n.t("Na luta")], table).versus())],
+		[HubKit.LOOK, PaperSheet.of(PaperTable.make(I18n.t("Como chega"), [I18n.t("Hoje"), I18n.t("Na luta")], table).versus())],
 		[HubKit.ACT, DuelSheet.facts([[I18n.t("Balança"), scale_[0], scale_[1]]])],
 		[HubKit.ACT, HubKit.index([ProgrammeLine.make(I18n.t("Comparar os dois"), I18n.t(Kit.FOCUS[l.advice(l.pug(id), l.pug(int(deal.b))).focus]), _compare.bind(id, int(deal.b)))])]])
 	HubKit.arrange(c, parts)
@@ -562,7 +562,7 @@ func _scale_page(c: VBoxContainer, deal: Dictionary, go: Callable) -> void:
 			facts.append([I18n.t("No ringue"), Kit.kg(float(s.night))])
 		if float(s.foe_over) > 0.0:
 			facts.append([_fm("O rival passou", "A rival passou"), Kit.kg(float(s.foe_over)), UIColors.RED])
-	var poster := Kit.duel(l, deal, Callable(), 0.42, false)
+	var poster := Kit.duel(l, deal, Callable(), 0.42, stack.is_empty())
 	poster.set_night(BoxKit.look(deal.belts), words, GameWorld.fight_date_text(int(deal.week), false), Kit.city(int(deal.city)), BoxKit.foot(int(deal.d), int(deal.rounds)))
 	parts.append([HubKit.LOOK, poster])
 	parts.append([HubKit.ACT, DuelSheet.facts(facts)])
@@ -593,13 +593,14 @@ func _heavy(deal: Dictionary, go: bool) -> void:
 # ---------------------------------------------------------------- noite da luta
 
 ## O vestiário: a coletiva, o plano combinado com o canto e a porta do ringue.
-func _ring_page(c: VBoxContainer, title := "", more: Array = []) -> void:
+## `cup` traz a fase e o torneio de uma luta amadora.
+func _ring_page(c: VBoxContainer, cup: Array = [], more: Array = []) -> void:
 	var row: Dictionary = l.pending
 	var deal: Dictionary = row.deal
 	var id := int(row.a)
-	var poster := Kit.duel(l, deal, func(side: int): open_page("pessoa", {"id": int(row.b) if side == 1 else id}), 0.42, false)
-	if title != "":
-		poster.set_night(BoxKit.look([]), title, "", Kit.city(int(deal.city)), I18n.t("%d rounds") % int(row.rounds))
+	var poster := Kit.duel(l, deal, func(side: int): open_page("pessoa", {"id": int(row.b) if side == 1 else id}), 0.42, stack.is_empty())
+	if not cup.is_empty():
+		poster.set_night(BoxKit.look([]), cup[0], cup[1], Kit.city(int(deal.city)), I18n.t("%d rounds") % int(row.rounds))
 	var parts: Array = [[HubKit.LOOK, poster]]
 	var fought := (row.plans as Array).size()
 	var t := l.teacher(id)
@@ -607,7 +608,9 @@ func _ring_page(c: VBoxContainer, title := "", more: Array = []) -> void:
 		parts.append([HubKit.ACT, Kit.says(Kit.coach(t), I18n.t(Kit.WHY[l.advice(l.pug(id), l.pug(int(row.b))).why]))])
 	if fought > 0:
 		parts.append([HubKit.ACT, DuelSheet.facts([[I18n.t("Parou no"), I18n.t("Round %d de %d") % [fought + 1, int(row.rounds)]]])])
-	elif bool(row.pro):
+	elif not bool(row.pro):
+		parts.append([HubKit.ACT, DuelSheet.facts(_sizing(id, int(row.b), deal))])
+	else:
 		var rows := OptionList.new()
 		rows.add(OptionRow.pick(I18n.t("Começar com"), Kit.PLANS.map(func(it: Array) -> Array: return [it[0], I18n.t(it[1])]), String(row.prep.plan), func(k: String):
 			row.prep.plan = k
@@ -626,6 +629,17 @@ func _ring_page(c: VBoxContainer, title := "", more: Array = []) -> void:
 	parts.append_array(more)
 	HubKit.arrange(c, parts)
 	_foot([[I18n.t("Simular"), "GhostButton", _simulate], [I18n.t("Voltar ao ringue") if fought > 0 else I18n.t("Subir ao ringue"), "PrimaryButton", _fight]])
+
+
+## O rival visto do vestiário: o jeito dele, o tamanho e a leitura de quem está do nosso lado.
+func _sizing(id: int, foe: int, deal: Dictionary) -> Array:
+	var p := l.pug(id)
+	var q := l.pug(foe)
+	var risk := Kit.risk(Deal.risk(l, p, deal, _eye()))
+	var gap := q.reach - p.reach
+	return [[I18n.t("Leitura da luta"), risk[0], risk[1]], [I18n.t("Estilo"), Kit.guard(l, q)],
+		[I18n.t("Alcance"), I18n.t("Igual ao seu") if gap == 0 else (I18n.t("%d cm a mais que o seu") if gap > 0 else I18n.t("%d cm a menos que o seu")) % absi(gap)],
+		[I18n.t("Idade"), Kit.years(l, q)], [I18n.t("País"), Kit.nation(q.nation)]]
 
 
 ## A luta amadora de agora vale o torneio?
@@ -697,7 +711,7 @@ func _after_page(c: VBoxContainer, go: Callable) -> void:
 	var x: Dictionary = l.last
 	var deal: Dictionary = x.deal
 	var id := int(deal.a)
-	var poster := Kit.duel(l, deal, func(side: int): open_page("pessoa", {"id": int(deal.b) if side == 1 else id}), 0.38, false)
+	var poster := Kit.duel(l, deal, func(side: int): open_page("pessoa", {"id": int(deal.b) if side == 1 else id}), 0.38, stack.is_empty())
 	poster.set_night(BoxKit.look(deal.belts), _result_words(x), GameWorld.fight_date_text(int(x.week), false), Kit.city(int(deal.city)), Kit.method(String(x.method), int(x.round)))
 	var parts: Array = [[HubKit.LOOK, poster]]
 	var took: Array = x.took
@@ -772,7 +786,7 @@ func _past_table(id: int, count: int) -> Control:
 func _person_facts(id: int) -> Array:
 	var p := l.pug(id)
 	var facts: Array = [[I18n.t("No mundo"), Kit.rank_words(l, id) if l.pugs.has(id) else I18n.t("Boxe amador")], [I18n.t("Idade"), Kit.years(l, p)],
-		[I18n.t("Estilo"), Kit.style(p.style) + (", " + I18n.t("canhoto") if p.left else "")], [I18n.t("Altura e alcance"), "%d cm, %d cm" % [p.cm, p.reach]],
+		[I18n.t("Estilo"), Kit.guard(l, p)], [I18n.t("Altura e alcance"), "%d cm, %d cm" % [p.cm, p.reach]],
 		[I18n.t("País"), Kit.nation(p.nation)], [I18n.t("Promotora"), Kit.house(p.house) if p.house >= 0 else ""]]
 	for key: String in l.minors_of(id):
 		facts.append([I18n.t("Cinturão"), Kit.minor_name(key)])

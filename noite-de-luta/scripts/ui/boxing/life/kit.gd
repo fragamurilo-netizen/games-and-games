@@ -190,6 +190,11 @@ static func style(key: String) -> String:
 	return I18n.t(String(Life.STYLES[key]))
 
 
+## O estilo e a mão da frente.
+static func guard(l: Life, p: Pug) -> String:
+	return style(p.style) + (", " + I18n.t("canhota" if l.fem(p.div) else "canhoto") if p.left else "")
+
+
 # ---------------------------------------------------------------- cartazes
 
 static func duel(l: Life, o: Dictionary, see := Callable(), upright := 0.43, tabs := true, share := 1.0) -> MatchPoster:
