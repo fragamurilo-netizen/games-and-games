@@ -185,8 +185,9 @@ static func flex(look: Look, r: Rig2D, w: float, t: float) -> void:
 		var z := 1.0 if s == 0 else -1.0
 		var el := look.p[P.SH + s] + (c.z * z * 0.92 + c.y * (0.30 + squeeze) + c.x * 0.16).normalized() * r.upper_arm * u
 		var wr := el + (c.y * 0.84 - c.z * z * (0.52 + squeeze) + c.x * 0.14).normalized() * r.forearm * u
+		var fore := look.p[P.WR + s] - look.p[P.EL + s]
 		look.p[P.EL + s] = look.p[P.SH + s] + (look.p[P.EL + s] - look.p[P.SH + s]).slerp(el - look.p[P.SH + s], w)
-		look.p[P.WR + s] = look.p[P.EL + s] + (look.p[P.WR + s] - look.p[P.EL + s]).slerp(wr - el, w)
+		look.p[P.WR + s] = look.p[P.EL + s] + fore.slerp(wr - el, w)
 
 
 # --- Lugar na lona --------------------------------------------------------------------------

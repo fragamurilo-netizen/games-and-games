@@ -38,6 +38,7 @@ const Victory := preload("res://scripts/ui/fight2d/victory_motion.gd")
 const CageJoy := preload("res://scripts/ui/fight2d/cage_joy.gd")
 const GloveTouch := preload("res://scripts/ui/fight2d/glove_touch.gd")
 const Opening := preload("res://scripts/ui/fight2d/tv_opening.gd")
+const Verdict := preload("res://scripts/ui/fight2d/tv_verdict.gd")
 const ARENA := 15.0 ## meia largura do octógono, em U
 ## Meia largura útil da luta em andamento. O 3D usa o tamanho real da jaula do local.
 var bounds := ARENA
@@ -2418,6 +2419,11 @@ func skip() -> void:
 		_wk = null
 	_act = {}
 	_away = 0.0
+	if not _verdict.is_empty() and _ann >= 0.0 and _ann < Verdict.CALL:
+		# Pular a leitura leva direto ao nome.
+		_ann = Verdict.CALL - 0.02
+		while _read_line < (_verdict.say as Array).size() and float(_verdict.say[_read_line][0]) < float(_verdict.call):
+			_read_line += 1
 	if _ended:
 		_after = AFTER_S
 	replay = {}
@@ -2551,8 +2557,9 @@ func _walk_end() -> void:
 
 func _loc_tick(d: float) -> void:
 	_loc_t += d
-	var cut := _act.has("tv")
-	if _loc_said == 0 and _loc_t > (Opening.FIRST_LINE if cut else 0.05):
+	if _act.has("tv"):
+		return
+	if _loc_said == 0 and _loc_t > 0.05:
 		_loc_said = 1
 		var title := String(bug.get("title", ""))
 		var rounds := int(bout_info.get("rounds", bug.get("rounds",3)))
@@ -2561,12 +2568,39 @@ func _loc_tick(d: float) -> void:
 		var call := "Pelo cinturão!" if championship else I18n.t("%d rounds!") % rounds
 		var city := String(bout_info.get("city", ""))
 		_say("“%s%s”" % [city + ", " if not city.is_empty() else "", call], 1.5)
-	elif _loc_said == 1 and _loc_t > (Opening.SHOUT if cut else 1.63):
+	elif _loc_said == 1 and _loc_t > 1.63:
 		_loc_said = 2
 		ring_voice.speak(self, RingVoice.CALLS[program.mood])
 		_say(["“É NOITE DE LUTA!”", "“QUERO OUVIR VOCÊS!”", "“FAÇAM BARULHO!”"][program.mood], 2.0)
 		_hype = 0.97
 		_crowd_react("grito", -4.0)
+
+
+## O roteiro da abertura com cortes: cada frase do locutor sai no segundo dela, com a torcida e a legenda de quem lê.
+func _tv_calls() -> void:
+	var script: Dictionary = _act.tv
+	var at := _loc_t if _loc_on() else float(script.host) + float(Opening.where(float(_act.p), script.spans).since)
+	var said: Array = script.say
+	while int(_act.line) < said.size() and at >= float(said[int(_act.line)][0]):
+		var e: Array = said[int(_act.line)]
+		_act.line = int(_act.line) + 1
+		var span := ring_voice.recite(self, e[1])
+		var i := int(e[3])
+		match String(e[2]):
+			"rounds":
+				_say(I18n.t("“%d rounds!”") % int(bout_info.get("rounds", bug.get("rounds", 3))), maxf(1.5, span))
+			"grito":
+				_say("“PELO CINTURÃO!”" if (e[1] as Array).has("a_cinturao") else ["“É NOITE DE LUTA!”", "“QUERO OUVIR VOCÊS!”", "“FAÇAM BARULHO!”"][program.mood], 2.0)
+				_hype = 0.97
+				_crowd_react("grito", -4.0)
+			"canto":
+				_say(_call_line(i), maxf(1.3, span))
+			"nome":
+				var info: Dictionary = _info[i]
+				var nick := String(info["nick"])
+				_say("“%s%s!”" % [(nick.to_upper() + "... ") if nick != "" else "", String(info["name"])], maxf(1.5, span))
+				_hype = maxf(_hype, 0.89 if info.get("champ", false) else 0.64)
+				_crowd_react("grito" if bool(info.get("champ", false)) or i == 0 else "aplauso", -7.0)
 
 
 ## Na apresentação o locutor anuncia cada um quando a câmera chega no canto dele, em duas
@@ -3016,9 +3050,10 @@ func _start(b: Dictionary) -> void:
 				_act["pre"] = LOC_S if production >= 1 else 0.0
 				if tv_cuts():
 					# Na transmissão com cortes vale o relógio dela: a ficha dos dois abre e cada trecho tem os seus segundos.
-					_act["tv"] = true
 					_act["full"] = bool(bout_info.get("title", false)) or String(bout_info.get("slot", "")) in ["", "Luta principal", "Co-principal"]
-					_act["pre"] = Opening.CARD + Opening.HOST
+					_act["tv"] = Opening.write(self, bool(_act.full))
+					_act["line"] = 0
+					_act["pre"] = Opening.CARD + float(_act.tv.host)
 				# E antes do locutor, a caminhada de cada um pelo corredor (1.73).
 				if walkout and production >= 1 and _fgt.size() == 2 and time_scale < 1.5:
 					_wk = Walkout.new(self)
@@ -3287,7 +3322,7 @@ func _process(delta: float) -> void:
 			adv = 0.0
 		if _act.has("tv"):
 			if adv > 0.0:
-				adv = Opening.advance(float(_act.p), dt * speed, bool(_act.full)) - float(_act.p)
+				adv = Opening.advance(float(_act.p), dt * speed, _act.tv.spans) - float(_act.p)
 		elif bool(_act.get("intro", false)) and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
 			# A encarada segura mais, com a tela de confronto no ar.
 			adv *= 0.4
@@ -3422,7 +3457,10 @@ func _process(delta: float) -> void:
 	_animate_girl(delta)
 	if _iv != null:
 		_iv.animate(delta)
-	if _intro_p() >= 0.0 and not _loc_on() and not _walk_on():
+	ring_voice.run(self)
+	if _act.has("tv") and not _walk_on():
+		_tv_calls()
+	elif _intro_p() >= 0.0 and not _loc_on() and not _walk_on():
 		_intro_calls(_intro_p())
 	_tick_trail(dt)
 	_director(delta)
@@ -9629,6 +9667,31 @@ func after_on() -> bool:
 	return _ended and _ann_on and _ann < 0.0 and _after > 0.0 and _after < AFTER_S and replay.is_empty() and _act.is_empty()
 
 
+## O roteiro do anúncio na transmissão com cortes, e a próxima frase dele.
+var _verdict := {}
+var _read_line := 0
+
+
+## As frases do locutor no segundo de cada uma. A torcida reage às notas e prende a respiração antes do nome.
+func _read_verdict() -> void:
+	if _verdict.is_empty():
+		return
+	var at := Verdict.where(_ann, _verdict)
+	var said: Array = _verdict.say
+	while _read_line < said.size() and at >= float(said[_read_line][0]):
+		ring_voice.recite(self, said[_read_line][1])
+		_read_line += 1
+
+
+## Os segundos do anúncio na TV, e -1 fora dele.
+func verdict_time() -> float:
+	return Verdict.where(_ann, _verdict) if not _verdict.is_empty() and _ann >= 0.0 else -1.0
+
+
+func verdict_on() -> bool:
+	return not _verdict.is_empty() and _ann >= 0.0 and _ann < GESTURE_AT and _ended and _iv == null and replay.is_empty() and tv_cuts()
+
+
 func _tick_announce(dt: float) -> void:
 	if not _ann_on or not replay.is_empty() or _end_t < 3.4 or _act.has("count"):
 		return
@@ -9647,13 +9710,19 @@ func _tick_announce(dt: float) -> void:
 		return
 	if _winner < 0:
 		if _method == "EMP":
-			_ann = maxf(0.0, _ann) + dt
+			if _ann < 0.0:
+				_verdict = Verdict.write(self) if tv_cuts() else {}
+				_read_line = 0
+			_ann = Verdict.advance(maxf(0.0, _ann), dt, _verdict) if not _verdict.is_empty() else maxf(0.0, _ann) + dt
+			_read_verdict()
 			if _ann > 2.55 and not _ann_said:
 				_ann_said = true
 				_sound("applause", -11.0)
 		return
 	if _ann < 0.0:
-		if _method == "DEC" and RingVoice.unanimous(result_info.get("cards", []), _winner):
+		_verdict = Verdict.write(self) if tv_cuts() else {}
+		_read_line = 0
+		if _verdict.is_empty() and _method == "DEC" and RingVoice.unanimous(result_info.get("cards", []), _winner):
 			ring_voice.speak(self, "unanime")
 		if _ann_belt:
 			promoter = _promoter()
@@ -9682,13 +9751,14 @@ func _tick_announce(dt: float) -> void:
 			ref.pose = _relaxed(ref)
 			ref.reset_feet()
 	var before := _ann
-	_ann += dt
+	_ann = Verdict.advance(_ann, dt, _verdict) if not _verdict.is_empty() else _ann + dt
+	_read_verdict()
 	if _ann >= 1.4 and _method == "KO":
 		(rigs[1 - _winner] as Rig2D).ko = false
 	if before < 2.55 and _ann >= 2.55 and not _ann_said:
 		_ann_said = true
 		_hype = 1.0
-		if _ann_belt and _ann_caption in ["E AINDA CAMPEÃO!", "E AINDA CAMPEÃ!"]:
+		if _verdict.is_empty() and _ann_belt and _ann_caption in ["E AINDA CAMPEÃO!", "E AINDA CAMPEÃ!"]:
 			ring_voice.speak(self, "defesa")
 		if _ann_caption != "" and (result_info.is_empty() or _info.size() < 2):
 			_say(_ann_caption, 3.2, true)
@@ -9772,11 +9842,22 @@ func request_victory(id: int) -> bool:
 
 ## Com cortes de TV a festa depois do resultado é de gente gravada (`tv_finish_3d.gd`): segundos dela, 0 quando já passou.
 const PARTY_S := 8.4
+## Subir na grade fecha a sequência e pede mais tempo.
+const FENCE_S := 4.4
 var _party := 0.0
 
 
 func party_on() -> bool:
 	return _party > 0.0 and _ann >= GESTURE_AT and _ann < GESTURE_AT + _party and _iv == null and replay.is_empty()
+
+
+func _wants_fence() -> bool:
+	if ring or _winner < 0:
+		return false
+	if _asked_victory > 0:
+		return _asked_victory == 1
+	var f: Fighter = _fgt[_winner]
+	return int(f.look.get("victory", 0)) == 1 or String(Signature.night(f).get("festa", "")) == "grade"
 
 
 func _pick_victory() -> void:
@@ -9788,7 +9869,7 @@ func _pick_victory() -> void:
 	if tv_scenes():
 		# No nocaute e na finalização a comemoração veio logo depois da parada. Nos cartões ela vem agora.
 		if _method == "DEC" or _asked_victory > 0:
-			_party = PARTY_S
+			_party = PARTY_S + (FENCE_S if _wants_fence() else 0.0)
 			_victory_end = GESTURE_AT + _party
 		return
 	var f: Fighter = _fgt[_winner]

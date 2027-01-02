@@ -297,7 +297,7 @@ static func _stat(ci: CanvasItem, cell: Rect2, row: Array, u: float, k: float) -
 
 
 ## Os cartões, um por vez, só com os números: quem levou é o locutor que diz.
-static func cards(ci: CanvasItem, w: float, h: float, list: Array, shown: int, k: float, lift: float = 0.0) -> void:
+static func cards(ci: CanvasItem, w: float, h: float, list: Array, shown: int, k: float, lift: float = 0.0, whose := false) -> void:
 	if k <= 0.0 or list.is_empty():
 		return
 	var u := unit(w, h)
@@ -315,6 +315,9 @@ static func cards(ci: CanvasItem, w: float, h: float, list: Array, shown: int, k
 		_mid(ci, UfcTv.mid(), Rect2(box.position + Vector2(0, 4.0 * u), Vector2(cell, 20.0 * u)), who, px, Color(0.72, 0.75, 0.8, k))
 		var hi := maxi(int(list[i][1]), int(list[i][2]))
 		var lo := mini(int(list[i][1]), int(list[i][2]))
+		if whose and hi != lo:
+			# O canto já foi dito em voz alta: a linha em cima lembra de quem é o cartão.
+			ci.draw_rect(Rect2(x + (cell + gap) * i, y, cell, 4.0 * u), Color(corner(0 if int(list[i][1]) == hi else 1), k))
 		_mid(ci, UfcTv.num(), Rect2(box.position + Vector2(0, 22.0 * u), Vector2(cell, high - 24.0 * u)), "%d–%d" % [hi, lo], roundi(37.0 * u), Color(SNOW, k))
 
 
@@ -542,6 +545,10 @@ static func three(stage: FightStage2D) -> Array:
 	return rows
 
 
+static func side_of(stage: FightStage2D) -> int:
+	return int(stage.result_info.get("side", -1))
+
+
 static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
 	var how: String = {"KO": "NOCAUTE", "TKO": "NOCAUTE TÉCNICO", "FIN": "FINALIZAÇÃO", "FINT": "FINALIZAÇÃO", "medical": "NOCAUTE TÉCNICO"}.get(stage._method, "")
 	if stage._ann < 0.0:
@@ -553,7 +560,14 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 	var info: Dictionary = stage.result_info
 	var list: Array = info.get("cards", [])
 	if stage._method in ["DEC", "EMP"] and not list.is_empty():
-		cards(ci, w, h, list, clampi(int((stage._ann - 0.35) / 0.6) + 1, 0, list.size()), _window(stage._ann, 0.0, 2.8), lift)
+		if stage.verdict_on():
+			# Cada nota entra quando o locutor termina de ler, e a papeleta some quando o braço sobe.
+			var at := stage.verdict_time()
+			var read: Array = (stage._verdict.cards as Array).filter(func(t: float) -> bool: return at >= t)
+			if not read.is_empty():
+				cards(ci, w, h, list, read.size(), _window(at, float(read[0]), float(stage._verdict.call) + 0.5), lift, not FightStage2D.RingVoice.unanimous(list, side_of(stage)))
+		else:
+			cards(ci, w, h, list, clampi(int((stage._ann - 0.35) / 0.6) + 1, 0, list.size()), _window(stage._ann, 0.0, 2.8), lift)
 	var side := int(info.get("side", -1))
 	var line := String(info.get("method", ""))
 	if String(info.get("when", "")) != "":

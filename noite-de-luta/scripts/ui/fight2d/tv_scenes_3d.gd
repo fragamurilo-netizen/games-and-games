@@ -11,6 +11,7 @@ const Talk := preload("res://scripts/ui/fight2d/tv_talk_3d.gd")
 const Bench := preload("res://scripts/ui/fight2d/tv_corner_3d.gd")
 const Way := preload("res://scripts/ui/fight2d/tv_walk_3d.gd")
 const Opening := preload("res://scripts/ui/fight2d/tv_intro_3d.gd")
+const Verdict := preload("res://scripts/ui/fight2d/tv_verdict_3d.gd")
 
 var v: FightView3D
 ## A cena no ar ("" = nenhuma).
@@ -21,6 +22,7 @@ var talk: Talk
 var corner: Bench
 var walk: Way
 var opening: Opening
+var verdict: Verdict
 var _extras := [null, null]
 var _cuts: Rig2D
 
@@ -33,6 +35,7 @@ func _init(view: FightView3D) -> void:
 	corner = Bench.new(view)
 	walk = Way.new(view)
 	opening = Opening.new(view)
+	verdict = Verdict.new(view)
 
 
 ## A entrada com cortes de TV está no ar: dos bastidores ao canto dele.
@@ -62,6 +65,8 @@ func _wanted() -> String:
 	if st.replay.is_empty() and (st._corner_on() and (st._girl_cam or st._bt >= FightView3D.ARENA_S or st._medical_side >= 0) \
 			or st._medical_side >= 0 and st._method == "medical" and st._ann <= 0.2):
 		return "canto"
+	if st.verdict_on():
+		return "veredito"
 	if not st.tv_scenes():
 		return ""
 	if st.after_on():
@@ -101,6 +106,8 @@ func stage() -> void:
 				corner.begin()
 			"abertura":
 				opening.begin()
+			"veredito":
+				verdict.begin()
 	match on:
 		"festa", "festa_final":
 			finish.play()
@@ -112,6 +119,8 @@ func stage() -> void:
 			corner.play()
 		"abertura":
 			opening.play()
+		"veredito":
+			verdict.play()
 
 
 ## A cena e quem aparece nela, depois dos convidados do palco.
@@ -127,6 +136,8 @@ func cast() -> void:
 			corner.cast()
 		"abertura":
 			opening.cast()
+		"veredito":
+			verdict.cast()
 		"espera":
 			v._scene = "luta"
 			v._subjects = [v._figs[0], v._figs[1]]
@@ -149,6 +160,8 @@ func lens(dt: float, cut: bool) -> void:
 			corner.lens(dt, cut)
 		"abertura":
 			opening.lens(dt, cut)
+		"veredito":
+			verdict.lens(dt, cut)
 
 
 ## Gente do córner que só aparece nas cenas, com a camisa do técnico daquele lado.

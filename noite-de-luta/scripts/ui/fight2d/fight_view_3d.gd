@@ -3169,7 +3169,7 @@ func _stage_cast() -> void:
 		# O desenho é lido fora da linha principal enquanto os cartões ainda estão na tela.
 		for k in clampi(brain.belts.size(), 1, 3):
 			belt_of(_figs[brain._winner], k)
-	if brain.promoter != null and brain._ann >= 0.0 and brain._ann < 7.2:
+	if brain.promoter != null and brain._ann >= 0.0 and brain._ann < 7.2 and _tv.on != "veredito":
 		var official := _guest(brain.promoter, -1.0)
 		if brain._ann_belt and brain._winner in [0,1] and brain._ann < 3.03:
 			# Uma única peça viaja das mãos do dirigente para a cintura. Só os nós visuais se deslocam, sem

@@ -106,6 +106,7 @@ func _pick(f: Fighter, r: Rig2D) -> String:
 		if FESTAS.has(own):
 			return own
 	var asked := st._asked_victory if st._asked_victory > 0 else int(f.look.get("victory", 0))
+	_climbs = _climbs or asked == 1
 	if POR_PEDIDO.has(asked):
 		return POR_PEDIDO[asked]
 	var options: Array = POR_JEITO.get(String(r.manner.get("cele", "")), POR_JEITO[""])
@@ -203,7 +204,7 @@ func _plan() -> void:
 	if st.aid.on and not late:
 		_shots.append([t, "socorro"])
 		t += AID_S
-	_shots.append([t, "turma" if st.ring or not _springy() or late and st._asked_victory != 1 and not _climbs else "grade"])
+	_shots.append([t, "grade" if not st.ring and (_climbs or _springy() and not late) else "turma"])
 	_perch = _plan_perch(r, name) if _shots[-1][1] == "grade" else _plan_group(r)
 
 

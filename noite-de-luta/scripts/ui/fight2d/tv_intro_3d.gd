@@ -7,12 +7,9 @@ const Clock := preload("res://scripts/ui/fight2d/tv_opening.gd")
 const Placa := preload("res://scripts/ui/fight2d/tv_card_3d.gd")
 const GloveTouch := preload("res://scripts/ui/fight2d/glove_touch.gd")
 
-## Os planos de cada trecho: [de que fração em diante, nome].
+## Os planos de cada trecho sem fala: [de que fração em diante, nome]. Os do locutor e dos cantos vêm do roteiro, em segundos.
 const SHOTS := {
 	"ficha": [[0.0, "casa"]],
-	"locutor": [[0.0, "mestre"], [0.44, "grito"], [0.80, "casa"]],
-	"azul": [[0.0, "rosto"], [0.40, "nome"], [0.61, "gesto"]],
-	"vermelho": [[0.0, "rosto"], [0.40, "nome"], [0.61, "gesto"]],
 	"juiz": [[0.0, "juiz"]],
 	"centro": [[0.0, "passada"], [0.46, "chegada"]],
 	"encarada": [[0.0, "olho_0"], [0.27, "olho_1"], [0.54, "perfil"]],
@@ -34,8 +31,9 @@ var _t := 0.0
 var _span := 1.0
 var _shot := ""
 var _last := ""
-## Tempo desde o começo do plano no ar.
+## Tempo desde o começo do plano no ar, e quanto ele dura.
 var _in := 0.0
+var _out := 1.0
 var _side := 1.0
 var _stare := "olhar"
 ## Quem fala na encarada, ou quem encosta a testa primeiro.
@@ -79,6 +77,7 @@ func full() -> bool:
 
 func _read() -> void:
 	var st := v.brain
+	var script: Dictionary = st._act.tv
 	if st._loc_on():
 		if st._loc_t < 0.0:
 			_now = "ficha"
@@ -87,28 +86,38 @@ func _read() -> void:
 		else:
 			_now = "locutor"
 			_t = st._loc_t
-			_span = Clock.HOST
+			_span = float(script.host)
 		clock = st._loc_t + Clock.CARD
 	else:
-		var at := Clock.where(st._intro_p(), full())
+		var at := Clock.where(st._intro_p(), script.spans)
 		_now = at.name
 		_t = at.t
 		_span = at.span
-		clock = Clock.CARD + Clock.HOST + float(at.since)
-	var k := _t / maxf(0.01, _span)
-	var list: Array = SHOTS[_now]
+		clock = Clock.CARD + float(script.host) + float(at.since)
+	var said: bool = script.shots.has(_now)
+	var list: Array = script.shots[_now] if said else SHOTS[_now]
+	var unit := 1.0 if said else _span
 	var from := 0.0
+	_out = _span
 	for e: Array in list:
-		if k >= float(e[0]):
+		if _t >= float(e[0]) * unit:
 			_shot = e[1]
-			from = float(e[0]) * _span
+			from = float(e[0]) * unit
+		else:
+			_out = minf(_out, float(e[0]) * unit)
 	_in = _t - from
+	_out -= from
 	if _now == "encarada" and not full():
 		# Na luta do meio da noite são dois planos: o rosto de quem está por cima na história e os dois de perfil.
-		_shot = "perfil" if k >= 0.42 else "olho_%d" % (0 if _side > 0.0 else 1)
-		_in = _t - (0.42 * _span if k >= 0.42 else 0.0)
+		_shot = "perfil" if k_of() >= 0.42 else "olho_%d" % (0 if _side > 0.0 else 1)
+		_in = _t - (0.42 * _span if k_of() >= 0.42 else 0.0)
+		_out = (0.58 if k_of() >= 0.42 else 0.42) * _span
 	if _now == "placa" and (not full() or st.ring):
 		_shot = "abre"
+
+
+func k_of() -> float:
+	return _t / maxf(0.01, _span)
 
 
 ## Quem está sendo apresentado.
@@ -129,7 +138,7 @@ func play() -> void:
 			for i in 2:
 				_warm(i)
 			_ref_waits()
-		"rosto", "gesto":
+		"rosto", "corpo", "cinta", "gesto":
 			_called(_star())
 		"nome":
 			_ref_waits()
@@ -172,13 +181,13 @@ func cast() -> void:
 				v.cues.celebrate(clampf(_in / 1.2, 0.0, 1.0), HOST_AT + Vector3.UP * 5.0, 0.8)
 			elif not host.is_empty():
 				v.cues.focus(clampf(clock / 2.0, 0.0, 1.0), HOST_AT + Vector3.UP * 4.0)
-		"rosto", "gesto":
+		"rosto", "corpo", "cinta", "gesto":
 			var i := _star()
 			v._subjects = [v._figs[i]]
 			_crew(i)
 			var at := head_of(v._figs[i]) - Vector3.UP * 2.0
-			if _shot == "gesto" and _champ(i):
-				v.cues.belt(clampf(_in / maxf(0.5, _span * 0.38), 0.0, 1.0), at + Vector3.UP * 2.6)
+			if _shot in ["gesto", "cinta"] and _champ(i):
+				v.cues.belt(clampf(_in / maxf(0.5, _out), 0.0, 1.0), at + Vector3.UP * (2.6 if _shot == "gesto" else 0.6))
 			else:
 				v.cues.focus(clampf(_t / maxf(0.5, _span), 0.0, 1.0), at)
 		"juiz":
@@ -237,9 +246,9 @@ func _crew(i: int) -> void:
 	var right: Vector3 = c.right
 	var rim: Vector3 = -ahead * ((c.seat as Vector3).length() + 2.0)
 	var spots := [1.9 * _side, -2.7 * _side]
-	if i == _star() and _shot in ["rosto", "gesto"]:
+	if i == _star() and _shot in ["rosto", "corpo", "cinta", "gesto"]:
 		# Fora da linha entre a lente e a cabeça dele: a câmera contorna o rosto por um lado e filma o gesto pelo outro.
-		spots = [1.9 * _flank(i), 3.3 * _flank(i)] if _shot == "rosto" else [-0.7 * _flank(i), 4.1 * _flank(i)]
+		spots = [1.9 * _flank(i), 3.3 * _flank(i)] if _shot in ["rosto", "cinta"] else [-0.7 * _flank(i), 4.1 * _flank(i)]
 	for n in 2:
 		var rig: Rig2D = st.coaches[i] if n == 0 and i < st.coaches.size() else v._tv.extra(i)
 		if rig == null:
@@ -272,10 +281,12 @@ func _host(fig: Dictionary) -> void:
 		var i := _star()
 		var to := Actor.yaw_of((_post(i) - HOST_AT) * FLAT)
 		# Abre o braço para o canto na hora do nome.
-		var heat := smoothstep(0.15, 0.55, _in) * (1.0 - smoothstep(_span * 0.21 - 0.2, _span * 0.21 + 0.1, _in) * 0.4)
-		announce(fig, HOST_AT, rad_to_deg(to), clock, "fala_solta", heat, maxf(jaw, chatter(0.3) * 1.1 if _in > 0.2 else 0.0))
+		var heat := smoothstep(0.15, 0.55, _in) * (1.0 - smoothstep(_out - 0.2, _out + 0.1, _in) * 0.4)
+		# Sem o nome gravado, a boca diz assim mesmo o que está na placa.
+		var said := st.ring_voice.talking(st._rt)
+		announce(fig, HOST_AT, rad_to_deg(to), clock, "fala_solta", heat, jaw if said or _in < 0.25 or _in > 1.2 else chatter(0.3) * 1.1)
 		return
-	var shout := Clock.SHOUT
+	var shout := float(st._act.tv.shout)
 	var heat := smoothstep(shout - 0.1, shout + 0.45, st._loc_t) * (1.0 - smoothstep(shout + 1.9, shout + 2.5, st._loc_t))
 	announce(fig, HOST_AT, 90.0 - 8.0 * _side, maxf(0.0, clock), "fala_calma", heat, jaw)
 
@@ -292,15 +303,15 @@ func _called(i: int) -> void:
 	var fig: Dictionary = v._figs[i]
 	var r: Rig2D = fig.rig
 	fig.root.visible = true
-	if _shot == "rosto":
+	if _shot in ["rosto", "corpo", "cinta"]:
 		var look := _warm(i, true)
 		var c := _spot(i)
 		# Os olhos saem da lona e acham o outro lado da jaula.
-		var up := smoothstep(0.7, 1.3, _in)
+		var up := smoothstep(0.7, 1.3, _in) if _shot == "rosto" else 1.0
 		var far: Vector3 = _post(1 - i) + Vector3.UP * 6.2
 		var low: Vector3 = look.p[P.HEAD] + c.ahead * 6.0 - Vector3.UP * 3.4
 		watch(look, low.lerp(far, up), 0.85)
-		look.mood = face_of(FOCUS, 0.08 + 0.06 * sin(clock * 3.1), maxf(wink(0.9), (1.0 - smoothstep(0.25, 0.6, _in)) * 0.9))
+		look.mood = face_of(FOCUS, 0.08 + 0.06 * sin(clock * 3.1), maxf(wink(0.9), (1.0 - smoothstep(0.25, 0.6, _in)) * 0.9 * float(_shot == "rosto")))
 		if _champ(i):
 			_belt_up(fig, look, 0.0)
 		else:
@@ -545,7 +556,7 @@ func _ref_between() -> void:
 		var turn_to := clampf(sin(clock * 1.35) * 1.6, -1.0, 1.0)
 		watch(look, Vector3(turn_to * 1.6, look.p[P.HEAD].y - 0.1, 0.6), 0.9)
 		look.mood = face_of([0.0, 0.0, 0.0, 0.18, 0.0, 0.0], chatter(0.4), wink(0.6))
-		var part := smoothstep(0.55, 0.75, _t / _span) if _now == "encarada" and _stare == "testa" else (smoothstep(0.55, 0.9, _t / _span) if _now == "luvas" else 0.0)
+		var part := smoothstep(0.55, 0.75, k_of()) if _now == "encarada" and _stare == "testa" else (smoothstep(0.55, 0.9, k_of()) if _now == "luvas" else 0.0)
 		for s in 2:
 			var z := 1.0 if s == 0 else -1.0
 			# As duas mãos na altura do peito, palma para cada um: pronto para separar.
@@ -565,7 +576,7 @@ func _ref_signals() -> void:
 		return
 	var r: Rig2D = fig.rig
 	var u := r.height_k
-	var k := _t / _span
+	var k := k_of()
 	var look := idle(fig, Vector3(0, 0, -2.9), 90.0, "fala_calma", clock, 0.8, 0.15, false)
 	var c := P.chest_of(look.p)
 	var red := smoothstep(0.05, 0.16, k) * (1.0 - smoothstep(0.30, 0.38, k))
@@ -621,7 +632,7 @@ func lens(dt: float, cut: bool) -> void:
 			place(Vector3(cos(a) * far, 14.5 - 0.5 * _in, sin(a) * far), Vector3(0, 3.4, 0), 6.0, dt, cut)
 		"mestre", "grito", "nome":
 			_lens_host(dt, cut, narrow)
-		"rosto", "gesto":
+		"rosto", "corpo", "cinta", "gesto":
 			_lens_star(dt, cut, narrow)
 		"juiz":
 			var p := seen(v._ref_fig).p
@@ -706,13 +717,32 @@ func _lens_star(dt: float, cut: bool, narrow: bool) -> void:
 	var lean_to := _flank(i)
 	if _shot == "rosto":
 		# O operador contorna o rosto, de três quartos até quase de frente.
-		_yaw = float(c.yaw) + lerpf(0.72, 0.24, smoothstep(0.0, _span * 0.42, _in)) * lean_to
+		_yaw = float(c.yaw) + lerpf(0.72, 0.24, smoothstep(0.0, _out, _in)) * lean_to
 		var low := 1.75 if _champ(i) else 1.05
 		var half := (1.25 if _champ(i) else 1.0) if not narrow else 0.8
 		var list := PackedVector3Array([head + Vector3.UP * 0.72 * u, p[P.NECK] - Vector3.UP * low * u, head + c.right * half * u, head - c.right * half * u])
 		var aim := (head + Vector3.UP * 0.72 * u + p[P.NECK] - Vector3.UP * low * u) * 0.5
 		frame_in(list, aim, eye(_yaw, -0.03), 0.12 * u, 20.0, 11.5)
 		shoot(list, aim, eye(_yaw, -0.03), 0.12 * u, 6.0, dt, cut, 6.5, 0.8)
+		return
+	if _shot == "corpo":
+		# Inteiro, de baixo, enquanto o locutor lê o cartel.
+		_yaw = float(c.yaw) + (-0.52 + 0.06 * _in) * lean_to
+		var all := PackedVector3Array([head + Vector3.UP * 0.9 * u, p[P.HIP] * FLAT + Vector3.UP * (1.15 if not narrow else 1.5) * u, p[P.EL], p[P.EL + 1], p[P.WR], p[P.WR + 1]])
+		var middle := p[P.HIP] * FLAT + Vector3.UP * 4.2 * u
+		frame_in(all, middle, eye(_yaw, -0.13), 0.4 * u, 28.0, 14.5)
+		shoot(all, middle, eye(_yaw, -0.13), 0.4 * u, 4.5, dt, cut, 9.0)
+		return
+	if _shot == "cinta":
+		# Da placa do cinturão no ombro para o rosto de quem defende o título.
+		var rise := smoothstep(_out * 0.38, _out * 0.80, _in)
+		_yaw = float(c.yaw) + lerpf(-0.30, -0.12, rise)
+		var gold: Vector3 = p[P.NECK] - c.right * 0.62 * u - Vector3.UP * 0.62 * u + c.ahead * 0.35 * u
+		var aim := gold.lerp(head - Vector3.UP * 0.35 * u, rise)
+		var wide := lerpf(0.95, 1.15, rise) * u
+		v._cam.fov = 15.0
+		var list := PackedVector3Array([aim + Vector3.UP * wide * 0.8, aim - Vector3.UP * wide * 0.8, aim + c.right * wide * (1.0 if not narrow else 0.6), aim - c.right * wide * (1.0 if not narrow else 0.6)])
+		shoot(list, aim, eye(_yaw, -0.02), 0.1 * u, 9.0, dt, cut, 6.5, 0.6)
 		return
 	_yaw = float(c.yaw) + (-0.34 + 0.07 * _in) * lean_to
 	var low_one := head.y < 5.2 * u

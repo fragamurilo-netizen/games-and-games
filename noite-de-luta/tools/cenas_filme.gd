@@ -111,6 +111,53 @@ func _ceremony(dir: String, st: FightStage2D, view: FightView3D, from: float, to
 	quit()
 
 
+## O anúncio do vencedor. `--como=DEC|EMP|KO|TKO|FIN|medical`, `--papeleta=dividida|unanime|iguais|majoritaria`, `--vence=0|1`,
+## `--cinturao` (com `--ainda`, quem vence defende o título) e `--respeito` para começar no cumprimento.
+func _verdict(dir: String, st: FightStage2D, view: FightView3D, from: float, to: float, every: float, part: PackedStringArray) -> void:
+	var dt := 1.0 / 60.0
+	var how := _arg("como", "DEC")
+	var side := -1 if how == "EMP" else int(_arg("vence", "0"))
+	var cards: Array = {"dividida": [[29, 28], [28, 29], [29, 28]], "unanime": [[30, 27], [29, 28], [30, 26]], "iguais": [[30, 27], [30, 27], [30, 27]],
+		"majoritaria": [[29, 28], [28, 28], [29, 28]], "empate": [[29, 28], [28, 29], [28, 28]]}[_arg("papeleta", "empate" if how == "EMP" else "dividida")]
+	var list := []
+	for j in 3:
+		list.append([["Sal Prado", "Ana Couto", "Ivo Reis"][j], cards[j][side if side == 1 else 0], cards[j][0 if side == 1 else 1]])
+	st.production = 2
+	st._replayed = true
+	st.decision(side)
+	st._reel.clear()
+	st.replay = {}
+	st._method = how
+	var f: Fighter = st._fgt[maxi(0, side)]
+	st.result_info = {"side": side, "name": f.display_name(), "method": {"DEC": "Decisão", "EMP": "Empate", "KO": "Nocaute (direto)", "TKO": "Nocaute técnico"}.get(how, "Finalização"),
+		"cards": list if how in ["DEC", "EMP"] else [], "round": 2, "secs": 73, "rounds": 3}
+	var caption := ""
+	if _has("cinturao"):
+		caption = "E AINDA CAMPEÃO!" if _has("ainda") else "E O NOVO CAMPEÃO!"
+		st.result_info.caption = caption
+	st.announce(_has("cinturao"), caption)
+	if not _has("respeito"):
+		st._after = FightStage2D.AFTER_S
+	var all := int((to - from) / every) + 1
+	var a := all * int(part[0]) / int(part[1])
+	var b := all * (int(part[0]) + 1) / int(part[1])
+	var clock := 0.0
+	var n := a
+	while n < b:
+		st._process(dt)
+		if clock >= from + a * every - 1.0:
+			view._process(dt)
+		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
+			print("%5.2f ann=%.2f t=%.2f on=%s plano=%s placar=%s" % [clock, st._ann, st.verdict_time(), view._tv.on, view._tv.verdict._shot, st._verdict.get("cards", [])])
+		if clock >= from + n * every - 0.0001:
+			if not _has("diario"):
+				await _keep(dir, view, n, clock, "%s_%.1f" % [view._tv.verdict._shot if view._tv.on == "veredito" else view._tv.on, st.verdict_time()])
+			n += 1
+		clock += dt
+	print("quadros ", n - a)
+	quit()
+
+
 static func _caption(st: FightStage2D) -> String:
 	return st._caption if st._caption_t > 0.0 else ""
 
@@ -211,6 +258,8 @@ func _initialize() -> void:
 			r.manner["cele"] = _arg("jeito", "")
 	# Direto para a luta: a apresentação tem o seu próprio filme (`noite_filme.gd`).
 	st.intro = caso in ["entrada", "cerimonia"]
+	if _has("cinturao") and caso == "anuncio":
+		w.champions[div] = fa.id if _has("ainda") else fb.id
 	st.walkout = caso == "entrada"
 	var host := Control.new()
 	root.add_child(host)
@@ -228,6 +277,9 @@ func _initialize() -> void:
 		return
 	if caso == "cerimonia":
 		await _ceremony(dir, st, view, from, to, every, part)
+		return
+	if caso == "anuncio":
+		await _verdict(dir, st, view, from, to, every, part)
 		return
 	var list := beats(caso)
 	st.add_beat(_b("round", -1, "solto"))
