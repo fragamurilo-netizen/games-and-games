@@ -43,7 +43,7 @@ func _ready() -> void:
 		await _shot(d + "-corpo", "Físico")
 		if d == "M70":
 			if "--roupa" in OS.get_cmdline_user_args():
-				UIManager.push("look", {"id": f.id, "tab": "calcao"})
+				UIManager.push("wardrobe", {"id": f.id, "tab": "calcao"})
 				await _shot("roupa")
 				var editor := UIManager.current()
 				editor.call("_put", "sh_title", 1)

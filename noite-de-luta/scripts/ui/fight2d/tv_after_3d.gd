@@ -142,13 +142,13 @@ func _play_table() -> void:
 		_boss = st._promoter()
 		_table = _make_table()
 		v._vp.add_child(_table)
-	var far := v._bowl.apothem + v._bowl.walkway + 1.9 * ArenaBowl.METER
+	var far := v._bowl.apothem + v._bowl.walkway + 0.70 * ArenaBowl.METER
 	_table.position = Vector3(0, v._bowl.ground, far)
 	_table.visible = true
 	floor_y = v._bowl.ground
 	var t := clock - FightStage2D.AFTER_RESPECT
 	var boss := v._guest(_boss, 0.0)
-	var look := idle(boss, Vector3(0, 0, far + 0.62 * ArenaBowl.METER), -90.0, "fala_calma", t, 0.5, 0.18, false)
+	var look := idle(boss, Vector3(0, 0, far + 0.56 * ArenaBowl.METER), -90.0, "fala_calma", t, 0.5, 0.18, false)
 	clap(look, boss.rig, t, 1.0 - smoothstep(2.0, 2.5, t))
 	watch(look, Vector3(0, 5.0 - floor_y, 0), 0.8)
 	look.mood = PackedFloat32Array([0.0, 0.03, 0.0, 0.0, 0.18, 0.45])
@@ -178,12 +178,13 @@ func _lens_table(dt: float, cut: bool) -> void:
 		return
 	var p: PackedVector3Array = boss.spots[0]
 	if cut:
-		_yaw = deg_to_rad(-90.0 + (26.0 if _flip else -26.0))
+		# De lado, pelo corredor entre a plataforma e a primeira fila, na mesma linha das mesas de trabalho.
+		_yaw = deg_to_rad(-90.0 + (74.0 if _flip else -74.0))
 	_yaw += dt * 0.03 * (1.0 if _flip else -1.0)
-	v._cam.fov = 24.0
+	v._cam.fov = 37.0
 	var mid := (p[P.HIP] * FLAT) + Vector3.UP * (v._bowl.ground + 4.9)
 	roams = true
-	shoot(PackedVector3Array([p[P.HEAD] + Vector3.UP * 0.9, p[P.EL], p[P.EL + 1], p[P.HIP] + Vector3.UP * 0.2]), mid, eye(_yaw, 0.02), 0.5, 3.0, dt, cut, 9.0)
+	shoot(PackedVector3Array([p[P.HEAD] + Vector3.UP * 0.9, p[P.EL], p[P.EL + 1], p[P.HIP] + Vector3.UP * 0.2]), mid, eye(_yaw, 0.03), 0.4, 3.0, dt, cut, 8.0)
 	roams = false
 
 

@@ -4,7 +4,7 @@ extends Node
 
 const PREFS := "user://janela.cfg"
 const SIZES := [Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1360, 765)]
-const SCREENS := {"menu": "menu", "new_career": "career"}
+const SCREENS := {"menu": "menu"}
 const FRAME_LIMITS := [30, 60, 120, 0]
 var header: Control
 var _theme: Theme

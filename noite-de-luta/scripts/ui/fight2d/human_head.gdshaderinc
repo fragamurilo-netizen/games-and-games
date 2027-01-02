@@ -294,12 +294,14 @@ float beard_cover(vec3 p, float ear) {
 	line -= .42 * (1. - beard_a.y) * smoothstep(1.24, .94, p.x);
 	float curve = (beard_c.z * .05 + .14 * beard_cut.y) * sin(run * 3.14);
 	float jawy = smoothstep(-.081, .19, line - curve - p.y + n * (.139 - .109*beard_c.z));
-	float neck = mix(6.24, 6.02, smoothstep(.75, 1.2, p.x)) - .34 * beard_b.z;
+	float neck = mix(6.24, 6.02, smoothstep(.75, 1.2, p.x)) - .24 * beard_b.z;
 	float low = smoothstep(neck - .10, neck + .16, p.y + n * .12);
 	float ahead = smoothstep(.566, .807, p.x+.062*n) * (1. - smoothstep(.45, .8, ear));
 	float side = smoothstep(1.12, .96, p.x) * beard_a.y;
 	float jaw = smoothstep(.96, 1.1, p.x) * smoothstep(.24, .34, z) * beard_a.z;
 	float chin = (1. - smoothstep(.27, .38, z)) * smoothstep(6.49, 6.42, p.y) * beard_a.w * step(.9, p.x);
+	// O meio da barba acaba embaixo do queixo: descendo reto, ele virava uma faixa na garganta.
+	chin *= smoothstep(6.20, 6.30, p.y + .06 * n + .10 * beard_b.z * beard_a.z + .5 * clamp(p.x - 1.05, -.2, .2) - .12 * z);
 	float k = max(max(side, jaw), chin) * jawy * low * ahead;
 	k *= 1. - beard_cut.x * .81 * smoothstep(6.46, 7.17, p.y) * smoothstep(.31,.67,z);
 	float soul = (1. - smoothstep(.05, .1, z)) * smoothstep(6.34, 6.39, p.y) * smoothstep(6.49, 6.45, p.y) * step(1.2, p.x) * beard_b.y;
@@ -339,7 +341,7 @@ float beard_cover(vec3 p, float ear) {
 			float thin = hn(p * 31. + beard_growth.z * 7.) - .5;
 			k = smoothstep(.08, .86, own + (.34 * n + .30 * thin) * smoothstep(.02, .30, own) * (1. - smoothstep(.70, .95, own))) * step(.46, p.x) * (1. - smoothstep(.30, .66, ear));
 			// Debaixo do queixo a foto mede a sombra do pescoço como pelo, e sobrava um tufo solto na garganta.
-			k *= smoothstep(6.13, 6.25, p.y + n * .08 + .9 * max(0., beard_b.w - .06));
+			k *= smoothstep(6.13, 6.25, p.y + n * .08 + min(.10, .5 * max(0., beard_b.w - .06)));
 		}
 		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), min(whole_fur, 1.));
 	}
@@ -350,7 +352,8 @@ float beard_cover(vec3 p, float ear) {
 float beard_length(vec3 p) {
 	// O fio é mais comprido no queixo; na lateral do maxilar ele fica rente, como na foto.
 	float front = smoothstep(.72, 1.35, p.x) * mix(1., .36, smoothstep(.20, .54, abs(p.z)));
-	float low = smoothstep(6.95, 6.32, p.y);
+	// O comprido nasce no queixo. Embaixo do osso o fio é aparado: inteiro, ele descia colado na garganta.
+	float low = smoothstep(6.95, 6.32, p.y) * mix(.22, 1., smoothstep(6.08, 6.30, p.y + .10 * smoothstep(1.0, 1.25, p.x)));
 	// Barba curta medida na foto já está pintada na pele: os fios só dão a borda e o volume.
 	float density = beard_cover(p, 0.);
 	return mix(.045, .06 + beard_b.w * 1.55, front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred)

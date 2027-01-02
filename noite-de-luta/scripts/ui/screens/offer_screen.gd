@@ -152,7 +152,7 @@ func _negotiate(w: GameWorld, o: Dictionary) -> void:
 		if key == "data":
 			var e := Negotiation.later_event(w, o)
 			if e != null:
-				sub = I18n.t("Passa para a %s, %s.") % [e.name, GameWorld.fight_date_text(e.week)]
+				sub = I18n.t("Passa para a %s, %s.") % [e.name, GameWorld.fight_date_text(e.week, true, e.weekday())]
 		var p := Negotiation.chance(w, o, key)
 		var tint := UIColors.GREEN if p >= 0.5 else (UIColors.ORANGE if p >= 0.3 else UIColors.RED)
 		rows.append(ProgrammeLine.say(I18n.t(String(a["name"])), I18n.t(Signing.chance_label(p)) if why == "" else "", _ask.bind(w, o, key) if why == "" else Callable(), I18n.t(why) if why != "" else sub, tint))

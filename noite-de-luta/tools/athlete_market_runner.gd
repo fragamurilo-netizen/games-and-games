@@ -69,7 +69,7 @@ func _manager_flow(w: GameWorld) -> void:
 	await _show(w, free)
 	_fit("mercado do Empresário")
 	_check(_said("No mercado") and _said("Em alta") and _said("Potencial estimado")
-		and _said("Pode propor contrato de representação"), "A interface mostra a origem dos sinais e papel do Empresário")
+		and _visible("Fazer proposta"), "A interface mostra a origem dos sinais e papel do Empresário")
 	if not _check(_pick_rng(w, free, true), "Seed descartável de aceite") or not await _tap("Fazer proposta"):
 		return
 	_check(_modal_has("Chance de aceitar"), "Conferir termos antes de enviar não faz contratação")

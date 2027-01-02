@@ -123,6 +123,8 @@ func _initialize() -> void:
 	var view := FightView3D.new()
 	view.setup(st, st._org, st.logo)
 	view.size = Vector2(W, H)
+	if diary:
+		print("sede=%s meia jaula=%.1f" % [st.building.key, view._bowl.apothem if view._bowl != null else 0.0])
 	# O palco só fala quando está visível dentro de uma tela.
 	var host := Control.new()
 	root.add_child(host)
@@ -241,6 +243,9 @@ func _initialize() -> void:
 			shot += 1
 			if shot % int(part[1]) != int(part[0]):
 				continue
+			if FileAccess.file_exists("%s/%02d_%05d.png" % [dir, piece, shot]):
+				# Uma parte que caiu no meio recomeça sem redesenhar o que já está no disco.
+				continue
 		if _arg("segue", "") != "":
 			# `--segue=x,y,z,lente` anda junto de quem entra (ou do canto 0/1 com um quinto número), a essa distância.
 			var off := _arg("segue", "").split_floats(",")
@@ -265,7 +270,6 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			await process_frame
 		if not cuts.is_empty():
-			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			RenderingServer.render_loop_enabled = false
 			root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%02d_%05d.png" % [dir, piece, shot])

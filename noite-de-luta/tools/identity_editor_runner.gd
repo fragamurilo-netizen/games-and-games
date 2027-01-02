@@ -21,7 +21,7 @@ func _run() -> void:
 	f.team_id = w.user_team_id
 	GameManager.start_career(w)
 	UIManager.goto("team")
-	UIManager.push("look", {"id": f.id, "tab": "cabelo"})
+	UIManager.push("wardrobe", {"id": f.id, "tab": "cabelo"})
 	await _shot("01-cabelo")
 	var screen := UIManager.current()
 	screen.set("_tab", "rosto")

@@ -8,6 +8,10 @@ extends StudioFace
 ## mão mexendo ela usa um esboço da última leitura (`HumanPortrait.sketch`), e a leitura de verdade entra quando a mão para.
 
 signal swapped
+## O dedo bateu na pele, na aba das tatuagens: {z, s, x, y}, como numa peça de `look.tinta`.
+signal skin_touched(place: Dictionary)
+## Dois dedos com uma peça aberta: quanto ela cresceu e quantos graus girou.
+signal pinched(grow: float, turn: float)
 
 ## Onde a câmera olha e quanto cabe. No corpo, em partes da altura dos olhos; na cabeça, em decímetros a partir deles,
 ## com o ângulo em que a parte aparece melhor.
@@ -50,6 +54,8 @@ var _spec_mark := 0
 var _spot: Array = []
 var _head_spot := false
 var _touch := {}
+var _pressed_at := Vector2.INF
+var _twist := 0.0
 var _spread := 0.0
 var _card := Panel.new()
 var _card_button := Button.new()
@@ -99,13 +105,32 @@ func _ready() -> void:
 	_place()
 
 
-func _exit_tree() -> void:
+## Trocar de lugar na tela tira e põe o palco na árvore sem perder o que está sendo montado. Só ao sumir de vez a tarefa
+## fica para trás, e quem ela montou é jogado fora quando terminar.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	if is_instance_valid(_spare):
+		_spare.free()
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
-	for box: Variant in [_made, _spare]:
-		if is_instance_valid(box):
-			(box as Node).free()
+		_left.append([_task, _out])
+		var loop := Engine.get_main_loop() as SceneTree
+		if loop != null and not loop.process_frame.is_connected(_sweep):
+			loop.process_frame.connect(_sweep)
+
+
+static var _left: Array = []
+
+
+static func _sweep() -> void:
+	for it: Array in _left.duplicate():
+		if WorkerThreadPool.is_task_completed(it[0]):
+			WorkerThreadPool.wait_for_task_completion(it[0])
+			if is_instance_valid(it[1].get("caixa")):
+				(it[1].caixa as Node).free()
+			_left.erase(it)
+	if _left.is_empty():
+		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_sweep)
 
 
 func swap() -> void:
@@ -138,6 +163,13 @@ func show_athlete(f: Fighter, what := "", k := "") -> void:
 	if _view == null:
 		return
 	set_process(true)
+	if what == "tinta" and is_instance_valid(_model) and _task < 0 and _next.is_empty():
+		# A tatuagem troca só a folha da pele, sem refazer o corpo.
+		_ink_wait = true
+		_rest = 0.4
+		_ask_in = 0.3
+		_live = {}
+		return
 	if what == "calcao" and is_instance_valid(_model) and _task < 0 and _next.is_empty() and _same_cloth(_actor):
 		_rig = Studio._studio_rig(_world, _actor)
 		_paint(true)
@@ -181,6 +213,144 @@ func _dress(_quick: bool) -> void:
 
 func _draft() -> Fighter:
 	return _actor if _actor != null else sample("m")
+
+
+# --- Tatuagens ---------------------------------------------------------------------------------
+
+var _ink_wait := false
+var _ink_task := -1
+var _ink_out := {}
+## A pele do corpo que está no palco, para achar o lugar tocado e o da peça aberta.
+var _skin: InkTouch
+var _piece := {}
+
+
+## A câmera vai até a peça `it`. {} volta ao quadro do grupo.
+func face_piece(it: Dictionary) -> void:
+	if it == _piece:
+		return
+	_piece = it.duplicate()
+	if it.is_empty():
+		_piece_at = []
+		_aim_again()
+	_ink_wait = true
+	set_process(true)
+
+
+var _piece_at := []
+var _near := []
+
+
+## O quanto a peça anda na pele quando o dedo anda `by` na tela, em centímetros.
+func _along(by: Vector2) -> Vector2:
+	var body: Human3D = _model.get_meta("body")
+	var at := body.skel.global_transform
+	var k := _box.size / Vector2(_view.size)
+	var way := InkTouch.slope(_near.map(func(it: Array) -> Array: return [_cam.unproject_position(at * (it[0] as Vector3)) * k, it[1]]))
+	return way[0] * by.x + way[1] * by.y if not way.is_empty() else by * float(_now[1]) / zoom / maxf(1.0, size.y) * 10.0
+
+
+## A tatuagem da mão aparece inteira: aqui o atleta fica sem luva.
+func _bare_hands() -> void:
+	var body: Human3D = _model.get_meta("body")
+	if body.glove_mat != null:
+		for mi: MeshInstance3D in body._skinned:
+			if mi.material_override == body.glove_mat:
+				mi.visible = _kind != "tinta"
+
+
+func _pump_ink() -> void:
+	if _ink_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_ink_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_ink_task)
+		_ink_task = -1
+		if _ink_out.corpo == _model:
+			_skin = _ink_out.pele
+			if _ink_out.pintar:
+				_press_ink(_ink_out.folha)
+			if not _piece.is_empty() and not (_ink_out.onde as Array).is_empty():
+				_fly(_ink_out.onde)
+		_ink_out = {}
+	if _ink_wait and _task < 0 and is_instance_valid(_model) and not _rec.is_empty():
+		_ink_wait = false
+		var rig := Studio._studio_rig(_world, _actor)
+		_ink_out = {"corpo": _model, "pele": _skin, "pintar": _on_stage != _actor, "onde": [], "folha": null}
+		_on_stage = _actor
+		_ink_task = WorkerThreadPool.add_task(_work_ink.bind(rig, _skins() if _skin == null else [], _rec, _piece, _ink_out), true, "tatuagem do criador")
+
+
+## Fora da linha principal.
+static func _work_ink(rig: Rig2D, skins: Array, rec: Dictionary, it: Dictionary, out: Dictionary) -> void:
+	if out.pele == null:
+		out.pele = InkTouch.of(skins, rec.ossos, rec.base)
+	if out.pintar:
+		out.folha = HumanDress.ink_layer(rig)
+	if not it.is_empty():
+		out.onde = (out.pele as InkTouch).find(it)
+
+
+## As malhas da pele: as que leem a folha das tatuagens.
+func _skins() -> Array:
+	var body: Human3D = _model.get_meta("body")
+	var out := []
+	for i in body.kept.size():
+		for mi: MeshInstance3D in body._skinned:
+			if _paints(mi, 0) and (body.kept[i][0] == mi.mesh or _morph != null and _morph.stands_for(mi, body.kept[i][0])):
+				out.append(_rec.malhas[i])
+	return out
+
+
+func _paints(mi: MeshInstance3D, k: int) -> bool:
+	var m := mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(k)
+	return m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.ends_with("human_skin.gdshader")
+
+
+func _press_ink(sheet: Texture2D) -> void:
+	var body: Human3D = _model.get_meta("body")
+	for mi: MeshInstance3D in body._skinned:
+		if not _paints(mi, 0):
+			continue
+		var m := (mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(0)) as ShaderMaterial
+		m.set_shader_parameter("inked", sheet != null)
+		if sheet != null:
+			m.set_shader_parameter("ink_map", sheet)
+			m.set_shader_parameter("ink_fit", InkSkin.BODY if sheet.has_meta("more") else 1.0)
+	_shoot()
+
+
+## De frente para a peça, com ela ocupando metade do quadro.
+func _fly(where: Array) -> void:
+	_near = where[2]
+	# Com o dedo levando a peça, a câmera espera.
+	if _drag:
+		return
+	_piece_at = where
+	_aim_again()
+	var body: Human3D = _model.get_meta("body")
+	var out: Vector3 = body.skel.global_transform.basis * (where[1] as Vector3)
+	if Vector2(out.x, out.z).length() > 0.25:
+		var goal := atan2(out.z, out.x)
+		if absf(wrapf(goal - angle, -PI, PI)) > 0.12:
+			swing(goal)
+
+
+func face_layer(l: Dictionary) -> void:
+	if _kind == "tinta":
+		face_piece(l)
+	else:
+		super(l)
+
+
+func _tap(at: Vector2) -> void:
+	if _skin == null or scene != FIGHT:
+		return
+	var body: Human3D = _model.get_meta("body")
+	var on := at * Vector2(_view.size) / _box.size
+	var back := body.skel.global_transform.affine_inverse()
+	var place := _skin.hit(back * _cam.project_ray_origin(on), (back.basis * _cam.project_ray_normal(on)).normalized())
+	if not place.is_empty():
+		skin_touched.emit(place)
 
 
 # --- A régua que anda --------------------------------------------------------------------------
@@ -269,7 +439,11 @@ func _note(key: String, f: Fighter) -> void:
 
 
 func _build_it() -> void:
-	var rig := Studio._studio_rig(_world, _job.f)
+	var who: Fighter = _job.f
+	if _loose:
+		who = Workshop.double_of(who)
+		who.look["placa"] = 0
+	var rig := Studio._studio_rig(_world, who)
 	# Com outra pose (as mãos no alto do calção) não há caminho de um corpo ao outro.
 	var from := [] if _kind == "calcao" or _rec.is_empty() else _seen_now()
 	var live: Dictionary = _job.live
@@ -280,20 +454,20 @@ func _build_it() -> void:
 	elif AppSettings.reduce_motion:
 		from = []
 	_sketching = false
-	_task = WorkerThreadPool.add_task(_make.bind(_job.f, rig, from), true, "corpo do criador")
+	_out = {}
+	_task = WorkerThreadPool.add_task(_make.bind(_world, _job.f, rig, from, _out), true, "corpo do criador")
 
 
 ## Fora da linha principal.
-func _make(f: Fighter, rig: Rig2D, from: Array) -> void:
+static func _make(w: GameWorld, f: Fighter, rig: Rig2D, from: Array, out: Dictionary) -> void:
 	var box := Node3D.new()
 	Human3D.keep = true
-	Studio.build(_world, f, box, -1, 0.0, rig)
+	Studio.build(w, f, box, -1, 0.0, rig)
 	Human3D.keep = false
 	var model := box.get_child(0) as Node3D
 	var now := StudioMorph.record(model)
 	var was := StudioMorph.between(from[0], from[1], from[2]) if not from.is_empty() else {}
-	_out = {"ficha": now, "antes": was, "passagem": StudioMorph.weave(was, now, model)}
-	_made = box
+	out.merge({"ficha": now, "antes": was, "passagem": StudioMorph.weave(was, now, model), "caixa": box})
 
 
 func _collect() -> void:
@@ -302,6 +476,7 @@ func _collect() -> void:
 	if _sketching:
 		_build_it()
 		return
+	_made = _out.caixa
 	_took = lerpf(_took, clampf((Time.get_ticks_msec() - _began) / 1000.0, 0.08, 0.5), 0.5)
 	if is_instance_valid(_spare):
 		_spare.free()
@@ -344,6 +519,9 @@ func _put() -> void:
 	var body: Human3D = _model.get_meta("body")
 	_rig = body.rig
 	_on_stage = _job.f
+	_skin = null
+	_ink_wait = _kind == "tinta"
+	_bare_hands()
 	_job = {}
 	if _kind == "calcao":
 		_raise_hands(body)
@@ -409,21 +587,42 @@ func _head_ready(key: String, f: Fighter) -> void:
 # --- Câmera ------------------------------------------------------------------------------------
 
 ## O grupo `group` da parte `kind` abriu.
+## Quem luta de cabelo comprido prende: na aba do cabelo ele aparece solto, como nas entradas, até a pessoa mexer em como
+## fica na luta.
+var _loose := false
+
+
+func _let_down(on: bool) -> void:
+	if on == _loose:
+		return
+	_loose = on
+	if _rig != null and (_rig.tie > 0 or not on):
+		_rec = {}
+		_live = {}
+		_ask(_actor)
+
+
 func visit(kind: String, group: String) -> void:
+	_let_down(group == "Cabelo")
 	var pose_was := _kind == "calcao"
 	_kind = kind
+	_piece = {}
+	_piece_at = []
+	_ink_wait = _ink_wait or kind == "tinta"
 	_head_spot = kind == "rosto"
 	_spot = HEAD_AT.get(group, HEAD_AT.Formato) if _head_spot else BODY_AT.get("calcao" if kind == "calcao" and group != "Detalhes" else group, BODY_AT.Porte)
 	turn_to(group if _head_spot else "")
 	_aim_again()
 	_spin = false
 	var best := float(_spot[2]) if _head_spot else 0.34
-	if absf(wrapf(absf(angle) - best, -PI, PI)) > (0.2 if _head_spot else 0.9):
+	if absf(wrapf(absf(angle) - best, -PI, PI)) > (0.2 if _head_spot else 0.5):
 		swing(best * (-1.0 if angle < 0.0 else 1.0))
 	if pose_was != (kind == "calcao") and _actor != null and is_instance_valid(_model):
 		_rec = {}
 		_live = {}
 		_ask(_actor)
+	if is_instance_valid(_model):
+		_bare_hands()
 	set_process(true)
 
 
@@ -436,6 +635,10 @@ func _aim_again() -> void:
 	if _spot.is_empty() or not is_instance_valid(_model):
 		return
 	var body: Human3D = _model.get_meta("body")
+	if not _piece_at.is_empty():
+		var spot := body.skel.global_transform * (_piece_at[0] as Vector3) / _scale()
+		_aim = [spot.y - _model.position.y / _scale(), maxf(3.4, float(_piece.get("cm", 12.0)) * 0.2), spot.x, spot.z]
+		return
 	var head := _morph.head() if _morph != null else body.head_at() / maxf(0.01, body.unit)
 	if _head_spot:
 		# A câmera gira em volta da cabeça. De perto, em volta do pedaço do rosto que está aberto.
@@ -449,6 +652,8 @@ func _aim_again() -> void:
 
 ## A régua `k` acabou de ser tocada: o atleta vira para o lado em que ela aparece.
 func point(k: String, _item: int) -> void:
+	if k in ["placa", "hs", "corte_de"]:
+		_let_down(k != "placa")
 	var name_ := k.trim_prefix("c_").trim_prefix("r_")
 	if SIDE.has(name_):
 		var goal := PI * float(SIDE[name_])
@@ -502,6 +707,7 @@ func _process(delta: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		_collect()
 	_pump()
+	_pump_ink()
 	_walk(delta)
 	if not is_instance_valid(_model):
 		_patience -= delta
@@ -569,11 +775,28 @@ func _gui_input(event: InputEvent) -> void:
 		if _touch.size() == 2:
 			var ends: Array = _touch.values()
 			var apart := (ends[0] as Vector2).distance_to(ends[1])
-			if _spread > 0.0 and scene == FIGHT:
+			var lean := ((ends[1] as Vector2) - (ends[0] as Vector2)).angle()
+			_pressed_at = Vector2.INF
+			if _spread > 0.0 and hold:
+				pinched.emit(apart / _spread, rad_to_deg(wrapf(lean - _twist, -PI, PI)))
+			elif _spread > 0.0 and scene == FIGHT:
 				zoom = clampf(zoom * apart / _spread, 0.6, 2.6)
 				_look()
 			_spread = apart
+			_twist = lean
 		return
 	if _touch.size() > 1:
+		return
+	if _kind == "tinta" and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressed_at = event.position
+		elif _pressed_at.distance_to(event.position) < 10.0:
+			_tap(event.position)
+		elif not _piece.is_empty():
+			_ink_wait = true
+			set_process(true)
+	elif _kind == "tinta" and event is InputEventMouseMotion and _drag and hold and is_instance_valid(_model):
+		moved.emit(_along(event.relative) * 0.1)
+		accept_event()
 		return
 	super(event)

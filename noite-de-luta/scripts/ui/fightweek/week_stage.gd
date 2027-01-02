@@ -114,6 +114,9 @@ func _shell(p: Place, d: Dictionary) -> void:
 	var rows: int = [5, 9, 15][n - 1]
 	if AppSettings.fight_quality <= 0:
 		rows = roundi(rows * 0.6)
+	# No Apex não entra público: ficam os fotógrafos e duas fileiras de equipe.
+	if bool(d.get("closed", false)):
+		rows = 2
 	crowd.block(pit + 1.55, minf(w - 1.0, led.x + [1.0, 5.0, 8.0][n - 1]), rows, low, 1 if seated else 0, 0.72 if seated else 0.60, 0.98 if seated else 0.74, 0.9, 0.7 if seated else 0.0)
 	crowd.light(Color(0.72, 0.70, 0.72) if not seated else Color(0.95, 0.92, 0.88), left.lerp(right, 0.5).lerp(Color("#9FB8E8"), 0.6))
 

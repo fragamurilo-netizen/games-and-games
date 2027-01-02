@@ -5,10 +5,10 @@ const Desk := preload("res://scripts/systems/scale_desk.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
 
 
-## O dirigente fictício da casa: o mesmo rosto que entrega o cinturão na noite.
-static func promoter(room: Node3D, w: GameWorld, ev: FightEvent) -> RefCounted:
+## O dirigente fictício da casa: o mesmo rosto que entrega o cinturão na noite. `top`: o da maior liga, seja qual for o evento.
+static func promoter(room: Node3D, w: GameWorld, ev: FightEvent, top := false) -> RefCounted:
 	var ident := Promotions.identity(w, ev)
-	var org := String(ident.get("league", ident.get("key", "")))
+	var org := "ufc" if top else String(ident.get("league", ident.get("key", "")))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([org, "dirigente"])
 	var rig := Rig2D.referee(rng)
