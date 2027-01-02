@@ -10,6 +10,7 @@ const Phone := preload("res://scripts/ui/phone/phone_parts.gd")
 const Corner := preload("res://scripts/systems/athlete_corner.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const SUNDAY := 6
 const LONG_DAYS := ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 
@@ -17,6 +18,8 @@ var _w: GameWorld
 var _f: Fighter
 var _bout: Bout
 var _opp: Fighter
+## Inscrição no circuito amador, quando é para ela que ele treina.
+var _cup: Dictionary = {}
 var _wide := false
 ## [dia, turno] da fita aberta; dia -1 = nenhuma.
 var _pick := Vector2i(-1, 0)
@@ -51,8 +54,9 @@ func refresh() -> void:
 	_f = Mode.selected(_w) if _w != null else null
 	if _f == null:
 		return
-	_bout = Camp.bout_of(_w, _f)
-	_opp = _w.fighter(_bout.other(_f.id)) if _bout != null else null
+	_bout = Rt.bout(_w, _f)
+	_opp = Rt.rival(_w, _f, _bout)
+	_cup = Am.entry(_w) if _bout != null and _bout.id < 0 else {}
 	Rt.plan(_w, _f)
 	_wide = HubKit.wide()
 	max_content_width = 1500.0 if _wide else 760.0
@@ -121,14 +125,18 @@ func _head() -> Control:
 	var left := _bout.week - _w.week if _bout != null else -1
 	var words := I18n.t("Sem luta")
 	if left == 0:
-		var night := _w.event(_bout.event_id)
+		var night := _w.event(_bout.event_id) if _cup.is_empty() else null
 		words = night.name.get_slice(":", 0) if night != null else I18n.t("Semana da luta")
 	elif left == 1:
 		words = I18n.t("1 semana")
 	elif left > 1:
 		words = I18n.t("%d semanas") % left
 	v.add_child(PosterLabel.make(words, 72 if _wide else 82))
-	if _opp != null:
+	if not _cup.is_empty():
+		v.add_child(ProgrammeLine.make(Am.title(_cup), _opp.short_name() if _opp != null else I18n.t("%d atletas") % int(Am.KINDS[String(_cup.k)].n), UIManager.push.bind("amateur")))
+		if _opp != null:
+			row.add_child(FightKit.cutout(_w, _opp, 128 if _wide else 138, true, 1.06))
+	elif _opp != null:
 		v.add_child(ProgrammeLine.make(I18n.t("Contra %s") % _opp.short_name(), _opp.record_text(), UIManager.push.bind("fighter", {"id": _opp.id})))
 		row.add_child(FightKit.cutout(_w, _opp, 128 if _wide else 138, true, 1.06))
 	return row
@@ -156,7 +164,11 @@ func _board() -> Control:
 	var rows := Rt.plan(_w, _f)
 	var gone := Rt.lost(_w, _f)
 	var tall := roundi(clampf(UILayout.viewport.y * 0.112, 50.0, 78.0)) if _wide else 60
-	var fight := _bout != null and _bout.week == _w.week
+	var fight := _bout != null and _bout.week == _w.week and _cup.is_empty()
+	# O campeonato amador ocupa os últimos dias da semana, um por rodada do regulamento.
+	var opens := 7
+	if not _cup.is_empty() and _bout.week == _w.week:
+		opens = [5, 5, 4, 3][clampi(Am.days(_cup) - 1, 0, 3)]
 	var grid := BoxContainer.new()
 	grid.vertical = not _wide
 	grid.add_theme_constant_override(&"separation", 8 if _wide else 6)
@@ -175,6 +187,21 @@ func _board() -> Control:
 			day.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			day.size_flags_vertical = Control.SIZE_FILL
 		box.add_child(day)
+		if d >= opens and (d < SUNDAY or Am.days(_cup) > 1):
+			var day_of := Parts.Strip.make("off", 0.0, _to_cup)
+			day_of.words = I18n.t("Campeonato")
+			day_of.accessibility_name = day_of.words
+			day_of.off = false
+			day_of.load_ = 8.0
+			day_of.chosen = d == opens and Am.today(_w)
+			day_of.custom_minimum_size.y = tall * 2 + 5 if _wide else tall
+			if not day_of.chosen:
+				day_of.focus_mode = Control.FOCUS_NONE
+				day_of.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(day_of)
+			if d < SUNDAY:
+				_cells.append([])
+			continue
 		if fight and d >= 4 and d < SUNDAY:
 			# Sexta tem a balança e sábado tem a luta: não há treino para trocar.
 			var steps: Array = Promo.road(_w, _f, _bout).filter(func(k: String) -> bool: return int(Promo.DAY[k]) == d) if d == 4 else ["luta"]
@@ -208,6 +235,10 @@ func _board() -> Control:
 		_cells.append(pair)
 	_marks()
 	return v
+
+
+func _to_cup() -> void:
+	Turn.to_hall(_w, _f)
 
 
 ## Compromisso da semana da luta: vermelho é o de agora, papel é o que vem e o visto é o que já foi.
@@ -266,7 +297,7 @@ func _dress_sunday(s: Parts.Strip, key: String) -> void:
 func _body() -> Control:
 	var v := UIKit.vbox(3 if _wide else 2)
 	for g: Array in Rt.GAUGES + [["atl", "Cansaço"]]:
-		if g[0] == "read" and _bout == null:
+		if g[0] == "read" and _opp == null:
 			continue
 		var bar := Parts.Gauge.make(I18n.t(String(g[1])))
 		if g[0] == "atl":
@@ -294,7 +325,7 @@ func _sparring() -> Control:
 	var names: Array = []
 	for h: Array in Rt.HITS:
 		names.append(I18n.t(String(h[0])))
-	if _bout != null:
+	if _opp != null:
 		var sc := ScrollContainer.new()
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -347,7 +378,9 @@ func _choice(title: String, names: Array, at: int, go: Callable) -> Control:
 
 func _lines() -> Control:
 	var v := UIKit.vbox(0)
-	if _bout != null and _bout.week > _w.week:
+	if Am.on(_w):
+		v.add_child(ProgrammeLine.make(I18n.t("Circuito amador"), "", UIManager.push.bind("amateur")))
+	if _bout != null and _cup.is_empty() and _bout.week > _w.week:
 		var response := Corner.selected(_f, _bout)
 		v.add_child(ProgrammeLine.make(I18n.t("Plano do primeiro round"), I18n.t("Escolher") if response == "" else I18n.t(String(Corner.RESPONSES[response].name)), _study))
 		var c := Camp.ensure(_w, _f)

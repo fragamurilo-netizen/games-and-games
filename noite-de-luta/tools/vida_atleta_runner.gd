@@ -126,6 +126,8 @@ func _ready() -> void:
 			await _hall()
 		"mesa":
 			await _table()
+		"camp_amador":
+			await _novice_camp()
 		"profissional":
 			await _pro()
 		"nada":
@@ -182,6 +184,43 @@ func _cup_today(w: GameWorld, f: Fighter) -> void:
 				break
 	load("res://scripts/systems/athlete_camp.gd").state(w, f)["kg"] = Am.limit(f) + float(arg("peso", "-0.3"))
 	check(Am.today(w), "Campeonato hoje: " + Am.title(Am.entry(w)))
+
+
+## O quadro do técnico para quem treina para um campeonato amador: semanas antes, na semana e depois dele.
+func _novice_camp() -> void:
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var f: Fighter = got[1]
+	const Rt := preload("res://scripts/systems/athlete_camp.gd")
+	Am.state(w)["entry"] = {}
+	f.suspension = 0
+	f.injury = {}
+	f.condition = 92.0
+	for ev: Dictionary in Am.calendar(w, f, w.week + 2, w.week + 30):
+		if String(ev.k) == arg("tipo", "inter") and Am.gate(w, f, ev) == "":
+			Am.enter(w, f, ev)
+			break
+	check(not Am.entry(w).is_empty(), "Inscrito: " + str(Am.entry(w)))
+	var b := Rt.bout(w, f)
+	print("rival ", Rt.rival(w, f, b), " sessões ", Day.left(w, f))
+	UIManager.switch_area("athlete_train")
+	await frames(8)
+	await faces()
+	await shot("01_camp")
+	w.week = b.week
+	Rt.reset_plan(w, f)
+	UIManager.current().refresh()
+	await frames(8)
+	await shot("02_semana")
+	print("sessões na semana ", Day.left(w, f), " trava ", Day.blocked(w, f, "chao"))
+	Am.auto(w, f)
+	Am.close(w)
+	print("depois: sessões ", Day.left(w, f), " trava ", Day.blocked(w, f, "saco"))
+	UIManager.current().refresh()
+	await frames(8)
+	await shot("03_depois")
 
 
 ## O mesmo dia de campeonato no quadro de papel, para aparelho sem bonecos: do peso à súmula.

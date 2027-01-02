@@ -10,6 +10,7 @@ const Gym := preload("res://scripts/ui/gym3d/place_gym.gd")
 const Life := preload("res://scripts/ui/gym3d/gym_life.gd")
 const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
+const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Words := preload("res://scripts/systems/athlete_talk.gd")
 const Turn := preload("res://scripts/ui/athlete_week.gd")
@@ -382,7 +383,8 @@ func _refuse(why: String) -> void:
 
 
 func _try_drill(id: String, spot: Dictionary) -> void:
-	if id == "video" and Camp.bout_of(_w, _f) == null:
+	var opp := Rt.rival(_w, _f, Rt.bout(_w, _f))
+	if id == "video" and opp == null:
 		_refuse(I18n.t("Sem luta marcada, não há adversário para estudar."))
 		return
 	var why := Day.blocked(_w, _f, id)
@@ -392,10 +394,6 @@ func _try_drill(id: String, spot: Dictionary) -> void:
 	_mode = "treino"
 	var d: Control = (load(DRILLS[id]) as GDScript).new()
 	_drill = d
-	var opp: Fighter = null
-	var b := Camp.bout_of(_w, _f)
-	if b != null:
-		opp = _w.fighter(b.other(_f.id))
 	var coach: RefCounted = _view.person("tecnico")
 	var mates := _view.people.filter(func(p: RefCounted) -> bool: return p.role == "colega")
 	var used: Array = []

@@ -3,6 +3,7 @@ extends RefCounted
 ## próprio atleta faz com o jogador na mão. Cada uma puxa as habilidades daquele aparelho. Quem prefere avançar a semana
 ## não perde nada: o bônus só soma.
 const Coach := preload("res://scripts/systems/coaching.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 ## Sessões-chave que cabem numa semana.
 const SLOTS := 3
 const LOG := 40
@@ -40,11 +41,22 @@ static func left(w: GameWorld, f: Fighter) -> int:
 	return maxi(0, slots(w, f) - (state(w).done as Array).size())
 
 
+## A luta marcada ou o campeonato amador em que ele se inscreveu.
+static func next_of(w: GameWorld, f: Fighter) -> Bout:
+	var b := Camp.bout_of(w, f)
+	return b if b != null else Am.date(w, f)
+
+
+## Lutou no campeonato amador neste fim de semana: o que sobra da semana é descanso.
+static func fresh_from_cup(w: GameWorld) -> bool:
+	return Am.on(w) and int(Am.state(w).get("last", -1)) == w.week
+
+
 ## Lesão, cansaço e semana da luta tiram espaço da agenda.
 static func slots(w: GameWorld, f: Fighter) -> int:
-	if f == null or f.retired:
+	if f == null or f.retired or fresh_from_cup(w):
 		return 0
-	var b := Camp.bout_of(w, f)
+	var b := next_of(w, f)
 	if b != null and b.week == w.week:
 		return 1
 	if f.condition < 45.0 or not f.injury.is_empty():
@@ -64,9 +76,11 @@ static func blocked(w: GameWorld, f: Fighter, id: String) -> String:
 		return I18n.t("A carreira terminou.")
 	if bool(st.hard) and not Camp.contact_ok(f):
 		return I18n.t("Com contato, só depois da liberação médica.")
+	if fresh_from_cup(w):
+		return I18n.t("Você lutou neste fim de semana. Hoje o treino é dormir.")
 	if left(w, f) <= 0:
 		return I18n.t("Por esta semana chega. Descanse, que o corpo cresce parado.")
-	var b := Camp.bout_of(w, f)
+	var b := next_of(w, f)
 	if bool(st.hard) and b != null and b.week - w.week <= 1:
 		return I18n.t("Falta pouco para a luta. Ninguém se machuca em treino agora.")
 	if float(st.cost) >= 3.0 and f.condition < 30.0:
