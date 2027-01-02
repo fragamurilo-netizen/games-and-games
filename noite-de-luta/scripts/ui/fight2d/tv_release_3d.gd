@@ -104,7 +104,8 @@ func come_to() -> void:
 	var p := Steady.points(fig)
 	if p.size() != P.COUNT:
 		return
-	var flat := p[P.NECK].y < 1.35 * u and p[P.HIP].y < 1.35 * u
+	# Também vale quem caiu dobrado, de testa na lona e quadril para cima.
+	var flat := p[P.NECK].y < 1.35 * u and p[P.HIP].y < 2.1 * u
 	_down_for = _down_for + v._dt if flat else 0.0
 	if st.top_stop():
 		shield()
@@ -527,7 +528,7 @@ func _resting(free: float) -> Look:
 	if _bed.prone and not choked:
 		var ahead := -axis
 		var across := ahead.cross(Vector3.UP)
-		var low := on_knees(r, fig.body, at - ahead * 0.55 * u, Actor.yaw_of(ahead), puff, 1.22, 1.12)
+		var low := on_knees(r, fig.body, at - ahead * (1.45 if st.awake_ko() else 0.55) * u, Actor.yaw_of(ahead), puff, 1.22, 1.12)
 		var brow := low.p[P.NECK] + (ahead * 0.72 - Vector3.UP * 0.34) * u
 		brow.y = maxf(brow.y, 0.56 * u)
 		low.p[P.HEAD] = low.p[P.NECK] + (brow - low.p[P.NECK]).normalized() * (r.neck_length + Rig2D.R_HEAD) * u
@@ -552,7 +553,18 @@ func _resting(free: float) -> Look:
 		goal = p[P.EL + near].lerp(p[P.WR + near], 0.45) + Vector3.UP * 0.20 * u
 		on = smoothstep(0.3, 1.2, free)
 	Actor.reach(p, r, far, p[P.WR + far].lerp(goal, on) + Vector3.UP * 0.34 * sin(PI * on) * u, side * z * 0.9 + Vector3.UP * 0.35)
+	look.p = _settled(p, u)
 	return look
+
+
+## Deitado de vez: as costas encostam na lona.
+static func _settled(p: PackedVector3Array, u: float) -> PackedVector3Array:
+	var out := p.duplicate()
+	# Pela bacia, que não respira: medido no tronco todo, o corpo subia e descia a cada respiração.
+	var sink := Vector3.UP * minf(0.0, (0.02 + P.RADIUS[P.HIP]) * u - p[P.HIP].y)
+	for n in P.COUNT:
+		out[n] += sink
+	return _limbs_up(out, p, p, 1.0, u)
 
 
 func _play_beaten(free: float) -> void:
@@ -569,7 +581,11 @@ func _play_beaten(free: float) -> void:
 		# Ninguém em cima: o braço que ainda vinha no ar acaba de cair, e só então ele se ajeita.
 		held = _dropped(held, fig.rig, smoothstep(0.0, 0.34, free))
 		arms = smoothstep(0.40, 2.2, free)
-	var look := Look.new(_rolled(held, rest_at.p, w, fig.rig.height_k, arms), rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
+	var risen := groggy and bool(_bed.prone)
+	if risen:
+		w = smoothstep(0.5, 3.9, free)
+	var body := _kneel_up(held, rest_at.p, w, fig.rig) if risen else _rolled(held, rest_at.p, w, fig.rig.height_k, arms)
+	var look := Look.new(body, rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
 	# A cabeça vira junto com o peito: girar só o olhar quebrava o pescoço no meio do caminho.
 	var a := P.chest_of(held)
 	var b := P.chest_of(rest_at.p)
@@ -619,16 +635,117 @@ static func _rolled(a: PackedVector3Array, b: PackedVector3Array, w: float, u: f
 		var from := ca.inverse() * (a[e[1]] - a[e[0]])
 		var to := cb.inverse() * (b[e[1]] - b[e[0]])
 		var k := arms if int(e[1]) >= P.EL and int(e[1]) <= P.WR + 1 else w
+		if int(e[0]) not in [P.HIP, P.NECK]:
+			# Braço e perna vão pelo caminho curto de uma direção à outra, um pouco erguidos: presos ao giro do peito, o pé
+			# dava a volta no corpo.
+			var one := (a[e[1]] - a[e[0]]).normalized()
+			var two := (b[e[1]] - b[e[0]]).normalized()
+			# Direções quase opostas não têm caminho curto: a perna passa pelo lado dos pés, o braço por fora do ombro.
+			var leg := int(e[0]) >= P.HP
+			var open := (b[P.HIP] - b[P.NECK]).normalized() + Vector3.UP * 0.1 if leg else (b[P.SH + (int(e[1]) - P.EL) % 2] - b[P.NECK]).normalized() + Vector3.UP * 0.5
+			var via := (one + two + open * 0.5).normalized()
+			out[e[1]] = out[e[0]] + (one * (1.0 - k) * (1.0 - k) + via * 2.0 * k * (1.0 - k) + two * k * k).normalized() * lerpf(from.length(), to.length(), k)
+			continue
 		out[e[1]] = out[e[0]] + c * from.normalized().slerp(to.normalized(), k) * lerpf(from.length(), to.length(), k)
-	# Nada passa por baixo da lona no meio do giro.
-	var low := 0.0
-	for e: Array in THICK:
-		for n: int in [e[0], e[1]]:
-			low = minf(low, out[n].y - float(e[2]) * 0.8 * u)
-	if low < 0.0:
-		for n in P.COUNT:
-			out[n].y -= low * 4.0 * w * (1.0 - w)
+	return _grounded(out, a, b, w, u)
+
+
+## O tronco rola encostado na lona: desce ou sobe até o ponto mais baixo dele tocar nela. Mão ou pé que passaria por baixo
+## se dobra sozinho. Antes o corpo inteiro subia para salvar um pé, e ele rolava no ar.
+const TRUNK := [P.HIP, P.NECK, P.HEAD, P.SH, P.SH + 1, P.HP, P.HP + 1]
+
+
+static func air_of(p: PackedVector3Array, u: float) -> float:
+	var air := INF
+	for n: int in TRUNK:
+		air = minf(air, p[n].y - P.RADIUS[n] * u)
+	return air
+
+
+static func _grounded(out: PackedVector3Array, a: PackedVector3Array, b: PackedVector3Array, w: float, u: float) -> PackedVector3Array:
+	var keep := air_of(a, u) * (1.0 - smoothstep(0.0, 0.22, w)) + air_of(b, u) * smoothstep(0.78, 1.0, w)
+	var fix := Vector3.UP * (keep - air_of(out, u))
+	for n in P.COUNT:
+		out[n] += fix
+	return _limbs_up(out, a, b, w, u)
+
+
+## Braço, perna e pé que ficariam embaixo da lona deitam nela, do ombro e do quadril para as pontas.
+static func _limbs_up(out: PackedVector3Array, a: PackedVector3Array, b: PackedVector3Array, w: float, u: float) -> PackedVector3Array:
+	var was := out.duplicate()
+	for s in 2:
+		for chain: Array in [[P.SH + s, P.EL + s, P.WR + s], [P.HP + s, P.KN + s, P.AN + s, P.TO + s]]:
+			for k in range(1, chain.size()):
+				var from: Vector3 = out[chain[k - 1]]
+				var end_a := (a[chain[k]] - a[chain[k - 1]]) * FLAT
+				var end_b := (b[chain[k]] - b[chain[k - 1]]) * FLAT
+				out[chain[k]] = _above(from, from + was[chain[k]] - was[chain[k - 1]], P.RADIUS[chain[k]] * 0.9 * u, end_a.lerp(end_b, w))
 	return out
+
+
+## O osso de `from` a `to` com a ponta nunca abaixo de `least`, do mesmo tamanho. `lie` é para onde ele deita quando está
+## quase em pé: sem isso o pé trocava de lado de um quadro para o outro.
+static func _above(from: Vector3, to: Vector3, least: float, lie: Vector3) -> Vector3:
+	if to.y >= least:
+		return to
+	var size := from.distance_to(to)
+	var dy := clampf(least - from.y, -size, size)
+	return from + ((to - from) * FLAT + lie * smoothstep(0.0, 0.5 * size, least - to.y)).normalized() * sqrt(maxf(0.0, size * size - dy * dy)) + Vector3.UP * dy
+
+
+## De bruços até ajoelhado, com apoio: as mãos firmam na lona, os joelhos escorregam por ela até ficarem debaixo do
+## quadril, que sobe por cima deles, e então ele senta nos calcanhares.
+func _kneel_up(a: PackedVector3Array, b: PackedVector3Array, w: float, r: Rig2D) -> PackedVector3Array:
+	var u := r.height_k
+	var thigh := r.thigh_length * u
+	var knee := 0.25 * u
+	var out := _rolled(a, b, w, u, w)
+	var from := -acos(clampf((a[P.HIP].y - knee) / thigh, 0.02, 1.0))
+	var tucked := 0.0
+	for s in 2:
+		tucked -= (a[P.KN + s] - a[P.HP + s]).dot(_bed.axis)
+	if tucked > 0.0:
+		# Caiu já com os joelhos embaixo dele.
+		from = -from
+	var to := acos(clampf((b[P.HIP].y - knee) / thigh, 0.02, 1.0))
+	var lean := lerpf(from, to, w)
+	var hip := a[P.HIP].lerp(b[P.HIP], w) * FLAT + Vector3.UP * (knee + thigh * cos(lean))
+	var fix := hip - out[P.HIP]
+	for n in P.COUNT:
+		out[n] += fix
+	# O ombro não sobe além do braço apoiado.
+	var tall := (r.upper_arm + r.forearm) * 0.86 * u
+	if out[P.NECK].y > tall:
+		var back := out[P.NECK] - out[P.HIP]
+		var dy := tall - out[P.HIP].y
+		var laid := (back * FLAT).normalized() * sqrt(maxf(0.0, back.length_squared() - dy * dy)) + Vector3.UP * dy
+		for n: int in [P.NECK, P.HEAD, P.SH, P.SH + 1]:
+			out[n] += laid - back
+	var across := (-Vector3(_bed.axis)).cross(Vector3.UP)
+	var early := smoothstep(0.0, 0.15, w)
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var hp := out[P.HP + s]
+		var drop := clampf(hp.y - knee, 0.0, thigh)
+		var far := sqrt(thigh * thigh - drop * drop)
+		var behind := ((a[P.KN + s] - a[P.HP + s]) * FLAT).normalized()
+		var front := ((b[P.KN + s] - b[P.HP + s]) * FLAT).normalized()
+		var way := (behind.lerp(front, smoothstep(-0.75, 0.75, lean)) * far - Vector3.UP * drop).normalized()
+		out[P.KN + s] = hp + (a[P.KN + s] - a[P.HP + s]).normalized().slerp(way, early) * thigh
+		var shin_a := a[P.AN + s] - a[P.KN + s]
+		var shin_b := b[P.AN + s] - b[P.KN + s]
+		out[P.AN + s] = _flat_bone(out[P.KN + s], shin_a, shin_b, w, lerpf(lerpf(a[P.AN + s].y, 0.16 * u, early), b[P.AN + s].y, smoothstep(0.7, 1.0, w)))
+		out[P.TO + s] = _flat_bone(out[P.AN + s], a[P.TO + s] - a[P.AN + s], b[P.TO + s] - b[P.AN + s], w, lerpf(lerpf(a[P.TO + s].y, 0.08 * u, early), b[P.TO + s].y, smoothstep(0.7, 1.0, w)))
+		var plant := smoothstep(0.0, 0.34, w)
+		Actor.reach(out, r, s, a[P.WR + s].lerp(b[P.WR + s], plant) + Vector3.UP * 0.22 * sin(PI * plant) * u, across * z + Vector3.UP * 0.35)
+	return out
+
+
+## Canela ou pé deitado na lona: gira de uma direção à outra com a ponta na altura `y`.
+static func _flat_bone(from: Vector3, a: Vector3, b: Vector3, w: float, y: float) -> Vector3:
+	var size := lerpf(a.length(), b.length(), w)
+	var dy := clampf(y - from.y, -size, size)
+	return from + (a * FLAT).normalized().slerp((b * FLAT).normalized(), w).normalized() * sqrt(maxf(0.0, size * size - dy * dy)) + Vector3.UP * dy
 
 
 # --- O árbitro ------------------------------------------------------------------------------

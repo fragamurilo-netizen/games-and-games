@@ -438,6 +438,7 @@ jobs:
           bash tools/ci_run.sh pega-da-placa res://tools/placa_sheet.gd -- --medir --ate=3
           bash tools/ci_run.sh fios-3d res://tools/groom_3d_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
+          bash tools/ci_run.sh nocaute-acordado res://tools/parada_probe.gd -- --acordado
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
           bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd
