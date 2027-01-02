@@ -8,21 +8,29 @@ const LUTAS := 4
 const CASAS := 4
 
 
-static func sheet(w: GameWorld, p: WorldPlaces.Place, side: bool) -> WorldCity:
+static func sheet(w: GameWorld, p: WorldPlaces.Place, side: bool, country := Callable()) -> WorldCity:
 	var s := WorldCity.new()
 	if not side:
 		s.torn = Vector4(0, 0, 0, 9)
 	s._lay(18)
-	s._fill(w, p)
+	s._fill(w, p, country)
 	return s
 
 
-func _fill(w: GameWorld, p: WorldPlaces.Place) -> void:
+func _fill(w: GameWorld, p: WorldPlaces.Place, country: Callable) -> void:
 	_rows.add_theme_constant_override(&"separation", 6)
 	_rows.add_child(PosterLabel.make(Atlas.nome(p.city).to_upper(), 58, FightPoster.INK, 112.0))
 	var line := _line(w, p)
 	if line != "":
 		_rows.add_child(_say(line, 21))
+	var known := Publico.valor(w, p.nation)
+	if known >= 0.0 and country.is_valid():
+		var row := PaperRow.plain(Publico.nome(p.nation), country.bind(p.nation))
+		row.custom_minimum_size.y = 74
+		row.under = I18n.t("Popularidade da liga")
+		row.side = Publico.palavra(known)
+		row.level = known / 100.0
+		_rows.add_child(row)
 	if not p.nights.is_empty():
 		_rows.add_child(UIKit.gap(6))
 		_rows.add_child(_posters(w, p))
@@ -45,6 +53,9 @@ static func _line(w: GameWorld, p: WorldPlaces.Place) -> String:
 	if p.home:
 		return I18n.t("%s. Aqui é a sua casa.") % land
 	var feel := Memoria.frase_cidade(w, p.key())
+	# No presidente o país já vem na linha de baixo, com a popularidade da liga.
+	if w.is_president():
+		return feel
 	return land if feel == "" else "%s. %s" % [land, feel]
 
 

@@ -49,7 +49,7 @@ static func tv_year(w: GameWorld, deal: Dictionary) -> Dictionary:
 	var partner := TVDeal.partner(String(deal.get("partner", "cabo")))
 	var rep := w.user_team().reputation
 	var fixed := (float(deal.get("fee", 0.0)) + float(deal.get("fee_ppv", 0.0))) * 13.0
-	var sponsor := 26.0 * 400000.0 * (0.5 + rep / 100.0) * float(partner.sponsor_k) * Rival.market_k(w)
+	var sponsor := 26.0 * 400000.0 * (0.5 + rep / 100.0) * float(partner.sponsor_k) * Rival.market_k(w) * Publico.forca(w)
 	var extra := 0.0
 	var ppv := 0.0
 	var count := 0

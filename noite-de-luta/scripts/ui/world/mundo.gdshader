@@ -14,6 +14,11 @@ uniform vec3 paper : source_color = vec3(0.878, 0.847, 0.776);
 uniform vec3 ink : source_color = vec3(0.071, 0.067, 0.075);
 // O quanto o papel já escureceu à noite (a viagem da semana).
 uniform float noite = 0.0;
+// A popularidade da liga (Publico): o índice do país em cada ponto, quanto cada país tem de tinta e a cor dela.
+uniform sampler2D paises : repeat_enable, filter_nearest;
+uniform sampler2D tinta : repeat_disable, filter_nearest;
+uniform vec3 cor : source_color = vec3(0.7, 0.05, 0.04);
+uniform float povo = 0.0;
 
 varying vec2 place;
 
@@ -34,6 +39,24 @@ float mancha(vec2 p) {
 	vec2 f = p - i;
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// A tinta do país naquele ponto, misturada entre os quatro pixels do índice para a divisa não sair em degraus.
+float tinta_em(vec2 uv) {
+	vec2 size = vec2(textureSize(paises, 0));
+	vec2 at = uv * size - 0.5;
+	vec2 f = smoothstep(0.0, 1.0, fract(at));
+	at = (floor(at) + 0.5) / size;
+	float sum = 0.0;
+	float all = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec2 o = vec2(float(i & 1), float(i >> 1));
+		float k = floor(texture(paises, at + o / size).r * 255.0 + 0.5);
+		float w = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y) * step(0.5, k);
+		sum += w * texture(tinta, vec2((k + 0.5) / 256.0, 0.5)).r;
+		all += w;
+	}
+	return all > 0.001 ? sum / all : 0.0;
 }
 
 void fragment() {
@@ -87,6 +110,16 @@ void fragment() {
 	float fora = min(p.y * 6.283185, alto - p.y * 6.283185) * extent.x / (vao * 6.283185);
 	tone = fora < 0.0 ? (1.0 - smoothstep(1.0, 2.2, abs(fora + 2.0))) * 0.85 : tone;
 
+	// A segunda tinta entra antes do preto: um fundo ralo e a retícula, que engrossa com a popularidade.
+	if (povo > 0.0 && land > 0.0 && fora >= 0.0) {
+		float fama = tinta_em(uv) * land;
+		vec2 tela = mat2(vec2(0.8660, 0.5), vec2(-0.5, 0.8660)) * at / 5.2;
+		float ponto = length(fract(tela) - 0.5);
+		float raio = sqrt(fama) * 0.66;
+		float cheio = smoothstep(raio + 0.10, raio - 0.10, ponto) * step(0.02, fama);
+		float cobre = clamp(cheio * (0.62 + 0.10 * grain) + fama * 0.16, 0.0, 0.86);
+		sheet = mix(sheet, sheet * 0.10 + cor * 0.92, cobre * povo);
+	}
 	vec3 c = mix(sheet, ink * (0.96 + 0.04 * grain), clamp(tone, 0.0, 1.0));
 	c *= 1.0 - noite;
 	vec2 edge = tear_edges(at, extent, torn);
