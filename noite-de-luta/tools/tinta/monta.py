@@ -52,6 +52,15 @@ def esmaece(d, lados):
     return d
 
 
+def fecha(d, alto=.05, emenda=.14):
+    """Manga fechada: a borda direita se dissolve na esquerda e o alto e o baixo se desmancham em sombra."""
+    h, w = d.shape
+    n = round(w * emenda)
+    t = np.linspace(0, 1, n)[None]
+    d = np.concatenate([d[:, w - n:] * (1 - t) + d[:, :n] * t, d[:, n:w - n]], 1)
+    return esmaece(d, ["alto", "baixo"]) if alto else d
+
+
 def chapa(d, lado):
     k = min(1., lado / max(d.shape))
     im = Image.fromarray((np.clip(d, 0, 1) * 255).astype(np.uint8))
@@ -75,15 +84,26 @@ def main():
             if not os.path.exists(caminho):
                 falta.append(d["id"])
                 continue
-            mapa, corte = limpa(densidade(caminho))
+            mapa, corte = (fecha(densidade(caminho)), []) if d["volta"] else limpa(densidade(caminho))
             if corte:
                 cortes.append("%s (%s)" % (d["id"], " ".join(corte)))
                 mapa = esmaece(mapa, corte)
         # A maior peça enche uns 600 pixels; a pequena não precisa disso.
-        dado = chapa(mapa, int(np.clip(260 + 16 * d["cm"], 300, 640)) if not d["volta"] else 640)
-        toc[d["id"]] = [[len(blob), len(dado)]]
-        blob += dado
-        ficha = {k: d[k] for k in ("id", "nome", "tema", "partes", "cm")}
+        lado = int(np.clip(260 + 16 * d["cm"], 300, 640)) if not d["volta"] else 640
+        for nome, folha in ((d["id"], mapa), (d["id"] + "_d", d["par"]() if "par" in d else None)):
+            if folha is not None:
+                dado = chapa(folha, lado)
+                toc[nome] = [[len(blob), len(dado)]]
+                blob += dado
+        ficha = {k: d[k] for k in ("id", "nome", "tema", "partes", "cm", "estilo")}
+        if "sleeve" not in ficha["partes"] and d["cm"] <= 16 and "par" not in d and {"delt", "forearm"} & set(ficha["partes"]):
+            # O que serve no ombro ou no antebraço serve no meio do braço.
+            ficha["partes"] = ficha["partes"] + ["sleeve"]
+        if "par" in d:
+            # Peça presa aos dedos: a mão direita tem chapa própria. `foco` é onde está o desenho, para a miniatura.
+            y, x = np.where(mapa > .1)
+            ficha["par"] = True
+            ficha["foco"] = [round(float(v), 3) for v in (x.min() / mapa.shape[1], y.min() / mapa.shape[0], x.max() / mapa.shape[1], y.max() / mapa.shape[0])]
         if d["volta"]:
             ficha["volta"] = True
         fichas.append(ficha)

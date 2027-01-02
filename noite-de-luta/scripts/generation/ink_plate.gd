@@ -178,15 +178,36 @@ static func _tint(stamp: Image, ghost: float, tone: int) -> void:
 const INKS := [Color(0.62, 0.12, 0.13), Color(0.12, 0.40, 0.30), Color(0.72, 0.46, 0.14), Color(0.14, 0.24, 0.52), Color(0.38, 0.17, 0.48), Color(0.36, 0.42, 0.48)]
 
 
+## Gira a chapa por três deslizes de linhas e colunas, no dobro do tamanho, sem cortar os cantos.
 static func _turned(src: Image, angle: float) -> Image:
-	var w := src.get_width()
-	var h := src.get_height()
-	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var back := Transform2D(-angle, Vector2.ZERO)
-	var mid := Vector2(w, h) * 0.5
-	for y in h:
-		for x in w:
-			var p := back * (Vector2(x + 0.5, y + 0.5) - mid) + mid
-			if p.x >= 0.0 and p.y >= 0.0 and p.x < w and p.y < h:
-				out.set_pixel(x, y, src.get_pixel(int(p.x), int(p.y)))
-	return out
+	var art := src.duplicate() as Image
+	angle = wrapf(angle, -PI, PI)
+	while absf(angle) > PI * 0.25 + 0.001:
+		art.rotate_90(CLOCKWISE if angle > 0.0 else COUNTERCLOCKWISE)
+		angle -= signf(angle) * PI * 0.5
+	if absf(angle) < 0.01:
+		return art
+	art.resize(art.get_width() * 2, art.get_height() * 2, Image.INTERPOLATE_BILINEAR)
+	var a := -tan(angle * 0.5)
+	var b := sin(angle)
+	for pass_i in 3:
+		var w := art.get_width()
+		var h := art.get_height()
+		if pass_i == 1:
+			var extra := ceili(absf(b) * w)
+			var out := Image.create(w, h + extra, false, Image.FORMAT_RGBA8)
+			for x in w:
+				out.blit_rect(art, Rect2i(x, 0, 1, h), Vector2i(x, roundi(extra * 0.5 + b * (x + 0.5 - w * 0.5))))
+			art = out
+		else:
+			var extra := ceili(absf(a) * h)
+			var out := Image.create(w + extra, h, false, Image.FORMAT_RGBA8)
+			for y in h:
+				out.blit_rect(art, Rect2i(0, y, w, 1), Vector2i(roundi(extra * 0.5 + a * (y + 0.5 - h * 0.5)), y))
+			art = out
+	var used := art.get_used_rect()
+	# O miolo continua no centro: corta a mesma margem dos dois lados.
+	var gap := Vector2i(mini(used.position.x, art.get_width() - used.end.x), mini(used.position.y, art.get_height() - used.end.y)).max(Vector2i.ZERO)
+	art = art.get_region(Rect2i(gap, art.get_size() - gap * 2))
+	art.resize(maxi(2, art.get_width() / 2), maxi(2, art.get_height() / 2), Image.INTERPOLATE_BILINEAR)
+	return art
