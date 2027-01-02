@@ -439,7 +439,11 @@ func _note(key: String, f: Fighter) -> void:
 
 
 func _build_it() -> void:
-	var rig := Studio._studio_rig(_world, _job.f)
+	var who: Fighter = _job.f
+	if _loose:
+		who = Workshop.double_of(who)
+		who.look["placa"] = 0
+	var rig := Studio._studio_rig(_world, who)
 	# Com outra pose (as mãos no alto do calção) não há caminho de um corpo ao outro.
 	var from := [] if _kind == "calcao" or _rec.is_empty() else _seen_now()
 	var live: Dictionary = _job.live
@@ -583,7 +587,23 @@ func _head_ready(key: String, f: Fighter) -> void:
 # --- Câmera ------------------------------------------------------------------------------------
 
 ## O grupo `group` da parte `kind` abriu.
+## Quem luta de cabelo comprido prende: na aba do cabelo ele aparece solto, como nas entradas, até a pessoa mexer em como
+## fica na luta.
+var _loose := false
+
+
+func _let_down(on: bool) -> void:
+	if on == _loose:
+		return
+	_loose = on
+	if _rig != null and (_rig.tie > 0 or not on):
+		_rec = {}
+		_live = {}
+		_ask(_actor)
+
+
 func visit(kind: String, group: String) -> void:
+	_let_down(group == "Cabelo")
 	var pose_was := _kind == "calcao"
 	_kind = kind
 	_piece = {}
@@ -632,6 +652,8 @@ func _aim_again() -> void:
 
 ## A régua `k` acabou de ser tocada: o atleta vira para o lado em que ela aparece.
 func point(k: String, _item: int) -> void:
+	if k in ["placa", "hs", "corte_de"]:
+		_let_down(k != "placa")
 	var name_ := k.trim_prefix("c_").trim_prefix("r_")
 	if SIDE.has(name_):
 		var goal := PI * float(SIDE[name_])

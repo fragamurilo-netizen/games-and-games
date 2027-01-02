@@ -404,6 +404,12 @@ func _change(k: String, v: Variant) -> void:
 		_ink_moved()
 
 
+func _wearing(d: Dictionary) -> Fighter:
+	var out := Workshop.double_of(_actor)
+	FaceDesign.retouch(out, _base, _starts["rosto"], d, world())
+	return out
+
+
 # --- Tatuagens ---------------------------------------------------------------------------------------
 
 func _ink_open() -> bool:

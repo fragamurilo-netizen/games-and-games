@@ -600,6 +600,64 @@ func _cena_tinta() -> void:
 	_check(UIManager.current() != s and not (f.look.tinta as Array).is_empty() and InkDesign.has_own(f) and not FaceDesign.touched(f), "Pronto leva as tatuagens ao atleta")
 
 
+## A grade de cabelos e a de barbas no rosto do atleta. --sexo=m|f  --real: um atleta com rosto medido.
+func _cena_cortes() -> void:
+	AppSettings.portrait_style = "realista"
+	var f := _career()
+	var w := GameManager.world
+	var fem := _arg("sexo", "m") == "f"
+	if fem:
+		f = Workshop.sample("f")
+		f.id = 90001
+		w.fighters[f.id] = f
+	var desk: GameWorld = w
+	if "--real" in OS.get_cmdline_user_args():
+		desk = WorldEditorBase.build_now()
+		for other: Fighter in desk.fighters.values():
+			if other.is_female() == fem and PortraitLikeness.key_for(other, desk) != "":
+				f = other
+				break
+	UIManager.goto("menu")
+	UIManager.push("look", {"sample": f, "desk": desk, "tab": "cabelo", "accept": func(_f: Fighter): pass})
+	var s := UIManager.current()
+	await _stage_up(s)
+	for k: String in ["hs"] if fem else ["hs", "bd"]:
+		s._open_tab("cabelo" if k == "hs" else "barba")
+		var t := Time.get_ticks_msec()
+		s._go_to(DesignSpec.field(Workshop.fields("rosto"), k))
+		print("grade ", k, ": ", Time.get_ticks_msec() - t, " ms")
+		var pad: CutPad = s.content().find_children("*", "CutPad", true, false)[0]
+		await _faces(pad)
+		await _shot("cortes_" + k)
+		pad._today = true
+		pad._size = "longo" if fem else ("medio" if k == "hs" else "longa")
+		pad._sync_bar()
+		pad._sift()
+		await _faces(pad)
+		await _shot("cortes_%s_filtro" % k)
+		var id: int = pad._shown[2].id
+		pad._choose(null, id)
+		await _stage_rest(s)
+		_check(int(s._draft[k]) == id and int(RealPhotos.portrait_look(s._actor, desk).get(k, -1)) == id, "o corte escolhido vai ao atleta (%s)" % k)
+		await _shot("cortes_%s_escolhido" % k)
+		pad._today = false
+		pad._size = ""
+		pad._want = "zzz"
+		pad._sift()
+		_check(pad._none.visible and pad._tiles.is_empty(), "busca sem resultado avisa")
+
+
+## Até os retratos à vista da grade chegarem.
+func _faces(pad: CutPad) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 900:
+		await get_tree().process_frame
+		var made := pad.find_children("*", "Portrait", true, false)
+		if i > 10 and not pad._stale and not made.is_empty() and made.all(func(p: Portrait) -> bool: return p._real):
+			return
+	_check(false, "os retratos da grade chegaram")
+
+
 func _stage_up(s: BaseScreen) -> void:
 	# A leitura do rosto espera quadros desenhados (`frame_post_draw`).
 	RenderingServer.render_loop_enabled = true

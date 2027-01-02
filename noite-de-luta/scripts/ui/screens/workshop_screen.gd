@@ -994,6 +994,8 @@ func _field_page(c: VBoxContainer) -> void:
 		"lista" when f.has("retrato"):
 			var w: GameWorld = params.get("world") if params.get("world") is GameWorld else GameWorld.new()
 			c.add_child(PortraitPad.on_face(f, _draft[k], _column, Portraits.spec_of(w, StudioFace.faced(params.get("fighter"), _draft)), func(v: Variant): _change(k, v)))
+		"lista" when f.has("corte"):
+			c.add_child(CutPad.cuts(f, int(_draft[k]), _draft.sexo == "f", _column, func(v: int) -> Dictionary: return _spec_with(k, v), func(v: Variant): _change(k, v)))
 		"lista", "itens" when f.has("tinta"):
 			c.add_child(_ink_pad(f))
 		"lista":
@@ -1008,6 +1010,18 @@ func _field_page(c: VBoxContainer) -> void:
 		_:
 			_list = _several(f)
 			c.add_child(_list)
+
+
+## O retrato do rosto da ficha com o campo `k` valendo `v`.
+func _spec_with(k: String, v: Variant) -> Dictionary:
+	var d := _draft.duplicate(true)
+	d[k] = v
+	Workshop.settle(_kind, d, k)
+	return Portraits.spec_of(params.get("world") if params.get("world") is GameWorld else GameWorld.new(), _wearing(d), AppSettings.portrait_style)
+
+
+func _wearing(d: Dictionary) -> Fighter:
+	return StudioFace.faced(params.get("fighter"), d)
 
 
 func _ink_pad(_f: Dictionary) -> Control:
