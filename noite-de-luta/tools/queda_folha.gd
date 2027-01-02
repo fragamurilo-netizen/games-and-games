@@ -5,7 +5,8 @@ extends SceneTree
 ## 3 de cima, `--g=lateral` a posição em que o motor para, `--td=` a técnica, `--real=a,b` atletas, `--dur=` a duração do
 ## lance, `nega:sprawl:duas_pernas` no lugar do nome é a queda defendida, `--longe=` a distância entre os dois no começo. `--segue=passa:montada,raspa:guarda:1,gnp,quieto:3` põe lances
 ## depois da queda (tipo:posição:quem; `levanta::1` é quem estava por baixo ficando em pé, `clinch::0` e `solta::1:empurra`; `fin:guarda:0:triangulo:1` é a finalização de quem está por baixo; `quieto:3` deixa
-## três segundos livres) e fotografa a sequência inteira. `--salta=` começa as fotos depois destes segundos.
+## três segundos livres) e fotografa a sequência inteira. `--salta=` começa as fotos depois destes segundos, e
+## `--golpe=2` no começo do segundo golpe por cima.
 
 const W := 300
 const H := 250
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	var seed_v := 5
 	var then := PackedStringArray()
 	var late := 0.0
+	var pound := 0
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		if a.begins_with("--quedas="):
@@ -49,6 +51,8 @@ func _initialize() -> void:
 			far = float(v)
 		elif a.begins_with("--segue="):
 			then = v.split(",")
+		elif a.begins_with("--golpe="):
+			pound = int(a.get_slice("=", 1))
 		elif a.begins_with("--salta="):
 			late = float(v)
 		elif a.begins_with("--semente="):
@@ -108,6 +112,7 @@ func _initialize() -> void:
 		var rest := 0.0
 		var top := 0
 		var where := g
+		var pounds := 0
 		while next < cols:
 			st._process(1.0 / 60.0)
 			view._process(1.0 / 60.0)
@@ -128,7 +133,11 @@ func _initialize() -> void:
 						top = 1 - top
 					var data := {"r": 1, "t": 1.0, "type": kind, "side": top, "pos": "chao", "g": where, "top": top, "cage": false, "dist": 1, "ok": true}
 					if kind == "gnp":
-						data.merge({"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "k": "gnp"})
+						# gnp:posição:quem:soco|martelo|cotovelada|joelhada:postura
+						var gk := item.get_slice(":", 3) if item.get_slice_count(":") > 3 else "soco"
+						data.merge({"gk": gk, "hit": true, "dmg": 0.6, "z": "body" if gk == "joelhada" else "head", "k": "gnp",
+							"posture": float(item.get_slice(":", 4)) if item.get_slice_count(":") > 4 else 0.5})
+						pounds += 1
 					elif kind == "fin":
 						# fin:posição:quem está por cima:golpe:quem ataca
 						data.merge({"sub": item.get_slice(":", 3), "lock": true})
@@ -142,6 +151,10 @@ func _initialize() -> void:
 			rest -= 1.0 / 60.0
 			if info == "" and view._floor.playing():
 				info = "%s ritmo %.2f espera %.2f lona %.2f dura %.2f" % [view._floor._take.name, view._floor._rate, view._floor._lead, view._floor._take.mat, view._floor._take.length()]
+			if pound > 0 and next == 0:
+				if pounds < pound or st._act.get("type", "") != "gnp":
+					continue
+				late = clock
 			if clock < late + every * float(next):
 				continue
 			var mid := Vector3.ZERO
