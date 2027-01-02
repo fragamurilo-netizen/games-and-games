@@ -344,7 +344,8 @@ func _open(spot: Dictionary) -> void:
 		"saco", "pera", "teto", "forca", "corrida", "video":
 			_try_drill(String(spot.id), spot)
 		"tatame":
-			_menu(I18n.t("Tatame"), [["manopla", I18n.t("Manopla")], ["chutes", I18n.t("Aparador de chute")], ["sprawl", I18n.t("Sprawl no apito")]], spot)
+			_menu(I18n.t("Tatame"), [["manopla", I18n.t("Manopla")], ["chutes", I18n.t("Aparador de chute")], ["sprawl", I18n.t("Sprawl no apito")],
+				["queda", I18n.t("Wrestling")], ["chao", I18n.t("Jiu-jitsu")]], spot)
 		"sparring":
 			_try_sparring("sparring", spot)
 		"saida":
@@ -369,7 +370,9 @@ func _menu(name: String, rows: Array, spot: Dictionary) -> void:
 		picked[0] = key
 		return {}, func() -> void:
 			_mode = "anda"
-			if picked[0] != "":
+			if picked[0] in ["queda", "chao"]:
+				_try_sparring(picked[0], spot)
+			elif picked[0] != "":
 				_try_drill(picked[0], spot))
 
 
@@ -562,7 +565,11 @@ func _try_sparring(id: String, _spot_at: Dictionary) -> void:
 	if why != "":
 		_refuse(why)
 		return
-	_refuse(I18n.t("Hoje não tem parceiro livre."))
+	UIManager.push("athlete_spar", {"go": "" if id == "sparring" else id, "who": _spar_who})
+	_spar_who = -1
+
+
+var _spar_who := -1
 
 
 # --- Conversas -------------------------------------------------------------------------------
@@ -603,6 +610,7 @@ func _lines_of(_b: RefCounted, key: Dictionary) -> Dictionary:
 func _answer(who: Dictionary, k: String) -> Dictionary:
 	var next := Words.pick(_w, _f, who, k)
 	if next.has("open"):
+		_spar_who = int(who.get("fid", -1)) if String(next.open) == "sparring" else -1
 		_after_talk = next.open
 		return {}
 	return next
@@ -692,6 +700,8 @@ func _speak(on: bool, mine: bool) -> void:
 
 func _desk(id: String) -> void:
 	match id:
+		"sparring":
+			_try_sparring("sparring", {})
 		"quadro":
 			UIManager.push("athlete_history")
 		"balanca", "camp":

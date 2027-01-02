@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Onde a carreira do atleta começa a cada semana: ele na academia (ao vivo no computador, na foto do último treino no
 ## celular), o técnico dizendo o que vê, o cartaz do que vem aí, quem escreveu e as portas da vida dele.
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
 const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
@@ -56,6 +57,12 @@ func setup(p: Dictionary) -> void:
 
 func on_show() -> void:
 	super.on_show()
+	if _f != null and Turns.due(_w, _f):
+		# A última luta acabou: antes de qualquer coisa, as luvas.
+		(func() -> void:
+			if UIManager.current() == self:
+				UIManager.push("farewell")).call_deferred()
+		return
 	_wake()
 	_read_ahead()
 
@@ -198,6 +205,7 @@ func _gym() -> void:
 func _doors() -> Array:
 	var out: Array = []
 	if _f.retired:
+		out.append([I18n.t("Depois das luvas"), "", UIManager.push.bind("athlete_turn", {"parte": "depois"})])
 		out.append([I18n.t("Trajetória"), _f.record_text(), UIManager.switch_area.bind("athlete_history")])
 	else:
 		var n := Day.left(_w, _f)

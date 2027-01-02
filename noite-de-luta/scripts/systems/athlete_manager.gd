@@ -7,6 +7,7 @@ extends RefCounted
 ## `w.athlete.rumo` = o que foi pedido a ele: "" | "subir" | "grana" | "ritmo" | "calma".
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Story := preload("res://scripts/systems/athlete_story.gd")
+const Turns := preload("res://scripts/systems/athlete_turns.gd")
 const KINDS := {
 	"amigo": {"role": "Amigo que virou empresário", "cut": 0.05, "rede": 18.0, "mesa": 20.0, "marcas": 16.0, "leal": 96.0,
 		"bom": ["Quase não cobra", "Nunca vai te deixar na mão"], "ruim": ["Ainda não conhece ninguém"],
@@ -35,6 +36,7 @@ const PITCH := {
 	"degrau": ["#opp, no #cid. É um degrau acima, e é por isso que eu gostei.", "Essa muda a sua vida ou o seu humor: #opp."],
 	"segura": ["#opp. Luta para pegar ritmo, no #cid.", "#opp, no #cid. Não assusta ninguém, mas paga."],
 	"grande": ["Senta: #opp, no #cid. Todo mundo vai ver.", "#opp. O card é grande. O telefone vai tocar por causa dessa."],
+	"revanche": ["Consegui: #opp, de novo. No #cid, e pagando mais do que da outra vez.", "#opp assinou primeiro. Agora é com você, no #cid."],
 	"cinturao": ["É a luta. #opp, valendo cinturão.", "Chegou a sua vez: #opp, cinturão na mesa."],
 }
 ## O convite do Contender Series. Depois dele vem o motivo que os casamenteiros deram (`ContenderSeries.why`).
@@ -151,6 +153,9 @@ static func week(w: GameWorld, f: Fighter) -> void:
 		return
 	var p := of(w)
 	var rumo := String(w.athlete.get("rumo", ""))
+	var again := Turns.rematch(w, f)
+	if not again.is_empty():
+		w.offers.append(again)
 	if not p.is_empty() and f.bout_id < 0 and Matchmaker.bookable(w, f) and not Leagues.signed(f):
 		var open := w.offers.filter(func(o: Dictionary) -> bool: return int(o.fighter) == f.id)
 		var hunger := float(p.rede) / 100.0 * ({"ritmo": 0.85, "grana": 0.4, "calma": 0.18, "subir": 0.5}.get(rumo, 0.5) as float)
@@ -184,7 +189,7 @@ static func week(w: GameWorld, f: Fighter) -> void:
 		var k := 1.0 + float(p.mesa) * 0.0021 * (0.55 + 0.45 * float(p.bond) / 70.0) * (1.25 if rumo == "grana" else 1.0)
 		o["show"] = snappedf(float(o.show) * k, 50.0)
 		o["win"] = snappedf(float(o.win) * k, 50.0)
-		var path := "cinturao" if bool(o.get("title", false)) or bool(o.get("interim", false)) else String(o.get("path", ""))
+		var path := "cinturao" if bool(o.get("title", false)) or bool(o.get("interim", false)) else ("revanche" if bool(o.get("revanche", false)) else String(o.get("path", "")))
 		Story.say(w, f, p, Story.one(w, "prop_" + path, PITCH.get(path, PITCH[""])), false, args, {"o": int(o.id)})
 	_account(w, f, p)
 

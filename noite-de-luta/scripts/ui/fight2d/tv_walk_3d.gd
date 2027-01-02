@@ -299,7 +299,7 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 		_:
 			_play_street(hero)
 	# Com a câmera dentro do facho a névoa lavava a camisa preta: ela rareia nos planos fechados da passarela.
-	v._aisle.haze = 0.34 if _now in ["frente", "abraco", "cutman", "luvas"] else 1.0
+	v._aisle.haze = (0.08 if v._adv else 0.34) if _now in ["frente", "abraco", "cutman", "luvas"] else 1.0
 	# Os projetores da casa: contraluz na boca do túnel e canhão nele, com o nome na lona, lá dentro.
 	if _now == "boca":
 		v.cues.tunnel(1.0, 1.0 - smoothstep(0.5, 1.6, _t))
@@ -414,7 +414,7 @@ func _play_street(hero: Dictionary) -> void:
 		_backstage_staff(Vector3(Room.PLACE.x - 18.0, 0, Room.PLACE.z))
 	match _now:
 		"bastidor":
-			_rig(head, 0.34 * _side, 8.6, 2.4, 1.4)
+			_rig(head, 0.34 * _side, 46.0, 7.0, 9.0)
 			lamp(0.45)
 			_house(0.0)
 		"boca":
@@ -811,7 +811,7 @@ func _rig(star: Vector3, yaw: float, key: float, rim: float, fill: float) -> voi
 func _house(k: float) -> void:
 	k = clampf(k, 0.0, 1.0)
 	var fine := v._quality.level > FightView3D.FightQuality.PERFORMANCE
-	v._env.ambient_light_energy = (0.40 if fine else 0.75) * v._g_amb * (0.16 if indoors() else 1.0)
+	v._env.ambient_light_energy = (0.40 if fine else 0.75) * v._g_amb * (0.42 if indoors() else 1.0)
 	if indoors():
 		# Atrás da cortina não chega luz nenhuma da arena.
 		v._sun.light_energy = 0.0

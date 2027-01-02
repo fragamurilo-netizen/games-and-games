@@ -81,6 +81,7 @@ jobs:
           bash tools/ci_run.sh feridas res://tools/wounds_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
+          bash tools/ci_run.sh grade-jogada res://tools/grade_jogada_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
           bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
@@ -473,6 +474,7 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/jogo" bash tools/ci_run.sh modo-jogo res://tools/design_shots.gd -- --runner=play_pad_runner
           XDG_DATA_HOME="$RUNNER_TEMP/sparring" bash tools/ci_run.sh sparring-tela res://tools/design_shots.gd -- --runner=sparring_runner
           XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/filmes" bash tools/ci_run.sh filmes-da-semana res://tools/design_shots.gd -- --runner=promo_filme_runner --prova --cena=coletiva,pesagem,encarada
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
       - name: Contagem de toques (caminhos comuns na interface)
         run: |

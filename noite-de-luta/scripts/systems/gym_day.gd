@@ -109,7 +109,8 @@ static func finish(w: GameWorld, f: Fighter, id: String, score: float, extra := 
 	out["asked"] = asked
 	var base := _week_gain(f, w.age_of(f)) * (0.55 + coach_quality(w) / 160.0) * lerpf(0.35, 2.1, clampf(score, 0.0, 1.0)) * float(extra.get("k", 1.0))
 	base *= bond_k(w) * (1.2 if asked else 1.0)
-	var gain: Dictionary = st.gain
+	# O sparring treina o que o round pediu, e não a média do aparelho.
+	var gain: Dictionary = extra.get("gain", st.gain)
 	for k: String in gain:
 		if k == "queixo" or k == "coracao" or not Coach.can_gain(f, k):
 			continue

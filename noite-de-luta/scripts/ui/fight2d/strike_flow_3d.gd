@@ -724,7 +724,7 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 		if zone == "head":
 			# No rosto, e não na garganta: a bola do pé não entra no vão entre o queixo e o peito.
 			var face: Array = _flesh(foe, [Body3D.B_HEAD])
-			face.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.385 * u), p[HEAD]))
+			face.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.43 * u), p[HEAD]))
 			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": face}
 		return {"a": p[HIP].lerp(p[NECK], 0.30), "b": p[HIP].lerp(p[NECK], 0.72), "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, TRUNK)}
 	if zone in ["leg", "legs"]:

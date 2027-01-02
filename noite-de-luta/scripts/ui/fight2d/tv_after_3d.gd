@@ -160,15 +160,19 @@ func _play_table() -> void:
 func _make_table() -> Node3D:
 	var m := ArenaBowl.METER
 	var out := Node3D.new()
-	var cloth := Props._finish(Color("#0C0D10"))
-	var dark := Props._finish(Color("#17191E"))
+	var cloth := Props._finish(Color("#050608"))
+	var dark := Props._finish(Color("#08090B"))
 	Props._box(out, Vector3(2.3, 0.04, 0.74) * m, dark, Vector3(0, 0.76, 0) * m)
 	Props._box(out, Vector3(2.3, 0.74, 0.03) * m, cloth, Vector3(0, 0.37, -0.355) * m)
 	# Dois monitores deitados, de costas para a câmera, e a garrafa d'água.
 	for x: float in [-0.62, 0.66]:
 		var screen := Props._box(out, Vector3(0.46, 0.27, 0.025) * m, dark, Vector3(x, 0.90, -0.12) * m)
 		screen.rotation.x = -0.35
-	Props._box(out, Vector3(0.065, 0.20, 0.065) * m, Props._finish(Color("#9FB8C8")), Vector3(0.27, 0.88, 0.05) * m)
+	var bottle := CylinderMesh.new()
+	bottle.top_radius = 0.020 * m
+	bottle.bottom_radius = 0.033 * m
+	bottle.height = 0.20 * m
+	Props._piece(out, bottle, Props._finish(Color("#6E8896")), Vector3(0.27, 0.88, 0.05) * m)
 	return out
 
 
