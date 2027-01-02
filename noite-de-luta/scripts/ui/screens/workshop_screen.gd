@@ -11,7 +11,7 @@ extends BaseScreen
 ## Com `accept` e `data`, edita uma ficha solta (a de um pacote) do mesmo jeito.
 
 const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "competicao", "transmissao", "filtro", "camera"]
-const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "golpes": "luta", "movimento": "arcade", "noite": "noite",
+const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "corpo": "boxe", "tinta": "boxe", "golpes": "luta", "movimento": "arcade", "noite": "noite",
 	"competicao": "torneio", "transmissao": "noite", "filtro": "luta", "camera": "campanha"}
 const Sheets := preload("res://scripts/ui/workshop/library_sheets.gd")
 const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
@@ -60,6 +60,10 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	fit_content = false
 	intro_enabled = false
+	_begin(p)
+
+
+func _begin(p: Dictionary) -> void:
 	screen_title = I18n.t("Oficina")
 	_kind = String(p.get("kind", ""))
 	if _kind != "" and not Workshop.KINDS.has(_kind):
@@ -109,6 +113,11 @@ func _wide() -> bool:
 
 func _home() -> bool:
 	return _kind == ""
+
+
+## A página da coluna que está aberta.
+func _here() -> String:
+	return _group if _editing else _kind
 
 
 func refresh() -> void:
@@ -310,7 +319,7 @@ func _sync_rail() -> void:
 		if items.size() > 1:
 			sections(items, _group, _turn_to, _strip_box)
 		return
-	var now := _group if _editing else _kind
+	var now := _here()
 	var here := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	for i in _rail.size():
 		_rail[i].chosen = _rail_keys[i] == now
@@ -435,11 +444,16 @@ func _library() -> OptionList:
 
 ## Rosto de mulher não entra em homem: trazendo para um editor aberto, a lista só tem os que servem.
 func _only_sex() -> String:
-	return String(_draft.sexo) if _borrowing and _kind == "rosto" else ""
+	return String(_draft.sexo) if _borrowing and _kind in ["rosto", "corpo"] else ""
 
 
 func _fits(row: Dictionary) -> bool:
-	return _only_sex() == "" or String(FaceDesign.full(row.dados).sexo) == _only_sex()
+	return _only_sex() == "" or String(DesignSpec.full(Workshop.fields(_kind), row.dados).sexo) == _only_sex()
+
+
+## O que é da pessoa e não vem com a criação trazida.
+func _his() -> Dictionary:
+	return {}
 
 
 func _copy_from(f: Fighter, w: GameWorld) -> void:
@@ -514,6 +528,7 @@ func _main_action() -> void:
 func _bring_in(group: String) -> void:
 	_remember("")
 	var whole := DesignSpec.full(Workshop.fields(_kind), _picked().get("dados", {}))
+	whole.merge(_his(), true)
 	if group == "":
 		_draft = whole
 	else:
@@ -724,7 +739,7 @@ func _change(k: String, v: Variant) -> void:
 	if _item.is_empty():
 		Workshop.settle(_kind, _draft, k)
 	_try(_draft)
-	if _item.is_empty() and _open_field.is_empty() and _shape_now() != _shape:
+	if _item.is_empty() and _open_field.is_empty() and _regrouped():
 		# Trocou o jeito da criação: entram ou saem grupos inteiros.
 		refresh()
 		if _desk() and _list is SpecList and (_list as SpecList).row_of(k) != null:
@@ -735,6 +750,11 @@ func _change(k: String, v: Variant) -> void:
 		(_stage as StudioBody).face_layer(t)
 	_show_field(k)
 	_sync_undo()
+
+
+## Os grupos da ficha já não são os que estão na tela.
+func _regrouped() -> bool:
+	return _shape_now() != _shape
 
 
 ## O palco repete o que está sendo mexido: o golpe, a combinação, o gesto.
@@ -772,7 +792,7 @@ func _show_draft() -> void:
 	if not _item.is_empty() and (_item[1] >= (_draft[_item[0].k] as Array).size() or _target().get("tipo") != _item[2]):
 		_item = []
 		_open_field = {}
-	if _list is SpecList and not (_list as SpecList).holds_items() and _shape_now() == _shape:
+	if _list is SpecList and not (_list as SpecList).holds_items() and not _regrouped():
 		(_list as SpecList).show_data(_target())
 	else:
 		refresh()
@@ -1232,7 +1252,7 @@ func _input(event: InputEvent) -> void:
 			var keys := _rail_items().map(func(it: Array) -> String: return it[0]).filter(func(k: String) -> bool: return k != "mods")
 			if keys.size() < 2:
 				return
-			_turn_to(keys[posmod(keys.find(_group if _editing else _kind) + (1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), keys.size())])
+			_turn_to(keys[posmod(keys.find(_here()) + (1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), keys.size())])
 			_first_focus()
 		_:
 			return

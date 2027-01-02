@@ -548,7 +548,7 @@ func _studio(tab: String) -> void:
 	if _dirty > 0.0:
 		_dirty = 0.0
 		_make_hero()
-	UIManager.push("look", {"id": _f.id, "tab": tab, "sample": Fighter.from_dict(_f.to_dict()), "desk": _box, "accept": func(made: Fighter) -> void:
+	UIManager.push("look", {"id": _f.id, "tab": tab, "sample": Workshop.double_of(_f), "desk": _box, "accept": func(made: Fighter) -> void:
 		_s.look = made.look.duplicate(true)
 		_s["look0"] = made.look0.duplicate(true)
 		_s["oficina"] = Workshop.card_of(made)

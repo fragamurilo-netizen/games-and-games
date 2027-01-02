@@ -161,7 +161,7 @@ static func save_file(host: BaseScreen, kind: String, row: Dictionary) -> void:
 
 ## O que dá para fazer com a Oficina enquanto se edita um atleta. `borrow` abre a lista, `data` é o que está na
 ## tela e `plain` volta ao que o jogo dá a ele.
-static func lent(kind: String, title: String, data: Dictionary, own: bool, borrow: Callable, plain: Callable) -> void:
+static func lent(kind: String, title: String, data: Dictionary, own: bool, borrow: Callable, plain: Callable, extra: Array = []) -> void:
 	var v := _sheet(Workshop.many(kind))
 	var list := OptionList.new()
 	list.add(OptionRow.go(I18n.t("Trazer uma pronta"), func():
@@ -172,6 +172,10 @@ static func lent(kind: String, title: String, data: Dictionary, own: bool, borro
 		name_it(Workshop.free_name(kind, title), I18n.t("Salvar"), func(words: String):
 			var ok := Workshop.put(kind, words, data) != ""
 			UIManager.toast(I18n.t("%s salva.") % words if ok else I18n.t("Não foi possível guardar a criação."), UIColors.GREEN if ok else UIColors.RED))))
+	for it: Array in extra:
+		list.add(OptionRow.go(I18n.t(it[0]), func():
+			UIManager.close_modal()
+			it[1].call()))
 	if own:
 		list.add(OptionRow.go(I18n.t("Voltar ao do jogo"), func():
 			UIManager.close_modal()

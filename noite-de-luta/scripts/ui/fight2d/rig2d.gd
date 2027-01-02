@@ -434,7 +434,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	var seen_eye: Variant = HumanPortrait.pack(shown).get("iris")
 	if seen_eye is Color:
 		r.face["eye"] = HumanPortrait.iris_of(seen_eye, r.face.get("eye", seen_eye))
-	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).is_empty():
+	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).all(func(k: String) -> bool: return k in FaceDesign.GROOMED):
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
 		r.face["real_key"] = RealPhotos.slug_of(f)
 		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(r.face.real_key)

@@ -139,7 +139,7 @@ static func has_own(kind: String, f: Fighter) -> bool:
 		"calcao":
 			return not ShortsDesign.of(f.look).is_empty()
 		"rosto":
-			return FaceDesign.touched(f)
+			return FaceDesign.has_own(f)
 		"corpo":
 			return BodyDesign.has_own(f)
 	return card_of(f).has(kind)

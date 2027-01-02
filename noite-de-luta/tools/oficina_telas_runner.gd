@@ -297,7 +297,7 @@ func _cena_atleta() -> void:
 		await _frames(20)
 		_check(Workshop.has_own(kind, f), "%s aplicado no atleta" % kind)
 	_check(UIManager.current().screen_name == "fighter", "Aplicar volta para a página do atleta")
-	UIManager.push("look", {"id": f.id, "tab": "calcao"})
+	UIManager.push("wardrobe", {"id": f.id, "tab": "calcao"})
 	await _frames(20)
 	await _shot("visual_calcao_da_oficina")
 	var look := UIManager.current()
@@ -441,3 +441,93 @@ func _cena_rosto() -> void:
 		print("  FALHOU: a cabeça da luta não saiu do retrato montado")
 	await _live(50)
 	await _shot("rosto_luta")
+
+
+## O criador de personagem: cada aba, uma régua andando, a volta pelo Desfazer e o que fica no atleta ao sair.
+## --sexo=m|f  --abas=rosto,corpo
+func _cena_criador() -> void:
+	AppSettings.portrait_style = "realista"
+	var seed_ := _career()
+	var w := GameManager.world
+	var fem := _arg("sexo", "m") == "f"
+	var f := seed_
+	if fem:
+		f = Workshop.sample("f")
+		f.id = 90001
+		w.fighters[f.id] = f
+	var was := f.to_dict().duplicate(true)
+	UIManager.goto("menu")
+	UIManager.push("look", {"id": f.id})
+	var s := UIManager.current()
+	await _stage_up(s)
+	await _shot("criador_abrindo")
+	if "--so-abrir" in OS.get_cmdline_user_args():
+		var k := HumanPortrait.key_of(s._actor, w)
+		print("leitura: pode %s · guardada %s · fila %d · bd %s · sementes %s" % [HumanPortrait.usable(s._actor, w), not HumanPortrait.pack(k).is_empty(), HumanPortrait._queue.size(), s._sheet("rosto").bd, HumanPortrait.pack(k).keys()])
+		return
+	var tabs := _arg("abas", "")
+	for it: Array in s._tabs():
+		if tabs != "" and not it[0] in tabs.split(","):
+			continue
+		s._open_tab(it[0])
+		for part: Array in s._parts(it[0]):
+			s._turn_to(s._part_key(part))
+			await _stage_rest(s)
+			await _shot("criador_%s_%s" % [it[0], String(part[1]).to_lower().replace(" ", "_")])
+	s._open_tab("corpo")
+	s._turn_to("corpo/Ombros e peito")
+	for i in 12:
+		s._change("c_ombros", i / 12.0)
+		await get_tree().process_frame
+	await _stage_rest(s)
+	await _shot("criador_ombros")
+	s._open_tab("rosto")
+	s._turn_to("rosto/Queixo")
+	s._change("r_maxilar", 0.9)
+	await _stage_rest(s)
+	await _shot("criador_maxilar")
+	_check(s._dirty() and f.to_dict().hash() == was.hash(), "nada vai ao atleta antes de Pronto")
+	s._compare(true)
+	await _stage_rest(s)
+	await _shot("criador_antes")
+	s._compare(false)
+	var steps: int = s._past.size()
+	while not s._past.is_empty():
+		s._undo()
+	_check(not s._dirty() and steps >= 2, "desfazer volta ao começo (%d passos)" % steps)
+	_check(Workshop.double_of(s._actor).look == Workshop.double_of(f).look, "o atleta do palco volta a ser o da carreira")
+	s._open_tab("corpo")
+	s._borrow()
+	await _stage_rest(s)
+	await _shot("criador_trazer_corpo")
+	s._bring_in("")
+	await _stage_rest(s)
+	_check(s._dirty() and int(s._draft.altura) == f.height_cm, "corpo trazido, altura dele")
+	await _shot("criador_corpo_trazido")
+	s._save()
+	await _frames(6)
+	_check(UIManager.current() != s and BodyDesign.has_own(f) and not FaceDesign.touched(f), "Pronto leva o corpo ao atleta e deixa o rosto")
+	print("criador: ", f.display_name(), " ", f.look.get("regua_corpo", {}).size(), " réguas de corpo")
+
+
+func _stage_up(s: BaseScreen) -> void:
+	# A leitura do rosto espera quadros desenhados (`frame_post_draw`).
+	RenderingServer.render_loop_enabled = true
+	for i in 900:
+		await get_tree().process_frame
+		if is_instance_valid(s._stage) and is_instance_valid(s._stage._model):
+			break
+	_check(is_instance_valid(s._stage) and is_instance_valid(s._stage._model), "o corpo chegou ao palco")
+	await _stage_rest(s)
+
+
+## Até o palco parar de montar e a câmera chegar.
+func _stage_rest(s: BaseScreen) -> void:
+	var calm := 0
+	for i in 600:
+		RenderingServer.render_loop_enabled = not HumanPortrait._queue.is_empty() or HumanPortrait._running
+		await get_tree().process_frame
+		var st: Variant = s._stage
+		calm = calm + 1 if is_instance_valid(st) and st._task < 0 and st._next.is_empty() and st._rest < 0.0 else 0
+		if calm > 40 and not RenderingServer.render_loop_enabled:
+			return

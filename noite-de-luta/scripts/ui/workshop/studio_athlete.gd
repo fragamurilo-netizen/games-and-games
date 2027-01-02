@@ -99,13 +99,32 @@ func _ready() -> void:
 	_place()
 
 
-func _exit_tree() -> void:
+## Trocar de lugar na tela tira e põe o palco na árvore sem perder o que está sendo montado. Só ao sumir de vez a tarefa
+## fica para trás, e quem ela montou é jogado fora quando terminar.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	if is_instance_valid(_spare):
+		_spare.free()
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
-	for box: Variant in [_made, _spare]:
-		if is_instance_valid(box):
-			(box as Node).free()
+		_left.append([_task, _out])
+		var loop := Engine.get_main_loop() as SceneTree
+		if loop != null and not loop.process_frame.is_connected(_sweep):
+			loop.process_frame.connect(_sweep)
+
+
+static var _left: Array = []
+
+
+static func _sweep() -> void:
+	for it: Array in _left.duplicate():
+		if WorkerThreadPool.is_task_completed(it[0]):
+			WorkerThreadPool.wait_for_task_completion(it[0])
+			if is_instance_valid(it[1].get("caixa")):
+				(it[1].caixa as Node).free()
+			_left.erase(it)
+	if _left.is_empty():
+		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_sweep)
 
 
 func swap() -> void:
@@ -280,20 +299,20 @@ func _build_it() -> void:
 	elif AppSettings.reduce_motion:
 		from = []
 	_sketching = false
-	_task = WorkerThreadPool.add_task(_make.bind(_job.f, rig, from), true, "corpo do criador")
+	_out = {}
+	_task = WorkerThreadPool.add_task(_make.bind(_world, _job.f, rig, from, _out), true, "corpo do criador")
 
 
 ## Fora da linha principal.
-func _make(f: Fighter, rig: Rig2D, from: Array) -> void:
+static func _make(w: GameWorld, f: Fighter, rig: Rig2D, from: Array, out: Dictionary) -> void:
 	var box := Node3D.new()
 	Human3D.keep = true
-	Studio.build(_world, f, box, -1, 0.0, rig)
+	Studio.build(w, f, box, -1, 0.0, rig)
 	Human3D.keep = false
 	var model := box.get_child(0) as Node3D
 	var now := StudioMorph.record(model)
 	var was := StudioMorph.between(from[0], from[1], from[2]) if not from.is_empty() else {}
-	_out = {"ficha": now, "antes": was, "passagem": StudioMorph.weave(was, now, model)}
-	_made = box
+	out.merge({"ficha": now, "antes": was, "passagem": StudioMorph.weave(was, now, model), "caixa": box})
 
 
 func _collect() -> void:
@@ -302,6 +321,7 @@ func _collect() -> void:
 	if _sketching:
 		_build_it()
 		return
+	_made = _out.caixa
 	_took = lerpf(_took, clampf((Time.get_ticks_msec() - _began) / 1000.0, 0.08, 0.5), 0.5)
 	if is_instance_valid(_spare):
 		_spare.free()
@@ -418,7 +438,7 @@ func visit(kind: String, group: String) -> void:
 	_aim_again()
 	_spin = false
 	var best := float(_spot[2]) if _head_spot else 0.34
-	if absf(wrapf(absf(angle) - best, -PI, PI)) > (0.2 if _head_spot else 0.9):
+	if absf(wrapf(absf(angle) - best, -PI, PI)) > (0.2 if _head_spot else 0.5):
 		swing(best * (-1.0 if angle < 0.0 else 1.0))
 	if pose_was != (kind == "calcao") and _actor != null and is_instance_valid(_model):
 		_rec = {}

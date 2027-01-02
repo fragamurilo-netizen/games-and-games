@@ -473,6 +473,11 @@ static func touched(f: Fighter) -> bool:
 	return f != null and int(f.look.get("rosto", 0)) > 0
 
 
+## O jogador mexeu no rosto dele: trocou, arrumou ou andou alguma régua.
+static func has_own(f: Fighter) -> bool:
+	return touched(f) or not f.look0.is_empty() and _keys().any(func(k: String) -> bool: return not _alike(f.look.get(k), f.look0.get(k)))
+
+
 ## Os campos do visual que esta ficha escreve.
 static func look_of(d: Dictionary) -> Dictionary:
 	var mode := int(MODES[d.tipo])
@@ -572,16 +577,57 @@ static func nudge(f: Fighter, d: Dictionary) -> void:
 		f.look[Sculpt.FACE] = rule
 
 
-## O rosto volta a ser o de antes; o que o jogador mudou no corpo e na roupa fica.
-static func _give_back(f: Fighter) -> void:
-	if not touched(f):
+## O que se arruma em quem tem foto de verdade sem trocar o rosto medido nela.
+const GROOMED := ["hs", "hc", "hair_taper", "hair_tint", "gris", "bd", "beard_edge", "beard_silver", "stubble_tone", "marks", "cauliflower", "corte_de", "barba_de"]
+
+
+## Leva ao atleta só o que mudou da ficha `was` para a `d`; `from` é ele antes disso. Quem só andou nas réguas continua
+## com a cabeça com que nasceu, e o atleta real continua com o rosto medido na foto enquanto a mudança for de arrumar. O
+## resto vira a ficha inteira.
+static func retouch(f: Fighter, from: Fighter, was: Dictionary, d: Dictionary, w: GameWorld) -> void:
+	_lay(f, from.look)
+	var moved := d.keys().filter(func(k: String) -> bool: return not DesignSpec.same(d[k], was.get(k)))
+	if moved.is_empty():
+		VisualIdentity.sync(f)
+		calm(f)
 		return
-	var was := f.look0
+	var groomed := moved.filter(func(k: String) -> bool: return not k.begins_with(RULE))
+	var real := RealPhotos.real_identity(from, w) and not touched(from)
+	if not groomed.is_empty() and not (real and groomed.all(func(k: String) -> bool: return k in GROOMED)):
+		put_on(f, d)
+		return
+	BodyDesign.keep_birth(f)
+	var whole := look_of(d)
+	for k: String in groomed:
+		if not whole.has(k):
+			continue
+		f.look[k] = whole[k]
+		if RealPhotos.eligible(f, w):
+			var chosen: Array = f.look0.get("portrait_keys", [])
+			if k not in chosen:
+				f.look0["portrait_keys"] = chosen + [k]
+	nudge(f, d)
+	f.look["ed"] = 1
+	VisualIdentity.sync(f)
+
+
+## Põe no atleta o rosto que está em `look`, sem mexer no corpo nem na roupa.
+static func _lay(f: Fighter, look: Dictionary) -> void:
 	for k: String in _keys():
-		if was.has(k):
-			f.look[k] = was[k].duplicate(true) if was[k] is Dictionary or was[k] is Array else was[k]
+		if look.has(k):
+			f.look[k] = look[k].duplicate(true) if look[k] is Dictionary or look[k] is Array else look[k]
 		else:
 			f.look.erase(k)
+
+
+## O rosto volta a ser o de antes; o que o jogador mudou no corpo e na roupa fica.
+static func _give_back(f: Fighter) -> void:
+	if f.look0.is_empty():
+		return
+	_lay(f, f.look0)
+	var chosen: Array = f.look0.get("portrait_keys", [])
+	if not chosen.is_empty():
+		f.look0["portrait_keys"] = chosen.filter(func(k: String) -> bool: return k not in _keys())
 	VisualIdentity.sync(f)
 	calm(f)
 

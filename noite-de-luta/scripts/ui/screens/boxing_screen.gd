@@ -436,7 +436,7 @@ func _tailor(f: Fighter) -> void:
 	if not league.pending.is_empty() or (league.player and not league.gym.holds(f.id)):
 		return
 	UIManager.close_all_modals()
-	var copy := Fighter.from_dict(f.to_dict().duplicate(true))
+	var copy := Workshop.double_of(f)
 	# A cópia contém a aparência completa. O retorno usa a identidade do
 	# atleta, nunca a posição no ranking ou o mundo de MMA carregado.
 	var limit := float(League.DIVISIONS[league.div_of(f.id)][2])
