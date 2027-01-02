@@ -66,7 +66,7 @@ func _finish_ui(fight: FightScreen, b: Bout) -> bool:
 		match fight._state:
 			"round":
 				fight._process(2.0)
-				if not await _tap("Pular"):
+				if not await _skip_round(fight):
 					return false
 				for k in 22:
 					if fight._state != "round":

@@ -128,7 +128,7 @@ static func propose(w: GameWorld, snapshot: Dictionary, event_id: int, opponent_
 	w.rival.erase("raid")
 	w.rival["kept"] = int(w.rival.get("kept", 0)) + 1
 	var note := "%s aceitou ficar contra a proposta da %s. A luta foi aceita pelas equipes para %s. %s ficam em reserva e só vão ao atleta se o encontro acontecer." \
-		% [f.short_name(),record.rival,GameWorld.fight_date_text(ev.week),Fmt.money(amount)]
+		% [f.short_name(),record.rival,GameWorld.fight_date_text(ev.week, true, ev.weekday()),Fmt.money(amount)]
 	Journal.write(w,ev,b,"compromisso",note,{"date":ev.week,"held":amount})
 	return {"ok":true,"text":note,"bout":b.id,"event":ev.id}
 
@@ -148,7 +148,7 @@ static func record_manager(w: GameWorld, ev: FightEvent, b: Bout, f: Fighter, pr
 		"manager":true,"proposal":proposal,"rival":rival_name,"names":"%s × %s" % [f.display_name(),o.display_name()]}
 	_register(w,row)
 	Journal.write(w,ev,b,"compromisso",
-		"A oferta da %s ficou em espera: sua equipe confirmou a luta de %s no contrato atual. Não houve renovação, luvas nem mudança de liga." 		% [rival_name,GameWorld.fight_date_text(ev.week)],{"date":ev.week})
+		"A oferta da %s ficou em espera: sua equipe confirmou a luta de %s no contrato atual. Não houve renovação, luvas nem mudança de liga." 		% [rival_name,GameWorld.fight_date_text(ev.week, true, ev.weekday())],{"date":ev.week})
 
 
 static func _same_card(w: GameWorld, rr: Dictionary, b: Bout) -> bool:
