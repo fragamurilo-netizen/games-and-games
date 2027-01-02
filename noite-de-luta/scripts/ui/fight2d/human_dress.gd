@@ -202,7 +202,7 @@ static func fiber_unlit(c: Color) -> Color:
 
 ## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
 static func _map(name: String) -> Texture2D:
-	var small := Quality.of("corpo") < Quality.HIGH
+	var small := Quality.of("texturas") < 2
 	var key := name + ("-m" if small else "")
 	if not _maps.has(key):
 		var tex: Texture2D = load("res://assets/corpo3d/%s.png" % name)
@@ -265,7 +265,7 @@ func skin() -> ShaderMaterial:
 		# Gotas e caminhos do suor. A folha do computador tem o dobro da medida.
 		m.set_shader_parameter("water_map", PcAssets.take("imagem/suor.webp", "res://assets/corpo3d/suor.webp"))
 	if not staff and r.outfit in ["", "walk"]:
-		var maps := BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED))
+		var maps := BloodMaps.get_all(int(Quality.of("texturas") < 1))
 		for key: String in maps:
 			m.set_shader_parameter(key, maps[key])
 	m.set_shader_parameter("shoes", staff)
@@ -1142,7 +1142,7 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	if r.outfit == "" and upper.x > 0.5:
-		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED)).get("body_blood"))
+		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.of("texturas") < 1)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"] else main.lightened(0.06))
@@ -1331,7 +1331,7 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 	var pieces := RigInk.for_face(rig.face)
 	if pieces.is_empty():
 		return null
-	var level := int(Quality.of("corpo"))
+	var level := int(Quality.of("texturas"))
 	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), level >= Quality.HIGH])
 	if _ink_cache.has(key):
 		return _ink_cache[key]

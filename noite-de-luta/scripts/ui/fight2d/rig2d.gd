@@ -1131,6 +1131,7 @@ func support_factor() -> float:
 # Velocidade angular filtrada de cada painel, em rad/s.
 var _panel_rate := Vector2.ZERO
 var _fabric_motion := FabricDynamics.new()
+var _hang_dt := 0.0
 var _drape := DrapeMotion.new()
 # A ativação fica no ator. O desenho e a reprise só leem o quadro pronto.
 var _activation := [Vector4.ZERO, Vector4.ZERO]
@@ -1476,6 +1477,20 @@ func secondary(dt: float) -> void:
 	for i in SOFT.size():
 		pose[SOFT[i]] = _flex_q[i]
 	if outfit == "" or outfit == "walk":
+		var cloth_step := SkinQuality.of("pano")
+		_hang_dt += dt
+		if cloth_step == 0:
+			_fabric_motion.reset(pose)
+			_drape.reset(pose, false)
+		# Simples: a mola do pano anda um quadro sim, um não, com o tempo dos dois.
+		if cloth_step == 0 or cloth_step == 1 and _hang_dt < 0.03:
+			_travel = velocity
+			_rise = rise
+			_mount = mount
+			return
+		if cloth_step == 1:
+			dt = _hang_dt
+		_hang_dt = 0.0
 		var waist_pull := _fabric_motion.step(dt, pose, mount, Vector2(velocity, rise), Vector2(accel, vertical), _panel_rate,
 			twist, seated, elastic, pattern, cloth, weave, fem, tension, damp, _hip_height / height_k, 0.39 * leg_k)
 		_drape.step(dt,pose,turn,twist,Vector2(velocity,rise),Vector2(accel,vertical),_panel_rate,

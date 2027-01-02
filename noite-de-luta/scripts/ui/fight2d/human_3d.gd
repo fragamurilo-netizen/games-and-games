@@ -1423,7 +1423,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D, dt := 0.0) -> void:
 	var pose := block(B_HEAD)
 	for motion: HairMotion in [_hair_motion, _chin_motion]:
 		if motion != null:
-			motion.step(pose, 0.0 if AppSettings.reduce_motion else dt, damp)
+			motion.step(pose, 0.0 if AppSettings.reduce_motion or HumanDress.Quality.of("fios") == 0 else dt, damp)
 	var turn := pose.basis.orthonormalized()
 	for m in hair_mats:
 		if m.shader == HumanStrands.SHADER:

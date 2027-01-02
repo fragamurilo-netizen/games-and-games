@@ -91,6 +91,7 @@ var _grade: ShaderMaterial
 var _color := preload("res://scripts/ui/fight2d/arena_grade.gd").new()
 var _surface: TextureRect
 ## O filtro e a câmera da Oficina (os do jogador ou os da competição).
+var _walk_light := false # a casa apagada das entradas
 var _feed := FilterFeed.new()
 var _kit := CameraHand.new(ROTATION)
 ## "j": a Oficina ensaia a câmera de quem joga, sem ninguém no controle.
@@ -162,13 +163,22 @@ func _resize_surface() -> void:
 	_target_fps = FightQuality.sample_target(Engine.max_fps, DisplayServer.screen_get_refresh_rate(screen))
 	var scale_on_screen := get_screen_transform().get_scale()
 	var next := _quality.resolution(size, scale_on_screen)
+	var asked := next
+	if ArenaRender.full():
+		# Ampliação do motor: a cena é desenhada no tamanho de sempre e o FSR entrega a imagem no tamanho da tela.
+		var full := Vector2i((size * scale_on_screen.abs()).round()).maxi(2)
+		var up := _quality.pick("ampliacao") if next.x < full.x else 0
+		_vp.scaling_3d_mode = [Viewport.SCALING_3D_MODE_BILINEAR, Viewport.SCALING_3D_MODE_FSR, Viewport.SCALING_3D_MODE_FSR2][up]
+		_vp.scaling_3d_scale = float(next.x) / full.x if up > 0 else 1.0
+		if up > 0:
+			next = full
 	if _vp.size != next:
 		_vp.size = next
 	if _grade != null:
 		# Abaixo da resolução da tela o realce de nitidez acentua os degraus
 		# nos ombros e na grade. Aproveite as mesmas quatro amostras do filtro
 		# para suavizar o contorno e abrir os meios-tons na sombra.
-		var density := next.y / maxf(1.0, size.y * absf(scale_on_screen.y))
+		var density := asked.y / maxf(1.0, size.y * absf(scale_on_screen.y))
 		var detail := smoothstep(0.68, 1.0, density)
 		_feed.touch(lerpf(-0.12, 0.30, detail))
 		_grade.set_shader_parameter(&"grade", lerpf(0.76, 1.0, detail))
@@ -597,7 +607,8 @@ func _dim_house(on: bool) -> void:
 		lamp.light_energy = (LAMPS_WALK if on else LAMPS) * _g_lamps
 	if _pc != null:
 		_pc.dim(on)
-	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
+	_walk_light = on
+	_env.fog_enabled = not on and AppSettings.cinema and tune.fog > 0
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
 	_fans.set_shader_parameter("gap", gap)
@@ -634,7 +645,7 @@ func _build_world() -> void:
 	env.ambient_light_energy = AMBIENT * _g_amb
 	env.adjustment_contrast = 1.07
 	env.adjustment_saturation = 1.06
-	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
+	if AppSettings.cinema:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
 		env.fog_enabled = true

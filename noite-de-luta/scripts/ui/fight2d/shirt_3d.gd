@@ -120,7 +120,8 @@ func _make(b: Human3D, look: Dictionary, still: bool, crew: bool) -> void:
 	_rests = b.rests
 	_inv = b._inv
 	var grade := clampi(Quality.of("corpo"), 0, LIVE.size() - 1)
-	live = not still and _live < int(LIVE[grade]) - (2 if crew else 0)
+	var moves := Quality.of("pano")
+	live = not still and moves > 0 and _live < int(LIVE[grade if moves == 2 else 0]) - (2 if crew else 0)
 	level = "medio" if live and grade >= Quality.HIGH else "celular"
 	_fit(b, float(look.get("length", 0.95)))
 	_draw_mesh(b, int(_open().id.niveis[level][1]))

@@ -16,37 +16,77 @@ const PRESETS := [["auto", "Automático"], ["leve", "Desempenho"], ["equilibrado
 	["ultra", "Ultra"], ["maximo", "Máximo"]]
 
 const _STEPS := [[0, "Baixo"], [1, "Normal"], [2, "Alto"], [3, "Ultra"]]
-## chave: [grupo, título, dica, valores, padrão por nível no celular, padrão por nível no PC, vale com a luta aberta, onde]
-## onde: 0 nos dois, 1 só no PC.
+## chave: [grupo, título, dica, valores, padrão por nível no celular, padrão por nível no PC, vale com a luta aberta, onde,
+## peso [placa de vídeo, processador, memória] de 0 a 3, queixas que ele resolve]
+## onde: 0 nos dois, 1 só no PC, 2 só onde o aparelho informa a bateria, 3 só no PC com a placa de
+## vídeo que abre o motor avançado (`ArenaRender.full`). Os valores vão do mais leve ao mais pesado.
 const TABLE := {
 	"resolucao": ["Desempenho", "Resolução da luta", "É o que mais pesa na placa de vídeo. Automática acompanha o aparelho.",
 		[[0, "Automática"], [50, "50%"], [60, "60%"], [75, "75%"], [85, "85%"], [100, "100%"], [125, "125%"], [150, "150%"], [200, "200%"]],
-		[0, 0, 0, 0], [0, 0, 0, 0], true, 0],
+		[0, 0, 0, 0], [0, 0, 0, 0], true, 0, [3, 0, 2], ["engasga", "esquenta", "borrado"]],
+	"ampliacao": ["Desempenho", "Ampliar a imagem", "Desenha a luta menor e amplia com nitidez. Só age com a resolução abaixo de 100%.",
+		[[0, "Simples"], [1, "FSR 1"], [2, "FSR 2"]], [0, 0, 0, 0], [0, 0, 0, 0], true, 3, [1, 0, 0], ["borrado"]],
 	"quadros": ["Desempenho", "Quadros por segundo", "30 poupa bateria. Acima de 60 só aparece em tela mais rápida.",
-		[[30, "30"], [60, "60"], [90, "90"], [120, "120"], [0, "Sem limite"]], [60, 60, 60, 60], [0, 0, 0, 0], true, 0],
+		[[30, "30"], [40, "40"], [45, "45"], [60, "60"], [90, "90"], [120, "120"], [0, "Sem limite"]], [60, 60, 60, 60], [0, 0, 0, 0], true, 0,
+		[2, 2, 0], ["esquenta"]],
+	"sincronismo": ["Desempenho", "Sincronismo com a tela", "Desligado responde mais rápido, mas a imagem pode rasgar.",
+		[[0, "Desligado"], [1, "Ligado"], [2, "Adaptável"]], [1, 1, 1, 1], [1, 1, 1, 1], true, 1, [0, 0, 0], []],
+	"automatico": ["Desempenho", "Aliviar quando pesar", "Se os quadros caem ou o aparelho esquenta, a luta fica mais leve sozinha e depois volta.",
+		[[2, "Resolução e detalhes"], [1, "Só a resolução"], [0, "Nunca"]], [2, 2, 2, 2], [1, 1, 1, 1], true, 0, [0, 0, 0], ["engasga"]],
+	"piso": ["Desempenho", "Resolução mínima", "Até onde o alívio automático pode descer.",
+		[[50, "50%"], [60, "60%"], [70, "70%"], [85, "85%"]], [70, 70, 70, 70], [70, 70, 70, 70], true, 0, [1, 0, 0], ["engasga", "borrado"]],
 	"brilho": ["Imagem", "Brilho da luta", "Para tela escura ou com muito sol.",
-		[[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [120, "120%"], [130, "130%"]], [100, 100, 100, 100], [100, 100, 100, 100], true, 0],
+		[[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [120, "120%"], [130, "130%"]], [100, 100, 100, 100], [100, 100, 100, 100], true, 0,
+		[0, 0, 0], ["escuro"]],
+	"contraste": ["Imagem", "Contraste", "Mais alto separa melhor o claro do escuro.",
+		[[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [120, "120%"]], [100, 100, 100, 100], [100, 100, 100, 100], true, 0, [0, 0, 0], []],
+	"saturacao": ["Imagem", "Cor", "Mais baixo deixa a imagem sóbria. Mais alto deixa a cor viva.",
+		[[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [120, "120%"]], [100, 100, 100, 100], [100, 100, 100, 100], true, 0, [0, 0, 0], []],
+	"nitidez": ["Imagem", "Nitidez", "Realça poro, fio e costura.",
+		[[0, "Suave"], [1, "Normal"], [2, "Forte"]], [1, 1, 1, 1], [1, 1, 1, 1], true, 0, [0, 0, 0], ["borrado"]],
 	"suavizacao": ["Imagem", "Suavização das bordas", "Tira o serrilhado do contorno, da grade e dos fios.",
-		[[0, "Desligada"], [1, "Suave"], [2, "2×"], [3, "4×"], [4, "8×"]], [0, 2, 3, 3], [0, 2, 3, 3], true, 0],
+		[[0, "Desligada"], [1, "Suave"], [2, "2×"], [3, "4×"], [4, "8×"]], [0, 2, 3, 3], [0, 2, 3, 3], true, 0, [2, 0, 1], ["engasga"]],
+	"taa": ["Imagem", "Suavização pelo tempo", "Junta quadros seguidos. Acalma a grade, mas pode deixar rastro no golpe.",
+		[[0, "Desligada"], [1, "Ligada"]], [0, 0, 0, 0], [0, 0, 0, 0], true, 3, [1, 0, 1], ["engasga", "borrado"]],
+	"texturas": ["Imagem", "Texturas", "Pele, tatuagem e uniforme de perto. É o que mais ocupa memória.",
+		[[0, "Leve"], [1, "Normal"], [2, "Alta"]], [0, 1, 2, 2], [0, 1, 2, 2], false, 0, [0, 0, 3], ["fecha"]],
+	"filtro": ["Imagem", "Textura vista de lado", "Mantém a lona e as marcas dela nítidas ao longe.",
+		[[1, "Desligado"], [2, "2×"], [4, "4×"], [8, "8×"], [16, "16×"]], [2, 4, 4, 8], [4, 4, 8, 16], true, 0, [1, 0, 0], ["engasga", "borrado"]],
 	"sombras": ["Imagem", "Sombras", "Do corpo sobre ele mesmo e sobre a lona.",
-		[[0, "Só no pé"], [1, "Baixo"], [2, "Alto"], [3, "Ultra"]], [0, 1, 2, 3], [0, 1, 2, 3], true, 0],
+		[[0, "Só no pé"], [1, "Baixo"], [2, "Alto"], [3, "Ultra"]], [0, 1, 2, 3], [0, 1, 2, 3], true, 0, [2, 1, 1], ["engasga", "esquenta"]],
 	"oclusao": ["Imagem", "Sombra de contato", "Escurece onde um corpo encosta no outro.",
-		[[0, "Desligada"], [1, "Normal"], [2, "Alto"]], [0, 0, 1, 2], [0, 1, 2, 2], true, 0],
+		[[0, "Desligada"], [1, "Normal"], [2, "Alto"]], [0, 0, 1, 2], [0, 1, 2, 2], true, 0, [2, 0, 0], ["engasga", "esquenta"]],
 	"rebatida": ["Imagem", "Luz que volta da lona", "A lona clara ilumina a perna por baixo.",
-		[[0, "Desligada"], [1, "Ligada"]], [0, 0, 0, 0], [0, 0, 1, 1], true, 1],
-	"corpo": ["Atletas", "Corpo e pele", "Triângulos do corpo, poros, veias e suor.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
-	"cabelo": ["Atletas", "Cabelo e barba", "A partir de Alto, fio por fio.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
-	"torcida": ["Arena", "Torcida", "Quantas pessoas e quanto elas se mexem.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
-	"luzes": ["Arena", "Refletores e fachos", "Caixas de luz, fachos no ar e flashes.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
-	"efeitos": ["Arena", "Efeitos da luta", "Suor, sangue e poeira que voam no golpe.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], true, 0],
+		[[0, "Desligada"], [1, "Ligada"]], [0, 0, 0, 0], [0, 0, 1, 1], true, 3, [1, 0, 0], ["engasga"]],
+	"reflexos": ["Imagem", "Reflexos", "A arena aparece no que brilha: couro, plástico e lona molhada.",
+		[[0, "Desligados"], [1, "Normal"], [2, "Alto"]], [0, 0, 0, 0], [0, 0, 0, 0], true, 3, [2, 0, 1], ["engasga"]],
+	"corpo": ["Atletas", "Corpo e pele", "Triângulos do corpo, poros, veias e suor.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0, [2, 1, 2], ["engasga", "fecha"]],
+	"cabelo": ["Atletas", "Cabelo e barba", "A partir de Alto, fio por fio.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0, [2, 1, 1], ["engasga", "fecha"]],
+	"fios": ["Atletas", "Cabelo balança", "Cabelo e barba acompanham a cabeça no golpe.",
+		[[0, "Desligado"], [1, "Ligado"]], [1, 1, 1, 1], [1, 1, 1, 1], true, 0, [0, 1, 0], ["engasga"]],
+	"pano": ["Atletas", "Movimento do pano", "O calção e a camiseta mexem com o corpo.",
+		[[0, "Parado"], [1, "Simples"], [2, "Completo"]], [1, 2, 2, 2], [1, 2, 2, 2], true, 0, [0, 1, 0], ["engasga"]],
+	"torcida": ["Arena", "Torcida", "Quantas pessoas aparecem.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0, [2, 1, 2], ["engasga", "esquenta", "fecha"]],
+	"publico_move": ["Arena", "Torcida se mexe", "",
+		[[0, "Parada"], [1, "Só a de perto"], [2, "Toda"]], [1, 2, 2, 2], [2, 2, 2, 2], true, 0, [1, 0, 0], ["esquenta"]],
+	"luzes": ["Arena", "Refletores e fachos", "Caixas de luz, fachos no ar e flashes.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0, [2, 1, 0], ["engasga", "esquenta"]],
+	"nevoa": ["Arena", "Névoa da arena", "O ar entre a jaula e a arquibancada.",
+		[[0, "Desligada"], [1, "Leve"], [2, "Densa"]], [0, 1, 1, 1], [0, 1, 1, 1], true, 0, [1, 0, 0], ["escuro"]],
+	"telao": ["Arena", "Luta no telão", "O telão mostra a luta ao vivo.",
+		[[0, "Imagem parada"], [1, "Normal"], [2, "Todo quadro"]], [1, 1, 1, 2], [1, 1, 1, 2], true, 0, [1, 1, 0], ["engasga", "esquenta"]],
+	"marcas": ["Arena", "Marcas na lona", "Suor e sangue que ficam no chão durante a luta.",
+		[[0, "Nenhuma"], [1, "As mais novas"], [2, "Todas"]], [1, 2, 2, 2], [2, 2, 2, 2], true, 0, [1, 1, 0], ["engasga"]],
+	"efeitos": ["Arena", "Efeitos da luta", "Suor, sangue e poeira que voam no golpe.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], true, 0, [1, 2, 0], ["engasga"]],
 	"foco": ["Câmera", "Desfoque do fundo", "Em Suave, só nos planos fechados, como na transmissão.",
-		[[0, "Desligado"], [1, "Suave"], [2, "Cinema"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Cinema"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0, [2, 0, 0], ["engasga", "borrado"]],
 	"rastro": ["Câmera", "Borrão de movimento", "Nos golpes rápidos.",
-		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0, [1, 0, 0], ["borrado"]],
 	"clarao": ["Câmera", "Brilho das luzes", "O halo em volta dos refletores e do telão.",
-		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [0, 0, 1, 1], [0, 1, 1, 1], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [0, 0, 1, 1], [0, 1, 1, 1], true, 0, [1, 0, 0], ["engasga"]],
 	"tremor": ["Câmera", "Tremor no impacto", "",
-		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [2, 2, 2, 2], [2, 2, 2, 2], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [2, 2, 2, 2], [2, 2, 2, 2], true, 0, [0, 0, 0], []],
+	"bateria": ["Aparelho", "Poupar bateria", "Segura a luta em 30 quadros.",
+		[[1, "Fora da tomada"], [2, "Abaixo de 20%"], [0, "Nunca"]], [2, 2, 2, 2], [0, 0, 0, 0], true, 2, [1, 1, 0], ["esquenta"]],
 }
 
 ## Sobe a cada mudança: a luta aberta compara com o que já aplicou.
@@ -64,7 +104,7 @@ static func items(phone: bool = handheld()) -> Array:
 	var out := []
 	for key: String in TABLE:
 		var t: Array = TABLE[key]
-		if phone and int(t[7]) == 1:
+		if not _fits(int(t[7]), phone):
 			continue
 		var values := []
 		for v: Array in t[3]:
@@ -73,8 +113,20 @@ static func items(phone: bool = handheld()) -> Array:
 				continue
 			values.append([v[0], I18n.t(v[1])])
 		out.append({"key": key, "group": I18n.t(t[0]), "title": I18n.t(t[1]), "hint": I18n.t(t[2]) if t[2] != "" else "",
-			"values": values, "live": bool(t[6]), "value": value(key, phone), "mine": (_mine[phone] as Dictionary).has(key)})
+			"values": values, "live": bool(t[6]), "value": value(key, phone), "mine": (_mine[phone] as Dictionary).has(key),
+			"cost": (t[8] as Array).duplicate(), "symptom": (t[9] as Array).duplicate()})
 	return out
+
+
+static func _fits(where: int, phone: bool) -> bool:
+	match where:
+		1:
+			return not phone
+		2:
+			return phone and DevicePower.known()
+		3:
+			return not phone and ArenaRender.full()
+	return true
 
 
 static func standard(key: String, level: int, phone: bool = handheld()) -> int:
@@ -88,13 +140,20 @@ static func value(key: String, phone: bool = handheld()) -> int:
 		return int(mine[key])
 	if key == "quadros":
 		return AppSettings.frame_limit(phone)
-	return standard(key, _level(phone), phone)
+	return _usual(key, _level(phone), phone)
+
+
+## O nível escolhido à mão fica como a pessoa deixou: o alívio sozinho só nasce ligado no Automático.
+static func _usual(key: String, level: int, phone: bool) -> int:
+	if key == "automatico" and AppSettings.fight_quality >= 0 and AppSettings.graphics_profile(phone) == AppSettings.GraphicsProfile.AUTO:
+		return 0
+	return standard(key, level, phone)
 
 
 ## Para quem já sabe o nível desta luta (as ferramentas abrem lutas em níveis fixos).
 static func current(key: String, level: int, phone: bool = handheld()) -> int:
 	var mine: Dictionary = _mine[phone]
-	return int(mine[key]) if mine.has(key) else standard(key, level, phone)
+	return int(mine[key]) if mine.has(key) else _usual(key, level, phone)
 
 
 static func picked(key: String, phone: bool = handheld()) -> bool:
@@ -141,8 +200,31 @@ static func _level(phone: bool) -> int:
 
 static func _changed() -> void:
 	rev += 1
-	Engine.max_fps = value("quadros")
+	pace()
 	AppSettings.save_settings()
+
+
+## Quadros e sincronismo, que valem para o jogo inteiro. Poupando bateria a conta para em 30.
+static func pace() -> void:
+	var limit := value("quadros")
+	if saving():
+		limit = 30 if limit <= 0 else mini(limit, 30)
+	Engine.max_fps = limit
+	if not handheld() and DisplayServer.get_name() != "headless":
+		var mode: DisplayServer.VSyncMode = [DisplayServer.VSYNC_DISABLED, DisplayServer.VSYNC_ENABLED, DisplayServer.VSYNC_ADAPTIVE][value("sincronismo")]
+		if DisplayServer.window_get_vsync_mode() != mode:
+			DisplayServer.window_set_vsync_mode(mode)
+
+
+static func saving() -> bool:
+	if not handheld() or not DevicePower.known() or DevicePower.plugged:
+		return false
+	match value("bateria"):
+		1:
+			return true
+		2:
+			return DevicePower.charge < 20
+	return false
 
 
 static func read(cfg: ConfigFile) -> void:
