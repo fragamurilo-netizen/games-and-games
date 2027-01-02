@@ -139,11 +139,15 @@ func _make_set(kind: String) -> void:
 	move_child(_view, 0)
 	var data := {"n": n, "left": _art.left, "right": _art.right, "led": _art.tex, "logo": _art.logo, "kind": kind, "seed": hash([_b.event_id, kind])}
 	if kind == "estudio":
-		data["paper"] = (_art.left as Color).lerp(Color("#55585F"), 0.72)
+		# Papel de estúdio: cinza escuro com um toque da cor da noite.
+		var hue: Color = _art.left
+		data["paper"] = Color.from_hsv(hue.h, minf(hue.s, 0.30), 0.40)
 	_view.build(func(place: Node3D) -> void: _stage.build(place, kind, data))
 	_view.busy = true
 	_view.near_ok = []
-	_view.mood({"estudio": "estudio", "quarto": "quarto"}.get(kind, "palco"), _art.left, _art.right)
+	# Ginásio tem luz branca de teto; só palco de verdade pinta os lados.
+	var wash := 0.75 if n == 0 and kind in ["sala", "palco", "tatame"] else 0.0
+	_view.mood({"estudio": "estudio", "quarto": "quarto"}.get(kind, "palco"), (_art.left as Color).lerp(Color.WHITE, wash), (_art.right as Color).lerp(Color.WHITE, wash))
 
 
 func _make_me(wear: String) -> void:
@@ -197,6 +201,8 @@ func _start() -> void:
 		AudioManager.crowd_start(float(CROWD[_act.n]))
 	_act.begin()
 	_add_skip()
+	# O nome da cena fica mais um instante: o primeiro quadro de cada lugar monta material e sombra.
+	_veil_t = 0.25
 	_out = true
 
 

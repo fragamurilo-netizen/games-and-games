@@ -149,8 +149,10 @@ func _hall(p: Place, d: Dictionary, back: float) -> void:
 			var at := Vector3((i - 4) * 0.82 + (0.3 if r % 2 == 1 else 0.0), 0, 4.1 + r * 0.95)
 			if crowd.rng.randf() < 0.82:
 				crowd.put(at, -PI * 0.5, 1, 1.05)
-			p.box(at + Vector3(0, 0.44, 0.0), Vector3(0.42, 0.04, 0.42), Color("#E8E6DF"), Place.PAINT)
-			p.box(at + Vector3(0, 0.66, 0.20), Vector3(0.42, 0.40, 0.03), Color("#E8E6DF"), Place.PAINT)
+			p.box(at + Vector3(0, 0.44, 0.0), Vector3(0.42, 0.03, 0.40), Color("#1D1F24"), Place.LEATHER)
+			p.box(at + Vector3(0, 0.70, 0.20), Vector3(0.42, 0.22, 0.03), Color("#1D1F24"), Place.LEATHER)
+			for leg: float in [-0.19, 0.19]:
+				p.tube(at + Vector3(leg, 0.0, 0.18), at + Vector3(leg, 0.82, 0.20), 0.011, Color("#8D9097"))
 	crowd.light(Color(1.02, 0.99, 0.94), Color(0.55, 0.57, 0.60))
 
 
@@ -231,7 +233,8 @@ func _mats(p: Place, d: Dictionary) -> void:
 	var wide := minf(8.0, (LED[n] as Vector2).x - 0.6)
 	for x in int(wide):
 		for z in 5:
-			var ink := Color("#B3121A") if (x + z) % 2 == 0 else Color("#1F2126")
+			var edge := x == 0 or x == int(wide) - 1 or z == 0 or z == 4
+			var ink := Color("#7C0F15") if edge else (Color("#2B2E35") if (x + z) % 2 == 0 else Color("#23252B"))
 			p.box(Vector3(x - wide * 0.5 + 0.5, 0.02, -2.6 + z), Vector3(0.985, 0.04, 0.985), ink, Place.MAT)
 	p.tube(Vector3(wide * 0.5 - 0.3, 0.05, -2.3), Vector3(wide * 0.5 - 0.3, 1.9, -2.3), 0.17, Color("#8E1016"), Place.LEATHER)
 	spots = {"meio": Vector2(-0.45, -0.35), "tecnico": Vector2(0.75, -0.35), "entrada_a": Vector2(-4.6, -1.8), "frente": Vector2(0, 1.0)}
@@ -242,22 +245,22 @@ func _mats(p: Place, d: Dictionary) -> void:
 func _studio(p: Place, d: Dictionary) -> void:
 	p.size = Vector3(11, 4.6, 11)
 	p.tone = Color.WHITE
-	p.ambience = Color(0.20, 0.20, 0.22)
-	p.lamp(Vector3(-2.4, 2.9, 2.2), Color(1.0, 0.98, 0.95), 1.2, 4.0)
-	p.lamp(Vector3(2.8, 2.6, 1.2), Color(0.86, 0.92, 1.0), 0.7, 3.6)
+	p.ambience = Color(0.10, 0.10, 0.115)
+	p.lamp(Vector3(-1.9, 3.0, 0.9), Color(1.0, 0.98, 0.95), 1.35, 3.3)
+	p.lamp(Vector3(2.2, 2.2, 0.2), Color(0.86, 0.92, 1.0), 0.45, 2.8)
 	var paper: Color = d.get("paper", Color("#5A5C62"))
 	# Fundo infinito: o papel desce da parede e vira piso numa curva.
 	var r := 1.3
 	var zb := -2.9
-	p.plane(Vector3(-4.2, 0, zb + r), Vector3(8.4, 0, 0), Vector3(0, 0, 4.6), paper, Place.PAINT, paper, 0.35)
-	p.plane(Vector3(-4.2, r, zb), Vector3(0, 3.4, 0), Vector3(8.4, 0, 0), paper, Place.PAINT, paper, 0.35)
-	var steps := 9
-	for i in steps:
-		var a0 := PI * 0.5 * i / steps
-		var a1 := PI * 0.5 * (i + 1) / steps
-		var q0 := Vector3(-4.2, r - r * sin(a0), zb + r - r * cos(a0))
-		var q1 := Vector3(-4.2, r - r * sin(a1), zb + r - r * cos(a1))
-		p.plane(q1, q0 - q1, Vector3(8.4, 0, 0), paper, Place.PAINT, paper, 0.35)
+	var line := PackedVector3Array()
+	for i in 10:
+		line.append(Vector3(-4.2, lerpf(4.5, r, i / 10.0), zb))
+	for i in 15:
+		var turn_ := PI * 0.5 * i / 14.0
+		line.append(Vector3(-4.2, r - r * sin(turn_), zb + r - r * cos(turn_)))
+	for i in 14:
+		line.append(Vector3(-4.2, 0, lerpf(zb + r, 3.0, (i + 1) / 14.0)))
+	p.sweep(line, Vector3(8.4, 0, 0), paper, Place.PAINT)
 	p.plane(Vector3(-5.5, -0.01, -5.5), Vector3(11, 0, 0), Vector3(0, 0, 11), Color("#2B2C30"), Place.CONCRETE, Color("#1E1F22"), 0.6)
 	p.plane(Vector3(-5.5, 0, -3.3), Vector3(0, 4.6, 0), Vector3(11, 0, 0), Color("#17181B"), Place.PAINT)
 	p.plane(Vector3(-5.5, 0, -5.5), Vector3(0, 0, 11), Vector3(0, 4.6, 0), Color("#1A1B1E"), Place.PAINT)
@@ -271,7 +274,19 @@ func _studio(p: Place, d: Dictionary) -> void:
 		for leg in 3:
 			var a := TAU * leg / 3.0 + 0.4
 			p.tube(Vector3(at.x, 0.45, at.z), Vector3(at.x + 0.45 * cos(a), 0.01, at.z + 0.45 * sin(a)), 0.014, Color("#26282D"))
-		p.box(at, Vector3(0.95, 1.30, 0.16), Color("#0D0E10"), Place.CLOTH, turn)
+		# A caixa de luz não faz sombra: é dela que a luz sai.
+		var case := MeshInstance3D.new()
+		var shell := BoxMesh.new()
+		shell.size = Vector3(0.95, 1.30, 0.16) * M
+		case.mesh = shell
+		var cloth := StandardMaterial3D.new()
+		cloth.albedo_color = Color("#0D0E10")
+		cloth.roughness = 1.0
+		case.material_override = cloth
+		case.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		case.position = at * M
+		case.rotation.y = turn
+		p.add_child(case)
 		var face := MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = Vector2(0.86, 1.20) * M
@@ -288,7 +303,7 @@ func _studio(p: Place, d: Dictionary) -> void:
 		lamps.append(face)
 	p.box(Vector3(3.5, 0.45, 2.6), Vector3(0.9, 0.9, 0.6), Color("#26282D"), Place.PAINT, -0.5)
 	p.box(Vector3(3.45, 1.16, 2.55), Vector3(0.62, 0.40, 0.03), Color("#3B5170"), Place.GLOW, PI - 0.5)
-	spots = {"modelo": Vector2(0, -0.9), "fotografo": Vector2(0.55, 1.75), "assistente": Vector2(-2.0, 1.7)}
+	spots = {"modelo": Vector2(0, -0.9), "fotografo": Vector2(-1.30, 1.30), "assistente": Vector2(-2.0, 1.7)}
 
 
 # --- Hotel -----------------------------------------------------------------------------------

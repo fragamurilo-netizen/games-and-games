@@ -227,7 +227,7 @@ func _sit() -> void:
 	(cast.coach as RefCounted).gaze = Vector3(stage.spots.cadeira.x, 1.1, stage.spots.cadeira.y) * M
 	_steam(0.35)
 	var at: Vector2 = stage.spots.cadeira
-	frame(Vector3(at.x - 0.18, 0.84, at.y), Vector2(1.20, 1.15), Vector3(-1.0, 0.14, -0.28), 32.0, _room_for(true), true, 0.08, 6.0)
+	frame(Vector3(at.x - 0.18, 0.84, at.y), Vector2(1.20, 1.15), Vector3(-1.0, 0.14, 0.42), 32.0, _room_for(true), true, 0.08, 6.0)
 
 
 func _ask() -> void:

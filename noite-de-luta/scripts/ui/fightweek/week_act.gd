@@ -14,8 +14,8 @@ const INK := Color("#121110")
 const PLATE := Color(0.035, 0.036, 0.042, 0.88)
 const GREEN := Color("#3CCB7F")
 ## Teclas das respostas: 1 a 4 no teclado, os quatro botões da face no controle.
-const JOYS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_A]
-const GLYPHS := ["oeste", "norte", "leste", "sul"]
+const JOYS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER]
+const GLYPHS := ["oeste", "norte", "leste", "sul", "r1"]
 
 var view: Control
 var stage: Stage
@@ -39,8 +39,10 @@ var chosen := -1
 var fuse := -1.0 ## 1 cheio, 0 queimado, negativo sem pavio
 var held := false ## dedo, espaço ou A seguro
 var stick := Vector2.ZERO
+var mouse := Vector2.ZERO ## quanto o mouse andou desde a última leitura, em pixels
 var noise := 0.12 ## barulho da plateia pedido pela cena, 0 a 1
 var loud := 0.0 ## o que se ouve agora
+var drawing := 0 ## fotos esperando a placa de vídeo terminar o quadro
 var meter := true
 var said := "" ## legenda
 var said_by := ""
@@ -324,7 +326,9 @@ func frame(at: Vector3, span: Vector2, dir: Vector3, fov := 30.0, area := Rect2(
 	if not cut and not _cam.is_empty():
 		was = _cam.duplicate()
 		was.erase("from")
-	_cam = {"at": at, "span": span, "dir": dir.normalized(), "fov": fov, "area": area, "push": push, "sec": maxf(0.1, sec), "t": 0.0, "from": was, "mix": 0.0 if not was.is_empty() else 1.0}
+	# No ginásio pequeno não há recuo: a câmera fica na frente das cadeiras e abre a lente.
+	_cam = {"at": at, "span": span, "dir": dir.normalized(), "fov": fov, "area": area, "push": push, "sec": maxf(0.1, sec), "t": 0.0, "from": was, "mix": 0.0 if not was.is_empty() else 1.0,
+		"stop": Stage.PIT - 0.35 if n == 0 and stage != null and stage.crowd != null else 99.0}
 	_shoot(was.is_empty())
 	if stage != null and stage.crowd != null:
 		var eye: Vector3 = _eye(_cam)[0]
@@ -339,12 +343,18 @@ func _eye(c: Dictionary) -> Array:
 	var span: Vector2 = (c.span as Vector2) * (1.0 - float(c.push) * smoothstep(0.0, 1.0, float(c.t) / float(c.sec)))
 	var far := maxf(span.y / (area.size.y * 2.0 * half), span.x / (area.size.x * 2.0 * half * ratio))
 	var dir: Vector3 = c.dir
+	var fov := float(c.fov)
+	var room := (float(c.stop) - (c.at as Vector3).z) / maxf(0.05, dir.z)
+	if far > room:
+		half *= far / room
+		far = room
+		fov = minf(84.0, rad_to_deg(atan(half)) * 2.0)
 	var right := Vector3.UP.cross(dir).normalized()
 	var up := dir.cross(right).normalized()
 	var mid := area.get_center()
 	var shift := right * (0.5 - mid.x) * 2.0 * far * half * ratio + up * (mid.y - 0.5) * 2.0 * far * half
 	var to: Vector3 = (c.at as Vector3) + shift
-	return [(to + dir * far) * M, to * M, float(c.fov)]
+	return [(to + dir * far) * M, to * M, fov]
 
 
 func _shoot(cut := false) -> void:
@@ -440,6 +450,8 @@ func _gui_input(e: InputEvent) -> void:
 			stick = ((e.position - _drag) / (110.0 * k())).limit_length(1.0)
 		elif e is InputEventMouseMotion:
 			_hover = _hit(e.position)
+			mouse += e.relative
+			touch = false
 		accept_event()
 
 

@@ -113,6 +113,14 @@ static func pose(w: RefCounted) -> Dictionary:
 			return _towel(r, u, w.clock, d)
 		"anota":
 			return _watch(r, u, w.clock, w.wait)
+		"separa":
+			return _part(r, u, w.clock, t, d)
+		"peito":
+			return _heart(r, u, w.clock, t)
+		"baixa":
+			return _bowed(r, u, w.clock, t)
+		"foto":
+			return _shutter(r, u, w.clock, w.wait)
 	return Cena3D.stand(r, u, w.clock, w.wait)
 
 
@@ -730,6 +738,39 @@ static func _hush(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
 	return p
 
 
+## Mão aberta no peito: gratidão sem discurso.
+static func _heart(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var p := _proud(r, u, clock, 0.0, 0.05)
+	var w := smoothstep(0.0, 0.34, t)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[neck + Vector3(0.74, -1.02, 0.34) * u, w, Vector3(0.15, -0.75, 1.0)], null]
+	p.open = [0.55, 0.14]
+	p.dorsal = [Vector3(1.0, 0.1, 0.1).normalized(), null]
+	return p
+
+
+## Cabeça baixa e punho fechado: quem já está dentro da luta.
+static func _bowed(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+	var w := smoothstep(0.0, 0.36, t)
+	var p := _proud(r, u, clock, 0.05 * w, 0.05)
+	p.look = Vector3(1.0, -1.75 * w, 0.0)
+	p.open = [0.0, 0.0]
+	p.shrug = 0.07 * w
+	p.strain = 0.25 * w
+	return p
+
+
+## Câmera no olho, cotovelos fechados.
+static func _shutter(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+	var p := _planted(r, u, clock, pick)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[neck + Vector3(0.92, 0.34, 0.44) * u, 1.0, Vector3(0.35, -1.0, 0.55)], [neck + Vector3(1.10, 0.20, -0.30) * u, 1.0, Vector3(0.35, -1.0, -0.45)]]
+	p.open = [0.30, 0.30]
+	p.look = Vector3.RIGHT
+	p.crown = Vector3.UP
+	return p
+
+
 ## Mão direita oferecida. `met`: o outro aceitou e as mãos sobem e descem juntas.
 static func _shake(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
 	var p := _proud(r, u, clock, 0.07, 0.08)
@@ -837,6 +878,22 @@ static func _towel(r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionar
 	p.aims = [[Vector3(ahead * 1.18, hip.y + 0.42 * u, 0.16 * u), 1.0, Vector3(0.1, -0.6, 0.9)], [Vector3(ahead * 1.18, hip.y + 0.42 * u, -0.16 * u), 1.0, Vector3(0.1, -0.6, -0.9)]]
 	p.look = Vector3(0.8, -0.8, 0.0).normalized()
 	p.open = [0.3, 0.3]
+	return p
+
+
+## Quem fica no meio dos dois: um braço para cada peito. `push`: 0 só marcando a distância, 1 empurrando de verdade.
+static func _part(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) -> Dictionary:
+	var push := float(d.get("push", 0.0))
+	var p := _proud(r, u, clock, 0.05 + 0.10 * push, 0.10, 0.20)
+	var w := smoothstep(0.0, 0.35, t)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	var jolt := push * 0.10 * sin(clock * 11.0)
+	p.aims = []
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p.aims.append([neck + Vector3(1.50 + jolt * flank, -0.95, (0.66 + 0.30 * push) * flank) * u, w, Vector3(0.0, -1.0, 0.6 * flank)])
+	p.open = [0.80, 0.80]
+	p.look = Vector3(1.0, -0.10, 0.35 * sin(clock * 1.6)).normalized()
 	return p
 
 

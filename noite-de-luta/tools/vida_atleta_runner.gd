@@ -236,7 +236,8 @@ func _poses() -> void:
 	v.put_hero(b, Vector2(0, 0), PI * 0.5)
 	v.near_ok = [b]
 	var list: Array = [["encara", {}, 1.0], ["encara", {"fists": 1.0}, 1.0], ["muque", {"kind": 0}, 1.0], ["muque", {"kind": 1}, 1.0], ["muque", {"kind": 2}, 1.0], ["plateia", {}, 0.6], ["orelha", {}, 1.0],
-		["aponta", {}, 1.0], ["quieto", {}, 1.0], ["aperto", {"met": 1.0}, 1.0], ["empurra", {}, 0.22], ["cambaleia", {}, 0.22], ["mesa", {"mic": 1.0}, 1.0], ["mesa", {"rise": 1.0}, 1.0], ["anota", {}, 1.0], ["cruza", {}, 1.0]]
+		["aponta", {}, 1.0], ["quieto", {}, 1.0], ["aperto", {"met": 1.0}, 1.0], ["empurra", {}, 0.22], ["cambaleia", {}, 0.22], ["mesa", {"mic": 1.0}, 1.0], ["mesa", {"rise": 1.0}, 1.0], ["anota", {}, 1.0], ["cruza", {}, 1.0],
+		["peito", {}, 1.0], ["baixa", {}, 1.0], ["foto", {}, 1.0], ["guarda", {}, 1.0]]
 	if hotel:
 		list = [["banho", {"floor": 0.55, "rim": 2.38}, 1.0], ["banho", {"floor": 0.55, "rim": 2.38, "dip": 1.0}, 1.0], ["banho", {"floor": 0.55, "rim": 2.38, "limp": 1.0}, 1.0], ["toalha", {"seat": 1.86}, 1.0]]
 	for i in list.size():
@@ -291,6 +292,8 @@ func _promo() -> void:
 		return
 	var a: Control = s._act
 	a.touch = not "--pc" in OS.get_cmdline_user_args()
+	if "ROBOT" in a:
+		a.get_script().ROBOT = int(arg("escolha", "0"))
 	var bad := "--mal" in OS.get_cmdline_user_args()
 	var times: Array = Array(arg("fotos", "1.5,4,9").split(",")).map(func(t: String) -> float: return float(t))
 	var t := 0.0
@@ -301,6 +304,11 @@ func _promo() -> void:
 			a.bot(t, bad)
 		s._process(0.034)
 		s._view._process(0.034)
+		if is_instance_valid(a) and a.drawing > 0:
+			RenderingServer.render_loop_enabled = DisplayServer.get_name() != "headless"
+			while a.drawing > 0:
+				await get_tree().process_frame
+			RenderingServer.render_loop_enabled = false
 		if taken < times.size() and t > float(times[taken]):
 			taken += 1
 			await shot("%s-%02d" % [step, taken])

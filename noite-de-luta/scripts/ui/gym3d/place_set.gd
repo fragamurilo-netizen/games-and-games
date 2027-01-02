@@ -86,6 +86,46 @@ func plane(from: Vector3, a: Vector3, b: Vector3, tint: Color, mat: int, second 
 	_sheets.append({"o": from, "a": a, "b": b, "tint": tint, "mat": mat, "second": second, "cell": cell})
 
 
+## Papel contínuo: o perfil `line` (metros, do alto da parede para a frente do piso) esticado para o lado em `across`. A luz corre
+## macia na curva, sem a emenda das chapas.
+func sweep(line: PackedVector3Array, across: Vector3, tint: Color, mat: int, cell := 0.35) -> void:
+	var nx := maxi(1, ceili(across.length() / (cell * (1.6 if level == 0 else 1.0))))
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	for y in line.size():
+		var along := (line[mini(y + 1, line.size() - 1)] - line[maxi(y - 1, 0)]).normalized()
+		var n := along.cross(across.normalized()).normalized()
+		for x in nx + 1:
+			var p := line[y] + across * (float(x) / nx)
+			points.append(p * M)
+			normals.append(n)
+			var c := light_at(p, n) * 0.5
+			colors.append(Color(c.r, c.g, c.b, 1.0))
+	for y in line.size() - 1:
+		for x in nx:
+			var i := y * (nx + 1) + x
+			index.append_array([i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var coat := surface_material(true)
+	coat.set_shader_parameter("kind", mat)
+	coat.set_shader_parameter("tint", tint)
+	coat.set_shader_parameter("second", tint)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = coat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
 ## Letreiro na parede. `turn` gira em torno do eixo vertical (0 = de frente para +Z).
 func words(at: Vector3, text: String, tall: float, tint: Color, turn := 0.0, glow := false, font: Font = null) -> Label3D:
 	var s := Label3D.new()

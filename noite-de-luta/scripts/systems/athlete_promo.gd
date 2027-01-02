@@ -220,9 +220,9 @@ static func keep_poster(w: GameWorld, row: Dictionary) -> void:
 	all.append(row)
 	while all.size() > POSTERS:
 		var old: Dictionary = all.pop_front()
-		for key: String in ["a", "o"]:
-			if old.has(key) and FileAccess.file_exists(String(old[key])):
-				DirAccess.remove_absolute(ProjectSettings.globalize_path(String(old[key])))
+		var path := String(old.get("p", ""))
+		if path != "" and FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 static func poster_of(w: GameWorld, b: Bout) -> Dictionary:
