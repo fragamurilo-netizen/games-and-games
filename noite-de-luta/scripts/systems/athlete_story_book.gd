@@ -252,7 +252,7 @@ const STORIES := {
 			["Estou bem com #emp.", {"emp": 9, "moral": 2}, "Lealdade é bonito. Não paga aluguel, mas é bonito."]]},
 		"b": {"t": ["Agora você já sabe o seu preço.", "Quando quiser conversar, o meu contato está na sua lista de empresários."], "fx": {"v": 2}}}},
 	"provocar": {"who": "empresario", "fora": "novo:promotor", "when": ["luta", "redes_abertas"], "min": 8, "cool": 24, "w": 1.4, "real": true, "s": {
-		"a": {"t": ["O card está frio. Ninguém comenta.", "Fala alguma coisa de #opp hoje. Qualquer coisa que acorde esse povo."], "o": [
+		"a": {"t": ["O card está frio. Ninguém comenta.", "#opp está aí, quietinh{o|a}. Fala alguma coisa del{e|a} hoje. Qualquer coisa que acorde esse povo."], "o": [
 			["Deixa comigo.", {"v": 4, "redes": "provocar", "tec": -1}, "Isso. O telefone da bilheteria já tocou."],
 			["Falo da luta. Da vida dele, não.", {"v": 1, "redes": "humor", "resp": 1, "opf": "Falo da luta. Da vida dela, não."}, "Dá para trabalhar com isso."],
 			["Não é o meu jeito.", {"v": -3, "resp": 1}, "Ser educad{o|a} não enche arquibancada. Mas tudo bem."]]}}},
@@ -351,34 +351,3 @@ const AFTER := {
 ## O que dá para responder a essas mensagens.
 const THANKS := {"V": ["Ainda estou tremendo.", "Essa foi de todo mundo.", "Valeu. Te ligo quando a mão desinchar.", "Você viu aquilo?"],
 	"D": ["Obrigad{o|a} por estar aí.", "Estou bem. Só preciso de um dia.", "Vou voltar.", "Li isso duas vezes. Valeu."]}
-
-# --- Quando é o atleta que puxa assunto -------------------------------------------------------
-## Respostas a "como vocês estão?", por vínculo: perto (≥ 62), morno e longe (≤ 34).
-const SMALL := {
-	"mae": {"perto": ["Hoje sonhei que você lutava de chinelo. Ganhava.", "Comprei uma planta e pus o seu nome. Ela também não atende.", "Comi, dormi, rezei por você. Nessa ordem.", "O vizinho consertou o portão de graça. Falei que você mandou."],
-		"morno": ["Tudo certo por aqui. E você, comendo direito?", "Trabalhando. Seu quarto virou depósito, mas a cama está lá.", "Na luta de sempre. A minha, não a sua."],
-		"longe": ["Olha. Achei que tinha trocado de número.", "Tudo bem. Você quer alguma coisa?"]},
-	"pai": {"perto": ["Consertei o rádio. Agora só pega a sua luta. Brincadeira.", "Vi um menino chutando poste na rua. Lembrei de você.", "Aqui tudo em ordem. Essa mão aí, sarou?"],
-		"morno": ["Tudo certo.", "Trabalhando. Você?", "Aqui chove. Aí chove?"], "longe": ["Tudo.", "Fala com a sua mãe, ela está do lado."]},
-	"irmao": {"perto": ["Aprendi a imitar o seu técnico. Um dia eu mostro.", "Usei a sua foto no crachá da academia e funcionou.", "Estou com fome. Sempre com fome. É a minha personalidade."],
-		"morno": ["Na mesma. E aí?", "Sobrevivendo. Me chama para alguma coisa."], "longe": ["Fala.", "Lembrou que tem irm[ão|ã]?"]},
-	"par": {"perto": ["Comprei o café que você gosta. Está escondido, porque eu também gosto.", "Estou usando o seu moletom. Não devolvo.", "Hoje alguém no mercado perguntou se eu era famos[o|a]. Falei que sim."],
-		"morno": ["Cansad[o|a]. Você chega que horas?", "Tudo bem. A pia pingou o dia inteiro."], "longe": ["Agora você pergunta.", "Estou bem. Jantei sem te esperar."]},
-	"filho": {"perto": ["Fiz um golpe novo. Chama tornado.", "Aprendi a fazer conta de dividir. Dividi o seu chocolate.", "O gato arranhou o sofá. Não fui eu."],
-		"morno": ["Oi.", "Estou vendo desenho."], "longe": ["Quem é?", "Oi. Você vem hoje ou não?"]},
-	"amigo": {"perto": ["Vi um cara igual a você vendendo pamonha. Comprei três.", "Arrumei a moto. Sobrou peça. Está andando.", "O pessoal da rua perguntou de você. Falei que você ficou metid{o|a}."],
-		"morno": ["Na correria. Some não.", "De boa. E aí, campe{ão|ã}?"], "longe": ["Ressuscitou?", "Opa. Quem é vivo aparece."]},
-	"casa": {"perto": ["Estamos todos bem. Volta logo.", "Com saudade. Como está o treino?"], "morno": ["Tudo certo por aqui."], "longe": ["Faz tempo, hein."]},
-}
-const ASK_SMALL := ["Passei para dar um oi.", "Tudo bem por aí?", "Lembrei de você hoje.", "Me conta alguma coisa que não seja luta."]
-## Convite para ver a luta.
-const INVITE := "Vem me ver lutar?"
-const INVITE_YES := {"mae": "Vou. Mas sento na ponta, para poder sair.", "pai": "Vou. Não precisa de lugar bom.", "irmao": "Óbvio. Quero ficar perto o suficiente para gritar besteira.",
-	"par": "Já comprei a roupa.", "filho": "VOU! Posso gritar?", "amigo": "Vou levar uma faixa. Você vai odiar.", "casa": "Estaremos lá."}
-const INVITE_NO := {"mae": "Não consigo, filh{o|a}. Meu coração não aguenta.", "pai": "Vou trabalhar. Vejo pela televisão.", "irmao": "Tenho prova. Quer dizer, tenho. Juro.",
-	"par": "Desta vez eu fico.", "filho": "Não deixaram.", "amigo": "Desta vez não dá.", "casa": "Desta vez não conseguimos."}
-## Jantar, rua, ajuda.
-const DINNER := {"t": "Janta comigo hoje?", "r": ["Janto. Você paga e eu escolho o filme.", "Só se for naquele lugar do pastel.", "Hoje e em todos os outros dias em que você lembrar."]}
-const OUT := {"t": "Bora dar uma volta sábado?", "r": ["Bora. Sem falar de peso, por favor.", "Passo aí às nove. Leva casaco.", "Finalmente. Achei que você morava na academia."]}
-const HELP := {"t": "Estou apertad{o|a}. Consegue me ajudar este mês?", "yes": ["Tenho um pouco guardado. Não precisa devolver correndo.", "Caiu aí? Não fala para ninguém."], "no": ["Queria muito. Este mês não tem de onde tirar.", "Se eu tivesse, já estava aí."]}
-const SEEN := ["Vi que você leu.", "Tudo bem. Não precisa responder.", "Esquece. Já resolvi.", "Ok então."]

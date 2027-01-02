@@ -49,10 +49,10 @@ func _initialize() -> void:
 					break
 				var n: int = free[mini(fixed, free.size() - 1)] if fixed >= 0 else free[r.randi() % free.size()]
 				Story.answer(w, f, p, n)
-			if r.randf() < 0.3:
-				var tops := Story.topics(w, f, p)
-				if not tops.is_empty() and String(tops[0].k) != "fim":
-					Story.talk(w, f, p, String(tops[0].k))
+			if r.randf() < 0.4:
+				var tops := Story.topics(w, f, p).filter(func(t: Dictionary) -> bool: return String(t.k) != "fim" and float(t.get("cost", 0.0)) <= Story.wallet(w, f))
+				if not tops.is_empty():
+					Story.talk(w, f, p, String(tops[r.randi() % tops.size()].k))
 		if Manager.of(w).is_empty() and w.week % 20 == 6:
 			var cands := Manager.candidates(w, f)
 			if not cands.is_empty():
