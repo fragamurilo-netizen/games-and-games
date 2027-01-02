@@ -278,7 +278,10 @@ static func read_file(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() > MAX_BYTES:
 		return {}
-	var text := f.get_as_text()
+	return read_text(f.get_as_text())
+
+
+static func read_text(text: String) -> Dictionary:
 	var got := _open(JSON.parse_string(text)) if text.strip_edges().begins_with("{") else {}
 	return got if not got.is_empty() else read_code(text)
 
