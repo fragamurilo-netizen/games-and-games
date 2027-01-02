@@ -164,7 +164,7 @@ func lookup(src: String, depth: int = 0) -> String:
 ## Palavras que só existem no idioma de chegada e as que só existem em português.
 const DONE := {"en": [" the ", " is ", " and ", " of ", " with ", " by ", " beats ", " was ", " wants ", " has ", " your "], "es": [" el ", " y ", " del ", " los ", " vence a ", " una ", " es ", " quiere ", " tiene "]}
 const STILL_PT := [" o ", " os ", " um ", " uma ", " na ", " nas ", " do ", " dos ", " em ", " com ", " e ", " é ", " foi ", " não ", " ao ", " pelo ", " pela ", " das ", "ção ", "ções "]
-const STILL_PT_EN := [" vence ", " por ", " contra ", " soma ", " que ", " vem ", " para "]
+const STILL_PT_EN := [" nos ", " num ", " numa ", " antes ", " quando ", " depois ", " vence ", " por ", " contra ", " soma ", " que ", " vem ", " para "]
 
 
 const ES_COUNT := ["hace ", "dos semanas", "dos años", "dos victorias", "dos peleas"]

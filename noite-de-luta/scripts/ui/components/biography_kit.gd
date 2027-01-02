@@ -2,7 +2,8 @@ class_name BiographyKit
 extends RefCounted
 ## A tela da Biografia: a abertura, os capítulos e as seções (lutas marcantes, momentos
 ## especiais, quando parecia que ia ser grande, decepções, voltas por cima, rivais, vida e legado).
-## O texto vem pronto de `Biography`; aqui só se monta. O texto corrido nasce em português.
+## O texto vem pronto de `Biography`; aqui só se monta. O texto corrido nasce no idioma do jogo em
+## português, inglês e espanhol (`BioProse.tx`); nos outros, em português.
 
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 const TriviaKit := preload("res://scripts/ui/components/trivia_kit.gd")
@@ -161,7 +162,7 @@ static func _legacy(bio: Dictionary, f: Fighter) -> Control:
 
 # --- Peças que a linha do tempo também usa ---------------------------------------------------
 
-## Texto corrido da biografia: escrito em português, com nomes próprios, fora do tradutor.
+## Texto corrido da biografia: já pronto no idioma do jogo, com nomes próprios, fora do tradutor.
 static func prose(text: String, variation := "", wrap := true) -> Label:
 	var l := UIKit.label(text, variation, wrap)
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

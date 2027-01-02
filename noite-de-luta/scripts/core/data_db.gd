@@ -87,7 +87,10 @@ static func nation_adj(code: String, fem: bool = false) -> String:
 		# A tradução pode trazer as duas formas: "brasileño|brasileña".
 		var t := I18n.forms(a)
 		return t[1] if fem and t.size() > 1 else t[0]
-	if fem and a.ends_with("o"):
+	# País sem gentílico na tabela fica com o nome ("Quirguistão" não tem feminino).
+	if fem and a.ends_with("ão") and nation(code).has("adj"):
+		return a.trim_suffix("o")
+	if fem and a.ends_with("o") and nation(code).has("adj"):
 		return a.substr(0, a.length() - 1) + "a"
 	return a
 
