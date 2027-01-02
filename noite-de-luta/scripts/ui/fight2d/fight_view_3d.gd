@@ -4678,6 +4678,8 @@ func _on_mat() -> bool:
 ## a pausa só recalcula a lente e a grade, sem avançar o rig nem os efeitos.
 const REPLAY_SHOTS := ["", "lateral", "cima", "replay2"]
 var _archive_camera := 0
+## A câmera de quem controla o replay (`replay_deck.gd`): filma e devolve verdadeiro, ou deixa com a direção de TV.
+var deck_lens := Callable()
 
 
 func archive_camera(index: int) -> void:
@@ -4791,6 +4793,10 @@ func _direct(delta: float) -> void:
 		CountShot.lens(self, delta, cut)
 		return
 	_tilt = 0.0
+	if deck_lens.is_valid() and _scene == "luta" and deck_lens.call(delta, cut):
+		_shot_age = 0.0 if cut else _shot_age + delta
+		_replay_lane()
+		return
 	var rep := brain.on_tape()
 	# Trocar de tomada é um corte mesmo quando o plano tem o mesmo nome.
 	var take := brain.replay_take() if rep else -1
@@ -5378,7 +5384,7 @@ func _aim(delta: float) -> void:
 	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
 	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
 	# Com o celular em pé a câmera recua tanto para caber os dois que passa da altura da grade sem sair de trás dela.
-	var chasing := _scene == "luta" and not brain.ring and LIVE.has(_shot) and _shot != "grua"
+	var chasing := _scene == "luta" and not brain.ring and (LIVE.has(_shot) and _shot != "grua" or deck_lens.is_valid())
 	for fs: Array in _fence:
 		var ctr: Vector3 = fs[1]
 		# Teste no plano da própria grade evita mostrar a coluna em primeiro

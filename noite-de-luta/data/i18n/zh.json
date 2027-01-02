@@ -5980,5 +5980,22 @@
 	"Poupar bateria": "节省电量",
 	"Segura a luta em 30 quadros.": "将比赛限制在30帧。",
 	"Fora da tomada": "未充电时",
-	"Abaixo de 20%": "低于20%"
+	"Abaixo de 20%": "低于20%",
+	"Replay": "回放",
+	"De lado": "侧面",
+	"De perto": "近景",
+	"Rente à lona": "贴地",
+	"De cima": "俯视",
+	"Outro lado": "另一侧",
+	"Atrás do vermelho": "红方身后",
+	"Atrás do azul": "蓝方身后",
+	"os dois": "双方",
+	"Ver o replay": "看回放",
+	"Tocar ou parar": "播放或暂停",
+	"Lance anterior": "上一个片段",
+	"Próximo lance": "下一个片段",
+	"Um quadro para trás": "后退一帧",
+	"Um quadro para a frente": "前进一帧",
+	"Voltar a fita": "倒带",
+	"Adiantar a fita": "快进"
 }

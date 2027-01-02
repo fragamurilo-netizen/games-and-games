@@ -204,6 +204,8 @@ func leave() -> void:
 	if _who < 0:
 		return
 	_who = -1
+	# Quem pulava a entrada ainda na vista da casa passava a luta com a grade na frente da lente.
+	_now = ""
 	_open_wall()
 	put_away()
 	_lap = []

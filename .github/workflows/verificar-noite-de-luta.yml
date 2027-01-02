@@ -520,6 +520,8 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/jogo" bash tools/ci_run.sh modo-jogo res://tools/design_shots.gd -- --runner=play_pad_runner
           XDG_DATA_HOME="$RUNNER_TEMP/sparring" bash tools/ci_run.sh sparring-tela res://tools/design_shots.gd -- --runner=sparring_runner
           XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/replay-pausa" bash tools/ci_run.sh replay-pausa res://tools/design_shots.gd -- --runner=replay_pausa_runner --vista=octagon3d
+          XDG_DATA_HOME="$RUNNER_TEMP/replay-pausa-boxe" bash tools/ci_run.sh replay-pausa-boxe res://tools/design_shots.gd -- --runner=replay_pausa_runner --boxe
           XDG_DATA_HOME="$RUNNER_TEMP/filmes" bash tools/ci_run.sh filmes-da-semana res://tools/design_shots.gd -- --runner=promo_filme_runner --prova --cena=coletiva,pesagem,encarada
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
   carreira-telas:

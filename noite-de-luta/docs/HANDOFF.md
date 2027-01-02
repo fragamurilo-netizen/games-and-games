@@ -30,6 +30,16 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 - O retrato lido ainda não entra numa luta que começa antes de ele ficar pronto: nela o corpo segue a ficha (`FightStage2D.setup`), e o cabelo pode mudar na luta seguinte. As telas de antes da luta já pedem a leitura.
 - Elencos prontos em `data/world/elencos_*.bin`: mudou o gerador ou o elenco, rode `tools/elencos.gd -- --gravar`. Os corpos do PC (`data/elenco3d`, fora do git) saem de `tools/assar_elenco.gd`.
 
+### Replay e melhores momentos na pausa
+
+Branch `claude/project-thread-ddyjrl`, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Comandos e como funciona](REPLAY_PAUSA.md).
+
+- Duas linhas novas na pausa do MMA, do boxe e do treino. O replay tem velocidade, quadro a quadro, nove câmeras e câmera livre; os melhores momentos passam sozinhos.
+- Quem grava é `FightTape`, no `_record` do palco. Campo novo no quadro de gravação precisa ser dado simples, nunca objeto.
+- Corrigido: pular a entrada na vista geral da arena deixava a grade na frente da câmera a luta inteira.
+- Duas provas novas na automação: `replay-pausa` e `replay-pausa-boxe`.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ### Modo atleta (frente 9)
 
 - Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).
