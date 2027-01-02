@@ -3472,16 +3472,17 @@ var _struck := 1 ## quem recebeu o golpe do replay
 ## `clear` é quanto espaço, em U, sobra entre os dois quadris na imagem: a câmera nunca gira além disso.
 ## `crop` corta até o joelho, como a câmera da beira da jaula (some quando alguém chuta ou derruba).
 const LIVE := {
-	"aberto": {"fov": 30.0, "pitch": 5.6, "fill": 0.885, "side": 0.24, "tall": 0.62, "clear": 2.9, "crop": 0.0, "hold": 6.2, "hand": 0.0},
-	"lateral": {"fov": 26.0, "pitch": 5.4, "fill": 0.916, "side": 0.52, "tall": 0.84, "clear": 2.5, "crop": 0.35, "hold": 4.6, "hand": 1.0},
-	"fechado": {"fov": 25.0, "pitch": 3.6, "fill": 0.945, "side": 0.70, "tall": 0.94, "clear": 2.4, "crop": 1.0, "hold": 4.2, "hand": 1.0},
+	"aberto": {"fov": 30.0, "pitch": 8.6, "fill": 0.86, "side": 0.22, "tall": 0.62, "clear": 2.9, "crop": 0.0, "hold": 8.4, "hand": 0.0},
+	"lateral": {"fov": 26.0, "pitch": 5.4, "fill": 0.916, "side": 0.52, "tall": 0.84, "clear": 2.5, "crop": 0.35, "hold": 5.0, "hand": 1.0},
+	"fechado": {"fov": 25.0, "pitch": 3.6, "fill": 0.945, "side": 0.70, "tall": 0.94, "clear": 2.4, "crop": 1.0, "hold": 4.4, "hand": 1.0},
 	"ombro": {"fov": 33.0, "pitch": 7.4, "fill": 0.93, "side": 1.06, "tall": 1.14, "clear": 1.85, "crop": 1.0, "hold": 3.8, "hand": 1.2},
-	"baixa": {"fov": 40.0, "pitch": 0.8, "fill": 0.95, "side": 0.46, "tall": 0.70, "clear": 2.6, "crop": 0.0, "hold": 5.4, "hand": 0.7},
+	"baixa": {"fov": 40.0, "pitch": 0.8, "fill": 0.95, "side": 0.46, "tall": 0.70, "clear": 2.6, "crop": 0.0, "hold": 4.2, "hand": 0.7},
 	"grua": {"fov": 29.0, "pitch": 21.0, "fill": 0.76, "side": 0.30, "tall": 0.56, "clear": 2.7, "crop": 0.0, "hold": 4.6, "hand": 0.0},
 	"pegada": {"fov": 23.0, "pitch": 5.0, "fill": 0.90, "side": 0.40, "tall": 0.52, "clear": 1.2, "crop": 0.8, "hold": 4.4, "hand": 0.9},
 }
-## Uma transmissão volta sempre para a câmera principal. Entre uma volta e outra, a beira da jaula e o ombro.
-const ROTATION := ["baixa", "aberto", "ombro", "lateral", "aberto", "baixa", "fechado", "aberto", "ombro", "baixa", "aberto", "grua"]
+## A transmissão mora na câmera principal, no alto do tripé, olhando por cima da grade: mais da metade da luta passa
+## por ela, em planos longos. A beira da jaula, o ombro e a grua entram uma vez cada e devolvem.
+const ROTATION := ["aberto", "lateral", "aberto", "ombro", "aberto", "fechado", "aberto", "baixa", "aberto", "lateral", "aberto", "grua"]
 ## Dois planos seguidos precisam de ângulos bem diferentes; com menos que isto o corte parece um tranco.
 const CUT_ANGLE := 0.42
 ## Rumo da câmera nesta tomada, em relação à linha entre os dois, e quanto a dupla gira sem ela acompanhar.
@@ -3522,13 +3523,14 @@ func _face_cut(delta: float, lull: bool) -> String:
 		if not standing or not lull or brain.rigs[_face_of].ko:
 			_face_next = -1
 			return "aberto"
-		if _shot_left > 0.0:
+		# O relógio é o do próprio plano: a escolha do próximo corte já renovou `_shot_left` neste quadro, e por ela o
+		# rosto ficava seis segundos no ar com a luta correndo.
+		if _shot_age < FACE_S:
 			return "rosto"
 		if _face_next >= 0 and _face_next != _face_of:
 			# O contraplano: o rosto do outro.
 			_face_of = _face_next
 			_face_next = -1
-			_shot_left = FACE_S
 			_snap = true
 			return "rosto"
 		_face_next = -1
@@ -3546,8 +3548,29 @@ func _face_cut(delta: float, lull: bool) -> String:
 	else:
 		return ""
 	_face_rest = 11.0
-	_shot_left = FACE_S
 	return "rosto"
+
+
+var _face_open := 0.86
+
+
+## Quanto abrir em relação ao nariz dele para o árbitro não aparecer colado atrás da cabeça.
+func _clear_backdrop(head: Vector3, ahead: float, turn: float) -> float:
+	if _ref_fig.is_empty() or not _ref_fig.root.visible or not _ref_fig.has("ground"):
+		return 0.86
+	var man := ((_ref_fig.ground as Vector3) - head) * Vector3(1, 0, 1)
+	var best := 0.86
+	var top := -INF
+	for open: float in [0.86, 0.72, 1.00, 0.58, 1.14]:
+		var yaw := ahead + turn * open
+		var away := Vector3(-sin(yaw), 0, -cos(yaw))
+		var score := -0.9 * absf(open - 0.86)
+		if man.dot(away) > 0.0:
+			score -= 1.0 - smoothstep(0.10, 0.34, absf(away.angle_to(man.normalized())))
+		if score > top:
+			top = score
+			best = open
+	return best
 
 
 ## Cabeça e ombros, em três quartos, na altura dos olhos. A luva do outro pode entrar na beira do quadro.
@@ -3558,7 +3581,9 @@ func _follow_face(delta: float, cut: bool, aspect: float) -> void:
 	var ahead := atan2(face.x, face.z)
 	# Do lado da câmera principal, aberto o bastante para o adversário não tapar.
 	var turn := -signf(sin(ahead)) if absf(sin(ahead)) > 0.05 else 1.0
-	var yaw := ahead + turn * lerpf(0.86, 0.98, smoothstep(0.0, FACE_S, _shot_age))
+	if cut:
+		_face_open = _clear_backdrop(f.frame_head, ahead, turn)
+	var yaw := ahead + turn * (_face_open + 0.12 * smoothstep(0.0, FACE_S, _shot_age))
 	_cam.fov = 17.0
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var axis := Vector3(sin(yaw) * 0.999, 0.03, cos(yaw) * 0.999)
@@ -3840,6 +3865,19 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		var ease := 1.0 - exp(-(5.6 if _shot == "grua" else 3.0)*delta)
 		_live_distance = maxf(distance,lerpf(_live_distance,_tracking_zoom,ease))
 	_cam_pos = _above_crowd(_cam_look + axis * _live_distance)
+
+
+## A barra de cima deste painel passa na frente da dupla, vista daqui? Por cima da grade só se filma de bem alto.
+static func _rail_crosses(eye: Vector3, from: Vector3, to: Vector3, panel: Vector3) -> bool:
+	var out := panel.normalized()
+	var way := to - from
+	var facing := -way.normalized().dot(out)
+	if facing <= 0.05:
+		return false
+	var near := (from.dot(out) - panel.length()) / facing
+	if near <= 0.0 or near >= way.length():
+		return false
+	return eye.y - (eye.y - FENCE_H - 0.6) * way.length() / near > 0.2
 
 
 static func _foot_strike(k: String) -> bool:
@@ -4674,11 +4712,14 @@ func _aim(delta: float) -> void:
 	var outside := cflat.length() > _oct * 0.8 and not _tv.keeps_fence()
 	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
 	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
+	# Com o celular em pé a câmera recua tanto para caber os dois que passa da altura da grade sem sair de trás dela.
+	var chasing := _scene == "luta" and not brain.ring and LIVE.has(_shot) and _shot != "grua"
 	for fs: Array in _fence:
 		var ctr: Vector3 = fs[1]
 		# Teste no plano da própria grade evita mostrar a coluna em primeiro
 		# plano quando a luta encosta numa lateral ou no canto do ringue.
-		var hide := outside and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 and _cam_pos.y < FENCE_H + 6.0
+		var hide := outside and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 \
+			and (_cam_pos.y < FENCE_H + 6.0 or chasing and _rail_crosses(eye, cflat, lflat, ctr))
 		# Só o arame fica. O poste e o acolchoado saem da frente da lente.
 		var mesh_stays := hide and pressed and (fs[0][0] as MeshInstance3D).mesh is QuadMesh and lflat.dot(ctr.normalized()) > _oct - 6.0
 		for m: Node3D in fs[0]:

@@ -3050,7 +3050,7 @@ func _start(b: Dictionary) -> void:
 				_act["pre"] = LOC_S if production >= 1 else 0.0
 				if tv_cuts():
 					# Na transmissão com cortes vale o relógio dela: a ficha dos dois abre e cada trecho tem os seus segundos.
-					_act["full"] = bool(bout_info.get("title", false)) or String(bout_info.get("slot", "")) in ["", "Luta principal", "Co-principal"]
+					_act["full"] = marquee()
 					_act["tv"] = Opening.write(self, bool(_act.full))
 					_act["line"] = 0
 					_act["pre"] = Opening.CARD + float(_act.tv.host)
@@ -3420,13 +3420,7 @@ func _process(delta: float) -> void:
 			_act = {}
 			_focus = -1
 			if was_ko and not archive_clip and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
-				_replayed = true
-				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
-				# Do ângulo aberto para o detalhe do contato, a volta em torno da imagem parada e a vista de cima.
-				var shots := ReplayPlan.submission(at, _rec_clock, _last_fin if int(_last_fin.get("side", -1)) == _winner else {"type": "fin", "side": _winner, "lock": true, "pos": "chao"}, spatial_view) if _method == "FIN" \
-					else ReplayPlan.knockout(_ko_hit_at(at), at, _rec_clock, _stop_time(), _ko_beat(), spatial_view)
-				_start_replay(_hist.duplicate(), shots, {"finish": true})
-				_caption_t = 0.0
+				roll_finish()
 	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
 	# cortaria a passada dos dois.
 	while _act.is_empty() and _queue.size() > 0 and _runs_on(_queue[0]):
@@ -4394,6 +4388,25 @@ func finish_capture() -> void:
 	if not _capture_frame.is_empty():
 		_capture_frame["capture"] = capture_tape
 		_capture_frame = {}
+
+
+## Luta de cinturão, principal ou co-principal: a transmissão gasta mais tempo com ela.
+func marquee() -> bool:
+	return bool(bout_info.get("title", false)) or String(bout_info.get("slot", "")) in ["", "Luta principal", "Co-principal"]
+
+
+## A reprise do fim, uma vez por luta (ver `replay_plan.gd`).
+func roll_finish() -> void:
+	_replayed = true
+	var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
+	var shots: Array
+	if _method == "FIN":
+		var hold: Dictionary = _last_fin if int(_last_fin.get("side", -1)) == _winner else {"type": "fin", "side": _winner, "lock": true, "pos": "chao"}
+		shots = ReplayPlan.submission(at, _rec_clock, hold, spatial_view, marquee())
+	else:
+		shots = ReplayPlan.knockout(_ko_hit_at(at), at, _rec_clock, _stop_time(), _ko_beat(), spatial_view, marquee())
+	_start_replay(_hist.duplicate(), shots, {"finish": true})
+	_caption_t = 0.0
 
 
 ## Começa um replay: `wins` são as tomadas, [de, até, velocidade] no relógio da gravação.

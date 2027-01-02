@@ -57,6 +57,12 @@ var total := WALK_S * 2.0
 var seg_s := WALK_S
 var arrive_s := 0.0
 var order := [1, 0]
+## Antes do primeiro atleta a TV mostra a casa por cima, com o título da luta: quanto já passou e quanto dura. O relógio da
+## caminhada (`t`) só começa depois.
+const HOUSE_S := 3.6
+const HOUSE_BRIEF := 2.4
+var house := 0.0
+var house_s := 0.0
 ## Por canto: o lutador, a noite dele (Signature.night), a roupa, a equipe que anda junto e as
 ## passadas de cada um.
 var cast: Array = [{}, {}]
@@ -90,7 +96,9 @@ func _init(stage: FightStage2D) -> void:
 	if stage.spatial_view and not AppSettings.reduce_motion:
 		arrive_s = RingEntry.total(stage.ring)
 		seg_s = WALK_S + arrive_s
-		total = seg_s * 2.0
+		if on_tv():
+			house_s = HOUSE_S if stage.marquee() else HOUSE_BRIEF
+		total = house_s + seg_s * 2.0
 	if stage.spatial_view:
 		# As duas estampas saem juntas, fora do quadro.
 		for i in 2:
@@ -145,6 +153,11 @@ func who() -> int:
 ## da casa e o fogo esperam por isso.
 func on_tv() -> bool:
 	return arrive_s > 0.0 and st.tv_cuts() and Tape.ready()
+
+
+## Ainda na casa vista de cima, sem ninguém entrando.
+func opening() -> bool:
+	return house < house_s and t <= 0.0
 
 
 const REVEAL := 3.8
@@ -203,6 +216,11 @@ func _pulse() -> float:
 
 
 func tick(dt: float) -> void:
+	if opening():
+		if house <= 0.0:
+			st._crowd_react("aplauso", -11.0)
+		house += dt
+		return
 	t += dt
 	var seg := clampi(int(t / seg_s), 0, 1)
 	var i := who()

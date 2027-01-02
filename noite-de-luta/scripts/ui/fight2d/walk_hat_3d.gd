@@ -34,10 +34,10 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	var u := body.unit
 	var c: Vector3 = at.c
 	var hair := 0.0 if r.bald else clampf(float(r.hair_shape.get("side", 0.05)), 0.0, 0.16)
-	var rx: float = at.half.x + (0.135 + hair) * u
-	var rz: float = at.half.z + (0.155 + hair) * u
+	var rx: float = at.half.x + (0.14 + hair * 1.25) * u
+	var rz: float = at.half.z + (0.16 + hair * 1.25) * u
 	var base: float = at.brow + 0.10 * u
-	var top: float = at.top + 0.24 * u
+	var top: float = at.top + (0.28 + hair) * u
 	var back := r.headwear == "bone_tras"
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -45,25 +45,26 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	for k in ROWS + 1:
 		var h := float(k) / ROWS
 		# Sobe quase reto até a metade e fecha redondo.
-		var wide := pow(maxf(0.0, 1.0 - pow(h, 3.1)), 0.48)
+		var wide := pow(maxf(0.0, 1.0 - pow(h, 2.9)), 0.47)
 		for i in SIDES + 1:
 			var a := TAU * i / SIDES
 			var gore := 1.0 - 0.012 * pow(absf(cos(a * 3.0)), 18.0)
-			# Na testa a borda fica acima da sobrancelha; na orelha e na nuca ela desce, senão o boné parece pousado no alto da cabeça.
-			var tilt := (0.05 - 0.52 * pow(0.5 - 0.5 * cos(a), 1.25)) * (1.0 - h) * u
+			var tilt := _rim(cos(a)) * (1.0 - h) * u
 			var shade := r.tee_cap.darkened(0.20 if k == 0 else 0.0)
 			if absf(cos(a * 3.0)) > 0.995 and k > 0:
 				shade = shade.darkened(0.16)
 			st.set_color(shade)
 			st.set_uv(Vector2(float(i) / SIDES, h))
-			st.add_vertex(Vector3(c.x + cos(a) * rx * wide * gore, lerpf(base, top, h) + tilt, c.z + sin(a) * rz * wide * gore))
+			# A borda abraça a cabeça: um pouco mais fechada que o corpo do boné.
+			var hug := 0.955 + 0.045 * smoothstep(0.0, 0.22, h)
+			st.add_vertex(Vector3(c.x + cos(a) * rx * wide * gore * hug, lerpf(base, top, h) + tilt, c.z + sin(a) * rz * wide * gore * hug))
 	for k in ROWS:
 		for i in SIDES:
 			var p := k * (SIDES + 1) + i
 			var q := p + SIDES + 1
 			for v: int in [p, q, p + 1, p + 1, q, q + 1]:
 				st.add_index(v)
-	# Aba: nasce na testa, avança e cai dos lados.
+	# Aba: nasce na borda do boné, na testa ou na nuca, avança e cai dos lados.
 	var first := (ROWS + 1) * (SIDES + 1)
 	const ACROSS := 18
 	const OUT := 7
@@ -73,10 +74,10 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 			for i in ACROSS + 1:
 				var s := float(i) / ACROSS * 2.0 - 1.0
 				var a := s * 1.12
-				var root := Vector3(cos(a) * rx * 0.985, 0.0, sin(a) * rz * 0.985)
+				var root := Vector3(cos(a) * rx * 0.985, 0.0, sin(a) * rz * 0.95)
 				var length := 0.94 * u * pow(maxf(0.0, 1.0 - pow(absf(s), 2.6)), 0.5)
-				var y := base + (0.06 - 0.02 * face) * u - 0.06 * u * reach - (0.17 * s * s) * u * (0.35 + 0.65 * reach)
-				var x := (cos(a) * rx + length * reach)
+				var y := base + (_rim(-cos(a) if back else cos(a)) + 0.02 - 0.05 * face * (1.0 - 0.4 * reach)) * u - (0.24 if back else 0.10) * u * reach - 0.19 * s * s * u * reach
+				var x := cos(a) * rx * 0.95 + length * reach
 				st.set_color((r.tee_cap_brim if face == 0 else r.tee_cap_brim.darkened(0.35)).darkened(0.12 if j == OUT else 0.0))
 				st.set_uv(Vector2.ZERO)
 				st.add_vertex(Vector3(c.x + x * (-1.0 if back else 1.0), y, c.z + root.z * (1.0 - 0.10 * reach)))
@@ -120,6 +121,12 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 		logo.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-0.22, 1, 0).normalized(), Vector3(1, 0.22, 0).normalized()), Vector3(c.x + rx * 0.99, base + 0.42 * u, c.z))
 		mi.add_child(logo)
 	return mi
+
+
+## Altura da borda em volta da cabeça: na testa fica acima da sobrancelha; na orelha e na nuca ela desce, senão o boné parece
+## pousado no alto da cabeça. `ahead`: 1 na testa, -1 na nuca.
+static func _rim(ahead: float) -> float:
+	return 0.05 - 0.52 * pow(0.5 - 0.5 * ahead, 1.25)
 
 
 static func pose(mi: MeshInstance3D, body: Human3D) -> void:

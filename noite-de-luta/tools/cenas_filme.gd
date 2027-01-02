@@ -7,6 +7,9 @@ extends SceneTree
 ## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo canto
 ## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
 ## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
+## `--fita` num nocaute ou finalização pula a comemoração e abre direto na reprise do fim: o tempo conta dela.
+## No caso `fin`, `--sub=mata_leao --guarda=costas` escolhe a finalização.
+## `--foto` na `cerimonia` abre a ficha dos dois com a foto ou o retrato, e não com o modelo 3D.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
 
 var _next := 0
@@ -66,6 +69,18 @@ func _walk(dir: String, st: FightStage2D, view: FightView3D, from: float, to: fl
 		view._process(dt)
 		if st._wk != null:
 			break
+	if _has("casa"):
+		# `--casa` filma a abertura da arena: o tempo é o dela.
+		var open := 0
+		while st._wk != null and st._wk.opening():
+			st._process(dt)
+			view._process(dt)
+			if st._wk.house >= from + open * every - 0.0001:
+				await _keep(dir, view, open, st._wk.house, "casa")
+				open += 1
+		quit()
+		return
+	st._wk.house = st._wk.house_s
 	st._wk.t = maxf(0.0, from + a * every - 1.0)
 	var n := a
 	while n < b and st._wk != null:
@@ -219,6 +234,7 @@ func _initialize() -> void:
 	AppSettings.fight_quality = int(_arg("q", "2"))
 	AppSettings.cinema = true
 	AppSettings.tv_full = false
+	AppSettings.versus_face = 2 if _has("foto") else 0
 	seed(int(_arg("semente", "5")))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	await process_frame
@@ -282,6 +298,11 @@ func _initialize() -> void:
 		await _verdict(dir, st, view, from, to, every, part)
 		return
 	var list := beats(caso)
+	if caso == "fin" and _arg("sub", "") != "":
+		# `--sub=mata_leao --guarda=costas` troca a finalização e a posição em que ela sai.
+		for b: Dictionary in list:
+			if b.has("sub"):
+				b.merge({"sub": _arg("sub", ""), "g": _arg("guarda", "montada")}, true)
 	st.add_beat(_b("round", -1, "solto"))
 	var clock := -1.0
 	var ended := false
@@ -327,6 +348,14 @@ func _initialize() -> void:
 				st.decision(0 if caso == "decisao" else -1)
 				st.announce(_has("cinturao"), "E O NOVO CAMPEÃO!" if _has("cinturao") else "")
 			clock = 0.0
+		elif not ended and st._ended and _has("fita"):
+			if st._end_t > st._stop_time() + 1.0 and not st._replayed:
+				st._act = {}
+				st.roll_finish()
+				if _has("diario"):
+					print("tomadas ", st.replay.win.map(func(take: Array) -> String: return "%s %.1f" % [take[5], ReplayPlan.seconds(take)]))
+				ended = true
+				clock = 0.0
 		elif not ended and st._ended:
 			ended = true
 			clock = 0.0
@@ -349,8 +378,9 @@ func _initialize() -> void:
 				await process_frame
 				await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
-				view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, view._scene]) if not _has("tv") \
-					else root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, view._scene])
+				var word := st.replay_shot() if st.on_tape() else view._scene
+				view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, word]) if not _has("tv") \
+					else root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, word])
 				RenderingServer.render_loop_enabled = false
 				shots += 1
 			_next += 1
