@@ -430,22 +430,29 @@ func _leave_corner(care: Array, onward: bool) -> void:
 	tended.emit(care if worked else [], onward)
 
 
-## Um botão no pé da imagem, sem placa: seguir, ver o resultado.
-func offer(items: Array) -> void:
+## Um botão por cima da imagem: no pé para seguir a luta; `aside`, no alto à direita, fora do nome do vencedor, do locutor
+## e das legendas da cerimônia.
+func offer(items: Array, aside := false) -> void:
 	if _foot != null:
 		_foot.queue_free()
 		_foot = null
 	if items.is_empty():
 		return
+	var safe: Rect2 = UIManager.main.safe_margins() if UIManager.main != null else Rect2()
 	_foot = UIKit.hbox(UITokens.S2)
-	_foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	_foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_foot.alignment = BoxContainer.ALIGNMENT_END if aside else BoxContainer.ALIGNMENT_CENTER
+	_foot.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if aside else Control.PRESET_BOTTOM_WIDE)
 	_foot.offset_left = UITokens.S3
-	_foot.offset_right = -UITokens.S3
-	_foot.offset_bottom = -UITokens.S3
-	_foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_foot.offset_right = -UITokens.S3 - safe.size.x
+	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if aside:
+		_foot.offset_top = UITokens.S3 + safe.position.y
+	else:
+		_foot.offset_bottom = -UITokens.S3 - safe.size.y
+		_foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for item: Array in items:
 		var b := UIKit.button(I18n.t(String(item[0])), String(item[1]), item[2])
-		b.custom_minimum_size.x = 230
+		b.custom_minimum_size.x = 0.0 if aside else 230.0
+		b.modulate.a = 0.86 if aside else 1.0
 		_foot.add_child(b)
 	add_child(_foot)

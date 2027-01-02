@@ -738,7 +738,7 @@ func _ring_ends() -> void:
 	_clock = _round.time
 	_moment = {}
 	_paused = false
-	_live.offer([["Ver o resultado","InkButton",_skip]])
+	_live.offer([["Ver o resultado","InkButton",_skip]],true)
 	set_process(true)
 
 
@@ -1562,7 +1562,7 @@ func _begin_ceremony() -> void:
 	_stage.announce(belt,caption)
 	_ceremony_footer()
 	if _live != null:
-		_live.offer([["Ver o resultado","InkButton",_end_ceremony]])
+		_live.offer([["Ver o resultado","InkButton",_end_ceremony]],true)
 	if _full and _theater != null:
 		_theater.set_buttons([["skip","","Resultado"]],true)
 	set_process(true)

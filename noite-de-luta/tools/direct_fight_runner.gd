@@ -19,6 +19,24 @@ func _touch(pad: Control, id: int, at: Vector2, pressed: bool) -> void:
 	get_viewport().push_input(ev, true)
 
 
+## Os olhos seguem a lanterna até o médico responder.
+func _follow(screen: FightScreen) -> Dictionary:
+	var exam: Control = screen._exam
+	exam.set_process(false)
+	for i in 900:
+		if exam._phase == "luz":
+			for axis: int in 2:
+				var ev := InputEventJoypadMotion.new()
+				ev.axis = JOY_AXIS_LEFT_X if axis == 0 else JOY_AXIS_LEFT_Y
+				ev.axis_value = (exam.light.at.x if axis == 0 else -exam.light.at.y) / exam.FULL
+				exam.handle(ev)
+		exam._process(1.0 / 30.0)
+		screen._stage._process(1.0 / 30.0)
+		if screen._exam != exam:
+			break
+	return exam.answer
+
+
 func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -140,6 +158,26 @@ func _run() -> void:
 	for i in 15:
 		screen._process(1.0 / 30.0)
 	_check(absf(e.t - start - 0.5) < 0.035, "Relógio volta a tempo real")
+	# Sangue no olho: o árbitro para o relógio, o médico olha e o comando volta para a mão.
+	var hurt: Dictionary = e.s[mine]
+	hurt.sites = [0.66, 0.0, 0.0, 0.0]
+	hurt.cut = 0.66
+	for i in 1500:
+		if screen._exam != null or e.finished:
+			break
+		hurt.flows = [0.95, 0.0, 0.0, 0.0]
+		hurt.bleed = 0.95
+		screen._process(1.0 / 30.0)
+		screen._stage._process(1.0 / 30.0)
+	_check(screen._exam != null and screen._exam.live and not screen._pad.visible, "Corte que cega chama o médico no meio do round")
+	if screen._exam != null:
+		var stopped := e.t
+		await _shot("medico")
+		var answer := _follow(screen)
+		_check(answer.get("answer", -1) in [0, 1] and answer.get("kind") == "corte", "Quem enxerga segue: %s" % [answer])
+		_check(screen._state == "round" and e.t == stopped and screen._pad != null and screen._pad.visible and not e.examining(), "O round volta do mesmo ponto, com o comando na mão")
+		hurt.flows = [0.0, 0.0, 0.0, 0.0]
+		hurt.bleed = 0.0
 	AppSettings.reduce_motion = true
 	screen._control_menu()
 	await _frames(2)
