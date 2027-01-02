@@ -448,6 +448,7 @@ const S_ATHLETE_SELECT := preload("res://scripts/ui/screens/athlete_select_scree
 const S_ATHLETE_HOME := preload("res://scripts/ui/screens/athlete_home_screen.gd")
 const S_PLACE := preload("res://scripts/ui/screens/place_screen.gd")
 const S_PROMO := preload("res://scripts/ui/screens/promo_screen.gd")
+const S_FILM := preload("res://scripts/ui/screens/film_screen.gd")
 const S_ATHLETE_CREATE := preload("res://scripts/ui/screens/athlete_create_screen.gd")
 const S_AMATEUR := preload("res://scripts/ui/screens/amateur_screen.gd")
 const S_AMATEUR_HALL := preload("res://scripts/ui/screens/hall_screen.gd")

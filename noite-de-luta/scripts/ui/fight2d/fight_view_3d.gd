@@ -4104,7 +4104,8 @@ func _across() -> float:
 ## De que lado da dupla entra a câmera desta tomada: longe do ângulo anterior, com o árbitro fora de cima
 ## dos dois e, no desempate, de frente para os rostos.
 func _pick_side(shot: String) -> float:
-	var lens: Dictionary = LIVE[shot]
+	# Um plano fechado da luta ("aperto", "parede") não tem lado próprio: o corte de volta escolhe o da câmera aberta.
+	var lens: Dictionary = LIVE.get(shot, LIVE["aberto"])
 	var want := minf(lerpf(float(lens.side), float(lens.tall), _tallness()), _clear_arc(lens))
 	var mid: Vector3 = (_figs[0].frame_hip + _figs[1].frame_hip) * 0.5
 	var best := want
@@ -4400,6 +4401,19 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 	_cam_pos = _cam_look + axis * _live_distance
 	_cam_pos.y = maxf(_cam_pos.y, 0.7)
 	_cam_pos = _above_crowd(_cam_pos)
+	_replay_lane()
+
+
+## Na reprise o ângulo manda: o árbitro que cairia entre a lente e a dupla fica fora do quadro.
+func _replay_lane() -> void:
+	if _ref_fig.is_empty() or not _ref_fig.root.visible or not _ref_fig.has("ground"):
+		return
+	var way := (_cam_look - _cam_pos) * Vector3(1, 0, 1)
+	var to := ((_ref_fig.ground as Vector3) - _cam_pos) * Vector3(1, 0, 1)
+	var deep := to.dot(way.normalized())
+	var near := minf(way.length(), minf((_figs[0].frame_hip - _cam_pos).dot(way.normalized()), (_figs[1].frame_hip - _cam_pos).dot(way.normalized())))
+	if deep < near - 1.0 and deep > -2.0 and absf(to.cross(way.normalized()).y) < 2.2 + maxf(0.0, deep) * tan(deg_to_rad(_cam.fov * 0.5)) * 1.8:
+		_ref_fig.root.visible = false
 
 
 func _close_replay() -> bool:
@@ -4732,8 +4746,10 @@ func _direct(delta: float) -> void:
 			_cam_look = _replay_cam.look
 			_cam_pos = _above_crowd(_replay_cam.pos)
 			_live_distance = _cam_pos.distance_to(_cam_look)
+			_replay_lane()
 			return
 		if _named_replay(delta, cut):
+			_replay_lane()
 			return
 	if ((rep and _archive_camera == 0) or _archive_camera == 3) and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
