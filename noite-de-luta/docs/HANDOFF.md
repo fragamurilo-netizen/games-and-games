@@ -21,6 +21,9 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
+- O sangue ficou realista. O questionário de classificação da Play Store precisa ser respondido de novo marcando sangue realista antes de mandar esta versão. A faixa de 16 anos no Brasil comporta isso.
+- O retrato lido ainda não entra numa luta que começa antes de ele ficar pronto: nela o corpo segue a ficha (`FightStage2D.setup`), e o cabelo pode mudar na luta seguinte. As telas de antes da luta já pedem a leitura.
+- Elencos prontos em `data/world/elencos_*.bin`: mudou o gerador ou o elenco, rode `tools/elencos.gd -- --gravar`. Os corpos do PC (`data/elenco3d`, fora do git) saem de `tools/assar_elenco.gd`.
 
 ### Modo atleta (frente 9)
 
@@ -39,10 +42,9 @@ Branch `claude/project-thread-81073x`. A versão e o código do APK não subiram
 - `Promotions.org_key` dá a marca certa às noites do KSW, Oktagon, ACA e RIZIN.
 - `ExhibitionRoster.settle()` espera a leitura dos elencos quando o jogo fecha; antes ele caía se fosse fechado logo depois de abrir.
 - `assets/brand/ufc/{noite,ouro,vermelho,versus,cinturao,cinturao_ombro}.png` são do dono. Nenhuma tela usa mais, e ficaram guardados.
-- A prova `modelagem-3d` chama funções do criador antigo (`_apply_sculpt`) e não termina: é da frente da edição.
 - Nada foi testado em celular de verdade, em tablet nem em um PC com placa de vídeo. Inglês e espanhol não foram conferidos tela a tela.
 
-## Em aberto — Carreiras de boxe: boxeador e empresário
+### Carreiras de boxe: boxeador e empresário
 
 Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).
 
@@ -52,7 +54,7 @@ Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código
 - Duas provas novas na automação: `boxe-carreiras` e `boxe-carreira-jogada`.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
-## Em aberto — Lutas históricas, Reinado e Grand Prix numa noite só
+### Lutas históricas, Reinado e Grand Prix numa noite só
 
 Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem junta as frentes da 4.63 faz isso. [Como funciona cada modo](MODOS_DE_JOGO.md) e [o estudo que pediu os modos](ESTUDO_JOGOS_MMA.md).
 
@@ -63,7 +65,7 @@ Base na 4.62.0 (`f81bdc78`). A versão e o código do APK não subiram: quem jun
 - O menu ganhou duas entradas por `ModeCards`. A frente dos menus pode desenhar do jeito dela.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
-## Em aberto — Saída do canto andando
+### Saída do canto andando
 
 Base na 4.62.0, na mesma branch das Lutas históricas. Pedido do dono com foto: no começo do round o atleta vinha com o tronco para a frente e os dois pés atrás do quadril.
 
