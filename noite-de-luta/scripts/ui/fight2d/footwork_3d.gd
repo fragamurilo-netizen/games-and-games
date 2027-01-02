@@ -444,6 +444,14 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 			if score > best:
 				_swing = i
 				best = score
+		if _swing >= 0 and _gather < 0 and speed <= 0.10:
+			# O corpo já parou, mas os dois pés ficaram para trás do mesmo lado: a base abre com o pé daquele lado e o outro
+			# recolhe. Sem isto o de trás cruzava na frente de quem tinha acabado de andar de lado.
+			var off := [_stance[0] - inv * ((toes[0] as Vector3) - root) / legs, _stance[1] - inv * ((toes[1] as Vector3) - root) / legs]
+			var drift: Vector3 = (off[0] + off[1]) * 0.5
+			var near := 1 if (drift.z < 0.0 if absf(drift.z) > absf(drift.x) else drift.x > 0.0) else 0
+			if (off[0] as Vector3).dot(off[1]) > 0.0 and (off[near] as Vector3).length() > 0.5 * (off[_swing] as Vector3).length():
+				_swing = near
 		if _swing < 0 or (toes[1 - _swing] as Vector3).y > 0.001:
 			_swing = -1
 			return Vector3.ZERO
