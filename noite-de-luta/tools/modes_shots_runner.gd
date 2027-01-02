@@ -35,6 +35,8 @@ func _run() -> void:
 		await _frames(17)
 		HubKit.desk(w, func() -> void: pass)
 		await _frames(30)
+		for f: Fighter in w.fighters.values():
+			Repute.ensure(f)
 		# Depois de a folha abrir: o que as fichas guardam de quem aparece (a fama) já está pronto.
 		var rng := w.rng.state
 		var before := JSON.stringify(w.to_dict()).sha256_text()
@@ -49,9 +51,9 @@ func _run() -> void:
 			desk._move(1)
 			desk._move(-1)
 		var ev := desk._event
-		for btn: Button in desk.find_child("Prices", true, false).find_children("*", "Button", true, false):
-			btn.button_pressed = true
-			btn.pressed.emit()
+		var price: OptionRow = desk.find_child("Prices", true, false)
+		while price.index < desk._previews.size() - 1:
+			price.nudge(1)
 		_check(desk._choice == desk._previews.size() - 1, "Seleção visual da faixa")
 		await _frames(8)
 		await _shot(name)
