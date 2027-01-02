@@ -346,6 +346,11 @@ func follow_mat(from: Vector2, to: Vector2) -> void:
 				b.ghost[k] = FightStage2D.on_mat(b.ghost[k], from, to)
 
 
+## Por segundo. Com a cena parada no mesmo instante não há velocidade para medir.
+static func _per(dt: float) -> float:
+	return 1.0 / dt if dt > 0.0001 else 0.0
+
+
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
@@ -618,7 +623,7 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 		b.ball[s] = now[TO + s]
 		b.sole[s] = (now[AN + s] - now[TO + s]).normalized()
 	b.hip0 = _flat(now[HIP])
-	b.run = (_flat(now[HIP] - was[HIP]) / dt).limit_length(8.0 * u)
+	b.run = (_flat(now[HIP] - was[HIP]) * _per(dt)).limit_length(8.0 * u)
 	b.plant = b.hip0
 	b.stance = _flat(now[TO + b.front] - now[TO + 1 - b.front])
 	var tau := _tau(b, b.t)
@@ -637,7 +642,7 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 	var next := _ideal(b, m, goal, tau)
 	for n in LooseBody.COUNT:
 		b.off[n] = _far(n, here.at, now)
-		b.vel[n] = (_far(n, was, now) - _far(n, here.at, next.at)) / dt
+		b.vel[n] = (_far(n, was, now) - _far(n, here.at, next.at)) * _per(dt)
 	b.off[LooseBody.COUNT] = (ups[0] as Vector3).normalized() - here.pel
 	b.off[LooseBody.COUNT + 1] = (ups[1] as Vector3).normalized() - here.che
 	for n in b.vel.size():
@@ -1265,7 +1270,7 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 		if b.leave <= dt * 1.5 or b.off.is_empty():
 			# A volta começa: a diferença agora é contra a guarda da luta.
 			for n in LooseBody.COUNT:
-				b.vel[n] = b.vel[n] - _far(n, b.last_goal, goal) / dt
+				b.vel[n] = b.vel[n] - _far(n, b.last_goal, goal) * _per(dt)
 				b.off[n] = _far(n, b.last_goal, b.last)
 			b.off[LooseBody.COUNT] = b.ups[0] - (line[0] as Vector3).normalized()
 			b.off[LooseBody.COUNT + 1] = b.ups[1] - (line[1] as Vector3).normalized()
@@ -1313,7 +1318,7 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 	if b.leave < 0.0 and b.aged > maxf(b.join, -b.born):
 		# Guardada para a volta: a velocidade do corpo na tela.
 		for n in LooseBody.COUNT:
-			b.vel[n] = _far(n, b.last, out) / dt
+			b.vel[n] = _far(n, b.last, out) * _per(dt)
 	if b.shown == 0.0 or b.leave >= 0.0 and b.leave <= dt * 1.5:
 		b.owe = out[HIP].x - goal[HIP].x
 	b.last = out.duplicate()
