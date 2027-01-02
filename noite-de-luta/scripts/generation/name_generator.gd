@@ -326,7 +326,7 @@ static func _from_people(rng: RandomNumberGenerator, culture_id: String, used: D
 	var last := ""
 	var main := ""
 	var full := ""
-	for i in MAX_TRIES * 3:
+	for i in MAX_TRIES * 4:
 		if (not pairs.is_empty() or not twins.is_empty()) and rng.randf() < chance:
 			first = People.draw(rng, pairs) if not pairs.is_empty() else String(RngUtil.pick(rng, twins))
 		else:
@@ -344,7 +344,8 @@ static func _from_people(rng: RandomNumberGenerator, culture_id: String, used: D
 		if String(family.c) in ["br", "pt"] and last == main and rng.randf() < 0.26:
 			last = String(PARTICLES.get(main, "")) + main
 		full = first + " " + last
-		if i >= MAX_TRIES * 3 - 1:
+		# Lista pequena já gasta: antes repetir um nome do que dar o de um lutador de verdade.
+		if i >= MAX_TRIES * 3 and not _is_famous(first, main, last):
 			break
 		# Sobrenome repetido na categoria só quando a terra tem poucos (Kim, Wang, Nguyễn).
 		if avoid is Dictionary and i < MAX_TRIES and (avoid.has(last) or avoid.has(main)):
@@ -356,9 +357,10 @@ static func _from_people(rng: RandomNumberGenerator, culture_id: String, used: D
 		break
 	used[full] = true
 	used[_key(full)] = true
-	used[_key(first + " " + main)] = true
-	if front:
-		used[_key(last + " " + first)] = true
+	if nation != "":
+		used[_key(first + " " + main)] = true
+		if front:
+			used[_key(last + " " + first)] = true
 	if avoid is Dictionary:
 		(avoid as Dictionary)[last] = true
 		(avoid as Dictionary)[main] = true
