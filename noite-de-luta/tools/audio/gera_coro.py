@@ -101,6 +101,18 @@ def analisa(x):
     return f0[on[0]:on[-1] + 1], sp[on[0]:on[-1] + 1], ap[on[0]:on[-1] + 1], e[on[0]:on[-1] + 1]
 
 
+def erres(sp):
+    """Onde a fala começa e onde o "rr" de "morrer" abre e fecha, pela queda da energia grave no meio dela."""
+    hz = np.arange(sp.shape[1]) * WS / 2 / (sp.shape[1] - 1)
+    b = 10 * np.log10(sp[:, (hz > 250) & (hz < 1100)].sum(1) + 1e-12)
+    b = np.convolve(b - b.max(), np.ones(5) / 5, "same")
+    m = len(b)
+    c = int(m * 0.35) + int(np.argmin(b[int(m * 0.35):int(m * 0.72)]))
+    abre = max(i for i in range(c) if b[i] > -11)
+    fecha = min((i for i in range(c, m) if b[i] > -11), default=c + 4)
+    return max(0, int(np.argmax(b > -22)) - 5), abre, fecha
+
+
 def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1)), aberta=False):
     """Põe a fala no tempo `dur`, com a melodia `notas` [(momento 0..1, Hz)]. `segura` é quanto do tempo fica na vogal do fim."""
     f0, sp, ap, e = voz
@@ -110,6 +122,10 @@ def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1)), abe
     forte = m - 1 - int(np.argmax(e[::-1][:max(4, m // 2)]))
     t = np.linspace(0, 1, n)
     eixo = np.interp(t, [0, 1 - segura, 1], [0, forte, min(m - 1, forte + (m - 1 - forte) * 0.55)])
+    if aberta:
+        # Cada voz sintética faz o "rr" numa hora. Somadas assim, uma tapava o "rr" da outra e a palavra sumia: todas entram nele juntas.
+        ini, rr, re = erres(sp)
+        eixo = np.interp(t, [0, 0.40, 0.52, 0.60, 1], [ini, rr, re, min(m - 1, re + 9), min(m - 1, re + 9 + (m - 10 - re) * 0.42)])
     i = np.clip(eixo.round().astype(int), 0, m - 1)
     S, A, V = sp[i].copy(), ap[i].copy(), f0[i] > 0
     nb = S.shape[1]
@@ -121,7 +137,7 @@ def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1)), abe
     S *= 10 ** ((np.interp(hz, [0, 500, 1200, 2800, 4500, 12000], [-7, -2, 7, 11, 7, 0])) / 10)
     if aberta:
         # No grito a boca abre: o primeiro formante do "ê" sobe e a base perde peso. Sem isto a nota aguda cobre a vogal e soa "i".
-        abre = np.interp(t, [0, 1 - segura - 0.12, 1 - segura], [0, 0, 1])
+        abre = np.interp(t, [0, 0.50, 0.60], [0, 0, 1])
         for k in np.where(abre > 0)[0]:
             eixo_f = np.interp(hz, [0, 540, 1300, 12000], [0, 540 / (1 + ABRE * abre[k]), 1300, 12000])
             S[k] = np.interp(eixo_f, hz, S[k]) * 10 ** (abre[k] * np.interp(hz, [0, 300, 460, 700, 1000, 1700, 2300, 3000, 12000], BOCA) / 10)
@@ -150,7 +166,7 @@ def gente(vozes, quantos, rng):
         rouco = rng.uniform(0.05, 0.2 if puxa else 0.55)
         x = np.zeros(int((CICLO + 0.5) * WS))
         a = canta(uh, UH[1] - UH[0] + rng.uniform(-0.06, 0.08), [(0, base * 1.02), (0.25, base * 1.19), (1, base * 0.94)], corpo, rouco, rng, 0.6)
-        b = canta(vai, VAI[1] - VAI[0] + rng.uniform(-0.05, 0.12), [(0, base * 0.94), (0.38, base * 0.97), (0.56, base * 1.20), (0.8, base * 1.16), (1, base * 0.88)], corpo, rouco, rng, 0.46, ((0, 0.75), (0.38, 0.70), (0.52, 1.35), (0.85, 1.25), (1, 0.9)), True)
+        b = canta(vai, VAI[1] - VAI[0] + rng.uniform(-0.05, 0.12), [(0, base * 0.94), (0.38, base * 0.97), (0.56, base * 1.20), (0.8, base * 1.16), (1, base * 0.88)], corpo, rouco, rng, 0.46, ((0, 0.9), (0.40, 0.85), (0.44, 1.2), (0.52, 1.2), (0.60, 1.3), (0.85, 1.2), (1, 0.9)), True)
         for y, at, g in [(a, UH[0], 1.0), (b, VAI[0], 0.95)]:
             k = int((at + 0.06) * WS)
             x[k:k + len(y)] += y[:len(x) - k] * g

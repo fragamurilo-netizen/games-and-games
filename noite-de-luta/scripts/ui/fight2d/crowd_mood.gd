@@ -159,7 +159,7 @@ func tick(delta: float) -> void:
 	_next = maxf(0.0, _next - delta)
 	if bored > _patience() and _next <= 0.0:
 		# A primeira é um resmungo; se ninguém se mexe, a casa inteira entra.
-		_tell("vaia", "vaia", -13.0 + 3.0 * minf(2.0, boos))
+		_tell("vaia", "vaia", -7.5 + 2.5 * minf(2.0, boos))
 		boos += 1
 		_run += 1
 		# Três vaias e a casa cansa: só volta bem depois, se aquilo continuar.
@@ -206,7 +206,7 @@ func verdict() -> void:
 
 func _judge(n: float, what: String, db: float) -> void:
 	if n < DULL:
-		_tell(what + "_ruim", "vaia", db + 2.0)
+		_tell(what + "_ruim", "vaia", db + 6.0)
 	elif n > GREAT:
 		st._hype = maxf(st._hype, 0.92)
 		_tell(what + "_bom", "grito", db + 6.0)

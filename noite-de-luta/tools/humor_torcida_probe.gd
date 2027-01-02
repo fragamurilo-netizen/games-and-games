@@ -135,14 +135,14 @@ func _verdicts() -> void:
 ## Lutas do motor: nem toda luta é vaiada, nem toda é ovacionada.
 func _real() -> void:
 	var notes: Array[float] = []
-	for s in 4:
+	for s in 10:
 		notes.append_array(_measure(s + 1).notes)
 	var low := 0
 	var high := 0
 	for n in notes:
 		low += int(n < FightStage2D.CrowdMood.DULL)
 		high += int(n > FightStage2D.CrowdMood.GREAT)
-	_ok(notes.size() > 3 and low < notes.size() * 0.5 and high < notes.size() * 0.6, "as lutas do motor se dividem: %d rounds, %d vaiados, %d ovacionados" % [notes.size(), low, high])
+	_ok(notes.size() >= 8 and low < notes.size() * 0.5 and high < notes.size() * 0.6, "as lutas do motor se dividem: %d rounds, %d vaiados, %d ovacionados" % [notes.size(), low, high])
 
 
 func _measure(seed_v: int) -> Dictionary:

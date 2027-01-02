@@ -82,7 +82,8 @@ Cuidados da geração:
 
 - **Laço sem momento que se destaque.** `nivela` e `amansa` seguram o grito isolado, e a geração escreve o `salto` (quanto o trecho mais alto passa do típico). Um grito mais alto voltaria igual a cada 48 s. Hoje: 0,6 a 1,2 dB.
 - **Grave que não é torcida** (pancada na tabela, surdo, caixa do ginásio) sai em `CORTA`.
-- **No coro, a palavra vem de trinta vozes juntas perto do microfone.** Com todas espalhadas no tempo sobrava só o ritmo: a transcrição automática ouvia "cu-mer-zan-te". Agora ouve "vai morrer".
+- **No coro, a palavra vem de 26 vozes juntas perto do microfone (`PUXA`), e o "rr" de todas cai na mesma hora (`erres`).** Com cada voz no seu tempo, uma tapava o "rr" da outra: sobrava o ritmo, e a transcrição automática ouvia "tudo bem".
+- **O "ê" de "morrer" não pode soar "i".** O dono ouviu "morir" (02/01/2027). Três causas: o "r" final no texto fazia a voz sintética fechar a vogal, a nota aguda cobria o primeiro formante e o realce de grito subia de 1 a 4 kHz. Agora o texto é "morrê", a boca abre no fim (`ABRE`, `BOCA`) e só entra a voz cuja vogal medida é "ê" (`E_F1`, `E_F2`), além das brasileiras (`NATIVAS`). Confira as três tomadas com uma transcrição antes de trocar.
 
 O palco não mudou: `FightStage2D` chama os mesmos nomes de som de antes.
 
