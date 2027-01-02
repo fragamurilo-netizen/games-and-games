@@ -56,7 +56,7 @@ const TWIST := {"jab": 42.0, "jab_longo": 48.0, "jab_corpo": 30.0, "direto": 37.
 const TWIST_MAX := 34.0
 ## Em quantos segundos a mão volta do alvo para a guarda, e quanto mais depressa que a gravação o resto do corpo volta. Quem
 ## treinava no ar recolhia sem pressa.
-const RECOIL := {"jab": 0.13, "jab_longo": 0.155, "jab_corpo": 0.19, "direto": 0.18, "direto_corpo": 0.20, "gancho": 0.23, "gancho_tras": 0.24}
+const RECOIL := {"jab": 0.115, "jab_longo": 0.155, "jab_corpo": 0.19, "direto": 0.18, "direto_corpo": 0.20, "gancho": 0.23, "gancho_tras": 0.24}
 const SNATCH := 1.28
 
 static var _book := Takes.new(PATH)
@@ -1418,8 +1418,11 @@ static func _release(b: Punch, m: Flow.Build, p: PackedVector3Array, tau: float)
 	if b.in_air[s] or walk != Vector2.ZERO and tau >= walk.x or tau > -0.13 and tau < 0.004:
 		return
 	var far := (_flat(p[HIP]) - _flat(b.from[s])).dot(b.line)
-	if far < 0.50 * m.leg:
+	# Se no contato a bacia já terá ido longe demais, ele não espera a perna esticar: sai a tempo de pousar antes da luva.
+	var will := maxf(far, (b.plant - _flat(b.from[s])).dot(b.line)) if tau < 0.0 else far
+	if far < (0.50 if will < 0.58 * m.leg else 0.34) * m.leg:
 		return
+	far = will
 	var go := _flat(b.to[s] - b.from[s])
 	if walk == Vector2.ZERO or go.dot(b.line) < far - 0.46 * m.leg:
 		go = b.line * (far - 0.40 * m.leg)
