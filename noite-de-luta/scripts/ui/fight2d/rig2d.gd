@@ -582,7 +582,15 @@ static func _gear_color(f: Fighter, key: String, fallback: Color) -> Color:
 	return Wardrobe.SHORTS_COLORS[choice] if choice >= 0 and choice < Wardrobe.SHORTS_COLORS.size() else fallback
 
 
-func equip_boxer(f: Fighter, blue: bool) -> void:
+## Luva de boxe: onças, fecho de tira (treino e amador) ou de cadarço com fita (profissional), cor da palma e do vivo.
+var glove_oz := 10
+var glove_strap := false
+var glove_panel := Color.TRANSPARENT
+var glove_trim := Color.TRANSPARENT
+
+
+## `bout`: "pro" (cadarço e fita, 8 onças até 66,7 kg e 10 acima), "amador" (tira, 10 ou 12) ou "treino" (tira, 14 ou 16).
+func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 	if not boxing:
 		hand_size *= 1.13
 	boxing = true
@@ -591,6 +599,20 @@ func equip_boxer(f: Fighter, blue: bool) -> void:
 	capture_style = {}
 	style_motion.set_boxing(String(f.look.get("bx_style","equilibrado")))
 	glove = _gear_color(f,"sh_glove",Color("#2E63CD") if blue else Color("#E6293B"))
+	var kg := float(DataDB.division(f.division).get("limit_kg", 70.0))
+	glove_strap = bout != "pro"
+	match bout:
+		"amador": glove_oz = 10 if kg <= 64.0 else 12
+		"treino": glove_oz = 14 if kg <= 70.0 else 16
+		_: glove_oz = 8 if kg <= 66.7 else 10
+	# Cada um manda fazer a sua: palma e vivo mudam de atleta para atleta.
+	var bone := Color("#E9E5DC")
+	var night := Color("#17181C")
+	var gold := Color("#C29A45")
+	var sets := [[Color.TRANSPARENT, Color.TRANSPARENT], [bone, bone], [night, gold], [bone, night], [Color.TRANSPARENT, gold], [night, bone], [Color.TRANSPARENT, bone]]
+	var pair: Array = sets[posmod(hash([f.face_seed, "luva de boxe"]), sets.size())]
+	glove_panel = pair[0]
+	glove_trim = pair[1]
 	boxing_boot = _gear_color(f,"sh_boot",Color("#161D29") if (f.face_seed & 1) == 0 else Color("#E5E2D7"))
 	kit_cut = "board"
 	kit_fabric = clampi(int(f.look.get("sh_fabric",1)),0,Wardrobe.FABRICS.size()-1)

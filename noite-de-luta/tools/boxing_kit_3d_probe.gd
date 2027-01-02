@@ -37,15 +37,18 @@ func _gear(b: Human3D, r: Rig2D) -> void:
 		valid = valid and absf(total - 1.0) < .001 and points[i].is_finite()
 		pieces[roundi(tags[i].x)] = true
 	_check(valid and points.size() > 1000, "Vértices ou pesos inválidos")
-	# Desde a 4.41.0 o pugilista entra de luva calçada: as seis peças valem na luta e na entrada.
-	_check(pieces.size() == 6, "Peça ausente")
+	# Desde a 4.41.0 o pugilista entra de luva calçada: sapatilha, sola, cano e luva valem na luta e na entrada.
+	_check(pieces.size() == 4, "Peça ausente")
+	_check(arr[Mesh.ARRAY_INDEX].size() / 3 <= 2 * 6000 + 2 * 2200, "Malha pesada: %d triângulos" % (arr[Mesh.ARRAY_INDEX].size() / 3))
 	for s in 2:
 		_check(used.has(Body3D.side_bone(s, Body3D.P_SHIN)), "Cano sem apoio")
 		_check(used.has(Body3D.side_bone(s, Body3D.P_FOOT)) and used.has(Human3D.B_BALL + s), "Sola rígida")
 		_check(used.has(Human3D.B_HAND + s), "Articulação das luvas")
 	_check(b.glove_mat.get_shader_parameter("boot") == r.boxing_boot, "Bota perdeu a cor escolhida")
 	_check(b.glove_mat.get_shader_parameter("leather") == r.glove, "Cor da luva")
-	_check(b.glove_mat.get_shader_parameter("corner") == r.corner, "Fita do canto")
+	var tape: Color = b.glove_mat.get_shader_parameter("tape")
+	_check(Vector3(tape.r - r.glove.r, tape.g - r.glove.g, tape.b - r.glove.b).length() > 0.3, "Fita some na luva")
+	_check(r.glove_oz == (8 if r.fem else 10) and not r.glove_strap, "Luva profissional fora do peso: %d onças" % r.glove_oz)
 
 
 func _initialize() -> void:
