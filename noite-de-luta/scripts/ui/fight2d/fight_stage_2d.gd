@@ -1825,6 +1825,10 @@ var _plan_len := 4.0
 
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
+	_tv_world = w
+	if _tv_faces != null:
+		_tv_faces.queue_free()
+		_tv_faces = null
 	# Uma nova dupla pode aproveitar o palco. Nem o piso, nem o replay, nem
 	# a fração de uma gota pertencem à próxima luta.
 	stains.clear()
@@ -15844,6 +15848,21 @@ func _wrap_caption(font: Font, text: String, fs: int, maxw: float) -> PackedStri
 ## Noite do UFC licenciado (logo oficial): transmissão no estilo da casa, preta e vermelha.
 func _ufc() -> bool:
 	return _mark_w != null
+
+
+## Os rostos do placar com retratos. Só um pacote de transmissão pede; chegam quando ficam prontos.
+var _tv_faces: Node
+var _tv_world: GameWorld
+
+func tv_faces() -> Array:
+	if _fgt.size() != 2 or not is_inside_tree():
+		return [null, null]
+	if _tv_faces == null:
+		# Carregado na hora: quem roda o palco sem a interface não compila os retratos.
+		_tv_faces = (load("res://scripts/ui/fight2d/tv_faces.gd") as GDScript).new()
+		_tv_faces.call(&"ask", _fgt, _tv_world)
+		add_child(_tv_faces)
+	return _tv_faces.get(&"shown")
 
 
 ## A marca branca da casa para os gráficos de TV: o logo oficial, a marca da promoção ou o
