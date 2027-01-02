@@ -1308,7 +1308,8 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		hip.y = lerpf(hip.y, minf(hip.y, floor_y - tall - shift.y), strike * w * 0.85)
 	# Parado na guarda o joelho só cede um pouco: quem luta agachado de verdade é o wrestler.
 	var sunk := float(r.pose.get("crouch", 0.0)) - float(stance.get("crouch", 0.0))
-	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.60 if r.family() in ["wrestler", "greco", "sumo"] else 0.94) * (1.0 - 0.35 * r.winded)
+	var own := float(r.capture_style.get("own", 0.0))
+	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * lerpf(0.60 if r.family() in ["wrestler", "greco", "sumo"] else 0.94, 0.94, own) * (1.0 - 0.35 * r.winded)
 	if ease > 0.0:
 		# Peso no meio da base (`mid`, acima): com o quadril em cima do pé da frente só um joelho trabalhava, dobrado
 		# como num agachamento.
@@ -1321,7 +1322,9 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			most = minf(most, sqrt(maxf(0.01, legs * legs * STRIDE - apart * apart)) + (float(j.gy) - foot.y))
 		if firm > 0.0:
 			goal = lerpf(goal, minf(goal * 1.14, legs * (cap.feet as PackedVector3Array)[0].y), firm)
-		hip.y = float(j.gy) - _eased(cap, float(j.gy) - lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease), most, ease * firm, smoothstep(0.15, 0.6, r.wince), u)
+		# A escola só levanta o desenho; quem luta agachado de verdade (`Movimento`) também desce até a altura dele.
+		var at := float(j.gy) - goal
+		hip.y = float(j.gy) - _eased(cap, float(j.gy) - lerpf(hip.y, at if r.capture_style.has("low") else minf(hip.y, at), ease), most, ease * firm, smoothstep(0.15, 0.6, r.wince), u)
 		# A altura acima vem da perna mais esticada; o ritmo só cede a partir dela.
 		hip.y += float(cap.get("give", 0.0)) * legs * ease * firm
 	elif cap.has("tall"):

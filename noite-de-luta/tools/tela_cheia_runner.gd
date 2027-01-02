@@ -58,7 +58,7 @@ func _step(f: FightScreen, dt: float) -> void:
 	f._process(dt)
 
 
-func _open(w: GameWorld, spectator: bool) -> FightScreen:
+func _open(w: GameWorld, spectator: bool, turn: int = 0) -> FightScreen:
 	var ev := FightEvent.new()
 	ev.id = w.new_id()
 	ev.name = "UFC 340"
@@ -73,10 +73,11 @@ func _open(w: GameWorld, spectator: bool) -> FightScreen:
 	var a := _find(w, pair[0])
 	var z := _find(w, pair[1])
 	if a == null or z == null:
-		var pool := w.fighters.values().filter(func(x: Fighter) -> bool: return x.division == "M70" and not x.retired)
+		# Dois trocadores: a prova precisa de um golpe certo em pé depois do segundo pedido, e dois agarradores passam o round no chão.
+		var pool := w.fighters.values().filter(func(x: Fighter) -> bool: return x.division == "M70" and not x.retired and x.base in ["boxe", "muay_thai", "kickboxing", "karate"])
 		pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.level() > y.level())
-		a = pool[0]
-		z = pool[1]
+		a = pool[turn * 2]
+		z = pool[turn * 2 + 1]
 	if not spectator:
 		a.team_id = w.user_team_id
 		a.contract = {"cut": 0.2, "fights": 5}
@@ -128,11 +129,18 @@ func _ready() -> void:
 	if "--deitado" in _args:
 		win.size = Vector2i(win.size.y, win.size.x)
 		await _frames(8)
-	var f := _open(w, "--atleta" not in _args)
-	_freeze(f)
-	await _frames(4)
-	await _run_to(f, float(_opt("t", "40")))
-	_freeze(f)
+	var f: FightScreen = null
+	for turn in 6:
+		f = _open(w, "--atleta" not in _args, turn)
+		_freeze(f)
+		await _frames(4)
+		await _run_to(f, float(_opt("t", "40")))
+		_freeze(f)
+		if f._state == "round":
+			break
+		# Acabou antes do segundo pedido (nocaute ou round no chão): a prova da tela quer uma luta em andamento.
+		UIManager.pop_to_root()
+		await _frames(4)
 	await _shot("luta")
 	print("palco ", f._stage.size if f._view3d == null else f._view3d.size, " tela ", UILayout.viewport)
 	if "--so-antes" not in _args:
