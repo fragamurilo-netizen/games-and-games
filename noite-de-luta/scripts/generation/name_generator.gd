@@ -6,6 +6,10 @@ extends RefCounted
 ## completo no mundo nem cria lutadores (ou jogadores) reais famosos.
 
 const People := preload("res://scripts/generation/name_people.gd")
+## Atletas de referência das provas de animação: com CAGEPULSE_ATLETAS=referencia, a mesma semente dá o mesmo
+## par de sempre, ainda que as listas de nomes mudem. Só no Godot do editor; o jogo exportado nem olha.
+static var pinned := OS.has_feature("editor") and OS.get_environment("CAGEPULSE_ATLETAS") == "referencia"
+
 const MAX_TRIES := 60
 const ENGLISH := ["USA", "CAN", "ENG", "SCO", "WAL", "NIR", "IRL", "AUS", "NZL"]
 ## Marca dos mundos criados com as listas de gente.json. Os de antes calculam na hora alguns nomes
@@ -183,11 +187,11 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 	_prepare()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(who.seed) if who.has("seed") else rng_in.randi()
-	if not who.get("old", false):
+	if not who.get("old", false) and not pinned:
 		var nm := _from_people(rng, culture_id, used, fem, avoid, nation, who)
 		if not nm.is_empty():
 			return nm
-	elif who.get("bare", false):
+	elif who.get("bare", not who.is_empty() and not who.has("old")):
 		nation = ""
 	var c := _blend(rng, culture_id)
 	var first := ""

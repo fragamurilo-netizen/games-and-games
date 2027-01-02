@@ -82,6 +82,7 @@ func _nation(code: String, rng: RandomNumberGenerator) -> void:
 
 
 func _initialize() -> void:
+	NameGenerator.pinned = false
 	_forms()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2712027

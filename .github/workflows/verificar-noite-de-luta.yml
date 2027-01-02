@@ -18,6 +18,9 @@ jobs:
   # para o trabalho mais curto do mesmo assunto.
   verificar:
     runs-on: ubuntu-24.04
+    # A mesma semente dá sempre o mesmo par de atletas: o que se mede aqui é o corpo e a luta, não o nome (docs/NOMES.md).
+    env:
+      CAGEPULSE_ATLETAS: referencia
     timeout-minutes: 35
     defaults:
       run:
@@ -135,6 +138,9 @@ jobs:
           done
   verificar-boxe:
     runs-on: ubuntu-24.04
+    # A mesma semente dá sempre o mesmo par de atletas: o que se mede aqui é o corpo e a luta, não o nome (docs/NOMES.md).
+    env:
+      CAGEPULSE_ATLETAS: referencia
     timeout-minutes: 35
     defaults:
       run:
@@ -255,6 +261,9 @@ jobs:
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:
     runs-on: ubuntu-24.04
+    # A mesma semente dá sempre o mesmo par de atletas: o que se mede aqui é o corpo e a luta, não o nome (docs/NOMES.md).
+    env:
+      CAGEPULSE_ATLETAS: referencia
     timeout-minutes: 35
     defaults:
       run:
@@ -329,6 +338,9 @@ jobs:
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
   transmissao-golpes:
     runs-on: ubuntu-24.04
+    # A mesma semente dá sempre o mesmo par de atletas: o que se mede aqui é o corpo e a luta, não o nome (docs/NOMES.md).
+    env:
+      CAGEPULSE_ATLETAS: referencia
     timeout-minutes: 35
     defaults:
       run:
@@ -383,6 +395,9 @@ jobs:
           bash tools/ci_run.sh pele-3d res://tools/skin_sheet.gd
   transmissao-corpo:
     runs-on: ubuntu-24.04
+    # A mesma semente dá sempre o mesmo par de atletas: o que se mede aqui é o corpo e a luta, não o nome (docs/NOMES.md).
+    env:
+      CAGEPULSE_ATLETAS: referencia
     timeout-minutes: 35
     defaults:
       run:
@@ -629,6 +644,9 @@ jobs:
   # e quanto custa montar cada quadro.
   corpo-na-luta:
     runs-on: ubuntu-24.04
+    # A mesma semente dá sempre o mesmo par de atletas: o que se mede aqui é o corpo e a luta, não o nome (docs/NOMES.md).
+    env:
+      CAGEPULSE_ATLETAS: referencia
     timeout-minutes: 45
     defaults:
       run:
@@ -730,6 +748,8 @@ jobs:
           bash tools/ci_run.sh cartel-circuito-ficticio res://tools/design_shots.gd -- --runner=cartel_circuito_test --ficticio
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
       - name: Contato, movimento, transmissão, som e geração de atletas
+        env:
+          CAGEPULSE_ATLETAS: referencia
         run: |
           for prova in style_motion style_scout ink_reference photo_reference strike_path movement fabric_dynamics hair_motion portrait_detail skin_light profile_geometry regional_impact nomes_mma som_luta broadcast sole_contact; do
             bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
