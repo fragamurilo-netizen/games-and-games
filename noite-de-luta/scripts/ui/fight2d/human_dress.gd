@@ -1134,9 +1134,10 @@ func cloth() -> ShaderMaterial:
 				m.set_shader_parameter("folds_shade", FOLDS_SHADE)
 				m.set_shader_parameter("folds_on", 0.62)
 		"suit":
-			cut = Vector4(2.04, 0.20, 0.0, -0.24)
+			# O paletó é pano à parte (`shirt_3d.gd`); daqui só se vê a calça.
+			cut = Vector4(2.04, 0.20, 0.0, -0.30)
 			upper = Vector4(2.0, 1.93, 0.17, 1.0)
-			main = r.shirt.darkened(0.1)
+			main = r.shorts
 			stripe = 0.0
 		"ring":
 			cut = Vector4(0.20, 0.03, 0.0, -0.18)

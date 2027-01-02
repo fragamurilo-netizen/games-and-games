@@ -1266,9 +1266,9 @@ void fragment() {
 			float liner = feature(vec2(eye.x - .030, upper), vec2(.170, .020));
 			float wing = feature(vec2(eye.x - .165, upper - .005 - .5 * (eye.x - .165)), vec2(.052, .017));
 			float shadow = feature(vec2(eye.x - .02, upper - .062), vec2(.190, .066));
-			accent *= mix(vec3(1.), vec3(.60, .47, .46), glam * .85 * shadow);
+			accent *= mix(vec3(1.), vec3(.80, .70, .68), glam * .8 * shadow);
 			accent *= 1. - glam * .72 * max(liner, wing);
-			accent *= mix(vec3(1.), vec3(1.02, .89, .90), glam * feature(vec2(abs(tp.z) - .46, tp.y - 6.99 - .35 * (abs(tp.z) - .46)), vec2(.20, .11)));
+			accent *= mix(vec3(1.), vec3(1.01, .94, .945), glam * feature(vec2(abs(tp.z) - .46, tp.y - 6.99 - .35 * (abs(tp.z) - .46)), vec2(.20, .11)));
 		}
 		accent *= 1. + vec3(.03,-.055,-.045) * blush * (complexion.y - .41) * (1. - beard);
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));

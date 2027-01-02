@@ -485,7 +485,7 @@ func _build_it() -> void:
 		from = []
 	_sketching = false
 	_out = {}
-	_task = BackTasks.start(_make.bind(_world, _job.f, rig, from, _out), "corpo do criador")
+	_task = BackTasks.start(_make.bind(_world, _job.f, rig, from, _out), "corpo do criador", _out)
 
 
 ## Fora da linha principal.

@@ -160,6 +160,9 @@ func wear(on: bool) -> void:
 static func look_of(r: Rig2D) -> Dictionary:
 	var look := r.tee_look.duplicate()
 	look.merge({"main": r.tee_cloth if r.tee else r.shirt, "trim": r.trim})
+	if r.outfit == "suit":
+		# O molde é o do moletom de manga comprida; lapela, botão e camisa por baixo são do desenho.
+		return {"piece": "moletom", "length": 1.0, "main": r.shirt, "trim": r.trim, "jacket": 1 if r.duty == "locutor" else (0 if r.fem else 2)}
 	if r.outfit == "walk" and not look.has("piece"):
 		look["piece"] = r.cloth_piece()
 	if String(look.get("piece", "")) != "":
@@ -178,7 +181,8 @@ func dress(look: Dictionary) -> void:
 	mat.set_shader_parameter("trim_c", look.get("trim", Color("#C8A040")))
 	mat.set_shader_parameter("rib_c", look.get("rib", main))
 	mat.set_shader_parameter("ink_c", look.get("ink", Color("#23252B") if main.get_luminance() > 0.45 else Color("#EDEBE4")))
-	mat.set_shader_parameter("piece", ["", "roupao", "moletom"].find(kind))
+	mat.set_shader_parameter("piece", 3 if look.has("jacket") else ["", "roupao", "moletom"].find(kind))
+	mat.set_shader_parameter("neckwear", int(look.get("jacket", 0)))
 	mat.set_shader_parameter("design", int(look.get("design", 0)))
 	mat.set_shader_parameter("seed", float(posmod(int(look.get("seed", 0)), 97)) / 97.0)
 	mat.set_shader_parameter("worn", float(look.get("worn", 0.25)))
