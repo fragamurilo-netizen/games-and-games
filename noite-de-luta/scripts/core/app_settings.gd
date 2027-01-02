@@ -88,7 +88,6 @@ enum GraphicsProfile { AUTO, DETAIL, SPEED, MAXIMUM }
 static var pc_profile := GraphicsProfile.AUTO
 static var mobile_profile := GraphicsProfile.AUTO
 static var fight_quality: int = -1 # automático, desempenho, equilibrado, alto, ultra
-static var cover_filter := 1 # original, arena, preto e branco
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
 ## Sem os bonecos 2D: menus mostram retrato ou foto, e a luta corre só em texto.
@@ -228,7 +227,6 @@ static func _read(path: String = PATH) -> void:
 	mobile_profile = _read_profile(cfg, "perfil_celular")
 	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
 	GraphicsOptions.read(cfg)
-	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	mat_shadows = bool(cfg.get_value("jogo", "sombras_lona", mat_shadows))
 	fight_image = clampi(int(cfg.get_value("jogo", "imagem_luta", 0)), 0, 2) as FightImage
@@ -299,7 +297,6 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "perfil_celular", mobile_profile)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
 	GraphicsOptions.write(cfg)
-	cfg.set_value("jogo", "filtro_capa", cover_filter)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.set_value("jogo", "visual_336", true)

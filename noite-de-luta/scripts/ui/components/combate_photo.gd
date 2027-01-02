@@ -2,8 +2,7 @@ extends Control
 ## Foto de imprensa. Mantém a identidade da ficha e recorta a cena para a
 ## largura da matéria. Não salva capturas de tela no mundo da carreira.
 enum { ARENA, GYM, CAGE, PRESS, TUNNEL, STUDIO }
-const PLATE := preload("res://assets/ui/menu/bastidores.png")
-const STAGE := preload("res://assets/ui/eventos/noites.png")
+const PLACES := [ArenaArt.Scene.ARENA, ArenaArt.Scene.GYM, ArenaArt.Scene.DUEL, ArenaArt.Scene.ARENA, ArenaArt.Scene.TUNNEL, ArenaArt.Scene.CAGE]
 var _scene := ARENA
 var _faces: Array[Portrait] = []
 
@@ -88,9 +87,4 @@ func _draw() -> void:
 				var alt := (row+j)%2==0
 				draw_string(font, at, "CAGEPULSE" if alt else "COMBATE", HORIZONTAL_ALIGNMENT_CENTER, unit*2.4, px, Color("#515861") if alt else Color("#723138"))
 		return
-	var tex := STAGE if _scene in [TUNNEL,STUDIO] else PLATE
-	var idx := 2 if _scene==TUNNEL else (1 if _scene==STUDIO else _scene)
-	var region := Vector2(tex.get_width()-6, tex.get_height()/3.0-6)
-	var target := size * minf(region.x/size.x, region.y/size.y)
-	var top := Vector2(3, idx*tex.get_height()/3.0+3) + (region-target)*0.5
-	draw_texture_rect_region(tex,rect,Rect2(top,target),Color(0.76,0.78,0.82))
+	ArenaArt.paint(self, rect, PLACES[_scene], 0.92, -1.0, ArenaArt.PAPER)

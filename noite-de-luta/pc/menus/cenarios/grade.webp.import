@@ -2,28 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvcqbxluooge5"
-path="res://.godot/imported/perfil-placa-escuro.jpg-e077f3a876c31d3f137cadffbf554f52.ctex"
+uid="uid://b3fns242aa0wq"
+path="res://.godot/imported/grade.webp-c059a59b999620d1bd2b4659eb11ea89.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/atributos/perfil-placa-escuro.jpg"
-dest_files=["res://.godot/imported/perfil-placa-escuro.jpg-e077f3a876c31d3f137cadffbf554f52.ctex"]
+source_file="res://pc/menus/cenarios/grade.webp"
+dest_files=["res://.godot/imported/grade.webp-c059a59b999620d1bd2b4659eb11ea89.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

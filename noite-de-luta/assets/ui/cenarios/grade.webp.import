@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqf36d6noxe5h"
-path="res://.godot/imported/estrelas.png-5c4755875c3d1e74f78167183623b2fd.ctex"
+uid="uid://coxrtrs58tsng"
+path="res://.godot/imported/grade.webp-5ca10f8bdfcd611f98d70a7a64e14c52.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/menu/estrelas.png"
-dest_files=["res://.godot/imported/estrelas.png-5c4755875c3d1e74f78167183623b2fd.ctex"]
+source_file="res://assets/ui/cenarios/grade.webp"
+dest_files=["res://.godot/imported/grade.webp-5ca10f8bdfcd611f98d70a7a64e14c52.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.92
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
