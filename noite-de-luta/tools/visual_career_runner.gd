@@ -150,15 +150,12 @@ func _ready() -> void:
 		await _capture("ultima")
 		await _tap("Última luta")
 		await _frames(8)
-		_check(UIManager.has_modal(), "Acesso direto à lista")
-		var page: Node = UIManager.top_modal() if UIManager.has_modal() else UIManager.current()
-		var label := page.find_child("FightEventTitle", true, false) as Label
+		_check(UIManager.current().scroll().scroll_vertical > 0, "Acesso direto à lista")
+		var label := UIManager.current().find_child("FightEventTitle", true, false) as Label
 		_check(label != null and " vs. " in label.text and label.get_visible_line_count() > 0, "Nome do evento na ficha")
 		var loaded := Fighter.from_dict(athlete.to_dict())
 		_check(loaded.history.back().get("bill", "") == RealOrgs.title_of(w, ev), "Nome gravado no histórico")
 		await _capture("historico")
-		UIManager.close_all_modals()
-		await _frames()
 		UIManager.push("fight", {"bout": first.id, "spectator": true})
 		await _frames(8)
 		await _capture("luta")

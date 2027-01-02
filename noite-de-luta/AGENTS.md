@@ -193,6 +193,10 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 
 - GDScript com tipos estáticos onde der, `class_name` para sistemas e componentes, tabs.
 - **`trait` é palavra reservada no Godot 4.7.** Não use como nome.
+- **Interface desde a 4.63.0: cartaz e fita.** Todo menu fora da luta usa as peças de `scripts/ui/poster/` e
+  `scripts/ui/options/`. Leia [docs/INTERFACE_CARTAZ.md](docs/INTERFACE_CARTAZ.md) antes de fazer ou mexer numa tela:
+  ele diz qual peça usar para cada coisa, o que não entra e como fotografar. Onde as regras abaixo (abas, filtros,
+  identidade) falarem de `UIKit.segment`, `UIKit.setting`, `UIKit.ink_card`, Barlow nos menus ou cartão, vale o guia.
 - **Abas, filtros e ajustes** (3.92.0). Cada um tem um jeito só:
   - Seção de uma tela é `BaseScreen.sections(itens, atual, cb)`: aba com filete vermelho. Ela encosta
     embaixo da barra de cima quando a lista rola, troca com arrasto lateral e cuida da rolagem; o `cb`

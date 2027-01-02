@@ -169,6 +169,7 @@ func beside(head: Control, share := 0.6) -> VBoxContainer:
 	row.add_child(page)
 	c.add_child(row)
 	look.hold(_scroll_node, _margin_node)
+	look.cover = _section_strip if is_instance_valid(_section_strip) and _strip_alone() else null
 	return page
 
 
