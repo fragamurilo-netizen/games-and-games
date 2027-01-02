@@ -562,7 +562,10 @@ static func refuse(w: GameWorld, f: Fighter) -> void:
 static func estreia(w: GameWorld, f: Fighter) -> Dictionary:
 	if not Calendar.ufc_calendar(w):
 		return {}
-	var at := maxi(w.week + 16 + absi(hash([w.seed, f.id, w.week, "estreia"])) % 21, Matchmaker.free_from(w, f))
+	var wait := 16 + absi(hash([w.seed, f.id, w.week, "estreia"])) % 21
+	if w.role == "atleta" and w.is_user_fighter(f):
+		wait = 9 + wait % 6 # O jogador espera um camp, não meio ano: a estreia rápida também acontece.
+	var at := maxi(w.week + wait, Matchmaker.free_from(w, f))
 	var best := {}
 	var best_d := INF
 	for wk in range(maxi(w.week + 3, at - 4), at + 6):

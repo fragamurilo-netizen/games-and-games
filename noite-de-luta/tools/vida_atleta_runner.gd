@@ -1237,6 +1237,8 @@ func _contender() -> void:
 	for b: Bout in Cs.night(w, ev):
 		print("  ", w.fighter(b.a).short_name(), " x ", w.fighter(b.b).short_name(), " -> ", w.fighter(int(b.result.winner_id)).short_name() if int(b.result.winner_id) >= 0 else "-", " ", b.result.method, " ", b.result.contrato)
 	var start := Time.get_ticks_msec()
+	if "--papel" in OS.get_cmdline_user_args():
+		AppSettings.no_rigs = true
 	UIManager.push("contender_night")
 	var s := UIManager.current()
 	if not check(s.screen_name == "contender_night", "Tela da noite"):
@@ -1378,13 +1380,28 @@ func _poses() -> void:
 			await shot("%02d-%s-%d" % [i, q[0], side])
 
 
+## Luta do Contender Series daqui a três semanas: pesagem fechada na segunda e luta na terça.
+func _book_series() -> Bout:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	w.bouts.erase(f.bout_id)
+	f.bout_id = -1
+	f.promo = {}
+	Promotions.dwcs_event(w, w.week + 3)
+	var foe: Fighter = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and not c.retired)[0]
+	for e: FightEvent in Calendar.events_in_week(w, w.week + 3):
+		if e.kind == "dwcs":
+			return Matchmaker.make_bout(w, e, f, foe)
+	return null
+
+
 ## A semana da luta jogada: `--passo=coletiva --n=2 --fotos=1,4,8`. O robô responde certo; `--mal` responde errado.
 func _promo() -> void:
 	const Promo := preload("res://scripts/systems/athlete_promo.gd")
 	const Rt := preload("res://scripts/systems/athlete_camp.gd")
 	var w := GameManager.world
 	var f := Mode.selected(w)
-	var b := _book_fight()
+	var b := _book_series() if "--serie" in OS.get_cmdline_user_args() else _book_fight()
 	if not check(b != null, "Luta marcada"):
 		return
 	var step := arg("passo", "coletiva")
