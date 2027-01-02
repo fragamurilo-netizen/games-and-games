@@ -520,6 +520,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		+ (FightSkills.rating(f, "jab") - FightSkills.rating(f, "grade")) / 38.0, -1.0, 1.0)
 	r.manner["level_change"] = clampf((FightSkills.rating(f, "entrada") - f.a("chutes")) / 32.0, -1.0, 1.0)
 	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
+	MovesDesign.on_rig(r, f)
 	r.pose = r.stance()
 	return r
 

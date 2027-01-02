@@ -211,6 +211,8 @@ static func card(f: Fighter) -> Dictionary:
 	if f == null:
 		return {}
 	var id := f.face_seed ^ (f.id * 7919) ^ (f.history.size() * 104729) ^ f.base.hash() ^ (f.base2.hash() << 1) ^ f.last.hash()
+	if f.vida.has(StrikesDesign.KEY):
+		id ^= hash(f.vida[StrikesDesign.KEY])
 	_lock.lock()
 	var c: Variant = _cards.get(id)
 	if c == null:
@@ -242,7 +244,7 @@ static func blend(f: Fighter, p: Dictionary) -> void:
 	var c := card(f)
 	var tr: Dictionary = p["traits"]
 	for t: String in (c["t"] as Dictionary):
-		tr[t] = minf(1.0, float(tr.get(t, 0.0)) + float(c["t"][t]))
+		tr[t] = clampf(float(tr.get(t, 0.0)) + float(c["t"][t]), 0.0, 1.0)
 	var td: Dictionary = p["td"]
 	for t: String in (c["td"] as Dictionary):
 		td[t] = float(td.get(t, 0.0)) + float(c["td"][t])
@@ -265,10 +267,18 @@ static func blend(f: Fighter, p: Dictionary) -> void:
 ## Guarda da luta 3D para `Rig2D.capture_style`. Vazio: vale a da escola.
 static func guard(f: Fighter, family: String) -> Dictionary:
 	var g := _guard(f, family)
-	if g.is_empty():
+	var mine := MovesDesign.of(f)
+	if g.is_empty() and mine.is_empty():
 		return g
 	g = g.duplicate()
 	g["speed"] = pace(float(g.get("speed", 1.0)))
+	if not mine.is_empty() and not no_guard:
+		if _capture == null:
+			_capture = load(CAPTURE)
+		var styles: Dictionary = _capture.get_script_constant_map()["STYLES"]
+		if not g.has("idle"):
+			g = (styles.get(family, styles["mma"]) as Dictionary).duplicate()
+		g = MovesDesign.guard(g, mine, styles)
 	return g
 
 
@@ -364,6 +374,10 @@ static func mat_name(f: Fighter) -> String:
 static func _build(f: Fighter) -> Dictionary:
 	var slug := key(f)
 	var row: Dictionary = _rows().get(slug, {}) if slug != "" else {}
+	# O que o jogador escreveu na Oficina vale por cima de tudo.
+	var mine := StrikesDesign.of(f)
+	if not mine.is_empty():
+		row = StrikesDesign.over(row, mine)
 	# O sorteio do atleta real sai do nome do personagem fictício dele, que é o mesmo no Mundo real, no mundo
 	# fictício e na edição da loja: os três caem no mesmo jeito. O gerado usa o rosto e o nascimento.
 	var seed_v := hash([f.face_seed, f.birth_year, f.birth_month, "estilo proprio"])
@@ -425,10 +439,13 @@ static func _build(f: Fighter) -> Dictionary:
 	# Combinações: as escritas à mão, depois as do jeito e a da entrada de queda.
 	var combos: Array = []
 	for steps: Variant in row.get("combos", []):
+		var made := {}
 		if steps is Array and combos.size() < 2:
-			var made := _combo(steps, "", COMBO_W[combos.size()])
-			if not made.is_empty():
-				combos.append(made)
+			made = _combo(steps, "", COMBO_W[combos.size()])
+		elif steps is Dictionary:
+			made = _combo(steps.s, steps.after, steps.w)
+		if not made.is_empty():
+			combos.append(made)
 	var options: Array = (stand.combos as Array).duplicate()
 	options.sort_custom(func(x: Array, y: Array) -> bool: return _noise(seed_v, "serie " + str(x[0])) > _noise(seed_v, "serie " + str(y[0])))
 	for option: Array in options:
@@ -496,8 +513,11 @@ static func _build(f: Fighter) -> Dictionary:
 		change["lead"] = (change.lead as Vector3) + Vector3(lerpf(-0.06, 0.06, _noise(seed_v, "frente x")), lerpf(-0.09, 0.09, _noise(seed_v, "frente y")), 0.0)
 		change["rear"] = (change.rear as Vector3) + Vector3(0.0, lerpf(-0.06, 0.06, _noise(seed_v, "tras y")), 0.0)
 		change["speed"] = float(change.speed) * lerpf(0.94, 1.07, _noise(seed_v, "ritmo"))
-	return {"pe": pe, "entrada": entrada, "chao": chao, "armas": armas, "k": k_of, "combos": combos, "td": td, "subs": subs, "t": marks,
+	var out := {"pe": pe, "entrada": entrada, "chao": chao, "armas": armas, "k": k_of, "combos": combos, "td": td, "subs": subs, "t": marks,
 		"guarda": change, "linha": String(row.get("linha", "")), "mao": not row.is_empty()}
+	if not mine.is_empty():
+		StrikesDesign.finish(out, mine)
+	return out
 
 
 static func _add(into: Dictionary, more: Dictionary) -> void:

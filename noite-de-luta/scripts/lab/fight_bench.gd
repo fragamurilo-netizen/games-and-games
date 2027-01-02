@@ -35,6 +35,8 @@ var shots: Array = []
 ## Passo de cada quadro medido. Na linha de comando fica em 1/30, para as imagens andarem mais.
 var step := STEP
 var look := {} ## Ajustes de corpo dos dois atletas (chaves `an_*` do editor).
+var dressing := Callable() ## Chamado com (atleta, lado) antes de a cena montar: a Oficina veste aqui a criação da vez.
+var who: Array[Fighter] = [] ## Atletas da cena no lugar dos do `pair`.
 ## Estado forçado na prévia: suor, cansaço, sangue, hematoma e inchaço (0 a 1). Só no laboratório.
 var condition := {}
 var fighters: Array[Fighter] = [] ## Os dois atletas da cena montada.
@@ -96,13 +98,17 @@ func cancel() -> void:
 
 
 func _cast(w: GameWorld) -> Array[Fighter]:
-	var who: Array = PAIRS[pair]
+	var cast: Array = PAIRS[pair]
 	var made: Array[Fighter] = []
 	for i in 2:
-		var f := FighterGenerator.make(w, who[i][0], [82.0, 79.0][i], [27, 29][i], false, who[i][2])
-		f.base = who[i][1]
+		var f := FighterGenerator.make(w, cast[i][0], [82.0, 79.0][i], [27, 29][i], false, cast[i][2])
+		f.base = cast[i][1]
 		f.southpaw = false
 		f.look.merge(look, true)
+		if i < who.size() and who[i] != null:
+			f = Fighter.from_dict(who[i].to_dict())
+		if dressing.is_valid():
+			dressing.call(f, i)
 		made.append(f)
 	return made
 
