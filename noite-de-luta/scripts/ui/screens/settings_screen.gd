@@ -16,6 +16,8 @@ var _photo: InkPhoto
 var _stage: Control
 var _preview: FightPreview
 var _hint: Label
+## O que a página deixa parado acima da frase (o peso dos ajustes de gráficos).
+var _foot := UIKit.vbox(0)
 var _strip_box: VBoxContainer
 var _rail: Array[PosterButton] = []
 var _list: OptionList
@@ -52,12 +54,36 @@ func refresh() -> void:
 	c.add_theme_constant_override(&"separation", 0)
 	_list = _page(_tab)
 	c.add_child(_list)
-	_list.hinted.connect(func(words: String): _hint.text = words)
+	_list.hinted.connect(_told)
+	_list.unfolded.connect(_reveal)
 	_hint.text = ""
+	UIKit.clear(_foot)
+	if _list.foot != null:
+		_foot.add_child(_list.foot)
 	_photo_row = null if _tab != "dados" else _photo_row
 	_sync_rail()
 	if _preview == null:
 		_photo.paste(MenuShots.photo(ART[_tab]), MenuShots.focus(ART[_tab]))
+
+
+## A linha escolhida explica o ajuste no pé, e a luta de amostra se aproxima do assunto dela.
+func _told(words: String) -> void:
+	_hint.text = words
+	if _preview != null and is_instance_valid(_list.current):
+		_preview.frame(String(_list.current.get_meta(&"scene", "trocacao")))
+
+
+## O assunto que abriu traz as linhas dele para a vista, sem perder a linha em que o dedo está.
+func _reveal(row: OptionRow) -> void:
+	if not row.opened:
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(row) or not is_inside_tree():
+		return
+	var seen := row.kids.filter(func(k: OptionRow) -> bool: return k.visible)
+	if not seen.is_empty():
+		scroll().ensure_control_visible(seen.back())
+	scroll().ensure_control_visible(row)
 
 
 func _wide() -> bool:
@@ -72,6 +98,7 @@ func _build_frame() -> void:
 	var sc := scroll()
 	if is_instance_valid(_frame):
 		sc.get_parent().remove_child(sc)
+		_foot.get_parent().remove_child(_foot)
 		_frame.queue_free()
 		_preview = null
 	else:
@@ -114,6 +141,7 @@ func _portrait(sc: ScrollContainer) -> Control:
 	_margins(gutter)
 	v.add_child(sc)
 	_hint.custom_minimum_size.y = 62
+	v.add_child(UIKit.margin(_foot, gutter, 8, gutter, 0))
 	v.add_child(UIKit.margin(_hint, gutter, 0, gutter, 8))
 	return v
 
@@ -143,6 +171,7 @@ func _landscape(sc: ScrollContainer) -> Control:
 	mid.add_child(UIKit.gap(12 if short else 44))
 	mid.add_child(sc)
 	_hint.custom_minimum_size.y = 52 if short else 74
+	mid.add_child(UIKit.margin(_foot, 30 if short else 54, 8, 30, 0))
 	mid.add_child(UIKit.margin(_hint, 30 if short else 54, 0, 30, 6 if short else 20))
 	h.add_child(mid)
 	_photo.torn = Vector4(42, 0, 0, 0)
