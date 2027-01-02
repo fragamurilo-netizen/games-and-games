@@ -14285,6 +14285,67 @@ func _crowd_react(kind: String, db: float) -> void:
 	Sfx.react(kind, db)
 
 
+## O "Uh, vai morrer!" das noites no Brasil. A casa puxa quando alguém está mesmo em apuros: cambaleando, caído com o outro
+## por cima há tempo, acuado no fim do round, e também na abertura de um brasileiro contra alguém de fora. Canta por quem
+## ela torce: o estrangeiro batendo num brasileiro ouve silêncio. Nada aqui toca o sorteio da carreira.
+var _chant_wait := 0.0
+var _chant_hold := 0.0
+var _chant_top := 0.0
+var _chant_open := false
+
+
+## O país da noite. No boxe só a cidade é conhecida.
+func house_nation() -> String:
+	if _ev != null:
+		return _ev.nation
+	return String(bout_info.get("nation", "BRA" if String(bout_info.get("city", "")) == "São Paulo" else ""))
+
+
+## Quanto a casa quer cantar por `a` em cima do outro, de 0 a 1.
+func _house_side(a: int) -> float:
+	var mine := _nat(a) == "BRA"
+	var other := _nat(1 - a) == "BRA"
+	if mine:
+		return 1.0 if not other else 0.6
+	return 0.0 if other else 0.35
+
+
+func _home_chant(delta: float) -> void:
+	_chant_wait = maxf(0.0, _chant_wait - delta)
+	if house_nation() != "BRA" or _ended or _between or intro or in_replay() or time_scale > 1.5:
+		_chant_hold = 0.0
+		_chant_top = 0.0
+		return
+	var on_mat := String(st["pos"]) == "chao"
+	var top := int(st["top"])
+	_chant_top = _chant_top + delta if on_mat and top >= 0 else 0.0
+	var left := UfcTv._secs(String(bug.get("clock", "5:00"))) if not bug.is_empty() else 300
+	# Quem está por cima agora, e com que força.
+	var who := -1
+	var need := 0.5
+	for i in 2:
+		if float(rock[i]) > 0.42:
+			who = 1 - i
+	if who < 0 and on_mat and top >= 0 and _chant_top > 9.0 and _hype > 0.22:
+		who = top
+		need = 1.2
+	elif who < 0 and left <= 14 and left > 7 and _hype > 0.34:
+		who = int(_act.get("side", -1)) if not on_mat else top
+		need = 0.8
+	elif who < 0 and not _chant_open and _round_now <= 1 and left < 292 and left > 270 and _hype < 0.5:
+		# A abertura: só com um brasileiro contra alguém de fora.
+		who = 0 if _house_side(0) >= 1.0 else (1 if _house_side(1) >= 1.0 else -1)
+		need = 1.5
+	_chant_hold = _chant_hold + delta if who >= 0 and who < 2 else 0.0
+	if who < 0 or who > 1 or _chant_hold < need or _chant_wait > 0.0:
+		return
+	# Cada ocasião tem uma chance só; se a casa não puxou, espera a próxima.
+	_chant_wait = 9.0
+	_chant_open = true
+	if _snd_rng.randf() < _house_side(who):
+		Sfx.death_chant()
+
+
 ## De quem é o ouvido: o atleta que a pessoa comanda. Vendo a luta dos outros, de ninguém (-1).
 var _ear := -1
 
@@ -14326,6 +14387,7 @@ func _tick_sound(delta: float) -> void:
 	if _audible():
 		# A torcida acompanha a empolgação do palco (sobe no golpe grande, desce devagar).
 		Sfx.crowd(0.16 + 0.84 * _hype if not _between else 0.12 + 0.3 * _hype)
+		_home_chant(delta)
 
 
 ## A amostra descreve a superfície. A carga de quem bate comprime o tecido um

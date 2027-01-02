@@ -633,13 +633,14 @@ def main():
         s.update(quedas(Rng(4252)))
     if only in ("", "sinos"):
         s.update(sinos())
-    if only in ("", "torcida", "lacos"):
+    # A torcida do jogo é gravada desde a 4.63 (gera_torcida.py). A sintetizada só sai com `--so=torcida`, e escreve por cima dela.
+    if only in ("torcida", "lacos"):
         s.update(torcida_lacos(Rng(4253)))
-    if only in ("", "torcida", "reacoes"):
+    if only in ("torcida", "reacoes"):
         s.update(torcida_reacoes(Rng(4254)))
-    if only in ("", "torcida", "solta"):
+    if only in ("torcida", "solta"):
         s.update(torcida_solta(Rng(4255)))
-    if only in ("", "torcida", "reacoes"):
+    if only in ("torcida", "reacoes"):
         for name in VELHOS:
             for ext in ("", ".import"):
                 path = os.path.join(OUT, name + ext)
