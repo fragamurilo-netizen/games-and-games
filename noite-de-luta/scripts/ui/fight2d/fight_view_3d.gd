@@ -3257,6 +3257,11 @@ func _present(i: int) -> Dictionary:
 	return {"walk": out, "acts": {"na": 0.0, "fa": 0.0}}
 
 
+## Árbitro refeito em quadros alternados, e o tempo que ele ainda não viveu.
+var _ref_skip := false
+var _ref_owed := 0.0
+
+
 func _stage_cast() -> void:
 	for fig: Dictionary in _cast.values():
 		fig.root.visible = false
@@ -3275,6 +3280,7 @@ func _stage_cast() -> void:
 	var check := brain.inspecting() if live else -1
 	_scene = "luta"
 	_subjects = _figs
+	var paired_up := _figs.size() == 2 and not brain._loc_on() and not corner
 	if not _ref_fig.is_empty():
 		_ref_fig.root.visible = not walk and not brain._loc_on() and not corner
 		if _ref_fig.root.visible:
@@ -3348,10 +3354,21 @@ func _stage_cast() -> void:
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()
-			_ref_on = true
 			_ref_turned = loose or _ref_cross.x > 0.0 or running
-			_pose_fighter(_ref_fig, -_ref_back)
-			_ref_on = false
+			# No celular o árbitro que só observa é refeito um quadro sim, outro não: ele anda devagar e fica atrás da dupla.
+			# Quando ele age (conta, separa, para a luta, examina) volta a ser refeito em todos.
+			_ref_skip = live and paired_up and not _snap and not _ref_skip and not brain._ended and not down and check < 0 and not rush \
+				and not brain.is_counting() and _ref_cross.x <= 0.0 and brain._intro_p() < 0.0 and FightQuality.of("corpo") <= FightQuality.BALANCED
+			if _ref_skip:
+				_ref_owed += _dt
+			else:
+				var beat := _dt
+				_dt += _ref_owed
+				_ref_owed = 0.0
+				_ref_on = true
+				_pose_fighter(_ref_fig, -_ref_back)
+				_ref_on = false
+				_dt = beat
 	if walk:
 		var who := brain._wk.who()
 		for pole: WalkoutFlag in _flags.values():
