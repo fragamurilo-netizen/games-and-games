@@ -90,6 +90,7 @@ varying float gleam; // água com volume: gota e fio, que refletem a lâmpada co
 varying float coat_k; // película contínua do corpo encharcado
 varying float oil_map;
 varying float translucency;
+varying float ear_edge; // orelha inteira, com as dobras de dentro
 varying float scatter;
 varying float displacement;
 varying float response_dm;
@@ -1532,6 +1533,7 @@ void fragment() {
 	}
 	// Transmissão no pavilhão da orelha e na asa do nariz.
 	// Evitar tingir o restante do crânio ou o cabelo a contraluz.
+	ear_edge = ear;
 	translucency = (.36 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
 		* (1. - covered_sky) * gore * (.65 + .35*light_skin);
 	// O sangue sob a pele espalha mais vermelho que azul. Cavidades,
@@ -1616,7 +1618,8 @@ void light() {
 	float diffuse = .823 + .114 * retro * ROUGHNESS * (1. - moisture);
 	// Beira da orelha: é a única parte que escapa da sombra da própria cabeça, e virava um risco branco de um pixel.
 	// A cartilagem é fina e deixa a luz passar, avermelhada, em vez de devolver tudo.
-	vec3 brim = mix(vec3(1.), vec3(.15, .07, .05), smoothstep(.10, .30, translucency) * (1. - smoothstep(.40, .92, dot(VIEW, LIGHT))));
+	float thin = max(smoothstep(.10, .30, translucency), smoothstep(.2, .6, ear_edge)) * (1. - smoothstep(.40, .92, dot(VIEW, LIGHT)));
+	vec3 brim = mix(vec3(1.), vec3(.15, .07, .05), thin);
 	DIFFUSE_LIGHT += (soft * diffuse * brim + through * vec3(.20,.060,.036)) * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
@@ -1682,6 +1685,6 @@ void light() {
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;
 		shine /= 1. + shine * mix(mix(6.7, 4.57, moisture), 2.3, max(gleam, .75 * coat_k));
-		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * (1. - .94 * thin) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

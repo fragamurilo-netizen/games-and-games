@@ -184,6 +184,8 @@ float hair_edge(vec3 p) {
 	if (hair_a.x > .07 && hair_c.x + hair_c.y + soft_line + tie.w < .5 && p.x > .5) {
 		jag = (.24 * (hn(vec3(p.z * 8.5 + scalp_growth.z * 7., p.y * 1.6, 3.)) - .5) + .10 * (hn(vec3(p.z * 23., p.y * 3., scalp_growth.w * 5.)) - .5))
 			* smoothstep(.62, 1., p.x) * smoothstep(7.5, 7.75, p.y);
+		// Fio curto não faz mecha: a beira anda milímetros, não um dente de serra.
+		jag *= mix(.22, 1., smoothstep(.12, .40, hair_a.x));
 	}
 	// Nela e no cabelo preso a beira é fina: pontas de um milímetro, não mechas.
 	jag += .085 * max(soft_line, tie.w) * (hn(vec3(p.z * 19. + scalp_growth.z * 5., p.y * 2., 9.)) - .5) * smoothstep(.55, .9, p.x);
