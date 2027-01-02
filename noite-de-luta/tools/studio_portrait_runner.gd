@@ -223,7 +223,7 @@ func _editor() -> void:
 	var sample := Fighter.from_dict(f.to_dict().duplicate(true))
 	var expected := Portraits.key_of(Portraits.spec_of(w, sample), 2)
 	UIManager.goto("settings")
-	UIManager.push("look", {"id": f.id, "sample": sample, "tab": "rosto"})
+	UIManager.push("wardrobe", {"id": f.id, "sample": sample, "tab": "rosto"})
 	var page: Variant = UIManager.current()
 	page._set_view("todos")
 	for step in 4:

@@ -17,14 +17,9 @@ func _check(ok: bool, reason: String) -> void:
 
 
 func _controls(w: GameWorld, f: Fighter) -> void:
-	var ui = load("res://scripts/ui/components/weekly_review_kit.gd")
-	var panel: Control = ui.profile(w, f)
-	_check(panel != null and panel.find_child("Tap",true,false) != null, "Atalhos da ficha")
-	panel.free()
-	var prep: Control = ui.training(w, f)
-	_check((prep == null) == w.is_president(), "Risco na aba de treino")
-	if prep != null:
-		prep.free()
+	var review = load("res://scripts/systems/weekly_review.gd")
+	_check(not (review.review(w, f).get("items", []) as Array).is_empty(), "Prioridades da ficha")
+	_check((review.training(w, f) as Dictionary).is_empty() == w.is_president(), "Risco na aba de treino")
 	var page: Node = load("res://scripts/ui/screens/assistant_screen.gd").new()
 	var body := VBoxContainer.new()
 	page.add_child(body)

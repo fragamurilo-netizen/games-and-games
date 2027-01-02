@@ -79,7 +79,7 @@ func _ready() -> void:
 		var kg := sample.natural_kg
 		var initial := f.look.duplicate(true)
 		var copy := sample.look.duplicate(true)
-		UIManager.push("look", {"id":f.id, "sample":sample, "accept":func(v): _accepted = v, "tab":"estudio"})
+		UIManager.push("wardrobe", {"id":f.id, "sample":sample, "accept":func(v): _accepted = v, "tab":"estudio"})
 		var page = UIManager.current()
 		if not is_instance_valid(page) or not page.has_method("_studio_pick"):
 			get_tree().quit(1)

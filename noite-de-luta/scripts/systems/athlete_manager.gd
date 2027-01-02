@@ -37,6 +37,10 @@ const PITCH := {
 	"grande": ["Senta: #opp, no #cid. Todo mundo vai ver.", "#opp. O card é grande. O telefone vai tocar por causa dessa."],
 	"cinturao": ["É a luta. #opp, valendo cinturão.", "Chegou a sua vez: #opp, cinturão na mesa."],
 }
+## O convite do Contender Series. Depois dele vem o motivo que os casamenteiros deram (`ContenderSeries.why`).
+const SERIES := ["Senta. O #serie ligou. Querem você contra #opp, numa terça, em Las Vegas.", "Para tudo: #serie. Você e #opp, Las Vegas, cinco lutas na noite.", "É aquela ligação. #serie, contra #opp. Uma noite para mudar tudo."]
+const SERIES_LATE := ["Corre: alguém saiu do #serie e sobrou a vaga contra #opp. Você topa sem camp inteiro?", "O #serie precisa de alguém para enfrentar #opp, e precisa agora."]
+const SERIES_TERM := ["Ninguém entra com contrato. Ganhar não garante; ganhar bonito quase sempre resolve.", "A bolsa é a de tabela. O que vale está no fim da noite: o presidente diz quem fica.", "Lembra: ele contrata quem procura o fim da luta."]
 const PROMOTER := ["Proposta: #opp, no #cid. Responde até o fim do prazo.", "Temos uma vaga contra #opp no #cid.", "#opp topou. Falta você. É no #cid."]
 const SALES := {
 	"quente": ["Vendendo sozinha. Não estraga falando demais.", "Abriram mais um setor. Por sua causa.", "Meu primo me pediu ingresso. Eu nem sabia que tinha primo."],
@@ -164,6 +168,16 @@ static func week(w: GameWorld, f: Fighter) -> void:
 		if ev == null or opp == null:
 			continue
 		var args := {"opp": opp.short_name(), "cid": Story.place_of(w, ev)}
+		if bool(o.get("dwcs", false)):
+			# Bolsa de tabela, sem o que negociar: o que ele tem para dizer é quem chamou, por que e o que está em jogo.
+			var who := voice(w, f)
+			var late := bool(o.get("substituto", false))
+			args["serie"] = ContenderSeries.nome()
+			Story.say(w, f, who, Story.one(w, "serie" + str(late), SERIES_LATE if late else SERIES), false, args)
+			if not late:
+				Story.say(w, f, who, I18n.t("O que eles disseram de você: %s") % ContenderSeries.why(w, f))
+			Story.say(w, f, who, Story.one(w, "serie_termo", SERIES_TERM), false, {}, {"o": int(o.id)})
+			continue
 		if p.is_empty():
 			Story.say(w, f, Story.contact(w, f, "promotor"), Story.one(w, "prop", PROMOTER), false, args, {"o": int(o.id)})
 			continue
@@ -176,6 +190,9 @@ static func week(w: GameWorld, f: Fighter) -> void:
 
 
 static func _hunt(w: GameWorld, f: Fighter, rumo: String) -> Array:
+	# Com a estreia combinada não há o que caçar: a noite já tem data.
+	if Matchmaker.debut_week(w, f) >= 0:
+		return []
 	var got: Array = Matchmaker._offer_set(w, f)
 	if got.is_empty():
 		return []

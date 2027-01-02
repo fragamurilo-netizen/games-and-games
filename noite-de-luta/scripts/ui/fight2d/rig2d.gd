@@ -162,6 +162,14 @@ var outfit := ""
 ## Na roupa da caminhada: 1 camiseta, 2 moletom (capuz caído nas costas), 3 moletom com o capuz na
 ## cabeça.
 var walk_top := 0
+
+
+
+## A peça de pano que a entrada pede em cima do calção (`shirt_3d.gd`): camiseta, moletom ou, no boxe, o roupão.
+func cloth_piece() -> String:
+	return "roupao" if boxing else ("moletom" if walk_top >= 2 else "")
+
+
 ## Passada: 1 é a base de luta (passos curtos e rápidos); maior dá o passo largo e calmo de quem
 ## anda (a ring girl desfilando).
 var step_k := 1.0
@@ -438,7 +446,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	var seen_eye: Variant = HumanPortrait.pack(shown).get("iris")
 	if seen_eye is Color:
 		r.face["eye"] = HumanPortrait.iris_of(seen_eye, r.face.get("eye", seen_eye))
-	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).is_empty():
+	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).all(func(k: String) -> bool: return k in FaceDesign.GROOMED):
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
 		r.face["real_key"] = RealPhotos.slug_of(f)
 		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(r.face.real_key)
@@ -589,7 +597,24 @@ static func _gear_color(f: Fighter, key: String, fallback: Color) -> Color:
 	return Wardrobe.SHORTS_COLORS[choice] if choice >= 0 and choice < Wardrobe.SHORTS_COLORS.size() else fallback
 
 
-func equip_boxer(f: Fighter, blue: bool) -> void:
+## Luva de boxe: onças, fecho de tira (treino e amador) ou de cadarço com fita (profissional), cor da palma e do vivo.
+var glove_oz := 10
+var glove_strap := false
+var glove_panel := Color.TRANSPARENT
+var glove_trim := Color.TRANSPARENT
+## Capacete do amador e do sparring.
+var headgear := false
+## Coquilha por cima do calção, só no treino e no sparring.
+var guard_out := false
+
+
+## Quanto cabelo sobra embaixo do capacete, de 0 a 1.
+func hair_bulk_under_gear() -> float:
+	return 0.0 if bald else clampf(float(hair_shape.get("top", 0.05)) * 4.0, 0.0, 1.0)
+
+
+## `bout`: "pro" (cadarço e fita, 8 onças até 66,7 kg e 10 acima), "amador" (tira, 10 ou 12) ou "treino" (tira, 14 ou 16).
+func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 	if not boxing:
 		hand_size *= 1.13
 	boxing = true
@@ -598,6 +623,22 @@ func equip_boxer(f: Fighter, blue: bool) -> void:
 	capture_style = {}
 	style_motion.set_boxing(String(f.look.get("bx_style","equilibrado")))
 	glove = _gear_color(f,"sh_glove",Color("#2E63CD") if blue else Color("#E6293B"))
+	var kg := float(DataDB.division(f.division).get("limit_kg", 70.0))
+	glove_strap = bout != "pro"
+	headgear = bout != "pro"
+	guard_out = bout == "treino"
+	match bout:
+		"amador": glove_oz = 10 if kg <= 64.0 else 12
+		"treino": glove_oz = 14 if kg <= 70.0 else 16
+		_: glove_oz = 8 if kg <= 66.7 else 10
+	# Cada um manda fazer a sua: palma e vivo mudam de atleta para atleta.
+	var bone := Color("#E9E5DC")
+	var night := Color("#17181C")
+	var gold := Color("#C29A45")
+	var sets := [[Color.TRANSPARENT, Color.TRANSPARENT], [bone, bone], [night, gold], [bone, night], [Color.TRANSPARENT, gold], [night, bone], [Color.TRANSPARENT, bone]]
+	var pair: Array = sets[posmod(hash([f.face_seed, "luva de boxe"]), sets.size())]
+	glove_panel = pair[0]
+	glove_trim = pair[1]
 	boxing_boot = _gear_color(f,"sh_boot",Color("#161D29") if (f.face_seed & 1) == 0 else Color("#E5E2D7"))
 	kit_cut = "board"
 	kit_fabric = clampi(int(f.look.get("sh_fabric",1)),0,Wardrobe.FABRICS.size()-1)
@@ -606,6 +647,9 @@ func equip_boxer(f: Fighter, blue: bool) -> void:
 		kit_stripe = true
 	if not f.look.has("sh_thread"):
 		kit_width = 1.22
+	# Calção de boxe é liso, com faixa de lado e cós largo. Desenho na coxa só se a pessoa escolheu.
+	if not f.look.has("sh_print"):
+		kit_pattern = 0
 
 
 ## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda
@@ -852,9 +896,10 @@ func dress_staff(job: String) -> void:
 	hand = skin
 	match job:
 		"arbitro":
+			# Preto de transmissão: camisa e calça quase iguais, com a luva azul-escura de vinil.
 			outfit = "ref"
-			shirt = Color("#2A2D36")
-			shorts = Color("#30333D")
+			shirt = Color("#191A1E")
+			shorts = Color("#17181C")
 			hand = Color("#5F7E95") if rng.randf() < 0.36 else Color("#5E7186")
 			trim = Color("#E4E6EF")
 		"medico":
@@ -1131,6 +1176,7 @@ func support_factor() -> float:
 # Velocidade angular filtrada de cada painel, em rad/s.
 var _panel_rate := Vector2.ZERO
 var _fabric_motion := FabricDynamics.new()
+var _hang_dt := 0.0
 var _drape := DrapeMotion.new()
 # A ativação fica no ator. O desenho e a reprise só leem o quadro pronto.
 var _activation := [Vector4.ZERO, Vector4.ZERO]
@@ -1476,6 +1522,20 @@ func secondary(dt: float) -> void:
 	for i in SOFT.size():
 		pose[SOFT[i]] = _flex_q[i]
 	if outfit == "" or outfit == "walk":
+		var cloth_step := SkinQuality.of("pano")
+		_hang_dt += dt
+		if cloth_step == 0:
+			_fabric_motion.reset(pose)
+			_drape.reset(pose, false)
+		# Simples: a mola do pano anda um quadro sim, um não, com o tempo dos dois.
+		if cloth_step == 0 or cloth_step == 1 and _hang_dt < 0.03:
+			_travel = velocity
+			_rise = rise
+			_mount = mount
+			return
+		if cloth_step == 1:
+			dt = _hang_dt
+		_hang_dt = 0.0
 		var waist_pull := _fabric_motion.step(dt, pose, mount, Vector2(velocity, rise), Vector2(accel, vertical), _panel_rate,
 			twist, seated, elastic, pattern, cloth, weave, fem, tension, damp, _hip_height / height_k, 0.39 * leg_k)
 		_drape.step(dt,pose,turn,twist,Vector2(velocity,rise),Vector2(accel,vertical),_panel_rate,

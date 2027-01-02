@@ -218,7 +218,7 @@ func _initialize() -> void:
 		tick += 1
 		if diary and tick % 30 == 0:
 			var act: Dictionary = st._act
-			print("%6.2f %s p=%.2f anda=%s segura=%s" % [real, act.get("type", "-"), float(act.get("p", 0.0)), st._walk_on(), st.holding()])
+			print("%6.2f %s p=%.2f anda=%s segura=%s relógio=%.0f fila=%d%s" % [real, act.get("type", "-"), float(act.get("p", 0.0)), st._walk_on(), st.holding(), clock, st._queue.size(), "" if mma == null else " round=%d vivo=%s fim=%s" % [mma.round_no, mma.round_live, mma.finished]])
 		if sound_only or real < from or tick % every != 0:
 			continue
 		var piece := -1

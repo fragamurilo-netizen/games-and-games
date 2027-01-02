@@ -45,7 +45,9 @@ func _initialize() -> void:
 	var seed_v := int(_arg("semente", "1234"))
 	walker.rig = Walk.Studio._studio_rig(null, f, -1)
 	walker.rig.outfit = "walk"
-	walker.rig.walk_top = 2
+	walker.rig.walk_top = int(_arg("roupa", "1"))
+	if OS.get_cmdline_user_args().has("--boxe"):
+		walker.rig.equip_boxer(f, false)
 	walker.rig.gloved = true
 	walker.rig.shirt = Color(_arg("cor", "#17181C"))
 	walker.rig.trim = Color(_arg("cor2", "#C8A040"))
@@ -94,6 +96,8 @@ func _initialize() -> void:
 		data.store_buffer(b.shape_pos.to_byte_array())
 		data.store_buffer(shirt.rest.to_byte_array())
 	var n := 0
+	# Só as fotos são desenhadas (`force_draw`). Precisa de --fixed-fps 60; tirar se o corpo passar a depender de partículas da GPU.
+	RenderingServer.render_loop_enabled = false
 	while k < shots.size():
 		await physics_frame
 		await process_frame

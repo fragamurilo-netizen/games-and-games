@@ -172,6 +172,10 @@ static func _ears() -> Array:
 	return [_faces(D.pick("er", "Orelhas", _list(FaceGen.EAR_TYPES), 0, g)), D.num("cauliflower", "Orelha de lutador", 0.0, 1.0, 0.0, g, "", 0.01)] + _rules(g) + _born(["ears"], g)
 
 
+## Como o cabelo comprido vai preso para a luta (`Rig2D.tie`).
+const TIES := [[-1, "Como ele costuma"], [0, "Solto"], [5, "Rabo baixo"], [3, "Coque baixo"], [4, "Coque alto"], [2, "Uma trança"], [1, "Duas tranças"]]
+
+
 static func _hair() -> Array:
 	var D := DesignSpec
 	var g := "Cabelo"
@@ -180,7 +184,8 @@ static func _hair() -> Array:
 	lent["vazio"] = "Do penteado"
 	var cut := D.always(D.pick("hs", "Penteado", cuts, FaceGen.H_CREW, g))
 	cut["corte"] = "cabelo"
-	return [cut, lent, D.when(D.flag("tinge", "Pintar o cabelo", false, g), "tipo", ["foto"]),
+	var tie := D.seen(_free(D.pick("placa", "Na luta", TIES, -1, g)), func(d: Dictionary) -> bool: return GroomCatalog.hair(int(d.get("hs", 0))).comprimento in ["medio", "longo"])
+	return [cut, tie, lent, D.when(D.flag("tinge", "Pintar o cabelo", false, g), "tipo", ["foto"]),
 		D.seen(_colors(D.always(D.pick("hc", "Cor do cabelo", _list(FaceGen.HAIR_COLOR_NAMES), 1, g)), _lock), _dye_open),
 		_free(D.pick("hair_tint", "Luzes", _list(FaceGen.HAIR_TINT), 0, g)), _free(D.pick("hair_taper", "Degradê", _list(FaceGen.HAIR_TAPER), 0, g)),
 		_axis("density", "Densidade", g), _axis("volume", "Volume", g), D.num("gris", "Fios brancos", 0.0, 1.0, 0.0, g, "", 0.01)]
@@ -473,6 +478,11 @@ static func touched(f: Fighter) -> bool:
 	return f != null and int(f.look.get("rosto", 0)) > 0
 
 
+## O jogador mexeu no rosto dele: trocou, arrumou ou andou alguma régua.
+static func has_own(f: Fighter) -> bool:
+	return touched(f) or not f.look0.is_empty() and _keys().any(func(k: String) -> bool: return not _alike(f.look.get(k), f.look0.get(k)))
+
+
 ## Os campos do visual que esta ficha escreve.
 static func look_of(d: Dictionary) -> Dictionary:
 	var mode := int(MODES[d.tipo])
@@ -482,6 +492,8 @@ static func look_of(d: Dictionary) -> Dictionary:
 		out[k] = int(d[k])
 	if d.sexo != "f" and int(d.stubble_tone) >= 0:
 		out["stubble_tone"] = int(d.stubble_tone)
+	if int(d.placa) >= 0:
+		out["placa"] = int(d.placa)
 	for k: String in SLIDES:
 		out[k] = snappedf(float(d[k]), 0.001)
 	for axis: String in AXES:
@@ -531,7 +543,7 @@ static func _seen_in(d: Dictionary, look: Dictionary, age: int) -> Dictionary:
 
 
 static func _keys() -> Array:
-	var out := ["rosto", "rosto_semente", "base_visual", "rosto_regiao", "tinge", "pele_propria", "freckle", "rosto_corte", "rosto_pelos", "rosto_forte", Cast.FIELD, "studio_cast", Sculpt.FACE]
+	var out := ["rosto", "rosto_semente", "base_visual", "rosto_regiao", "tinge", "pele_propria", "freckle", "rosto_corte", "rosto_pelos", "rosto_forte", "placa", Cast.FIELD, "studio_cast", Sculpt.FACE]
 	return out + PICKS + SLIDES + HIS + HERS + MEASURED + AXES.map(func(a: String) -> String: return "an_" + a)
 
 
@@ -548,7 +560,7 @@ static func put_on(f: Fighter, raw: Dictionary) -> void:
 		f.look0 = f.look.duplicate(true)
 		f.look0["o"] = 1
 		f.look0["measurements"] = [f.height_cm, f.reach_cm, f.natural_kg]
-	for k: String in MEASURED + FREE + ["stubble_tone", "rosto_corte", "rosto_pelos", "rosto_forte"]:
+	for k: String in MEASURED + FREE + ["stubble_tone", "placa", "rosto_corte", "rosto_pelos", "rosto_forte"]:
 		f.look.erase(k)
 	f.look.merge(_loosen(d, look_of(d)), true)
 	nudge(f, d)
@@ -572,16 +584,57 @@ static func nudge(f: Fighter, d: Dictionary) -> void:
 		f.look[Sculpt.FACE] = rule
 
 
-## O rosto volta a ser o de antes; o que o jogador mudou no corpo e na roupa fica.
-static func _give_back(f: Fighter) -> void:
-	if not touched(f):
+## O que se arruma em quem tem foto de verdade sem trocar o rosto medido nela.
+const GROOMED := ["hs", "placa", "hc", "hair_taper", "hair_tint", "gris", "bd", "beard_edge", "beard_silver", "stubble_tone", "marks", "cauliflower", "corte_de", "barba_de"]
+
+
+## Leva ao atleta só o que mudou da ficha `was` para a `d`; `from` é ele antes disso. Quem só andou nas réguas continua
+## com a cabeça com que nasceu, e o atleta real continua com o rosto medido na foto enquanto a mudança for de arrumar. O
+## resto vira a ficha inteira.
+static func retouch(f: Fighter, from: Fighter, was: Dictionary, d: Dictionary, w: GameWorld) -> void:
+	_lay(f, from.look)
+	var moved := d.keys().filter(func(k: String) -> bool: return not DesignSpec.same(d[k], was.get(k)))
+	if moved.is_empty():
+		VisualIdentity.sync(f)
+		calm(f)
 		return
-	var was := f.look0
+	var groomed := moved.filter(func(k: String) -> bool: return not k.begins_with(RULE))
+	var real := RealPhotos.real_identity(from, w) and not touched(from)
+	if not groomed.is_empty() and not (real and groomed.all(func(k: String) -> bool: return k in GROOMED)):
+		put_on(f, d)
+		return
+	BodyDesign.keep_birth(f)
+	var whole := look_of(d)
+	for k: String in groomed:
+		if not whole.has(k):
+			continue
+		f.look[k] = whole[k]
+		if RealPhotos.eligible(f, w):
+			var chosen: Array = f.look0.get("portrait_keys", [])
+			if k not in chosen:
+				f.look0["portrait_keys"] = chosen + [k]
+	nudge(f, d)
+	f.look["ed"] = 1
+	VisualIdentity.sync(f)
+
+
+## Põe no atleta o rosto que está em `look`, sem mexer no corpo nem na roupa.
+static func _lay(f: Fighter, look: Dictionary) -> void:
 	for k: String in _keys():
-		if was.has(k):
-			f.look[k] = was[k].duplicate(true) if was[k] is Dictionary or was[k] is Array else was[k]
+		if look.has(k):
+			f.look[k] = look[k].duplicate(true) if look[k] is Dictionary or look[k] is Array else look[k]
 		else:
 			f.look.erase(k)
+
+
+## O rosto volta a ser o de antes; o que o jogador mudou no corpo e na roupa fica.
+static func _give_back(f: Fighter) -> void:
+	if f.look0.is_empty():
+		return
+	_lay(f, f.look0)
+	var chosen: Array = f.look0.get("portrait_keys", [])
+	if not chosen.is_empty():
+		f.look0["portrait_keys"] = chosen.filter(func(k: String) -> bool: return k not in _keys())
 	VisualIdentity.sync(f)
 	calm(f)
 
@@ -662,7 +715,7 @@ static func taken_from(f: Fighter, w: GameWorld) -> Dictionary:
 		for k: String in BONES:
 			d[k] = bones[k]
 	d.merge({"sexo": "f" if fem else "m", "rosto_semente": int(look.get("rosto_semente", person)), "base_visual": int(look.get("base_visual", f.eth)), "regiao": region_of(look),
-		"fm": float(look.get("fm", 0.0)), "hair_taper": int(look.get("hair_taper", 0)), "hair_tint": int(look.get("hair_tint", 0))})
+		"fm": float(look.get("fm", 0.0)), "hair_taper": int(look.get("hair_taper", 0)), "hair_tint": int(look.get("hair_tint", 0)), "placa": int(look.get("placa", -1))})
 	if not fem:
 		d.merge({"beard_edge": int(look.get("beard_edge", 0)), "beard_silver": int(look.get("beard_silver", 0)), "stubble_tone": int(look.get("stubble_tone", -1))})
 	for axis: String in AXES:

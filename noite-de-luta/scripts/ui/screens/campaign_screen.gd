@@ -36,6 +36,8 @@ var _division := "M77"
 var _base := "boxe"
 var _nation := "BRA"
 var _custom := []
+## O visual feito no criador. Trocar o país, a base ou a categoria não o desfaz; sortear outro atleta, sim.
+var _visual := {}
 var _victory := 0
 var _physique := 0
 var _newcomer: Fighter
@@ -355,6 +357,7 @@ func _archive() -> void:
 func _begin() -> void:
 	_pick_seed = randi()
 	_custom = []
+	_visual = {}
 	_cast()
 	_show_page("create")
 
@@ -362,6 +365,13 @@ func _begin() -> void:
 ## Monta o atleta com as escolhas da folha.
 func _cast() -> void:
 	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
+	if _visual.get("sex", "") == _newcomer.sex:
+		_newcomer.look = (_visual.look as Dictionary).duplicate(true)
+		_newcomer.look0 = (_visual.look0 as Dictionary).duplicate(true)
+		_newcomer.face_seed = _visual.semente
+		_newcomer.eth = _visual.eth
+		Workshop.set_card(_newcomer, _visual.ficha)
+		VisualIdentity.sync(_newcomer)
 	_newcomer.look["victory"] = _victory
 	_newcomer.look["physique"] = _physique
 	if not _custom.is_empty():
@@ -382,6 +392,7 @@ func _create(c: VBoxContainer) -> void:
 		_regenerate()))
 	_rows.physique = list.add(OptionRow.go(I18n.t("Físico"), _body_studio))
 	_rows.physique.name = "Physique"
+	list.add(OptionRow.go(I18n.t("Visual"), _open_visual)).name = "Visual"
 	_rows.victory = list.add(OptionRow.go(I18n.t("Comemoração"), _pick_victory))
 	_rows.victory.name = "Victory"
 	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, DuelSheet.warn(I18n.t("Não foi possível ler a campanha salva.")) if _saving_problem else null], [HubKit.ACT, list]])
@@ -412,6 +423,7 @@ func _reprint() -> void:
 func _shuffle() -> void:
 	_pick_seed = randi()
 	_custom = []
+	_visual = {}
 	_regenerate()
 
 
@@ -438,6 +450,13 @@ func _pick_victory() -> void:
 
 func _body_studio() -> void:
 	Studio.new().open(_desk, _newcomer, _set_body)
+
+
+## Altura e peso saem da categoria.
+func _open_visual() -> void:
+	UIManager.push("look", {"id": _newcomer.id, "sample": Workshop.double_of(_newcomer), "desk": _desk, "measured": true, "accept": func(made: Fighter):
+		_visual = {"sex": made.sex, "look": made.look.duplicate(true), "look0": made.look0.duplicate(true), "ficha": Workshop.card_of(made), "semente": made.face_seed, "eth": made.eth}
+		_regenerate()})
 
 
 func _set_body(index: int) -> void:

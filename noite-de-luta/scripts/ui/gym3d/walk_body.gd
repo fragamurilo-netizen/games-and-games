@@ -59,6 +59,8 @@ var _look := Vector2.ZERO
 var _tall := 1.0
 var _shade: MeshInstance3D
 var _skip := 0
+## O que a luta deixou no corpo: campos do boneco (bruise, swelling, sheen…), repostos quando ele é refeito.
+var worn := {}
 
 
 ## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia),
@@ -75,6 +77,7 @@ func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F2
 	_dress()
 	_mount(parent)
 	_bare_hands()
+	_hold("")
 
 
 ## O atleta com a roupa pedida.
@@ -82,7 +85,7 @@ func _dress() -> void:
 	rig = Studio._studio_rig(_from_world(), _who, -1)
 	if String(_garb[0]) not in ["luta", "balanca"]:
 		rig.outfit = "walk"
-		rig.walk_top = 0 if String(_garb[0]) == "treino" else 1
+		rig.walk_top = 1 if String(_garb[0]) == "treino" else 2
 		rig.shirt = _garb[1]
 		rig.trim = _garb[2]
 		rig.walk_name = _garb[3]
@@ -106,16 +109,14 @@ func _refit() -> void:
 	if locks != null:
 		old.append(locks.loose)
 		old.append_array(locks.knots)
-	var wrapped := _mitts != null and _mitts.visible
-	_mitts = null
+	_hands = {}
 	var was := Human3D.reduce
 	Human3D.reduce = _light
 	_dress()
 	_flesh()
 	Human3D.reduce = was
 	_bare_hands()
-	if wrapped:
-		gloves(true)
+	_hold(_worn)
 	for piece: Variant in old:
 		if piece is Node:
 			(piece as Node).queue_free()
@@ -191,6 +192,16 @@ func _flesh() -> void:
 	u = float(rig.joints(0.0, 0.0, 1.0).U)
 	body = Human3D.make(rig, root)
 	locks = HumanLocks.make(rig, root)
+	mark_up()
+
+
+## Veste as marcas de `worn`.
+func mark_up() -> void:
+	if worn.is_empty():
+		return
+	for key: String in worn:
+		rig.set(key, worn[key])
+	body.damage([], 0)
 
 
 ## Sombra de contato: lê o peso no piso em qualquer nível de gráfico.
@@ -390,20 +401,37 @@ func _lay(p: Dictionary) -> void:
 	_shade.scale = Vector3(4.4 + 2.4 * low, 1.0, 3.4 + 0.4 * low)
 
 
-var _mitts: MeshInstance3D
+const Wrap := preload("res://scripts/ui/fight2d/hand_wrap_3d.gd")
+const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
+## O que já foi vestido nas mãos ("bandagem", "mma", "boxe") e o que está à vista.
+var _hands := {}
+var _worn := ""
 
 
-## Luvas de treino por cima da roupa da academia. A malha sai da própria mão, uma vez só.
-func gloves(on: bool) -> void:
-	if _mitts == null and on:
-		var d := HumanData.get_one()
-		var dress := HumanDress.new(body, rig)
-		var skin := body._surface(d, "body", body.shape_pos, body._normals_of(d, body.shape_pos, ["body"]))
-		var m := ArrayMesh.new()
-		body._layer(m, dress.mitts(skin, d), [])
-		_mitts = body._instance(m, dress.glove())
-	if _mitts != null:
-		_mitts.visible = on
+## Luvas de treino por cima da roupa da academia: a de boxe, com tira, para bater saco, pera e manopla; a aberta para chute e
+## queda. Sem luva, quem treina fica de bandagem. Cada malha sai da própria mão, uma vez só.
+func gloves(on: bool, boxing := false) -> void:
+	_hold("" if not on else ("boxe" if boxing else "mma"))
+
+
+func _hold(what: String) -> void:
+	_worn = what
+	var show := what if what != "" else ("bandagem" if _who != null and String(_garb[0]) == "treino" else "")
+	if show != "" and not _hands.has(show):
+		match show:
+			"bandagem":
+				_hands[show] = Wrap.wear(body, rig)
+			"boxe":
+				_hands[show] = BoxingKit.new().bag_gloves(body, rig)
+			_:
+				var d := HumanData.get_one()
+				var dress := HumanDress.new(body, rig)
+				var skin := body._surface(d, "body", body.shape_pos, body._normals_of(d, body.shape_pos, ["body"]))
+				var m := ArrayMesh.new()
+				body._layer(m, dress.mitts(skin, d), [])
+				_hands[show] = body._instance(m, dress.glove())
+	for k: String in _hands:
+		(_hands[k] as MeshInstance3D).visible = k == show
 
 
 func leave() -> void:

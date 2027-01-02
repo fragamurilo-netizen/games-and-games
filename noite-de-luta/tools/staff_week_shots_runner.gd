@@ -110,15 +110,14 @@ func _president() -> void:
 	var desk: Variant = UIManager.current()
 	desk._select("tasks")
 	await _frames(4)
-	var options: Array = desk.find_children("*", "CheckBox", true, false)
-	if not options.is_empty():
-		options[0].button_pressed = true
+	for row: Dictionary in Desk.open_cards(org).slice(0, 1):
+		desk._mark(row.event.id, row.open, true)
 	await _shot("10-presidente-delegar")
 	_check(not desk._selected.is_empty(), "Sem vagas selecionadas")
 	var picks := Desk.pitches(org, Desk.open_cards(org)[0].event)
 	if not picks.is_empty():
 		desk._pitch(org, picks[0])
 		await _shot("11-negociacao")
-		_check(UIManager.has_modal(), "Negociação sugerida")
+		_check(UIManager.current().get("_b") == picks[0].b.id, "Negociação sugerida")
 	print("Assistente e comissão · falhas ", issues)
 	get_tree().quit(int(issues != 0))

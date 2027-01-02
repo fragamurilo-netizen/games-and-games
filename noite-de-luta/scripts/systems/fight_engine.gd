@@ -597,7 +597,7 @@ const MISMATCH := 0.5
 ## Noite de vitrine (Contender Series): ninguém tem contrato, e só quem acaba a luta sai seguro dele. Nas 149 lutas das temporadas
 ## 8, 9 e 10 foram 53% de nocautes, 15% de finalizações e 32% de decisões, com 64%, 25% e 12% dos fins em cada round. Golpe e procura
 ## da finalização, e o risco de cada round, só na luta simulada.
-const VITRINE := Vector2(1.42, 1.06)
+const VITRINE := Vector2(1.31, 0.92)
 const VITRINE_ROUND := [1.5, 1.0, 0.8]
 var _vitrine := false
 var _mass_recovery := 0.0

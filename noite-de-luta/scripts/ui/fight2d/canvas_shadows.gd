@@ -14,6 +14,9 @@ const BONES := [
 	[J.HP, J.KN, .39, .86], [J.HP+1, J.KN+1, .39, .86],
 	[J.KN, J.AN, .26, .80], [J.KN+1, J.AN+1, .26, .80],
 	[J.AN, J.TO, .19, .94], [J.AN+1, J.TO+1, .19, .94]]
+## O miolo do contato, só debaixo da sola: é ele que prende o pé no chão agora que a sombra do corpo inteiro é fraca.
+const SOLES := [[J.AN, J.TO, .115, .97], [J.AN+1, J.TO+1, .115, .97]]
+const CONTACT := BONES + SOLES
 # Mesma inclinação da luz que produz a silhueta no mapa do Godot.
 const KEY_ANGLES := Vector3(-60.0, 21.0, 0.0)
 const SIDE_LAMP := Vector3(-14.0, 26.0, 4.5)
@@ -51,7 +54,7 @@ func setup(full: bool, level := -1) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
 	multimesh.mesh = quad
-	multimesh.instance_count = _plan.size() * BONES.size()
+	multimesh.instance_count = _plan.size() * BONES.size() + SOLES.size()
 	multimesh.visible_instance_count = 0
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -76,7 +79,7 @@ func project_pose(points: PackedVector3Array, unit: float, actor_basis: Basis, o
 		var side := local * (SIDE_LAMP - origin)
 		var side_b := local * (SIDE_LAMP * Vector3(-1.0, 1.0, 1.0) - origin)
 		for bank in _plan:
-			for bone: Array in BONES:
+			for bone: Array in (CONTACT if bank == 0 else BONES):
 				var a := points[bone[0]]
 				var b := points[bone[1]]
 				var radius: float = bone[2] * unit

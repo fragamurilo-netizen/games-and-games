@@ -36,6 +36,17 @@ static func did(w: GameWorld, b: Bout) -> Dictionary:
 	return s.did
 
 
+## O dia da semana de cada passo. Noite de terça (Contender Series) tem tudo na segunda.
+static func day_of(w: GameWorld, b: Bout, k: String) -> int:
+	return 0 if closed(w, b) else int(DAY.get(k, 4))
+
+
+## Noite sem público e sem coletiva: só a balança, a encarada e as câmeras da casa.
+static func closed(w: GameWorld, b: Bout) -> bool:
+	var ev := w.event(b.event_id) if b != null else null
+	return ev != null and ev.kind == "dwcs"
+
+
 static func name_of(k: String) -> String:
 	return I18n.t(String(NAMES.get(k, k)))
 
@@ -53,6 +64,8 @@ static func size_of(w: GameWorld, b: Bout) -> int:
 ## Este compromisso existe nesta luta? Evento pequeno não fecha praça para treino aberto, e quem chega no peso não precisa
 ## de banheira.
 static func exists(w: GameWorld, f: Fighter, b: Bout, k: String) -> bool:
+	if closed(w, b) and k in ["treino_aberto", "coletiva"]:
+		return false
 	match k:
 		"treino_aberto":
 			return size_of(w, b) >= 2 or size_of(w, b) == 1 and (b.main_event or b.title or f.popularity >= 40.0)
@@ -100,7 +113,7 @@ static func agenda(w: GameWorld, f: Fighter) -> Array:
 	if b.week == w.week:
 		var first := next(w, f)
 		for k: String in road(w, f, b):
-			out.append({"k": k, "name": name_of(k), "when": I18n.t(DAYS[int(DAY[k])]), "done": not open(w, f, b, k), "open": k == first})
+			out.append({"k": k, "name": name_of(k), "when": I18n.t(DAYS[day_of(w, b, k)]), "done": not open(w, f, b, k), "open": k == first})
 	return out
 
 

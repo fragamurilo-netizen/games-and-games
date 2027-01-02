@@ -3110,7 +3110,7 @@ func _show_result(fresh: bool = false) -> void:
 			else:
 				UIManager.goto("hub")
 				if verdict:
-					UIManager.push("event", {"id": _b.event_id}))
+					UIManager.push("contender_night" if w.role == "atleta" else "event", {"id": _b.event_id}))
 		continua.custom_minimum_size.y = maxf(continua.custom_minimum_size.y, 84.0)
 		var buttons: Array[Button] = []
 		if series and not clinched:

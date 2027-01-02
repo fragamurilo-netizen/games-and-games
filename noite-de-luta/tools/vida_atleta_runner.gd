@@ -111,6 +111,10 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"golpes":
 			await _moves()
+		"trajetoria":
+			await _path()
+		"ranking":
+			await _ranking()
 		"celular":
 			await _phone()
 		"celular_am":
@@ -123,6 +127,10 @@ func _ready() -> void:
 			await _camp()
 		"promo":
 			await _promo()
+		"contender":
+			await _contender()
+		"convite":
+			await _invite()
 		"poses":
 			await _poses()
 		"mural":
@@ -1165,6 +1173,159 @@ func _book_fight() -> Bout:
 	return b
 
 
+## Uma noite do Contender Series com cinco lutas, a dele na posição --pos (0 abre a noite). --res=sim|nao|perdeu muda a resposta.
+func _series_night(w: GameWorld, f: Fighter, pos: int, res: String) -> FightEvent:
+	f.bout_id = -1
+	f.promo = {} # Fora do elenco: é o que a noite decide.
+	Promotions.dwcs_event(w, w.week)
+	var ev: FightEvent = null
+	for e: FightEvent in Calendar.events_in_week(w, w.week):
+		if e.kind == "dwcs":
+			ev = e
+	var pool: Array = w.fighters.values().filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and not c.retired and c.injury.is_empty() and Promotions.dwcs_eligible(w, c))
+	pool.sort_custom(func(a: Fighter, b: Fighter) -> bool: return absf(a.level() - f.level()) < absf(b.level() - f.level()))
+	var pair := func(div: String) -> Array:
+		var got: Array = []
+		for c: Fighter in pool:
+			if (div == "" or c.division == div) and (got.is_empty() or c.division == (got[0] as Fighter).division):
+				got.append(c)
+				if got.size() == 2:
+					break
+		for c: Fighter in got:
+			pool.erase(c)
+		return got
+	var foe: Array = pair.call(f.division)
+	if foe.is_empty():
+		foe = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0)
+	var mine: Bout = null
+	for i in 5:
+		if i == pos:
+			mine = Matchmaker.make_bout(w, ev, f, foe[0])
+		else:
+			var two: Array = pair.call("")
+			if two.size() == 2:
+				Matchmaker.make_bout(w, ev, two[0], two[1])
+	# A ordem da noite é a da criação; a lista guarda a principal primeiro.
+	ev.bouts.sort()
+	ev.bouts.reverse()
+	Career.weigh_in(w, mine)
+	Career.simulate(w, mine)
+	for bid: int in ev.bouts:
+		w.bout(bid).result.erase("contrato")
+	mine.result["winner_id"] = mine.other(f.id) if res == "perdeu" else f.id
+	mine.result["method"] = "KO" if res == "sim" else "DEC"
+	mine.result["detail"] = "Nocaute" if res == "sim" else "Decisão unânime"
+	mine.result["round"] = 2 if res == "sim" else 3
+	mine.result["time"] = 143.0 if res == "sim" else 300.0
+	ContenderSeries.close(w, ev)
+	var note := ContenderSeries.nota_de(mine, f.id)
+	if res != "sim" and not note.is_empty():
+		note.merge({"ok": false, "why": "morna" if res == "nao" else "perdeu", "like": 0.3, "say": I18n.t("Ganhou, mas não me tirou da cadeira. Hoje não.") if res == "nao" else I18n.t("Não foi hoje. A porta fica aberta.")}, true)
+		f.vida.dwcs["ok"] = false
+	return ev
+
+
+func _contender() -> void:
+	const Cs := preload("res://scripts/systems/athlete_contender.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	var res := arg("res", "sim")
+	var ev := _series_night(w, f, int(arg("pos", "2")), res)
+	if not check(Cs.pending(w, f) == ev and ev != null, "Noite fechada, resposta por ouvir"):
+		return
+	for b: Bout in Cs.night(w, ev):
+		print("  ", w.fighter(b.a).short_name(), " x ", w.fighter(b.b).short_name(), " -> ", w.fighter(int(b.result.winner_id)).short_name() if int(b.result.winner_id) >= 0 else "-", " ", b.result.method, " ", b.result.contrato)
+	var start := Time.get_ticks_msec()
+	if "--papel" in OS.get_cmdline_user_args():
+		AppSettings.no_rigs = true
+	UIManager.push("contender_night")
+	var s := UIManager.current()
+	if not check(s.screen_name == "contender_night", "Tela da noite"):
+		return
+	if AppSettings.no_rigs:
+		await rest(3.0)
+		await shot("papel")
+		return
+	while s._act == null and Time.get_ticks_msec() - start < 40000:
+		await get_tree().process_frame
+		s._process(0.034)
+	if not check(s._act != null, "Bastidores montados em %d ms" % (Time.get_ticks_msec() - start)):
+		return
+	var a: Control = s._act
+	a.touch = not "--pc" in OS.get_cmdline_user_args()
+	a.get_script().ROBOT = int(arg("escolha", "1"))
+	var times: Array = Array(arg("fotos", "3,6,12,20,28,36,44,52").split(",")).map(func(t: String) -> float: return float(t))
+	var t := 0.0
+	var taken := 0
+	var last := ""
+	var stop := float(arg("ate", "200"))
+	if arg("ir", "") == "contrato":
+		s._heard({"ok": res == "sim"})
+	while s._mode == "cena" and t < stop:
+		t += 0.034
+		s._process(0.034)
+		s._view._process(0.034)
+		if a.phase != last:
+			last = a.phase
+			print("  %.1f s %s" % [t, last])
+		if taken < times.size() and t > float(times[taken]):
+			taken += 1
+			await shot("%s-%02d-%s" % [res, taken, a.phase])
+	a.get_script().ROBOT = -1
+	if t >= stop:
+		return
+	check(s._mode != "cena", "Cena fechada em %.0f s" % t)
+	if res != "sim":
+		check(Cs.pending(w, f) == null and UIManager.current().screen_name != "contender_night", "De volta para casa")
+		return
+	check(s._mode == "folha", "Contrato na mesa")
+	await _walk_night(s, 2.5)
+	await shot("sim-contrato")
+	s._finish()
+	await _walk_night(s, 1.6)
+	await shot("sim-assinado")
+	await _walk_night(s, 8.0, func() -> bool: return s._mode == "fim")
+	await _walk_night(s, 1.2)
+	await shot("sim-foto")
+	check(Promotions.on_roster(w, f) and Cs.pending(w, f) == null, "No elenco, estreia %s" % [s._debut])
+
+
+func _walk_night(s: Control, seconds: float, until := Callable()) -> void:
+	var t := 0.0
+	while t < seconds and not (until.is_valid() and until.call()):
+		t += 0.034
+		s._process(0.034)
+		if s._view != null:
+			s._view._process(0.034)
+		if s._mode == "foto":
+			RenderingServer.render_loop_enabled = true
+		await get_tree().create_timer(0.02).timeout
+	RenderingServer.render_loop_enabled = false
+
+
+## O convite no celular: quem ligou, por que e o que está em jogo.
+func _invite() -> void:
+	const Manager := preload("res://scripts/systems/athlete_manager.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	f.bout_id = -1
+	w.offers.clear()
+	Promotions.dwcs_event(w, w.week + 4)
+	var ev: FightEvent = null
+	for e: FightEvent in Calendar.events_in_week(w, w.week + 4):
+		if e.kind == "dwcs":
+			ev = e
+	var o: Fighter = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and Promotions.dwcs_eligible(w, c))[0]
+	w.offers.append(ContenderSeries._proposta(w, f, o, ev, w.week + 2))
+	Manager.week(w, f)
+	UIManager.push("athlete_phone", {"who": int(Manager.voice(w, f).id)})
+	await faces()
+	await rest(1.0)
+	await shot("convite")
+
+
 ## Folha das poses de palco, de frente e de três quartos, para conferir mão, punho e rosto.
 func _poses() -> void:
 	const View := preload("res://scripts/ui/gym3d/place_view.gd")
@@ -1219,13 +1380,28 @@ func _poses() -> void:
 			await shot("%02d-%s-%d" % [i, q[0], side])
 
 
+## Luta do Contender Series daqui a três semanas: pesagem fechada na segunda e luta na terça.
+func _book_series() -> Bout:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	w.bouts.erase(f.bout_id)
+	f.bout_id = -1
+	f.promo = {}
+	Promotions.dwcs_event(w, w.week + 3)
+	var foe: Fighter = w.in_division(f.division).filter(func(c: Fighter) -> bool: return c.id != f.id and c.bout_id < 0 and not c.retired)[0]
+	for e: FightEvent in Calendar.events_in_week(w, w.week + 3):
+		if e.kind == "dwcs":
+			return Matchmaker.make_bout(w, e, f, foe)
+	return null
+
+
 ## A semana da luta jogada: `--passo=coletiva --n=2 --fotos=1,4,8`. O robô responde certo; `--mal` responde errado.
 func _promo() -> void:
 	const Promo := preload("res://scripts/systems/athlete_promo.gd")
 	const Rt := preload("res://scripts/systems/athlete_camp.gd")
 	var w := GameManager.world
 	var f := Mode.selected(w)
-	var b := _book_fight()
+	var b := _book_series() if "--serie" in OS.get_cmdline_user_args() else _book_fight()
 	if not check(b != null, "Luta marcada"):
 		return
 	var step := arg("passo", "coletiva")
@@ -1482,6 +1658,84 @@ func _put_study(w: GameWorld, f: Fighter) -> void:
 	(Arms.state(w, f).know as Dictionary).erase(k)
 	Arms.take(w, f, {"k": k, "r": "tecnico", "n": String(Day.coach(w).name)})
 	Arms.studying(w, f)["x"] = 97.0 if "--pronto" in OS.get_cmdline_user_args() else 38.0
+
+
+## O ranking e a ficha de um rival, do jeito que o atleta vê; depois a ficha dele mesmo.
+func _ranking() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	UIManager.switch_area("rankings")
+	RenderingServer.render_loop_enabled = true
+	await rest(2.5)
+	await shot("1-ranking")
+	var near: Array = (w.rankings.get(f.division, []) as Array).filter(func(id: int) -> bool: return Matchmaker.challenge_block_reason(w, f, w.fighter(id), false).is_empty())
+	print("pode desafiar ", near.size())
+	for id: int in [near[0] if not near.is_empty() else int((w.rankings[f.division] as Array)[0]), f.id]:
+		UIManager.push("fighter", {"id": id})
+		RenderingServer.render_loop_enabled = true
+		await rest(2.0)
+		await shot("2-ficha-%s" % ("dele" if id == f.id else "rival"))
+		UIManager.back()
+
+
+## Espera os rostos do cartaz ficarem impressos.
+func _inked(s: Control) -> void:
+	RenderingServer.render_loop_enabled = true
+	var t := 0.0
+	while t < 6.0:
+		await rest(0.25)
+		t += 0.25
+		var faces: Array = s._photo._faces if "_faces" in s._photo else []
+		if faces.all(func(p: Control) -> bool: return p._tex != null) and t >= 0.5:
+			break
+	RenderingServer.render_loop_enabled = false
+
+
+## A trajetória: joga umas semanas para haver luta de verdade, pendura medalhas e passa por cada página.
+func _path() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	var tries := 0
+	while not Am.on(w) and f.history.size() < int(arg("lutas", "1")) and tries < int(arg("semanas", "30")) and not f.retired:
+		tries += 1
+		var offers := Mode.offers(w, f)
+		if not offers.is_empty():
+			Mode.book(w, offers[0])
+		for d: Dictionary in Decisions.of_fighter(w, f.id):
+			Decisions.resolve(w, int(d.id), 0)
+		Career.advance_week(w, true)
+		if tries % 4 == 0:
+			await frames(1)
+	if tries > 0:
+		GameManager.flush()
+	print("lutas no jogo ", f.history.size(), " em ", tries, " semanas, ", f.record_text())
+	var trail: Array = []
+	for i in 14:
+		var at := {}
+		for k: String in Fighter.ATTRS:
+			at[k] = clampi(roundi(f.a(k) - (13 - i) * (float(hash(k) % 9) - 1.5) * 0.12 + sin(i * 1.7 + hash(k) % 7)), 20, 99)
+		trail.append([w.week - (14 - i) * 8, at])
+	w.athlete["trail"] = trail
+	f.alog.append([w.week - 3, "maos", 2.0, "camp"])
+	f.vida["medalhas"] = [[3, "copa", 1, "Copa da Cidade"], [20, "est", 2, "Estadual"], [44, "nac", 3, "Nacional"]]
+	(Am.state(w) as Dictionary)["log"] = [{"w": w.week - 60, "k": "est", "id": 1, "name": "Estadual", "city": "Lima", "place": 2, "f": [[-1, "Diego Salas", "PE", true, "KO", 2, 61.0, 4], [-1, "Iván Rojas", "PE", false, "DEC", 3, 180.0, 2]]},
+		{"w": w.week - 30, "k": "nac", "id": 2, "name": "Nacional", "city": "Cusco", "place": 1, "f": [[-1, "Luis Peña", "PE", true, "FIN", 1, 100.0, 8], [-1, "Iván Rojas", "PE", true, "DEC", 3, 180.0, 2]]}] if Am.state(w).has("log") else []
+	UIManager.restart_career()
+	await frames(3)
+	UIManager.switch_area("athlete_history")
+	var s := UIManager.current()
+	check(s.screen_name == "athlete_path" or s is BaseScreen and "_mode" in s, "A trajetória nova abre")
+	for part: String in arg("partes", "indice,lutas,evolucao,caca,ganhos").split(","):
+		s._open(part)
+		await _inked(s)
+		await shot("%s-1" % part)
+		if s._rows.size() > 1 and part != "indice":
+			print(part, " ", s._rows.map(func(r: Control) -> String: return String(r.accessibility_name)))
+			s._pick(s._rows.size() - 1 if part != "evolucao" else 7, true)
+			await _inked(s)
+			await shot("%s-2" % part)
+	s._open("indice")
+	check(not s.editor_back(), "Voltar do índice sai da página")
 
 
 ## A página dos golpes: o arsenal, quem ensina, a folha de trocar e o golpe que acabou de ficar pronto.

@@ -20,6 +20,8 @@ uniform float print_on = 0.;
 uniform sampler2D marks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable; // marcas pequenas, uma por linha
 uniform vec3 mark_size : source_color, color_conversion_disabled = vec3(0.); // largura sobre altura de cada linha
 uniform int design = 0; // 0 lisa, 1 raios no ombro e no lado, 2 retícula, 3 faixa do lado, 4 pala
+uniform int piece = 0; // 0 camiseta, 1 roupão de cetim, 2 moletom
+uniform float waist_t = .484; // altura do cinto do roupão no tecido
 uniform float seed = 0.;
 uniform float worn = .25; // estampa gasta
 uniform float damp = 0.; // suor no peito, nas costas e na axila
@@ -31,6 +33,7 @@ varying vec3 dir_t;
 varying flat float chart;
 varying vec4 seam; // distância da gola, da cava, da barra e da costura do ombro: 1 = 6,4 cm
 varying vec3 warp;
+varying float satin;
 
 void vertex() {
 	chart = UV2.x;
@@ -164,7 +167,65 @@ void fragment() {
 	float top = seam.a * .064;
 	float ink = 0.;
 	float thick = 0.;
-	if (rib) {
+	bool robe = piece == 1;
+	float sheen = 0.;
+	if (robe) {
+		// Cetim: a cor do atleta, lapela, punho, barra e a beira da frente no vivo, e o cinto amarrado.
+		float s = at.x;
+		bool back = abs(s) > round_s * .25;
+		float from_back = s > 0. ? s - round_s * .5 : s + round_s * .5;
+		float facing_edge = 9.;
+		float border = 9.;
+		if (rib) {
+			col = trim_c.rgb;
+		} else if (sleeve) {
+			border = hem - .058;
+		} else {
+			border = hem - .050;
+			// A frente que passa por cima acaba quatro dedos para o lado esquerdo.
+			if (!back) {
+				float flap = s + .045 * smoothstep(.20, .42, at.y);
+				facing_edge = flap;
+				border = min(border, abs(flap - .024) - .024);
+			}
+			border = min(border, (back ? neck - .034 : neck - .046));
+		}
+		float edging = 1. - edge(border, w);
+		col = mix(col, trim_c.rgb, rib ? 1. : edging);
+		float line = stitch(border - .0035, sleeve || hem < .07 ? at.x : at.y, w) + stitch(border + .0042, sleeve || hem < .07 ? at.x : at.y, w);
+		cavity -= .30 * (1. - smoothstep(.0, .0035 + w, abs(border)));
+		if (facing_edge < 8.) cavity -= .62 * smoothstep(-.012, .0, facing_edge) * step(facing_edge, 0.) + .30 * (1. - smoothstep(.0, .003 + w, abs(facing_edge)));
+		if (!sleeve && !rib) {
+			if (back && print_on > .0) {
+				vec2 q = vec2((-from_back + .17) / .34, (at.y - .095) / .34);
+				if (q.x > .0 && q.x < 1. && q.y > .0 && q.y < 1.) {
+					vec2 cover = textureGrad(prints, vec2((q.x + 1.) * .5, q.y), dFdx(at) / .34 * vec2(.5, 1.), dFdy(at) / .34 * vec2(.5, 1.)).rg;
+					// Letra aplicada: outro cetim costurado por cima, com a beira em ponto cheio.
+					ink = max(cover.r, cover.g);
+					col = mix(col, trim_c.rgb, ink);
+					cavity -= .30 * smoothstep(.05, .35, ink) * smoothstep(.95, .55, ink);
+				}
+			}
+			if (!back) {
+				float brand = mark(vec2(-s, at.y), vec2(.098, .175), .020, 0);
+				col = mix(col, trim_c.rgb, brand);
+			}
+			float belt = abs(at.y - waist_t) - .029;
+			float on = 1. - edge(belt, w);
+			col = mix(col, trim_c.rgb, on);
+			cavity *= mix(1., .25, on);
+			cavity -= .45 * (1. - smoothstep(.0, .006 + w, abs(belt))) + .25 * smoothstep(.03, .0, belt) * (1. - on);
+			line = mix(line, stitch(belt + .006, at.x, w) + stitch(belt + .030, at.x, w), on);
+			// O pano franze em cima e embaixo do cinto apertado.
+			float pinch = exp2(-max(belt, 0.) / .035) * (1. - on);
+			relief_s += pinch * .95 * sin(at.x * 210. + 3. * cn(vec2(at.x * 30., seed)) + 9. * cn(at * 24.));
+		}
+		float pale = dot(col, vec3(.30, .59, .11));
+		col = mix(col, pale > .45 ? col * .74 : col + .05, clamp(line, 0., 1.) * .5);
+		rough = .46;
+		sheen = 1.;
+		thick = edging * .25;
+	} else if (rib) {
 		// Gola canelada: nervuras de 2,6 mm na altura da tira.
 		col = rib_c.rgb;
 		float turn = at.x / .0026 * TAU;
@@ -260,11 +321,32 @@ void fragment() {
 	}
 	cavity += clamp(rise * .16, -.14, .05);
 	// Malha de algodão: colunas de ponto a cada 0,9 mm, e a fibra que arrepia.
-	float knit = sin(at.x / .0009 * TAU) * sin(at.y / .0012 * TAU);
+	if (robe) {
+		// O cetim marca a trama só de muito perto.
+		col *= 1. + .03 * sin(at.y / .0006 * TAU) * (1. - smoothstep(.0001, .0003, w));
+	} else if (piece == 2 && !rib) {
+		// Moletom flanelado: punho e barra de ribana, bolso canguru.
+		float band = (sleeve ? .062 : .058) - hem;
+		if (band > 0.) {
+			float turn2 = at.x / .0034 * TAU;
+			float seen2 = 1. - smoothstep(.0006, .0016, px.x);
+			relief_s += .60 * cos(turn2) * seen2;
+			col *= .97 - .16 * (.5 - .5 * sin(turn2)) * seen2;
+		}
+		col *= 1. - .30 * (1. - smoothstep(.0, .004 + w, abs(band)));
+		if (!sleeve && abs(at.x) < round_s * .25) {
+			vec2 q = vec2(abs(at.x), hem - .058);
+			float slant = .165 - clamp((q.y - .045) / .13, 0., 1.) * .062;
+			float pocket = max(q.x - slant, q.y - .175);
+			col *= 1. - .34 * (1. - smoothstep(.0, .0035 + w, abs(pocket))) * step(0., q.y);
+			col = mix(col, dot(col, vec3(.3, .6, .1)) > .45 ? col * .75 : col + .05, stitch(pocket + .006, at.x + at.y, w) * .6 * step(0., q.y));
+		}
+	}
+	float knit = robe ? 0. : sin(at.x / .0009 * TAU) * sin(at.y / .0012 * TAU);
 	float fuzz = cn(at * 900.) - .5;
 	float close = 1. - smoothstep(.00012, .00040, w);
-	col *= 1. + .07 * knit * close + .10 * fuzz * near * (1. - ink);
-	relief_s += .10 * cos(at.x / .0009 * TAU) * close;
+	col *= 1. + .07 * knit * close + (robe ? .02 : .10) * fuzz * near * (1. - ink);
+	relief_s += robe ? 0. : .10 * cos(at.x / .0009 * TAU) * close;
 	// Suor que passa para o pano no peito, no meio das costas e embaixo do braço.
 	if (damp > .01 && !rib) {
 		float wet = cn(at * 9. + seed) * .5 + cn(at * 27.) * .25;
@@ -283,10 +365,11 @@ void fragment() {
 	n = normalize(n - (ts * tilt.x + tt * tilt.y) * flip);
 	NORMAL = n;
 	warp = tt;
-	if (!FRONT_FACING) col *= .42;
+	if (!FRONT_FACING) col *= robe ? .84 : .42; // o roupão é forrado do mesmo cetim
 	ALBEDO = clamp(col, 0., 1.) * visibility;
-	ROUGHNESS = mix(rough, .74, ink * .7);
-	SPECULAR = .16;
+	ROUGHNESS = mix(rough, .74, ink * .7 * (1. - sheen));
+	SPECULAR = .16 + .24 * sheen;
+	satin = sheen;
 	COR_SAIDA
 }
 
@@ -305,6 +388,12 @@ void light() {
 	float nh = clamp(dot(NORMAL, half_dir), 0., 1.);
 	nap += exp2(-19. * across * across) * pow(nh, 10. + 14. * polish) * (.004 + polish * .025);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062 * nl) / PI;
+	if (satin > .5) {
+		// O brilho do cetim corre atravessado ao fio: uma faixa larga e macia, na cor do pano.
+		float band = exp2(-5.5 * across * across) * pow(nh, 5.);
+		float thin = exp2(-40. * across * across) * pow(nh, 22.);
+		SPECULAR_LIGHT += mix(vec3(1.), ALBEDO * 2.4 + .12, .72) * visibility * (band * .085 + thin * .11) * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+	}
 	float dark = 1. - clamp(dot(ALBEDO, vec3(.28, .60, .12)), 0., 1.);
 	SPECULAR_LIGHT += vec3(1.) * visibility * nap * .55 * (.65 + .35 * dark) * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 }

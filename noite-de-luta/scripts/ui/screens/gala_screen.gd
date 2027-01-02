@@ -3,6 +3,7 @@ extends BaseScreen
 ## cartazes, recebe a turma do Hall da Fama, fecha as metas do jogador e apresenta as do ano novo. Dá para pular e
 ## para rever depois, na tela da temporada.
 
+const PrizeWall := preload("res://scripts/ui/components/prize_wall.gd")
 const NAMES := {"abertura": "Noite de gala", "premios": "Prêmios do ano", "hall": "Hall da Fama", "balanco": "Sua temporada", "metas": "Ano novo"}
 
 var _year := 0
@@ -166,8 +167,8 @@ func _page_awards(w: GameWorld, c: VBoxContainer) -> void:
 	# O prêmio principal sai em cartaz grande; os outros, na parede.
 	var tiles: Array = []
 	for it: Dictionary in items:
-		tiles.append(_prize(w, it, tiles.is_empty()))
-	_wall(c, tiles)
+		tiles.append(PrizeWall.prize(w, it, _year, tiles.is_empty()))
+	PrizeWall.hang(c, content_width(), tiles)
 
 
 func _page_hall(w: GameWorld, c: VBoxContainer) -> void:
@@ -178,49 +179,7 @@ func _page_hall(w: GameWorld, c: VBoxContainer) -> void:
 			tiles.append(PaperStrip.make(String(h["name"]), [I18n.t("Hall da Fama"), str(_year)], [String(h["text"]), "", ""]))
 			continue
 		tiles.append(AthletePoster.of_prize(w, f, I18n.t("Hall da Fama"), String(h["text"]), not tiles.is_empty()).open(UIManager.push.bind("fighter", {"id": f.id})))
-	_wall(c, tiles)
-
-
-## Um cartaz grande e os pequenos em volta: dois por fila com a tela em pé, todos na mesma parede deitada.
-func _wall(c: VBoxContainer, tiles: Array) -> void:
-	if tiles.is_empty():
-		return
-	var wide := UILayout.side_by_side()
-	var posters := tiles.filter(func(t: Control) -> bool: return not t is PaperStrip)
-	var strips := tiles.filter(func(t: Control) -> bool: return t is PaperStrip)
-	var room := content_width()
-	if not posters.is_empty():
-		var first: Control = posters[0]
-		var rest := posters.slice(1)
-		var grid := GridContainer.new()
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_theme_constant_override(&"h_separation", UITokens.S2)
-		grid.add_theme_constant_override(&"v_separation", UITokens.S2)
-		if wide:
-			var tall := clampf(UILayout.viewport.y * 0.66, 330.0, 700.0)
-			var row := UIKit.hbox(UITokens.S3)
-			first.custom_minimum_size = Vector2(minf(room * 0.40, tall * 0.86), tall)
-			first.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			row.add_child(first)
-			grid.columns = clampi(ceili(rest.size() / 2.0), mini(rest.size(), 3), 4)
-			var each := (room - first.custom_minimum_size.x - UITokens.S3 - UITokens.S2 * (grid.columns - 1)) / maxf(1.0, grid.columns)
-			for p: Control in rest:
-				p.custom_minimum_size = Vector2(minf(each, (tall - UITokens.S2) * 0.44), (tall - UITokens.S2) * 0.5)
-				p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				grid.add_child(p)
-			row.add_child(grid)
-			c.add_child(row)
-		else:
-			first.custom_minimum_size.y = room * 1.02
-			c.add_child(first)
-			grid.columns = 2
-			for p: Control in rest:
-				p.custom_minimum_size.y = room * 0.62
-				p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				grid.add_child(p)
-			c.add_child(grid)
-	for s: Control in strips:
-		c.add_child(s)
+	PrizeWall.hang(c, content_width(), tiles)
 
 
 func _is_mine(w: GameWorld, it: Dictionary) -> bool:
@@ -230,19 +189,6 @@ func _is_mine(w: GameWorld, it: Dictionary) -> bool:
 		if it.has(k) and w.is_user_fighter(w.fighter(int(it[k]))):
 			return true
 	return false
-
-
-func _prize(w: GameWorld, it: Dictionary, big: bool) -> Control:
-	var title := I18n.t(String(it["title"]))
-	if it.has("a"):
-		var fa := w.fighter(int(it["a"]))
-		var fb := w.fighter(int(it["b"]))
-		if fa != null and fb != null:
-			return FightPoster.of_pair(w, fa, fb, title, String(it.get("event", "")), OrgLook.of(AthletePoster.Art.ident_of(w, fa)), not big)
-	var f := w.fighter(int(it.get("id", -1)))
-	if f != null:
-		return AthletePoster.of_prize(w, f, title, String(it.get("text", "")), not big).open(UIManager.push.bind("fighter", {"id": f.id}), "%s: %s" % [title, f.display_name()])
-	return PaperStrip.make(String(it.get("name", "")), [title, str(_year)], [String(it.get("text", "")), "", ""])
 
 
 # --- Sua temporada -----------------------------------------------------------------------

@@ -175,6 +175,7 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 		out.append({"text": "Recusar", "style": "GhostButton", "cb": func():
 			# Recusar não tem volta: pede um segundo toque (4.30).
 			UIManager.confirm("Recusar a proposta?", String(m["t"]), "Recusar", func():
+				Memoria.recusou(w, o)
 				w.offers.erase(o)
 				GameManager.save_now()
 				UIManager.toast("Proposta recusada.")
@@ -198,6 +199,7 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 			return out
 		out.append({"text": "Recusar todas", "style": "GhostButton", "cb": func():
 			UIManager.confirm("Recusar todas as propostas?", String(m["t"]), "Recusar todas", func():
+				Memoria.recusou(w, lot[0])
 				for o: Dictionary in lot:
 					w.offers.erase(o)
 				GameManager.save_now()

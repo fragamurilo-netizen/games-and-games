@@ -89,8 +89,9 @@ void fragment() {
 		float slope = (fold(UV + vec2(0.03, 0.0)) - h) / 0.03;
 		// O veludo só aparece na quina da dobra, com um sopro azulado da casa.
 		float edge = smoothstep(-0.2, 1.0, h) * (0.55 + 0.45 * noise(UV * vec2(0.5, 0.2)));
-		color = vec3(0.030, 0.031, 0.036) * (0.45 + 0.75 * edge);
-		EMISSION = vec3(0.016, 0.019, 0.026) * edge * edge * smoothstep(21.0, 6.0, UV.y);
+		color = vec3(0.060, 0.062, 0.072) * (0.45 + 0.75 * edge);
+		// Sobra da luz de serviço: sem ela a parede some e a equipe parece andar no vazio.
+		EMISSION = (vec3(0.010, 0.011, 0.014) + vec3(0.060, 0.068, 0.088) * edge * edge) * smoothstep(24.0, 4.0, UV.y);
 		NORMAL_MAP = vec3(0.5 - clamp(slope * 0.07, -0.42, 0.42), 0.5, 1.0);
 		rough = 0.92;
 		SPECULAR = 0.18;
@@ -99,14 +100,14 @@ void fragment() {
 		float wear = noise(q * 0.45) * 0.55 + noise(q * 2.1) * 0.30 + noise(q * 8.0) * 0.15;
 		// Borracha preta no caminho dele, e do lado direito o piso claro da arena, gasto.
 		float path = smoothstep(-5.6, -6.1, q.y + 0.25 * noise(vec2(q.x * 0.5, 4.0)));
-		color = mix(vec3(0.034, 0.035, 0.039), vec3(0.185, 0.175, 0.162), path) * (0.70 + 0.60 * wear);
+		color = mix(vec3(0.060, 0.062, 0.068), vec3(0.185, 0.175, 0.162), path) * (0.70 + 0.60 * wear);
 		// Fita de marcação no meio, com as setas de quem conduz.
 		float tape = smoothstep(0.085, 0.055, abs(q.y - 3.9)) * smoothstep(0.30, 0.46, wear + 0.14);
 		color = mix(color, vec3(0.62, 0.60, 0.54), tape * 0.8);
 		rough = mix(0.20, 0.50, wear) + 0.22 * path;
 		SPECULAR = 0.5;
 		float fresnel = 0.05 + 0.80 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.6);
-		EMISSION = mirror(ray, rough) * fresnel * (1.0 - 0.7 * path);
+		EMISSION = mirror(ray, rough) * fresnel * (1.0 - 0.7 * path) + color * 0.10;
 	} else if (part == 2) {
 		float wear = noise(at.xz * 1.4);
 		color = vec3(0.145, 0.143, 0.137) * (0.86 + 0.22 * wear);

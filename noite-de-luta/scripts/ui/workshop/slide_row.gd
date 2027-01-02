@@ -37,7 +37,8 @@ func value_name() -> String:
 
 
 func nudge(dir: int) -> void:
-	var by := maxf(float(field.passo), (float(field.max) - float(field.min)) / 40.0)
+	# `toque`: quanto anda cada toque, quando o número é uma medida que se acerta de um em um.
+	var by := float(field.get("toque", maxf(float(field.passo), (float(field.max) - float(field.min)) / 40.0)))
 	var to := amount + dir * by
 	# Passar pelo padrão para nele.
 	if signf(amount - float(field.ini)) * signf(to - float(field.ini)) < 0.0:
