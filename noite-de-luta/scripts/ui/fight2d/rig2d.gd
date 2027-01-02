@@ -454,7 +454,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 				r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
 		var label := PhotoHair.cut(f)
 		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
-		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown))
+		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown), PhotoHair.seen_size(f))
 	if r.tie == 0:
 		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)

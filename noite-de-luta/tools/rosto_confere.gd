@@ -42,6 +42,22 @@ func _initialize() -> void:
 		for k in only.split(","):
 			few.append(people[int(k)])
 		people = few
+	var named := _arg("gente", "")
+	if named != "":
+		# Pessoas do banco escolhidas pelo nome (g0000), cada uma vestida como o jogo faz ao criar o atleta.
+		people.clear()
+		var cast: Script = load("res://scripts/generation/person_cast.gd")
+		cast.People.ready()
+		for tag in named.split(","):
+			for i in cast.People.people.size():
+				var who: Dictionary = cast.People.people[i]
+				if String(who.id) != tag:
+					continue
+				var f := FighterGenerator.make(w, "F57" if bool(who.fem) else "M77", 78.0, 0, false, String(who.nat))
+				f.eth = int(who.eth)
+				f.look[cast.FIELD] = cast.pack(i, false)
+				cast.dress(f, FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look), i)
+				people.append(f)
 	# A leitura do retrato desenha numa janela escondida: só ela precisa do laço de desenho ligado.
 	RenderingServer.render_loop_enabled = true
 	for f in people:

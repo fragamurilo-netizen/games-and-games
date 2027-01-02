@@ -1,4 +1,4 @@
-# Imagem avançada da luta no PC (4.35.0)
+# Imagem da luta 3D no PC e no celular
 
 A luta 3D sempre rodou no renderizador do celular (GL Compatibility), também no PC. A partir da
 4.35.0 a exportação do PC abre no **Forward+** (Vulkan ou Direct3D 12) e a luta ganha o que o GL não
@@ -84,3 +84,48 @@ O GL Compatibility não tem oclusão de tela, espalhamento na pele nem refletor 
 O que coube foi a sombra na lona: as projeções em cápsula de `canvas_shadows.gd` valem em todos os
 níveis desde a 4.39.0 (sombra do corpo no Desempenho, sombras cruzadas no Equilibrado), com chave
 em Opções. Detalhes e custo medido: rodada 268 do [HANDOFF.md](HANDOFF.md).
+
+## Rodada da 4.63.0: o que entrou e onde está
+
+| Parte | Arquivos | Como funciona |
+| --- | --- | --- |
+| Rosto no lugar do retrato | `human_portrait.gd` | tira a luz da foto, mede o queixo, acha a câmera do retrato e casa a malha com os 468 pontos. `VERSION` 20: mudou o que o pacote guarda, sobe o número e assa o elenco de novo (`tools/assar_elenco_runner.gd`) |
+| Pele | `human_skin.gdshader` | poro e ruga finos, rubor, suor que escorre, inchaço, corte, hematoma falho, gelo, cotonete e vaselina do corner (`care_cold`, `care_gel`, `care_press`) |
+| Cabelo, barba e sobrancelha | `human_strands.gd/.gdshader`, `human_hair.gdshader`, `hair_motion.gd`, `human_locks.gd` | fio por fio, com duas massas em seis pontos da cabeça (gravidade, golpe e suor) |
+| Suor no ar | `sweat_burst.gdshader`, `arena_effects_3d.gd` | uma malha só na placa de vídeo para cada golpe; gota riscada pela velocidade, névoa e poeira da lona |
+| Sangue | `blood_drop.gdshader`, `arena_effects_3d.gd` | gotas de 3 a 9 mm; a tinta do celular e a do PC são separadas porque só o PC converte a cor |
+| Torcida em 3D | `crowd_people.gd/.gdshader`, `data/corpo3d/plateia.bin` e `pc/arena/plateia.*` | `FightQuality.CROWD_BODIES` diz quantas filas em volta da jaula são gente 3D; atrás delas continuam as figuras planas. Assada com `tools/corpo3d/assar_plateia.gd` e `montar_plateia.py` |
+| Projetores e luz de cena | `cue_lights.gd`, `show_lights.gd` | `view.cues.tunnel/backstage/follow/focus/celebrate/belt/busy`: a cena pede, a luz vai atrás |
+| Ajuste ao vivo | `graphics_options.gd`, `view_tuning.gd` | cada item de imagem troca com a luta aberta. `FightView3D.retune()` devolve `true` quando a vista precisa ser montada de novo |
+| Som | `audio_manager.gd`, `sfx.gd`, `tools/audio/` | tomadas sorteadas sem repetir, respiração, pé na lona e `Sfx.daze(k)`, a arena abafada de quem ficou tonto |
+| Material só do PC | `pc/`, `pc_assets.gd` | `PcAssets.take(caminho, reserva)`. Nunca `preload("res://pc/...")`: a pasta não vai no APK, no AAB nem no iOS |
+
+## Armadilhas da 4.63.0 (não repetir)
+
+1. **Texturas por material: no máximo 12.** Muito celular aceita 16 no total e a própria engine usa 4. Passou disso, o
+   material inteiro some ou fica preto. A pele usa exatamente 12. `tools/texture_units_test.gd` conta, e
+   `tools/unidades_gl.c` simula um aparelho de 16 unidades. Pelo mesmo motivo, nada de `AreaLight3D` no celular.
+2. **Espalhamento da pele (SSS) ligado junto com MSAA e com um material que lê a tela** apaga todo o reflexo especular da
+   cena no Forward+ da 4.7.2. O SSS da engine saiu; o calor da borda da sombra é calculado no `light()` da pele.
+3. No GL, `PROJECTION_MATRIX[1][1]` é **negativo**. Quem mede tamanho na tela pelo shader usa o valor absoluto (macro `LENTE`).
+4. No GL da 4.7.2, `ARRAY_CUSTOM_RGBA8_UNORM` chega ao shader só com o primeiro canal. Use `ARRAY_CUSTOM_RGBA_FLOAT`.
+5. No GL, a luz **com** sombra é somada depois do tom e a luz sem sombra antes. Desligar a sombra escurecia a luta: o
+   painel leva o ganho `BARE` (2,7) quando as sombras estão desligadas.
+6. Um `varying` escrito no `vertex()` não pode ser escrito no `fragment()`, e `return` dentro de `light()` não compila.
+   Uniform ou variável nova não pode ter o nome de nenhuma variável local, nem das que vêm nos `gdshaderinc`.
+7. `screen_space_aa` só existe no Forward+. No celular, "Suave" é um FXAA próprio dentro de `broadcast_grade.gdshader`.
+8. O projeto roda com `low_processor_mode`. Ferramenta que fotografa uma cena parada trava em `frame_post_draw` se não
+   fizer `OS.low_processor_usage_mode = false`.
+9. Figura plana de costas mostrava o rosto. Atrás da câmera ela vira vulto escuro (`away_from` em `stands_3d` e `bowl_3d`).
+10. Luz da torcida 3D: `lift` 3,1 em `crowd_people.gdshader` iguala as figuras planas de trás. Mudou uma, confira a outra.
+
+## Como conferir sem aparelho
+
+- Celular: `xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tools/...`.
+- PC: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-method forward_plus --script res://tools/...`.
+  Cada execução usa perto de 5 GB de memória: uma de cada vez.
+- `tools/bancada_viva.sh` mantém a luta aberta e troca shader em segundos. O arquivo `.gdshaderinc` que mudou também precisa
+  ser mandado, senão a tela continua com o antigo.
+- Provas: `torcida_viva_probe`, `luz_palco_probe`, `ajustes_imagem_probe`, `texture_units_test`, `skin_light_probe`,
+  `groom_3d_probe`, `liquid_probe`, `official_spray_probe`, `som_luta_probe`, `fight_quality_test`.
+- Nada disso foi medido em celular de verdade nem em um PC com placa de vídeo, e ninguém ouviu os sons novos numa caixa.
