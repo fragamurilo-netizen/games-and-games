@@ -121,6 +121,8 @@ static func pose(w: RefCounted) -> Dictionary:
 			return _bowed(r, u, w.clock, t)
 		"foto":
 			return _shutter(r, u, w.clock, w.wait)
+		"calmo":
+			return _easy(r, u, w.clock, w.wait, float(w.talk))
 	return Cena3D.stand(r, u, w.clock, w.wait)
 
 
@@ -606,6 +608,18 @@ static func _akimbo(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
 	var b: Basis = p.pelvis
 	p.aims = [[hip + b * (Vector3(0.34, 0.62, 0.98) * u), 1.0, Vector3(-0.35, 0.1, 1.0)], [hip + b * (Vector3(0.34, 0.62, -0.98) * u), 1.0, Vector3(-0.35, 0.1, -1.0)]]
 	p.open = [0.4, 0.4]
+	return p
+
+
+## De pé, ouvindo: os braços soltos ao lado do corpo e o peso mudando devagar de um pé para o outro.
+static func _easy(r: Rig2D, u: float, clock: float, pick: int, talk: float) -> Dictionary:
+	var p := _planted(r, u, clock, pick)
+	var b: Basis = p.chest
+	var sway := 0.04 * sin(clock * 0.9)
+	var lift := 0.30 * talk * smoothstep(0.1, 0.8, sin(clock * 1.3))
+	p.na = [(b * Vector3(0.05 + sway, -1.0, 0.17)).normalized(), (b * Vector3(0.30 + lift * 2.0, -0.95 + lift, -0.02)).normalized()]
+	p.fa = [(b * Vector3(0.05 - sway, -1.0, -0.17)).normalized(), (b * Vector3(0.30, -0.95, 0.02)).normalized()]
+	p.open = [0.34, 0.30]
 	return p
 
 

@@ -71,6 +71,11 @@ func _ready() -> void:
 	get_tree().root.add_child(main)
 	await frames(6)
 	await UIManager.screens_ready()
+	if arg("cena", "") == "cadastro":
+		await _enroll()
+		print("fotos ", photos, " falhas ", failures)
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	if GameManager.slot_used(2):
 		GameManager.use_slot(2)
 		GameManager.load_save()
@@ -112,6 +117,83 @@ func _ready() -> void:
 			pass
 	print("fotos ", photos, " falhas ", failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## A ficha de matrícula: as quatro páginas, a conversa com o treinador e, com --fim, o mundo criado com o atleta dentro.
+func _enroll() -> void:
+	const Origin := preload("res://scripts/systems/athlete_origin.gd")
+	UIManager.push("athlete_create", {"seed": int(arg("semente", "11")), "slot": 3, "world": 409})
+	await frames(8)
+	var s: BaseScreen = UIManager.current()
+	if not check(s != null and s.screen_name == "athlete_create" and s._view != null, "Ficha aberta"):
+		return
+	if arg("fem", "") != "":
+		s._set_sex(1)
+	if arg("pais", "") != "":
+		s._s.nation = arg("pais", "BRA")
+		s._s.city = ""
+		Origin.names(s._rng, s._s)
+		Origin.face(s._rng, s._s)
+		s._room.put_home(String(s._s.city), String(s._s.nation))
+		s._fill()
+		s._touch(0.01)
+	await run(1.2)
+	var was := Time.get_ticks_usec()
+	s._make_hero()
+	print("corpo refeito em ", (Time.get_ticks_usec() - was) / 1000, " ms; ", s._f.display_name(), " ", s._s.city, " nível ", s._f.level(), " tela ", s.size)
+	s._look_page(true)
+	await shot("01_quem")
+	s._go(1)
+	await run(1.0)
+	s._look_page(true)
+	await shot("02_corpo")
+	s._go(2)
+	s._look_page(true)
+	s._choose_origin(arg("origem", "bairro"))
+	await run(0.95)
+	await shot("03_origem")
+	s._start_talk()
+	await run(0.9)
+	await shot("04_fala")
+	await run(8.0, func() -> bool:
+		if s._talk._asking:
+			return true
+		s._talk.advance()
+		return false)
+	await frames(4)
+	await shot("05_pergunta")
+	var options: Array = s._talk._scene.options
+	check(options.size() == 4, "Quatro respostas")
+	s._talk._choose(1)
+	await run(8.0, func() -> bool:
+		if s._talk._asking:
+			return true
+		s._talk.advance()
+		return false)
+	check(String(s._s.a1) != "", "Primeira resposta vira traço")
+	s._talk._choose(0)
+	await run(8.0, func() -> bool:
+		s._talk.advance()
+		return s._mode != "conversa")
+	await run(1.2)
+	check(s._page == 3 and String(s._s.a2) != "", "Depois da conversa vem a assinatura")
+	s._auto_sign()
+	s._look_page(true)
+	await shot("06_assina")
+	s._seal.position = Vector2(s._pen.size.x - s._seal.size.x - 6.0, 4.0)
+	s._seal.hit()
+	await shot("07_carimbo")
+	if "--fim" in OS.get_cmdline_user_args():
+		s._seal.visible = false
+		var t0 := Time.get_ticks_msec()
+		s._finish()
+		while Time.get_ticks_msec() - t0 < 90000 and (UIManager.current() == null or not is_instance_valid(s) or UIManager.current() == s):
+			await get_tree().process_frame
+		await frames(12)
+		var w := GameManager.world
+		var f := Mode.selected(w)
+		print("carreira em ", Time.get_ticks_msec() - t0, " ms: ", f.display_name(), " ", f.age_text(w) if f.has_method("age_text") else "", " nível ", f.level(), " casa ", Day.gym_name(w), " técnico ", Day.coach(w).name)
+		await shot("08_carreira")
 
 
 ## A semana da luta ligada de ponta a ponta: o quadro do camp, a tecla vermelha, cada compromisso pulado e o plano de luta.
@@ -390,7 +472,9 @@ func _poses() -> void:
 	v.near_ok = [b]
 	var list: Array = [["encara", {}, 1.0], ["encara", {"fists": 1.0}, 1.0], ["muque", {"kind": 0}, 1.0], ["muque", {"kind": 1}, 1.0], ["muque", {"kind": 2}, 1.0], ["plateia", {}, 0.6], ["orelha", {}, 1.0],
 		["aponta", {}, 1.0], ["quieto", {}, 1.0], ["aperto", {"met": 1.0}, 1.0], ["empurra", {}, 0.22], ["cambaleia", {}, 0.22], ["mesa", {"mic": 1.0}, 1.0], ["mesa", {"rise": 1.0}, 1.0], ["anota", {}, 1.0], ["cruza", {}, 1.0],
-		["peito", {}, 1.0], ["baixa", {}, 1.0], ["foto", {}, 1.0], ["guarda", {}, 1.0]]
+		["peito", {}, 1.0], ["baixa", {}, 1.0], ["foto", {}, 1.0], ["guarda", {}, 1.0], ["calmo", {}, 1.0], ["calmo", {}, 4.0], ["fala", {}, 1.0], ["cintura", {}, 1.0]]
+	if arg("pose", "") != "":
+		list = list.filter(func(q: Array) -> bool: return String(q[0]) in arg("pose", "").split(","))
 	if hotel:
 		list = [["banho", {"floor": 0.55, "rim": 2.38}, 1.0], ["banho", {"floor": 0.55, "rim": 2.38, "dip": 1.0}, 1.0], ["banho", {"floor": 0.55, "rim": 2.38, "limp": 1.0}, 1.0], ["toalha", {"seat": 1.86}, 1.0]]
 	for i in list.size():

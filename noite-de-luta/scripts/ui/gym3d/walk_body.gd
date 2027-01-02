@@ -7,6 +7,8 @@ const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
 ## Unidades do corpo por metro.
 const M := 4.08
+## Qual das esperas gravadas (Cena3D.WAITS) é a quieta.
+const CALM := 3
 
 var root := Node3D.new()
 var rig: Rig2D
@@ -169,6 +171,15 @@ func perform(name: String, data := {}, keep := false) -> void:
 	act = name
 	act_t = 0.0
 	act_data = data
+
+
+## Espera calma, de quem está numa conversa: sai do trecho gravado em que a pessoa se alonga e se abaixa.
+func settle() -> void:
+	if wait == CALM:
+		return
+	wait = CALM
+	_from = _last
+	_blend = 0.0
 
 
 ## Um quadro. `go`: velocidade no piso (unidades por segundo), já com colisão resolvida.

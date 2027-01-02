@@ -523,7 +523,9 @@ func _talk_to(b: RefCounted) -> void:
 	var post_seated := String(b.act) == "senta"
 	if not post_seated:
 		b.place(b.at, (-line).angle())
+		b.settle()
 		b.perform("fala", {"home": b.act_data.get("home", b.yaw)})
+	hero.settle()
 	hero.place(b.at - line * (1.15 if not post_seated else 1.3) * M, line.angle())
 	hero.perform("fala")
 	hero.gaze = b.head

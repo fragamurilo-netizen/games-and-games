@@ -6,6 +6,7 @@ extends RefCounted
 ## A ficha (`spec`): first, last, nation, city, div, origin, base, gift, a1, a2 (respostas), southpaw, height (0 = do sorteio),
 ## age, face (semente do rosto), look (aparência escolhida no estúdio, vazia = a do sorteio).
 const LEVEL := 40.0
+const CAST := &"portrait_cast"
 const AGES := Vector2i(18, 24)
 
 ## n: nome; t: a linha da ficha; q: o que o técnico diz; bases: artes de quem vem dali, na ordem; path: trajetória
@@ -168,6 +169,9 @@ static func sketch() -> GameWorld:
 
 
 static func make(w: GameWorld, s: Dictionary) -> Fighter:
+	# No rascunho a reserva de rostos recomeça a cada ficha: a mesma semente dá sempre a mesma pessoa.
+	if w.fighters.is_empty() and w.has_meta(CAST):
+		w.remove_meta(CAST)
 	var was := [w.rng.seed, w.rng.state]
 	var o: Dictionary = ORIGINS[String(s.origin)]
 	var age := clampi(int(s.get("age", o.age)), AGES.x, AGES.y)
@@ -197,18 +201,21 @@ static func make(w: GameWorld, s: Dictionary) -> Fighter:
 	f.condition = 94.0
 	f.vida["origem"] = String(s.origin)
 	f.vida["criado"] = true
-	if (s.get("look", {}) as Dictionary).is_empty():
-		FighterGenerator.Profile.physique(f, r, DataDB.division(f.division), age)
-		FighterGenerator.Profile.training_build(f, w.week)
-		# Ninguém chega tatuado dos pés à cabeça na primeira matrícula.
-		f.look["tt"] = mini(1, int(f.look.get("tt", 0)))
-		VisualIdentity.sync(f)
-	else:
-		f.look = (s.look as Dictionary).duplicate(true)
+	var own: Dictionary = s.get("look", {})
+	if not own.is_empty():
+		f.look = own.duplicate(true)
 		if s.has("look0"):
 			f.look0 = (s.look0 as Dictionary).duplicate(true)
 		if s.has("oficina"):
 			Workshop.set_card(f, s.oficina)
+	if own.is_empty() or bool(s.get("refit", false)):
+		# Trocou de categoria depois de editar o rosto: o corpo se ajusta ao peso e o resto fica como estava.
+		var ink: Variant = f.look.get("tt", 0)
+		FighterGenerator.Profile.physique(f, r, DataDB.division(f.division), age)
+		FighterGenerator.Profile.training_build(f, w.week)
+		# Ninguém chega tatuado dos pés à cabeça na primeira matrícula.
+		f.look["tt"] = ink if not own.is_empty() else mini(1, int(f.look.get("tt", 0)))
+	VisualIdentity.sync(f)
 	return f
 
 
@@ -292,6 +299,7 @@ static func gym_for(w: GameWorld, f: Fighter) -> Team:
 ## Põe o atleta da ficha no mundo recém-criado e começa a carreira. A origem chega antes da primeira semana.
 static func launch(w: GameWorld, s: Dictionary) -> Fighter:
 	var f := make(w, s)
+	_only_face(w, f)
 	w.fighters[f.id] = f
 	var t := gym_for(w, f)
 	if t != null:
@@ -302,6 +310,20 @@ static func launch(w: GameWorld, s: Dictionary) -> Fighter:
 		return null
 	settle(w, f, s)
 	return f
+
+
+## O rosto da ficha é só dele: se o mundo já tinha dado a mesma pessoa a outro atleta, é o outro que troca.
+static func _only_face(w: GameWorld, f: Fighter) -> void:
+	var cast: GDScript = load("res://scripts/generation/portrait_cast.gd")
+	var key: String = cast.Person.FIELD
+	var code := int(f.look.get(key, -1))
+	if code < 0:
+		return
+	var face := int(cast.Person.first_of(code))
+	for o: Fighter in w.fighters.values():
+		if o != f and int(cast.Person.first_of(int(o.look.get(key, -1)))) == face:
+			o.look.erase(key)
+			cast._give(w, o, cast.index_of(w), FaceGen.features(o.face_seed, o.eth, w.age_of(o), o.look))
 
 
 ## Dinheiro, trabalho, bolsa e vínculos de quem veio daquela origem.
@@ -319,6 +341,13 @@ static func settle(w: GameWorld, f: Fighter, s: Dictionary) -> void:
 			circuit["grant"] = {"v": float(o.grant[0]), "until": w.week + int(o.grant[1])}
 		if s.has("sign"):
 			circuit["sign"] = s.sign
+	if s.has("coach"):
+		# O treinador da matrícula é o da casa: o nome é o que o mundo já lhe deu, o rosto é o da conversa.
+		var day: GDScript = load("res://scripts/systems/gym_day.gd")
+		var chief: Dictionary = day.coach(w)
+		for k: String in ["face", "eth", "age"]:
+			chief[k] = int(s.coach[k])
+		chief["fem"] = 0
 	for k: String in o.get("bond", {}):
 		var p: Dictionary = people.one(w, k)
 		if not p.is_empty():
