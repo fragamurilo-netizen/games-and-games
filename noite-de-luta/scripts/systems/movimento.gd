@@ -268,3 +268,41 @@ static func no_boneco(r: Rig2D, f: Fighter) -> void:
 			r.manner["habit"] = m.mania
 		elif String(r.manner.habit) in ["mao_baixa", "pendulo", "aponta"]:
 			r.manner["habit"] = ""
+
+
+# --- Entre um golpe e outro, na luta assistida ---------------------------------------------------------------------
+# O palco (`FightStage2D`) pergunta aqui quem roda, para que lado, quem entra e sai e quem troca de base. Nada disto
+# muda o resultado: o motor já decidiu o que acontece, isto é o caminho entre um lance e o outro.
+
+static func _no(r: Rig2D, field: String, common: float) -> float:
+	var m: Dictionary = r.manner.get("mov", {})
+	return float(m.get(field, common))
+
+
+## Chance de ser quem está sob pressão a rodar (72% sem perfil): quem anda mais de lado roda mais.
+static func roda(quiet: Rig2D, mover: Rig2D) -> float:
+	return clampf(0.72 + 0.15 * (_no(quiet, "gira", 1.0) - _no(mover, "gira", 1.0)), 0.30, 0.94)
+
+
+## Para que lado a dupla gira quando é ele quem anda: 1 é a direita dele, -1 a esquerda. Sem lado conhecido fica `way`.
+static func lado(r: Rig2D, way: float, luck: float) -> float:
+	var side := _no(r, "lado", 0.0)
+	if absf(side) < 0.1:
+		return way
+	return signf(side) if luck < 0.5 + 0.38 * absf(side) else -signf(side)
+
+
+## As idas e voltas de um passo só: pausa entre uma e outra, chance de ser do atleta A, chance de ser para fora e chance de
+## ser com ameaça de queda. `base` traz os valores sem perfil, na mesma ordem.
+static func ida_e_volta(a: Rig2D, b: Rig2D, who: int, base: Vector4) -> Vector4:
+	var ma: Dictionary = a.manner.get("mov", {})
+	var mb: Dictionary = b.manner.get("mov", {})
+	if ma.is_empty() or mb.is_empty():
+		return base
+	var busy := 0.25 * (float(ma.finta) + float(mb.finta)) * 0.5 + 0.35 * (float(ma.cadencia) + float(mb.cadencia)) * 0.5
+	var out := Vector4(base.x * clampf(1.62 - 0.9 * busy, 0.70, 1.30), clampf(base.y + 0.09 * (float(ma.vai) - float(mb.vai)), 0.12, 0.88), base.z, base.w)
+	var m := ma if who == 0 else mb
+	out.z = clampf(base.z + 0.10 * float(m.dist) - 0.05 * float(m.vai), 0.08, 0.45)
+	if int(m.fonte) > 0:
+		out.w = clampf(0.05 + 0.55 * float((m.fintas as Dictionary).get("niv", 0.0)) + 0.15 * float((m.entra as Dictionary).get("niv", 0.0)), 0.05, 0.75)
+	return out

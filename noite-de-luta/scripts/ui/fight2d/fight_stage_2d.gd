@@ -8812,11 +8812,12 @@ func _advance_circle(dt: float, standing: bool) -> void:
 		var mover := clampi(int(st.get("mover", 0)), 0, 1)
 		var move := String(st.get("move", "circular"))
 		# Quem recua sai pelo lado; quem corta o caminho anda menos e no meio.
-		var who := 1 - mover if _hash01(_circle_n, 211) < 0.72 else mover
+		var who := 1 - mover if _hash01(_circle_n, 211) < Movimento.roda(rigs[1 - mover], rigs[mover]) else mover
 		var still := _hash01(_circle_n, 223) < (0.08 if move == "circular" else 0.20)
 		var way := signf(_circle_goal.x) if _circle_goal.x != 0.0 else (1.0 if _hash01(_circle_n, 227) < 0.5 else -1.0)
 		if _hash01(_circle_n, 229) < (0.55 if move == "cortar" else 0.30):
 			way = -way
+		way = Movimento.lado(rigs[who], way, _hash01(_circle_n, 251))
 		var size := _hash01(_circle_n, 233)
 		var legs := clampf(float(_duel.mobility[who]), 0.4, 1.05) * (1.0 - 0.45 * float(_strain[who]))
 		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
@@ -8906,14 +8907,16 @@ func _advance_dart(dt: float, measuring: bool) -> void:
 		return
 	_dart_n += 1
 	var tired := 0.5 * (float(_strain[0]) + float(_strain[1]))
-	_dart_wait = lerpf(DART_GAP.x, DART_GAP.y, _hash01(_dart_n, 31)) * (1.0 + 0.7 * tired)
 	var bias := clampf(0.5 + 0.24 * (float(rigs[0].manner.press) - float(rigs[1].manner.press)) + 0.20 * _duel.pressure, 0.15, 0.85)
-	var who := 0 if _hash01(_dart_n, 37) < bias else 1
+	var who := 0 if _hash01(_dart_n, 37) < Movimento.ida_e_volta(rigs[0], rigs[1], 0, Vector4(1.0, bias, 0.0, 0.0)).y else 1
+	# Quem vai e volta mais vezes, quem sai em vez de entrar e quem ameaça a queda: o jeito de cada um (4.63).
+	var own := Movimento.ida_e_volta(rigs[0], rigs[1], who, Vector4(1.0, bias, 0.24, 0.55 if (rigs[who] as Rig2D).family() in GRAPPLER_FAMS else 0.16))
+	_dart_wait = lerpf(DART_GAP.x, DART_GAP.y, _hash01(_dart_n, 31)) * (1.0 + 0.7 * tired) * own.x
 	if maxf(float(rock[0]), float(rock[1])) > 0.15:
 		return
 	var r: Rig2D = rigs[who]
-	var out := _hash01(_dart_n, 41) < 0.24 and not bool(st.cage)
-	var low := _hash01(_dart_n, 43) < (0.55 if r.family() in GRAPPLER_FAMS else 0.16)
+	var out := _hash01(_dart_n, 41) < own.z and not bool(st.cage)
+	var low := _hash01(_dart_n, 43) < own.w
 	var size: float = lerpf(0.8, 1.35, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
 	_dart = {"side": who, "t": 0.0, "out": out, "low": low, "size": size, "roll": _hash01(_dart_n, 53)}
 
