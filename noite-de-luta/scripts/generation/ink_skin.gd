@@ -42,12 +42,12 @@ static func anchor(zone: String, s: float, x: float, y: float) -> Array:
 	var z := -signf(s) if s != 0.0 else 1.0
 	match zone:
 		"mao":
-			# Cima do desenho é o punho; quem olha o dorso da mão esquerda de frente tem o polegar à direita.
-			var thumb := x * 0.1 * (1.0 if z < 0.0 else -1.0)
+			# Cima do desenho é o punho: com os dedos para baixo, o polegar da mão esquerda fica à esquerda de quem olha.
+			var thumb := x * 0.1 * (-1.0 if z < 0.0 else 1.0)
 			var at := HAND_A * (0.52 + y * 0.1) + HAND_C * thumb
 			return _hit("mao", _side(WRIST + at, z), _side(-HAND_N, z), _side(-HAND_A, z))
 		"pe":
-			var wide := x * 0.1 * (-1.0 if z < 0.0 else 1.0)
+			var wide := x * -0.1
 			var at := INSTEP + FOOT_A * (0.62 + y * 0.1) + Vector3(0, 0, wide * z)
 			return _hit("pe", _side(at, z), _side(-FOOT_N, z), _side(-FOOT_A, z))
 		"cabeca":

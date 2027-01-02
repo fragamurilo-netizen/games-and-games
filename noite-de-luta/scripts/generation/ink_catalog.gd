@@ -15,7 +15,7 @@ const ZONES := {"rosto": "Rosto", "cabeca": "Cabeça", "nuca": "Nuca", "neck": "
 const CENTRAL := ["chest", "sternum", "belly", "back", "nuca"]
 ## Quanto a peça pode sair do centro do lugar e o tamanho que cabe nele, em centímetros.
 const ROOM := {"rosto": Vector3(9.0, 9.0, 14.0), "cabeca": Vector3(20.0, 14.0, 24.0), "nuca": Vector3(7.0, 6.0, 16.0), "neck": Vector3(6.0, 5.0, 14.0),
-	"delt": Vector3(9.0, 9.0, 24.0), "sleeve": Vector3(17.0, 12.0, 34.0), "forearm": Vector3(14.0, 11.0, 27.0), "mao": Vector3(5.0, 8.0, 15.0),
+	"delt": Vector3(9.0, 9.0, 24.0), "sleeve": Vector3(17.0, 12.0, 34.0), "forearm": Vector3(14.0, 11.0, 27.0), "mao": Vector3(5.0, 8.0, 26.0),
 	"clav": Vector3(9.0, 4.0, 22.0), "chest": Vector3(10.0, 10.0, 46.0), "pec": Vector3(9.0, 9.0, 22.0), "sternum": Vector3(8.0, 12.0, 30.0),
 	"belly": Vector3(16.0, 12.0, 38.0), "flank": Vector3(14.0, 16.0, 40.0), "back": Vector3(20.0, 24.0, 56.0), "thigh": Vector3(28.0, 18.0, 44.0),
 	"calf": Vector3(19.0, 16.0, 38.0), "pe": Vector3(4.0, 7.0, 15.0)}
@@ -40,7 +40,8 @@ static func _open() -> void:
 	_lock.unlock()
 
 
-## Todos os desenhos: {id, nome, tema, partes, cm, volta, cor}.
+## Todos os desenhos: {id, nome, tema, estilo, partes, cm, volta}. `par`: peça presa aos dedos, com chapa própria para a mão
+## direita; `foco` é a parte da chapa onde está o desenho, para a miniatura.
 static func all() -> Array:
 	_open()
 	return _list
@@ -98,7 +99,7 @@ static func pieces(list: Array, age: int, fem: bool) -> Array:
 		if card.is_empty():
 			continue
 		var fade: float = [clampf((age - 24) * 0.018, 0.05, 0.6), 0.0, 0.78][int(spec.get("wear", 0))]
-		out.append({"z": spec.z, "sx": float(spec.s), "m": spec.m, "sd": 1, "x": float(spec.x), "y": float(spec.y), "cm": float(spec.cm),
+		out.append({"z": spec.z, "sx": float(spec.s), "m": spec.m + ("_d" if card.get("par", false) and spec.s < 0 else ""), "sd": 1, "x": float(spec.x), "y": float(spec.y), "cm": float(spec.cm),
 			"angle": deg_to_rad(float(spec.get("g", 0))), "tone": int(spec.get("tone", 0)), "scale": 1.0, "col": true, "fade": fade,
 			"flip": bool(spec.get("flip", false)), "finish": 0, "wrap": bool(card.get("volta", false)), "own": float(card.cm)})
 	return out
