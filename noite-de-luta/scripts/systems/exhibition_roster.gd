@@ -26,6 +26,7 @@ static var _stamp := ""
 static var _by_org := {}
 ## A leitura em andamento, feita em outra thread com o menu na tela.
 static var _reading := {}
+static var _task := -1
 
 
 static func stamp() -> String:
@@ -64,16 +65,23 @@ static func warm(tree: SceneTree) -> void:
 		return
 	var job := {"stamp": now}
 	_reading = job
-	var task := WorkerThreadPool.add_task(func() -> void: job["world"] = _unpack(_read(path)), false, "ler elencos")
-	while not WorkerThreadPool.is_task_completed(task):
+	_task = WorkerThreadPool.add_task(func() -> void: job["world"] = _unpack(_read(path)), false, "ler elencos")
+	while not WorkerThreadPool.is_task_completed(_task):
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	settle()
 	# Quem abriu uma carreira no meio soltou a leitura.
 	if is_same(_reading, job):
 		_reading = {}
 		_w = job.get("world")
 		_stamp = now
 		_by_org.clear()
+
+
+## Recolhe a leitura: fechar o jogo no meio dela derrubava o programa na saída.
+static func settle() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 
 
 ## Deixa os elencos prontos. Só monta do zero, com o aviso na tela, quem editou o elenco.

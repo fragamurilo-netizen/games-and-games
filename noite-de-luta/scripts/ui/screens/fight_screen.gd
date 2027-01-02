@@ -2889,10 +2889,11 @@ func _rematch(score: Vector2i) -> void:
 		if not _book.is_empty():
 			Board.new().open(pair,_b.rounds,func(side: int,draft: Dictionary):
 				UIManager.replace("fight", {"exhibition":next,"bout":bout.id,"control":-1,"coach":side,
-					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode,"portal":params.get("portal", 2)}),_side,false,_book)
+					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode,"portal":0}),_side,false,_book)
 			return
+		# A revanche começa no sino: a entrada já foi vista.
 		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,
-			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode, "portal": params.get("portal", 0)})
+			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode, "portal": 0})
 
 
 func _show_result(fresh: bool = false) -> void:
