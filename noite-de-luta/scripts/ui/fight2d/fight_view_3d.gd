@@ -2294,7 +2294,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	# Expressão: esforço, dor e fôlego movem pálpebra, testa, boca e dentes.
 	var strain := clampf(.64*r.effort+.59*effort+.53*acting.x,0.,1.)
 	var recoil := clampf(maxf(r.wince,acting.w),0.,1.)
-	var blink := 1.0 if r.ko else clampf(maxf(r.blink,recoil*.974)+strain*.136+r.winded*.071,0.,1.)
+	var groggy := r.ko and brain.awake_ko()
+	var blink := (0.52 + 0.16 * sin(brain._rt * 3.1) if groggy else 1.0) if r.ko else clampf(maxf(r.blink,recoil*.974)+strain*.136+r.winded*.071,0.,1.)
 	blink = maxf(blink,acting.w*0.96)
 	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.44+r.effort*0.23,0.0,1.0)
 	opening = clampf(maxf(opening,0.56*exhale+0.39*acting.z)*(1.0-0.37*acting.y),0.0,1.0)
@@ -5198,7 +5199,7 @@ func _booing(delta: float) -> float:
 	var want := 0.0
 	if live and brain._rt < brain.boo_until:
 		want = 0.62
-	elif live and _idle_for > BOO_AFTER:
+	elif live and (_idle_for > BOO_AFTER or brain.mood.boos > 0):
 		want = 0.28
 	_boo = 0.0 if AppSettings.reduce_motion else move_toward(_boo, want, delta * 0.8)
 	return _boo

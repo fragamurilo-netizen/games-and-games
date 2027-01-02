@@ -65,6 +65,12 @@ python3 tools/audio/gera_coro.py --modelos=PASTA --guarda=/tmp/gente.npy   # `--
 
 - **Três laços de 48 s**: `torcida_calma`, `torcida_viva` e `torcida_quente`. `_mix_crowd` cruza os três pelo nível que o palco pede em `Sfx.crowd`. A quente entra acima de 0,62 e toma metade do lugar da viva.
 - **Reações**: `uuuh` 7 tomadas, `grito` 7, `explode` 5, `aplauso` 4, `vaia` 4, `suspense` 3, gente solta 14. Cada uma é uma tomada inteira de arena com o ataque alinhado e outra gravação por trás. `grava()` mantém a sonoridade (LUFS) dos arquivos antigos, então a mistura não mudou.
+- **A casa responde à luta** (`scripts/ui/fight2d/crowd_mood.gd`, o `mood` do palco). Pedido do dono (02/01/2027): "a torcida tem que reagir de acordo com a luta, se tá ruim, vaiam, se tá boa comemora, ou se acontece algo se agita mais".
+  - Parada: depois de 32 s sem nada que preste (26 s com um amarrando o outro) vem um resmungo, e a vaia cresce a cada 13 s. Três vaias e a casa descansa 70 s. Quem agir de verdade ouve o alívio.
+  - Boa: a ação recente (`heat`) segura o burburinho alto entre um golpe e outro, e a troca franca levanta a casa. O atleta da casa ganha um grito a cada golpe bom.
+  - Susto: cambaleio, finalização que encaixa ou aperta e chute que passa raspando agitam na hora. Se quem balançou é o da casa, sai "uuuh" em vez de grito.
+  - Cada round tem uma nota (pontos de ação por minuto): abaixo de 3,6 vaia, acima de 9 a casa de pé, no meio palmas. Na decisão, a leitura do resultado ouve a média.
+  - Prova: `tools/humor_torcida_probe.gd`. Com `-- --medir=16` joga 16 lutas do motor em cerca de 20 s e conta o que a casa fez, para afinar os limites.
 - **"Uh, vai morrer!"** (`torcida_morrer`, 3 tomadas): `FightStage2D._home_chant` pede e `AudioManager.death_chant` canta. Só em evento no Brasil (`house_nation()`), com alguém cambaleando, com um por cima há mais de 9 s, acuado no fim do round ou na abertura de um brasileiro contra alguém de fora. A casa não canta contra brasileiro. Um coro por vez, com 45 a 80 s de descanso, e o nocaute cala. Prova: `tools/coro_torcida_probe.gd`.
 - **Vida própria** (`_stand_life`), sem o palco pedir:
   - `torcida_voz`: alguém grita, assobia ou bate palma, de um lado ou do outro (`TorcidaE`, `TorcidaD`). Quanto mais quente a luta, mais vezes.

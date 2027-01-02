@@ -35,6 +35,7 @@ const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
 const RangeResponse := preload("res://scripts/ui/fight2d/range_response.gd")
 const Acting := preload("res://scripts/ui/fight2d/fight_acting.gd")
 const CageAid := preload("res://scripts/ui/fight2d/cage_aid.gd")
+const CrowdMood := preload("res://scripts/ui/fight2d/crowd_mood.gd")
 const Victory := preload("res://scripts/ui/fight2d/victory_motion.gd")
 const CageJoy := preload("res://scripts/ui/fight2d/cage_joy.gd")
 const GloveTouch := preload("res://scripts/ui/fight2d/glove_touch.gd")
@@ -1370,6 +1371,8 @@ var _response := RangeResponse.new()
 ## O que cada um sente e mostra entre um golpe e outro (`fight_acting.gd`).
 var _acting := Acting.new()
 var aid := CageAid.new()
+## O humor da arquibancada: esquenta, entedia, vaia e comemora conforme a luta.
+var mood := CrowdMood.new(self)
 ## O roteiro da comemoração de quem venceu (`cage_joy.gd`).
 var joy := CageJoy.new()
 var _joys: Array = ["bracos", "olha"]
@@ -3532,7 +3535,7 @@ func _start(b: Dictionary) -> void:
 		"fim_round":
 			_say("FIM DO ROUND %d" % int(b.get("n", 1)), 1.3)
 			_sound("sino_fim", -6.0, "sino", 0.5)
-			_crowd_react("aplauso", -12.0)
+			mood.bell()
 		"medico":
 			_medical_side = int(b["side"])
 			if bool(b.get("eye", false)):
@@ -3569,6 +3572,8 @@ func _start(b: Dictionary) -> void:
 			_act["fall"] = _loose_body(1 - clampi(int(b["side"]), 0, 1), -1)
 		"fim":
 			_caption_for(b)
+			if _method in ["DEC", "EMP"]:
+				mood.bell()
 			if count > 0:
 				_caption_t = 0.0
 			_hype = 1.0
@@ -3597,6 +3602,7 @@ func _start(b: Dictionary) -> void:
 			if _method == "KO" and int(b["side"]) >= 0:
 				var out: Rig2D = rigs[1 - int(b["side"])]
 				out.ko = not b.get("counted", false)
+				_awake_out = out.ko and tv_scenes() and _stays_awake(b, style, out)
 				# O protetor normalmente fica preso. A exceção é estável no replay.
 				if float(b.get("shock", 0.0)) > 1.55 and _hash01(_act_n, out.face.hash()) < 0.19:
 					var jo := out.joints(0.0, 0.0, 1.0)
@@ -5499,6 +5505,31 @@ const MAT_BLOWS := [0.08, 0.56]
 
 func mat_stop() -> bool:
 	return _ended and _method == "TKO" and _ko_kind != 4 and _fall.is_empty() and String(st.get("pos", "")) == "chao" and tv_scenes()
+
+
+## Nem todo nocaute apaga. Em muitos o atleta cai sem pernas mas de olho aberto: cobre o rosto, rola, leva a mão à cabeça
+## e ouve o árbitro. Aí não há médico debruçado nele. Quem apaga duro, ou leva pancada demais, apaga mesmo. Só imagem: o
+## resultado é o mesmo, e a conta é estável para a reprise e não gasta sorteio.
+var _awake_out := false
+
+
+func awake_ko() -> bool:
+	return _ended and _method == "KO" and _awake_out
+
+
+func _stays_awake(b: Dictionary, style: String, out: Rig2D) -> bool:
+	if b.has("awake"):
+		return bool(b.awake)
+	if _ko_kind not in [0, 1, 2] or style == "apaga":
+		return false
+	var odds: float = {1: 0.25, 2: 0.70}.get(_ko_kind, 0.58)
+	odds *= lerpf(1.15, 0.35, smoothstep(0.9, 1.7, float(b.get("shock", 1.0))))
+	return _hash01(_act_n + 7, out.face.hash() % 997) < odds
+
+
+## Alguém apagou ou se quebrou: o médico entra.
+func aid_called() -> bool:
+	return CageAid.called(_method, _ko_kind, _fin_how) and not awake_ko()
 
 
 ## Nocaute com golpes depois do apagão, com as cenas de TV: quem bate por cima só sai com as mãos do árbitro nele, um apoio
@@ -10481,6 +10512,8 @@ func _tick_announce(dt: float) -> void:
 	if before < 2.55 and _ann >= 2.55 and not _ann_said:
 		_ann_said = true
 		_hype = 1.0
+		if _method == "DEC":
+			mood.verdict()
 		if _verdict.is_empty() and _ann_belt and _ann_caption in ["E AINDA CAMPEÃO!", "E AINDA CAMPEÃ!"]:
 			ring_voice.speak(self, "defesa")
 		if _ann_caption != "" and (result_info.is_empty() or _info.size() < 2):
@@ -10994,7 +11027,7 @@ func tv_opens() -> bool:
 
 
 func _live_after() -> float:
-	var hurt := CageAid.called(_method, _ko_kind, _fin_how)
+	var hurt := aid_called()
 	if tv_scenes():
 		# O lance corre na velocidade da luta; as cenas, no tempo de verdade.
 		return (LIVE_TV + (LIVE_HURT if hurt else 0.0) + (RISES if top_stop() else 0.0)) * minf(1.0, time_scale)
@@ -11008,7 +11041,7 @@ func live_left() -> float:
 
 ## O corte para o atendimento: os últimos segundos ao vivo antes da reprise.
 func tv_aid_on() -> bool:
-	return tv_scenes() and _ended and CageAid.called(_method, _ko_kind, _fin_how) and (_act.is_empty() or live_left() <= LIVE_HURT)
+	return tv_scenes() and _ended and aid_called() and (_act.is_empty() or live_left() <= LIVE_HURT)
 
 
 ## Quando a corrida (ou a saída andando) acaba e o primeiro ato começa.
@@ -14462,9 +14495,10 @@ func _tick_sound(delta: float) -> void:
 		for r: Rig2D in rigs:
 			r.steps_landed = 0
 	_daze_ears()
+	mood.tick(delta)
 	if _audible():
 		# A torcida acompanha a empolgação do palco (sobe no golpe grande, desce devagar).
-		Sfx.crowd(0.16 + 0.84 * _hype if not _between else 0.12 + 0.3 * _hype)
+		Sfx.crowd(mood.level(_hype) if not _between else 0.12 + 0.3 * _hype)
 		_home_chant(delta)
 
 

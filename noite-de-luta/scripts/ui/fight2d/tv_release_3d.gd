@@ -42,6 +42,9 @@ var _over := [0.0, 0.0]
 ## Onde quem bateu descansa: {at, axis, near, prone}.
 var _bed := {}
 var _chosen := false
+## Quem caiu acordado: há quanto tempo está na lona, e quanto os braços já cobriram o rosto.
+var _down_for := 0.0
+var _cover := 0.0
 
 
 ## Há uma finalização, ou uma parada por golpes, no chão em volume à espera da separação.
@@ -81,6 +84,71 @@ func cue() -> String:
 	return "pegada"
 
 
+## Nocaute em que ele não apagou. Com o outro ainda batendo por cima, os braços sobem para o rosto; sem ninguém em cima,
+## ele fica um instante atordoado, rola e leva a mão à cabeça.
+func come_to() -> void:
+	var st := v.brain
+	if not st.awake_ko() or st._ann > 0.0 or not st.replay.is_empty():
+		_down_for = 0.0
+		_cover = 0.0
+		return
+	var fig: Dictionary = v._figs[1 - st._winner]
+	var u: float = fig.rig.height_k
+	if st._end_t < 0.1:
+		_free_at = -1.0
+		_bed = {}
+	if _free_at >= 0.0:
+		if v._tv.on != "festa":
+			beaten()
+		return
+	var p := Steady.points(fig)
+	if p.size() != P.COUNT:
+		return
+	var flat := p[P.NECK].y < 1.35 * u and p[P.HIP].y < 1.35 * u
+	_down_for = _down_for + v._dt if flat else 0.0
+	if st.top_stop():
+		shield()
+		return
+	if _down_for < 0.45:
+		return
+	for i in 2:
+		_held[i] = Steady.points(v._figs[i])
+		_faces[i] = v._figs[i].get("frame_face", Vector3.UP)
+	if _held[st._winner].size() != P.COUNT:
+		return
+	_free_at = st._end_t
+	_make_bed()
+	beaten()
+
+
+## Os braços de quem está embaixo, consciente, cobrem o rosto enquanto os golpes descem.
+func shield() -> void:
+	var fig: Dictionary = v._figs[1 - v.brain._winner]
+	if Steady.points(fig).size() != P.COUNT:
+		return
+	_cover = move_toward(_cover, 1.0 if _down_for > 0.06 else 0.0, v._dt / 0.42)
+	if _cover <= 0.0:
+		return
+	var look := seen(fig)
+	_guard(look, fig, look.eyes, smoothstep(0.0, 1.0, _cover))
+	look.palms = Vector2(0.1, 0.1)
+	look.mood = PackedFloat32Array([0.80, 0.15, 0.55, 0.75, 0.5, 0.0])
+	wear(fig, look)
+
+
+## Os punhos sobem para os dois lados do rosto, com os cotovelos para dentro.
+func _guard(low: Look, fig: Dictionary, gaze: Vector3, shut: float) -> void:
+	var lu: float = fig.rig.height_k
+	var lc := P.chest_of(low.p)
+	var face := (gaze + lc.x * 0.4).normalized()
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var guard := low.p[P.HEAD] + (face * 0.66 + lc.z * z * 0.22 + lc.y * 0.06) * lu
+		guard.y = maxf(guard.y, 0.2 * lu)
+		# Cotovelos para dentro: as coxas de quem está montado passam rente ao tronco dele.
+		Actor.reach(low.p, fig.rig, s, low.p[P.WR + s].lerp(guard, shut), lc.x * 0.9 - lc.y * 0.7 + lc.z * z * 0.10)
+
+
 ## A imagem é a mesma do lance: ninguém troca de lugar.
 func joins() -> bool:
 	return true
@@ -89,6 +157,8 @@ func joins() -> bool:
 func play() -> void:
 	var st := v.brain
 	clock = st._end_t
+	if _free_at < 0.0 and st.awake_ko():
+		shield()
 	if _free_at < 0.0:
 		var busy: bool = v._floor.live
 		if st.top_stop():
@@ -111,7 +181,7 @@ func play() -> void:
 			_plan()
 	var free := clock - _free_at if _free_at >= 0.0 else -1.0
 	if free >= 0.0:
-		if not st.top_stop():
+		if not st.top_stop() or st.awake_ko():
 			_play_beaten(free)
 		_play_winner(free)
 	_play_ref(free)
@@ -153,12 +223,7 @@ func _pummel() -> void:
 	var shut := smoothstep(0.0, 0.34, clock)
 	var lc := P.chest_of(low.p)
 	var face := (_faces[1 - a] + lc.x * 0.4).normalized()
-	for s in 2:
-		var z := 1.0 if s == 0 else -1.0
-		var guard := low.p[P.HEAD] + (face * 0.66 + lc.z * z * 0.22 + lc.y * 0.06) * lu
-		guard.y = maxf(guard.y, 0.2 * lu)
-		# Cotovelos para dentro: as coxas de quem está montado passam rente ao tronco dele.
-		Actor.reach(low.p, lost.rig, s, low.p[P.WR + s].lerp(guard, shut), lc.x * 0.9 - lc.y * 0.7 + lc.z * z * 0.10)
+	_guard(low, lost, _faces[1 - a], shut)
 	var target := low.p[P.HEAD] + face * 0.40 * lu
 	var lead := 0 if top.p[P.WR].distance_to(target) > top.p[P.WR + 1].distance_to(target) else 1
 	for n in st.MAT_BLOWS.size():
@@ -218,7 +283,7 @@ func _make_bed() -> void:
 ## Onde ele fica de pé: fora de cima do outro, longe do árbitro e sem passar entre os dois e a câmera.
 func _plan() -> void:
 	var st := v.brain
-	if not st.top_stop():
+	if not st.top_stop() or st.awake_ko():
 		_make_bed()
 	var fig: Dictionary = v._figs[st._winner]
 	var r: Rig2D = fig.rig
@@ -226,7 +291,7 @@ func _plan() -> void:
 	var from := _held[st._winner]
 	# O outro também se mexe: conta a pose da pegada e a do descanso.
 	var foe := _held[1 - st._winner]
-	var laid := foe if st.top_stop() else _resting(1.6).p
+	var laid := foe if st.top_stop() and not st.awake_ko() else _resting(1.6).p
 	var at := from[P.HIP] * FLAT
 	var mark := Vector3(st.ref_mark.x, 0, st.ref_mark.y)
 	var lens_at := (v._cam_pos - v._cam_look) * FLAT
@@ -458,7 +523,8 @@ func _resting(free: float) -> Look:
 	var at: Vector3 = _bed.at
 	var near: int = _bed.near
 	var puff := free * 2.3
-	if _bed.prone and st._fin_how != "sleep":
+	var choked := st._method == "FIN" and st._fin_how == "sleep"
+	if _bed.prone and not choked:
 		var ahead := -axis
 		var across := ahead.cross(Vector3.UP)
 		var low := on_knees(r, fig.body, at - ahead * 0.55 * u, Actor.yaw_of(ahead), puff, 1.22, 1.12)
@@ -471,7 +537,7 @@ func _resting(free: float) -> Look:
 		low.crown = (low.p[P.HEAD] - low.p[P.NECK]).normalized()
 		low.eyes = (-Vector3.UP + ahead * 0.12).slide(low.crown).normalized()
 		return low
-	var slept := st._fin_how == "sleep"
+	var slept := choked
 	# Os joelhos só sobem depois que o outro passou por cima.
 	var look := supine(r, fig.body, at, axis, puff, 0.0 if slept else smoothstep(1.9, 3.3, free), near)
 	if slept:
@@ -482,7 +548,7 @@ func _resting(free: float) -> Look:
 	var p := look.p
 	var goal := p[P.HEAD] + (Vector3.UP * 0.55 - axis * 0.10 + side * z * 0.06) * u
 	var on := smoothstep(0.8, 1.9, free) * (1.0 - smoothstep(4.6, 5.8, free))
-	if st._fin_how == "break":
+	if st._method == "FIN" and st._fin_how == "break":
 		goal = p[P.EL + near].lerp(p[P.WR + near], 0.45) + Vector3.UP * 0.20 * u
 		on = smoothstep(0.3, 1.2, free)
 	Actor.reach(p, r, far, p[P.WR + far].lerp(goal, on) + Vector3.UP * 0.34 * sin(PI * on) * u, side * z * 0.9 + Vector3.UP * 0.35)
@@ -495,15 +561,25 @@ func _play_beaten(free: float) -> void:
 	var held := _held[1 - st._winner]
 	var rest_at := _resting(free)
 	# O peso sai de cima dele primeiro; então ele rola.
-	var w := smoothstep(0.30, 1.95, free)
+	var groggy := st.awake_ko()
+	var w := smoothstep(0.30, 1.95, free) if not groggy else smoothstep(0.45, 3.0, free)
 	# Depois dos socos ele segue com as mãos no rosto até o outro sair de cima: só então os braços descem.
 	var arms := w if st._method == "FIN" else smoothstep(1.25, 2.6, free)
+	if groggy and not st.top_stop():
+		# Ninguém em cima: o braço que ainda vinha no ar acaba de cair, e só então ele se ajeita.
+		held = _dropped(held, fig.rig, smoothstep(0.0, 0.34, free))
+		arms = smoothstep(0.40, 2.2, free)
 	var look := Look.new(_rolled(held, rest_at.p, w, fig.rig.height_k, arms), rest_at.eyes, rest_at.crown, Vector2(0.4, 0.4).lerp(rest_at.palms, w))
 	# A cabeça vira junto com o peito: girar só o olhar quebrava o pescoço no meio do caminho.
 	var a := P.chest_of(held)
 	var b := P.chest_of(rest_at.p)
 	look.eyes = P.chest_of(look.p) * (a.inverse() * _faces[1 - st._winner]).normalized().slerp((b.inverse() * rest_at.eyes).normalized(), w)
 	look.crown = (look.p[P.HEAD] - look.p[P.NECK]).normalized()
+	if groggy:
+		# Olho meio aberto, que pisca pesado: está ali, mas ainda não inteiro.
+		look.mood = PackedFloat32Array([maxf(0.42 + 0.14 * sin(free * 1.7), wink(1.9)), 0.16 + 0.12 * sin(free * 2.2), 0.15, 0.55, 0.45, 0.0])
+		wear(fig, look)
+		return
 	match st._fin_how:
 		"sleep":
 			look.mood = PackedFloat32Array([0.97, 0.10, 0.0, 0.1, 0.2, 0.0])
@@ -512,6 +588,20 @@ func _play_beaten(free: float) -> void:
 		_:
 			look.mood = face_of(WORK, 0.25 + 0.25 * sin(free * 4.8), maxf(wink(0.7), 0.55))
 	wear(fig, look)
+
+
+## O braço que a queda deixou no alto desce até a lona, ao lado do corpo.
+static func _dropped(a: PackedVector3Array, r: Rig2D, w: float) -> PackedVector3Array:
+	var out := a.duplicate()
+	var u := r.height_k
+	for s in 2:
+		if a[P.WR + s].y < 0.42 * u:
+			continue
+		var from := a[P.WR + s]
+		var away := ((from - a[P.SH + s]) * FLAT).normalized()
+		var goal := (a[P.SH + s] + away * 1.25 * u) * FLAT + Vector3.UP * 0.16 * u
+		Actor.reach(out, r, s, from.lerp(goal, w), away * 0.4 + Vector3.UP * 0.5)
+	return out
 
 
 ## De uma pose a outra com o corpo rolando: o tronco gira inteiro e cada osso vai dentro do quadro dele.

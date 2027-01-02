@@ -7,7 +7,6 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## Depois da reprise (`team_on`): o abraço da equipe e a grade, ou os três juntos para a foto.
 ## Nos cartões (`party_on`): a festa dele, ou a que o jogador pediu, e o abraço.
 ## A reprise continua com a pose da luta.
-const CageAid := preload("res://scripts/ui/fight2d/cage_aid.gd")
 
 ## Como cada um comemora: a tomada do plano aberto e a de frente, [tomada, de, até]. As chaves são as de
 ## `NightDesign.PARTIES`.
@@ -167,7 +166,7 @@ func _plan() -> void:
 		_name = _pick(st._fgt[_hero], r)
 	var around := bodies(_hero)
 	if _mode == "equipe":
-		if _aid.is_empty() and CageAid.called(st._method, st._ko_kind, st._fin_how):
+		if _aid.is_empty() and st.aid_called():
 			# Quem pulou a festa não viu o atendimento montar: ele já está lá.
 			_plan_aid()
 		_spot = clearing(_spot if _spot != Vector3.ZERO else Steady.points(fig)[P.HIP] * FLAT, around, 6.0, 8.0)
@@ -182,7 +181,7 @@ func _plan() -> void:
 	var hurt := false
 	if _mode == "vivo":
 		total = st.live_left()
-		hurt = CageAid.called(st._method, st._ko_kind, st._fin_how)
+		hurt = st.aid_called()
 		if hurt:
 			total -= FightStage2D.LIVE_HURT
 	else:
@@ -698,11 +697,11 @@ func _stopped() -> void:
 	var h := Steady.points(hurt)
 	if h.size() != P.COUNT:
 		return
-	if st._method == "FIN" or st.mat_stop():
+	if st._method == "FIN" or st.mat_stop() or st.awake_ko():
 		v._tv.release.beaten()
 		h = Steady.points(hurt)
 	var u: float = hurt.rig.height_k
-	if st._method == "KO" and st._ko_kind in [0, 1, 2] and st._end_t > st._stop_time() + 0.2:
+	if st._method == "KO" and not st.awake_ko() and st._ko_kind in [0, 1, 2] and st._end_t > st._stop_time() + 0.2:
 		var body := seen(hurt)
 		limp(body.p, hurt.rig, smoothstep(0.0, 0.5, clock))
 		wear(hurt, body)

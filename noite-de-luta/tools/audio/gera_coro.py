@@ -21,7 +21,17 @@ WS = 24000
 CICLO = 1.96
 UH = (0.0, 0.50)
 VAI = (0.70, 1.80)
-KOKORO = ["pm_alex", "pm_santa", "pf_dora", "em_alex", "em_santa", "am_michael", "am_fenrir", "am_onyx", "am_puck", "am_eric", "am_liam", "bm_george", "bm_lewis", "bm_daniel", "am_adam", "am_echo", "if_sara", "im_nicola"]
+# A torcida canta "vai morrê", sem o R do fim. Escrito com R, a voz sintética fecha a vogal e o coro vira "morrir".
+TEXTOS = ["Uuuh!", "Vai morrê!"]
+KOKORO = ["pm_alex", "pm_santa", "pf_dora", "em_alex", "em_santa", "am_michael", "am_fenrir", "am_puck", "am_eric", "am_liam", "am_adam", "am_echo", "bm_lewis", "bm_daniel"]
+# O "ê" de cada voz, em Hz: primeiro formante baixo demais soa "i"; segundo fora daqui já é outra vogal.
+E_F1 = (375, 560)
+E_F2 = (1550, 2150)
+# Estas falam português de nascença: entram sempre.
+NATIVAS = ["pm_alex", "pm_santa", "pf_dora"]
+# Quanto o primeiro formante sobe no grito, e o ganho em dB da vogal em 0, 300, 460, 700, 1000, 1700, 2300, 3000 e 12000 Hz.
+ABRE = 0.12
+BOCA = [-5, -4, 2, 2.5, 0.5, 2.5, 2, -2, -2]
 
 
 def falas(modelos):
@@ -32,7 +42,7 @@ def falas(modelos):
     for nome in ["pt_BR-cadu-medium"]:
         v = PiperVoice.load(f"{modelos}/{nome}.onnx")
         par = []
-        for t in ["Uuuh!", "Vai morrer!"]:
+        for t in TEXTOS:
             b = io.BytesIO()
             with wave.open(b, "wb") as w:
                 v.synthesize_wav(t, w)
@@ -44,10 +54,40 @@ def falas(modelos):
     k = Kokoro(f"{modelos}/kokoro.onnx", f"{modelos}/voices.bin")
     for nome in KOKORO:
         try:
-            out.append((nome, *[np.asarray(k.create(t, voice=nome, speed=0.9, lang="pt-br")[0], np.float64) for t in ["Uuuh!", "Vai morrer!"]]))
+            out.append((nome, *[np.asarray(k.create(t, voice=nome, speed=0.9, lang="pt-br")[0], np.float64) for t in TEXTOS]))
         except Exception as e:
             print(nome, "fora:", e)
-    return out
+    boas = []
+    for nome, uh, vai in out:
+        f1, f2 = vogal(vai, WS)
+        serve = nome in NATIVAS or E_F1[0] <= f1 <= E_F1[1] and E_F2[0] <= f2 <= E_F2[1]
+        print(f"{nome}: F1 {f1:.0f} F2 {f2:.0f} {'entra' if serve else 'fora'}", flush=True)
+        if serve:
+            boas.append((nome, uh, vai))
+    return boas
+
+
+def vogal(x, sr):
+    """Os dois primeiros formantes do fim da fala (previsão linear)."""
+    y = resample_poly(np.asarray(x, np.float64), 11025 // 75, sr // 75)
+    y = np.append(y[0], y[1:] - 0.95 * y[:-1])
+    w = int(0.03 * 11025)
+    forca = [float(np.sum(y[i:i + w] ** 2)) for i in range(0, len(y) - w, 110)]
+    out = []
+    for i in [i for i, e in enumerate(forca) if e > max(forca) * 0.08][-16:]:
+        q = y[i * 110:i * 110 + w] * np.hamming(w)
+        c = np.correlate(q, q, "full")[len(q) - 1:len(q) + 12]
+        a, e = np.array([1.0]), c[0]
+        for k in range(1, 13):
+            l = -np.dot(a, c[k:0:-1][:len(a)]) / e
+            a = np.append(a, 0) + l * np.append(a, 0)[::-1]
+            e *= 1 - l * l
+        z = np.roots(a)
+        z = z[np.imag(z) > 0]
+        f = sorted(h for h, b in zip(np.angle(z) * 11025 / 2 / np.pi, -np.log(np.abs(z)) * 11025 / np.pi) if b < 500 and h > 200)
+        if len(f) > 1:
+            out.append(f[:2])
+    return np.median(out, 0) if out else (0.0, 0.0)
 
 
 def analisa(x):
@@ -61,7 +101,7 @@ def analisa(x):
     return f0[on[0]:on[-1] + 1], sp[on[0]:on[-1] + 1], ap[on[0]:on[-1] + 1], e[on[0]:on[-1] + 1]
 
 
-def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1))):
+def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1)), aberta=False):
     """Põe a fala no tempo `dur`, com a melodia `notas` [(momento 0..1, Hz)]. `segura` é quanto do tempo fica na vogal do fim."""
     f0, sp, ap, e = voz
     n = int(dur * 200)
@@ -79,6 +119,12 @@ def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1))):
         S[k] = np.interp(hz / corpo, hz, S[k])
     # Grito: a voz empurrada tem muito mais energia entre 1 e 4 kHz do que a falada.
     S *= 10 ** ((np.interp(hz, [0, 500, 1200, 2800, 4500, 12000], [-7, -2, 7, 11, 7, 0])) / 10)
+    if aberta:
+        # No grito a boca abre: o primeiro formante do "ê" sobe e a base perde peso. Sem isto a nota aguda cobre a vogal e soa "i".
+        abre = np.interp(t, [0, 1 - segura - 0.12, 1 - segura], [0, 0, 1])
+        for k in np.where(abre > 0)[0]:
+            eixo_f = np.interp(hz, [0, 540, 1300, 12000], [0, 540 / (1 + ABRE * abre[k]), 1300, 12000])
+            S[k] = np.interp(eixo_f, hz, S[k]) * 10 ** (abre[k] * np.interp(hz, [0, 300, 460, 700, 1000, 1700, 2300, 3000, 12000], BOCA) / 10)
     A = np.clip(A + rouco * np.interp(hz, [0, 1500, 6000, 12000], [0.05, 0.35, 0.8, 1.0]), 0, 1)
     alvo = np.interp(t, [a for a, _ in notas], [h for _, h in notas])
     alvo = alvo * 2 ** ((np.cumsum(rng.standard_normal(n)) * 0.045 + 0.25 * np.sin(2 * np.pi * rng.uniform(4, 6.5) * t * dur + rng.uniform(0, 6))) / 12)
@@ -88,18 +134,23 @@ def canta(voz, dur, notas, corpo, rouco, rng, segura, peso=((0, 1), (1, 1))):
     return y * np.interp(np.linspace(0, 1, len(y)), [a for a, _ in peso], [k for _, k in peso])
 
 
+# Quantas vozes puxam o coro perto do microfone: dicção limpa, quase juntas, para a palavra passar por cima da massa.
+PUXA = 26
+
+
 def gente(vozes, quantos, rng):
-    """Cada pessoa canta um compasso inteiro."""
+    """Cada pessoa canta um compasso inteiro. As primeiras PUXA são as que puxam."""
     out = []
     for q in range(quantos):
         nome, uh, vai = vozes[q % len(vozes)]
         mulher = nome.split("_")[0].endswith("f") and "faber" not in nome
-        base = (290 if mulher else 196) * 2 ** (rng.normal(0, 2.6) / 12)
-        corpo = (1.04 if mulher else 1.0) * 2 ** rng.normal(0, 0.10)
-        rouco = rng.uniform(0.05, 0.55)
+        puxa = q < PUXA
+        base = (250 if mulher else 176 if puxa else 196) * 2 ** (rng.normal(0, 1.5 if puxa else 2.6) / 12)
+        corpo = (1.04 if mulher else 1.0) * 2 ** rng.normal(0, 0.035 if puxa else 0.10)
+        rouco = rng.uniform(0.05, 0.2 if puxa else 0.55)
         x = np.zeros(int((CICLO + 0.5) * WS))
         a = canta(uh, UH[1] - UH[0] + rng.uniform(-0.06, 0.08), [(0, base * 1.02), (0.25, base * 1.19), (1, base * 0.94)], corpo, rouco, rng, 0.6)
-        b = canta(vai, VAI[1] - VAI[0] + rng.uniform(-0.05, 0.12), [(0, base * 0.94), (0.38, base * 0.97), (0.56, base * 1.20), (0.8, base * 1.16), (1, base * 0.88)], corpo, rouco, rng, 0.46, ((0, 0.75), (0.38, 0.70), (0.52, 1.35), (0.85, 1.25), (1, 0.9)))
+        b = canta(vai, VAI[1] - VAI[0] + rng.uniform(-0.05, 0.12), [(0, base * 0.94), (0.38, base * 0.97), (0.56, base * 1.20), (0.8, base * 1.16), (1, base * 0.88)], corpo, rouco, rng, 0.46, ((0, 0.75), (0.38, 0.70), (0.52, 1.35), (0.85, 1.25), (1, 0.9)), True)
         for y, at, g in [(a, UH[0], 1.0), (b, VAI[0], 0.95)]:
             k = int((at + 0.06) * WS)
             x[k:k + len(y)] += y[:len(x) - k] * g
@@ -112,15 +163,14 @@ def coro(pessoas, compassos, forca, rng):
     n = int((compassos * CICLO + 2.2) * SR)
     seco = np.zeros((2, n))
     lugar = [(rng.uniform(-1, 1), rng.uniform(0, 1), rng.normal(0, 0.020), rng.uniform(0, 1)) for _ in pessoas]
-    # O setor que puxa: trinta vozes perto do microfone, juntas, que deixam a palavra clara no meio da massa.
-    for k in range(min(30, len(lugar))):
-        lugar[k] = (rng.uniform(-0.6, 0.6), rng.uniform(0, 0.10), rng.normal(0, 0.008), rng.uniform(0, 0.5))
+    for k in range(min(PUXA, len(lugar))):
+        lugar[k] = (rng.uniform(-0.6, 0.6), 0.0, rng.normal(0, 0.006), rng.uniform(0, forca[0]))
     for c in range(compassos):
-        for x, (lado, longe, atraso, vontade) in zip(pessoas, lugar):
+        for k, (x, (lado, longe, atraso, vontade)) in enumerate(zip(pessoas, lugar)):
             if vontade > forca[c]:
                 continue
-            at = int((0.06 + c * CICLO + max(-0.05, atraso + longe * 0.05 + rng.normal(0, 0.012))) * SR)
-            g = (1.0 - 0.72 * longe ** 0.6) * 10 ** (rng.normal(0, 2.5) / 20)
+            at = int((0.06 + c * CICLO + max(-0.05, atraso + longe * 0.05 + rng.normal(0, 0.005 if k < PUXA else 0.012))) * SR)
+            g = (1.0 - 0.72 * longe ** 0.6) * 10 ** (rng.normal(0, 2.5) / 20) * (ARGS.puxa if k < PUXA else 1.0)
             m = min(len(x), n - at)
             seco[0, at:at + m] += x[:m] * g * np.cos((lado + 1) * np.pi / 4)
             seco[1, at:at + m] += x[:m] * g * np.sin((lado + 1) * np.pi / 4)
@@ -144,6 +194,7 @@ if __name__ == "__main__":
     ap.add_argument("--fontes", default=T.PASTA)
     ap.add_argument("--saida", default=T.SAIDA)
     ap.add_argument("--gente", type=int, default=220)
+    ap.add_argument("--puxa", type=float, default=2.0, help="quanto as vozes que puxam soam mais que as outras")
     ap.add_argument("--solo", default="")
     ap.add_argument("--guarda", default="", help="arquivo .npy com as vozes prontas, para mudar só a mistura")
     T.ARGS = ARGS = ap.parse_args()
@@ -165,12 +216,13 @@ if __name__ == "__main__":
         sys.exit()
     tomadas = [(5, [0.18, 0.55, 1.0, 1.0, 0.8], 611816, 89.0), (6, [0.35, 0.8, 1.0, 1.0, 1.0, 0.7], 829455, 16.0), (4, [0.6, 1.0, 1.0, 0.75], 528799, 8.0)]
     for k, (compassos, forca, fundo, a) in enumerate(tomadas):
-        rng.shuffle(todos)
-        seco = coro(todos[:int(len(todos) * 0.8)], compassos, forca, rng)
+        massa = todos[PUXA:]
+        rng.shuffle(massa)
+        seco = coro(todos[:PUXA] + massa[:int(len(massa) * 0.8)], compassos, forca, rng)
         n = seco.shape[1]
-        canto = T.sala(T.cor(seco, T.GRITO, 0.35), 1.7, 0.30, 20 + k)
+        canto = T.sala(T.cor(seco, T.GRITO, 0.35), 1.5, 0.20, 20 + k)
         rugido = T.nivela(T.largo(T.trecho(fundo, a, min(n / SR, 11.0)), semente=k))
         rugido = np.pad(rugido, ((0, 0), (0, max(0, n - rugido.shape[1]))), mode="reflect")[:, :n]
         casa = T.nivela(T.largo(T.trecho(438404, 6 + 14 * k, n / SR), semente=k + 5))
-        x = canto / T.rms(canto) + rugido / T.rms(rugido) * compasso(n, compassos, forca) * T.db(-9.0) + casa / T.rms(casa) * T.db(-15.0)
+        x = canto / T.rms(canto) + rugido / T.rms(rugido) * compasso(n, compassos, forca) * T.db(-11.0) + casa / T.rms(casa) * T.db(-17.0)
         T.grava(f"torcida_morrer_{k + 1}", T.rampa(x, 0.05, 2.0), -17.0, 5)
