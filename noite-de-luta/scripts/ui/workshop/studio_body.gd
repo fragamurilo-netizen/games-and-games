@@ -89,7 +89,7 @@ func wear(kind: String, data: Dictionary) -> void:
 
 func _draft() -> Fighter:
 	var f := _who if _who != null and scene == "" else sample(scene)
-	var out := Fighter.from_dict(f.to_dict())
+	var out := Workshop.double_of(f)
 	out.look["calcao"] = ShortsDesign.clean(_data)
 	return out
 

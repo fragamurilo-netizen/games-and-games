@@ -52,6 +52,63 @@ static func fit_font(l: Label, min_px: int) -> Label:
 	return l
 
 
+## Botões que dividem uma linha: a largura de cada um segue a palavra, e a letra é uma só, a maior em que todas
+## cabem inteiras (até `min_px`).
+static func fit_row(row: BoxContainer, min_px: int) -> void:
+	if not row.has_meta(&"fit_row"):
+		row.set_meta(&"fit_row", min_px)
+		row.resized.connect(_fit_row.bind(row))
+	_fit_row.call_deferred(row)
+
+
+static func _fit_row(row: BoxContainer) -> void:
+	if not is_instance_valid(row) or not row.is_inside_tree() or row.size.x <= 8.0:
+		return
+	var least := int(row.get_meta(&"fit_row"))
+	var gap := row.get_theme_constant(&"separation")
+	var room := row.size.x + gap
+	var list: Array[Button] = []
+	for c: Node in row.get_children():
+		if c.is_queued_for_deletion() or not c is Control:
+			continue
+		room -= gap
+		if c is Button and (c as Button).text != "" and (c as Button).size_flags_horizontal & Control.SIZE_EXPAND:
+			list.append(c)
+		else:
+			room -= (c as Control).get_combined_minimum_size().x
+	var trims: Array[float] = []
+	for b: Button in list:
+		if not b.has_meta(&"fit_max"):
+			b.set_meta(&"fit_max", b.get_theme_font_size(&"font_size"))
+		b.clip_text = true
+		var box := b.get_theme_stylebox(&"normal")
+		var trim := box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) + 2.0
+		if b.icon != null:
+			var most := b.get_theme_constant(&"icon_max_width")
+			trim += (minf(b.icon.get_width(), most) if most > 0 else float(b.icon.get_width())) + b.get_theme_constant(&"h_separation")
+		trims.append(trim)
+		room -= trim
+	var wides: Array[float] = []
+	var less := 0
+	while true:
+		wides.clear()
+		var sum := 0.0
+		var low := true
+		for b: Button in list:
+			var fs := maxi(least, int(b.get_meta(&"fit_max")) - less)
+			low = low and fs == least
+			wides.append(b.get_theme_font(&"font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+			sum += wides[-1]
+		if sum <= room or low:
+			break
+		less += 1
+	for i in list.size():
+		var fs := maxi(least, int(list[i].get_meta(&"fit_max")) - less)
+		if list[i].get_theme_font_size(&"font_size") != fs:
+			list[i].add_theme_font_size_override(&"font_size", fs)
+		list[i].size_flags_stretch_ratio = maxf(1.0, wides[i] + trims[i])
+
+
 ## Texto em caixa alta vira caixa normal, já traduzido ("EM CASA" -> "Em casa"). Siglas curtas
 ## (UEFA, MLS, VAR) ficam como estão. Quem usa desliga a tradução automática do nó.
 static func soften(text: String) -> String:

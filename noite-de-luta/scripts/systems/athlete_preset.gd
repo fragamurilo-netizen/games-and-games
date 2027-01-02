@@ -16,6 +16,18 @@ const GROUPS := {
 }
 
 
+## Quem aparece em foto ou em montagem leva o rosto que se vê na tela, e não só os traços do desenho.
+static func _seen(w: GameWorld, f: Fighter) -> Fighter:
+	if FaceDesign.touched(f):
+		return f
+	var face := FaceDesign.full(FaceDesign.taken_from(f, w))
+	if face.tipo == "desenho":
+		return f
+	var out := Workshop.double_of(f)
+	FaceDesign.put_on(out, face)
+	return out
+
+
 static func capture(w: GameWorld, f: Fighter) -> Dictionary:
 	var data := Edit.athlete_values(w, f)
 	var fields := {}
@@ -27,10 +39,11 @@ static func capture(w: GameWorld, f: Fighter) -> Dictionary:
 				if value != null:
 					fields[key] = value
 	var visual := {}
-	RosterLook.write(visual, f)
+	var shown := _seen(w, f)
+	RosterLook.write(visual, shown)
 	var look: Dictionary = visual.visual
 	# As medidas finas também dependem da preparação da ficha de origem.
-	var dna := VisualIdentity.resolve(f.face_seed, f.look)
+	var dna := VisualIdentity.resolve(shown.face_seed, shown.look)
 	for axis: String in VisualIdentity.DETAILS:
 		look["an_" + axis] = dna[axis]
 	look.erase("sh_saved")

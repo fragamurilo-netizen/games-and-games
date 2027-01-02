@@ -91,7 +91,7 @@ func _draft() -> Fighter:
 
 ## O atleta (ou a amostra, sem ele) com o rosto da ficha.
 static func faced(f: Fighter, data: Dictionary) -> Fighter:
-	var out := Fighter.from_dict((f if f != null else sample(String(FaceDesign.full(data).sexo))).to_dict())
+	var out := Workshop.double_of(f if f != null else sample(String(FaceDesign.full(data).sexo)))
 	FaceDesign.put_on(out, data)
 	return out
 

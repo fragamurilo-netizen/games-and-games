@@ -405,7 +405,9 @@ func _library() -> OptionList:
 		list.add(OptionRow.go(I18n.t("Criar do zero"), func(): _open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))).name = "Criar"
 	list.add(OptionRow.go(I18n.t("Abrir código ou arquivo"), func(): Sheets.bring(self, _kind, _landed))).name = "Abrir"
 	if Workshop.WORN.has(_kind) and GameManager.world != null:
-		list.add(OptionRow.go(I18n.t("Copiar de um atleta"), func(): WhoSheet.choose(_kind, _only_sex(), _copy_from))).name = "Copiar"
+		list.add(OptionRow.go(I18n.t("Copiar de um atleta"), func():
+			var own: Fighter = params.get("fighter")
+			WhoSheet.choose(_kind, _only_sex(), _copy_from, own.id if own != null else -1))).name = "Copiar"
 	var used := Workshop.current(_kind)
 	var ready := Workshop.presets(_kind)
 	if Workshop.whole_game(_kind):
@@ -564,7 +566,7 @@ func _plain() -> Dictionary:
 	var f: Fighter = params.get("fighter")
 	if f == null:
 		return {}
-	var bare := Fighter.from_dict(f.to_dict().duplicate(true))
+	var bare := Workshop.double_of(f)
 	Workshop.put_on(_kind, bare, {})
 	return DesignSpec.trim(Workshop.fields(_kind), Workshop.taken_from(_kind, bare, params.get("world")))
 
@@ -614,7 +616,7 @@ func _button(words: String, look: String, go: Callable) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size.y = 52 if AppSettings.only_3d() else 62
 	b.clip_text = true
-	b.size_flags_stretch_ratio = 1.2 if look == "PrimaryButton" else 1.0
+	UIKit.fit_row(_bar, 15)
 	_bar.add_child(b)
 	return b
 
@@ -772,7 +774,13 @@ func _sync_undo() -> void:
 func _editor_bar() -> void:
 	_button("Aplicar" if _lent() else "Salvar", "PrimaryButton", _save)
 	_button("Desfazer", "GhostButton", _undo).disabled = _past.is_empty()
-	_button("Sortear", "GhostButton", _shuffle)
+	# No celular deitado a coluna é estreita: o sorteio vira só o ícone, para as palavras ficarem legíveis.
+	if UILayout.is_short():
+		var mix := UIKit.icon_button("swap", _shuffle, I18n.t("Sortear"))
+		mix.name = "Sortear"
+		_bar.add_child(mix)
+	else:
+		_button("Sortear", "GhostButton", _shuffle)
 	var more := UIKit.icon_button("archive", _lent_more if _lent() else _borrow, I18n.t("Oficina") if _lent() else I18n.t("Trazer de outra criação"))
 	more.name = "MaisDaOficina"
 	_bar.add_child(more)

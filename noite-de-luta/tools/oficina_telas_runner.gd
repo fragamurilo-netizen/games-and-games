@@ -241,7 +241,7 @@ func _cena_atleta() -> void:
 	UIManager.current()._edit_menu(w, f)
 	await _shot("atleta_editar")
 	UIManager.close_all_modals()
-	for kind: String in ["calcao", "golpes", "noite"]:
+	for kind: String in ["calcao", "golpes", "noite", "rosto"]:
 		WhoSheet.edit(kind, f, w)
 		await _live(70)
 		await _shot("atleta_%s" % kind)
@@ -255,7 +255,7 @@ func _cena_atleta() -> void:
 		if kind == "calcao":
 			await _live(30)
 			await _shot("atleta_trazer")
-		s._choose(Workshop.presets(kind)[2].id)
+		s._choose(Workshop.presets(kind).filter(s._fits)[2].id)
 		s._main_action()
 		s._save()
 		await _frames(20)
@@ -273,9 +273,53 @@ func _cena_atleta() -> void:
 	await _shot("visual_calcao_do_jogo")
 	look._undo_last()
 	_check(Workshop.has_own("calcao", f), "desfazer traz o desenho de volta")
+	look._tab = "rosto"
+	look.refresh()
+	await _live(40)
+	await _shot("visual_rosto_da_oficina")
+	look._wear_face({})
+	_check(not Workshop.has_own("rosto", f), "voltar ao rosto de antes")
+	await _live(40)
+	await _shot("visual_rosto_de_antes")
+	look._undo_last()
+	_check(Workshop.has_own("rosto", f), "desfazer traz o rosto de volta")
 	UIManager.push("career_editor", {"fighter": f.id})
 	await _frames(20)
 	await _shot("ficha_linhas")
+
+
+## Trazer de outro atleta para o editor aberto: a escolha, a lista com ele no topo, só uma parte e o resultado.
+func _cena_trazer() -> void:
+	var f := _career()
+	var w := GameManager.world
+	var other: Fighter = null
+	for it: Fighter in w.fighters.values():
+		if it.sex == f.sex and it.id != f.id and not it.retired and it.popularity > 20.0:
+			other = it
+			break
+	UIManager.goto("menu")
+	for kind: String in ["rosto", "golpes"]:
+		WhoSheet.edit(kind, f, w)
+		await _live(50)
+		var s: BaseScreen = UIManager.current()
+		s._borrow()
+		WhoSheet.choose(kind, s._only_sex(), s._copy_from)
+		await _shot("trazer_%s_quem" % kind)
+		UIManager.close_all_modals()
+		s._copy_from(other, w)
+		await _live(70)
+		await _shot("trazer_%s_lista" % kind)
+		s._bring_part()
+		await _shot("trazer_%s_parte" % kind)
+		UIManager.close_all_modals()
+		var before: Dictionary = s._draft.duplicate(true)
+		var group: String = {"rosto": "Pessoa", "golpes": "Armas"}[kind]
+		s._bring_in(group)
+		await _live(50)
+		await _shot("trazer_%s_pronto" % kind)
+		_check(s._draft != before, "%s: a parte trazida muda o editor" % kind)
+		_check(not Workshop.has_own(kind, f), "%s: o atleta só muda em Aplicar" % kind)
+		UIManager.goto("menu")
 
 
 ## "Usar em…": carreira, próximas carreiras e pacote.

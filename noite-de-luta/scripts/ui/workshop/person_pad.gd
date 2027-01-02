@@ -72,6 +72,7 @@ func _sync_chips() -> void:
 		var b := PickSheet.button(words, _ask.bind(it[0], it[1], it[2]), now != "", it[1])
 		b.name = "Filtro" + String(it[0]).capitalize()
 		_chips.add_child(b)
+	UIKit.fit_row(_chips, 15)
 
 
 func _ask(key: String, title: String, options: Array) -> void:

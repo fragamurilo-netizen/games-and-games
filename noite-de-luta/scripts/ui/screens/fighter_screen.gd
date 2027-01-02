@@ -478,7 +478,7 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 		UIKit.menu_row("user", "Editar atleta", "Nome, categoria, estilo e carreira", go.bind(_open_career_editor.bind(w, f.id)))]
 	if AttributeSheet.available(w, f):
 		rows.append(UIKit.menu_row("tactics", "Editar atributos", "Golpes, chão e físico", go.bind(_open_attributes.bind(w, f))))
-	rows.append(UIKit.menu_row("palette", "Visual", "Rosto, cabelo, corpo e tatuagens", go.bind(func(): UIManager.push("look", {"id": f.id}))))
+	rows.append(UIKit.menu_row("palette", "Visual", "Cabelo, corpo e tatuagens", go.bind(func(): UIManager.push("look", {"id": f.id}))))
 	rows.append(UIKit.menu_row("camera", "Foto", "Baixar, escolher na galeria ou voltar ao desenho", go.bind(_photo_menu.bind(f))))
 	if RealPhotos.has_photo(f, w):
 		rows.append(UIKit.menu_row("tela_cheia", "Recortar", "Enquadrar a foto no retrato", go.bind(_adjust_crop.bind(f))))
@@ -490,7 +490,7 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 				return
 			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id}))))
 	var made: Array = []
-	for part: Array in [["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
+	for part: Array in [["rosto", "Rosto", "Foto ou montagem, cabelo, barba e marcas"], ["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
 		["movimento", "Guarda e passada", "Base, mãos, passos e manias"], ["noite", "Entrada e comemoração", "Música, roupa, gesto no canto e festa"]]:
 		made.append(UIKit.menu_row("palette", part[1], part[2], go.bind(WhoSheet.edit.bind(part[0], f, w))))
 	var v := UIKit.vbox(UITokens.S1)

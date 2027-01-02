@@ -7,6 +7,7 @@ extends SceneTree
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 const Casting := preload("res://scripts/generation/portrait_cast.gd")
 const Sample := preload("res://tools/career_editor_probe.gd")
+const Preset := preload("res://scripts/systems/athlete_preset.gd")
 
 const BONES := ["face_shape", "chin_type", "eye_shape", "eye_i", "nose_type", "mouth_type", "ear_type"]
 
@@ -33,6 +34,7 @@ func _run() -> void:
 		_kind(kind)
 	_faces()
 	_looks_elsewhere()
+	_models()
 	_traits()
 	print("oficina no atleta: %d conferências, falhas: %d" % [_done, _bad])
 	quit(1 if _bad > 0 else 0)
@@ -171,6 +173,30 @@ func _faces() -> void:
 			check(DesignSpec.same(x.anatomy[k], y.anatomy[k]), "%s: o corpo não muda (%s: %s, %s)" % [words, k, x.anatomy[k], y.anatomy[k]])
 		check(_near(x.skin, y.skin), "%s: a pele não muda (%s, %s)" % [words, x.skin, y.skin])
 	print("medida do rosto copiado: maior diferença %.3f, média %.4f (régua de -1,7 a 1,7)" % [worst, all / maxf(1.0, counted)])
+
+
+## "Meus modelos" leva o rosto que se vê na tela, e quem recebe o modelo aparece com ele.
+func _models() -> void:
+	var people := _people(24)
+	for i in 12:
+		var from := people[i]
+		var to := Workshop.sample(from.sex)
+		to.id = 91000 + i
+		to.birth_year = from.birth_year
+		VisualIdentity.assign(_w, to)
+		var p := Preset.decode(JSON.stringify(Preset.capture(_w, from)))
+		check(not p.is_empty(), "modelo de %d: abre de novo" % from.id)
+		if p.is_empty():
+			continue
+		RosterLook.apply({"visual": p.visual}, to)
+		VisualIdentity.sync(to)
+		var a := Studio.recipe(_spec(from, _w))
+		var b := Studio.recipe(_spec(saved(to), _w))
+		check(a.has("pessoa") == b.has("pessoa"), "modelo de %d: foto continua foto" % from.id)
+		if a.has("pessoa") and b.has("pessoa"):
+			check(a.pessoa.id == b.pessoa.id and a.pessoa.flip == b.pessoa.flip and a.pessoa.other == b.pessoa.other, "modelo de %d: a mesma pessoa" % from.id)
+		else:
+			check(a.parts == b.parts and a.cap == b.cap and a.whiskers == b.whiskers, "modelo de %d: as mesmas cabeças" % from.id)
 
 
 ## Cada opção das grades da montagem mexe no retrato, e o rosto sorteado não dobra a malha sobre ela mesma.
