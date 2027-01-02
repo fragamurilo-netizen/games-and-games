@@ -129,10 +129,10 @@ func _skin_unlit(c: Color) -> Color:
 
 ## Como a jaula devolve o tom do material, canal por canal: `teto * (1 - exp(-(força * tom ^ curva + sobra)))`.
 ## Medido com tools/semelhanca_sheet.gd --tons: erro médio de 5 em 255 no vermelho e no verde e 8 no azul.
-const SEEN_TOP := Vector3(0.978, 0.876, 0.793)
-const SEEN_FORCE := Vector3(5.660, 5.820, 7.055)
-const SEEN_CURVE := Vector3(1.726, 1.633, 1.528)
-const SEEN_REST := Vector3(0.247, 0.250, 0.250)
+const SEEN_TOP := Vector3(0.988, 0.819, 0.650)
+const SEEN_FORCE := Vector3(4.282, 3.731, 6.703)
+const SEEN_CURVE := Vector3(1.655, 1.369, 1.719)
+const SEEN_REST := Vector3(0.086, 0.0, 0.073)
 
 
 ## O tom de material que aparece na luta com a cor `c`, a da pele na foto oficial. A televisão mostra a pele um pouco
@@ -147,21 +147,31 @@ static func skin_seen(c: Color) -> Color:
 	var y := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
 	var out := Color.BLACK
 	for i in 3:
-		var want: float = (y + (c[i] - y) * 0.95) * 0.94
+		var want: float = (y + (c[i] - y) * 1.05) * 0.97
 		out[i] = pow(maxf(-log(maxf(1.0 - want / SEEN_TOP[i], 0.02)) - SEEN_REST[i], 0.0001) / SEEN_FORCE[i], 1.0 / SEEN_CURVE[i])
 	# Na pele mais escura a conta deixaria o azul perto de zero, e a sombra viraria laranja.
 	out.g = maxf(out.g, out.r * 0.52)
 	out.b = maxf(out.b, out.r * 0.36)
+	# Na pele clara o vermelho chega ao teto antes, e a parte mais iluminada saía esverdeada.
+	out.g = minf(out.g, out.r * 0.82)
+	out.b = minf(out.b, out.r * 0.72)
 	return out
+
+
+## Preto, castanho e grisalho: o azul do contraluz do estúdio virava barba roxa. O cabelo tingido fica como está.
+static func neutral_fibre(c: Color) -> Color:
+	return Color(maxf(c.r, c.g * 1.06), c.g, minf(c.b, c.g * 0.90), c.a) if c.s < 0.30 and c.get_luminance() < 0.5 else c
 
 
 ## A mesma conta para a raiz do cabelo e da barba, pintada na pele.
 static func _root_seen(c: Color) -> Color:
+	c = neutral_fibre(c)
 	var y := maxf(c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0.01)
 	var left := -log(maxf(1.0 - y * 0.86 / SEEN_TOP.y, 0.04)) - SEEN_REST.y
 	# Entre os fios chega menos luz: a raiz clara precisa de mais pigmento para não virar um fundo preto.
 	var l := clampf(pow(maxf(left, 0.0001) / SEEN_FORCE.y, 1.0 / SEEN_CURVE.y) * lerpf(1.0, 1.75, smoothstep(0.14, 0.28, y)), 0.022, 0.9)
-	return Color(minf(l * c.r / y, 1.0), minf(l * c.g / y, 1.0), minf(l * c.b / y, 1.0))
+	# Um pouco menos verde: sem isto a barba castanha saía oliva.
+	return Color(minf(l * c.r / y, 1.0), minf(l * c.g * 0.975 / y, 1.0), minf(l * c.b * 1.01 / y, 1.0))
 
 
 ## A luz da arena e a curva de tom escurecem o que é escuro e tiram mais azul que vermelho: fio cinza aparece
@@ -582,6 +592,7 @@ const FIBRE_BACK := {
 static func fibre_back(c: Color, kind: String) -> Color:
 	var k: Vector4 = FIBRE_BACK[kind][0]
 	var cast: float = FIBRE_BACK[kind][1]
+	c = neutral_fibre(c)
 	var y := maxf(c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0.01)
 	var left := -log(maxf(1.0 - y * 0.92 / k.x, 0.04)) - k.w
 	var l := clampf(pow(maxf(left, 0.0004) / k.y, 1.0 / k.z), 0.02, 0.92)
@@ -1106,7 +1117,8 @@ func cloth() -> ShaderMaterial:
 			stripe = 0.0
 			if r.duty in WalkHat3D.CREW:
 				# A camiseta da equipe é a do atleta: por fora da calça, com a barra no quadril.
-				cut.w = -0.03
+				# Com a de pano por cima, o cós volta para a cintura: a barra sobe quando ele ergue o braço.
+				cut.w = -0.03 if r.tee_look.is_empty() else -0.30
 				upper.z = 0.18
 			if r.duty in ["arbitro", "medico"]:
 				main = Color("#121317") if r.duty == "arbitro" else r.shorts

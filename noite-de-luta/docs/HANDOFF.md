@@ -2,6 +2,26 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
+## Rodada 293 de 02/01/2027 — CagePulse MMA 4.63.0 (versionCode 327) — O salto para o nível de console
+
+Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0. Cada frente tem o seu guia:
+
+| Frente | Guia |
+| --- | --- |
+| Imagem, sangue, luz, torcida, som, opções gráficas | [IMAGEM_PC.md](IMAGEM_PC.md), [AUDIO.md](AUDIO.md) |
+| Jogabilidade e motor | [JOGABILIDADE_463.md](JOGABILIDADE_463.md) |
+| Como os lutadores de verdade se comportam, semana da luta, memória do mundo | [COMPORTAMENTO_REAL.md](COMPORTAMENTO_REAL.md), [CONTENDER_SERIES.md](CONTENDER_SERIES.md) |
+| Transmissão, entrada, árbitro e cabine | [TRANSMISSAO.md](TRANSMISSAO.md), [CENAS_DE_TV.md](CENAS_DE_TV.md) |
+| Interface e menus | [INTERFACE_CARTAZ.md](INTERFACE_CARTAZ.md) |
+| Modo atleta e academia 3D | [MODO_ATLETA.md](MODO_ATLETA.md) |
+| Edição e mods | [MODS.md](MODS.md) |
+| Cinturões 3D | [CINTUROES.md](CINTUROES.md) |
+| Lutas históricas, Reinado e Grand Prix | [MODOS_DE_JOGO.md](MODOS_DE_JOGO.md) |
+| Carreira de boxe | [CARREIRA_BOXE.md](CARREIRA_BOXE.md) |
+
+- O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
+
 ## Em aberto — Carreiras de boxe: boxeador e empresário
 
 Frente 12 da 4.63, sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona](CARREIRA_BOXE.md).

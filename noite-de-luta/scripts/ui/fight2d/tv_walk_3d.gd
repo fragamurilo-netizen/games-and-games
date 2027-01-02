@@ -414,7 +414,7 @@ func _play_street(hero: Dictionary) -> void:
 		_backstage_staff(Vector3(Room.PLACE.x - 18.0, 0, Room.PLACE.z))
 	match _now:
 		"bastidor":
-			_rig(head, 0.34 * _side, 8.6, 2.4, 1.4)
+			_rig(head, 0.34 * _side, 46.0, 7.0, 9.0)
 			lamp(0.45)
 			_house(0.0)
 		"boca":
@@ -811,7 +811,7 @@ func _rig(star: Vector3, yaw: float, key: float, rim: float, fill: float) -> voi
 func _house(k: float) -> void:
 	k = clampf(k, 0.0, 1.0)
 	var fine := v._quality.level > FightView3D.FightQuality.PERFORMANCE
-	v._env.ambient_light_energy = (0.40 if fine else 0.75) * v._g_amb * (0.16 if indoors() else 1.0)
+	v._env.ambient_light_energy = (0.40 if fine else 0.75) * v._g_amb * (0.42 if indoors() else 1.0)
 	if indoors():
 		# Atrás da cortina não chega luz nenhuma da arena.
 		v._sun.light_energy = 0.0

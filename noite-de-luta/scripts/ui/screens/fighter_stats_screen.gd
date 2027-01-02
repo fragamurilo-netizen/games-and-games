@@ -272,7 +272,9 @@ func _striking(c: VBoxContainer, f: Fighter, rows: Dictionary) -> void:
 	var st := CareerStats.ensure(f)
 	c.add_child(AthleteKit.accuracy_block("Precisão de golpes", float(rows[f.id].acc), "Conectados", int(st["sl"]), "Desferidos", int(st["sa"])))
 	c.add_child(_metrics("", Stats.STRIKING.filter(func(k: String) -> bool: return k != "acc"), f, rows))
-	c.add_child(_card("Golpes certos por alvo", [AthleteKit.TargetFigure.make(CareerStats.targets(f))]))
+	var spots := AthleteKit.target_rows(f)
+	if spots != null:
+		c.add_child(spots)
 
 
 func _grappling(c: VBoxContainer, f: Fighter, rows: Dictionary) -> void:

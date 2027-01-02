@@ -44,7 +44,7 @@ static func make(center: Vector3, radius: float, length: float, hertz: float, un
 	var g := f * 0.84
 	h._tip_stiff = g * g
 	h._tip_damp = 2.0 * DAMPING * g
-	h._pace = lerpf(4.5, 20.0, smoothstep(0.25, 2.2, length))
+	h._pace = lerpf(3.2, 12.0, smoothstep(0.25, 2.2, length))
 	for p: Vector3 in points:
 		h._at.append(center + p * radius)
 	for list: Array in [h._m, h._t, h._mv, h._tv, h._was]:

@@ -303,9 +303,10 @@ func _shine(dt: float) -> void:
 			_glow.light_color = COOL.lerp(_corner(), 0.35).lerp(WARM, clampf(push - 1.0, 0.0, 1.0))
 			_glow.light_energy = (7.0 if view._adv else 3.2) * push * push
 		else:
-			_glow.position = at + Vector3.UP * 11.0 + back * 2.0
+			# Na frente e acima de quem vai sair, como o refletor da câmera do corredor: o rosto aparece e o fundo fica no escuro.
+			_glow.position = at + Vector3.UP * 9.0 - back * 7.0
 			_glow.light_color = Color("#F1F6FF")
-			_glow.light_energy = (4.2 if view._adv else 1.9) * push
+			_glow.light_energy = (7.0 if view._adv else 5.0) * push
 
 
 ## Multiplica a luz da casa. Um em tudo devolve a luz da luta, do jeito que ela estava.

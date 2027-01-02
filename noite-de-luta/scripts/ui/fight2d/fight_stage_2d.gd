@@ -1984,6 +1984,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		c.reset_feet()
 		_dress_coach(c, w, [fa, fb][i], i)
 		coaches.append(c)
+	_dress_teams()
 	_present_round(2)
 
 
@@ -2589,6 +2590,9 @@ func _strike_gap(b: Dictionary) -> float:
 		# joelho dobra duas vezes. Na contenção é o calcanhar que chega.
 		var leg: Rig2D = rigs[side]
 		gap -= (1.13 if _act.tecnica == "chute_travao" else .98) * leg.height_k
+	if b.get("hit", false) and String(b.get("k", "")) == "chute_machado" and String(b.get("z", "head")) == "head":
+		# O calcanhar cai por cima da cabeça: quem chuta entra mais do que no circular alto.
+		gap -= 0.60 * (rigs[side] as Rig2D).height_k
 	return gap + _duel.miss_gap
 
 
@@ -4593,7 +4597,7 @@ func _near_contact() -> bool:
 
 func _record(dt: float) -> void:
 	_rec_clock += dt
-	if spatial_view and _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and fin_clock() > 2.3):
+	if _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and fin_clock() > 2.3):
 		# A reprise mostra o golpe, a queda e a parada. A festa que vem depois não empurra o começo do lance para fora da fita.
 		return
 	var fr := _frame(dt)

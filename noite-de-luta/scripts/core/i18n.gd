@@ -69,7 +69,9 @@ static var _signage := {}
 
 static func in_world(text: String) -> String:
 	if text.length() < 2 or not MirrorWorld.ready():
-		return ModPacks.sign(text) if Edition.store and text.length() > 1 else text
+		if text.length() < 2:
+			return text
+		return ModPacks.sign(text) if Edition.store else LeagueSheet.named(text)
 	if not _signage.has(text):
 		if _signage.size() >= 4096:
 			_signage.clear()

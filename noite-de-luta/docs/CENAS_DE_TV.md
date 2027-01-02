@@ -15,7 +15,9 @@ Pedidos do dono (01/01/2027): "Melhorar apresentação do jogo, transmissão, en
 | `tv_corner_3d.gd`, `corner_ring.gd` | Intervalo: banco, técnico, cutman, médico |
 | `tv_card_3d.gd` | Ring girl com a placa do round |
 | `tv_finish_3d.gd` | Comemoração gravada depois do nocaute, da finalização ou do resultado |
-| `tv_after_3d.gd` | Respeito entre os dois e locutor entrando |
+| `tv_after_3d.gd` | Respeito entre os dois e locutor entrando; em noite de Contender Series que acabou antes do gongo, o dirigente aplaudindo da mesa |
+| `tv_release_3d.gd` | O árbitro tira o vencedor de cima e abre os braços |
+| `tv_contact_3d.gd` | Passe de contato: mãos pousadas no corpo certo, ninguém atravessa ninguém |
 | `tv_verdict.gd` (roteiro), `tv_verdict_3d.gd` | Anúncio do vencedor: notas lidas uma a uma, braço erguido, quem perdeu, cinturão |
 | `tv_talk_3d.gd` | Entrevista |
 | `tv_scene_3d.gd`, `tv_actor_3d.gd`, `tv_tape.gd` | Base comum: gente gravada, rosto, mãos, câmera |
@@ -26,6 +28,28 @@ Pedidos do dono (01/01/2027): "Melhorar apresentação do jogo, transmissão, en
 - As cenas só rodam ao vivo: nada delas entra na fita da reprise, no sorteio da carreira nem no save.
 - Gente gravada: `data/corpo3d/cenas_tv.bin`, cortado da base de movimento da Carnegie Mellon por `tools/captura/cenas_tv.py`. As mãos, os rostos, o microfone e o que um faz no outro são calculados por cima.
 - Um membro puxado por `slerp` precisa do vetor do osso medido antes de mover a junta anterior, senão estica.
+
+## Regras que seguram o que já foi corrigido
+
+- O corpo no chão se ancora em `brain.mat_spot`, o árbitro em `brain.ref_mark`, e a parada por socos espera `brain.mat_stop()`. Quem está deitado passa por `_rest_on_mat`, que encosta o corpo na lona (antes boiava um palmo acima em 15% do tempo; hoje 1%).
+- Entre o último lance e a fita, a festa continua no ar. Sem isso a câmera voltava um instante para a jaula vazia.
+- O árbitro some do replay quando ficaria entre a lente e a dupla (`_replay_lane`).
+- Os planos usam nomes de `LIVE`; nome que não existe cai em "aberto" (`_pick_side`), nunca derruba a tela.
+- Sorriso com a boca quase fechada: abertura abaixo de 0,1.
+
+## Filmes da semana da luta
+
+`scripts/ui/screens/film_screen.gd` (tela `film`) roda sozinha a coletiva, a pesagem, a encarada e o anúncio dos contratos, nos modos em que o jogador não é o atleta. Abre pela tela do evento. Toque adianta; "Pular" sai.
+
+| Arquivo (`scripts/ui/promo/`) | Filme |
+|---|---|
+| `film_base.gd` | Tarja de nome, área livre do quadro, ponto de olhar |
+| `film_press.gd` | Coletiva; as falas vêm de `Press.film`, sem gastar sorteio |
+| `film_scale.gd` | Pesagem; os quilos são os de `Career.weigh_in` |
+| `film_stare.gd` | Encarada; o gesto de cada um é o de `SemanaLuta` |
+| `film_contracts.gd`, `contract_set.gd` | Contratos do Contender Series no estúdio com a jaula de 25 pés; quem passa é `ContenderSeries.nota_de` |
+
+Nada é decidido no filme: ele mostra o que o mundo já resolveu. Usa o palco, o elenco e a câmera da semana da luta do modo atleta (`scripts/ui/fightweek/`). Não abre com "reduzir movimento" ligado nem com as cenas de cinema desligadas.
 
 ## O locutor da arena
 
@@ -46,6 +70,8 @@ xvfb-run -a godot --audio-driver Dummy --path . --resolution 960x540 --script re
 ```
 
 Casos: `entrada`, `cerimonia`, `intervalo`, `decisao`, `empate`, `anuncio`, `ko_*`, `fin`, `medica`. `--tv` filma com os gráficos (use 960 de largura: menor que isso o desenho é cortado), `--boxe`, `--fem`, `--cinturao`, `--ainda`, `--jeito=`, `--parte=0/4` para dividir em processos e `--diario` só para listar os planos.
+
+A noite inteira: `tools/noite_filme.gd` (`--trechos=0:4,44:47` guarda só esses pedaços, `--diario` escreve o relógio, `--contrato` faz a noite do Contender Series). Os filmes da semana: `tools/design_shots.gd -- --runner=promo_filme_runner --cena=coletiva|pesagem|encarada|contratos`. Cada processo usa uns 2,5 GB: não rode mais de quatro juntos em 16 GB.
 
 Provas: `arena_voice_probe`, `vitoria_acrobatica_probe`, `direcao_cenas_probe`, `presenca_entrada_probe`, `luz_palco_probe`, `parada_probe`, `cabine_probe`.
 

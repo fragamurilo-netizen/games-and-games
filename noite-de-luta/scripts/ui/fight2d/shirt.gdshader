@@ -309,11 +309,12 @@ void fragment() {
 		float ang = float(k) * .7853982;
 		float turn = cos(2. * ang) * dir.x + sin(2. * ang) * dir.y;
 		float share = ease * (max(spare - .012, 0.) * pow(max(turn, 0.), 3.) + idle * (k == 0 ? 1. : k == 2 ? .1 : .35));
+		if (robe) share = min(share, .016); // o franzido do cinto não vira veio de madeira
 		vec2 across = vec2(cos(ang), sin(ang));
 		vec2 q = vec2(dot(at, across), dot(at, vec2(-across.y, across.x)));
 		vec3 m = texture(wrinkles, q * 2. + vec2(.37, .61) * float(k) + chart * .29 + seed).rgb * 2. - 1.;
 		// A altura cresce com a raiz da sobra: é o arco que cabe no pano que encurtou.
-		float tall = sqrt(share) * 1.5;
+		float tall = sqrt(share) * (robe ? .62 : 1.5); // no cetim cada ruga já brilha
 		vec2 slope = m.gb * 2.2 * tall;
 		relief_s += slope.x * across.x - slope.y * across.y;
 		relief_t += slope.x * across.y + slope.y * across.x;

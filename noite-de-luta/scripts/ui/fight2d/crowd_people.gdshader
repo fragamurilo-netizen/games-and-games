@@ -192,10 +192,14 @@ void fragment() {
 		// O rosto é o que se reconhece de longe; a roupa fica um passo atrás dele.
 		c = ink.rgb;
 		if (shirt + pants < .5 && cut.w < .75) {
-			// Nas primeiras fileiras olho, sobrancelha e boca sumiam na foto pequena: a diferença para a média do rosto volta
-			// dobrada, e a pele perde o rosa que a lona azul deixava.
-			vec3 mean = textureLod(people, UV, 3.4).rgb;
-			c = max(c + (c - mean) * 1.25 * (1. - cut.w / .75), c * .25) * vec3(.97, .93, .84);
+			// Nas primeiras fileiras olho, sobrancelha e boca sumiam na foto pequena: a diferença de claridade para a média
+			// do rosto volta mais forte, e a pele perde o rosa que a lona azul deixava. Só dentro do rosto: perto da gola a
+			// média já traz a camisa branca, e a pele virava brasa.
+			vec4 mean = textureLod(people, UV, 3.);
+			vec2 dot_px = fwidth(UV * vec2(textureSize(people, 0)));
+			float far = smoothstep(.25, .9, max(dot_px.x, dot_px.y)) * (1. - cut.w / .75) * smoothstep(.955, .995, mean.a);
+			float gap_l = clamp(dot(c - mean.rgb, vec3(.3, .6, .1)), -.16, .07);
+			c = c * (1. + 1.3 * far * gap_l / max(dot(mean.rgb, vec3(.3, .6, .1)), .12)) * vec3(.97, .93, .84);
 		}
 		c *= mix(cut.y * 1.06, 1., max(shirt, pants));
 		c = mix(c, ink.rgb * 1.05 * dye, shirt);

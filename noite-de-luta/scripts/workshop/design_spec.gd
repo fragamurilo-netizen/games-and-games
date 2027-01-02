@@ -104,6 +104,13 @@ static func seen(f: Dictionary, test: Callable) -> Dictionary:
 	return f
 
 
+## As opções são criações da Oficina: [id, nome].
+static func creation(k: String, title: String, kind: String, group := "") -> Dictionary:
+	var f := pick(k, title, Workshop.options(kind, "Do jogo"), "", group)
+	f["criacao"] = true
+	return f
+
+
 ## A linha some quando a criação está num atleta: quem decide é ele.
 static func loose(f: Dictionary) -> Dictionary:
 	f["solto"] = true
@@ -148,7 +155,8 @@ static func value(f: Dictionary, v: Variant) -> Variant:
 			for op: Array in f.ops:
 				if same(op[0], v):
 					return op[0]
-			return null
+			# O pacote de onde ela vem pode ainda estar sendo lido, ou não estar instalado: aí vale o que o jogo faz.
+			return v if f.get("criacao", false) and v is String and v.length() < 80 and v.get_slice(":", 0) in ["meu", "pacote", "jogo"] and Names._text_ok(v) else null
 		"varios":
 			if not v is Array:
 				return null

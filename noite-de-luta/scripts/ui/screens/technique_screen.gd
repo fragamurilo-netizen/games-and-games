@@ -1,7 +1,6 @@
 extends BaseScreen
 ## Demonstrações da TV. Cada par vive fora da carreira. Ao repetir,
 ## conserva o palco e volta para a guarda por uma ação de saída.
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const TV := preload("res://scripts/ui/components/menu_tv.gd")
 const Book := preload("res://scripts/ui/fight2d/technique_library.gd")
 const Drill := preload("res://scripts/ui/components/strike_drill.gd")
@@ -26,19 +25,20 @@ var _arena: PanelContainer
 var _stage: FightStage2D
 var _display: Control
 var _pair: GameWorld
-var _category: Button
-var _pick: Button
-var _actor: Button
-var _cover: Button
-var _camera: Button
-var _view: Button
-var _speed_btn: Button
+var _groups: OptionRow
+var _pick: OptionRow
+var _actor: OptionRow
+var _cover: OptionRow
+var _camera: OptionRow
+var _view: OptionRow
+var _tempo: OptionRow
 var _pause_btn: Button
-var _count: Label
 var _phase: Label
 var _info: Label
 var _bar: Control
 var _freeze: Button
+var _combine: Button
+var _solo: Button
 var _armed := false
 var _drill := []
 var _from_tape := false
@@ -51,7 +51,7 @@ var _mark := -1.0
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	show_top = false
+	screen_title = I18n.t("Ensaio" if p.has("practice") else "Técnicas")
 	show_nav = false
 	fit_content = false
 	intro_enabled = false
@@ -87,84 +87,74 @@ func _fit() -> void:
 
 
 func refresh() -> void:
+	UIManager.refresh_chrome()
 	var column := reset()
 	column.add_theme_constant_override("separation",0)
-	var portrait := UILayout.viewport.x < 980 or UILayout.viewport.x < UILayout.viewport.y
-	var h := UIKit.hbox(18)
-	h.add_child(Kit.button(I18n.t("Voltar"),UIManager.back))
-	h.add_child(Kit.fitted(I18n.t("Ensaio" if _from_tape else "Técnicas").to_upper(),38))
-	if not portrait:
-		h.add_child(Kit.line("CAGEPULSE  TV",19,Kit.MUTED,false,1))
-	var combine := Kit.button("Combinar",_edit_chain,"",true)
-	combine.name = "Combinar"
-	h.add_child(combine)
-	column.add_child(Kit.panel(UIKit.margin(h,20,10,20,10),Color("#0D0E11")))
+	var portrait := not UILayout.side_by_side()
 	var body: BoxContainer = UIKit.vbox(0) if portrait else UIKit.hbox(0)
+	body.size_flags_vertical = SIZE_EXPAND_FILL
 	column.add_child(body)
-	body.size_flags_vertical = Kit.WIDE
 	var left := UIKit.vbox(0)
-	left.size_flags_vertical = Kit.WIDE
-	left.size_flags_horizontal = Kit.WIDE
+	left.size_flags_vertical = SIZE_EXPAND_FILL
+	left.size_flags_horizontal = SIZE_EXPAND_FILL
 	body.add_child(left)
 	_arena = PanelContainer.new()
-	_arena.add_theme_stylebox_override(&"panel",Kit.surface(Kit.INK))
-	_arena.size_flags_vertical = Kit.WIDE
-	_arena.custom_minimum_size.y = 414 if portrait else 246
+	_arena.add_theme_stylebox_override(&"panel",StyleBoxEmpty.new())
+	_arena.size_flags_vertical = SIZE_EXPAND_FILL
+	_arena.custom_minimum_size.y = 380 if portrait else 200
 	left.add_child(_arena)
 	_bar = Control.new()
 	_bar.custom_minimum_size.y = 10
 	_bar.draw.connect(_timeline)
 	left.add_child(_bar)
-	var playback := UIKit.hbox(8)
-	_pause_btn = Kit.button("",_toggle,"",true)
-	_pause_btn.custom_minimum_size.x = 118
-	playback.add_child(_pause_btn)
-	_speed_btn = Kit.button("",_faster)
-	playback.add_child(_speed_btn)
-	playback.add_child(Kit.button(I18n.t("Repetir"),_start_again))
-	_phase = Kit.fitted("",23)
-	_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	playback.add_child(_phase)
-	left.add_child(Kit.panel(UIKit.margin(playback,14,14,14,14),Kit.INK))
-	var right := UIKit.vbox(10)
-	var rail := Kit.panel(right,Kit.PANEL,20)
-	if not portrait:
-		rail.custom_minimum_size.x = clampf(UILayout.viewport.x*0.31,372,514)
-	body.add_child(rail)
-	var section := UIKit.hbox(12)
-	section.add_child(Kit.strip(Kit.RED,6,22))
-	section.add_child(Kit.fitted(I18n.t("Repertório").to_upper(),24))
-	_count = Kit.line("",19,Kit.MUTED,false)
-	section.add_child(_count)
-	right.add_child(section)
-	_category = PickSheet.button("",_pick_group)
-	right.add_child(_category)
-	_pick = PickSheet.button("",_pick_technique,true)
-	right.add_child(_pick)
-	_info = Kit.fitted("",23,Kit.WHITE)
-	right.add_child(_info)
-	var browse := UIKit.hbox(8)
-	for d in [-1,1]:
-		var btn := Kit.button(I18n.t("Anterior") if d==-1 else I18n.t("Próxima"),_step_by.bind(d))
-		btn.size_flags_horizontal = Kit.WIDE
-		browse.add_child(btn)
-	right.add_child(browse)
-	right.add_child(Kit.strip(Kit.RULE))
-	_actor = Kit.button("",_switch_actor)
-	right.add_child(_actor)
-	_cover = Kit.button("",_switch_cover)
-	right.add_child(_cover)
-	var views := UIKit.hbox(8)
-	_view = Kit.button("",_switch_view)
-	_view.disabled = AppSettings.no_rigs
-	_view.visible = not AppSettings.only_3d()
-	_camera = Kit.button("",_switch_angle)
-	_camera.size_flags_horizontal = Kit.WIDE
-	views.add_child(_view)
-	views.add_child(_camera)
-	right.add_child(views)
-	_freeze = Kit.button(I18n.t("Parar no contato"),_pause_on_contact,"",true)
-	right.add_child(_freeze)
+	# O nome da fase e onde o golpe chega, na mesma linha debaixo da barra.
+	var said := UIKit.hbox(12)
+	_info = UIKit.label("","Small")
+	_info.size_flags_horizontal = SIZE_EXPAND_FILL
+	said.add_child(_info)
+	_phase = UIKit.label("","H3")
+	said.add_child(_phase)
+	left.add_child(UIKit.margin(said,20,8,20,4))
+	var right := UIKit.vbox(0)
+	_groups = OptionRow.pick(I18n.t("Família"),[],"",func(id: String): _change_group(id))
+	_pick = OptionRow.pick(I18n.t("Golpe"),[],"",func(id: Variant): _choose_any(id))
+	_actor = OptionRow.pick(I18n.t("Quem ataca"),[],0,func(_i: int): _switch_actor())
+	_cover = OptionRow.pick(I18n.t("Defesa"),[[false,I18n.t("Golpe limpo")],[true,I18n.t("Bloqueio")]],false,func(_on: bool): _switch_cover())
+	_tempo = OptionRow.pick(I18n.t("Velocidade"),[[0,I18n.t("Normal")],[1,I18n.t("Metade")],[2,I18n.t("Um quarto")]],_speed,func(i: int):
+		_speed = i
+		_labels())
+	_camera = OptionRow.pick(I18n.t("Câmera"),range(ANGLES.size()).map(func(i: int) -> Array: return [i,I18n.t(ANGLES[i])]),_angle,_set_angle)
+	_view = OptionRow.pick(I18n.t("Imagem"),[[false,"2D"],[true,"3D"]],_spatial,func(_on: bool): _switch_view.call_deferred())
+	_view.visible = not AppSettings.only_3d() and not AppSettings.no_rigs
+	for row: OptionRow in [_groups,_pick,_actor,_cover,_tempo,_camera,_view]:
+		right.add_child(row)
+	right.add_child(UIKit.gap(14))
+	_pause_btn = UIKit.button("","InkButton",_toggle)
+	_freeze = UIKit.button("","GhostButton",_pause_on_contact)
+	var tapes := UIKit.hbox(UITokens.S2)
+	for b: Button in [_pause_btn,_freeze]:
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.clip_text = true
+		tapes.add_child(b)
+	right.add_child(tapes)
+	right.add_child(UIKit.gap(8))
+	_combine = UIKit.button(I18n.t("Montar uma sequência"),"GhostButton",_edit_chain)
+	_combine.name = "Combinar"
+	right.add_child(_combine)
+	_solo = UIKit.button(I18n.t("Voltar a um golpe só"),"GhostButton",_pick_group)
+	right.add_child(_solo)
+	if portrait:
+		body.add_child(UIKit.margin(right,20,0,20,16))
+	else:
+		var side := ScrollContainer.new()
+		side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		side.follow_focus = true
+		side.custom_minimum_size.x = clampf(UILayout.viewport.x*0.34,372,560)
+		side.size_flags_vertical = SIZE_EXPAND_FILL
+		var box := UIKit.margin(right,24,14,24,16)
+		box.size_flags_horizontal = SIZE_EXPAND_FILL
+		side.add_child(box)
+		body.add_child(side)
 	_fit()
 	_mount()
 	if UILayout.is_landscape():
@@ -209,15 +199,11 @@ func _single() -> void:
 	_focus_hit = 0
 
 
+## Larga a sequência montada e volta ao repertório.
 func _pick_group() -> void:
 	if not _drill.is_empty():
 		_single()
 		_start_again()
-		return
-	var groups := []
-	for id: String in Book.GROUPS:
-		groups.append([id, I18n.t(Book.GROUPS[id])+"   ·   "+str(Book.items(id).size())])
-	PickSheet.open("Técnicas",groups,_family,_change_group)
 
 
 func _change_group(id: String) -> void:
@@ -228,22 +214,13 @@ func _change_group(id: String) -> void:
 	_start_again()
 
 
-func _pick_technique() -> void:
-	if not _drill.is_empty():
-		_edit_chain()
-		return
-	var entries := []
-	for row: Array in _items:
-		entries.append([row[0],row[1]])
-	var column := UIKit.vbox(UITokens.S2)
-	column.add_child(UIKit.section_header(I18n.t(Book.GROUPS[_family])))
-	var grid := PickSheet.grid(entries,_items[_selected][0],func(k: String):
-		UIManager.close_modal()
-		_choose(k), 2 if UILayout.is_landscape() else 1)
-	for option: Button in grid.get_children():
-		option.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(grid)
-	UIManager.show_modal(column,true)
+## A linha do golpe: no repertório escolhe a técnica; numa sequência, o contato em foco.
+func _choose_any(id: Variant) -> void:
+	if _drill.is_empty():
+		_choose(String(id))
+	else:
+		_focus_hit = int(id)
+		_start_again()
 
 
 func _choose(id: String) -> void:
@@ -271,10 +248,9 @@ func _switch_view() -> void:
 		_labels()
 
 
-func _switch_angle() -> void:
-	_angle = (_angle+1)%ANGLES.size()
+func _set_angle(i: int) -> void:
+	_angle = i
 	(_display as FightView3D).archive_camera(_angle)
-	_labels()
 
 
 func _switch_actor() -> void:
@@ -299,11 +275,6 @@ func _pause_on_contact() -> void:
 	_labels()
 
 
-func _faster() -> void:
-	_speed = (_speed+1)%SPEED.size()
-	_labels()
-
-
 func _toggle() -> void:
 	_set_paused(not _paused)
 	_labels()
@@ -316,49 +287,57 @@ func _set_paused(on: bool) -> void:
 	_display.process_mode = Node.PROCESS_MODE_DISABLED if _paused else Node.PROCESS_MODE_INHERIT
 
 
-func _caption(button: Button, label: String) -> void:
-	button.text = label.to_upper()
-	button.accessibility_name = label
+func _show(row: OptionRow, options: Array, now: Variant) -> void:
+	row.values = options
+	row.set_value(now)
 
 
 func _labels() -> void:
 	_stage.time_scale = AppSettings.FIGHT_MOTION[0]*float(SPEED[_speed])
-	_caption(_speed_btn,str(SPEED[_speed]).replace(".",",")+"×")
-	_caption(_pause_btn,I18n.t("Retomar") if _paused else I18n.t("Pausar"))
-	_caption(_category,I18n.t(Book.GROUPS[_family]))
-	_caption(_pick,I18n.t(_items[_selected][1]))
-	_count.text = "%02d / %02d" % [_selected+1,_items.size()]
-	var fighter: Fighter = _stage._fgt[_side]
-	_caption(_actor,I18n.t("Ataca")+"  ·  "+fighter.short_name())
-	_actor.clip_text = true
-	_caption(_cover,I18n.t("Bloqueio") if _guard else I18n.t("Golpe limpo"))
-	_caption(_view,"Ver 2D" if _spatial else "Ver 3D")
-	_caption(_camera,I18n.t("Câmera")+"  ·  "+I18n.t(ANGLES[_angle]))
-	_camera.visible = _spatial
-	_view.size_flags_horizontal = Control.SIZE_FILL if _spatial else Kit.WIDE
-	_caption(_freeze, I18n.t("Cancelar pausa") if _armed else I18n.t("Parar no contato"))
+	var solo := _drill.is_empty()
 	var first: Dictionary = _beats[_focus_hit]
-	if not _drill.is_empty():
-		_caption(_category,"Voltar ao repertório")
-		_caption(_pick,String(FightEngine.STRIKE_NAMES.get(first.k,first.k)).trim_prefix("um ").trim_prefix("uma "))
-		_count.text = "%02d / %02d" % [_focus_hit+1,_beats.size()]
-		_caption(_actor,"Ataca  ·  "+_stage._fgt[first.side].short_name())
-		_caption(_cover,"Golpe limpo" if first.hit else "Bloqueio")
-		_caption(_freeze,"Cancelar pausa" if _armed else "Parar no %dº contato" % (_focus_hit+1))
+	_pause_btn.text = (I18n.t("Retomar") if _paused else I18n.t("Pausar")).to_upper()
+	_freeze.text = (I18n.t("Cancelar") if _armed else I18n.t("Parar no contato")).to_upper()
+	_tempo.set_value(_speed)
+	_camera.set_value(_angle)
+	_camera.visible = _spatial
+	_view.set_value(_spatial)
+	_groups.visible = solo
+	_solo.visible = not solo
+	_combine.text = (I18n.t("Montar uma sequência") if solo else I18n.t("Mudar a sequência")).to_upper()
+	_pick.title = I18n.t("Golpe") if solo else I18n.t("Em foco")
+	var both := []
+	for i in 2:
+		both.append([i,_stage._fgt[i].short_name()])
+	if solo:
+		var families := []
+		for id: String in Book.GROUPS:
+			families.append([id,I18n.t(Book.GROUPS[id])])
+		_show(_groups,families,_family)
+		_show(_pick,_items.map(func(row: Array) -> Array: return [String(row[0]),I18n.t(row[1])]),String(_items[_selected][0]))
+		_show(_actor,both,_side)
+		_cover.set_value(_guard)
+	else:
+		var hits := []
+		for i in _beats.size():
+			hits.append([i,"%d. %s" % [i+1,String(FightEngine.STRIKE_NAMES.get(_beats[i].k,_beats[i].k)).trim_prefix("um ").trim_prefix("uma ").capitalize()]])
+		_show(_pick,hits,_focus_hit)
+		_show(_actor,both,int(first.side))
+		_cover.set_value(not first.hit)
 	_cover.visible = first.type == "golpe"
 	_freeze.visible = _cover.visible
 	_mark = -1.0
 	if first.type == "golpe":
 		_mark = FightStage2D._contact_time(first.k)
 		var lead := String(FightStage2D.CONTACT[first.k][0]).begins_with("L")
-		_info.text = I18n.t(Book.ZONES[first.z]) + "   /   " + (I18n.t("Frente") if lead else I18n.t("Trás"))
+		_info.text = I18n.t(Book.ZONES[first.z]) + ", " + (I18n.t("mão ou perna da frente") if lead else I18n.t("mão ou perna de trás"))
 		if first.k == "jab_ombro":
-			_info.text = I18n.t("Ombro") + "   /   " + I18n.t("Frente")
+			_info.text = I18n.t("Com o ombro da frente")
 	else:
 		var last: Dictionary = _beats.back()
 		_info.text = I18n.t(Book.POSITIONS.get(last.g,"Clinch" if last.pos=="clinch" else "Em pé"))
 		if _family=="fin":
-			_info.text += "   /   " + (I18n.t("Por cima") if last.top==_side else I18n.t("Por baixo"))
+			_info.text += ", " + (I18n.t("por cima") if last.top==_side else I18n.t("por baixo"))
 
 
 func _start_again() -> void:
@@ -434,17 +413,17 @@ func _process(delta: float) -> void:
 			title = PHASES.get(action.type,title)
 	elif _index > 0:
 		_position = float(_index)/_beats.size()
-	_phase.text = (("%02d   /   " % _index) if _index>0 and not _drill.is_empty() else "") + I18n.t(title).to_upper()
+	_phase.text = (("%d. " % _index) if _index>0 and not _drill.is_empty() else "") + I18n.t(title)
 	_bar.queue_redraw()
 
 
 func _timeline() -> void:
 	var area := _bar.size
-	_bar.draw_rect(Rect2(Vector2.ZERO,area),Kit.RULE)
-	_bar.draw_rect(Rect2(0,0,area.x*_position,area.y),Kit.RED)
+	_bar.draw_rect(Rect2(Vector2.ZERO,area),UIColors.LINE)
+	_bar.draw_rect(Rect2(0,0,area.x*_position,area.y),UIColors.L_RED)
 	for i in range(1,_beats.size()):
-		_bar.draw_rect(Rect2(area.x*i/_beats.size(),0,3,area.y),Kit.INK)
+		_bar.draw_rect(Rect2(area.x*i/_beats.size(),0,3,area.y),UIColors.BG)
 	if _mark > 0.0:
 		for i in _beats.size():
 			var x := area.x * (i+FightStage2D._contact_time(_beats[i].k))/_beats.size()
-			_bar.draw_rect(Rect2(x-2,0,4,area.y),Kit.WHITE if i==_focus_hit else Kit.MUTED)
+			_bar.draw_rect(Rect2(x-2,0,4,area.y),UIColors.TEXT if i==_focus_hit else UIColors.DIM)

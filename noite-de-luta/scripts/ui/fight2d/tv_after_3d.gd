@@ -11,6 +11,8 @@ const SORRY := [0.0, 0.0, 0.0, 0.45, 0.20, 0.0]
 var _last := -1
 var _flip := false
 var _hosting: Array[Take] = []
+var _boss: Rig2D
+var _table: Node3D
 
 
 func begin() -> void:
@@ -21,7 +23,15 @@ func begin() -> void:
 
 
 func shot() -> String:
-	return "respeito" if v.brain._after < FightStage2D.AFTER_RESPECT else "locutor"
+	if v.brain._after < FightStage2D.AFTER_RESPECT:
+		return "respeito"
+	return "mesa" if _hires() else "locutor"
+
+
+## Noite de contrato que acabou antes do gongo: no lugar do locutor, a câmera procura quem decide.
+func _hires() -> bool:
+	var st := v.brain
+	return st._ev != null and st._ev.kind == "dwcs" and not st.ring and st._winner >= 0 and st._method in ["KO", "TKO", "FIN"]
 
 
 func cue() -> String:
@@ -30,6 +40,8 @@ func cue() -> String:
 
 func play() -> void:
 	clock = v.brain._after
+	if _table != null:
+		_table.visible = shot() == "mesa"
 	if shot() == "respeito":
 		_play_respect()
 	else:
@@ -109,6 +121,9 @@ func cast() -> void:
 			var c: Rig2D = st.coaches[i]
 			idle(v._guest(c, -6.0), Vector3(-5.6 if i == 0 else 5.9, 0, -5.9 + i * 0.9), 62.0 if i == 0 else 118.0, "fala_outro" if i == 0 else "fala_solta", clock + i, 0.8)
 		return
+	if shot() == "mesa":
+		_play_table()
+		return
 	if not ref.is_empty():
 		ref.root.visible = true
 		idle(ref, Vector3(0, 0, -5.0), 90.0, "fala_calma", clock, 0.6)
@@ -120,8 +135,65 @@ func cast() -> void:
 	announce(host, Vector3(0.0, 0, 1.2), 90.0, clock - FightStage2D.AFTER_RESPECT, "fala_calma")
 
 
+## O dirigente atrás da mesa, do lado de fora, com a jaula iluminada na frente dele: aplaude de pé e concorda com a cabeça.
+func _play_table() -> void:
+	var st := v.brain
+	if _boss == null:
+		_boss = st._promoter()
+		_table = _make_table()
+		v._vp.add_child(_table)
+	var far := v._bowl.apothem + v._bowl.walkway + 0.70 * ArenaBowl.METER
+	_table.position = Vector3(0, v._bowl.ground, far)
+	_table.visible = true
+	floor_y = v._bowl.ground
+	var t := clock - FightStage2D.AFTER_RESPECT
+	var boss := v._guest(_boss, 0.0)
+	var look := idle(boss, Vector3(0, 0, far + 0.56 * ArenaBowl.METER), -90.0, "fala_calma", t, 0.5, 0.18, false)
+	clap(look, boss.rig, t, 1.0 - smoothstep(2.0, 2.5, t))
+	watch(look, Vector3(0, 5.0 - floor_y, 0), 0.8)
+	look.mood = PackedFloat32Array([0.0, 0.03, 0.0, 0.0, 0.18, 0.45])
+	wear(boss, look)
+	floor_y = 0.0
+	v._subjects = [boss]
+
+
+func _make_table() -> Node3D:
+	var m := ArenaBowl.METER
+	var out := Node3D.new()
+	var cloth := Props._finish(Color("#050608"))
+	var dark := Props._finish(Color("#08090B"))
+	Props._box(out, Vector3(2.3, 0.04, 0.74) * m, dark, Vector3(0, 0.76, 0) * m)
+	Props._box(out, Vector3(2.3, 0.74, 0.03) * m, cloth, Vector3(0, 0.37, -0.355) * m)
+	# Dois monitores deitados, de costas para a câmera, e a garrafa d'água.
+	for x: float in [-0.62, 0.66]:
+		var screen := Props._box(out, Vector3(0.46, 0.27, 0.025) * m, dark, Vector3(x, 0.90, -0.12) * m)
+		screen.rotation.x = -0.35
+	var bottle := CylinderMesh.new()
+	bottle.top_radius = 0.020 * m
+	bottle.bottom_radius = 0.033 * m
+	bottle.height = 0.20 * m
+	Props._piece(out, bottle, Props._finish(Color("#6E8896")), Vector3(0.27, 0.88, 0.05) * m)
+	return out
+
+
+func _lens_table(dt: float, cut: bool) -> void:
+	var boss: Dictionary = v._cast.get(_boss, {})
+	if boss.is_empty() or not boss.has("spots"):
+		return
+	var p: PackedVector3Array = boss.spots[0]
+	if cut:
+		# De lado, pelo corredor entre a plataforma e a primeira fila, na mesma linha das mesas de trabalho.
+		_yaw = deg_to_rad(-90.0 + (74.0 if _flip else -74.0))
+	_yaw += dt * 0.03 * (1.0 if _flip else -1.0)
+	v._cam.fov = 37.0
+	var mid := (p[P.HIP] * FLAT) + Vector3.UP * (v._bowl.ground + 4.9)
+	roams = true
+	shoot(PackedVector3Array([p[P.HEAD] + Vector3.UP * 0.9, p[P.EL], p[P.EL + 1], p[P.HIP] + Vector3.UP * 0.2]), mid, eye(_yaw, 0.03), 0.4, 3.0, dt, cut, 8.0)
+	roams = false
+
+
 func lens(dt: float, cut: bool) -> void:
-	var n := 0 if shot() == "respeito" else 1
+	var n: int = ["respeito", "locutor", "mesa"].find(shot())
 	if n != _last:
 		_last = n
 		cut = true
@@ -139,6 +211,9 @@ func lens(dt: float, cut: bool) -> void:
 		for p: PackedVector3Array in [pa, pb]:
 			list.append_array(PackedVector3Array([p[P.EL], p[P.EL + 1], p[P.HIP]]))
 		shoot(list, mid + Vector3.UP * (5.0 if not narrow else 4.8), eye(_yaw, 0.015), 0.5, 2.4, dt, cut, 11.0)
+		return
+	if n == 2:
+		_lens_table(dt, cut)
 		return
 	var who: Dictionary = v._cast.get(v.brain.announcer, {})
 	if who.is_empty() or not who.has("spots"):

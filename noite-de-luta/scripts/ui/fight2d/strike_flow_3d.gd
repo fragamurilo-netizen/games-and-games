@@ -444,7 +444,8 @@ func over(i: int, brain: FightStage2D, r: Rig2D, body: Human3D, goal: PackedVect
 		if not calm:
 			b.leave = 0.0
 			b.left = 0.13 if mine or b.t < 0.1 else 0.20
-	if live and family(String(cue.k)) != "" and (b == null or b.act != brain._act_n):
+	# O chute brasileiro engana com o joelho antes de subir: esse começo é só do desenho dele.
+	if live and family(String(cue.k)) != "" and String(cue.get("tecnica", "")) != "chute_brasileiro" and (b == null or b.act != brain._act_n):
 		var fresh: Blow = null
 		if mine:
 			fresh = _begin(i, brain, cue, r, goal, seen, u)
@@ -723,7 +724,7 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 		if zone == "head":
 			# No rosto, e não na garganta: a bola do pé não entra no vão entre o queixo e o peito.
 			var face: Array = _flesh(foe, [Body3D.B_HEAD])
-			face.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.385 * u), p[HEAD]))
+			face.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.43 * u), p[HEAD]))
 			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": face}
 		return {"a": p[HIP].lerp(p[NECK], 0.30), "b": p[HIP].lerp(p[NECK], 0.72), "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, TRUNK)}
 	if zone in ["leg", "legs"]:
@@ -1143,7 +1144,8 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 		_keep_off(i, b, m, out, foe)
 	b.hold_now = [out[TO], out[TO + 1]]
 	b.loose_feet[b.stand] = s > 0.0 and s < 1.0 and walk > 0.05 * m.u
-	b.loose_feet[other] = off > 0.0 and down < 1.0
+	# Ele também sai quando o corpo já foi longe demais para a perna alcançar onde ele estava.
+	b.loose_feet[other] = off > 0.0 and down < 1.0 or b.leave < 0.0 and down < 1.0 and out[TO + other].distance_to(toes[other]) > 0.01 * m.u
 	var sight: Vector3 = body.look
 	var spots: Array = foe.get("spots", [])
 	if spots.size() == 3 and b.kind != "giratorio":

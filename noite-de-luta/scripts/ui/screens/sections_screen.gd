@@ -358,6 +358,7 @@ func _build_sections(w: GameWorld) -> void:
 		["trophy", I18n.t("Legado"), _go.bind("legacy"), I18n.t("Prêmios do ano, Hall da Fama e recordes")],
 		["book", I18n.t("História da liga"), _go.bind("history"), I18n.t("Campeões de cada categoria desde 1993")],
 		["users", I18n.t("Elencos"), _go.bind("elencos"), I18n.t("Quem luta em cada liga")],
+		["globe", I18n.t("Mapa do mundo"), _go.bind("mapa"), I18n.t("Onde cada luta, liga e academia fica")],
 		["globe", I18n.t("Mundo"), _go.bind("competicao"), I18n.t("Todas as ligas, noites e cinturões")],
 	]
 	if not pres:

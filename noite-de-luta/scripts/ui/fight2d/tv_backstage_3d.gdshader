@@ -91,7 +91,7 @@ void fragment() {
 		float edge = smoothstep(-0.2, 1.0, h) * (0.55 + 0.45 * noise(UV * vec2(0.5, 0.2)));
 		color = vec3(0.060, 0.062, 0.072) * (0.45 + 0.75 * edge);
 		// Sobra da luz de serviço: sem ela a parede some e a equipe parece andar no vazio.
-		EMISSION = (vec3(0.010, 0.011, 0.014) + vec3(0.060, 0.068, 0.088) * edge * edge) * smoothstep(24.0, 4.0, UV.y);
+		EMISSION = (vec3(0.022, 0.024, 0.030) + vec3(0.120, 0.135, 0.170) * edge * edge) * smoothstep(24.0, 4.0, UV.y);
 		NORMAL_MAP = vec3(0.5 - clamp(slope * 0.07, -0.42, 0.42), 0.5, 1.0);
 		rough = 0.92;
 		SPECULAR = 0.18;
