@@ -5460,6 +5460,12 @@ func mat_stop() -> bool:
 	return _ended and _method == "TKO" and _ko_kind != 4 and _fall.is_empty() and String(st.get("pos", "")) == "chao" and tv_scenes()
 
 
+## Nocaute com golpes depois do apagão, com as cenas de TV: quem bate por cima só sai com as mãos do árbitro nele, um apoio
+## de cada vez, e a comemoração começa de pé (`tv_release_3d.gd`).
+func top_stop() -> bool:
+	return _ended and _method == "KO" and _follow > 0 and _winner >= 0 and spatial_view and tv_scenes()
+
+
 ## O relógio da finalização. Com as cenas de TV ela tem o tempo de gente: quem bateu segue batendo enquanto o árbitro corre,
 ## as mãos chegam, a pegada se desfaz e só então vem o sinal. Sem elas, tudo acaba antes da reprise.
 const FIN_PACE := 0.62
@@ -10920,6 +10926,8 @@ const LIVE_AID := 7.8
 ## mais o atendimento. O replay espera por eles; a equipe só entra depois (`TEAM_S`).
 const LIVE_TV := 8.9
 const LIVE_HURT := 4.4
+## O que sair de cima de quem apagou leva, antes da festa.
+const RISES := 1.6
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -10943,7 +10951,7 @@ func _live_after() -> float:
 	var hurt := CageAid.called(_method, _ko_kind, _fin_how)
 	if tv_scenes():
 		# O lance corre na velocidade da luta; as cenas, no tempo de verdade.
-		return (LIVE_TV + (LIVE_HURT if hurt else 0.0)) * minf(1.0, time_scale)
+		return (LIVE_TV + (LIVE_HURT if hurt else 0.0) + (RISES if top_stop() else 0.0)) * minf(1.0, time_scale)
 	return LIVE_AID if hurt else LIVE_AFTER
 
 

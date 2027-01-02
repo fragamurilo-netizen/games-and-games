@@ -2,10 +2,16 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## A finalização, do toque na lona até quem venceu ficar de pé (4.63): o árbitro chega, ajoelha ao lado dos dois e tira a
 ## pegada com as mãos; quem apertava ergue o tronco, pisa com um pé, passa a outra perna e só então estica as duas; quem
 ## bateu rola de costas e fica na lona recuperando o ar, com a mão no rosto. O sinal do árbitro vem com os três separados.
+## No nocaute com golpes depois do apagão é a mesma saída: ele só sai de cima com as mãos do árbitro nele, e quem apagou
+## continua largado onde caiu. A câmera da luta segue no ar, sem corte.
 
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 ## Quanto ele leva para se levantar depois que a pegada solta, em segundos.
 const SPAN := 2.1
+## De cima de quem apagou ele sai mais depressa: não há pegada a desfazer e o árbitro empurra.
+const SPAN_OUT := 1.75
+## Quanto ele espera em cima pelas mãos do árbitro, no máximo.
+const PATIENCE := 0.7
 
 ## Trechos do corpo e a grossura de cada um, em alturas de cabeça.
 const THICK := [[P.HIP, P.NECK, 0.5], [P.NECK, P.HEAD, 0.4], [P.HP, P.KN, 0.3], [P.HP + 1, P.KN + 1, 0.3], [P.KN, P.AN, 0.2], [P.KN + 1, P.AN + 1, 0.2],
@@ -36,15 +42,21 @@ var _chosen := false
 ## Há uma finalização, ou uma parada por golpes, no chão em volume à espera da separação.
 func wanted() -> bool:
 	var st := v.brain
-	if st._method != "FIN" and not st.mat_stop() or st._winner < 0 or not st.ref_mark.is_finite() or v._tv.on == "festa":
+	if st._method != "FIN" and not st.mat_stop() and not st.top_stop() or st._winner < 0 or not st.ref_mark.is_finite() or v._tv.on == "festa":
 		return false
 	if v._tv.on != "separa":
+		if st.top_stop():
+			return st._end_t >= st._stop_time() - 0.30 and st._end_t < st._stop_time() + 0.1
 		return v._floor.weight > 0.9
 	return not done()
 
 
 func done() -> bool:
-	return _free_at >= 0.0 and v.brain._end_t - _free_at >= SPAN
+	return _free_at >= 0.0 and v.brain._end_t - _free_at >= _span()
+
+
+func _span() -> float:
+	return SPAN_OUT if v.brain.top_stop() else SPAN
 
 
 ## O árbitro já está ao lado dos dois.
@@ -56,6 +68,7 @@ func begin() -> void:
 	_free_at = -1.0
 	_there = -1.0
 	_chosen = false
+	_bed = {}
 	_from = [PackedVector3Array(), PackedVector3Array()]
 
 
@@ -73,7 +86,14 @@ func play() -> void:
 	clock = st._end_t
 	if _free_at < 0.0:
 		var busy: bool = v._floor.live
-		if st._method != "FIN":
+		if st.top_stop():
+			# O último golpe termina; daí em diante ele fica em cima até sentir as mãos do árbitro.
+			busy = clock < st._stop_time() - 0.13
+			if not busy and (_there < 0.0 or clock - _there < 0.16) and clock < st._stop_time() + PATIENCE:
+				_hold()
+				_play_ref(-1.0)
+				return
+		elif st._method != "FIN":
 			busy = clock < st._stop_time()
 			if busy:
 				_pummel()
@@ -86,9 +106,21 @@ func play() -> void:
 			_plan()
 	var free := clock - _free_at if _free_at >= 0.0 else -1.0
 	if free >= 0.0:
-		_play_beaten(free)
+		if not st.top_stop():
+			_play_beaten(free)
 		_play_winner(free)
 	_play_ref(free)
+
+
+## Em cima de quem apagou, à espera das mãos do árbitro: para de bater e ergue os olhos para ele.
+func _hold() -> void:
+	var fig: Dictionary = v._figs[v.brain._winner]
+	if _held[v.brain._winner].size() != P.COUNT:
+		return
+	var p := _held[v.brain._winner].duplicate()
+	var look := Look.new(p, _faces[v.brain._winner], (p[P.HEAD] - p[P.NECK]).normalized(), Vector2(0.1, 0.1))
+	look.mood = face_of(URGE, 0.3)
+	wear(fig, look)
 
 
 # --- Golpes até o árbitro chegar ------------------------------------------------------------
@@ -181,14 +213,15 @@ func _make_bed() -> void:
 ## Onde ele fica de pé: fora de cima do outro, longe do árbitro e sem passar entre os dois e a câmera.
 func _plan() -> void:
 	var st := v.brain
-	_make_bed()
+	if not st.top_stop():
+		_make_bed()
 	var fig: Dictionary = v._figs[st._winner]
 	var r: Rig2D = fig.rig
 	var u := r.height_k
 	var from := _held[st._winner]
 	# O outro também se mexe: conta a pose da pegada e a do descanso.
 	var foe := _held[1 - st._winner]
-	var laid := _resting(1.6).p
+	var laid := foe if st.top_stop() else _resting(1.6).p
 	var at := from[P.HIP] * FLAT
 	var mark := Vector3(st.ref_mark.x, 0, st.ref_mark.y)
 	var lens_at := (v._cam_pos - v._cam_look) * FLAT
@@ -278,7 +311,7 @@ func _play_winner(free: float) -> void:
 	var fig: Dictionary = v._figs[st._winner]
 	var r: Rig2D = fig.rig
 	var to := idle(fig, _spot, rad_to_deg(_turned), "fala_calma", free, 0.7, 0.0, false)
-	var p := clampf(free / SPAN, 0.0, 1.0)
+	var p := clampf(free / _span(), 0.0, 1.0)
 	var look := _climb(_held[st._winner], to, r, fig.body, p)
 	if not v._ref_fig.is_empty() and v._ref_fig.has("frame_head"):
 		var eyes := look.eyes
@@ -541,7 +574,8 @@ func _play_ref(free: float) -> void:
 
 func cast() -> void:
 	put_away()
-	v._scene = "cena"
+	# No nocaute a câmera da luta segue no ar: cortar no meio da separação escondia justamente a mão do árbitro.
+	v._scene = "luta" if v.brain.top_stop() else "cena"
 	v._subjects = [v._figs[0], v._figs[1]]
 	if not v._ref_fig.is_empty():
 		v._subjects.append(v._ref_fig)
