@@ -96,6 +96,8 @@ var count := {}
 ## Último aviso do juiz para quem joga: "", "solta", "advertencia", "ponto", "responda".
 var call := ""
 var call_at := -9.0
+## Com quem o juiz fala, ou -1 quando é com os dois.
+var call_to := -1
 var _tied := 0.0
 var _part_at := 2.0
 var _ropes: Array[float] = [0.0, 0.0]
@@ -384,7 +386,7 @@ func _stop_or_warn(e: FightEngine, att: int) -> void:
 	if float(foe.rock) < 0.42 or alone < 3:
 		return
 	if d == e.control_side:
-		_say(e, "responda")
+		_say(e, "responda", d)
 	if alone < 5 - int(strict == 0):
 		return
 	var danger := smoothstep(0.35, 0.9, float(foe.shock))
@@ -392,9 +394,10 @@ func _stop_or_warn(e: FightEngine, att: int) -> void:
 		e._finish(att, "TKO", "nocaute técnico (socos)", {"ko": "em_pe"})
 
 
-func _say(e: FightEngine, what: String) -> void:
+func _say(e: FightEngine, what: String, to := -1) -> void:
 	call = what
 	call_at = e.t
+	call_to = to
 
 
 # --- Clinch -------------------------------------------------------------------------------
@@ -454,7 +457,7 @@ func part(e: FightEngine, i: int, by_referee: bool) -> void:
 		if not word.is_empty():
 			release["sanction"] = word
 			release["offender"] = owner
-			_say(e, "advertencia" if word == "warning" else "ponto")
+			_say(e, "advertencia" if word == "warning" else "ponto", owner)
 		else:
 			_say(e, "solta")
 	e.pos = "solto"
@@ -505,7 +508,8 @@ func counting() -> bool:
 
 ## O número que o juiz está cantando.
 func number() -> int:
-	return 0 if count.is_empty() else clampi(floori(float(count.t) - CALL) + 1, 0, 10)
+	# De pé, ele para no número em que o juiz manda seguir.
+	return 0 if count.is_empty() else clampi(floori(float(count.t) - CALL) + 1, 0, int(count.rise) if int(count.rise) > 0 else 10)
 
 
 func _down(e: FightEngine, att: int, kind: String, body: bool, strain: float) -> void:

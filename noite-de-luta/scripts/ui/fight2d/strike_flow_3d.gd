@@ -452,6 +452,8 @@ func over(i: int, brain: FightStage2D, r: Rig2D, body: Human3D, goal: PackedVect
 		return _shape(i, b, m, goal, line, foe) if b.stand >= 0 else _shape_cover(b, m, goal, line, foe)
 	if b.act == brain._act_n and b.t < 0.40:
 		b.mark = _mark(b, cue, foe, m)
+		if b.t > 0.0 and not b.mark.is_empty():
+			b.mark.rest = _flesh(foe, [Body3D.B_HEAD] + TRUNK + LEGS)
 	if b.leave < 0.0 and (b.t < 0.06 or not b.solved):
 		_solve(i, b, m, b.mark, cue, foe, dt)
 	return _shape(i, b, m, goal, line, foe)
@@ -627,7 +629,13 @@ static func _posture(b: Blow, tau: float) -> PackedVector3Array:
 
 
 ## A parte da perna que pode tocar o outro: pontos da canela e do pé, ou a sola no chute de frente.
-const BLADE: Array[float] = [0.45, 0.62, 0.78, 0.94, 1.1, 1.36]
+const BLADE: Array[float] = [0.45, 0.62, 0.78, 0.94, 1.10, 1.22, 1.36]
+## O tornozelo do palco fica na sola, embaixo da junta: quanto ela e os dedos estão acima da sola, em comprimentos de pé.
+const ANKLE_UP := 0.655
+const TOES_UP := 0.19
+## Do meio do pé até a pele, por cima (do tornozelo aos dedos) e pelo lado, em U.
+const INSTEP: Array[float] = [0.15, 0.17, 0.16, 0.13, 0.10]
+const FOOT_SIDE := 0.19
 
 
 static func _blade(p: PackedVector3Array, b: Blow, spin: Basis, by: Vector3) -> PackedVector3Array:
@@ -637,21 +645,36 @@ static func _blade(p: PackedVector3Array, b: Blow, spin: Basis, by: Vector3) -> 
 	return out
 
 
-func _edge_girth(i: int, b: Blow, u: float) -> PackedFloat32Array:
+## O raio da perna `p` em cada um desses pontos, do lado que olha para `way`.
+func _edge_girth(i: int, b: Blow, u: float, p: PackedVector3Array, way: Vector3) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	if b.kind == "frontal":
 		# Do tornozelo à sola.
 		return PackedFloat32Array([0.30 * u, 0.12 * u])
+	var s := b.swing
+	var top := (p[KN + s] - p[AN + s]).slide(p[AN + s].direction_to(p[TO + s])).normalized()
+	var face := clampf(top.dot(way), 0.0, 1.0)
 	for k in BLADE:
-		out.append(_limb_girth(i, k, u))
+		if k <= 1.0:
+			# A quina da canela passa um pouco do raio médio dela.
+			out.append(maxf(_limb_girth(i, k, u), 0.175 * u))
+			continue
+		var at := clampf((k - 1.0) / 0.36, 0.0, 1.0) * (INSTEP.size() - 1)
+		var n := mini(int(at), INSTEP.size() - 2)
+		var high := lerpf(INSTEP[n], INSTEP[n + 1], at - n)
+		out.append(sqrt(pow(high * face, 2.0) + FOOT_SIDE * FOOT_SIDE * (1.0 - face * face)) * u)
 	return out
 
 
-## Um ponto da perna que bate: do joelho (0) ao tornozelo (1) e dali pelo peito do pé.
+## Um ponto no meio da perna que bate: do joelho (0) à junta do tornozelo (1) e dali pelo meio do pé até os dedos (1.36).
 static func _edge(p: PackedVector3Array, s: int, k: float) -> Vector3:
+	var foot := p[TO + s] - p[AN + s]
+	var size := foot.length()
+	var up := (p[KN + s] - p[AN + s]).slide(foot / maxf(size, 0.001)).normalized() * size
+	var ankle := p[AN + s] + up * ANKLE_UP
 	if k <= 1.0:
-		return p[KN + s].lerp(p[AN + s], k)
-	return p[AN + s].lerp(p[TO + s], (k - 1.0) / 0.36)
+		return p[KN + s].lerp(ankle, k)
+	return ankle.lerp(p[TO + s] + up * TOES_UP, (k - 1.0) / 0.36)
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -681,9 +704,9 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 		if guard == "check" and not bool(cue.get("hit", false)):
 			return {"a": p[KN + front].lerp(p[AN + front], 0.12), "b": p[KN + front].lerp(p[AN + front], 0.62), "lo": 0.62, "hi": 0.98, "flesh": [shin]}
 		if k.begins_with("chute_panturrilha"):
-			return {"a": p[KN + front].lerp(p[AN + front], 0.62), "b": p[KN + front].lerp(p[AN + front], 0.22), "lo": 0.66, "hi": 1.06, "flesh": [shin]}
+			return {"a": p[KN + front].lerp(p[AN + front], 0.62), "b": p[KN + front].lerp(p[AN + front], 0.22), "lo": 0.66, "hi": 1.06, "flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_SHIN)])}
 		return {"a": p[KN + front].lerp(p[HP + front], 0.14), "b": p[KN + front].lerp(p[HP + front], 0.62), "lo": 0.58, "hi": 1.04,
-			"flesh": [_bone(p[KN + front], p[HP + front], girth[0] * 1.10)]}
+			"flesh": _flesh(foe, [Body3D.side_bone(front, Body3D.P_THIGH), Body3D.side_bone(front, Body3D.P_SHIN)])}
 	if zone in ["head", "body"] and guard in ["block", "cover", "shell", "guard"] and not bool(cue.get("hit", false)):
 		var s := _near_arm(b, p)
 		var arm := [_bone(p[EL + s], p[WR + s].lerp(p[EL + s], -0.35), Apart.volumes_of(foe).arm[3] * 1.05)]
@@ -691,23 +714,25 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 			return {"a": p[EL + s], "b": p[EL + s].lerp(p[WR + s], 0.7), "lo": 0.60, "hi": 1.05, "flesh": arm}
 		return {"a": p[EL + s].lerp(p[WR + s], 0.62), "b": p[EL + s].lerp(p[WR + s], 1.15), "lo": 0.72, "hi": 1.18, "flesh": arm}
 	if zone == "body":
-		return {"a": p[HIP].lerp(p[NECK], 0.34), "b": p[HIP].lerp(p[NECK], 0.66), "lo": 0.60, "hi": 1.06, "flesh": _flesh(foe, TRUNK)}
+		# A canela procura a costela por baixo do cotovelo, e não o braço.
+		var elbow := p[EL + _near_arm(b, p)].y - 0.30 * u
+		var top := clampf((elbow - p[HIP].y) / maxf(0.5 * u, p[NECK].y - p[HIP].y), 0.34, 0.66)
+		return {"a": p[HIP].lerp(p[NECK], minf(0.34, top - 0.08)), "b": p[HIP].lerp(p[NECK], top), "lo": 0.60, "hi": 1.06, "flesh": _flesh(foe, TRUNK)}
 	return {"a": p[NECK].lerp(p[HEAD], 0.55), "b": p[HEAD] + Vector3.UP * 0.1 * u, "lo": 0.80, "hi": 1.22, "flesh": _flesh(foe, [Body3D.B_HEAD])}
 
 
 const TRUNK: Array[int] = [Body3D.B_PELVIS, Human3D.B_WAIST, Human3D.B_SPINE, Body3D.B_CHEST]
+const LEGS: Array[int] = [Body3D.B_SIDE + Body3D.P_THIGH, Body3D.B_SIDE + Body3D.P_SHIN, Body3D.B_SIDE + 5 + Body3D.P_THIGH, Body3D.B_SIDE + 5 + Body3D.P_SHIN]
 
 
-## Os volumes medidos no corpo do outro, no lugar em que estão agora: elipsoides em que a pele é a esfera de raio 1.
+## A pele medida no corpo do outro, no lugar em que está agora: [parte, do mundo para o eixo dela].
 static func _flesh(foe: Dictionary, bones: Array) -> Array:
-	var body: Human3D = foe.body
-	var world: Transform3D = (foe.root as Node3D).transform
+	var hide: RefCounted = Apart.volumes_of(foe).hide
 	var out := []
-	for blob: Array in Apart.volumes_of(foe).blobs:
-		if int(blob[0]) in bones:
-			# O queixo e a nuca passam do ovo que cabe na caixa da cabeça.
-			var size: Vector3 = blob[2] * (Vector3(1.13, 1.10, 1.13) if int(blob[0]) == Body3D.B_HEAD else Vector3.ONE)
-			out.append(world * body.block(blob[0]) * Transform3D(Basis.from_scale(size), blob[1]))
+	for bone: int in bones:
+		var part: Array = hide.at(foe, bone)
+		if not part.is_empty():
+			out.append(part)
 	return out
 
 
@@ -718,10 +743,21 @@ static func _bone(a: Vector3, b: Vector3, r: float) -> Transform3D:
 	return Transform3D(Basis(x * r, y, x.cross(y.normalized()) * r), (a + b) * 0.5)
 
 
-## Quanto a perna (os pontos `leg`, com os raios `thick`) precisa recuar no rumo `way` para só encostar na pele.
+## Quanto a perna (os pontos `leg`, com os raios `thick`) precisa recuar no rumo `way` para só encostar na pele. Negativo é o
+## vão que ainda falta para ela encostar; menos infinito, o caminho dela não passa pelo corpo.
 static func _clear(flesh: Array, leg: PackedVector3Array, thick: PackedFloat32Array, way: Vector3) -> float:
-	var far := 0.0
-	for t: Transform3D in flesh:
+	var far := -INF
+	for some: Variant in flesh:
+		if some is Array:
+			var part: RefCounted = some[0]
+			var here: Transform3D = some[1]
+			# A malha em repouso e o palco não têm a mesma régua.
+			var ruler := here.basis.y.length()
+			var go := here.basis * way
+			for n in leg.size():
+				far = maxf(far, part.clear(here * leg[n], thick[n] * ruler, go))
+			continue
+		var t: Transform3D = some
 		for n in leg.size():
 			var wide := Transform3D(Basis(t.basis.x * (1.0 + thick[n] / t.basis.x.length()), t.basis.y * (1.0 + thick[n] / t.basis.y.length()),
 				t.basis.z * (1.0 + thick[n] / t.basis.z.length())), t.origin).affine_inverse()
@@ -734,13 +770,11 @@ static func _clear(flesh: Array, leg: PackedVector3Array, thick: PackedFloat32Ar
 	return far
 
 
-## Raio da perna de quem bate no ponto `k` da canela (1 é o tornozelo).
+## Raio da canela de quem bate no ponto `k` dela (0 é o joelho, 1 o tornozelo).
 func _limb_girth(i: int, k: float, u: float) -> float:
 	if figs.size() != 2:
 		return 0.17 * u
 	var leg: PackedFloat32Array = Apart.volumes_of(figs[i]).leg
-	if k >= 1.0:
-		return lerpf(leg[5], 0.12 * u, minf(1.0, (k - 1.0) / 0.2))
 	return lerpf(leg[3], leg[4], clampf((k - 0.33) / 0.33, 0.0, 1.0)) if k < 0.66 else lerpf(leg[4], leg[5], clampf((k - 0.66) / 0.29, 0.0, 1.0))
 
 
@@ -781,63 +815,77 @@ func _solve(i: int, b: Blow, m: Build, mark: Dictionary, cue: Dictionary, _foe: 
 	if not free:
 		b.fixed = true
 	var to := Vector3.ZERO
-	var need := 0.0
 	var way := Vector3.RIGHT
-	var k := Vector3.ZERO
+	if b.kind != "frontal":
+		# A canela é um cilindro: ela toca de lado, na normal dela, mesmo quando o joelho ainda está esticando.
+		var shin := _flat(hit[AN + b.swing] - hit[KN + b.swing]).normalized()
+		way = Vector3(shin.z, 0.0, -shin.x)
+		# O chute redondo varre para o lado da outra perna; o gancho girado vem de volta.
+		if (way.z if b.swing == 0 else -way.z) > 0.0 if b.kind == "circular" else way.dot(_edge(hit, b.swing, 0.85) - _edge(prior, b.swing, 0.85)) < 0.0:
+			way = -way
+	var hip := hit[HP + b.swing]
+	var lo := float(mark.lo)
+	var hi := float(mark.hi)
+	# A parte que ele quer acertar: o terço de baixo da canela. Mais perto ou mais longe só quando o passo não dá conta.
+	var best := clampf(0.86 if b.zone != "head" else 0.98, lo, hi)
+	b.frac = clampf(b.frac, lo, hi)
 	var along := Vector3.RIGHT
-	for n in 3:
+	var bent := b.aim if b.solved else Quaternion.IDENTITY
+	var most := 0.80 if b.zone in ["leg", "legs"] else 0.55
+	var k := Vector3.ZERO
+	var need := 0.0
+	for n in 4:
 		k = _edge(hit, b.swing, b.frac)
-		way = Vector3.RIGHT
-		if b.kind != "frontal":
-			# A canela é um cilindro: ela toca de lado, na normal dela, mesmo quando o joelho ainda está esticando.
-			var shin := _flat(hit[AN + b.swing] - hit[KN + b.swing]).normalized()
-			way = Vector3(shin.z, 0.0, -shin.x)
-			# O chute redondo varre para o lado da outra perna; o gancho girado vem de volta.
-			if (way.z if b.swing == 0 else -way.z) > 0.0 if b.kind == "circular" else way.dot(k - _edge(prior, b.swing, b.frac)) < 0.0:
-				way = -way
 		var spin := Basis(Vector3.UP, b.turn)
 		var s := clampf((k.y - (mark.a as Vector3).y) / _safe((mark.b as Vector3).y - (mark.a as Vector3).y), 0.0, 1.0)
 		to = (mark.a as Vector3).lerp(mark.b, s)
-		# A perna inteira, do joelho à ponta do pé, só encosta na pele deste corpo: recua até nenhum ponto dela estar dentro.
-		to -= spin * way * (_clear(mark.flesh, _blade(hit, b, spin, to - spin * k), _edge_girth(i, b, m.u), -(spin * way)) + float(mark.get("miss", 0.0)) + 0.03 * m.u)
+		# A perna inteira, do joelho à ponta do pé e já na inclinação em que chega, só encosta na pele deste corpo: recua até
+		# nenhum ponto dela estar dentro.
+		var leg := Basis(bent) * spin
+		to -= spin * way * (maxf(0.0, _clear(mark.flesh, _blade(hit, b, leg, to - leg * k), _edge_girth(i, b, m.u, hit, way), -(spin * way))) + float(mark.get("miss", 0.0)) + 0.01 * m.u)
 		var gap := _flat(to - b.spot)
 		var d := gap.length()
 		if d < 0.05 * m.u:
 			break
 		along = gap / d
-		b.frac = _reach_at(hit, b.swing, d, float(mark.lo), float(mark.hi))
-		k = _edge(hit, b.swing, b.frac)
-		need = _short(hit[HP + b.swing], k, Vector3(d, to.y, 0.0))
-		b.turn = lerp_angle(b.turn, atan2(-gap.z, gap.x) - atan2(-k.z, k.x), 1.0)
-		if free and absf(need) > 0.001:
-			var step := b.spot + along * need - b.from
+		if free:
+			var step := b.spot + along * _short(hip, _edge(hit, b.swing, best), Vector3(d, to.y, 0.0)) - b.from
+			var back := step.dot(along)
+			if back < -0.10 * m.leg:
+				step -= along * (back + 0.10 * m.leg)
 			# Quem erra não persegue: o passo é o do golpe, e a perna passa pela frente.
 			# Com a perna da frente o apoio é o pé de trás, que primeiro junta no da frente.
 			b.spot = b.from + step.limit_length(((0.60 if b.wide else 0.85) if b.lead else (0.34 if b.wide else 0.52)) * m.leg)
-			need = 0.0
+			gap = _flat(to - b.spot)
+			d = gap.length()
+		b.frac = _reach_at(hit, b.swing, hip, Vector3(d, to.y, 0.0), best, lo, hi)
+		k = _edge(hit, b.swing, b.frac)
+		need = _short(hip, k, Vector3(d, to.y, 0.0))
+		b.turn = atan2(-gap.z, gap.x) - atan2(-k.z, k.x)
+		spin = Basis(Vector3.UP, b.turn)
+		var at := spin * hip + along * clampf(need, -0.14 * m.leg, 0.24 * m.leg)
+		bent = _swing_to(spin * (k - hip), to - b.spot - at, most)
 	if not b.high.is_empty() and b.tall.y > b.tall.x and b.air_tall.y > b.air_tall.x:
 		var off := to.y - k.y
 		var rate := dt * 5.0 if b.solved else 1.0
 		b.mix = move_toward(b.mix, clampf(b.mix + off / (b.tall.y - b.tall.x), 0.0, 1.0), rate)
 		b.air_mix = move_toward(b.air_mix, clampf(b.air_mix + off / (b.air_tall.y - b.air_tall.x), 0.0, 1.0), rate)
 	var spin := Basis(Vector3.UP, b.turn)
-	need = _short(hit[HP + b.swing], k, Vector3(_flat(to - b.spot).length(), to.y, 0.0))
 	var push := along * clampf(need, -0.14 * m.leg, (0.05 if b.wide else 0.24) * m.leg)
 	if b.kind == "frontal" and not b.met:
 		# A sola entra e empurra. De longe ela encosta com a perna quase esticada.
 		b.late = clampf(b.late + clampf(need / m.leg, -0.10, 0.10) * 0.5, 0.0, 0.055)
 	b.push = push if not b.solved else b.push.lerp(push, 1.0 - exp(-dt * keen))
-	var socket := b.spot + spin * hit[HP + b.swing] + b.push
-	var tip := b.spot + spin * k + b.push
-	var lead := socket.direction_to(tip)
-	var goal := socket.direction_to(to)
-	var angle := lead.angle_to(goal)
-	var q := Quaternion.IDENTITY
-	if angle > 0.0005:
-		q = Quaternion(lead.cross(goal).normalized(), minf(angle, 0.55))
+	var q := _swing_to(spin * (k - hip), to - b.spot - spin * hip - b.push, most)
 	b.aim = q if not b.solved else b.aim.slerp(q, 1.0 - exp(-dt * (keen + 10.0)))
 	b.way = spin * way
 	b.solved = true
+
+
+## O giro no quadril que leva a perna da direção `from` para `to`, até `most` radianos.
+static func _swing_to(from: Vector3, to: Vector3, most: float) -> Quaternion:
+	var angle := from.angle_to(to)
+	return Quaternion(from.cross(to).normalized(), minf(angle, most)) if angle > 0.0005 and angle < 3.1 else Quaternion.IDENTITY
 
 
 ## A que altura passa a canela no mais baixo e no mais alto dos dois chutes gravados, com os ossos deste atleta.
@@ -853,15 +901,18 @@ static func _safe(v: float) -> float:
 	return v if absf(v) > 0.001 else 0.001
 
 
-## O ponto da canela que fica à distância `d` da bola do pé de apoio.
-static func _reach_at(p: PackedVector3Array, s: int, d: float, lo: float, hi: float) -> float:
+## O ponto da canela que chega a `to` sem o quadril sair do lugar; `best` quando ele serve.
+static func _reach_at(p: PackedVector3Array, s: int, hip: Vector3, to: Vector3, best: float, lo: float, hi: float) -> float:
 	if hi - lo < 0.001:
 		return lo
-	var a := lo
-	var c := hi
+	var off := _short(hip, _edge(p, s, best), to)
+	if absf(off) < 0.02:
+		return best
+	var a := best if off > 0.0 else lo
+	var c := hi if off > 0.0 else best
 	for n in 7:
 		var mid := (a + c) * 0.5
-		if _flat(_edge(p, s, mid)).length() < d:
+		if _short(hip, _edge(p, s, mid), to) > 0.0:
 			a = mid
 		else:
 			c = mid
@@ -910,7 +961,6 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	var fix := Quaternion.IDENTITY.slerp(b.aim, smoothstep(-0.20, 0.0, tau) * (1.0 - smoothstep(0.05, 0.28, tau)))
 	for n: int in [KN, AN, TO]:
 		at[n + other] = at[HP + other] + fix * (at[n + other] - at[HP + other])
-	_stop_at_skin(i, b, m, at)
 	# Antes de sair o pé que chuta é da lona, e na volta ele pisa onde a perna gravada o deixa.
 	var rise := b.lift_off() - 0.03 if b.guard == "" else b.born
 	var off := smoothstep(rise, rise + 0.12, tau)
@@ -933,6 +983,8 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	_sink(out, toes, soles, m, b.stand)
 	for n in 2:
 		_stand_on(out, n, toes[n], soles[n], m)
+	if b.leave < 0.0:
+		_stop_at_skin(i, b, m, out)
 	b.hold_now = [out[TO], out[TO + 1]]
 	var sight: Vector3 = body.look
 	var spots: Array = foe.get("spots", [])
@@ -942,12 +994,17 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 
 
 ## No treino o escudo anda para trás com a canela. Num corpo ela para na pele: a perna abre no quadril, ou dobra no joelho no
-## chute de frente, o que for preciso para não entrar.
+## chute de frente, o que for preciso para não entrar. No contato ela também fecha o vão que a conta deixou.
 func _stop_at_skin(i: int, b: Blow, m: Build, at: PackedVector3Array) -> void:
-	if b.guard != "" or b.mark.is_empty() or b.t < -0.03 or b.t > 0.40 or b.loose > 0.98 or b.way == Vector3.ZERO:
+	if b.guard != "" or b.mark.is_empty() or b.t < -0.06 or b.t > 0.40 or b.loose > 0.98 or b.way == Vector3.ZERO:
 		return
-	var deep := minf(_clear(b.mark.flesh, _blade(at, b, Basis.IDENTITY, Vector3.ZERO), _edge_girth(i, b, m.u), -b.way), 0.8 * m.u) * (1.0 - b.loose)
-	if deep <= 0.0:
+	# Na volta a perna desce na frente do corpo inteiro dele, e não só da parte que acertou.
+	var flesh: Array = b.mark.flesh if b.t < 0.03 or b.mark.get("rest", []).is_empty() else b.mark.rest
+	var deep := _clear(flesh, _blade(at, b, Basis.IDENTITY, Vector3.ZERO), _edge_girth(i, b, m.u, at, b.way), -b.way)
+	if deep < 0.0:
+		deep = maxf(deep, -0.34 * m.u) * smoothstep(-0.06, -0.01, b.t) * (1.0 - smoothstep(0.015, 0.05, b.t)) if deep > -1.2 * m.u and not b.wide else 0.0
+	deep = minf(deep, 0.8 * m.u) * (1.0 - b.loose)
+	if deep == 0.0:
 		return
 	var hip := at[HP + b.swing]
 	if b.kind == "frontal":

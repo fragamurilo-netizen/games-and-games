@@ -125,6 +125,28 @@ static func kilos(r: Rig2D, d: HumanData, p: PackedVector3Array, h: float) -> fl
 	return HumanFit.volume(d, p) * pow(centimeters(r) / h, 3) / 1000.0 * HumanFit.density(AthleteAnatomy.fight_fat(r.face))
 
 
+## Do queixo ao alto do crânio, em centímetros: média e quanto cada um pode fugir dela (adultos do ANSUR II).
+const HEAD_CM := [[23.2, 1.5], [21.8, 1.4]]
+
+
+## Quem não tem rosto medido em foto sai com a cabeça de gente. O rosto desenhado só guarda proporções, e um rosto
+## comprido virava uma cabeça de 26 cm num corpo de 1,68 m. Estica ou encurta do queixo para cima; o pescoço não muda.
+static func fit_head(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var span := HumanPortrait.spans(d, p)
+	var tall := span.y + span.z
+	var cm := tall * Human3D.scale_of(r, d, p, j) * 100.0 / ArenaBowl.METER
+	var norm: Array = HEAD_CM[1 if r.fem else 0]
+	# Gente alta tem a cabeça só um pouco maior.
+	var mid := float(norm[0]) + 0.035 * (float(r.face.get("stature_cm", 178.0)) - (165.0 if r.fem else 177.0))
+	var goal := mid + clampf((cm - mid) * 0.55, -float(norm[1]), float(norm[1]))
+	var k := clampf(goal / maxf(1.0, cm), 0.82, 1.15)
+	var chin := span.x - span.y
+	for list: PackedVector3Array in [p, j]:
+		for i in list.size():
+			if list[i].y > chin:
+				list[i].y = chin + (list[i].y - chin) * k
+
+
 # --- Malha -------------------------------------------------------------------------------------
 
 static func _group_of(b: int) -> int:

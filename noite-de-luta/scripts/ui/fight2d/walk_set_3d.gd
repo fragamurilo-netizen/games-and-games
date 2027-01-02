@@ -8,6 +8,8 @@ extends Node3D
 const LANE := 5.2
 const GAP := 14.6
 const LINTEL := 14.4
+## Tamanho da plateia na régua dos corpos, a do corredor: de 1,62 a 1,85 m.
+const PEOPLE := Vector2(0.90, 1.03)
 const CUTS := [0.0, 2.3, 4.5, 6.6, 8.45]
 ## Quanto do resto do corredor já passou em cada corte: a transmissão pula de câmera, ele não corre.
 const JUMP := [0.0, 0.0, 0.45, 1.0, 1.0]
@@ -61,6 +63,8 @@ var _jog := false
 var _x := 0.0
 ## Força dos fachos na névoa: a câmera dentro deles pede menos.
 var haze := 1.0
+## A cor do corredor de quem entra: a do canto, ou a que ele escolheu.
+var _tint := Color.WHITE
 
 
 func setup(host: FightView3D, pace: float) -> void:
@@ -71,7 +75,7 @@ func setup(host: FightView3D, pace: float) -> void:
 	arrive = -(host._bowl.apothem + host._bowl.walkway + 17.0)
 	var walked := pace * Walkout.stride_time(Walkout.WALK_S)
 	# O túnel sai por baixo da arquibancada. Em casa pequena ele recua para caber a caminhada.
-	portal = minf(-(host._bowl.floor_a - 5.0), arrive - walked + 3.6)
+	portal = minf(-(host._bowl.floor_a - 5.0) * ArenaBowl.HALL, arrive - walked + 3.6)
 	begin = portal - 3.6
 	_skip = arrive - walked - begin
 	_build_screen()
@@ -271,7 +275,7 @@ func _build_people() -> void:
 			var x := portal + 2.0 + row * 1.1
 			while x < arrive - 2.0:
 				bodies.append([Vector3(x + r.randf_range(-0.25, 0.25), -0.1, sd * (LANE + 1.5 + row * 1.9 + r.randf_range(-0.12, 0.2))), (0.0 if sd < 0.0 else PI) + r.randf_range(-0.12, 0.12),
-					r.randf_range(0.88, 0.97), lerpf(0.62, 0.34, row / 6.0 * 1.5) * r.randf_range(0.80, 1.12), CrowdPeople.Place.RAIL, row / 2])
+					r.randf_range(PEOPLE.x, PEOPLE.y), lerpf(0.62, 0.34, row / 6.0 * 1.5) * r.randf_range(0.80, 1.12), CrowdPeople.Place.RAIL, row / 2])
 				if row < 2 and r.randf() < 0.22:
 					phones.append([Vector3(x + 0.35, 6.6 + r.randf() * 0.6, sd * (LANE + 0.5 + row * 1.9)), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
 				x += 2.25
@@ -279,9 +283,9 @@ func _build_people() -> void:
 			var x := portal + 2.0 + row * 0.5
 			while x < arrive - 2.0:
 				var at := Vector3(x + r.randf_range(-0.2, 0.2), -0.1 + row * 0.16 + r.randf_range(-0.12, 0.25), sd * (LANE + 1.3 + row * 1.35 + near * 0.55))
-				spots.append([at, 0.0 if sd < 0.0 else PI, r.randf_range(0.70, 0.80), row / 6.0])
+				spots.append([at, 0.0 if sd < 0.0 else PI, r.randf_range(PEOPLE.x, PEOPLE.y), row / 6.0])
 				if row < 3 and r.randf() < 0.30:
-					phones.append([at + Vector3(0.35, 5.6 + r.randf() * 0.5, -sd * 0.2), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
+					phones.append([at + Vector3(0.35, 7.2 + r.randf() * 0.6, -sd * 0.2), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
 				x += 1.45
 	_people = CrowdPeople.make(self, bodies, _fans, view._adv, Color.WHITE, r)
 	spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[0].z) > absf(b[0].z))
@@ -413,8 +417,8 @@ func _build_lights() -> void:
 		_stairs = ArenaSet.beam_material(Color("#ABD8FF"), fan, true)
 		var shafts := ArenaSet.beam_mesh(fan, true)
 		for sd: float in [-1., 1.]:
-			var half := view._bowl.rig_half
-			var from := Vector3(-half, view._bowl.rig_y - ground - .6, sd * half * 5. / 7.)
+			var half := view._bowl.rig_half * ArenaBowl.HALL
+			var from := Vector3(-half, view._bowl.rig_y * ArenaBowl.HALL - ground - .5, sd * half * 5. / 7.)
 			var mark := Vector3(arrive + 9., -.7, -sd * 3.)
 			_put(shafts, _stairs, Vector3.ZERO).transform = ArenaSet.aim_beam(from, mark)
 
@@ -426,7 +430,8 @@ func dress(who: int, data: Dictionary) -> void:
 	_side = who
 	_cut = -1
 	var f: Fighter = data.f
-	var color := UIColors.CORNER_RED if who == 0 else UIColors.CORNER_BLUE
+	var color := NightDesign.light(f, UIColors.CORNER_RED if who == 0 else UIColors.CORNER_BLUE)
+	_tint = color
 	_wash.color = color.darkened(0.25)
 	_track.set_shader_parameter("corner", color.lightened(0.08))
 	if _face != null:
@@ -491,7 +496,7 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 		_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for m: ShaderMaterial in [_led, _ribbon]:
 		m.set_shader_parameter("pulse", Vector2(clock, beat))
-	var color := UIColors.CORNER_RED if _side == 0 else UIColors.CORNER_BLUE
+	var color := _tint
 	_strips.albedo_color = color.lightened(0.18).lerp(Color.WHITE, 0.15 + beat * 0.45)
 	_door.albedo_color = color.lerp(Color.WHITE, 0.55) * (0.75 + 0.35 * beat)
 	_track.set_shader_parameter("chase", Vector4(_x, clock, beat, float(champion)))

@@ -50,6 +50,15 @@ const BOXE := {
 		"sobe": {"": ["uppercut"], "dentro": ["uppercut"], "recuo": ["uppercut_saida"], "lado": ["uppercut_intercepta"],
 			"baixo": ["soco_cintura", "gancho_interno"], "forte": ["cotovelada_ascendente", "soco_bolo"]}},
 }
+## No ringue a mão pesada do L1 é soco de boxe: custa mais fôlego, demora mais para voltar e deixa quem errou aberto. Com o
+## L2 junto ela vai na costela.
+const RING_POWER := {
+	"mao_frente": {"reto": ["jab_encontro"], "arco": ["gancho_gazela", "overhand_frente", "gancho"], "sobe": ["uppercut_circular"], "corpo": ["gancho_figado"]},
+	"mao_tras": {"reto": ["direto_cruzado"], "arco": ["overhand", "overhand_passo", "overhand_curto"], "sobe": ["soco_bolo"], "corpo": ["cruzado_corpo"]},
+}
+## Agarrado, sobra o braço solto: curto na cabeça, curto na costela ou por dentro, para cima.
+const RING_INSIDE := {"reto": "soco_curto", "arco": "gancho_costela", "sobe": "uppercut_curto"}
+
 ## Graus a partir do alto do analógico. Reto no meio, a mão alterna com a anterior.
 const STRAIGHT := 62.0
 const HOOK := 118.0
@@ -127,7 +136,13 @@ static func cut(v: Vector2, stance: int, last := -1) -> Dictionary:
 
 
 static func punch(e: FightEngine, hand: int, line: String, way: Vector2, technique: bool, low: bool, stepping: bool) -> String:
-	var lines: Dictionary = BOXE[limb(hand, e.direct_stance())][line]
+	var part := limb(hand, e.direct_stance())
+	var lines: Dictionary = BOXE[part][line]
+	if e.boxe != null and technique:
+		for move: String in RING_POWER[part]["corpo" if low else line]:
+			if e.POOL[e.dist].has(FightEngine.Pilot.Striking.family(move)):
+				return move
+		return RING_POWER[part]["corpo" if low else line][0]
 	var pace := ""
 	if technique:
 		pace = "forte"
@@ -149,6 +164,21 @@ static func punch(e: FightEngine, hand: int, line: String, way: Vector2, techniq
 			if (elbows or kind not in e.ELBOWS) and (not near or e.POOL[e.dist].has(kind)):
 				return move
 	return "jab"
+
+
+## No ringue os quatro botões são as duas mãos: em cima a reta, embaixo a curva, cada lado com a sua. Com o direcional para
+## trás a curva sobe pelo meio.
+static func ring_button(e: FightEngine, id: int, way: Vector2, technique: bool, low: bool, stepping: bool) -> String:
+	var hand := HAND_LEFT if id in [HAND_LEFT, LEG_LEFT] else HAND_RIGHT
+	var line := "reto" if id in [HAND_LEFT, HAND_RIGHT] else "arco"
+	if line == "arco" and way.x <= -PUSH:
+		line = "sobe"
+		way = Vector2.ZERO
+	return inside(line, low) if e.pos == "clinch" else punch(e, hand, line, way, technique, low, stepping)
+
+
+static func inside(line: String, low: bool) -> String:
+	return RING_INSIDE["arco" if low else line]
 
 
 ## Com o analógico socando, os quatro botões ficam com o resto da luta em pé.
@@ -252,7 +282,10 @@ static func left_click(e: FightEngine) -> String:
 
 
 ## Clique do analógico direito.
-static func right_click(e: FightEngine) -> String:
+static func right_click(e: FightEngine, technique := false) -> String:
+	if e.boxe != null:
+		# Amarrar é defesa de quem está machucado. Com o L1 ele empurra e sai.
+		return "soltar" if e.pos == "clinch" else ("empurrar" if technique else "clinch")
 	if e.pos == "chao":
 		return "finalizar" if e.direct_actions().has("finalizar") else ""
 	return "trocar_base" if e.pos == "solto" else ""

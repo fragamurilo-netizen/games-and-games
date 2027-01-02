@@ -510,12 +510,13 @@ func tick(e: FightEngine, dt: float) -> void:
 		if e.pos == "chao" and side != e.top:
 			e.pin_edge = minf(1.0, e.pin_edge + dt * 0.048)
 			e._hip_space = maxf(0.0, e._hip_space - dt * 0.08)
+	if e.play_rules and _paced != 1 - side:
+		# Antes de olhar a posição: uma queda no primeiro instante do round já encontra o rival com a conduta dele.
+		_paced = 1 - side
+		_rhythm.begin(e, 1 - side)
 	match e.pos:
 		"solto":
 			if e.play_rules:
-				if _paced != 1 - side:
-					_paced = 1 - side
-					_rhythm.begin(e, 1 - side)
 				_rhythm.advance(e, 1 - side, dt)
 				if _rhythm.switches(e, 1 - side):
 					_act(e, 1 - side, "trocar_base")

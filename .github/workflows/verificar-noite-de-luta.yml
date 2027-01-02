@@ -54,6 +54,7 @@ jobs:
           bash tools/ci_run.sh andar-tras res://tools/andar_probe.gd -- --modo=tras --s=10 --teto
           bash tools/ci_run.sh andar-cima res://tools/andar_probe.gd -- --modo=cima --s=10 --teto
           bash tools/ci_run.sh andar-auto res://tools/andar_probe.gd -- --modo=auto --s=10 --teto
+          bash tools/ci_run.sh andar-canto res://tools/andar_probe.gd -- --modo=canto --teto
           bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd
           bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
           bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
@@ -159,6 +160,7 @@ jobs:
           bash tools/ci_run.sh boxe-ui-corner res://tools/design_shots.gd -- --runner=boxing_corner_runner
           bash tools/ci_run.sh boxe-ui-voice res://tools/design_shots.gd -- --runner=boxing_voice_runner
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
+          bash tools/ci_run.sh boxe-jogado res://tools/design_shots.gd -- --runner=boxe_jogado_runner
           bash tools/ci_run.sh boxe-noite res://tools/design_shots.gd -- --runner=boxe_cerimonia_runner
           bash tools/ci_run.sh chegada res://tools/chegada_probe.gd
           bash tools/ci_run.sh boxe-cinturoes res://tools/boxing_belts_probe.gd
@@ -298,6 +300,7 @@ jobs:
           bash tools/ci_run.sh juntas res://tools/limb_probe.gd
           bash tools/ci_run.sh quedas res://tools/ragdoll_probe.gd
           bash tools/ci_run.sh octogono res://tools/octagon_probe.gd
+          bash tools/ci_run.sh proporcao res://tools/proporcao_probe.gd
           bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
           bash tools/ci_run.sh fluidos res://tools/liquid_probe.gd
           bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd

@@ -89,6 +89,11 @@ func busy() -> bool:
 	return not _ask.is_empty() or (not _last.is_empty() and level > 0.0)
 
 
+## Da régua do prédio, que gira com a jaula, para o mundo.
+func _hall() -> Transform3D:
+	return view._venue.transform * view._hall.transform
+
+
 func _of(who: int) -> Vector3:
 	var fig: Dictionary = view._figs[clampi(who, 0, view._figs.size() - 1)]
 	return fig.root.transform * Vector3(fig.get("frame_hip", Vector3.UP * 4.0))
@@ -182,7 +187,7 @@ func _field(mesh: Mesh, mat: Material, custom: bool) -> MultiMeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3.ONE * -260.0, Vector3.ONE * 520.0)
 	node.visible = false
-	view._venue.add_child(node)
+	view._hall.add_child(node)
 	return node
 
 
@@ -275,7 +280,7 @@ func _shine(dt: float) -> void:
 	if _spot.visible:
 		var mix_k: Array = SHADE[kind]
 		_light(lerpf(1.0, mix_k[0], level), lerpf(1.0, mix_k[1], level), lerpf(1.0, mix_k[2], level), lerpf(1.0, mix_k[3], level))
-		var from := view._venue.transform * Vector3(-view._bowl.rig_half / 7.0, view._bowl.rig_y - 0.6, view._bowl.rig_half)
+		var from := _hall() * Vector3(-view._bowl.rig_half / 7.0, view._bowl.rig_y - 0.6, view._bowl.rig_half)
 		var mark := Vector3(at.x, 0.0, at.z)
 		var radius := {"belt": 4.2, "celebrate": 9.0}.get(kind, 6.4) as float
 		if not _spot.has_meta(&"mark"):
@@ -339,7 +344,8 @@ func _corner() -> Color:
 
 ## Para onde cada cabeça olha, com que cor e com que força. O motor leva um tempo para virar, como o de verdade.
 func _heads(dt: float) -> void:
-	var inv := view._venue.transform.affine_inverse()
+	var hall := _hall()
+	var inv := hall.affine_inverse()
 	var at: Vector3 = inv * (_last.get("at", _subject()) as Vector3)
 	var tint := _corner()
 	var beat := view.brain._wk._pulse() if view.brain._walk_on() else 0.0
@@ -349,7 +355,7 @@ func _heads(dt: float) -> void:
 	var hits := 0
 	for k in 4:
 		_hit_ink[k] = Vector4.ZERO
-	var floor_y := view._bowl.ground
+	var floor_y := view._bowl.base()
 	for i in n:
 		var home := _home[i]
 		var around := atan2(home.z, home.x)
@@ -425,8 +431,8 @@ func _heads(dt: float) -> void:
 		_lens.multimesh.set_instance_transform(i, Transform3D(can.basis, home + _aim[i] * 0.42))
 		_lens.multimesh.set_instance_custom_data(i, Color(_ink[i].r, _ink[i].g, _ink[i].b, clampf(_on[i] * 2.0, 0.0, 1.0)))
 		if crowd and hits < 4 and (i + int(t * 0.5)) % maxi(1, n / 8) == 0:
-			var spot := view._venue.transform * end
-			_hits[hits] = Vector4(spot.x, spot.y, spot.z, 15.0 * open)
+			var spot := hall * end
+			_hits[hits] = Vector4(spot.x, spot.y, spot.z, 15.0 * open * ArenaBowl.HALL)
 			_hit_ink[hits] = Vector4(_ink[i].r, _ink[i].g, _ink[i].b, 0.0) * _on[i] * 1.5
 			hits += 1
 	_ray_mat.set_shader_parameter(&"clock", t)

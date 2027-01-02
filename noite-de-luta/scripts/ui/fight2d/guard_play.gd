@@ -46,9 +46,13 @@ static func _roll(n: int, i: int, salt: int) -> float:
 	return fposmod(sin(float(n) * 12.9898 + float(i) * 78.233 + float(salt) * 37.719) * 43758.5453, 1.0)
 
 
+## O gosto do atleta: o da escola dele, mexido na Oficina ou não.
+static func taste_of(r: Rig2D) -> Array:
+	return r.capture_style.get("taste", TASTE.get(r.family(), TASTE.mma))
+
+
 ## O gesto deste atleta no instante `t` do relógio dele: [qual, fase de 0 a 1, sorteio].
-static func planned(i: int, family: String, phase: float, t: float) -> Array:
-	var taste: Array = TASTE.get(family, TASTE.mma)
+static func planned(i: int, taste: Array, phase: float, t: float) -> Array:
 	var clock := t + phase * 1.7
 	var n := floori(clock / WINDOW)
 	var salt := i + roundi(phase * 100.0)
@@ -112,11 +116,11 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 			return [REAGE, clampf((step - 0.14) / 0.70, 0.0, 1.0), 0.5, 0.95]
 	var time: Vector2 = cue.rhythm
 	var free := smoothstep(0.25, 0.9, float(_calm[i])) * (1.0 - hurt) * (1.0 - 0.45 * clampf(r.winded, 0.0, 1.0))
-	var mine := planned(i, r.family(), float(r.manner.phase), time[i])
+	var mine := planned(i, taste_of(r), float(r.manner.phase), time[i])
 	if int(mine[0]) != NADA:
 		return [mine[0], mine[1], mine[2], free]
 	var o := 1 - i
-	var seen := planned(o, foe.family(), float(foe.manner.phase), time[o] - LAG)
+	var seen := planned(o, taste_of(foe), float(foe.manner.phase), time[o] - LAG)
 	if int(seen[0]) in [JAB, DIRETO, NIVEL] and float(seen[2]) < 0.72:
 		return [REAGE, seen[1], seen[2], free * 0.85]
 	return [NADA, 0.0, 0.0, 0.0]

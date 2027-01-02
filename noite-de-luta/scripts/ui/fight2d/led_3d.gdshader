@@ -39,7 +39,16 @@ void fragment() {
 		float rail = 1. - smoothstep(.012,.09,abs(crossbar - .357));
 		c = (.7 + .3*seam) * (.69 + .4*pass + .41*pulse.y) *
 			(bar * (led + .25*rail) + vec3(.06,.10,.17)*rail);
+	} else if (balcony > 1.5) {
+		// Faixa da galeria de cima: a cor do evento acesa por inteiro, com a letra escura por cima.
+		float rim = smoothstep(.0,.07,min(UV.y,1.-UV.y));
+		float pass = .5 + .5*cos(6.283185*(UV.x*3. - .03*clock));
+		c = tint.rgb * (.80 + .10*pass + .10*pulse.y) * (.72 + .28*rim);
 	} else if (balcony > .5) {
+		// Faixa de baixo: painel preto de letra branca entre dois fios acesos.
+		float rule = 1. - smoothstep(.02,.055,abs(min(UV.y,1.-UV.y) - .065));
+		c = vec3(.026,.026,.031) + vec3(.62,.64,.70) * rule * (.55 + .25*pulse.y);
+	} else if (balcony > 9.) {
 		float t = fract(UV.x * 8. + .032 * UV.y - .035 * clock + .446 * balcony);
 		float rim = smoothstep(.01,.17,min(UV.y,1. - UV.y));
 		float wash = smoothstep(.04,.34,t) * (1. - smoothstep(.59,.88,t));

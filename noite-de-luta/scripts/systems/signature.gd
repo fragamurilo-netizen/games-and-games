@@ -99,6 +99,9 @@ static func is_strike(k: String) -> bool:
 
 
 static func celebration(f: Fighter) -> String:
+	var mine := NightDesign.party(f)
+	if mine != "":
+		return mine
 	var own := RealStyle.of(f)
 	if own.has("festa"):
 		return String(CELEBRATIONS[int(own.festa)])
@@ -233,7 +236,8 @@ static func _faith(f: Fighter) -> String:
 	return ""
 
 
-## Tudo o que é dele na noite da luta: {song, artist, music, genre, entrance, ritual, voice, phrase}.
+## Tudo o que é dele na noite da luta: {song, artist, music, genre, entrance, ritual, voice, phrase, festa}. `festa` é a
+## comemoração escolhida na Oficina (`NightDesign.PARTIES`), ou "".
 static func night(f: Fighter) -> Dictionary:
 	var r := _rng(f, "noite")
 	var land := _land(f)
@@ -250,6 +254,8 @@ static func night(f: Fighter) -> Dictionary:
 	if r.randi() % 8 in [0, 7] and land != "BRA":
 		r.randi()
 	r.randi()
+	var design := NightDesign.of(f)
+	genre = String(design.get("genero", genre))
 	var music := EntranceMusic.pick(f, genre)
 	# Entrada: a personalidade decide; o resto é sorte (sempre a mesma).
 	var ent: String = ["concentrado", "concentrado", "bandeira", "intimidador", "agitado", "festa", "capuz", "oracao"][r.randi() % 8]
@@ -323,7 +329,7 @@ static func night(f: Fighter) -> Dictionary:
 	voice = String(own.get("voz", voice))
 	var pl: Array = PHRASES[voice]
 	return {"song": music.get("song", ""), "artist": music.get("artist", ""), "music": music, "genre": genre, "entrance": ent, "ritual": rit, "voice": voice,
-		"phrase": String(pl[r.randi() % pl.size()])}
+		"phrase": String(design.get("frase", pl[r.randi() % pl.size()])), "festa": String(design.get("festa", ""))}
 
 
 static func entrance_text(k: String) -> String:

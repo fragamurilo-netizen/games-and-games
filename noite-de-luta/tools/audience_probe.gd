@@ -39,7 +39,7 @@ func _run() -> void:
 	stage.set_process(false)
 	arena.set_process(false)
 	var seats: Array[MultiMesh] = []
-	for node in arena._venue.get_children():
+	for node in arena._hall.get_children():
 		if node is MultiMeshInstance3D and node.material_override == arena._fans:
 			seats.append(node.multimesh)
 	# No piso cada pessoa é uma placa; a arquibancada em volta desenha a dela no próprio degrau.
@@ -53,7 +53,12 @@ func _run() -> void:
 	_check(seats.size() == 1, "Torcida em um lote só")
 	if seats.size() == 1:
 		_check(seats[0].use_custom_data,"Dados para o movimento")
-		_check(seats[0].instance_count > 200, "Público em pé e sentado no piso")
+		# As primeiras filas são gente em 3D (`CrowdPeople`): contam junto com as placas.
+		var bodies := 0
+		if arena._people != null:
+			for node in arena._people.nodes:
+				bodies += node.multimesh.instance_count
+		_check(seats[0].instance_count + bodies > 200, "Público em pé e sentado no piso")
 		if DisplayServer.get_name() != "headless":
 			var gestures := {}
 			for i in range(0,seats[0].instance_count,13):

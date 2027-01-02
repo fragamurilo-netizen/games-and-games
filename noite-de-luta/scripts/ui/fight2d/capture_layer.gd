@@ -609,7 +609,9 @@ static func base_of(r: Rig2D) -> Vector4:
 	out.x *= 1.0 + 0.05 * own - 0.06 * float(r.winded)
 	out.y *= 1.0 + 0.06 * sin(float(r.manner.phase) * 11.9)
 	out.z += 0.006 * own
-	return out
+	# A base que o jogador desenhou na Oficina.
+	var tall := float(r.capture_style.get("height", 1.0))
+	return out * Vector4(float(r.capture_style.get("length", 1.0)), float(r.capture_style.get("width", 1.0)), tall, tall)
 
 
 func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, style: Dictionary) -> Dictionary:
@@ -800,7 +802,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		feet.append(got.knees[n])
 	_feet[i] = feet
 	var firm := float(_firm[i])
-	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else base.w)
+	var seat := _settle(i, (got.hip as Vector3) * Vector3(1.0, float(r.capture_style.get("height", 1.0)), 1.0), got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else base.w)
 	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
 	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
 		# A passada gravada pode estar noutro apoio que o desenho.
@@ -936,7 +938,7 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	# apoio leva a bacia. O pulso independente continua no tronco,
 	# sem somar uma segunda passada à que o atleta já está dando.
 	var loaded := smoothstep(0.02, 0.72, absf(float(_load[i])))
-	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy * (1.0 - 0.34 * loaded)
+	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy * (1.0 - 0.34 * loaded) * float(r.capture_style.get("bounce", 1.0))
 	var shift := sin(t * 0.5 + own) * 0.6 + sin(t * 0.193 + own * 2.0) * 0.4
 	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
@@ -1438,7 +1440,7 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 	var lift := clampf((shoulder.y - wr.y) / u + (.09 if lead else .24), .0, .39)
 	# Fora do alcance as mãos descem para a linha do peito e só sobem quando a distância fecha
 	# (`RELAX`). Quem luta de guarda alta por escola ou por hábito solta bem menos.
-	var loose := float(cap.get("slack", 0.0)) * clampf(1.0 - 1.7 * maxf(0.0, off.y), 0.45, 1.0) * (1.0 - r.guard_load)
+	var loose := float(cap.get("slack", 0.0)) * clampf(1.0 - 1.7 * maxf(0.0, off.y), 0.45, 1.0) * (1.0 - r.guard_load) * float(r.capture_style.get("loose", 1.0))
 	off.y -= (0.84 if lead else 0.62) * loose
 	off.x += (0.10 if lead else 0.05) * loose
 	lift *= 1.0 - 0.85 * loose

@@ -435,7 +435,8 @@ static func draw(stage: FightStage2D, ci: CanvasItem, w: float, h: float) -> voi
 
 static func _live(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
 	var k := 1.0 if AppSettings.reduce_motion else smoothstep(0.0, 0.4, stage.score_age)
-	if stage.theater_score or not stage.theater:
+	# Com o jogador na lona a tela é só a contagem e o equilíbrio dele.
+	if (stage.theater_score or not stage.theater) and not stage._act.has("rise"):
 		score(ci, w, h, frame(stage), k, false, Vector2(0.0, lift))
 	if stage._act.has("count") and stage._boxing_count() >= 1.0:
 		stage._draw_boxing_count(w)

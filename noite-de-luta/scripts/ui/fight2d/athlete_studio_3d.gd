@@ -35,6 +35,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1, gaze :
 	root.scale = Vector3.ONE * (7.65 / maxf(1.0, top))
 	root.position.y = -3.79
 	root.set_meta("eye_height", root.position.y + eye.y * root.scale.y)
+	root.set_meta("body", body)
 	var hair := 0.0 if rig.bald or rig.hair_shape.is_empty() else float(rig.hair_shape.get("top", 0.1))
 	# A junta da cabeça fica na linha dos olhos. O coque ocupa mais
 	# espaço acima dela que o corte normal, inclusive de perfil.

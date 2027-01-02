@@ -193,6 +193,9 @@ static func _show(w: GameWorld, f: Fighter) -> float:
 
 
 static func spar_cost(w: GameWorld, f: Fighter) -> float:
+	if w.role == "atleta" and w.is_user_fighter(f) and float((w.athlete.get("rt", {}) as Dictionary).get("fee", 0.0)) > 0.0:
+		# O atleta combina o preço com quem veio fazer sparring.
+		return float(w.athlete.rt.fee)
 	return maxf(60.0, snappedf(_show(w, f) * 0.012, 10.0))
 
 
@@ -336,7 +339,14 @@ static func has_own(w: GameWorld, f: Fighter, b: Bout) -> bool:
 	return w.is_user_fighter(f) and int(f.camp.get("bout", -1)) == b.id
 
 
+## O atleta controlado pelo jogador tem o camp dele, dia a dia (athlete_camp.gd).
+static func lived(w: GameWorld, f: Fighter, b: Bout) -> bool:
+	return w.role == "atleta" and has_own(w, f, b)
+
+
 static func points(w: GameWorld, f: Fighter, b: Bout) -> float:
+	if lived(w, f, b):
+		return float(load("res://scripts/systems/athlete_camp.gd").night(w, f).form) * 100.0
 	if has_own(w, f, b):
 		return float(f.camp.get("pts", 0.0))
 	return auto_points(w, f, b)
@@ -374,6 +384,8 @@ static func strong_attrs(f: Fighter) -> Array:
 
 ## Ajustes de atributo que o camp dá na noite da luta.
 static func mods(w: GameWorld, f: Fighter, opp: Fighter, b: Bout) -> Dictionary:
+	if lived(w, f, b):
+		return load("res://scripts/systems/athlete_camp.gd").mods(w, f, opp, b)
 	var own := has_own(w, f, b)
 	var vk := Facilities.video_k(w.team(f.team_id)) if own else 1.0
 	return mods_for(points(w, f, b), focus_of(w, f, b), f, opp, b, own and has_sparring(f), vk, f.camp.get("at", {}) if own else {})

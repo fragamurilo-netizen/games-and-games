@@ -50,6 +50,8 @@ const PAD_LEVELS := ["amador", "pro"]
 static var pad_right: String = "agarrar"
 const PAD_RIGHTS := ["agarrar", "socar"]
 static var pad_hints: bool = true
+## Nível do rival na luta jogada (`fight_level.gd`). Muda leitura, aviso e série, nunca atributo, dano ou fôlego.
+static var fight_level := 2
 static var pad_size := 1
 static var pad_position := 1
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
@@ -196,6 +198,7 @@ static func _read(path: String = PATH) -> void:
 	if pad_right not in PAD_RIGHTS:
 		pad_right = "agarrar"
 	pad_hints = bool(cfg.get_value("jogo", "controles_dicas", pad_hints))
+	fight_level = clampi(int(cfg.get_value("jogo", "nivel_rival", 2)), 0, 4)
 	pad_size = clampi(int(cfg.get_value("jogo", "toque_tamanho", 1)), 0, 2)
 	pad_position = clampi(int(cfg.get_value("jogo", "toque_posicao", 1)), 0, 2)
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
@@ -272,6 +275,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "controles_nivel", pad_level)
 	cfg.set_value("jogo", "controles_direito", pad_right)
 	cfg.set_value("jogo", "controles_dicas", pad_hints)
+	cfg.set_value("jogo", "nivel_rival", fight_level)
 	cfg.set_value("jogo", "toque_tamanho", pad_size)
 	cfg.set_value("jogo", "toque_posicao", pad_position)
 	cfg.set_value("jogo", "fight_view", fight_view)

@@ -39,6 +39,31 @@ static func create(title: String, author: String) -> String:
 	return id
 
 
+## Uma cópia de um pacote instalado, para o jogador mexer. O original fica desligado: dois iguais ligados não
+## mudam nada a mais. Devolve o id da cópia ou "".
+static func copy_of(id: String) -> String:
+	var p := ModPacks.installed(id)
+	if p.is_empty():
+		return ""
+	var fresh := create(String(p.nome).left(70) + " " + I18n.t("(cópia)"), p.autor)
+	if fresh == "":
+		return ""
+	var from := ModPacks.ROOT + id + "/"
+	var to := ModPacks.ROOT + fresh + "/"
+	for file: String in DirAccess.get_files_at(from):
+		if file != ModPacks.MANIFEST and not file.ends_with(".part"):
+			DirAccess.copy_absolute(from + file, to + file)
+	var m := p.duplicate(true)
+	m.merge({"id": fresh, "revisao": 1, "edicao": 1, "nome": String(p.nome).left(70) + " " + I18n.t("(cópia)")}, true)
+	if not ModPacks._write_manifest(ModPacks.ROOT + fresh, m):
+		ModPacks.remove(fresh)
+		return ""
+	ModPacks.enable(id, false)
+	dirty = true
+	last = fresh
+	return fresh
+
+
 ## O pacote que recebe o que vem de fora do editor. Cria o primeiro quando não há nenhum.
 static func current() -> String:
 	if not get_pack(last).is_empty():
@@ -88,10 +113,164 @@ static func edit(id: String, part: String, name: String, values: Dictionary) -> 
 			if key != name and String(p[part][key].get("nome", "")).to_lower() == String(row.nome).to_lower():
 				return "Este nome já está em uso neste pacote."
 	var before: Dictionary = p[part].get(name, {})
-	for key: String in [ModPacks.IMAGES[part], "modelo"]:
+	for key: String in [ModPacks.IMAGES[part]] + KEPT:
 		if before.has(key):
 			row[key] = before[key]
 	return _put(p, part, name, row)
+
+
+## O que cada linha guarda além dos textos e das cores, com editor próprio.
+const KEPT := ["modelo", "oficina", "ficha"]
+
+
+## Troca uma das peças da linha (`modelo`, `oficina` ou `ficha`); vazia, ela sai.
+static func set_piece(id: String, part: String, name: String, key: String, data: Dictionary) -> bool:
+	var p := get_pack(id)
+	if p.is_empty() or not key in KEPT:
+		return false
+	var row: Dictionary = (p[part].get(name, {}) as Dictionary).duplicate(true)
+	row.erase(key)
+	if not data.is_empty():
+		var good := ModPacks.clean(part, {key: data})
+		if not good.has(key):
+			return false
+		row[key] = good[key]
+	if _put(p, part, name, row) != "":
+		return false
+	_hold_images(p)
+	return true
+
+
+## A criação `kind` do jogador num atleta ou numa liga do pacote. {} tira.
+static func dress(id: String, name: String, kind: String, data: Dictionary) -> bool:
+	if kind == "competicao":
+		return set_piece(id, "ligas", name, "ficha", data)
+	var p := get_pack(id)
+	if p.is_empty():
+		return false
+	var parts: Dictionary = ((p.atletas.get(name, {}) as Dictionary).get("oficina", {}) as Dictionary).duplicate(true)
+	parts.erase(kind)
+	if not data.is_empty():
+		parts[kind] = data
+	return set_piece(id, "atletas", name, "oficina", parts)
+
+
+# --- Criações e capa ----------------------------------------------------------------------------
+
+## Põe uma criação da Oficina no pacote, para quem instalar usar onde quiser. Devolve o id dela ou "".
+static func add_creation(id: String, kind: String, title: String, data: Dictionary) -> String:
+	var p := get_pack(id)
+	if p.is_empty():
+		return ""
+	var rows: Dictionary = p.criacoes.get_or_add(kind, {})
+	var key := ""
+	for have: String in rows:
+		if String(rows[have].nome).to_lower() == title.to_lower():
+			# A mesma criação de novo é a versão nova dela.
+			key = have
+	if key == "":
+		var total := 0
+		for list: Dictionary in p.criacoes.values():
+			total += list.size()
+		if total >= ModPacks.MAX_CREATIONS:
+			return ""
+		key = Crypto.new().generate_random_bytes(5).hex_encode()
+	rows[key] = {"nome": title, "dados": Workshop.clean(kind, data)}
+	_hold_images(p)
+	return key if _save(p) else ""
+
+
+static func drop_creation(id: String, kind: String, key: String) -> void:
+	var p := get_pack(id)
+	if p.is_empty() or not (p.criacoes.get(kind, {}) as Dictionary).has(key):
+		return
+	p.criacoes[kind].erase(key)
+	if p.criacoes[kind].is_empty():
+		p.criacoes.erase(kind)
+	_save(p)
+
+
+## As imagens das criações ficam na pasta do pacote: ele continua inteiro se o jogador apagar a dele.
+static func _hold_images(p: Dictionary) -> void:
+	for image: String in ModPacks.images_of(p):
+		var file := ModPacks.ROOT + String(p.id) + "/" + ModPacks._picture_file(image)
+		if not FileAccess.file_exists(file):
+			var bytes := WorkshopImages.bytes_of(image)
+			if not bytes.is_empty():
+				WorkshopImages.store(file, bytes)
+
+
+static func cover_path(p: Dictionary) -> String:
+	return ModPacks.ROOT + String(p.id) + "/" + ModPacks.COVER if p.has("capa") else ""
+
+
+## A imagem que aparece na lista e no mod.io. `null` tira.
+static func set_cover(id: String, img: Image) -> bool:
+	var p := get_pack(id)
+	if p.is_empty():
+		return false
+	var file := ModPacks.ROOT + id + "/" + ModPacks.COVER
+	if img == null:
+		p.erase("capa")
+		DirAccess.remove_absolute(file)
+		return _save(p)
+	var big := maxi(img.get_width(), img.get_height())
+	if big > 1280:
+		img = img.duplicate()
+		img.resize(maxi(1, img.get_width() * 1280 / big), maxi(1, img.get_height() * 1280 / big), Image.INTERPOLATE_LANCZOS)
+	if img.save_png(file) != OK:
+		return false
+	p["capa"] = ModPacks.COVER
+	return _save(p)
+
+
+static func is_empty(p: Dictionary) -> bool:
+	return p.atletas.is_empty() and p.academias.is_empty() and p.ligas.is_empty() and p.criacoes.is_empty()
+
+
+## O que vale arrumar antes de mandar para os outros: [[gravidade, texto], ...]. 2 impede o mod.io de aceitar,
+## 1 deixa o pacote pior, 0 é lembrete.
+static func review(id: String) -> Array:
+	var p := get_pack(id)
+	var out := []
+	if p.is_empty():
+		return out
+	if is_empty(p):
+		out.append([2, I18n.t("O pacote ainda está vazio.")])
+	if String(p.resumo).length() < 10:
+		out.append([2, I18n.t("Escreva em Dados o que ele muda: é o texto que aparece na lista.")])
+	if not p.has("capa"):
+		out.append([2, I18n.t("Falta a capa.")])
+	else:
+		var front := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(cover_path(p)))
+		if front == null or front.get_width() < 512 or front.get_height() < 288:
+			out.append([2, I18n.t("A capa precisa de pelo menos 512 por 288.")])
+	if p.licenca == "":
+		out.append([0, I18n.t("Sem licença: quem baixar não sabe se pode usar as partes dele.")])
+	var small := 0
+	var lost := 0
+	var same := {}
+	for part: String in ModPacks.IMAGES:
+		for name: String in p[part]:
+			if ModTable.find(part, name) != name:
+				lost += 1
+			var path := image_path(p, part, name)
+			if path != "":
+				var img := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(path))
+				if img == null or maxi(img.get_width(), img.get_height()) < 200:
+					small += 1
+			var title := String((p[part][name] as Dictionary).get("nome", "")).to_lower()
+			if title != "" and part == "atletas":
+				same[title] = int(same.get(title, 0)) + 1
+	if small > 0:
+		out.append([1, Fmt.plural(small, "imagem pequena demais: vai aparecer borrada", "imagens pequenas demais: vão aparecer borradas")])
+	if lost > 0:
+		out.append([1, Fmt.plural(lost, "nome que não existe mais no jogo", "nomes que não existem mais no jogo")])
+	var twice := same.values().filter(func(n: int) -> bool: return n > 1).size()
+	if twice > 0:
+		out.append([1, Fmt.plural(twice, "nome repetido em dois atletas", "nomes repetidos em mais de um atleta")])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return out
 
 
 static func _put(p: Dictionary, part: String, name: String, row: Dictionary) -> String:
@@ -197,10 +376,10 @@ static func export(id: String, path: String) -> String:
 	var p := get_pack(id)
 	if p.is_empty():
 		return "O pacote não existe mais."
-	if p.atletas.is_empty() and p.academias.is_empty() and p.ligas.is_empty():
+	if is_empty(p):
 		return "O pacote ainda está vazio."
 	var m := p.duplicate(true)
-	for key: String in ["ativo", "meu", "origem", "edicao"]:
+	for key: String in ["ativo", "meu", "origem", "edicao", "fora"]:
 		m.erase(key)
 	if int(p.edicao) > 0:
 		m.revisao = mini(999999, int(p.revisao) + 1)
@@ -214,6 +393,14 @@ static func export(id: String, path: String) -> String:
 			var file := image_path(p, part, name)
 			if file != "" and ok:
 				ok = zip.start_file(m[part][name][ModPacks.IMAGES[part]]) == OK and zip.write_file(FileAccess.get_file_as_bytes(file)) == OK and zip.close_file() == OK
+	var sent := {}
+	for image: String in ModPacks.images_of(p):
+		var bytes := WorkshopImages.bytes_of(image)
+		if ok and not sent.has(image) and not bytes.is_empty():
+			sent[image] = true
+			ok = zip.start_file("imagens/" + image + ".webp") == OK and zip.write_file(bytes) == OK and zip.close_file() == OK
+	if ok and p.has("capa"):
+		ok = zip.start_file(ModPacks.COVER) == OK and zip.write_file(FileAccess.get_file_as_bytes(cover_path(p))) == OK and zip.close_file() == OK
 	ok = zip.close() == OK and ok and ModPacks._zip_ok(temp)
 	if ok:
 		var out := FileAccess.open(path, FileAccess.WRITE)
