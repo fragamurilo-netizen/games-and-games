@@ -403,7 +403,8 @@ static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Arr
 	for s in 2:
 		var foot: Foot = pins[s]
 		# O passo que o golpe pega no meio pousa mais cedo.
-		var hurry := 2.4 if firm and foot.mode == Foot.STEP else 1.0
+		# O pé que bate larga antes do contato o que ainda devia ao lugar de onde saiu: senão ele chega curto.
+		var hurry := 2.4 if firm and (foot.mode == Foot.STEP or kick and foot.mode == Foot.FREE and not down[s]) else 1.0
 		out.append(foot.move(raw[s], down[s], dt * hurry, u, 0.0 if kick else 1.0))
 	return out
 

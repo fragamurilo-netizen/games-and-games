@@ -56,8 +56,12 @@ const TWIST := {"jab": 42.0, "jab_longo": 48.0, "jab_corpo": 30.0, "direto": 37.
 const TWIST_MAX := 34.0
 ## Em quantos segundos a mão volta do alvo para a guarda, e quanto mais depressa que a gravação o resto do corpo volta. Quem
 ## treinava no ar recolhia sem pressa.
-const RECOIL := {"jab": 0.115, "jab_longo": 0.155, "jab_corpo": 0.19, "direto": 0.18, "direto_corpo": 0.20, "gancho": 0.23, "gancho_tras": 0.24}
+const RECOIL := {"jab": 0.115, "jab_longo": 0.155, "jab_corpo": 0.19, "direto": 0.20, "direto_corpo": 0.20, "gancho": 0.23, "gancho_tras": 0.24}
 const SNATCH := 1.28
+## Em quantos segundos o braço que bateu chega à guarda quando o lance acaba antes de ele voltar.
+const ARM_HOME := 0.17
+## Quanto o cotovelo roda em volta da linha do ombro à mão enquanto ela volta, em radianos por segundo.
+const ELBOW_TURN := 9.0
 
 static var _book := Takes.new(PATH)
 static var _wide_rear := []
@@ -1181,6 +1185,15 @@ func _reach(b: Punch, m: Flow.Build, r: Rig2D, at: PackedVector3Array, tau: floa
 		# A escápula dá o resto.
 		at[SH + s] = a + a.direction_to(goal_tip) * minf(far, 0.22 * m.u)
 		a = at[SH + s]
+	if tau > 0.0 and b.last.size() == LooseBody.COUNT:
+		# Na volta a mão sai do caminho da gravação e o cotovelo gravado pode ficar do outro lado dela: ele roda até lá, sem virar num
+		# quadro só.
+		var along := a.direction_to(goal_tip)
+		var old := (b.last[EL + s] - b.last[SH + s]).slide(along)
+		var new := pole.slide(along)
+		if old.length() > 0.05 * m.u and new.length_squared() > 0.000001:
+			var turn := old.signed_angle_to(new, along)
+			pole = old.rotated(along, clampf(turn, -ELBOW_TURN * dt, ELBOW_TURN * dt))
 	var bent := Motion.solve(a, at[EL + s], goal_tip, pole, m.upper, m.fore + pad, 0.2, 1.0)
 	at[EL + s] = bent[0]
 	at[WR + s] = (bent[0] as Vector3) + (bent[0] as Vector3).direction_to(bent[1]) * m.fore
@@ -1288,7 +1301,9 @@ func _shape(b: Punch, m: Flow.Build, r: Rig2D, goal: PackedVector3Array, line: A
 				b.vel[n] = b.vel[n].limit_length(20.0 if _turns(n) else 20.0 * m.u)
 		var rest := b.left - b.leave + dt
 		for n in b.off.size():
-			_fade(b.off, b.vel, n, rest, dt)
+			# O braço que volta depressa assenta logo na guarda. Com o tempo do resto do corpo o embalo dele jogava o cotovelo
+			# para trás das costas antes de voltar.
+			_fade(b.off, b.vel, n, minf(rest, ARM_HOME - b.leave + dt) if n in [EL + b.arm, WR + b.arm] else rest, dt)
 		out = _with(goal, b.off)
 		pel = ((line[0] as Vector3).normalized() + b.off[LooseBody.COUNT]).normalized()
 		che = ((line[1] as Vector3).normalized() + b.off[LooseBody.COUNT + 1]).normalized()
