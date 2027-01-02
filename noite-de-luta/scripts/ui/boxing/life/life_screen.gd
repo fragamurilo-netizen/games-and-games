@@ -653,6 +653,9 @@ func _press() -> void:
 		return
 	var red := l.figure(int(row.a))
 	var blue := l.figure(int(row.b))
+	var said: Dictionary = Talk.talk(l) if not row.has("press") and Talk.open(l) else {}
+	if said.is_empty() and not row.has("press"):
+		return
 	var v := UIKit.vbox(UITokens.S3)
 	v.custom_minimum_size.x = 600
 	v.add_child(UIKit.label(I18n.t("Coletiva"), "Title"))
@@ -662,9 +665,6 @@ func _press() -> void:
 		v.add_child(PressKit.line(l.w, red, row.press.q, UIColors.CORNER_RED))
 		v.add_child(NewsClip.of_words(l.w, red, row.press.r, "", Callable()))
 		UIManager.show_modal(v, true)
-		return
-	var said := Talk.talk(l) if Talk.open(l) else {}
-	if said.is_empty():
 		return
 	v.add_child(PressKit.line(l.w, blue, said.diz, UIColors.CORNER_BLUE))
 	v.add_child(PressKit.ask(l.w, said))
