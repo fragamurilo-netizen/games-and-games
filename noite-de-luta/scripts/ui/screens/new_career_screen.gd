@@ -36,6 +36,8 @@ var _mode := "livre"
 var _real := AppSettings.world_real
 var _download_photos := false
 var _athlete_filter := "all"
+## Modo Atleta: "zero" preenche a ficha de matrícula de um amador; "assumir" escolhe alguém do mundo.
+var _athlete_path := "zero"
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
@@ -85,7 +87,7 @@ func refresh() -> void:
 		refresh()))
 	var description := I18n.t("Contrate atletas, treine a equipe e dispute o cinturão.")
 	if _role == "atleta":
-		description = I18n.t("Escolha um atleta, prepare seu camp e lute pelo cinturão.")
+		description = I18n.t("Viva a carreira de um lutador: academia, família, camp, pesagem e luta.")
 	if pres:
 		description = I18n.t("Monte os cards, escolha os desafiantes e cuide das contas.")
 	c.add_child(UIKit.label(description, "Small", true))
@@ -102,6 +104,15 @@ func refresh() -> void:
 	if _role == "atleta":
 		var route := UIKit.card("Card")
 		route.add_child(UIKit.label("Ponto de partida", "Section"))
+		route.add_child(UIKit.option_grid([["zero", "Começar do zero"], ["assumir", "Assumir um atleta"]], _athlete_path, func(key: String):
+			_athlete_path = key
+			refresh()))
+		if _athlete_path == "zero":
+			route.add_child(UIKit.label(I18n.t("Um amador de 18 a 24 anos, com o nome, o corpo e a história que você escrever. Do primeiro Interclubes ao cinturão."), "Small", true))
+			details.add_child(UIKit.card_panel(route))
+			footer().add_child(UIKit.button("Preencher a ficha", "PrimaryButton", func():
+				UIManager.push("athlete_create", {"slot": int(params.get("slot", GameManager.slot)), "real": _real, "photos": _real and _download_photos}), "glove"))
+			return
 		var paths := [["all","Elenco completo"],["young","Até 23 anos"],["champ","Campeões"],["free","Sem luta marcada"]]
 		route.add_child(UIKit.option_grid(paths,_athlete_filter,func(key: String):
 			_athlete_filter = key

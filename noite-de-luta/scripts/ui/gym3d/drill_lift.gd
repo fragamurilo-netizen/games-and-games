@@ -1,6 +1,6 @@
 extends "res://scripts/ui/gym3d/drill.gd"
 ## Agachamento com barra: segura para descer, solta no fundo para subir. Passar do ponto prende a repetição.
-const M := 4.08
+const M := ArenaBowl.METER
 const REPS := 8
 const ZONE := Vector2(0.86, 1.02)
 
