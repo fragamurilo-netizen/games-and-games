@@ -592,6 +592,9 @@ void fragment() {
 	// Variação larga de cor: sangue nas extremidades e no rosto, mais oliva no tronco.
 	// Variação em centímetros presa ao molde, sem contaminar o mapa escaneado.
 	float blot = hn(tp * 2.1 + skin_phase * 21.) * .67 + hn(tp * 5.3 + skin_phase * 59.) * .33 - .5;
+	// Base no corpo todo, como em noite de evento: a pele fica mais lisa e um pouco mais quente.
+	blot *= 1. - .70 * glam;
+	base *= mix(vec3(1.), vec3(1.07, 1.0, .945), glam);
 	float arm_end = COLOR.r * smoothstep(3.58, 4.56, abs(tp.z));
 	float foot_end = lower * (1. - smoothstep(-7.78,-6.84,tp.y));
 	float tips = max(arm_end, foot_end);
@@ -620,7 +623,7 @@ void fragment() {
 	float pigment = grain > 0. ? hn(tp * vec3(12., 9., 12.) + skin_phase * 79.) - .5 : 0.;
 	// A melanina absorve mais o azul. A variação fina não altera
 	// o tom médio, inclusive quando a câmera afasta e some o grão.
-	float melanin = (pigment * grain + .57 * blot) * (1. - .8 * face * scanned);
+	float melanin = (pigment * grain * (1. - .6 * glam) + .57 * blot) * (1. - .8 * face * scanned);
 	base *= 1. + vec3(.037,.068,.086) * melanin;
 	base *= 1. + (.16 * fibers * fine_k + .052 * pigment * grain) * (1. - .65 * scanned * face);
 	base *= 1. + vec3(.13, .22, .26) * stain;
@@ -1238,6 +1241,8 @@ void fragment() {
 		base = mix(base, hair_tint.rgb * .9, thick * mix(.13, .05 + .60 * thread, near * dots * .8 + near * .2));
 	}
 
+	// O rosto lido da foto não passa pela conta de cima: a base chega nele aqui, para não ficar mais pálido que o colo.
+	base *= mix(vec3(1.), vec3(1.07, 1.0, .945), glam * scan);
 	// Pelos e detalhes da pele no mesmo referencial dos marcos de HumanFit.
 	vec3 q = (tp - vec3(.7, 7.283, 0.)) * .5;
 	vec2 eye = vec2(abs(tp.z) - .31, tp.y - 7.283);
