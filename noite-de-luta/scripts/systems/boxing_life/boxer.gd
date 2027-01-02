@@ -699,6 +699,7 @@ func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 		row.plans = plans.duplicate(true)
 		row.result = outcome.duplicate(true)
 		_close_cup(row, outcome)
+		flags["depois"] = true
 		return row
 	return super.finish(outcome, plans)
 

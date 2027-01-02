@@ -420,6 +420,8 @@ func set_coach(id: int, coach: int) -> void:
 
 func let_go(id: int, why: String) -> void:
 	var p := pug(id)
+	if player == id:
+		player = 0
 	stable.erase(id)
 	offers = offers.filter(func(o: Dictionary) -> bool: return int(o.a) != id)
 	var b := bout_of(id)
@@ -698,6 +700,7 @@ func advance() -> Dictionary:
 
 
 func _week() -> void:
+	player = 0
 	for o: Dictionary in offers.duplicate():
 		if int(o.until) <= w.week:
 			refuse(o)
@@ -957,7 +960,6 @@ func _after_bout(p: Pug, q: Pug, deal: Dictionary, row: Dictionary) -> void:
 	year.ko = int(year.ko) + int(won and last.method in ["KO", "TKO"])
 	year.money = int(year.money) + int(last.slip.gross)
 	note("luta", {"nome": p.name(), "rival": q.name(), "res": int(last.side), "metodo": last.method, "round": last.round, "belts": deal.belts, "minor": deal.minor}, 3 if belts_won > 0 or String(deal.minor) != "" else 1)
-	player = 0
 	_hooks(p, q, deal, won, belts_won)
 	_goal_check()
 

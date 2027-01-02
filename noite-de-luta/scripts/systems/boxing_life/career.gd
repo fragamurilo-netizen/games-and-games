@@ -30,6 +30,8 @@ var flags := {}
 var year := {}
 var last := {}
 var opening := true
+## O motor da última luta aberta: é dele que sai o laudo médico.
+var _ring: Match
 var _blob := PackedByteArray()
 var _blob_size := 0
 
@@ -475,6 +477,7 @@ func stage(deal: Dictionary) -> Dictionary:
 		"stage": stage_name(deal), "contract": "vitoria" if int(deal.win) > 0 else "garantia", "camp": "normal", "weeks": int(deal.lead),
 		"cost": 0, "gym_cost": 0, "win_bonus": int(deal.win), "rest": 0, "ranks": ranks, "belts": stakes.duplicate(), "unify": deal.has("unify"),
 		"seed": int(w.rng.randi()), "plans": [], "red": red, "blue": blue, "deal": deal, "home": int(deal.home), "advance": 0, "risk": stop_rate(int(deal.d), int(deal.rounds)),
+		"fatigue": clampi(roundi(float(c.load) * 0.07), 0, 7),
 		"prep": {"drill": "jab", "finish": "timing", "staff": "gym", "plan": String(deal.get("plan", tip.plan)), "policy": String(deal.get("policy", "coach"))}}
 	return pending
 
@@ -527,7 +530,17 @@ func open_match(row: Dictionary):
 	engine.setup(Fighter.from_dict(row.red.duplicate(true)), Fighter.from_dict(row.blue.duplicate(true)), row.rounds, row.seed,
 		{"corner": true, "pro": bool(row.get("pro", true)), "home": int(row.get("home", 0)), "risk": float(row.get("risk", 1.0)),
 			"gloves": 12 if not bool(row.get("pro", true)) else (10 if int(row.div) in [3, 4, 5, 16, 17, 18] else 8)})
+	_ring = engine
 	return engine
+
+
+## A luta inteira sem passar pelo ringue: o canto segue o plano combinado com o treinador.
+func play_out(row: Dictionary) -> Array:
+	var engine = open_match(row)
+	var plans: Array = []
+	while engine.result.is_empty():
+		plans.append(engine.run_round(Camp.next_order(row.prep, engine), "").plans)
+	return [engine.result, plans]
 
 
 ## Quanto o motor precisa subir ou descer as paradas para a categoria e o tamanho da luta
@@ -544,8 +557,19 @@ func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 	pending = {}
 	row.plans = plans.duplicate(true)
 	row.result = outcome.duplicate(true)
-	_close(row, outcome)
+	_close(row, _charted(outcome))
+	flags["depois"] = true
 	return row
+
+
+## O resultado com o laudo de quem acabou de sair do ringue.
+func _charted(outcome: Dictionary) -> Dictionary:
+	if _ring == null or not is_same(_ring.result, outcome):
+		return outcome
+	var full := outcome.duplicate()
+	full.health = _ring.health()
+	_ring = null
+	return full
 
 
 ## Fecha a noite: mundo, cinturões, dinheiro, clínica, fama e o que ela ensinou.

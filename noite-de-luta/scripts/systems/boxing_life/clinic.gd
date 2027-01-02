@@ -1,8 +1,12 @@
 extends RefCounted
 ## Saúde do boxeador: o que a luta cobra, a suspensão médica e o exame da licença.
-## Usa o laudo do motor (`result.health`) quando ele existe; sem laudo, estima pelo dano.
+## Usa o laudo do motor (`BoxingMatch.health`) quando a luta foi no ringue; no resultado rápido, estima pelo dano.
 
-const SITES := {"sobrancelha": [5, 9], "palpebra": [7, 12], "nariz": [4, 7], "testa": [3, 6], "boca": [3, 6], "mao": [8, 18], "ombro": [6, 14], "costela": [5, 9], "olho": [12, 30]}
+## Como o laudo do motor chama cada lugar e como a clínica chama.
+const SITES := {"supercilio": "sobrancelha", "palpebra": "palpebra", "embaixo_do_olho": "olheira", "maca": "maca", "mandibula": "mandibula",
+	"testa": "testa", "nariz": "nariz_corte", "labio": "boca", "queixo": "queixo"}
+## Corte nestes lugares deixa a pele mais fácil de abrir de novo.
+const WEAK: Array[String] = ["sobrancelha", "palpebra", "olheira"]
 
 
 static func fresh_card() -> Dictionary:
@@ -11,7 +15,8 @@ static func fresh_card() -> Dictionary:
 		"marks": [], "feats": {}, "trust": 50.0, "since": 0, "deal": {}, "camp": {}, "growth": {}, "earned": 0, "best": 999}
 
 
-## Laudo depois da luta: lista de [lugar, semanas, gravidade 1 a 3] e as semanas de suspensão.
+## Laudo depois da luta: lista de [lugar, semanas, gravidade 1 a 3, lado, pontos] e as semanas de suspensão.
+## Lado: 1 direito, -1 esquerdo, 0 sem lado.
 static func report(outcome: Dictionary, side: int, rounds: int, card: Dictionary, age: float, rng: RandomNumberGenerator) -> Dictionary:
 	var damage := float((outcome.get("damage", [0.3, 0.3]) as Array)[side])
 	var lost := int(outcome.winner) == 1 - side
@@ -23,27 +28,36 @@ static func report(outcome: Dictionary, side: int, rounds: int, card: Dictionary
 		var h: Dictionary = books[side]
 		for cut: Dictionary in h.get("cuts", []):
 			var cm := float(cut.get("cm", 1.0))
-			found.append(["palpebra" if "palp" in String(cut.get("site", "")) else "sobrancelha", clampi(roundi(4 + cm * 2.2), 4, 14), 1 + int(cm >= 2.0) + int(cm >= 3.5)])
-			card.scar[clampi(int(cut.get("side", 0)), 0, 1)] += 6.0 + cm * 5.0
-		if h.get("nose", false):
-			found.append(["nariz", rng.randi_range(4, 7), 2])
-		if int(h.get("hand", -1)) >= 0:
-			found.append(["mao", rng.randi_range(8, 16), 2])
-		head = float(h.get("head", 0.2)) * 7.0 + (2.5 if stopped else 0.0)
+			var site := String(SITES.get(String(cut.get("site", "")), "sobrancelha"))
+			var eye := int(cut.get("side", 0))
+			var sewn := int(cut.get("stitches", 0))
+			if WEAK.has(site):
+				card.scar[1 if eye > 0 else 0] = minf(100.0, float(card.scar[1 if eye > 0 else 0]) + 1.5 + cm * (4.5 if sewn > 0 else 1.5))
+			if sewn > 0:
+				found.append([site, (4 if sewn < 7 else 6) + 2 * int(site == "palpebra"), 1 + int(sewn >= 4) + int(sewn >= 9), eye, sewn])
+		if bool(h.get("nose", false)):
+			found.append(["nariz", rng.randi_range(4, 7), 2, 0, 0])
+		if int(h.get("hand", 0)) != 0:
+			found.append(["mao", rng.randi_range(8, 16), 2, int(h.hand), 0])
+		var shut: Array = h.get("eyes", [0.0, 0.0])
+		for i in 2:
+			if float(shut[i]) > 0.5:
+				found.append(["olho_fechado", 3, 1, 1 if i == 0 else -1, 0])
+		head = float(h.get("head", 0.2)) * 3.0 + (4.0 if stopped and String(outcome.method) == "KO" else (1.5 if stopped else 0.0)) + int(outcome.round) * 0.05
 	else:
 		var eye := rng.randi_range(0, 1)
 		if rng.randf() < 0.05 + damage * 0.34 + float(card.scar[eye]) * 0.004 or bool(outcome.get("medical", false)) and lost:
 			var deep := rng.randf() < 0.3 + damage * 0.3
-			found.append(["sobrancelha" if rng.randf() < 0.7 else "palpebra", rng.randi_range(5, 8) + (4 if deep else 0), 2 if deep else 1])
+			found.append(["sobrancelha" if rng.randf() < 0.7 else "palpebra", rng.randi_range(5, 8) + (4 if deep else 0), 2 if deep else 1, eye * 2 - 1, 7 if deep else 3])
 			card.scar[eye] += 12.0 if deep else 6.0
-		if rng.randf() < 0.035 + float(card.hand) * 0.0022 + (0.03 if int(outcome.round) >= 8 else 0.0):
-			found.append(["mao", rng.randi_range(7, 16), 2])
-		if rng.randf() < damage * 0.09:
-			found.append(["nariz", rng.randi_range(4, 7), 1])
-		if rng.randf() < damage * 0.05:
-			found.append(["costela", rng.randi_range(5, 8), 1])
-		if rng.randf() < 0.003 + damage * 0.012 + float(card.eye) * 0.001:
-			found.append(["olho", rng.randi_range(14, 30), 3])
+		if rng.randf() < 0.012 + float(card.hand) * 0.0012 + (0.01 if int(outcome.round) >= 8 else 0.0):
+			found.append(["mao", rng.randi_range(7, 16), 2, 1, 0])
+		if rng.randf() < damage * 0.02:
+			found.append(["nariz", rng.randi_range(4, 7), 1, 0, 0])
+	if rng.randf() < damage * 0.05:
+		found.append(["costela", rng.randi_range(5, 8), 1, 0, 0])
+	if rng.randf() < 0.003 + damage * 0.012 + float(card.eye) * 0.001:
+		found.append(["olho", rng.randi_range(14, 30), 3, 0, 0])
 	for item: Array in found:
 		match item[0]:
 			"mao": card.hand += 14.0
