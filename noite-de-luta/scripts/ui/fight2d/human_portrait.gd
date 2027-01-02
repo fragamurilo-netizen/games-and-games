@@ -1575,6 +1575,8 @@ static var _nape := PackedInt32Array()
 
 ## Meia largura do pescoço como a foto de frente a vê (dm), da altura do queixo a um dedo embaixo dele.
 static func _neck_seen(d: HumanData, p: PackedVector3Array, chin: float) -> float:
+	# Vários retratos são lidos ao mesmo tempo: quem monta a tabela tranca os outros.
+	_lock.lock()
 	if _nape.is_empty():
 		var found := {}
 		for part: String in ["body", "head"]:
@@ -1584,6 +1586,7 @@ static func _neck_seen(d: HumanData, p: PackedVector3Array, chin: float) -> floa
 				if d.pos[v].y > 5.92 and d.pos[v].y < 6.75 and absf(d.pos[v].z) < 0.62 and d.pos[v].x < 1.2:
 					found[v] = true
 		_nape = PackedInt32Array(found.keys())
+	_lock.unlock()
 	var rows := PackedFloat32Array()
 	rows.resize(3)
 	for v in _nape:
@@ -1599,6 +1602,7 @@ static func _neck_seen(d: HumanData, p: PackedVector3Array, chin: float) -> floa
 
 ## Contorno do crânio do molde visto de frente, por ângulo a partir do topo.
 static func _skull_rim() -> PackedFloat32Array:
+	_lock.lock()
 	if _skull.is_empty():
 		var d := HumanData.get_one()
 		var out := PackedFloat32Array()
@@ -1629,6 +1633,7 @@ static func _skull_rim() -> PackedFloat32Array:
 			even[i] = maxf(out[i], (out[i - 1] + out[i + 1]) * 0.5)
 		out = even
 		_skull = out
+	_lock.unlock()
 	return _skull
 
 

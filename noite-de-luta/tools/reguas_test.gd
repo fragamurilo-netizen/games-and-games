@@ -53,6 +53,9 @@ func _table(w: GameWorld, pair: Array) -> void:
 		goal.merge(HumanFrame.goal(r))
 		axes.merge(r.face.anatomy)
 		traits.merge(FaceGen.features(f.face_seed, f.eth, 28, f.look))
+	# Há traço que só alguns rostos têm (calombo do nariz, orelha de couve-flor): vale o que aparece em muita gente.
+	for n in 60:
+		traits.merge(FaceGen.features(n * 7919 + 1, n % 6, 28, {"fem": 1} if n % 2 else {}))
 	goal["hips_depth"] = 1.0
 	Bank.ready()
 	var d := HumanData.get_one()

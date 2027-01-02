@@ -21,6 +21,8 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 | Carreira de boxe | [CARREIRA_BOXE.md](CARREIRA_BOXE.md) |
 
 - Dirigente, locutor e entrevistador vestem paletó de pano: molde do moletom em `shirt_3d.gd`, desenho `piece == 3` em `shirt.gdshader`. As moças da placa usam `glam` em `human_skin.gdshader`.
+- Moças da placa pelas cinco fotos do dono: o sorriso com dentes vem de `look.mood` em `tv_card_3d.gd` e a testa relaxada de `mood` em `human_3d.gd`; cabelo em `ring_cast.gd` (`corte`, com `alto` para a risca arrumada de `hair_fall.gd`); top em V e malha fosca em `promo` de `human_cloth.gdshader`. Sem o fio solto na sobrancelha (`human_strands.gd`).
+- Nomes de gente por país, povo, década e sexo: `docs/NOMES.md`. Mudou o sorteio, então as provas que sorteiam atleta viram outro corpo.
 - `tools/cenas_filme.gd` espera a leitura dos retratos antes de filmar.
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
