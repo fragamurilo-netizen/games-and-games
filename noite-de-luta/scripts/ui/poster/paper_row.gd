@@ -15,14 +15,14 @@ var loud := false
 var level := -1.0
 ## O atleta do jogador leva o traço de fita embaixo do nome.
 var mine := false
-var _face: Portrait
+var _face: Control
 ## O que a estrela de seguir toma da ponta direita.
 var _tail := 0.0
 
 
 static func of(w: GameWorld, f: Fighter, go := Callable()) -> PaperRow:
 	var r := _blank(f.short_name(), f.display_name(), go)
-	r._face.setup(Portraits.spec_of(w, f), 128)
+	(r._face as Portrait).setup(Portraits.spec_of(w, f), 128)
 	r._face.custom_minimum_size = Vector2.ZERO
 	return r
 
@@ -30,7 +30,7 @@ static func of(w: GameWorld, f: Fighter, go := Callable()) -> PaperRow:
 ## O lugar sem dono (um cinturão vago): a silhueta e o que escrever no lugar do nome.
 static func nobody(words: String, go := Callable()) -> PaperRow:
 	var r := _blank(words, words, go)
-	r._face.nobody()
+	(r._face as Portrait).nobody()
 	return r
 
 
@@ -46,10 +46,20 @@ static func known(words: String, face: Portrait, go := Callable()) -> PaperRow:
 	return r
 
 
-func _wear(face: Portrait) -> void:
+## Uma casa: o logo no lugar do rosto.
+static func house(club: Team, go := Callable()) -> PaperRow:
+	var r := _blank(club.name, club.name, go, false)
+	var badge := TeamBadge.new()
+	badge.team = club
+	r._wear(badge)
+	return r
+
+
+func _wear(face: Control) -> void:
 	_face = face
-	face.cutout = true
-	face.inked = true
+	if face is Portrait:
+		(face as Portrait).cutout = true
+		(face as Portrait).inked = true
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.custom_minimum_size = Vector2.ZERO
 	add_child(face)
@@ -98,8 +108,9 @@ func _init() -> void:
 
 
 func _seat() -> void:
-	_face.size = Vector2(size.y, size.y) * 0.95
-	_face.position = Vector2(_start(), size.y - _face.size.y)
+	var tall := 0.95 if _face is Portrait else 0.74
+	_face.size = Vector2(size.y, size.y) * tall
+	_face.position = Vector2(_start(), (size.y - _face.size.y) * (1.0 if _face is Portrait else 0.5))
 
 
 func _start() -> float:

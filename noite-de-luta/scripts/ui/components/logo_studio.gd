@@ -46,15 +46,25 @@ func configure(team: Team, callback: Callable = Callable()) -> void:
 	row.add_child(text)
 	var sheet := PaperSheet.of(row)
 	sheet.name = "Marca"
-	add_child(sheet)
+	var side := UILayout.side_by_side()
+	var body: BoxContainer = UIKit.hbox(UITokens.S4) if side else UIKit.vbox(10)
+	add_child(body)
+	var head := UIKit.vbox(10)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.size_flags_stretch_ratio = 0.7
+	body.add_child(head)
+	var work := UIKit.vbox(8)
+	work.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(work)
+	head.add_child(sheet)
 	var tapes := HubKit.tapes([[I18n.t("Sortear"), "GhostButton", _roll], [I18n.t("Desfazer"), "GhostButton", _restore]])
 	_back = tapes.find_children("*", "Button", true, false)[-1]
 	_back.name = "Reverter"
-	add_child(tapes)
+	head.add_child(tapes)
 	_tray = UIKit.vbox(8)
-	add_child(_tray)
+	work.add_child(_tray)
 	_options = UIKit.vbox(8)
-	add_child(_options)
+	work.add_child(_options)
 	update_identity()
 
 
