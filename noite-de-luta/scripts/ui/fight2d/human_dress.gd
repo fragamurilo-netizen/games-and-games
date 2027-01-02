@@ -1135,25 +1135,6 @@ func cloth() -> ShaderMaterial:
 	return m
 
 
-## O pano da camiseta do anúncio: algodão penteado, com a estampa do atleta no peito.
-static func tee(b: Human3D, rig: Rig2D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = CLOTH
-	m.set_shader_parameter("dm", b.unit)
-	m.set_shader_parameter("only_top", true)
-	m.set_shader_parameter("cut", Vector4(0.9, 0.0, 0.0, 0.10))
-	m.set_shader_parameter("upper", Vector4(2.0, 0.70, 0.27, 0.0))
-	m.set_shader_parameter("main_c", rig.tee_cloth)
-	m.set_shader_parameter("top_c", rig.tee_cloth)
-	m.set_shader_parameter("trim_c", rig.tee_cloth.darkened(0.12))
-	m.set_shader_parameter("fabric", Vector4(0.9, 0.16, 0.0, 0.0))
-	if rig.tee_print != null:
-		m.set_shader_parameter("chest_map", rig.tee_print)
-		m.set_shader_parameter("chest_on", 1.0)
-		m.set_shader_parameter("chest_ink", rig.tee_ink)
-	return m
-
-
 ## Costura as marcas no calção e devolve os lugares usados.
 func _sponsors(m: ShaderMaterial, main: Color, trim: Color, stripe: float) -> int:
 	if r.kit_brands.is_empty():

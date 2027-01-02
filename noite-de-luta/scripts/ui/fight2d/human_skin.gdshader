@@ -39,6 +39,7 @@ uniform vec4 ref_cuff : source_color, color_conversion_disabled = vec4(0.);
 uniform float lash_k = 0.;
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
+uniform vec4 coat_arm = vec4(2.15, 2.45, 1.0, 1.3); // onde a manga acaba e onde a gola começa, no molde
 uniform vec2 trunks = vec2(0.); // cós e barra do calção no molde: a pele recua embaixo do pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
@@ -280,11 +281,13 @@ void vertex() {
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
-		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(1.0, 1.3, neck) : 1.);
+		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(coat_arm.z, coat_arm.w, neck) : 1.);
 		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
-		under *= COLOR.r > .02 ? 1. - smoothstep(2.15, 2.45, abs(tp.z)) : 1.;
+		under *= COLOR.r > .02 ? 1. - smoothstep(coat_arm.x, coat_arm.y, abs(tp.z)) : 1.;
 		// Só até a gola: na cabeça, recuar a pele punha o dente para fora do lábio e o olho no fundo.
 		under *= 1. - smoothstep(5.45, 5.85, tp.y);
+		// O busto é cheio demais para recuar pela normal: as faces se cruzariam.
+		under *= 1. - bust_cover * smoothstep(.2, .6, tp.x) * (1. - COLOR.r) * smoothstep(2.9, 3.3, tp.y) * (1. - smoothstep(4.3, 4.7, tp.y));
 		VERTEX -= NORMAL * under * coat * dm;
 	}
 	// Faixa comum aos recortes do top. Comprimir o tecido macio no centro

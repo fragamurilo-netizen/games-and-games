@@ -1,0 +1,308 @@
+shader_type spatial;
+render_mode cull_disabled;
+#include "cor_saida.gdshaderinc"
+#include "contact_light.gdshaderinc"
+// A camiseta de pano (shirt_3d.gd). Cada ponto do desenho é uma soma de até 16 pontos do pano simulado, com os pesos da
+// superfície lisa que passa por eles. Os mesmos pesos dão as duas direções do tecido: delas saem a normal e o quanto a
+// malha esticou ou sobrou ali, e é essa sobra que vira ruga fina.
+// UV é o tecido aberto, em metros: s em volta do corpo (0 no meio do peito), t da costura do ombro para baixo.
+uniform sampler2D weights : filter_nearest, repeat_disable; // índice, peso, e os pesos das derivadas em s e t
+uniform sampler2D knots : filter_nearest, repeat_disable;
+uniform sampler2D knots_rest : filter_nearest, repeat_disable;
+uniform sampler2D wrinkles : filter_linear_mipmap_anisotropic, repeat_enable; // altura e as duas inclinações
+uniform float round_s = 1.13; // volta do tronco, em metros
+uniform vec4 main_c : source_color, color_conversion_disabled = vec4(.05, .05, .06, 1.);
+uniform vec4 trim_c : source_color, color_conversion_disabled = vec4(.72, .55, .22, 1.);
+uniform vec4 rib_c : source_color, color_conversion_disabled = vec4(.05, .05, .06, 1.);
+uniform vec4 ink_c : source_color, color_conversion_disabled = vec4(.93, .92, .89, 1.);
+uniform sampler2D prints : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable; // frente, costas: R tinta, G segunda cor
+uniform float print_on = 0.;
+uniform sampler2D marks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable; // marcas pequenas, uma por linha
+uniform vec3 mark_size : source_color, color_conversion_disabled = vec3(0.); // largura sobre altura de cada linha
+uniform int design = 0; // 0 lisa, 1 raios no ombro e no lado, 2 retícula, 3 faixa do lado, 4 pala
+uniform float seed = 0.;
+uniform float worn = .25; // estampa gasta
+uniform float damp = 0.; // suor no peito, nas costas e na axila
+uniform bool still = false; // a malha já vem pronta e segue os ossos
+varying vec2 fold_a; // sobra de pano: dupla volta do ângulo, com a força no comprimento
+varying float spare;
+varying vec3 dir_s;
+varying vec3 dir_t;
+varying flat float chart;
+varying vec4 seam; // distância da gola, da cava, da barra e da costura do ombro: 1 = 6,4 cm
+varying vec3 warp;
+
+void vertex() {
+	chart = UV2.x;
+	seam = COLOR;
+	if (still) {
+		// Dois dedos mais largo: sem o simulador ninguém empurra o pano para fora do braço que recua.
+		VERTEX += NORMAL * (.045 * smoothstep(.04, .3, seam.r) + (chart < .5 ? .12 * smoothstep(.40, .74, UV.y) : 0.));
+		spare = .02;
+		fold_a = vec2(.02, 0.);
+		vec3 s0 = normalize(TANGENT - NORMAL * dot(TANGENT, NORMAL));
+		dir_s = (MODELVIEW_MATRIX * vec4(s0, 0.)).xyz;
+		dir_t = (MODELVIEW_MATRIX * vec4(cross(NORMAL, s0) * UV2.y, 0.)).xyz;
+		visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX, 1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
+	} else {
+	vec3 p = vec3(0.);
+	vec3 a = vec3(0.);
+	vec3 b = vec3(0.);
+	vec3 a0 = vec3(0.);
+	vec3 b0 = vec3(0.);
+	int first = VERTEX_ID * 16;
+	int wide = textureSize(weights, 0).x;
+	int span = textureSize(knots, 0).x;
+	for (int k = 0; k < 16; k++) {
+		int at = first + k;
+		vec4 w = texelFetch(weights, ivec2(at % wide, at / wide), 0);
+		int id = int(w.x + .5);
+		ivec2 cell = ivec2(id % span, id / span);
+		vec3 q = texelFetch(knots, cell, 0).xyz;
+		vec3 r = texelFetch(knots_rest, cell, 0).xyz;
+		p += q * w.y;
+		a += q * w.z;
+		b += q * w.w;
+		a0 += r * w.z;
+		b0 += r * w.w;
+	}
+	// Deformação do tecido em relação ao corte: a direção que mais encolheu é onde o pano sobra.
+	float la = max(length(a0), .01);
+	float lb = max(length(b0), .01);
+	float ss = dot(a, a) / (la * la) - 1.;
+	float tt = dot(b, b) / (lb * lb) - 1.;
+	float st = (dot(a, b) - dot(a0, b0)) / (la * lb);
+	float mid = .5 * (ss + tt);
+	vec2 swing = vec2(.5 * (ss - tt), st);
+	float r = length(swing);
+	spare = clamp(-(mid - r) * .5, 0., .5);
+	fold_a = r > 1e-4 ? -swing / r * spare : vec2(0.);
+	VERTEX = p;
+	NORMAL = normalize(cross(a, b)) * UV2.y;
+	vec3 s1 = normalize(a);
+	vec3 t1 = normalize(b - s1 * dot(b, s1));
+	dir_s = (MODELVIEW_MATRIX * vec4(s1, 0.)).xyz;
+	dir_t = (MODELVIEW_MATRIX * vec4(t1, 0.)).xyz;
+	visibility = contact_visibility((MODEL_MATRIX * vec4(p, 1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
+	}
+}
+
+float ch(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3. - 2. * f);
+	return mix(mix(ch(i), ch(i + vec2(1., 0.)), f.x), mix(ch(i + vec2(0., 1.)), ch(i + vec2(1., 1.)), f.x), f.y);
+}
+float edge(float d, float w) { return clamp(d / max(w, 1e-6) + .5, 0., 1.); }
+
+// Ponto corrido: 0 fora, 1 no fio. `along` corre a costura, 3 mm por ponto.
+float stitch(float d, float along, float px) {
+	float line = 1. - smoothstep(.0004, .0009 + px, abs(d));
+	float gap = smoothstep(.18, .30, abs(fract(along / .0031) - .5) * 2.);
+	return line * mix(gap, .72, smoothstep(.0006, .0016, px)) * clamp(.0016 / max(px, .0008), 0., 1.);
+}
+
+// Uma marca pequena de `marks`, centrada em `c`, com `h` metros de altura.
+float mark(vec2 at, vec2 c, float h, int row) {
+	float w = mark_size[row];
+	if (w < .1) return 0.;
+	vec2 q = (at - c) / h;
+	q.x /= w;
+	if (abs(q.x) > .5 || abs(q.y) > .5) return 0.;
+	return texture(marks, vec2((q.x + .5) * w * 80. / 512., (float(row) + .5 + q.y * .96) / 3.)).r;
+}
+
+// Desenho sublimado no tecido. `side` é a distância da lateral do corpo, em metros.
+float pattern(vec2 at, float side, float yoke, vec2 px) {
+	float w = max(px.x, px.y);
+	float k = 0.;
+	if (design == 1) {
+		// Lascas que descem do ombro e sobem da barra pela lateral.
+		float lean = side * 1.35 + (at.y - .30) * .22;
+		float band = smoothstep(.16, .02, side) * smoothstep(.16, .44, at.y);
+		float cut = fract(lean / .019 + .35 * cn(vec2(at.y * 9., seed)));
+		float wide = .78 * band * (.55 + .45 * cn(vec2(floor(lean / .019) * 3.7, at.y * 14. + seed)));
+		k = edge(wide - cut, w / .019) * step(.01, band);
+		if (wide < .03) k = 0.;
+		float top = smoothstep(.060, .004, yoke);
+		float c2 = fract((yoke * .9 + abs(at.x) * .25) / .016);
+		if (top > .05) k = max(k, edge(.70 * top - c2, w / .016));
+	} else if (design == 2) {
+		// Retícula de pontos que cresce para a barra e para os lados.
+		float heavy = max(smoothstep(.38, .70, at.y), smoothstep(.14, .02, side) * .8) * .62;
+		mat2 turn = mat2(vec2(.707, .707), vec2(-.707, .707));
+		vec2 c = fract(turn * at / .0105) - .5;
+		k = edge(heavy * .62 - length(c), w / .0105) * step(.01, heavy);
+		k = mix(k, heavy * heavy * 1.2, smoothstep(.003, .007, w));
+	} else if (design == 3) {
+		float d = abs(side - .018);
+		k = edge(.021 - d, w) - edge(.0025 - abs(d - .014), w);
+	} else if (design == 4) {
+		k = edge(.118 + .022 * cos(at.x * 9.) - at.y, w);
+	}
+	return clamp(k, 0., 1.);
+}
+
+void fragment() {
+	vec2 at = UV;
+	vec2 px = fwidth(at);
+	float w = length(px);
+	float near = 1. - smoothstep(.0006, .0022, w);
+	bool rib = chart > .5 && chart < 1.5;
+	bool sleeve = chart > 1.5;
+	vec3 col = main_c.rgb;
+	float rough = .90;
+	float relief_s = 0.;
+	float relief_t = 0.;
+	float cavity = 0.;
+	float neck = seam.r * .064;
+	float arm = seam.g * .064;
+	float hem = seam.b * .064;
+	float top = seam.a * .064;
+	float ink = 0.;
+	float thick = 0.;
+	if (rib) {
+		// Gola canelada: nervuras de 2,6 mm na altura da tira.
+		col = rib_c.rgb;
+		float turn = at.x / .0026 * TAU;
+		float seen = 1. - smoothstep(.0005, .0013, px.x);
+		relief_s += .55 * cos(turn) * seen;
+		cavity -= (.5 - .5 * sin(turn)) * .22 * seen;
+		cavity -= .30 * (1. - smoothstep(.0, .0035, at.y));
+	} else {
+		// O meio das costas fica em s = meia volta. Na manga, s = 0 é o alto.
+		float s = at.x;
+		bool back = abs(s) > round_s * .25;
+		float from_back = s > 0. ? s - round_s * .5 : s + round_s * .5;
+		vec2 face = vec2(back ? -from_back : -s, at.y); // lida por quem olha
+		float side = abs(abs(s) - round_s * .25);
+		if (!sleeve) {
+			float k = pattern(vec2(face.x, at.y), side, top, px);
+			col = mix(col, trim_c.rgb, k);
+			if (print_on > .0) {
+				// 38 cm de largura por 38 de altura, 7 cm abaixo da gola na frente e 5 atrás.
+				vec2 q = vec2((face.x + .19) / .38, (face.y - (back ? .075 : .115)) / .38);
+				if (q.x > .0 && q.x < 1. && q.y > .0 && q.y < 1.) {
+					vec2 uv = vec2((q.x + (back ? 1. : 0.)) * .5, q.y);
+					vec2 cover = textureGrad(prints, uv, dFdx(at) / .38 * vec2(.5, 1.), dFdy(at) / .38 * vec2(.5, 1.)).rg;
+					// Tinta gasta: falha em grãos e quebra nas dobras.
+					float grain = cn(at * 1100.) * .30 + cn(at * 310. + 7.) * .38 + cn(at * 70. + 3.) * .32;
+					float gone = smoothstep(.79 - worn * .40, .87 - worn * .36, grain + .9 * spare);
+					cover *= 1. - gone * (.55 + .45 * near);
+					col = mix(col, trim_c.rgb, cover.g);
+					col = mix(col, ink_c.rgb, cover.r);
+					ink = max(cover.r, cover.g);
+				}
+			}
+			// Marca da casa embaixo da gola, atrás, e a etiqueta tecida perto da barra.
+			float brand = back ? mark(face, vec2(0., .052), .013, 0) : mark(face, vec2(.098, .135), .017, 0);
+			col = mix(col, ink_c.rgb, brand);
+			ink = max(ink, brand);
+			if (!back) {
+				vec2 tag = (vec2(face.x, hem) - vec2(.175, .040)) / vec2(.024, .0105);
+				float box = max(abs(tag.x), abs(tag.y));
+				if (box < 1.) {
+					vec3 cloth = mix(ink_c.rgb, trim_c.rgb, .25);
+					float word = mark(vec2(face.x, -hem), vec2(.175, -.040), .0125, 0);
+					col = mix(cloth, main_c.rgb * .8, word);
+					thick = 1. - smoothstep(.90, 1., box);
+					rough = .68;
+					cavity -= .25 * smoothstep(.86, 1., box);
+				}
+			}
+		} else {
+			float k = design == 1 || design == 3 ? edge(.0185 - abs(hem - .040), w) : 0.;
+			if (design == 1) k *= edge(.5 - fract((hem + at.x * .5) / .012), w / .012);
+			if (design == 4) k = edge(.024 - hem, w);
+			col = mix(col, trim_c.rgb, k);
+			float brand = mark(vec2(at.x * (chart > 2.5 ? -1. : 1.), at.y), vec2(.0, .105), .020, 1);
+			col = mix(col, ink_c.rgb, brand);
+			ink = max(ink, brand);
+		}
+		// Barra de duas agulhas: dobra de 2,2 cm com os dois fios.
+		float line = max(stitch(hem - .0205, at.x, w), stitch(hem - .0262, at.x, w));
+		float fold = smoothstep(.0235, .0205, hem);
+		cavity -= .16 * (1. - smoothstep(.0, .0028, abs(hem - .0272))) * near;
+		relief_t += .16 * (1. - smoothstep(.0, .0035, abs(hem - .0260))) * near;
+		// Costura da cava e do ombro: um degrau com sombra de um lado.
+		float joint = min(arm, top);
+		cavity -= .34 * (1. - smoothstep(.0006, .0030 + w, joint));
+		line = max(line, stitch(joint - .0062, sleeve ? at.x : at.y, w) * .8);
+		// Pesponto em volta da gola.
+		line = max(line, stitch(neck - .0060, at.x, w));
+		cavity -= .30 * (1. - smoothstep(.0, .0026 + w, neck));
+		float pale = dot(col, vec3(.30, .59, .11));
+		col = mix(col, pale > .45 ? col * .72 : col + .055, line * .62);
+		cavity -= .10 * line;
+		thick = max(thick, fold * .3);
+	}
+	// Ruga fina: quatro direções fixas, cada uma com a força da sobra naquela direção.
+	float idle = rib ? 0. : .0025 + .0045 * smoothstep(.20, .62, at.y);
+	float ease = (1. - .75 * thick) * (rib ? .15 : 1.);
+	vec2 dir = fold_a / max(spare, 1e-3);
+	float rise = 0.;
+	for (int k = 0; k < 4; k++) {
+		float ang = float(k) * .7853982;
+		float turn = cos(2. * ang) * dir.x + sin(2. * ang) * dir.y;
+		float share = ease * (max(spare - .012, 0.) * pow(max(turn, 0.), 3.) + idle * (k == 0 ? 1. : k == 2 ? .1 : .35));
+		vec2 across = vec2(cos(ang), sin(ang));
+		vec2 q = vec2(dot(at, across), dot(at, vec2(-across.y, across.x)));
+		vec3 m = texture(wrinkles, q * 2. + vec2(.37, .61) * float(k) + chart * .29 + seed).rgb * 2. - 1.;
+		// A altura cresce com a raiz da sobra: é o arco que cabe no pano que encurtou.
+		float tall = sqrt(share) * 1.5;
+		vec2 slope = m.gb * 2.2 * tall;
+		relief_s += slope.x * across.x - slope.y * across.y;
+		relief_t += slope.x * across.y + slope.y * across.x;
+		rise += m.r * tall;
+	}
+	cavity += clamp(rise * .16, -.14, .05);
+	// Malha de algodão: colunas de ponto a cada 0,9 mm, e a fibra que arrepia.
+	float knit = sin(at.x / .0009 * TAU) * sin(at.y / .0012 * TAU);
+	float fuzz = cn(at * 900.) - .5;
+	float close = 1. - smoothstep(.00012, .00040, w);
+	col *= 1. + .07 * knit * close + .10 * fuzz * near * (1. - ink);
+	relief_s += .10 * cos(at.x / .0009 * TAU) * close;
+	// Suor que passa para o pano no peito, no meio das costas e embaixo do braço.
+	if (damp > .01 && !rib) {
+		float wet = cn(at * 9. + seed) * .5 + cn(at * 27.) * .25;
+		float mid = sleeve ? smoothstep(.10, .0, arm) * smoothstep(.10, .22, abs(at.x)) : max(exp2(-pow(min(abs(at.x), abs(abs(at.x) - round_s * .5)) / .085, 2.)) * smoothstep(.62, .18, at.y) , smoothstep(.055, .0, arm) * smoothstep(.12, .26, at.y));
+		float k = smoothstep(.55, .75, mid * (.6 + damp) + wet * .55) * damp;
+		col *= 1. - k * vec3(.40, .37, .33);
+		rough = mix(rough, .62, k);
+	}
+	col *= 1. + cavity;
+	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	float flip = FRONT_FACING ? 1. : -1.;
+	vec3 ts = normalize(dir_s);
+	vec3 tt = normalize(dir_t);
+	vec2 tilt = vec2(relief_s, relief_t);
+	tilt *= inversesqrt(1. + .55 * dot(tilt, tilt));
+	n = normalize(n - (ts * tilt.x + tt * tilt.y) * flip);
+	NORMAL = n;
+	warp = tt;
+	if (!FRONT_FACING) col *= .42;
+	ALBEDO = clamp(col, 0., 1.) * visibility;
+	ROUGHNESS = mix(rough, .74, ink * .7);
+	SPECULAR = .16;
+	COR_SAIDA
+}
+
+// Algodão grosso, sem face lisa: a mesma conta da polo do árbitro em human_cloth.
+void light() {
+	float below = max(0., -dot(NORMAL, VIEW_MATRIX[1].xyz));
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? .050 + .150 * below : .029 * below * ATTENUATION);
+	float nl = max(dot(NORMAL, LIGHT), 0.);
+	float wrap = max(0., (dot(NORMAL, LIGHT) + .36) / 1.36) * .86;
+	float view = clamp(dot(NORMAL, VIEW), 0., 1.);
+	float grazing = 1. - view;
+	float polish = 1. - ROUGHNESS;
+	float nap = .00156 + .0064 * polish + (.014 + .013 * ROUGHNESS) * grazing * grazing * grazing;
+	vec3 half_dir = normalize(VIEW + LIGHT);
+	float across = dot(cross(NORMAL, warp), half_dir);
+	float nh = clamp(dot(NORMAL, half_dir), 0., 1.);
+	nap += exp2(-19. * across * across) * pow(nh, 10. + 14. * polish) * (.004 + polish * .025);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062 * nl) / PI;
+	float dark = 1. - clamp(dot(ALBEDO, vec3(.28, .60, .12)), 0., 1.);
+	SPECULAR_LIGHT += vec3(1.) * visibility * nap * .55 * (.65 + .35 * dark) * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+}

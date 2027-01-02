@@ -63,7 +63,7 @@ uniform vec4 brand_ink : source_color, color_conversion_disabled = vec4(.95, .95
 uniform vec4 side_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
-uniform bool only_top = false; // camiseta vestida por cima do calção: esta malha não desenha a parte de baixo
+uniform bool under_shirt = false; // a camiseta de pano (shirt_3d.gd) cai por cima: o calção assenta na coxa até a barra dela
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
@@ -437,6 +437,8 @@ void vertex() {
 		}
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
+	// O molde do calção já nasce dois dedos fora da pele: por baixo da camiseta ele assenta.
+	if (under_shirt) push = min(push, cc.x > .5 ? mix(-.11, .03, smoothstep(.25, .85, cc.y)) : -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
@@ -485,7 +487,6 @@ void fragment() {
 		tension_h = -.17 * joint + .108 * lip;
 		rough = .62;
 	} else if (part == 1) {
-		if (only_top) discard;
 		if (shoes && t > 1.93) {
 			col = shoe_c.rgb;
 			rough = .38;
@@ -677,7 +678,6 @@ void fragment() {
 		// quadril. Só a camisa termina na troca de domínio dos ossos.
 		bool join = cc.x > .004 && !fight_kit && t > cut.w;
 		bool lower = t > cut.w || join;
-		if (only_top && t > cut.w) discard;
 		if (!lower) {
 			if (upper.x < .5) discard;
 			float y = -t;
