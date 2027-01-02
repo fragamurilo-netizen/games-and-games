@@ -187,7 +187,7 @@ static func whip(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg: Ar
 	if axe:
 		# A sola do machado cai na cabeça onde ela está, e não onde o desenho a esperava.
 		var near := Geometry3D.get_closest_point_to_segment(surface.head, goal, goal + foot)
-		var gap := (surface.head as Vector3).distance_to(near) - 0.30 * float(pair.foe_u) - 0.09 * u
+		var gap := (surface.head as Vector3).distance_to(near) - 0.24 * float(pair.foe_u) - 0.09 * u
 		goal += near.direction_to(surface.head) * clampf(gap, 0.0, 0.6 * u) * smoothstep(0.0, 0.92, m.contact)
 	for part: String in ([] if axe else ["body", "chest"]):
 		var center: Vector3 = surface[part]

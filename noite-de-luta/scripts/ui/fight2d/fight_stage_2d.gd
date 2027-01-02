@@ -3642,6 +3642,7 @@ func _process(delta: float) -> void:
 	_capture_frame = {}
 	if rigs.is_empty():
 		return
+	_take_shoves()
 	if AppSettings.reduce_motion:
 		_shake = 0.0
 		_kick = 0.0
@@ -9308,8 +9309,19 @@ static func punch_wind(k: String, chained: bool, kicked: bool, seconds: float) -
 func stand_at(i: int, step: float) -> void:
 	if step == 0.0 or not step == step:
 		return
-	(rigs[i] as Rig2D).px += step
-	_push[i] = clampf(float(_push[i]) + step, -2.2, 2.2)
+	_shoved[i] += step
+
+
+## Vale a partir do quadro seguinte: o que já foi desenhado, e pode estar sendo gravado, fica com o lugar em que foi desenhado.
+var _shoved := PackedFloat64Array([0.0, 0.0])
+
+
+func _take_shoves() -> void:
+	for i in 2:
+		if _shoved[i] != 0.0 and replay.is_empty():
+			(rigs[i] as Rig2D).px += _shoved[i]
+			_push[i] = clampf(float(_push[i]) + _shoved[i], -2.2, 2.2)
+		_shoved[i] = 0.0
 
 
 ## Volta ao eixo da transmissão num corte: a dupla fica onde está e o octógono é que troca de lado.
@@ -9604,8 +9616,11 @@ func _glide(target: float, dt: float) -> float:
 	if _follow_floor:
 		_axis = _glide_base(_axis, target, 5.2, dt)
 		return _axis.x
-	var next := _damped(_axis.x - target, _axis.y, 8.5, 1.0, dt)
-	var pull := clampf(next.y - _axis.y, -34.0 * dt, 34.0 * dt)
+	# O golpe em 3D dura mais, porque o corpo se prepara antes: a dupla se endireita no tempo dele, sem passar do que o lance pede.
+	var next := _damped(_axis.x - target, _axis.y, 7.2 if _act.get("type", "") == "golpe" else 8.5, 1.0, dt)
+	# Ninguém passa da linha para depois voltar: ele já chega freando o que as pernas freiam.
+	var brake := sqrt(2.0 * 26.0 * absf(target - _axis.x))
+	var pull := clampf(clampf(next.y, -brake, brake) - _axis.y, -34.0 * dt, 34.0 * dt)
 	var speed := clampf(_axis.y + pull, -4.6, 4.6)
 	_axis = Vector2(_axis.x + 0.5 * (_axis.y + speed) * dt, speed)
 	return _axis.x
