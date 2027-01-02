@@ -31,7 +31,7 @@ func _initialize() -> void:
 	var fem := _arg("sexo", "m") == "f"
 	_world = GameWorld.new()
 	_world.rng.seed = int(_arg("semente", "11"))
-	var f := FighterGenerator.make(_world, _arg("div", "W57" if fem else "M77"), 78.0, 0, false, "BRA")
+	var f := FighterGenerator.make(_world, _arg("div", "F57" if fem else "M77"), 78.0, 0, false, "BRA")
 	# Pele clara e sem desenho: a forma aparece.
 	for pair: Array in [["sk", 2.2], ["tt", 0], ["chest_hair", 0.0], ["bd", 0]]:
 		f.look[pair[0]] = pair[1]

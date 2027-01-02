@@ -26,7 +26,7 @@ const BODY_ROWS := [
 	["maos", "Tamanho das mãos", "Mãos e pés", "osso mao 0.82 1.25"],
 	["palmas", "Largura das mãos", "Mãos e pés", "osso palma 0.86 1.18"],
 	["dedos", "Comprimento dos dedos", "Mãos e pés", "forma hand-fingers-length -1 1, osso dedo 0.93 1.08"],
-	["dedos_grossos", "Grossura dos dedos", "Mãos e pés", "forma hand-fingers-diameter -1 1.2"],
+	["dedos_grossos", "Grossura dos dedos", "Mãos e pés", "forma hand-fingers-diameter -1.25 1.25"],
 	["pes", "Tamanho dos pés", "Mãos e pés", "osso pe 0.84 1.22"],
 	["pes_largos", "Largura dos pés", "Mãos e pés", "osso planta 0.86 1.2"],
 
@@ -86,7 +86,7 @@ const FACE_ROWS := [
 	["olho_y", "Altura dos olhos", "Olhos", "medida olho_y 2.4 -2.3, traco eye_y 0.035 -0.035"],
 	["olho_incl", "Inclinação dos olhos", "Olhos", "medida olho_incl -3 3, traco eye_tilt -0.06 0.07"],
 	["canto", "Canto de dentro", "Olhos", "medida canto -3 3"],
-	["palpebra", "Pálpebra de cima", "Olhos", "medida palpebra -3 2.4, traco hooded -0.6 0.9"],
+	["palpebra", "Pálpebra de cima", "Olhos", "medida palpebra -3 2.4, traco lid -0.35 0.5"],
 	["aperto", "Olhar apertado", "Olhos", "medida aperto -2 2.2, traco squint -0.4 0.9"],
 	["olhos_fundos", "Olhos fundos", "Olhos", "perfil eye-push1 -1.4 1.4, perfil eye-push2 -1.4 1.4, traco deep -0.5 0.5"],
 	["olheira", "Olheiras", "Olhos", "marca olheira 0 1, perfil eye-bag 0 1"],
@@ -106,7 +106,7 @@ const FACE_ROWS := [
 	["ponta_alta", "Ponta para cima", "Nariz", "perfil nose-point -0.4 1, traco nose_up -0.25 0.35"],
 	["asa", "Altura das narinas", "Nariz", "medida asa -3 2.6, traco alar_slope -0.012 0.014"],
 	["narinas", "Abertura das narinas", "Nariz", "perfil nose-flaring -1 1, perfil nose-nostrils-width -1 1"],
-	["desvio", "Desvio do nariz", "Nariz", "medida desvio -2.4 2.4, traco nose_dx -0.08 0.08"],
+	["desvio", "Desvio do nariz", "Nariz", "medida desvio -2.1 2.1, traco nose_dx -0.08 0.08"],
 
 	["boca_larg", "Largura da boca", "Boca", "medida boca_larg -2.7 3, traco mouth_w -0.07 0.08"],
 	["boca_y", "Altura da boca", "Boca", "medida boca_y 2.3 -2.4, traco mouth_y 0.028 -0.028"],
@@ -131,6 +131,12 @@ const FACE_ROWS := [
 	["orelha_fora", "Orelhas de abano", "Orelhas", "medida orelha_fora -3 3, traco ear_out -0.2 0.5"],
 	["orelha_lobulo", "Lóbulo", "Orelhas", "medida orelha_lobulo -3 3, traco lobe -0.5 0.5"],
 ]
+
+## Traços que a ficha só escreve quando fogem do comum, com o valor de quem não tem.
+const BLANK := {"lobe": 1.0, "lid": 0.0}
+## O menor valor que o desenho aceita.
+const LEAST := {"fat": 0.0, "lid": 0.0, "squint": 0.0, "brow_raise": -0.5, "nose_bump": 0.0, "ear_out": 0.0, "lobe": 0.0, "deep": 0.0,
+	"brow_t": 0.014, "lip_u": 0.010, "lip_l": 0.014, "eye_h": 0.052, "bow": 0.0}
 
 static var _index := {}
 static var _lock := Mutex.new()
@@ -195,7 +201,7 @@ static func pull(raw: Variant, part: String) -> Dictionary:
 static func draw(f: Dictionary, raw: Variant) -> void:
 	var own: Dictionary = pull(raw, FACE).get("traco", {})
 	for k: String in own:
-		f[k] = float(f.get(k, 0.0)) + float(own[k])
+		f[k] = maxf(float(LEAST.get(k, -INF)), float(f.get(k, BLANK.get(k, 0.0))) + float(own[k]))
 
 
 # --- Corpo -------------------------------------------------------------------------------------
