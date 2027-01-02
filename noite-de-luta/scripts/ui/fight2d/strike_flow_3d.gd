@@ -636,7 +636,7 @@ func _advance(b: Blow, brain: FightStage2D, cue: Dictionary, dt: float) -> void:
 	var through := b.wide or b.kind == "giratorio" and b.met
 	b.loose = move_toward(b.loose, 1.0 if through else 0.0, dt / (0.07 if b.wide else 0.13))
 	if b.leave < 0.0:
-		b.w = smoothstep(0.0, 1.0, clampf((b.t - b.born) / clampf(-0.45 * b.born, 0.06, 0.15), 0.0, 1.0))
+		b.w = smoothstep(0.0, 1.0, clampf((b.t - b.born) / clampf(-0.62 * b.born, 0.07, 0.19), 0.0, 1.0))
 		if _tape_time(b, b.t) >= b.lands():
 			b.leave = 0.0
 			# O pé de apoio muito aberto leva mais tempo para voltar à guarda, e o tronco muito caído também.
@@ -809,7 +809,7 @@ static func _flesh(foe: Dictionary, bones: Array) -> Array:
 
 ## O corpo inteiro de quem escapou, com as luvas: nada da perna que passa no vazio pode encostar nele.
 static func _whole(foe: Dictionary, u: float) -> Array:
-	var out := _flesh(foe, [Body3D.B_HEAD] + TRUNK + LEGS + ARMS)
+	var out := _flesh(foe, [Body3D.B_HEAD] + TRUNK + LEGS)
 	var p: PackedVector3Array = foe.spots[0]
 	for s in 2:
 		var way := p[EL + s].direction_to(p[WR + s])
@@ -1246,12 +1246,14 @@ func _arms(b: Blow, m: Build, goal: PackedVector3Array, p: PackedVector3Array, s
 	_guard_hand(b, m, goal, p, s, 0.85 * b.w * smoothstep(0.10, 0.36, tau))
 	if k <= 0.001:
 		return
-	var out := spin.z * (1.0 if s == 0 else -1.0)
-	var hang := (Vector3.DOWN * 0.80 - spin.x * 0.52 + out * 0.34).normalized()
+	# Para trás do peito, e não da linha do chute: o peito já virou com a perna, e o braço preso à linha ficava nas costas.
+	var rib := LooseBody._basis(p[NECK] - p[HIP], p[SH] - p[SH + 1])
+	var out := rib.z * (1.0 if s == 0 else -1.0)
+	var hang := (Vector3.DOWN * 0.80 - rib.x * 0.46 + out * 0.34).normalized()
 	var upper := p[SH + s].distance_to(p[EL + s])
 	var fore := p[EL + s].distance_to(p[WR + s])
 	var hand := p[SH + s] + (p[WR + s] - p[SH + s]).lerp(hang * 0.93 * (upper + fore), k)
-	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(-spin.x * 0.4 * m.u + out * 0.3 * m.u, k)
+	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(-rib.x * 0.4 * m.u + out * 0.3 * m.u, k)
 	var arm := Motion.solve(p[SH + s], (p[SH + s] + hand) * 0.5 + bend, hand, bend, upper, fore, 0.1, 1.0)
 	p[EL + s] = arm[0]
 	p[WR + s] = arm[1]
@@ -1281,7 +1283,7 @@ func _stop_at_skin(i: int, b: Blow, m: Build, at: PackedVector3Array) -> void:
 	if b.guard != "" or b.mark.is_empty() or b.t < -0.06 or b.t > 0.40 or b.loose > 0.98 or b.way == Vector3.ZERO:
 		return
 	# Na volta a perna desce na frente do corpo inteiro dele, e não só da parte que acertou.
-	var flesh: Array = b.mark.get("stop", b.mark.flesh) if b.t < 0.03 or b.mark.get("rest", []).is_empty() else b.mark.rest
+	var flesh: Array = b.mark.get("stop", b.mark.flesh) if b.t < 0.01 or b.mark.get("rest", []).is_empty() else b.mark.rest
 	var edge := _blade(at, b, Basis.IDENTITY, Vector3.ZERO)
 	var touch := _touch(flesh, edge, _edge_girth(i, b, m.u, at, b.way), -b.way)
 	var deep := touch.x

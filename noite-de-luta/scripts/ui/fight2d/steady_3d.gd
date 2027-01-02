@@ -1086,7 +1086,9 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		firm = firm or motion != null and motion.strike_side == side and (motion.contact > 0.05 or motion.travel > 0.45)
 		goals[s] = out[AN + s] + soles[s]
 		var ankle := out[AN + s].y
-		down[s] = up and not kicks and goals[s].y < Biomech.GROUNDED * u and ankle > goals[s].y - 0.10 * u and ankle < 0.56 * u and out[HIP].y > ankle + 0.8 * u
+		# Quem se levanta já pisa com a ponta enquanto o joelho ainda está baixo: a sola chega depois, no mesmo lugar.
+		var rising := 0.0 if motion != null and motion.strike_side != "" else 1.0 - smoothstep(0.76, 0.84, out[HIP].y / legs)
+		down[s] = up and not kicks and goals[s].y < lerpf(Biomech.GROUNDED, 0.27, rising) * u and ankle > goals[s].y - 0.10 * u and ankle < 0.56 * u and out[HIP].y > ankle + 0.8 * u
 		if began:
 			(pins[s] as Biomech.Foot).start(goals[s], down[s])
 		var hip := out[HIP] + turned * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
