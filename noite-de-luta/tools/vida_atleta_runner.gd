@@ -118,6 +118,8 @@ func _ready() -> void:
 			await _mural()
 		"ginasio":
 			await _hall()
+		"profissional":
+			await _pro()
 		"nada":
 			pass
 	await _bye()
@@ -192,6 +194,78 @@ func _mural() -> void:
 		await faces()
 		await shot("04-rival")
 		UIManager.close_modal()
+
+
+## Virar profissional: a conversa, a pasta com o contrato, a assinatura e a foto. Rode com --semanas=60 para ter medalhas.
+func _pro() -> void:
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var me: Fighter = got[1]
+	print("amador ", Am.record_text(me), " medalhas ", (me.vida.get("medalhas", []) as Array).size(), " fase ", Am.stage(w, me), " olheiros ", Am.state(w).scout)
+	UIManager.push("turn_pro")
+	await frames(10)
+	var s: BaseScreen = UIManager.current()
+	if not check(s != null and s.screen_name == "turn_pro" and s._view != null, "Canto da matrícula"):
+		return
+	AppSettings.reduce_motion = "--parado" in OS.get_cmdline_user_args()
+	await run(0.9)
+	s._look(true)
+	await shot("01_fala")
+	var ask := func() -> void:
+		await run(90.0, func() -> bool:
+			if s._talk._asking or not s._talk.visible:
+				return true
+			s._talk.advance()
+			return false)
+	await ask.call()
+	await frames(4)
+	await shot("02_escolhas")
+	for k: String in ["muda", "casa"]:
+		var rows: Array = s._talk._scene.options
+		for i in rows.size():
+			if String(rows[i].k) == k:
+				s._talk._choose(i)
+				await run(0.6)
+				await shot("03_" + k)
+				break
+		await ask.call()
+	check((s._talk._scene.options as Array).size() == 2, "Sobram assinar e esperar")
+	s._talk._choose(0)
+	await run(90.0, func() -> bool:
+		s._talk.advance()
+		return not s._talk.visible)
+	check(s._mode == "folha", "Pasta aberta")
+	await run(2.4)
+	await get_tree().create_timer(2.6).timeout
+	s._look(true)
+	await shot("04_contrato")
+	s._auto_sign()
+	await get_tree().create_timer(1.3).timeout
+	await shot("05_assinado")
+	s._finish()
+	await get_tree().create_timer(1.2).timeout
+	await shot("06_carimbo")
+	check(not Am.on(w), "Não há mais amador")
+	RenderingServer.render_loop_enabled = true
+	var t0 := Time.get_ticks_msec()
+	while s._mode != "foto" and Time.get_ticks_msec() - t0 < 20000:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.9).timeout
+	await shot("07_golpe")
+	RenderingServer.render_loop_enabled = true
+	while s._mode != "fim" and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+	await get_tree().create_timer(1.4).timeout
+	await shot("08_foto")
+	check(s._mode == "fim", "Foto revelada")
+	print("propostas ", Mode.offers(w, me).size(), " botão ", s._go.words)
+	s._leave()
+	await frames(20)
+	await faces()
+	await shot("09_depois")
+	check(UIManager.current().screen_name in ["athlete_phone", "hub", "athlete"], "Voltou: " + UIManager.current().screen_name)
 
 
 ## O dia do campeonato. `--tipo=inter|copa|est|nac|cont|mun`, `--ate=peso|chave|pausa|luta|noite|podio|fim` para parar antes.

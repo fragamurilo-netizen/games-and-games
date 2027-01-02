@@ -35,7 +35,7 @@ static func key_of(w: GameWorld, f: Fighter) -> String:
 	var aliases: Array = a.get("aliases", [a.get("name", "")])
 	var accepted := false
 	for alias: String in aliases:
-		if UFCFold(alias) == UFCFold(f.first + " " + f.last):
+		if UFCFold(alias) == UFCFold(" ".join(f.root_name())):
 			accepted = true
 	return key if accepted else ""
 

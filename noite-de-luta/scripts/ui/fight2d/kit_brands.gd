@@ -27,7 +27,7 @@ static func of(w: GameWorld, f: Fighter) -> Dictionary:
 	# O uniforme oficial do UFC não leva patrocinador do atleta.
 	if not preload("res://scripts/generation/ufc_fightwear.gd").profile(w, f).is_empty():
 		return {}
-	var pick := absi(hash([f.id, f.first, f.last, "patrocinio"]))
+	var pick := absi(hash([f.id, f.root_name()[0], f.root_name()[1], "patrocinio"]))
 	var names: Array = []
 	if w != null:
 		var own := _signed(w, f)

@@ -22,8 +22,12 @@ static func make(kind: String) -> StudioStage:
 	match kind:
 		"filtro", "camera":
 			return StudioFight.new()
-		"calcao", "rosto":
+		"transmissao":
+			return StudioTv.new()
+		"calcao":
 			return StudioBody.new()
+		"rosto":
+			return StudioFace.new()
 		"golpes", "movimento":
 			return StudioSpar.new()
 		"noite":
@@ -65,7 +69,7 @@ func show_scene(key: String) -> void:
 
 func cast(w: GameWorld, f: Fighter) -> void:
 	_world = w if w != null else GameWorld.new()
-	_who = Fighter.from_dict(f.to_dict())
+	_who = Workshop.double_of(f)
 
 
 static func sample(sex: String) -> Fighter:

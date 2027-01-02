@@ -80,13 +80,7 @@ varying vec3 warp;
 varying float weave_dark; // pano claro já devolve quase tudo: o brilho entra menos nele
 varying float satin;
 
-float ch(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float cn(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3. - 2. * f);
-	return mix(mix(ch(i), ch(i + vec2(1., 0.)), f.x), mix(ch(i + vec2(0., 1.)), ch(i + vec2(1.)), f.x), f.y);
-}
+#include "ruido.gdshaderinc"
 
 // O pesponto acompanha o molde. Se o passo do ponto ficar menor que
 // dois pixels, a linha se funde em um fio contínuo de mesma luminosidade.
@@ -133,22 +127,8 @@ float drape(float t, vec2 dir) {
 	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
 }
 
-// Ruído em três dimensões sobre o molde parado: a estampa dá a volta na perna e passa do quadril para a
-// coxa sem emenda. Sem seno, que perde precisão nas GPUs de celular.
-float ch3(vec3 p) {
-	p = fract(p * vec3(.1031, .1030, .0973));
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-float cn3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3. - 2. * f);
-	vec2 e = vec2(0., 1.);
-	return mix(mix(mix(ch3(i), ch3(i + e.yxx), f.x), mix(ch3(i + e.xyx), ch3(i + e.yyx), f.x), f.y),
-		mix(mix(ch3(i + e.xxy), ch3(i + e.yxy), f.x), mix(ch3(i + e.xyy), ch3(i + e.yyy), f.x), f.y), f.z);
-}
-float blot(vec3 p) { return cn3(p) * .64 + cn3(p * 2.17 + 5.3) * .25 + cn3(p * 4.6 + 1.7) * .11; }
+// Ruído em três dimensões sobre o molde parado: a estampa dá a volta na perna e passa do quadril para a coxa sem emenda.
+float blot(vec3 p) { return hn(p) * .64 + hn(p * 2.17 + 5.3) * .25 + hn(p * 4.6 + 1.7) * .11; }
 
 // Posição no molde, em decímetros: a altura anda mais por unidade no tronco do que na coxa.
 vec3 pattern_at(float t, vec2 xz) { return vec3(xz.x, t < 0. ? -5.4 * t : -4.18 * t, xz.y); }
@@ -159,21 +139,21 @@ vec3 all_over(vec3 col, vec3 p) {
 	float aa = art == 2 ? .004 : clamp(length(fwidth(p)) * .55, .012, .12);
 	if (art < 3) {
 		vec3 q = p * vec3(1.35, 1.75, 1.35);
-		q += .55 * vec3(cn3(p * 2.3), cn3(p * 2.1 + 9.), cn3(p * 2.2 + 17.));
+		q += .55 * vec3(hn(p * 2.3), hn(p * 2.1 + 9.), hn(p * 2.2 + 17.));
 		col = mix(col, art_a.rgb, smoothstep(.53 - aa, .53 + aa, blot(q)));
 		col = mix(col, art_b.rgb, smoothstep(.575 - aa, .575 + aa, blot(q * 1.18 + 21.)));
 		col = mix(col, art_c.rgb, smoothstep(.60 - aa, .60 + aa, blot(q * 1.42 + 47.)));
 	} else if (art == 3) {
 		// Listra de tigre: manchas compridas que atravessam a perna e afinam nas pontas.
-		vec3 q = vec3(p.x * .75, p.y * 3.1 + .9 * cn3(p * vec3(1.6, .9, 1.6)) + .5 * p.z, p.z * .75);
-		float s = cn3(q) * .72 + cn3(q * vec3(2.2, 1.5, 2.2) + 11.) * .28;
-		col = mix(col, art_a.rgb, smoothstep(.47 - aa, .47 + aa, cn3(q * vec3(.8, .55, .8) + 31.)));
+		vec3 q = vec3(p.x * .75, p.y * 3.1 + .9 * hn(p * vec3(1.6, .9, 1.6)) + .5 * p.z, p.z * .75);
+		float s = hn(q) * .72 + hn(q * vec3(2.2, 1.5, 2.2) + 11.) * .28;
+		col = mix(col, art_a.rgb, smoothstep(.47 - aa, .47 + aa, hn(q * vec3(.8, .55, .8) + 31.)));
 		col = mix(col, art_c.rgb, smoothstep(.545 - aa, .545 + aa, s));
 	} else {
 		// Respingo de tinta: gotas de tamanhos diferentes que rareiam para o cós.
 		float dense = smoothstep(1.2, -3.2, p.y - 40. - art_seed * 3.1);
-		float big = cn3(p * 3.1) * .7 + cn3(p * 7.3) * .3;
-		float fine = cn3(p * 11.) * .8 + cn3(p * 19.) * .2;
+		float big = hn(p * 3.1) * .7 + hn(p * 7.3) * .3;
+		float fine = hn(p * 11.) * .8 + hn(p * 19.) * .2;
 		col = mix(col, art_a.rgb, smoothstep(aa, -aa, .80 - .20 * dense - big));
 		col = mix(col, art_b.rgb, smoothstep(aa, -aa, .88 - .12 * dense - fine));
 	}

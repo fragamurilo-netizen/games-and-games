@@ -199,10 +199,9 @@ static func _rows() -> Dictionary:
 static func key(f: Fighter) -> String:
 	if f == null or not f.vida.has("real"):
 		return ""
-	var full := (f.first + " " + f.last).strip_edges()
 	if f.vida.has("espelho") and not Edition.store:
-		full = MirrorWorld.original(full)
-	return RealPhotos.slug(full, "")
+		return RealPhotos.slug(MirrorWorld.source(f), "")
+	return RealPhotos.slug_of(f)
 
 
 ## O cartão do atleta. Chaves: pe, entrada, chao (jeitos), armas (golpes em ordem), k (peso por golpe),
@@ -392,7 +391,7 @@ static func _build(f: Fighter) -> Dictionary:
 	# fictício e na edição da loja: os três caem no mesmo jeito. O gerado usa o rosto e o nascimento.
 	var seed_v := hash([f.face_seed, f.birth_year, f.birth_month, "estilo proprio"])
 	if slug != "":
-		var full := (f.first + " " + f.last).strip_edges()
+		var full := " ".join(f.root_name()).strip_edges()
 		seed_v = hash([full if f.vida.has("espelho") else MirrorWorld.athlete(full), "estilo proprio"])
 	var rep := RealRep.of(f)
 	var mean := 0.0

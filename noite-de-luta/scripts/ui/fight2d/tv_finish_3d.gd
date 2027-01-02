@@ -136,7 +136,7 @@ func _pick(f: Fighter, r: Rig2D) -> String:
 	if POR_PEDIDO.has(asked):
 		return POR_PEDIDO[asked]
 	var options: Array = POR_JEITO.get(String(r.manner.get("cele", "")), POR_JEITO[""])
-	return options[posmod(hash([f.face_seed, f.last, st._method, st.result_info.get("round", st._round_now), st._act_n, st._ann_belt]), options.size())]
+	return options[posmod(hash([f.face_seed, f.root_name()[1], st._method, st.result_info.get("round", st._round_now), st._act_n, st._ann_belt]), options.size())]
 
 
 func _plan() -> void:

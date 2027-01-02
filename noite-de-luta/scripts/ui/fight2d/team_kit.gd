@@ -42,7 +42,7 @@ static func order(look: Dictionary) -> void:
 
 
 static func _taste(f: Fighter) -> int:
-	return absi(hash([f.id, f.first, f.last, "camiseta"]))
+	return absi(hash([f.id, f.root_name()[0], f.root_name()[1], "camiseta"]))
 
 
 static func _words(f: Fighter, land: String, taste: int) -> Dictionary:

@@ -4,6 +4,7 @@ extends Control
 ## peito, com a bandeira apagada atrás e a luz do próprio canto; no meio, só as medidas que se comparam. Vale para todas as
 ## ligas e para o boxe.
 ## Os bustos são a foto do atleta (quando os dois têm), o modelo 3D da luta ou o retrato da ficha: `AppSettings.versus_face`.
+## As cores, a letra, o fundo e o que se compara são os da transmissão no ar (TvSkin): a do jogo ou a de um pacote da Oficina.
 ## Fica por cima do palco (ou do 3D). No celular o modelo 3D é fotografado uma vez, durante a entrada, e sai da memória. Da
 ## imagem Alta em diante ele fica vivo enquanto a ficha está no ar, e a câmera anda devagar em volta dele.
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
@@ -119,13 +120,14 @@ func _model_shot(i: int, px: int) -> TextureRect:
 	var lamps := Node3D.new()
 	lamps.rotation.y = -turn
 	vp.add_child(lamps)
-	var corner := UfcTv.corner(i)
+	var corner := TvSkin.now().corner(i)
+	var glow := 2.5 * float(TvSkin.now().pick("ficha_luz", 1.0))
 	# Luz de retrato de pesagem: a principal alta e quente, do lado do adversário, quase sem preenchimento, e dois recortes por
 	# trás, o de fora na cor do canto e o de dentro branco, que desenha o ombro e o pescoço.
 	var s := -1.0 if i == 0 else 1.0
 	env.ambient_light_energy = 0.06
 	for lamp: Array in [[Vector3(2.1, 2.5, 2.3 * -s), Color("#FFEAD6"), 2.35], [Vector3(2.8, 0.2, 2.0 * s), Color("#D6DEEE"), 0.13],
-			[Vector3(-1.9, 1.3, 2.9 * s), corner, 2.5], [Vector3(-2.6, 1.9, 1.7 * -s), Color("#E6ECFA"), 1.4]]:
+			[Vector3(-1.9, 1.3, 2.9 * s), corner, glow], [Vector3(-2.6, 1.9, 1.7 * -s), Color("#E6ECFA"), 1.4]]:
 		var light := DirectionalLight3D.new()
 		lamps.add_child(light)
 		light.light_color = lamp[1]
@@ -206,7 +208,7 @@ func _open(from: float, span: float) -> float:
 
 
 func _accent() -> Color:
-	return TV.GOLD if _gold() else TV._accent(stage)
+	return TvSkin.now().gold if _gold() else TV._accent(stage)
 
 
 func _gold() -> bool:
@@ -231,19 +233,42 @@ func _layout() -> void:
 		_busts[i].modulate.a = clampf(_k * 1.3, 0.0, 1.0) * smoothstep(0.0, 0.30, _t if not AppSettings.reduce_motion else 1.0)
 
 
+## O fundo escuro? Num pacote claro a letra é escura, e a sombra e a marca branca não servem.
+func _dark() -> bool:
+	return TvSkin._light(TvSkin.now().night) < 0.45
+
+
+## Etiqueta cheia, com a letra que se lê em cima dela. `align`: -1 a partir de `at`, 0 centrada, 1 até `at`.
+func _chip(at: Vector2, words: String, px: int, back: Color, k: float, align: int) -> void:
+	var s := TvSkin.now()
+	if s.own:
+		TV.Boards._chip(_front, s, at, words, px, back, k, align, _u())
+		return
+	if align == 0:
+		at.x -= (Ink.wide(Ink.BOLD, words, px, px * 0.045) + px * 0.72) * 0.5
+	Ink.chip(_front, at, words, px, back, Color(TV.NIGHT if back.get_luminance() > 0.36 else TV.SNOW, back.a), k, align > 0)
+
+
 ## O fundo: a arena fica lá atrás, quase apagada. De cada lado, a bandeira do atleta na penumbra e a luz do canto dele.
 func _draw() -> void:
 	var a := clampf(_k * 1.6, 0.0, 1.0)
-	var night := TV.NIGHT
+	var s := TvSkin.now()
+	var night := s.night
+	var ground := String(s.pick("ficha_fundo", "bandeira"))
 	Ink.four(self, Rect2(Vector2.ZERO, size), Color(night, 0.90 * a), Color(night, 0.90 * a), Color(night, 0.985 * a), Color(night, 0.985 * a))
 	var tall := _tall()
 	var low := size.y * (0.60 if tall else 1.0)
 	for i in 2:
-		var ink := UfcTv.corner(i)
-		_banner(i, Rect2(0.0 if i == 0 else size.x * 0.5, 0.0, size.x * 0.5, low), a * _ease(_t / 1.2))
-		Ink.veil(self, Rect2(0.0 if i == 0 else size.x * 0.42, low * 0.10, size.x * 0.58, low * 0.90), i == 1, 0.50 * a)
+		var ink := s.corner(i)
+		var half := Rect2(0.0 if i == 0 else size.x * 0.5, 0.0, size.x * 0.5, low)
+		if ground == "bandeira":
+			_banner(i, half, a * _ease(_t / 1.2))
+		elif ground == "corner":
+			Ink.tint(self, half, Color(ink, 0.78 * a * _ease(_t / 1.2)), i == 1)
+		if _dark():
+			Ink.veil(self, Rect2(0.0 if i == 0 else size.x * 0.42, low * 0.10, size.x * 0.58, low * 0.90), i == 1, 0.50 * a)
 		var band := Rect2(0.0 if i == 0 else size.x * 0.70, 0.0, size.x * 0.30, low)
-		Ink.tint(self, band, Color(ink, 0.10 * a), i == 1)
+		Ink.tint(self, band, Color(ink, 0.10 * a * float(s.pick("ficha_luz", 1.0))), i == 1)
 
 
 ## A bandeira em tamanho de parede: acesa na borda de fora, apagada antes do meio.
@@ -284,9 +309,10 @@ func _draw_front() -> void:
 	# O pé do quadro escurece para o nome: o busto some nele, sem corte.
 	var top := size.y * (0.42 if tall else 0.56)
 	var low := size.y * (0.60 if tall else 1.0)
-	var none := Color(TV.NIGHT, 0.0)
-	var mid := Color(TV.NIGHT, 0.62 * a)
-	var deep := Color(TV.NIGHT, (1.0 if tall else 0.94) * a)
+	var night := TvSkin.now().night
+	var none := Color(night, 0.0)
+	var mid := Color(night, 0.62 * a)
+	var deep := Color(night, (1.0 if tall else 0.94) * a)
 	Ink.four(_front, Rect2(0, top, size.x, (low - top) * 0.55), none, none, mid, mid)
 	Ink.four(_front, Rect2(0, top + (low - top) * 0.55, size.x, (low - top) * 0.45), mid, mid, deep, deep)
 	if tall:
@@ -299,10 +325,12 @@ func _draw_front() -> void:
 
 func _draw_head(a: float) -> void:
 	var u := _u()
+	var s := TvSkin.now()
+	var back_ink := s.ink(s.night)
 	var info := stage.bout_info
 	var mid := size.x * 0.5
 	var y := size.y * (0.060 if _tall() else 0.075)
-	var mark := stage._tv_mark()
+	var mark := stage._tv_mark() if _dark() else null
 	var high := 46.0 * u
 	var on := a * smoothstep(0.0, 0.5, _open(0.05, 0.6))
 	if mark != null:
@@ -312,85 +340,114 @@ func _draw_head(a: float) -> void:
 	else:
 		var event := String(info.get("event", "")).to_upper()
 		if event != "":
-			var px := Ink.fit(UfcTv.heavy(), event, roundi(21.0 * u), size.x * 0.5, 2.2 * u)
-			Ink.center(_front, UfcTv.heavy(), Rect2(0, y, size.x, px * 1.3), event, px, Color(DIM, a), _open(0.05, 0.5), 2.2 * u)
+			var px := s.fit(TvSkin.HEAVY, event, roundi(21.0 * u), size.x * 0.5, 2.2 * u)
+			s.centre(_front, TvSkin.HEAVY, Rect2(0, y, size.x, px * 1.3), event, px, Color(s.faint(s.night, DIM), a), _open(0.05, 0.5), 2.2 * u)
 			y += px * 1.3 + 12.0 * u
 	var words := TV.headline(stage)
 	if words[0] != "":
 		var px := roundi(20.0 * u)
-		var wide := Ink.wide(Ink.BOLD, words[0], px, px * 0.045) + px * 0.72
 		var back := _accent()
-		if back.get_luminance() < 0.05:
+		if back.get_luminance() < 0.05 and _dark():
 			back = TV.SNOW
-		Ink.chip(_front, Vector2(mid - wide * 0.5, y), words[0], px, Color(back, a), Color(TV.NIGHT if back.get_luminance() > 0.36 else TV.SNOW, a), _open(0.18, 0.55))
-		y += px * 1.24 + 10.0 * u
+		_chip(Vector2(mid, y), words[0], px, Color(back, a), _open(0.18, 0.55), 0)
+		y += px * (1.24 if not s.own else 1.34) + 10.0 * u
 	if words[1] != "":
-		var px := Ink.fit(UfcTv.heavy(), words[1], roundi(24.0 * u), size.x * (0.9 if _tall() else 0.34), 1.0 * u)
-		Ink.center(_front, UfcTv.heavy(), Rect2(0, y, size.x, px * 1.2), words[1], px, Color(TV.SNOW, a), _open(0.30, 0.55), 1.0 * u)
+		var px := s.fit(TvSkin.HEAVY, words[1], roundi(24.0 * u), size.x * (0.9 if _tall() else 0.34), 1.0 * u)
+		s.centre(_front, TvSkin.HEAVY, Rect2(0, y, size.x, px * 1.2), words[1], px, Color(back_ink, a), _open(0.30, 0.55), 1.0 * u)
 
 
 ## Apelido e primeiro nome em cima, o sobrenome grande embaixo, a bandeira e o país na linha de fora.
 func _draw_name(i: int, a: float) -> void:
 	var u := _u()
 	var tall := _tall()
+	var s := TvSkin.now()
+	var tone := s.ink(s.night)
+	var soft := s.faint(s.night, DIM.lightened(0.2))
 	var right := i == 1
 	var f: Fighter = stage._fgt[i]
 	var room := size.x * (0.455 if tall else 0.385)
 	var x := size.x * (0.04 if tall else 0.045)
 	if right:
 		x = size.x - x
-	var last := f.last.to_upper() if f.last != "" else f.display_name().to_upper()
-	var first := f.first.to_upper() if f.last != "" else ""
+	var last := s.say(f.last if f.last != "" else f.display_name())
+	var first := s.say(f.first) if f.last != "" else ""
 	if f.nickname != "":
-		first = ("%s  “%s”" % [first, f.nickname.to_upper()]).strip_edges()
+		first = ("%s  “%s”" % [first, s.say(f.nickname)]).strip_edges()
 	# Um sobrenome comprido não deixa o outro gritar: os dois ficam em corpo parecido.
 	var rival: Fighter = stage._fgt[1 - i]
 	var other: String = rival.last if rival.last != "" else rival.display_name()
 	var most := roundi((46.0 if tall else 78.0) * u)
-	var px := mini(Ink.fit(Ink.BOLD, last, most, room), roundi(Ink.fit(Ink.BOLD, other.to_upper(), most, room) * 1.28))
-	var small := Ink.fit(UfcTv.heavy(), first, roundi((17.0 if tall else 25.0) * u), room, 0.8 * u)
+	var px := mini(s.fit(TvSkin.BIG, last, most, room), roundi(s.fit(TvSkin.BIG, s.say(other), most, room) * 1.28))
+	var small := s.fit(TvSkin.HEAVY, first, roundi((17.0 if tall else 25.0) * u), room, 0.8 * u)
 	var line := size.y * (0.640 if tall else 0.895)
 	var lit := _open(0.28 + 0.10 * i, 0.62)
-	var wide := Ink.wide(Ink.BOLD, last, px)
-	Ink.write(_front, Ink.BOLD, Vector2(x - wide if right else x, line + 2.0 * u), last, px, Color(0, 0, 0, 0.45 * a), lit, 0.0, right)
-	Ink.write(_front, Ink.BOLD, Vector2(x - wide if right else x, line), last, px, Color(TV.SNOW, a), lit, 0.0, right)
+	var wide := s.wide(TvSkin.BIG, last, px)
+	if _dark():
+		s.write(_front, TvSkin.BIG, Vector2(x - wide if right else x, line + 2.0 * u), last, px, Color(0, 0, 0, 0.45 * a), lit, 0.0, right)
+	s.write(_front, TvSkin.BIG, Vector2(x - wide if right else x, line), last, px, Color(tone, a), lit, 0.0, right)
 	var up := line - px * 0.74 - 9.0 * u
 	if first != "":
-		var fw := Ink.wide(UfcTv.heavy(), first, small, 0.8 * u)
-		Ink.write(_front, UfcTv.heavy(), Vector2(x - fw if right else x, up), first, small, Color(DIM.lightened(0.2), a), _open(0.40 + 0.10 * i, 0.5), 0.8 * u, right)
+		var fw := s.wide(TvSkin.HEAVY, first, small, 0.8 * u)
+		s.write(_front, TvSkin.HEAVY, Vector2(x - fw if right else x, up), first, small, Color(soft, a), _open(0.40 + 0.10 * i, 0.5), 0.8 * u, right)
 		up -= small * 0.74 + 11.0 * u
 	var rank := TV._rank(stage, i)
 	if rank != "":
 		var chip := roundi((14.0 if tall else 18.0) * u)
-		Ink.chip(_front, Vector2(x, up - chip * 1.24), rank, chip, Color(TV.SNOW if rank[0] == "#" else TV.GOLD, a), Color(TV.NIGHT, a), _open(0.50 + 0.10 * i, 0.5), right)
+		_chip(Vector2(x, up - chip * 1.24), rank, chip, Color(tone if rank[0] == "#" else s.gold, a), _open(0.50 + 0.10 * i, 0.5), 1 if right else -1)
 	# Um fio na cor do canto corre embaixo do nome e a bandeira fecha a linha.
 	var run := _ease(_open(0.34 + 0.10 * i, 0.7)) * room
 	var bar := Rect2(x - run if right else x, line + 11.0 * u, run, 4.0 * u)
-	Ink.block(_front, bar, Color(UfcTv.corner(i), a))
+	if s.own:
+		s.pane(_front, bar, u, Color(s.corner(i), a), 0)
+	else:
+		Ink.block(_front, bar, Color(s.corner(i), a))
 	var nation := stage._nat(i)
 	var country := DataDB.nation_name(nation)
 	var tiny := roundi((15.0 if tall else 21.0) * u)
 	var flag := Vector2(tiny * 1.32, tiny * 0.88) if Ink.has_flag(nation) else Vector2.ZERO
 	var gap := 8.0 * u if flag.x > 0.0 else 0.0
-	country = TV.Runs.fit_text(UfcTv.mid(), country, tiny, room - flag.x - gap).text
-	var cw := Ink.wide(UfcTv.mid(), country, tiny)
+	country = TV.Runs.fit_text(s.font(TvSkin.MID, tiny), country, s._true(TvSkin.MID, tiny), room - flag.x - gap).text
+	var cw := s.wide(TvSkin.MID, country, tiny)
 	var base := bar.end.y + tiny * 1.18
 	var show := _open(0.55 + 0.10 * i, 0.5)
 	Ink.flag(_front, nation, Rect2(x - flag.x if right else x, base - tiny * 0.80, flag.x, flag.y), a * show)
-	Ink.write(_front, UfcTv.mid(), Vector2(x - flag.x - gap - cw if right else x + flag.x + gap, base), country, tiny, Color(DIM.lightened(0.25), a), show, 0.0, right)
+	s.write(_front, TvSkin.MID, Vector2(x - flag.x - gap - cw if right else x + flag.x + gap, base), country, tiny, Color(s.faint(s.night, DIM.lightened(0.25)), a), show, 0.0, right)
 
 
+## Os rótulos do que se pode comparar, e em que coluna da ficha do palco cada medida está.
+const LABELS := {"cartel": "CARTEL", "idade": "IDADE", "altura": "ALTURA", "peso": "PESO", "alcance": "ENVERGADURA", "cidade": "CIDADE", "equipe": "EQUIPE", "base": "BASE DE LUTA",
+	"nocautes": "NOCAUTES", "finalizacoes": "FINALIZAÇÕES", "sequencia": "SEQUÊNCIA"}
+const COLUMNS := {"cartel": 0, "idade": 1, "altura": 2, "alcance": 3}
+
+
+## O que a ficha compara, na ordem do pacote no ar. A quarta posição diz que o valor é texto, e pode encolher.
 func rows() -> Array:
 	var out := [["PAÍS", "", ""]]
-	var tape := stage._tape
-	if tape.size() == 2:
-		out.append(["CARTEL", String(tape[0][0]), String(tape[1][0])])
-		out.append(["IDADE", String(tape[0][1]), String(tape[1][1])])
-		out.append(["ALTURA", String(tape[0][2]), String(tape[1][2])])
-	out.append(["PESO", stage._weigh_in(stage._fgt[0]), stage._weigh_in(stage._fgt[1])])
-	if tape.size() == 2:
-		out.append(["ENVERGADURA", String(tape[0][3]), String(tape[1][3])])
-	return out.filter(func(row: Array) -> bool: return row[0] == "PAÍS" or String(row[1]) != "—" or String(row[2]) != "—")
+	for what: String in TvSkin.now().pick("ficha", ["cartel", "idade", "altura", "peso", "alcance"]):
+		if COLUMNS.has(what) and stage._tape.size() != 2:
+			continue
+		var row := [LABELS[what], _value(0, what), _value(1, what)]
+		if what in ["cidade", "equipe", "base", "sequencia"]:
+			row.append(true)
+		if String(row[1]) not in ["", "—"] or String(row[2]) not in ["", "—"]:
+			out.append(row)
+	return out
+
+
+func _value(i: int, what: String) -> String:
+	var f: Fighter = stage._fgt[i]
+	if COLUMNS.has(what):
+		return String(stage._tape[i][COLUMNS[what]])
+	match what:
+		"peso":
+			return stage._weigh_in(f)
+		"nocautes":
+			return str(int(f.record.get("ko_w", 0)))
+		"finalizacoes":
+			return str(int(f.record.get("sub_w", 0)))
+		"sequencia":
+			return Fmt.plural(absi(f.streak), "vitória", "vitórias") if f.streak > 0 else (Fmt.plural(absi(f.streak), "derrota", "derrotas") if f.streak < 0 else "—")
+	return TV.about(stage, i, what)
 
 
 ## As medidas, sem caixa: o rótulo no meio, o número de cada um do seu lado. Na altura e no alcance, quem leva vantagem fica
@@ -398,13 +455,18 @@ func rows() -> Array:
 func _draw_table(a: float) -> void:
 	var u := _u()
 	var tall := _tall()
+	var s := TvSkin.now()
+	var tone := s.ink(s.night)
 	var list := rows().slice(1)
-	var rh := (41.0 if tall else 50.0) * u
+	if list.is_empty():
+		return
+	# Com muita coisa para comparar as linhas apertam, e a letra junto.
+	var rh := minf((41.0 if tall else 50.0) * u, size.y * (0.25 if tall else 0.62) / list.size())
 	var wide := minf(size.x * 0.92, 396.0 * u) if tall else 372.0 * u
 	var mid := size.x * 0.5
-	var y := size.y * 0.725 if tall else size.y * 0.545 - rh * list.size() * 0.5
-	var big := roundi((27.0 if tall else 33.0) * u)
-	var small := roundi((15.0 if tall else 17.0) * u)
+	var y := size.y * 0.725 if tall else maxf(size.y * 0.285, size.y * 0.545 - rh * list.size() * 0.5)
+	var big := roundi(minf((27.0 if tall else 33.0) * u, rh * 0.72))
+	var small := roundi(minf((15.0 if tall else 17.0) * u, rh * 0.44))
 	for n in list.size():
 		var row: Array = list[n]
 		var k := _open(0.55 + 0.085 * n, 0.5)
@@ -413,14 +475,25 @@ func _draw_table(a: float) -> void:
 		var box := Rect2(mid - wide * 0.5, y + rh * n, wide, rh)
 		var run := Ink.part(k, 0.0, 0.8)
 		if n > 0:
-			_front.draw_rect(Rect2(mid - wide * 0.5 * run, box.position.y, wide * run, maxf(1.0, u)), Color(1, 1, 1, 0.13 * a))
-		Ink.center(_front, UfcTv.mid(), box, I18n.t(String(row[0])), small, Color(DIM, a), k, 0.8 * u)
+			_front.draw_rect(Rect2(mid - wide * 0.5 * run, box.position.y, wide * run, maxf(1.0, u)), Color(1, 1, 1, 0.13 * a) if _dark() else Color(tone, 0.16 * a))
+		var label := I18n.t(String(row[0]))
+		if not s.capital:
+			label = label.left(1) + label.substr(1).to_lower()
+		s.centre(_front, TvSkin.MID, box, label, small, Color(s.faint(s.night, DIM), a), k, 0.8 * u)
+		var room := (wide - s.wide(TvSkin.MID, label, small, 0.8 * u)) * 0.5 - 20.0 * u
 		var va := String(row[1]).to_float()
 		var vb := String(row[2]).to_float()
 		var ranks := String(row[0]) in ["ALTURA", "ENVERGADURA"] and va > 0.0 and vb > 0.0 and va != vb
+		# Um cartel com "sem resultado" e um nome de cidade são compridos: os dois lados encolhem juntos e não tocam o rótulo.
+		var role := TvSkin.MID if row.size() > 3 else TvSkin.NUM
+		var px := big if row.size() <= 3 else roundi(big * 0.74)
+		for i in 2:
+			if row.size() > 3:
+				row[1 + i] = s.say(String(row[1 + i]))
+			px = mini(px, s.fit(role, String(row[1 + i]), px, room))
 		for i in 2:
 			var words := String(row[1 + i])
 			var less := ranks and (va < vb if i == 0 else vb < va)
-			var w := Ink.wide(UfcTv.num(), words, big)
+			var w := s.wide(role, words, px)
 			var x := box.position.x + 10.0 * u if i == 0 else box.end.x - 10.0 * u - w
-			Ink.write(_front, UfcTv.num(), Vector2(x, box.get_center().y + big * 0.35), words, big, Color(TV.SNOW, a * (0.55 if less else 1.0)), clampf((k - 0.15) / 0.85, 0.0, 1.0), 0.0, i == 0)
+			s.write(_front, role, Vector2(x, box.get_center().y + px * 0.35), words, px, Color(tone, a * (0.55 if less else 1.0)), clampf((k - 0.15) / 0.85, 0.0, 1.0), 0.0, i == 0)

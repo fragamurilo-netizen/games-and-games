@@ -119,7 +119,7 @@ static func profile(f: Fighter) -> Dictionary:
 	if f.has_meta(&"persona_profile") and f.get_meta(&"persona_key",0)==key:
 		return f.get_meta(&"persona_profile")
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([f.id,f.first,f.last,"persona-v1"])
+	r.seed = hash([f.id,f.root_name()[0],f.root_name()[1],"persona-v1"])
 	var p := {}
 	for axis: String in ["discipline","composure","ambition","boldness","coachability"]:
 		p[axis] = r.randf_range(0.30,0.70)

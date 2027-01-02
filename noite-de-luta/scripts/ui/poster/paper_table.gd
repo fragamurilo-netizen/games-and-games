@@ -11,6 +11,8 @@ var _second := FightPoster.INK
 var _mine := -1
 var _cut := -1
 var _ranked := true
+## Duas casas lado a lado: nenhuma coluna pesa mais que a outra.
+var _even := false
 var _row := 48.0
 ## Posição de cada linha quando há empate; vazio, é a ordem.
 var _places: Array = []
@@ -51,6 +53,13 @@ func bill() -> PaperTable:
 	return self
 
 
+## Duas casas comparadas: sem posição, sem soma, e a maior de cada linha em tinta cheia.
+func versus() -> PaperTable:
+	_ranked = false
+	_even = true
+	return self
+
+
 func _draw() -> void:
 	var w := size.x
 	if w < 80.0:
@@ -84,6 +93,6 @@ func _draw() -> void:
 			TapeBox.paint(get_canvas_item(), Rect2(left, y + _row - 9.0, span, 5), UIColors.L_RED, 2.0, 0.0, 0.0, false)
 		x = w - used
 		for k in n:
-			var strong := k == n - 1
+			var strong := k == n - 1 or _even
 			PosterLabel.print_line(self, Rect2(x, y, cols[k], _row), String(r[k + 1]), (31 if _ranked or heavy else 27) if strong else 26, _ink if strong else Color(_ink, 0.72), 94.0, HORIZONTAL_ALIGNMENT_RIGHT)
 			x += cols[k]

@@ -199,6 +199,7 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var natural := a.has("form")
 	var definition := float(porte.core) * (1. - pad)
 	var effect := {
+		"pelvis": 1.0 if r.fem else 0.0,
 		"oblique": definition * clampf(.84 + 1.6*(float(a.get("waist",1.))-1.),.55,1.) if natural else .0,
 		"posterior": tone * clampf(.48 + 2.9*(float(a.get("hamstrings",1.))-1.),.0,1.) if natural else .0,
 		"dorsal": back * (1.0 - .45 * pad),
@@ -344,7 +345,7 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
 	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate",
-			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "oblique", "posterior"]:
+			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "oblique", "posterior", "pelvis"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -374,6 +375,11 @@ static func _build_fields(d: HumanData) -> Dictionary:
 		var z := q.z
 		if y > 1.06 and y < 6.28 and z < 2.40:
 			_torso_planes(fields, i, q, side)
+		if y > -3.30 and y < 1.50 and z < 2.95:
+			# Na mulher a virilha e a dobra do glúteo ficam uns 6 cm abaixo da junta do quadril (ANSUR II); no molde
+			# eram 10, e a bacia comprida pesava o short. Sobe a bacia e estica a coxa até o joelho.
+			var rise := 1.0 - smoothstep(-0.62, 1.50, y) if y > -0.62 else smoothstep(-3.30, -0.62, y)
+			_add(fields, "pelvis", i, Vector3(0.0, 0.42 * rise, 0.0))
 		# A asa do dorsal afina na cintura e se alarga na axila. Mais
 		# volume junto à escápula num tronco compacto e menos na lombar.
 		# O mesmo deslocamento vale para o tecido do top e da camiseta.
