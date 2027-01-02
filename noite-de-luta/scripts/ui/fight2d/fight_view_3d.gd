@@ -2440,6 +2440,7 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		_loose[i] = null
 		_rising[i] = null
 		_blow.drop(i)
+		_fist.drop(i)
 		_reel.drop(i)
 		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 4:
 			var take: PackedVector3Array = brain.capture_tape[i][4]
@@ -2521,14 +2522,25 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			if _corner[i].on:
 				out = walk
 				_blow.drop(i)
+				_fist.drop(i)
 				_reel.drop(i)
 			else:
 				if not walk.is_empty():
 					goal = walk.points
 				_blow.figs = _figs
-				out = _blow.over(i, brain, r, f.body, goal, seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
+				var fresh := seen.size() == 3 and int(seen[2]) == _tick - 1
+				# O soco sai da pose que está na tela; o chute, a checagem e a defesa saem do soco que ainda volta.
+				var fist := _fist.over(i, brain, r, f, goal, seen[0] if fresh else PackedVector3Array(), seen[1] if fresh else PackedVector3Array(), u,
+					[line[2], line[3], line[4]], f.get("ups", []) if fresh else [], _figs[1 - i], _dt)
+				if _fist.began(i):
+					_blow.drop(i)
+				out = _blow.over(i, brain, r, f.body, fist.points if not fist.is_empty() else goal, seen[0] if fresh else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
+				if out.is_empty():
+					out = fist
+				else:
+					_fist.drop(i)
 				_hand_feet_back(i, r, f, u)
-				var up := _blow.lifted(i)
+				var up := _fist.lifted(i) if _fist.busy(i) else _blow.lifted(i)
 				var back := 0 if (r.rear() == "n") == (r.dir > 0.0) else 1
 				_capture.aloft(i, up[back], up[1 - back])
 				if not r.ko and String(brain.st.get("pos", "solto")) == "solto":
@@ -2539,11 +2551,14 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 					out = walk
 		else:
 			_blow.drop(i)
+			_fist.drop(i)
 			_reel.drop(i)
 	if fall > 0.02:
 		_blow.drop(i)
+		_fist.drop(i)
 		_reel.drop(i)
 	_free[i] = out
+	f.ups = out.spine if out.has("spine") else [line[2], line[3]]
 	f.real = float(out.get("w", 0.0))
 	f.ram = _blow.ram(i)
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
@@ -2580,7 +2595,7 @@ func paired_now() -> bool:
 
 ## Depois de um golpe de corpo inteiro a passada continua dos pés que estão na tela, e não de onde o desenho os tinha.
 func _hand_feet_back(i: int, r: Rig2D, f: Dictionary, u: float) -> void:
-	var feet := _blow.feet_back(i)
+	var feet := _fist.feet_back(i) if _fist.busy(i) else _blow.feet_back(i)
 	if feet.is_empty():
 		return
 	var j: Dictionary = f.joints
@@ -3332,14 +3347,16 @@ func _stage_cast() -> void:
 	_mount = brain.pounce_blow() if live else Vector3.ZERO
 	if live:
 		_blow.tick(brain._time, _dt)
+		_fist.tick(brain._time, _dt)
 		_reel.tick(brain._time, _dt)
 		for i in 2:
 			_capture.sway[i] = _reel.base(i)
 			_capture.urge[i] = _reel.hurry(i)
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
-	if live and paired and _blow.striker() >= 0:
-		first = 1 - _blow.striker()
+	var striker := _blow.striker() if _blow.striker() >= 0 else _fist.striker()
+	if live and paired and striker >= 0:
+		first = 1 - striker
 	var staged := false
 	for slot in _figs.size():
 		var i := 1-slot if first == 1 else slot
@@ -3349,6 +3366,8 @@ func _stage_cast() -> void:
 		fig.staged = not show.is_empty()
 		staged = staged or fig.staged
 		_pose_fighter(fig,0.0,show if fig.staged else (contacts[i] if paired else {}))
+	if live:
+		brain.seen_gap = PunchFlow.apart(_figs, _tick) if paired else -1.0
 	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
 	# corpos se afastam onde um entrou no outro, já com os ossos do tamanho certo.
 	_steady_bodies(corner)
@@ -3709,6 +3728,9 @@ var _tie := Clinch.new()
 ## Golpe de corpo inteiro gravado, em pé.
 const StrikeFlow := preload("res://scripts/ui/fight2d/strike_flow_3d.gd")
 var _blow := StrikeFlow.new()
+## Soco de corpo inteiro gravado, em pé, no MMA e no boxe.
+const PunchFlow := preload("res://scripts/ui/fight2d/punch_flow_3d.gd")
+var _fist := PunchFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
 var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
@@ -4793,6 +4815,7 @@ func _turn_venue() -> void:
 	for feet in _tie._steps:
 		feet.follow_mat(was, now)
 	_blow.follow_mat(was, now)
+	_fist.follow_mat(was, now)
 	_reel.follow_mat(was, now)
 	for f: Dictionary in _figs:
 		for pin: Variant in (f.get("steady", {}) as Dictionary).get("pins", []):
