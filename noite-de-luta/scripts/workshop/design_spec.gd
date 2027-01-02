@@ -12,6 +12,7 @@ extends RefCounted
 ##   chave  verdadeiro ou falso
 ##   texto  max (letras)
 ##   imagem o resumo de uma imagem da Oficina (WorkshopImages)
+##   musica [nome, artista, número da faixa, batidas por minuto]
 ##   itens  uma lista de peças, cada uma com a ficha que `ficha` (peça -> campos) devolve; `novos` são as que
 ##          dá para criar [[peça, nome]], `rotulo` (peça -> texto) é o nome na lista e `max` é quantas cabem
 ##
@@ -53,6 +54,11 @@ static func measured(f: Dictionary, unit := "", times := 1.0) -> Dictionary:
 
 static func image(k: String, title: String, group := "", hint := "") -> Dictionary:
 	return {"k": k, "nome": title, "tipo": "imagem", "ini": "", "grupo": group, "dica": hint}
+
+
+## A música de entrada: [nome, artista, número da faixa, batidas por minuto], ou [] para deixar a do atleta.
+static func song(k: String, title: String, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "musica", "ini": [], "grupo": group, "dica": hint}
 
 
 static func items(k: String, title: String, most: int, fresh: Array, sheet: Callable, label: Callable, group := "", hint := "") -> Dictionary:
@@ -117,6 +123,16 @@ static func value(f: Dictionary, v: Variant) -> Variant:
 			return s if s.length() <= int(f.max) and Names._text_ok(s) else null
 		"imagem":
 			return v if v is String and (v == "" or (v as String).length() == 20 and (v as String).is_valid_hex_number()) else null
+		"musica":
+			if not v is Array or (v as Array).size() not in [0, 4]:
+				return null
+			if (v as Array).is_empty():
+				return []
+			if not v[0] is String or not v[1] is String or typeof(v[2]) not in [TYPE_INT, TYPE_FLOAT] or typeof(v[3]) not in [TYPE_INT, TYPE_FLOAT]:
+				return null
+			var name_ := String(v[0]).strip_edges().left(80)
+			var by := String(v[1]).strip_edges().left(60)
+			return [name_, by, clampi(int(v[2]), 0, 9_999_999_999), clampi(int(v[3]), 0, 260)] if name_ != "" and Names._text_ok(name_) and Names._text_ok(by) else null
 		"itens":
 			if not v is Array:
 				return null
@@ -226,6 +242,8 @@ static func shown(f: Dictionary, v: Variant) -> String:
 			return String(v)
 		"imagem":
 			return I18n.t("Trocar") if String(v) != "" else I18n.t("Escolher")
+		"musica":
+			return String(v[0]) if (v as Array).size() == 4 else I18n.t("Do atleta")
 		"itens":
 			return "%d/%d" % [(v as Array).size(), int(f.max)]
 		"num":

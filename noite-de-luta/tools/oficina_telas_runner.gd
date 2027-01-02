@@ -147,3 +147,74 @@ func _cena_calcao() -> void:
 	s._turn_to("Corte")
 	await _live(20)
 	await _shot("oficina_calcao_corte")
+
+
+## O treino repetindo golpe, combinação e queda, e as grades de golpes.
+func _cena_golpes() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "golpes"})
+	await _live(70)
+	await _shot("oficina_golpes_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.presets("golpes")[2]
+	s._choose(row.id)
+	s._open_editor(row)
+	await _live(50)
+	await _shot("oficina_golpes_jeito")
+	s._turn_to("Combinações")
+	await _live(50)
+	await _shot("oficina_golpes_combos")
+	s._add_item(DesignSpec.field(Workshop.fields("golpes"), "combos"), {"g1": "jab", "g2": "direto", "g3": "gancho_figado", "b3": false})
+	await _live(44)
+	await _shot("oficina_golpes_combo")
+	s._open_page(DesignSpec.field(s._target_fields(), "g4"))
+	await _live(30)
+	await _shot("oficina_golpes_grade")
+	s._change("g4", "chute_alto")
+	await _live(70)
+	await _shot("oficina_golpes_grade2")
+	s.editor_back()
+	s.editor_back()
+	s._turn_to("Agarrado")
+	await _live(70)
+	await _shot("oficina_golpes_agarrado")
+
+
+func _cena_movimento() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "movimento"})
+	await _live(70)
+	await _shot("oficina_movimento_lista")
+	var s: BaseScreen = UIManager.current()
+	for n in [0, 9]:
+		var row: Dictionary = Workshop.presets("movimento")[n]
+		s._choose(row.id)
+		s._open_editor(row)
+		await _live(60)
+		await _shot("oficina_movimento_%s" % row.id)
+		s._turn_to("Pés")
+		await _live(20)
+		await _shot("oficina_movimento_%s_pes" % row.id)
+		s._leave()
+		await _live(4)
+
+
+func _cena_noite() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "noite"})
+	await _live(90)
+	await _shot("oficina_noite_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.presets("noite")[int(_arg("noite", "8"))]
+	s._choose(row.id)
+	s._open_editor(row)
+	await _live(150)
+	await _shot("oficina_noite_entrada")
+	s._turn_to("Antes da luta")
+	await _live(60)
+	await _shot("oficina_noite_canto")
+	s._turn_to("Vitória")
+	await _live(70)
+	await _shot("oficina_noite_vitoria")
+	await _live(50)
+	await _shot("oficina_noite_vitoria2")

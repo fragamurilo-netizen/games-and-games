@@ -307,6 +307,33 @@ static func of(look: Dictionary) -> Dictionary:
 
 # --- No atleta ---------------------------------------------------------------------------------
 
+## Veste a criação no atleta. {} devolve o conjunto que o jogo dá a ele.
+static func put_on(f: Fighter, raw: Dictionary) -> void:
+	var d := clean(raw)
+	if d.is_empty():
+		f.look.erase("calcao")
+	else:
+		f.look["calcao"] = d
+
+
+## O calção que ele usa hoje, em ficha: a criação dele ou o conjunto do jogo traduzido.
+static func taken_from(f: Fighter, w: GameWorld) -> Dictionary:
+	if not of(f.look).is_empty():
+		return clean(of(f.look))
+	var kit := Wardrobe.fight_kit(w, f, true)
+	var cloth: Color = kit.color
+	var trim: Color = kit.trim
+	var ink: Color = kit.thread
+	var edge := clampi(int(f.look.get("sh_edge", 0)), 0, 3)
+	var tones := Wardrobe.tones(cloth, ink, kit.pattern) if int(kit.pattern) >= Wardrobe.ALL_OVER else []
+	var hex := func(c: Color) -> String: return "#" + c.to_html(false)
+	return clean({"pano": hex.call(cloth), "pano2": hex.call(trim), "cos": hex.call(trim if kit.band else cloth.lightened(0.05)), "vivo": hex.call(trim),
+		"linha": hex.call([ink, trim, Color("#F6ECD6"), Color("#DCAD49")][edge]), "topo": hex.call(cloth.darkened(0.1)), "corte": kit.cut, "tecido": kit.fabric,
+		"lateral": kit.stripe, "estampa": kit.pattern, "tinta": hex.call(tones[0] if not tones.is_empty() else ink), "tinta2": hex.call(tones[1] if not tones.is_empty() else trim),
+		"traco": [0.65, 1.0, 1.82].find(kit.width), "comp": float(f.look.get("sh_length", 1.0)), "folga": float(f.look.get("sh_fit", 1.0)),
+		"recorte": int(f.look.get("sh_panel", 0)), "frisos": edge > 0})
+
+
 ## Põe a criação por cima do conjunto que o jogo daria ao atleta (Wardrobe.fight_kit).
 static func dress(own: Dictionary, kit: Dictionary, w: GameWorld, f: Fighter) -> Dictionary:
 	var d := full(own)

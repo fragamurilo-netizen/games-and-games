@@ -89,6 +89,23 @@ static func shuffle(kind: String, group: String, rng: RandomNumberGenerator, now
 	return DesignSpec.random(fields(kind).filter(func(f: Dictionary) -> bool: return f.grupo == group), rng, now)
 
 
+# --- No atleta ---------------------------------------------------------------------------------
+
+## Veste a criação no atleta. {} devolve o que o jogo dá a ele.
+static func put_on(kind: String, f: Fighter, data: Dictionary) -> void:
+	book(kind).call(&"put_on", f, data)
+
+
+## O que o atleta tem hoje, para abrir no editor ou guardar na Oficina.
+static func taken_from(kind: String, f: Fighter, w: GameWorld) -> Dictionary:
+	match kind:
+		"calcao":
+			return ShortsDesign.taken_from(f, w)
+		"rosto":
+			return FaceDesign.taken_from(f, w)
+	return book(kind).call(&"taken_from", f)
+
+
 static func has_thumb(kind: String) -> bool:
 	return book(kind).has_method(&"thumb")
 

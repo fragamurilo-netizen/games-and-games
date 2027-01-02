@@ -12,6 +12,10 @@ var torn := Vector4.ZERO:
 		_tear()
 var scene := ""
 var _edge := ColorRect.new()
+## O atleta que está sendo editado; sem ele, um modelo de cada corpo.
+var _world := GameWorld.new()
+var _who: Fighter
+const MODELS := [["m", "Homem"], ["f", "Mulher"]]
 
 
 static func make(kind: String) -> StudioStage:
@@ -20,6 +24,10 @@ static func make(kind: String) -> StudioStage:
 			return StudioFight.new()
 		"calcao", "rosto":
 			return StudioBody.new()
+		"golpes", "movimento":
+			return StudioSpar.new()
+		"noite":
+			return StudioNight.new()
 	return StudioFight.new()
 
 
@@ -55,6 +63,56 @@ func show_scene(key: String) -> void:
 	scene = key
 
 
+func cast(w: GameWorld, f: Fighter) -> void:
+	_world = w if w != null else GameWorld.new()
+	_who = Fighter.from_dict(f.to_dict())
+
+
+static func sample(sex: String) -> Fighter:
+	var f := Fighter.new()
+	f.id = 3 if sex == "m" else 4
+	f.first = "Davi" if sex == "m" else "Lia"
+	f.last = "Silva"
+	f.nation = "BRA"
+	f.sex = sex
+	f.face_seed = 77123 if sex == "m" else 40211
+	f.height_cm = 178 if sex == "m" else 168
+	f.reach_cm = 182 if sex == "m" else 170
+	f.natural_kg = 80.0 if sex == "m" else 61.0
+	f.base = "muay_thai"
+	f.birth_year = 2026 - 27
+	return f
+
+
+## O parceiro de treino do atleta da cena: do mesmo sexo e porte, com outra cara.
+static func partner(f: Fighter) -> Fighter:
+	var p := sample(f.sex)
+	p.id = f.id + 7001
+	p.first = "Caio" if f.sex == "m" else "Bia"
+	p.last = "Rocha"
+	p.face_seed = 90817 if f.sex == "m" else 51993
+	p.nation = "USA"
+	p.base = "boxe"
+	p.natural_kg = f.natural_kg
+	p.division = f.division
+	p.look["sh_c"] = 1
+	return p
+
+
+## O rosto da luta sai do retrato, lido em segundo plano na primeira vez: a cena espera por ele (até 2,5 s), senão o
+## atleta trocaria de cara com ela aberta.
+var _met := -1.0
+
+
+func _faces(list: Array, delta: float) -> bool:
+	if _met < 0.0:
+		_met = 0.0
+		for f: Fighter in list:
+			HumanPortrait.ensure(f, _world)
+	_met += delta
+	return HumanPortrait._queue.is_empty() or _met > 2.5
+
+
 ## A criação que o palco mostra agora, inteira ou só com o que muda.
 func wear(_kind: String, _data: Dictionary) -> void:
 	pass
@@ -62,6 +120,11 @@ func wear(_kind: String, _data: Dictionary) -> void:
 
 ## O editor abriu este grupo de ajustes: o palco mostra a parte que eles mudam.
 func turn_to(_group: String) -> void:
+	pass
+
+
+## O ajuste `k` acabou de abrir ou mudar, dentro da peça `item` da lista quando há uma (-1 = fora de lista).
+func point(_k: String, _item: int) -> void:
 	pass
 
 

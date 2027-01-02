@@ -561,6 +561,9 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 ## A cor da roupa de apresentação também acompanha a entrada. A versão de
 ## título tem prioridade enquanto o atleta não escolher o conjunto pessoal.
 static func walk_colors(w: GameWorld, f: Fighter, rig: Rig2D) -> Array[Color]:
+	var own := NightDesign.cloth(f)
+	if not own.is_empty():
+		return own
 	var team := w.team(f.team_id) if w != null and f.team_id >= 0 else null
 	var shirt := team.color1 if team != null else rig.shorts.darkened(0.2)
 	var trim := team.color2 if team != null else rig.corner

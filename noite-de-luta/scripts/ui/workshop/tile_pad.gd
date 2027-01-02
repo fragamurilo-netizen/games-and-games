@@ -11,6 +11,8 @@ var _now: Variant
 var _tiles: Array = []
 var _queue: Array = []
 var _grid: GridContainer
+var _want := ""
+var _family := ""
 
 
 ## `draw_one`: opção -> Texture2D, ou Callable() para grade só de nomes.
@@ -23,6 +25,7 @@ static func make(f: Dictionary, now: Variant, column: float, act: Callable) -> T
 	var ops: Array = f.ops
 	if ops.size() > SEARCH_FROM:
 		v._search()
+		v._families(ops)
 	v._grid = GridContainer.new()
 	v._grid.add_theme_constant_override(&"h_separation", 8)
 	v._grid.add_theme_constant_override(&"v_separation", 8)
@@ -71,7 +74,7 @@ func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
 		b.custom_minimum_size.y = UITokens.H_BUTTON_SM
 	b.pressed.connect(_choose.bind(b, op[0]))
 	_grid.add_child(b)
-	_tiles.append([b, op[0], words.to_lower()])
+	_tiles.append([b, op[0], words.to_lower(), String(op[2]) if op.size() > 2 else ""])
 
 
 func _choose(b: Button, v: Variant) -> void:
@@ -90,10 +93,40 @@ func _search() -> void:
 	line.custom_minimum_size.y = 56
 	line.clear_button_enabled = true
 	line.text_changed.connect(func(words: String):
-		var want := words.strip_edges().to_lower()
-		for it: Array in _tiles:
-			(it[0] as Button).visible = want == "" or String(it[2]).contains(want))
+		_want = words.strip_edges().to_lower()
+		_sift())
 	add_child(line)
+
+
+func _sift() -> void:
+	for it: Array in _tiles:
+		(it[0] as Button).visible = (_want == "" or String(it[2]).contains(_want)) and (_family == "" or it[3] == _family)
+
+
+## Opção com família (golpe de mão, chute, joelho, cotovelo) ganha um botão por família.
+func _families(ops: Array) -> void:
+	var names: Array[String] = []
+	for op: Array in ops:
+		if op.size() > 2 and not String(op[2]) in names:
+			names.append(op[2])
+	if names.size() < 2:
+		return
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", 8)
+	row.add_theme_constant_override(&"v_separation", 8)
+	var group := ButtonGroup.new()
+	group.allow_unpress = true
+	for name_ in names:
+		var b := UIKit.button(I18n.t(name_), "ChipButton")
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size.y = 46
+		b.toggled.connect(func(on: bool):
+			if on or _family == name_:
+				_family = name_ if on else ""
+				_sift())
+		row.add_child(b)
+	add_child(row)
 
 
 func show_value(v: Variant) -> void:

@@ -16,3 +16,7 @@ static func clean(raw: Variant) -> Dictionary:
 
 static func put_on(_f: Fighter, _raw: Variant) -> void:
 	pass
+
+
+static func taken_from(_f: Fighter, _w: GameWorld) -> Dictionary:
+	return {}

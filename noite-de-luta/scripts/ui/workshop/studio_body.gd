@@ -7,7 +7,6 @@ extends StudioStage
 signal moved(by: Vector2)
 
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-const MODELS := [["m", "Homem"], ["f", "Mulher"]]
 ## Onde a câmera olha e quantos decímetros cabem na altura do quadro.
 const FRAMES := {"corpo": [9.0, 19.5], "calcao": [9.6, 9.2], "perto": [8.6, 6.4], "rosto": [15.9, 4.2], "busto": [14.6, 7.0]}
 
@@ -21,8 +20,6 @@ var hold := false
 var angle := 0.0
 var zoom := 1.0
 
-var _world := GameWorld.new()
-var _who: Fighter
 var _kind := ""
 var _data := {}
 var _view: SubViewport
@@ -49,10 +46,8 @@ func _init() -> void:
 	angle = 0.42
 
 
-## O atleta que está sendo editado; sem ele, um modelo de cada corpo.
 func cast(w: GameWorld, f: Fighter) -> void:
-	_world = w if w != null else GameWorld.new()
-	_who = Fighter.from_dict(f.to_dict())
+	super(w, f)
 	scene = ""
 
 
@@ -82,22 +77,6 @@ func _ready() -> void:
 	resized.connect(_look)
 	if not _data.is_empty():
 		_dress(false)
-
-
-static func sample(sex: String) -> Fighter:
-	var f := Fighter.new()
-	f.id = 3 if sex == "m" else 4
-	f.first = "Davi" if sex == "m" else "Lia"
-	f.last = "Silva"
-	f.nation = "BRA"
-	f.sex = sex
-	f.face_seed = 77123 if sex == "m" else 40211
-	f.height_cm = 178 if sex == "m" else 168
-	f.reach_cm = 182 if sex == "m" else 170
-	f.natural_kg = 80.0 if sex == "m" else 61.0
-	f.base = "muay_thai"
-	f.birth_year = 2026 - 27
-	return f
 
 
 func wear(kind: String, data: Dictionary) -> void:

@@ -313,9 +313,9 @@ func _set_stage() -> void:
 	else:
 		_drop_stage()
 		_stage = next
+		if params.get("fighter") is Fighter:
+			_stage.cast(params.get("world"), params.fighter)
 		if _stage is StudioBody:
-			if params.get("fighter") is Fighter:
-				(_stage as StudioBody).cast(params.get("world"), params.fighter)
 			(_stage as StudioBody).moved.connect(_drag_layer)
 		_seat()
 	_stage_kind = _kind
@@ -530,7 +530,10 @@ func _wire(list: SpecList) -> SpecList:
 		if (_draft[f.k] as Array).size() >= int(f.max):
 			UIManager.toast(I18n.t("Cabem até %d. Apague uma para criar outra.") % int(f.max))
 			return
-		_go_to(f))
+		if (f.novos as Array).size() == 1:
+			_add_item(f, f.novos[0][0])
+		else:
+			_go_to(f))
 	return list
 
 
@@ -563,7 +566,14 @@ func _change(k: String, v: Variant) -> void:
 		(_list as SpecList).sync(t)
 	if is_instance_valid(_stage) and not _item.is_empty() and k in ["x", "perna"] and _stage is StudioBody:
 		(_stage as StudioBody).face_layer(t)
+	_show_field(k)
 	_sync_undo()
+
+
+## O palco repete o que está sendo mexido: o golpe, a combinação, o gesto.
+func _show_field(k: String) -> void:
+	if is_instance_valid(_stage) and _stage_kind == _kind:
+		_stage.point(k, _item[1] if not _item.is_empty() else -1)
 
 
 func _undo() -> void:
@@ -671,7 +681,13 @@ func _open_page(f: Dictionary) -> void:
 		"imagem":
 			_bring_image(f.k)
 			return
+		"musica":
+			SongPicker.ask(_target()[f.k], func(song: Array):
+				_change(f.k, song)
+				_show_draft())
+			return
 	_go_to(f)
+	_show_field(f.k)
 
 
 func _go_to(f: Dictionary) -> void:
@@ -772,6 +788,7 @@ func _enter_item(f: Dictionary, i: int) -> void:
 	_item = [f, i, (_draft[f.k] as Array)[i].get("tipo")]
 	scroll().scroll_vertical = 0
 	refresh()
+	_show_field(f.k)
 	if _stage is StudioBody:
 		(_stage as StudioBody).face_layer(_target())
 	_first_focus.call_deferred()
