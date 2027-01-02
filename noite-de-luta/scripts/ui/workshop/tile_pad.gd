@@ -13,6 +13,10 @@ var _queue: Array = []
 var _grid: GridContainer
 var _want := ""
 var _family := ""
+## O desenho já tem as cores dele: não escurece na opção escolhida.
+var colored := false
+## Desenho com detalhe, que pede uma peça maior.
+var _roomy := false
 
 
 ## `draw_one`: opção -> Texture2D, ou Callable() para grade só de nomes.
@@ -34,6 +38,8 @@ func _fill(f: Dictionary, now: Variant, column: float, act: Callable) -> TilePad
 	_grid.add_theme_constant_override(&"v_separation", 8)
 	var drawn: bool = _draw_one.is_valid()
 	var named: bool = drawn and bool(f.get("nomes", false))
+	colored = bool(f.get("colorido", false))
+	_roomy = bool(f.get("largo", false))
 	_grid.columns = maxi(2, floori((column + 8.0) / (_least(drawn, named) + 8.0)))
 	add_child(_grid)
 	for op: Array in ops:
@@ -44,7 +50,7 @@ func _fill(f: Dictionary, now: Variant, column: float, act: Callable) -> TilePad
 
 ## Largura mínima de uma peça da grade.
 func _least(drawn: bool, named: bool) -> float:
-	return 150.0 if not drawn else (112.0 if named else 84.0)
+	return 150.0 if not drawn else (118.0 if _roomy else 112.0 if named else 84.0)
 
 
 func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
@@ -66,10 +72,10 @@ func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if named else VERTICAL_ALIGNMENT_CENTER
-		b.custom_minimum_size = Vector2(0, roundf(wide * (0.86 if named else 0.92)))
-		b.add_theme_constant_override(&"icon_max_width", roundi(wide * (0.5 if named else 0.74)))
+		b.custom_minimum_size = Vector2(0, roundf(wide * (1.0 if _roomy else (0.86 if named else 0.92))))
+		b.add_theme_constant_override(&"icon_max_width", roundi(wide * (0.64 if _roomy else (0.5 if named else 0.74))))
 		# O desenho claro escurece na opção escolhida, que é papel; a bandeira fica com as cores dela.
-		var on := Color.WHITE if named else Color("#17181c")
+		var on := Color.WHITE if named or colored else Color("#17181c")
 		for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_focus_color"]:
 			b.add_theme_color_override(state, Color.WHITE)
 		for state: StringName in [&"icon_pressed_color", &"icon_hover_pressed_color"]:

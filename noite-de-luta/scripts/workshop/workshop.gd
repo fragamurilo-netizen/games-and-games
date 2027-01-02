@@ -26,6 +26,7 @@ const KINDS := {
 	"movimento": ["Movimentação", "Movimentação", false],
 	"golpes": ["Jogo de golpes", "Golpes", false],
 	"noite": ["Noite de luta", "Noite de luta", false],
+	"logo": ["Logo", "Logos", false],
 	"competicao": ["Competição", "Competições", false],
 	"transmissao": ["Transmissão", "Transmissão", true],
 	"filtro": ["Filtro", "Filtros", true],
@@ -57,6 +58,8 @@ static func book(kind: String) -> GDScript:
 			return StrikesDesign
 		"noite":
 			return NightDesign
+		"logo":
+			return LogoDesign
 		"competicao":
 			return LeagueSheet
 		"transmissao":
@@ -212,6 +215,8 @@ static func _images(sheet: Array, data: Dictionary) -> Array:
 	for f: Dictionary in sheet:
 		if f.tipo == "imagem" and String(data.get(f.k, "")) != "":
 			out.append(data[f.k])
+		elif f.has("criar"):
+			out.append_array(_images(fields(f.criar), data.get(f.k, {})))
 		elif f.tipo == "itens":
 			for it: Dictionary in data.get(f.k, []):
 				out.append_array(_images((f.ficha as Callable).call(it), it))

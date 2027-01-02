@@ -10,8 +10,8 @@ extends BaseScreen
 ## `accept` editam um atleta: o editor já abre com o que ele faz hoje e Aplicar entrega o resultado a `accept`.
 ## Com `accept` e `data`, edita uma ficha solta (a de um pacote) do mesmo jeito.
 
-const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "competicao", "transmissao", "filtro", "camera"]
-const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "corpo": "boxe", "tinta": "boxe", "golpes": "luta", "movimento": "arcade", "noite": "noite",
+const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "logo", "competicao", "transmissao", "filtro", "camera"]
+const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "corpo": "boxe", "tinta": "boxe", "golpes": "luta", "movimento": "arcade", "noite": "noite", "logo": "torneio",
 	"competicao": "torneio", "transmissao": "noite", "filtro": "luta", "camera": "campanha"}
 const Sheets := preload("res://scripts/ui/workshop/library_sheets.gd")
 const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
@@ -66,6 +66,7 @@ func setup(p: Dictionary) -> void:
 func _begin(p: Dictionary) -> void:
 	screen_title = I18n.t("Oficina")
 	_kind = String(p.get("kind", ""))
+	LogoDesign.house = p.get("casa", LogoDesign.SAMPLE)
 	if _kind != "" and not Workshop.KINDS.has(_kind):
 		_kind = ""
 	if _kind != "":
@@ -88,6 +89,10 @@ func _lent() -> bool:
 
 func on_show() -> void:
 	super.on_show()
+	if _stage == null:
+		# Quem volta de outro editor encontra o palco desmontado.
+		_wait = 0.0
+		set_process(true)
 	_try(_shown_data())
 	_first_focus.call_deferred()
 
@@ -392,6 +397,8 @@ func _drop_stage() -> void:
 
 
 func _try(data: Dictionary) -> void:
+	if _kind == "logo":
+		LogoDesign.now = data
 	if is_instance_valid(_stage) and _stage_kind == _kind:
 		_stage.wear(_kind, data)
 
@@ -969,6 +976,9 @@ func _open_page(f: Dictionary) -> void:
 		"imagem":
 			_bring_image(f.k)
 			return
+		"pronto":
+			_make_inside(f)
+			return
 		"musica":
 			SongPicker.ask(_target()[f.k], func(song: Array):
 				_change(f.k, song)
@@ -976,6 +986,22 @@ func _open_page(f: Dictionary) -> void:
 			return
 	_go_to(f)
 	_show_field(f.k)
+
+
+## A criação que mora dentro desta (o logo da liga) abre no editor dela, por cima deste. Já tendo uma, dá para tirar.
+func _make_inside(f: Dictionary) -> void:
+	var was: Dictionary = _target()[f.k]
+	var done := func(data: Dictionary) -> void:
+		_change(f.k, data)
+		_show_draft()
+	var go := func() -> void:
+		var casa := LeagueSheet.who(LeagueSheet.rehearse(_draft, String(params.get("house", "")), bool(params.get("fict", true))).sheet)
+		var start: Dictionary = was if not was.is_empty() else LogoDesign.suggest(casa, 1, 0)[0]
+		UIManager.push("workshop", {"kind": f.criar, "data": start, "casa": casa, "title": casa.nome, "accept": done})
+	if was.is_empty():
+		go.call()
+		return
+	PickSheet.open(f.nome, [["editar", I18n.t("Editar")], ["tirar", I18n.t("Tirar")]], "", func(key: String): go.call() if key == "editar" else done.call({}))
 
 
 func _go_to(f: Dictionary) -> void:
@@ -1007,7 +1033,7 @@ func _page_head(words: String, tools: Array = []) -> HBoxContainer:
 func _field_page(c: VBoxContainer) -> void:
 	var f := _open_field
 	var k := String(f.k)
-	c.add_child(_page_head(I18n.t("Criar") + ": " + I18n.t(f.nome).to_lower() if f.tipo == "itens" else I18n.t(f.nome)))
+	c.add_child(_page_head(I18n.t("Criar") + ": " + DesignSpec.word(f.nome).to_lower() if f.tipo == "itens" else DesignSpec.word(f.nome)))
 	c.add_child(UIKit.gap(8))
 	match String(f.tipo):
 		"cor":

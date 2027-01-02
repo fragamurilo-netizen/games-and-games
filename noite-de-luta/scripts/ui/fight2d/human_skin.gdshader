@@ -592,6 +592,9 @@ void fragment() {
 	// Variação larga de cor: sangue nas extremidades e no rosto, mais oliva no tronco.
 	// Variação em centímetros presa ao molde, sem contaminar o mapa escaneado.
 	float blot = hn(tp * 2.1 + skin_phase * 21.) * .67 + hn(tp * 5.3 + skin_phase * 59.) * .33 - .5;
+	// Base no corpo todo, como em noite de evento: a pele fica mais lisa e um pouco mais quente.
+	blot *= 1. - .70 * glam;
+	base *= mix(vec3(1.), vec3(1.07, 1.0, .945), glam);
 	float arm_end = COLOR.r * smoothstep(3.58, 4.56, abs(tp.z));
 	float foot_end = lower * (1. - smoothstep(-7.78,-6.84,tp.y));
 	float tips = max(arm_end, foot_end);
@@ -620,7 +623,7 @@ void fragment() {
 	float pigment = grain > 0. ? hn(tp * vec3(12., 9., 12.) + skin_phase * 79.) - .5 : 0.;
 	// A melanina absorve mais o azul. A variação fina não altera
 	// o tom médio, inclusive quando a câmera afasta e some o grão.
-	float melanin = (pigment * grain + .57 * blot) * (1. - .8 * face * scanned);
+	float melanin = (pigment * grain * (1. - .6 * glam) + .57 * blot) * (1. - .8 * face * scanned);
 	base *= 1. + vec3(.037,.068,.086) * melanin;
 	base *= 1. + (.16 * fibers * fine_k + .052 * pigment * grain) * (1. - .65 * scanned * face);
 	base *= 1. + vec3(.13, .22, .26) * stain;
@@ -694,7 +697,17 @@ void fragment() {
 			// cinza na testa. A claridade passa inteira; do desvio de cor fica menos da metade, fora o lábio.
 			vec3 apart = map.rgb * scan_gain / max(tone.rgb, vec3(.004));
 			float apart_l = dot(apart, vec3(.3, .6, .1));
-			map.rgb = mix(vec3(apart_l), apart, mix(.42, .66, mouth)) * bare;
+			// No estúdio a luz vem de frente e de lado e já faz a sombra da órbita e da bochecha. Inteira, a da foto entrava
+			// duas vezes: o olho virava um buraco e a pele manchava.
+			float twice = (1. - ceiling_lit) * (.24 + .40 * spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.34, .19))) * (1. - mouth);
+			float eased = pow(clamp(apart_l, .02, 1.), 1. - twice);
+			apart *= apart_l < 1. ? eased / max(apart_l, .02) : 1.;
+			apart_l = dot(apart, vec3(.3, .6, .1));
+			// A mecha solta que na foto cai sobre a bochecha dela não é pele: na borda do mapa o escuro volta para o tom do rosto.
+			float stray = lash_k * smoothstep(.125, .165, abs(fuv.x - .5)) * (1. - brow_band(fuv) * smoothstep(.185, .165, abs(fuv.x - .5)));
+			apart *= mix(1., clamp(.90 / max(apart_l, .02), 1., 8.), stray);
+			apart_l = dot(apart, vec3(.3, .6, .1));
+			map.rgb = mix(vec3(apart_l), apart, mix(.42, .66, mouth) * (1. - .7 * stray)) * bare;
 			// O fio não devolve o reflexo frio da pele: com ele a sobrancelha castanha aparecia azul.
 			painted_fur = scan * smoothstep(.30, .62, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		} else {
@@ -782,7 +795,7 @@ void fragment() {
 		float arch_l = dot(map.rgb, vec3(.3, .6, .1));
 		float arch_h = dot(brow_tint.rgb, vec3(.3, .6, .1));
 		vec3 arch_c = mix(brow_tint.rgb, vec3(1.14, .97, .84) * arch_h, .4) * min(1., .80 * arch_l / max(arch_h, .01));
-		map.rgb = mix(map.rgb, mix(bare, arch_c, .94 * smoothstep(.03, .80, darker)), arch_k);
+		map.rgb = mix(map.rgb, mix(bare, arch_c, mix(.94, .72 + .16 * lash_k, min(pure_map, 1.)) * smoothstep(mix(.03, .10, min(pure_map, 1.)), .80, darker)), arch_k);
 		painted_fur = max(painted_fur, max(arch_k * smoothstep(.03, .80, darker), .6 * seen_beard) * scan);
 		if (lash_k > .0) {
 			float band = lash_k * brow_band(fuv) * smoothstep(.45, .90, map.a);
@@ -815,7 +828,8 @@ void fragment() {
 	}
 	if (under_locks > .0 && tp.y > 6.9) {
 		// Debaixo das mechas compridas o couro está na sombra delas, da cor da raiz: nem têmpora raspada nem risca cinza.
-		float rooty = smoothstep(-.03, .07, hair_edge(tp)) * under_locks;
+		// Preso, não há mecha por cima: sem isto a orelha e a costeleta saíam pretas.
+		float rooty = smoothstep(-.03, .07, hair_edge(tp)) * under_locks * (1. - step(.5, tie.w));
 		base = mix(base, lock_root.rgb * (.55 + .5 * hn(tp * vec3(40., 16., 40.))), .92 * rooty);
 		painted_fur = max(painted_fur, rooty);
 	}
@@ -1156,7 +1170,7 @@ void fragment() {
 		// As camadas de fio se fazem sombra e aparecem mais escuras: a raiz pintada acompanha, senão o degradê vira um corte.
 		// O couro entre os fios recebe pouca luz e perde o laranja: sem isto ele brilhava por dentro do cabelo escuro.
 		base *= mix(vec3(1.), mix(vec3(.42, .36, .34), vec3(.66, .62, .62), clipped), clamp(fill, 0., 1.) * (1. - photo_hair) * (1. - laid));
-		base = mix(base, hair_root * mix(mix(.30 + .66 * scalp.r, .52 + .30 * speck, clipped), .80 + .50 * scalp.r, laid), clamp(rooted * mix(mix(.74, .80, clipped), .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
+		base = mix(base, hair_root * mix(mix(.30 + .66 * scalp.r, .52 + .30 * speck, clipped), .54 + .52 * scalp.r, laid), clamp(rooted * mix(mix(.74, .80, clipped), .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
 		// A raiz continua sobre a testa até o primeiro fio. Nessa faixa,
 		// as mechas bloqueiam a luz do teto e a película que reflete o suor.
 		if (tp.y > 7.58 && tp.x > .55 && hair_a.x > .052) {
@@ -1227,6 +1241,8 @@ void fragment() {
 		base = mix(base, hair_tint.rgb * .9, thick * mix(.13, .05 + .60 * thread, near * dots * .8 + near * .2));
 	}
 
+	// O rosto lido da foto não passa pela conta de cima: a base chega nele aqui, para não ficar mais pálido que o colo.
+	base *= mix(vec3(1.), vec3(1.07, 1.0, .945), glam * scan);
 	// Pelos e detalhes da pele no mesmo referencial dos marcos de HumanFit.
 	vec3 q = (tp - vec3(.7, 7.283, 0.)) * .5;
 	vec2 eye = vec2(abs(tp.z) - .31, tp.y - 7.283);
@@ -1255,9 +1271,9 @@ void fragment() {
 			float liner = feature(vec2(eye.x - .030, upper), vec2(.170, .020));
 			float wing = feature(vec2(eye.x - .165, upper - .005 - .5 * (eye.x - .165)), vec2(.052, .017));
 			float shadow = feature(vec2(eye.x - .02, upper - .062), vec2(.190, .066));
-			accent *= mix(vec3(1.), vec3(.60, .47, .46), glam * .85 * shadow);
+			accent *= mix(vec3(1.), vec3(.80, .70, .68), glam * .8 * shadow);
 			accent *= 1. - glam * .72 * max(liner, wing);
-			accent *= mix(vec3(1.), vec3(1.02, .89, .90), glam * feature(vec2(abs(tp.z) - .46, tp.y - 6.99 - .35 * (abs(tp.z) - .46)), vec2(.20, .11)));
+			accent *= mix(vec3(1.), vec3(1.01, .94, .945), glam * feature(vec2(abs(tp.z) - .46, tp.y - 6.99 - .35 * (abs(tp.z) - .46)), vec2(.20, .11)));
 		}
 		accent *= 1. + vec3(.03,-.055,-.045) * blush * (complexion.y - .41) * (1. - beard);
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));

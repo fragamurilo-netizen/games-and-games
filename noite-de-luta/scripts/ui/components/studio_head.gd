@@ -61,6 +61,9 @@ func build(px: int) -> void:
 	if ink != null:
 		m.set_shader_parameter(&"has_ink", true)
 		m.set_shader_parameter(&"ink_map", ImageTexture.create_from_image(ink))
+	if pages.get("tracos") != null:
+		m.set_shader_parameter(&"traits_map", textures.tracos)
+		m.set_shader_parameter(&"traits", 1.0)
 	# O disco da íris fica no plano da fotografia, mesmo quando a malha
 	# contrai as pálpebras. O raio acompanha a largura da fenda palpebral.
 	if params.has("eye_focus"):

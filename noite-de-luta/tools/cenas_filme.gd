@@ -35,6 +35,13 @@ func _arg(k: String, d: String) -> String:
 	return d
 
 
+func _portraits_read() -> void:
+	var until := Time.get_ticks_msec() + 60000
+	while not HumanPortrait._queue.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	await process_frame
+
+
 func _has(k: String) -> bool:
 	return ("--" + k) in OS.get_cmdline_user_args()
 
@@ -307,6 +314,10 @@ func _initialize() -> void:
 	if _arg("ent", "") != "":
 		fa.look["entrance"] = _arg("ent", "").get_slice(",", 0)
 		fb.look["entrance"] = _arg("ent", "").get_slice(",", 1)
+	# No jogo o retrato dos dois e o de quem leva a placa já foram lidos quando a luta começa; sem isto o filme mostra o rosto da ficha.
+	for f: Fighter in [fa, fb]:
+		HumanPortrait.ensure(f, w)
+	await _portraits_read()
 	var st := FightStage2D.new()
 	if _has("boxe"):
 		st.setup_boxing(w, fa, fb)
@@ -335,6 +346,7 @@ func _initialize() -> void:
 	await process_frame
 	st.set_process(false)
 	view.set_process(false)
+	await _portraits_read()
 	view._hud.visible = _has("tv")
 	RenderingServer.render_loop_enabled = false
 	if caso == "entrada":

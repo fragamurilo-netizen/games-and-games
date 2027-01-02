@@ -2089,9 +2089,13 @@ func _ask_girl(n: int) -> void:
 
 
 func _girl_read(n: int) -> void:
-	if not is_inside_tree() or n != _girl_n or _girl_live or girl == null:
+	if not is_inside_tree() or girl == null:
 		return
-	_seat_girl(n)
+	if n == _girl_n:
+		# A do próximo intervalo já entra na fila: numa luta acelerada não dá tempo de pedir só depois.
+		_ask_girl(n + 1)
+		if not _girl_live:
+			_seat_girl(n)
 
 
 func _seat_girl(n: int) -> void:
@@ -10218,8 +10222,8 @@ func _promoter() -> Rig2D:
 	host.beard = host.face.get("beard_col", host.hair)
 	host._read_face()
 	host.dress_staff("promotor")
-	host.shirt = Color("#323E54")
-	host.shorts = Color("#212A39")
+	host.shirt = Color("#1C222E")
+	host.shorts = Color("#161B25")
 	host.trim = _org.lerp(Color("#CDAD63"), 0.52)
 	host.pose = _relaxed(host)
 	host.plant = true

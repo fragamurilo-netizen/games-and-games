@@ -7,6 +7,7 @@ const LOGO_COST := 5000.0
 
 var _style := 0
 var _icon := 0
+var _art := {}
 var _c1 := Color.WHITE
 var _c2 := Color.BLACK
 
@@ -17,6 +18,7 @@ func setup(p: Dictionary) -> void:
 	var t := world().user_team()
 	_style = GymLogo.styles_for(t).find(GymLogo.style_of(t))
 	_icon = t.logo_icon
+	_art = p.get("art", t.logo_art)
 	_c1 = t.color1
 	_c2 = t.color2
 
@@ -31,6 +33,7 @@ func _draft() -> Team:
 	t.color2 = _c2
 	t.logo_style = _style
 	t.logo_icon = _icon
+	t.logo_art = _art
 	t.kind = src.kind
 	return t
 
@@ -47,6 +50,7 @@ func refresh() -> void:
 	studio.configure(_draft(), func(chosen: Team):
 		_style = chosen.logo_style
 		_icon = chosen.logo_icon
+		_art = chosen.logo_art
 		_c1 = chosen.color1
 		_c2 = chosen.color2)
 	c.add_child(studio)
@@ -55,7 +59,7 @@ func refresh() -> void:
 	var cost_txt := "Salvar o logo" if free_change(t) else "Salvar · %s" % Fmt.money(LOGO_COST)
 	f.add_child(UIKit.button(cost_txt, "PrimaryButton", func():
 		var same := GymLogo.style_of(_draft()) == GymLogo.style_of(t)
-		same = same and (t.kind == "organizacao" or _icon == t.logo_icon)
+		same = same and (t.kind == "organizacao" or _icon == t.logo_icon) and _art == t.logo_art
 		if same and t.color1.is_equal_approx(_c1) and t.color2.is_equal_approx(_c2):
 			UIManager.toast("O logo continua igual.")
 			return
@@ -67,6 +71,7 @@ func refresh() -> void:
 		t.facilities["_logo"] = 1
 		t.logo_style = _style
 		t.logo_icon = _icon
+		t.logo_art = _art
 		t.color1 = _c1
 		t.color2 = _c2
 		w.add_news("equipe", "A %s apresenta o logo novo." % t.name, [], true)

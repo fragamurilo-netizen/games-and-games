@@ -226,6 +226,9 @@ func _hold_on(brain: FightStage2D, owner: int, grip: String, wall: bool, type: S
 		list = ["nuca"]
 	elif grip == "esgrima":
 		list = ["grade_dupla" if wall else "dividida"]
+	elif type == "golpe" and wall:
+		# Com as mãos trancadas atrás das coxas não se bate: ele sobe para a prensa antes.
+		list.erase("grade_perna")
 	if pin != "":
 		list = [pin]
 	if _name == "":
@@ -326,6 +329,12 @@ func _work(brain: FightStage2D, t: float, dt: float) -> Array:
 			# O puxão na nuca quebra a postura de quem está preso.
 			sway.z -= 0.17 * wave.y
 			hip.y -= 0.10 * u * wave.y
+		if grip == "grade":
+			# A prensa vem em ondas: de tempos em tempos ele firma o pé de trás e entra com tudo, e as costas do
+			# outro batem na tela um instante depois.
+			var surge := _shove(t - (0.0 if above else 0.07), 4.7, 0.2) * fresh
+			hip += Vector3(0.15 if above else 0.05, -0.10 if above else 0.03, 0.0) * u * surge
+			sway.z += (0.10 if above else -0.09) * surge
 		var head := Vector3(_wave(t * 1.1, s + 1.0) * 0.09, 0.0, _wave(t * 1.2, s + 4.0) * 0.07 + 0.78 * (heave.y - heave.x))
 		# A mão solta e pega de novo de vez em quando, nunca as duas juntas.
 		var regrip := Vector2(_shove(t, 3.1, s), _shove(t, 4.3, s + 0.41)) * fresh * (0.55 if above else 0.85)
