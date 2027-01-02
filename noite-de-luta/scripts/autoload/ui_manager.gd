@@ -15,6 +15,7 @@ const SCREENS := {
 	"athlete_home": "res://scripts/ui/screens/athlete_home_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
 	"promo": "res://scripts/ui/screens/promo_screen.gd",
+	"film": "res://scripts/ui/screens/film_screen.gd",
 	"athlete_create": "res://scripts/ui/screens/athlete_create_screen.gd",
 	"amateur": "res://scripts/ui/screens/amateur_screen.gd",
 	"amateur_hall": "res://scripts/ui/screens/hall_screen.gd",
@@ -35,6 +36,9 @@ const SCREENS := {
 	"free_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
 	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
+	"box_start": "res://scripts/ui/boxing/life/start_screen.gd",
+	"box_life": "res://scripts/ui/boxing/life/boxer_screen.gd",
+	"box_office": "res://scripts/ui/boxing/life/office_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"projects": "res://scripts/ui/screens/projects_screen.gd",
@@ -53,7 +57,8 @@ const SCREENS := {
 	"real_catalog": "res://scripts/ui/screens/real_catalog_screen.gd",
 	"world_editor": "res://scripts/ui/screens/world_editor_screen.gd",
 	"records": "res://scripts/ui/screens/records_screen.gd",
-	"look": "res://scripts/ui/screens/look_screen.gd",
+	"look": "res://scripts/ui/screens/creator_screen.gd",
+	"wardrobe": "res://scripts/ui/screens/look_screen.gd",
 	"photo_ref": "res://scripts/ui/screens/photo_reference_screen.gd",
 	"ink_reference": "res://scripts/ui/screens/ink_reference_screen.gd",
 	"photo_gallery": "res://scripts/ui/screens/photo_gallery_screen.gd",
@@ -66,6 +71,7 @@ const SCREENS := {
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
 	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
+	"athlete_edit": "res://scripts/ui/screens/athlete_edit_screen.gd",
 	"mods": "res://scripts/ui/screens/mods_screen.gd",
 	"mod_editor": "res://scripts/ui/screens/mod_editor_screen.gd",
 	"mod_guide": "res://scripts/ui/screens/mod_guide_screen.gd",
@@ -88,6 +94,7 @@ const SCREENS := {
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
 	"circuito": "res://scripts/ui/screens/circuit_screen.gd",
+	"mapa": "res://scripts/ui/screens/mapa_screen.gd",
 	"history": "res://scripts/ui/screens/history_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",
@@ -113,7 +120,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["athlete_turn", "laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "contender_night", "farewell", "amateur_table", "athlete_moves", "athlete_brands", "athlete_path"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "assistir", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "box_start", "box_life", "box_office", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall", "turn_pro", "amateur_table", "athlete_moves", "look", "contender_night", "athlete_path", "film", "athlete_turn", "farewell", "athlete_brands"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -1162,6 +1169,25 @@ func busy(text: String, hint: String = "", key: String = "") -> void:
 	await get_tree().process_frame
 
 
+## A mesma espera com uma cena no lugar da frase (a viagem da semana). Devolve quando ela já está desenhada.
+func busy_scene(scene: Control, key: String) -> void:
+	busy_done()
+	busy_tapped = false
+	_busy_key = key
+	_busy_at = Time.get_ticks_msec()
+	_busy = _curtain(UIColors.D_BG)
+	_busy.add_child(scene)
+	_busy.modulate.a = 0.0
+	_busy.create_tween().tween_property(_busy, "modulate:a", 1.0, 0.12)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Quanto essa espera costuma levar neste aparelho (ms).
+func wait_expect(key: String) -> float:
+	return _wait_expect(key)
+
+
 ## Fundo que cobre a tela e segura o toque, com um centro para o que vai por cima.
 func _curtain(tint: Color) -> ColorRect:
 	var layer := ColorRect.new()
@@ -1207,7 +1233,7 @@ var _busy_key := ""
 var _busy_at := 0
 ## Quanto cada espera levou da última vez (ms), por chave. Arquivo à parte das opções.
 const WAIT_MEMO := "user://esperas.cfg"
-const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0}
+const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0, "viagem": 3200.0}
 
 
 func _wait_expect(key: String) -> float:

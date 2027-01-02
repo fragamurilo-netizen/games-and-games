@@ -54,7 +54,7 @@ func refresh() -> void:
 			lines.append(ProgrammeLine.make(I18n.t("Mercado UFC"), I18n.t("Buscar talentos"), UIManager.push.bind("talentos", {"ufc": true})))
 			lines.append(ProgrammeLine.make(I18n.t("Promessas reais"), "", UIManager.push.bind("talentos", {"view": "ufc", "focus": "real"})))
 			lines.append(ProgrammeLine.make(I18n.t("Lendas"), I18n.t("Conversar sobre retorno"), UIManager.push.bind("talentos", {"view": "ufc", "focus": "legends"})))
-	lines.append(ProgrammeLine.make(I18n.t("Circuito mundial"), "", UIManager.push.bind("circuito")))
+	lines.append(ProgrammeLine.make(I18n.t("Calendário do mundo"), "", UIManager.push.bind("circuito", {"tab": "agenda"})))
 	lines.append(ProgrammeLine.make("CagePulse TV", "", UIManager.push.bind("highlights")))
 	parts.append([HubKit.ACT, HubKit.index(lines)])
 	var extra := UIKit.vbox(UITokens.S1)

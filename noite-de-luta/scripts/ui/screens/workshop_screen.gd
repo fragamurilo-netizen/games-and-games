@@ -11,7 +11,7 @@ extends BaseScreen
 ## Com `accept` e `data`, edita uma ficha solta (a de um pacote) do mesmo jeito.
 
 const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "competicao", "transmissao", "filtro", "camera"]
-const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "golpes": "luta", "movimento": "arcade", "noite": "noite",
+const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "corpo": "boxe", "tinta": "boxe", "golpes": "luta", "movimento": "arcade", "noite": "noite",
 	"competicao": "torneio", "transmissao": "noite", "filtro": "luta", "camera": "campanha"}
 const Sheets := preload("res://scripts/ui/workshop/library_sheets.gd")
 const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
@@ -60,6 +60,10 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	fit_content = false
 	intro_enabled = false
+	_begin(p)
+
+
+func _begin(p: Dictionary) -> void:
 	screen_title = I18n.t("Oficina")
 	_kind = String(p.get("kind", ""))
 	if _kind != "" and not Workshop.KINDS.has(_kind):
@@ -109,6 +113,11 @@ func _wide() -> bool:
 
 func _home() -> bool:
 	return _kind == ""
+
+
+## A página da coluna que está aberta.
+func _here() -> String:
+	return _group if _editing else _kind
 
 
 func refresh() -> void:
@@ -310,7 +319,7 @@ func _sync_rail() -> void:
 		if items.size() > 1:
 			sections(items, _group, _turn_to, _strip_box)
 		return
-	var now := _group if _editing else _kind
+	var now := _here()
 	var here := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	for i in _rail.size():
 		_rail[i].chosen = _rail_keys[i] == now
@@ -435,11 +444,16 @@ func _library() -> OptionList:
 
 ## Rosto de mulher não entra em homem: trazendo para um editor aberto, a lista só tem os que servem.
 func _only_sex() -> String:
-	return String(_draft.sexo) if _borrowing and _kind == "rosto" else ""
+	return String(_draft.sexo) if _borrowing and _kind in ["rosto", "corpo"] else ""
 
 
 func _fits(row: Dictionary) -> bool:
-	return _only_sex() == "" or String(FaceDesign.full(row.dados).sexo) == _only_sex()
+	return _only_sex() == "" or String(DesignSpec.full(Workshop.fields(_kind), row.dados).sexo) == _only_sex()
+
+
+## O que é da pessoa e não vem com a criação trazida.
+func _his() -> Dictionary:
+	return {}
 
 
 func _copy_from(f: Fighter, w: GameWorld) -> void:
@@ -514,6 +528,7 @@ func _main_action() -> void:
 func _bring_in(group: String) -> void:
 	_remember("")
 	var whole := DesignSpec.full(Workshop.fields(_kind), _picked().get("dados", {}))
+	whole.merge(_his(), true)
 	if group == "":
 		_draft = whole
 	else:
@@ -584,7 +599,8 @@ func _plain() -> Dictionary:
 
 ## Uma criação veio de fora (código ou arquivo): entra na lista, já escolhida.
 func _landed(kind: String, id: String) -> void:
-	if _borrowing and kind != _kind:
+	# Corpo e tatuagens se escolhem no criador, em cima do atleta.
+	if kind != _kind and (_borrowing or kind not in KINDS):
 		UIManager.toast(I18n.t("Guardada em %s.") % Workshop.many(kind))
 		return
 	_kind = kind
@@ -724,7 +740,7 @@ func _change(k: String, v: Variant) -> void:
 	if _item.is_empty():
 		Workshop.settle(_kind, _draft, k)
 	_try(_draft)
-	if _item.is_empty() and _open_field.is_empty() and _shape_now() != _shape:
+	if _item.is_empty() and _open_field.is_empty() and _regrouped():
 		# Trocou o jeito da criação: entram ou saem grupos inteiros.
 		refresh()
 		if _desk() and _list is SpecList and (_list as SpecList).row_of(k) != null:
@@ -735,6 +751,11 @@ func _change(k: String, v: Variant) -> void:
 		(_stage as StudioBody).face_layer(t)
 	_show_field(k)
 	_sync_undo()
+
+
+## Os grupos da ficha já não são os que estão na tela.
+func _regrouped() -> bool:
+	return _shape_now() != _shape
 
 
 ## O palco repete o que está sendo mexido: o golpe, a combinação, o gesto.
@@ -772,7 +793,7 @@ func _show_draft() -> void:
 	if not _item.is_empty() and (_item[1] >= (_draft[_item[0].k] as Array).size() or _target().get("tipo") != _item[2]):
 		_item = []
 		_open_field = {}
-	if _list is SpecList and not (_list as SpecList).holds_items() and _shape_now() == _shape:
+	if _list is SpecList and not (_list as SpecList).holds_items() and not _regrouped():
 		(_list as SpecList).show_data(_target())
 	else:
 		refresh()
@@ -973,6 +994,10 @@ func _field_page(c: VBoxContainer) -> void:
 		"lista" when f.has("retrato"):
 			var w: GameWorld = params.get("world") if params.get("world") is GameWorld else GameWorld.new()
 			c.add_child(PortraitPad.on_face(f, _draft[k], _column, Portraits.spec_of(w, StudioFace.faced(params.get("fighter"), _draft)), func(v: Variant): _change(k, v)))
+		"lista" when f.has("corte"):
+			c.add_child(CutPad.cuts(f, int(_draft[k]), _draft.sexo == "f", _column, func(v: int) -> Dictionary: return _spec_with(k, v), func(v: Variant): _change(k, v)))
+		"lista", "itens" when f.has("tinta"):
+			c.add_child(_ink_pad(f))
 		"lista":
 			c.add_child(TilePad.make(f, _target()[k], _column, func(v: Variant): _change(k, v)))
 		"gente":
@@ -985,6 +1010,22 @@ func _field_page(c: VBoxContainer) -> void:
 		_:
 			_list = _several(f)
 			c.add_child(_list)
+
+
+## O retrato do rosto da ficha com o campo `k` valendo `v`.
+func _spec_with(k: String, v: Variant) -> Dictionary:
+	var d := _draft.duplicate(true)
+	d[k] = v
+	Workshop.settle(_kind, d, k)
+	return Portraits.spec_of(params.get("world") if params.get("world") is GameWorld else GameWorld.new(), _wearing(d), AppSettings.portrait_style)
+
+
+func _wearing(d: Dictionary) -> Fighter:
+	return StudioFace.faced(params.get("fighter"), d)
+
+
+func _ink_pad(_f: Dictionary) -> Control:
+	return null
 
 
 ## As cores que a criação já usa, para repetir uma delas num toque.
@@ -1080,7 +1121,9 @@ func _copy_item() -> void:
 	_remember("")
 	var list: Array = _draft[_item[0].k]
 	var it: Dictionary = list[_item[1]].duplicate(true)
-	if it.has("y"):
+	if Workshop.book(_kind).has_method(&"twin"):
+		it = Workshop.book(_kind).call(&"twin", it)
+	elif it.has("y"):
 		it.y = clampf(float(it.y) + 8.0, 0.0, 100.0)
 	list.insert(_item[1] + 1, it)
 	_item[1] += 1
@@ -1165,6 +1208,12 @@ func _first_focus() -> void:
 		_list.first().grab_focus()
 		_sync_rail()
 		return
+	if _editing:
+		# Página de uma grade: o foco vai para a opção escolhida, e não para a coluna, que a fecharia.
+		for it in content().get_children():
+			if it is TilePad and (it as TilePad).first() != null:
+				(it as TilePad).first().grab_focus()
+		return
 	var i := _rail_keys.find(_kind)
 	if i >= 0:
 		_rail[i].grab_focus()
@@ -1232,7 +1281,7 @@ func _input(event: InputEvent) -> void:
 			var keys := _rail_items().map(func(it: Array) -> String: return it[0]).filter(func(k: String) -> bool: return k != "mods")
 			if keys.size() < 2:
 				return
-			_turn_to(keys[posmod(keys.find(_group if _editing else _kind) + (1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), keys.size())])
+			_turn_to(keys[posmod(keys.find(_here()) + (1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), keys.size())])
 			_first_focus()
 		_:
 			return

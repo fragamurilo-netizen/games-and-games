@@ -350,15 +350,15 @@ func _build_sections(w: GameWorld) -> void:
 		["chart", I18n.t("Rankings"), UIManager.switch_area.bind("rankings"), I18n.t("Categorias e peso por peso")],
 		["hash", "Fighter Stats", _go.bind("fighter_stats"), I18n.t("Os números de cada lutador e o frente a frente")],
 		["glove", I18n.t("Academias"), _go.bind("academias"), I18n.t("Equipes, elencos e próximos combates")],
-		["globe", "Circuito mundial", _go.bind("circuito"), "Cards, chaves e disputas de cinturão"],
+		["globe", I18n.t("Calendário do mundo"), UIManager.push.bind("circuito", {"tab": "agenda"}), I18n.t("As próximas noites e os resultados")],
 		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("O jornal da semana, as redes e as listas")],
 		["play", "CagePulse TV", _go.bind("highlights"), I18n.t("Melhores momentos, eventos e especiais")],
 		["list", I18n.t("Resultados"), _go.bind("results"), I18n.t("Os cards das últimas semanas, luta a luta")],
 		["bolt", I18n.t("Rivalidades"), _go.bind("rivalidade"), I18n.t("Quem não se suporta, e por quê")],
 		["trophy", I18n.t("Legado"), _go.bind("legacy"), I18n.t("Prêmios do ano, Hall da Fama e recordes")],
 		["book", I18n.t("História da liga"), _go.bind("history"), I18n.t("Campeões de cada categoria desde 1993")],
-		["users", I18n.t("Elencos das organizações"), _go.bind("elencos"), I18n.t("Principais nomes, promessas e quem dá para assinar")],
-		["globe", I18n.t("Organizações do mundo"), _go.bind("competicao"), I18n.t("Eventos, radar de atletas, estatísticas e vídeos por liga")],
+		["users", I18n.t("Elencos"), _go.bind("elencos"), I18n.t("Quem luta em cada liga")],
+		["globe", I18n.t("Mundo"), _go.bind("competicao"), I18n.t("Todas as ligas, noites e cinturões")],
 	]
 	if not pres:
 		league.insert(3, ["belt", I18n.t("Cinturões"), _go.bind("titles"), I18n.t("O campeão de cada categoria e a linhagem")])
@@ -371,7 +371,7 @@ func _build_sections(w: GameWorld) -> void:
 	if athlete:
 		league = league.filter(func(item: Array) -> bool: return item[0] != "chart")
 	else:
-		league.push_front(["search", I18n.t("Buscar talentos"), UIManager.push.bind("talentos"), I18n.t("Viagens, observações e atletas em alta")])
+		league.push_front(["search", I18n.t("Buscar talentos"), UIManager.push.bind("talentos"), I18n.t("Atletas livres, olheiros e mercado")])
 	var news: Array = []
 	var sports: Array = []
 	for item: Array in league:

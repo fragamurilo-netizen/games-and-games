@@ -110,12 +110,7 @@ static func night(row: Dictionary) -> String:
 
 ## "US$ 11.700", com o sinal na frente quando falta.
 static func cash(value: int) -> String:
-	var text := str(absi(value))
-	var ix := text.length() - 3
-	while ix > 0:
-		text = text.insert(ix, ".")
-		ix -= 3
-	return ("−" if value < 0 else "") + "US$ " + text
+	return ("−" if value < 0 else "") + "US$ " + Fmt.thousands(absi(value))
 
 
 static func kg(value: float) -> String:

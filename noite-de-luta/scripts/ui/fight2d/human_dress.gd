@@ -202,7 +202,7 @@ static func fiber_unlit(c: Color) -> Color:
 
 ## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
 static func _map(name: String) -> Texture2D:
-	var small := Quality.of("corpo") < Quality.HIGH
+	var small := Quality.of("texturas") < 2
 	var key := name + ("-m" if small else "")
 	if not _maps.has(key):
 		var tex: Texture2D = load("res://assets/corpo3d/%s.png" % name)
@@ -265,7 +265,7 @@ func skin() -> ShaderMaterial:
 		# Gotas e caminhos do suor. A folha do computador tem o dobro da medida.
 		m.set_shader_parameter("water_map", PcAssets.take("imagem/suor.webp", "res://assets/corpo3d/suor.webp"))
 	if not staff and r.outfit in ["", "walk"]:
-		var maps := BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED))
+		var maps := BloodMaps.get_all(int(Quality.of("texturas") < 1))
 		for key: String in maps:
 			m.set_shader_parameter(key, maps[key])
 	m.set_shader_parameter("shoes", staff)
@@ -888,7 +888,7 @@ func shorts_cut() -> Vector4:
 	var length := clampf(r.kit_length, 0.82, 1.12)
 	var ease := clampf(r.kit_fit, 0.65, 1.30)
 	if r.boxing:
-		return Vector4(minf(0.95, 0.88 * length), 0.28 * ease, 0.0, -0.33)
+		return Vector4(0.92 + (length - 1.0) * (0.25 if length > 1.0 else 0.66), 0.40 * ease, 0.0, -0.33)
 	var kit: Vector2 = CUTS.get(r.kit_cut, CUTS.medio)
 	var block := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem)
 	var hem := clampf(block.x * 0.68 * length, 0.30, 0.95)
@@ -968,7 +968,7 @@ func bridge(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
 		var line := front if x > 0.0 else back
 		var gap := lerpf(line[i],line[i+1],row-i) - absf(p[k].x)
 		out[k].x += signf(x) * weight * clampf(gap,0.0,lerpf(0.35, 0.62, slack)*body.unit)
-	if r.fem and not r.boxing:
+	if r.fem:
 		_seat_straps(d, p, out)
 	return out
 
@@ -1082,8 +1082,8 @@ func cloth() -> ShaderMaterial:
 		var weave := Wardrobe.weave(r.kit_fabric)
 		# Preservar a faixa especular do cetim de boxe. A trama técnica
 		# de MMA espalha a luz, inclusive nas áreas impressas.
-		rough = lerpf(0.70, 0.34, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
-		shine = lerpf(0.29, 0.51, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
+		rough = lerpf(0.72, 0.46, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
+		shine = lerpf(0.24, 0.40, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
 		m.set_shader_parameter("fight_kit", true)
 		m.set_shader_parameter("cloth_type", r.kit_fabric)
 		m.set_shader_parameter("textile", weave)
@@ -1109,7 +1109,7 @@ func cloth() -> ShaderMaterial:
 				cut.w = -0.03
 				upper.z = 0.18
 			if r.duty in ["arbitro", "medico"]:
-				main = Color("#22242B") if r.duty == "arbitro" else r.shorts
+				main = Color("#121317") if r.duty == "arbitro" else r.shorts
 				m.set_shader_parameter("polo", 1.0)
 				m.set_shader_parameter("belted", 1.0)
 				m.set_shader_parameter("band_width", 0.082)
@@ -1134,7 +1134,7 @@ func cloth() -> ShaderMaterial:
 		"walk":
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
-			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.18, 0.0)
+			upper = Vector4(2.0, 0.62 if r.walk_top < 2 else 1.9, 0.18, 0.0)
 	if r.outfit == "" and cut.y > 0.1:
 		m.set_shader_parameter("folds_map", FOLDS)
 		m.set_shader_parameter("folds_shade", FOLDS_SHADE)
@@ -1142,7 +1142,7 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	if r.outfit == "" and upper.x > 0.5:
-		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED)).get("body_blood"))
+		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.of("texturas") < 1)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"] else main.lightened(0.06))
@@ -1213,7 +1213,7 @@ func glove() -> ShaderMaterial:
 
 
 ## A luva nasce da própria mão: dedos de fora, almofada nos nós e tira no punho.
-func mitts(src: Array, d: HumanData) -> Array:
+func mitts(src: Array, d: HumanData, pads := true) -> Array:
 	var c0: PackedFloat32Array = src[Mesh.ARRAY_CUSTOM0]
 	var v0: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
@@ -1321,7 +1321,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 	out[Mesh.ARRAY_WEIGHTS] = ws
 	out[Mesh.ARRAY_INDEX] = tri
 	out[Mesh.ARRAY_TEX_UV] = edge
-	MmaGlove.pads(body, out)
+	if pads:
+		MmaGlove.pads(body, out)
 	return out
 
 
@@ -1331,7 +1332,7 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 	var pieces := RigInk.for_face(rig.face)
 	if pieces.is_empty():
 		return null
-	var level := int(Quality.of("corpo"))
+	var level := int(Quality.of("texturas"))
 	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), level >= Quality.HIGH])
 	if _ink_cache.has(key):
 		return _ink_cache[key]

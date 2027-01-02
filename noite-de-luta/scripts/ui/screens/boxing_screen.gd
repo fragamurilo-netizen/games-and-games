@@ -10,6 +10,8 @@ const Bracket := preload("res://scripts/ui/components/bracket_view.gd")
 const CupSheet := preload("res://scripts/ui/boxing/box_bracket.gd")
 const Calendar := preload("res://scripts/ui/boxing/box_calendar.gd")
 const League = preload("res://scripts/systems/boxing_world.gd")
+## As duas carreiras compridas (boxeador e empresário) têm tela própria; a porta delas mora na aba Carreira.
+const Doors := preload("res://scripts/ui/boxing/life/doors.gd")
 ## As cores do canto durante a luta. O detalhe é papel: cor cheia fica para o que quer dizer alguma coisa.
 const GOLD := Color("#E0D8C6")
 const RED := Color("#FF5260")
@@ -22,6 +24,7 @@ const INNER := {"gym": "Academia", "market": "Recrutar", "plan": "Acerto da luta
 const DEALS := [["garantia", "Fixa"], ["vitoria", "Bônus"], ["tv", "TV"]]
 
 var league := League.new()
+var doors := Doors.new()
 var tab := "quick"
 var group := 2
 var pick := 10
@@ -77,9 +80,13 @@ func setup(p: Dictionary) -> void:
 	else:
 		league.generate(_new_seed)
 		_backup_warning = FileAccess.file_exists(_write_path)
+	doors.files.merge(p.get("lives", {}), true)
+	if doors.any():
+		tab = "roles"
 
 
 func on_show() -> void:
+	doors.forget()
 	if not _first and tab == "camp":
 		opp = 0
 	_first = false
@@ -90,7 +97,7 @@ func on_show() -> void:
 
 
 func _navigate(to: String) -> void:
-	tab = ("camp" if league.player else "choose") if to == "career" else to
+	tab = "roles" if to == "career" else to
 	if tab in ["camp", "ranking"] and league.player:
 		group = league.div_of(league.player)
 	scroll().scroll_vertical = 0
@@ -112,10 +119,13 @@ func _exit_boxing() -> void:
 
 func editor_back() -> bool:
 	if INNER.has(tab):
-		_navigate("gym" if tab == "market" else "career")
+		_navigate("gym" if tab == "market" else "camp")
 		return true
 	if _dirty:
 		_exit_boxing()
+		return true
+	if tab in ["camp", "choose"]:
+		_navigate("career")
 		return true
 	return false
 
@@ -127,7 +137,7 @@ func refresh() -> void:
 	_lines = {}
 	var c := reset()
 	if not INNER.has(tab):
-		sections(TABS.map(func(it: Array) -> Array: return [it[0], I18n.t(String(it[1]))]), "career" if tab in ["camp", "choose"] else tab, _navigate)
+		sections(TABS.map(func(it: Array) -> Array: return [it[0], I18n.t(String(it[1]))]), "career" if tab in ["roles", "camp", "choose"] else tab, _navigate)
 	if _dirty:
 		c.add_child(ProgrammeLine.say(I18n.t("O boxe não foi salvo"), I18n.t("Salvar de novo"), func():
 			if _save():
@@ -136,6 +146,7 @@ func refresh() -> void:
 		"quick": _exhibition(c)
 		"cup": _cup_page(c)
 		"ranking": _rankings(c)
+		"roles": doors.page(c, _quick_line())
 		"choose": _choose(c)
 		"camp": _camp(c)
 		"gym": _gym(c)
@@ -385,6 +396,13 @@ func _boxer(f: Fighter, go: Callable) -> PaperRow:
 
 # --- Começo da carreira --------------------------------------------------------------------------
 
+## A carreira rápida: um boxeador que já está no ranking, direto nas propostas.
+func _quick_line() -> ProgrammeLine:
+	var me := league.w.fighter(league.player) if league.player else null
+	var now := "%s, %s" % [me.short_name(), BoxKit.rank_line(league, me)] if me != null else I18n.t("Boxeador do ranking")
+	return ProgrammeLine.make(I18n.t("Carreira rápida"), now, _navigate.bind("camp" if me != null else "choose"))
+
+
 func _choose(c: VBoxContainer) -> void:
 	var list: Array = league.ladder[group]
 	pick = clampi(pick, 0, list.size() - 1)
@@ -436,7 +454,7 @@ func _tailor(f: Fighter) -> void:
 	if not league.pending.is_empty() or (league.player and not league.gym.holds(f.id)):
 		return
 	UIManager.close_all_modals()
-	var copy := Fighter.from_dict(f.to_dict().duplicate(true))
+	var copy := Workshop.double_of(f)
 	# A cópia contém a aparência completa. O retorno usa a identidade do
 	# atleta, nunca a posição no ranking ou o mundo de MMA carregado.
 	var limit := float(League.DIVISIONS[league.div_of(f.id)][2])
@@ -646,6 +664,9 @@ func _press() -> void:
 		return
 	var red := league.w.fighter(row.a)
 	var blue := league.w.fighter(row.b)
+	var said: Dictionary = Talk.talk(league) if not row.has("press") and Talk.open(league) else {}
+	if said.is_empty() and not row.has("press"):
+		return
 	var v := UIKit.vbox(UITokens.S3)
 	v.custom_minimum_size.x = 600
 	v.add_child(UIKit.label(I18n.t("Coletiva"), "Title"))
@@ -655,9 +676,6 @@ func _press() -> void:
 		v.add_child(PressKit.line(league.w, red, row.press.q, UIColors.CORNER_RED))
 		v.add_child(NewsClip.of_words(league.w, red, row.press.r, "", Callable()))
 		UIManager.show_modal(v, true)
-		return
-	var said := Talk.talk(league) if Talk.open(league) else {}
-	if said.is_empty():
 		return
 	v.add_child(PressKit.line(league.w, blue, said.diz, UIColors.CORNER_BLUE))
 	v.add_child(PressKit.ask(league.w, said))

@@ -27,7 +27,7 @@ const VOLTA := 13.0
 ## O que pesa no "gostei" de quem vence por decisão. Acima da metade, assina.
 const BASE := 0.48
 const BASE_FIM := 0.90
-const BASE_DERROTA := 0.14
+const BASE_DERROTA := 0.28
 const CHIADO := 0.075
 ## Golpes certos dos dois por minuto numa luta comum da série, e quanto um ritmo bem acima ou abaixo vale.
 const RITMO := Vector3(8.6, 3.6, 0.13)
@@ -209,8 +209,34 @@ static func _cartela(w: GameWorld, ev: FightEvent, pool: Dictionary) -> void:
 			var pair := _dupla(w, ev, pool[div])
 			if pair.is_empty():
 				continue
+			_olheiros(w, ev, pair)
 			Matchmaker.make_bout(w, ev, pair[0], pair[1], false, ev.bouts.is_empty())
 			used[div] = true
+
+
+## Metade das vagas de verdade é de invictos, e quase nenhum deles passou por uma liga conhecida. Quando a noite está curta de
+## invictos, os olheiros trazem um nome novo para o lugar de quem já perdeu.
+static func _olheiros(w: GameWorld, ev: FightEvent, pair: Array) -> void:
+	var clean := 0
+	var have: Array = pair.duplicate()
+	for bid: int in ev.bouts:
+		var b := w.bout(bid)
+		if b != null:
+			have.append_array([w.fighter(b.a), w.fighter(b.b)])
+	for f: Fighter in have:
+		clean += int(f != null and int(f.record.l) == 0)
+	var want := 0.5 * have.size() + 1.6 * (_sorte(w, [ev.id, ev.bouts.size(), "olheiros"]) - 0.5)
+	if clean >= want - 0.5:
+		return
+	# Sai quem perdeu mais; quem voltou para tentar de novo fica.
+	var out := -1
+	for i in 2:
+		var f: Fighter = pair[i]
+		if int(f.record.l) > 0 and not volta(w, f) and (out < 0 or int(f.record.l) > int((pair[out] as Fighter).record.l)):
+			out = i
+	if out >= 0:
+		var stay: Fighter = pair[1 - out]
+		pair[out] = Development.achado(w, stay.division, stay.level() + w.rng.randfn(0.0, 2.2))
 
 
 ## Dois nomes que os casamenteiros querem ver, um contra o outro: perto em nível, para ninguém ser comida de ninguém.

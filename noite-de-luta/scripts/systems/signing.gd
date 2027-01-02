@@ -118,6 +118,7 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 		return {"ok": false, "text": "%s recusou a proposta." % f.display_name()}
 	f.team_id = t.id
 	Alumni.joined(w, f)
+	Memoria.assinou(w, f)
 	Fase.new_gym(w, f, w.team(f.team_id))
 	f.contract = {"cut": cut, "fights": fights}
 	if fee_share > 0.0:

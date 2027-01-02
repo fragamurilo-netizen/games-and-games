@@ -66,7 +66,7 @@ func _items(f: Dictionary, list: Array, data: Dictionary) -> void:
 	for n in list.size():
 		var i := list.size() - 1 - n
 		var it: Dictionary = list[i]
-		var row := LibraryRow.make({"id": str(i), "nome": (f.rotulo as Callable).call(it), "origem": "", "autor": ""}, I18n.t("Escondida") if bool(it.get("oculta", false)) else "", entered.emit.bind(f, i))
+		var row := LibraryRow.make({"id": str(i), "nome": (f.rotulo as Callable).call(it), "origem": "", "autor": ""}, I18n.t("Escondida") if bool(it.get("oculta", false)) else ((f.onde as Callable).call(it) if f.has("onde") else ""), entered.emit.bind(f, i))
 		row.name = "Peca%d" % i
 		if f.has("mini"):
 			row.thumb = (f.mini as Callable).call(it, data)

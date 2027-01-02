@@ -561,9 +561,27 @@ static func apply_edits(w: GameWorld, path: String = OVERLAY) -> int:
 		var f := career_fighter(w, {"id":id})
 		if f == null:
 			continue
-		apply_to(w, f, e)
+		apply_to(w, f, _past_pack(f, e) if mirror else e)
 		n += 1
 	return n
+
+
+## O pacote do jogador é onde a edição do atleta mora agora. O que ele diz vale mais que a edição antiga do Editor.
+static func _past_pack(f: Fighter, e: Dictionary) -> Dictionary:
+	var base := String(f.vida.get("base", f.display_name().strip_edges()))
+	var out := e.duplicate()
+	for p: Dictionary in ModBuilder.mine():
+		var row: Dictionary = p.atletas.get(base, {}) if p.ativo else {}
+		if row.is_empty():
+			continue
+		var edit: Dictionary = (out.get("edit", {}) as Dictionary).duplicate()
+		for k: String in (row.get("ficha", {}) as Dictionary).keys() + (["first", "last"] if row.has("nome") else []) + (["nickname"] if row.has("apelido") or row.has("sem_apelido") else []):
+			edit.erase(k)
+		out["edit"] = edit
+		if row.has("modelo"):
+			out.erase("look")
+			out.erase("oficina")
+	return out
 
 
 ## Uma linha do arquivo pessoal num atleta: os campos válidos (com as mesmas regras do editor de

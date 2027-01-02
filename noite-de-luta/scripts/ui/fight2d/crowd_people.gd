@@ -129,5 +129,5 @@ static func make(parent: Node3D, spots: Array, lead: ShaderMaterial, fine: bool,
 func follow() -> void:
 	for key: StringName in SHARED:
 		var v: Variant = _lead.get_shader_parameter(key)
-		if v != null:
+		if v != null and key != &"still":
 			mat.set_shader_parameter(key, v)

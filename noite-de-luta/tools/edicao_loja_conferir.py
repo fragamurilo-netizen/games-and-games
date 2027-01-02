@@ -61,7 +61,7 @@ for hero in json.loads((src / "data/world/historia_real.json").read_text("utf8")
     stars.add(hero["n"] + " " + hero["s"])
 house = {w for v in book["pessoas"].values() for w in re.split(r"[ -]", v)}
 PALAVRAS = {"Barcelos", "Stirling", "Mesquita", "Pico", "Schnell", "Shamrock", "Shore", "Costa", "Ward", "Moicano", "Pitbull", "Maverick", "Pedro", "Kongo",
-            "Barão", "Ridder", "Machida"}
+            "Barão", "Ridder", "Machida", "Filho"}
 last = {n.split()[-1] for n in stars} - house - PALAVRAS
 SOLO = re.compile(r"(?<!\w)(" + "|".join(sorted(re.escape(w) for w in last if len(w) > 3)) + r")(?!\w)")
 found = collections.defaultdict(set)

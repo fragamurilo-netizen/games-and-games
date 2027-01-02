@@ -482,7 +482,10 @@ func refresh() -> void:
 	tabs.append(["maquiagem", "Maquiagem"] if fem else ["barba", "Barba"])
 	tabs.append(["corpo", "Corpo"])
 	tabs.append(["calcao", "Roupa"])
+	if params.has("only"):
+		tabs = tabs.filter(func(it: Array) -> bool: return it[0] in params.only)
 	UIKit.clear(_tabs_host)
+	_tabs_host.visible = tabs.size() > 1
 	var sections := UIKit.tabs(tabs, _tab, func(k: String):
 		_tab = k
 		_studio_selected = -1

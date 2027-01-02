@@ -365,7 +365,7 @@ func _terms(two: Array) -> Control:
 	var opts := OptionList.new()
 	var nights: Array = []
 	for e: FightEvent in _dates():
-		nights.append([e.id, GameWorld.fight_date_text(e.week, false)])
+		nights.append([e.id, GameWorld.fight_date_text(e.week, false, e.weekday())])
 	_night = _event().id
 	if nights.size() > 1:
 		opts.add(OptionRow.pick(I18n.t("Noite"), nights, _night, func(id: int):

@@ -229,12 +229,15 @@ static func fight_mods(w: GameWorld, b: Bout) -> Array:
 	var pm := Press.fight_mods(w, b)
 	var promo := SemanaLuta.mods(w, b)
 	var rust := Ritmo.mods(w, b)
+	var mem := Memoria.mods(w, b)
 	for i in 2:
 		var m: Dictionary = ((wi.get("mods", [{}, {}]) as Array)[i] as Dictionary).duplicate()
 		for k: String in promo[i]:
 			m[k] = float(m.get(k, 0.0)) + float(promo[i][k])
 		for k: String in rust[i]:
 			m[k] = float(m.get(k, 0.0)) + float(rust[i][k])
+		for k: String in mem[i]:
+			m[k] = float(m.get(k, 0.0)) + float(mem[i][k])
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
 		var interview := ScaleDesk.fight_adjustment(b, b.a if i == 0 else b.b)
@@ -437,6 +440,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	b.weigh.erase("journey")
 	Report.complete(w, b, before_report)
 	Commitments.on_result(w,b)
+	Memoria.depois(w, b, winner_id, method)
 	if not w.played_this_week.has(b.id):
 		w.played_this_week.append(b.id)
 	# A noite do Contender Series fecha com a última luta do jogador nela: as outras correm e os contratos saem todos juntos.
@@ -533,6 +537,20 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 		w.add_news("resultado", Pauta.say(["Na luta principal %s, %s vence %s por %s." % ["d" + Pauta.at(event_name).substr(1) if I18n.is_pt() else Pauta.at(event_name), wf.display_name(), lf.display_name(), how], more]), [wf.id, lf.id])
 
 
+## Quem quer saber de cada noite assim que ela fecha (WeekTrip). A conta corre em outra thread: o aviso vai para a principal com os
+## valores já copiados, [[luta, vencedor, método, round], ...].
+static var on_night := Callable()
+
+
+static func _tell_night(w: GameWorld, ev: FightEvent) -> void:
+	var rows: Array = []
+	for bid: int in ev.bouts:
+		var b := w.bout(bid)
+		if b != null and b.status == "feita":
+			rows.append([b.id, b.winner(), String(b.result.get("method", "")), int(b.result.get("round", 0))])
+	on_night.call_deferred(ev.id, rows)
+
+
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:
 	if b == null or b.status != "marcada":
 		return
@@ -544,6 +562,8 @@ static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1)
 	var fa0 := w.fighter(b.a)
 	var fb0 := w.fighter(b.b)
 	var gone0 := w.fighter(out_id)
+	if gone0 != null:
+		Memoria.desistiu(w, b, out_id)
 	if ev0 != null and ev0.tier == 2 and gone0 != null and fa0 != null and fb0 != null and not w.is_user_fighter(fa0) and not w.is_user_fighter(fb0) \
 			and (b.main_event or b.title or w.rank_of(fa0) >= 0 or w.rank_of(fb0) >= 0):
 		var stay0 := fb0 if gone0.id == fa0.id else fa0
@@ -761,6 +781,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 				prof_n["luta nível %d" % ev.tier] = int(prof_n.get("luta nível %d" % ev.tier, 0)) + 1
 				t = _lap("lutas nível %d" % ev.tier, t)
 		ev.done = true
+		if on_night.is_valid():
+			_tell_night(w, ev)
 		if ev.kind == "dwcs":
 			ContenderSeries.close(w, ev, true)
 		if org_night:
@@ -886,6 +908,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	SemanaLuta.week(w)
 	# Quem para por uma temporada avisa, e quem volta vira assunto.
 	Ritmo.week(w)
+	Memoria.semana(w)
 	t = _lap("semana da luta", t)
 	# O que os atletas postaram na semana (Social).
 	Social.week(w)

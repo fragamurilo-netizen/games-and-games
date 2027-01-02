@@ -56,7 +56,7 @@ func _pool(full: bool) -> void:
 	pool.setup(full)
 	root.add_child(pool)
 	var mesh := pool.multimesh
-	_check(mesh.instance_count == (45 if full else 15),"Capacidade fixa por perfil")
+	_check(mesh.instance_count == (45 if full else 15) + Pool.SOLES.size(),"Capacidade fixa por perfil")
 	var points := PackedVector3Array()
 	points.resize(J.COUNT)
 	for angle in [-1.0,.0,.7]:
@@ -69,7 +69,7 @@ func _pool(full: bool) -> void:
 			_check(pool.values.size() == mesh.visible_instance_count,"Contagem de segmentos")
 			_check(mesh.visible_instance_count <= mesh.instance_count,"Limite de cápsulas")
 			if height == 0.0:
-				_check(mesh.visible_instance_count == Pool.BONES.size(),"Sem duplicação na lona")
+				_check(mesh.visible_instance_count == Pool.BONES.size() + Pool.SOLES.size(),"Sem duplicação na lona")
 			if height > 8.0 and not full:
 				_check(mesh.visible_instance_count == 0,"Membro distante sem marca de contato")
 			for i in mesh.visible_instance_count:

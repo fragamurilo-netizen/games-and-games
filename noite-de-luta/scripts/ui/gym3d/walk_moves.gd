@@ -100,7 +100,7 @@ static func pose(w: RefCounted) -> Dictionary:
 		"aponta":
 			return _point(r, u, w.clock, t, d)
 		"quieto":
-			return _hush(r, u, w.clock, t)
+			return _hush(r, u, w.clock, t, d)
 		"aperto":
 			return _shake(r, u, w.clock, t, d)
 		"empurra":
@@ -784,11 +784,12 @@ static func _point(r: Rig2D, u: float, clock: float, t: float, d: Dictionary) ->
 
 
 ## Dedo na boca: silêncio.
-static func _hush(r: Rig2D, u: float, clock: float, t: float) -> Dictionary:
+static func _hush(r: Rig2D, u: float, clock: float, t: float, d := {}) -> Dictionary:
 	var p := _proud(r, u, clock, 0.03, 0.06)
 	var w := smoothstep(0.0, 0.32, t)
 	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
-	p.aims = [[neck + Vector3(0.96, -0.10, 0.10) * u, w, Vector3(0.45, -1.0, 0.7)], null]
+	# `low`: com microfone, a mão fica abaixo da boca e a cápsula chega aos lábios sem tapar o rosto.
+	p.aims = [[neck + Vector3(0.96, -0.10 - float(d.get("low", 0.0)), 0.10) * u, w, Vector3(0.45, -1.0, 0.7)], null]
 	p.open = [0.18, 0.14]
 	p.dorsal = [Vector3(0.9, 0.0, 0.45).normalized(), null]
 	return p

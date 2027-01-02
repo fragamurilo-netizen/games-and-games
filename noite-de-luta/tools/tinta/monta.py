@@ -25,6 +25,14 @@ def densidade(caminho):
     return np.clip((fundo - .035 - a) / (fundo - .035 - .07), 0, 1)
 
 
+def mural(caminho):
+    """Folha cheia, de fundo escuro: sai a moldura, e o preto chapado vira sombra de agulha, com a pele respirando por baixo."""
+    a = np.asarray(Image.open(caminho).convert("L")).astype(np.float32) / 255
+    h, w = a.shape
+    a = a[round(h * .05):round(h * .95), round(w * .05):round(w * .95)]
+    return np.clip((.94 - a) / .88, 0, 1) ** 1.25 * .93
+
+
 def limpa(d):
     """Tira cisco solto e encosta a folha no desenho. Devolve o desenho e as bordas em que ele foi cortado."""
     marca, n = nd.label(nd.binary_dilation(d > .12, iterations=3))
@@ -84,7 +92,7 @@ def main():
             if not os.path.exists(caminho):
                 falta.append(d["id"])
                 continue
-            mapa, corte = (fecha(densidade(caminho)), []) if d["volta"] else limpa(densidade(caminho))
+            mapa, corte = (fecha(mural(caminho)), []) if d["volta"] else limpa(densidade(caminho))
             if corte:
                 cortes.append("%s (%s)" % (d["id"], " ".join(corte)))
                 mapa = esmaece(mapa, corte)

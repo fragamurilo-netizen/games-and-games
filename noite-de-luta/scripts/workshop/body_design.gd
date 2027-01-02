@@ -155,6 +155,15 @@ static func put_on(f: Fighter, raw: Dictionary) -> void:
 	VisualIdentity.sync(f)
 
 
+## Só as réguas, para o corpo acompanhar o dedo. Vale depois de um `put_on` em que o resto da ficha era o mesmo.
+static func nudge(f: Fighter, d: Dictionary) -> void:
+	var rule := rules(d)
+	if rule.is_empty():
+		f.look.erase(Sculpt.BODY)
+	else:
+		f.look[Sculpt.BODY] = rule
+
+
 ## O corpo volta a ser o de nascença; o rosto e a roupa que o jogador mudou ficam.
 static func _give_back(f: Fighter) -> void:
 	if f.look0.is_empty():
@@ -185,7 +194,7 @@ static func model(data: Dictionary) -> Fighter:
 static func settle(d: Dictionary, k := "") -> void:
 	if k == "sexo" and d.sexo == "f":
 		d["chest_hair"] = 0.0
-	elif k == "altura":
+	elif k in ["altura", "envergadura"]:
 		d["envergadura"] = clampf(float(d.envergadura), float(d.altura) - 15.0, float(d.altura) + 25.0)
 
 
