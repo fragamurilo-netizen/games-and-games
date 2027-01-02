@@ -4,6 +4,8 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## câmera acompanha do chão da arena, com o córner trabalhando lá atrás.
 
 const CLIP := "passarela"
+## A gravação é de desfile, a quase 2 m/s. Com a placa no alto ela anda sem pressa.
+const PACE := 0.72
 ## Quando troca do plano aberto para o de perto e quando a mão solta a placa.
 const CLOSER := 2.75
 const WAVE := 3.55
@@ -72,7 +74,7 @@ func cast() -> void:
 	var t := maxf(0.0, age())
 	var speed := Tape.stride(CLIP) * Gait.legs(r, u) / maxf(0.1, Tape.length(CLIP))
 	var side := -st._girl_side() if since < 0.0 else 1.0
-	var run := (t - 3.1) * speed
+	var run := (t - 3.1) * speed * PACE
 	var here := _path(run * side)
 	_ahead = here[1] * side
 	_out = (here[0] * FLAT).normalized()
@@ -80,7 +82,7 @@ func cast() -> void:
 		_out = Vector3(1, 0, 1).normalized() * _lens_side()
 	var at := here[0]
 	_foot = at
-	var f := Tape.read(CLIP, t + 0.2)
+	var f := Tape.read(CLIP, t * PACE + 0.2)
 	if side < 0.0:
 		f = Tape.mirror(f)
 	var where := Actor.spot(at, Actor.yaw_of(_ahead))
@@ -94,10 +96,10 @@ func cast() -> void:
 	# A placa vai no alto, de frente para o público, e balança com os ombros.
 	var face := _ahead.slerp(_out, 0.80).normalized()
 	var right := Vector3.UP.cross(face).normalized()
-	var tilt := (c.y.dot(right)) * 0.55 + 0.05 * sin(t * 3.9)
+	var tilt := (c.y.dot(right)) * 0.55 + 0.05 * sin(t * 3.9 * PACE)
 	var up := (Vector3.UP + right * tilt).normalized()
 	right = up.cross(face).normalized()
-	var mid := look.p[P.NECK] + Vector3.UP * (2.60 + 0.06 * sin(t * 7.8)) * u + _ahead * 0.10 * u
+	var mid := look.p[P.NECK] + Vector3.UP * (2.60 + 0.06 * sin(t * 7.8 * PACE)) * u + _ahead * 0.10 * u
 	# A mão do lado de trás da placa fica; a da frente solta para acenar.
 	var free := 0 if c.z.dot(_ahead) > 0.0 else 1
 	for s in 2:
@@ -106,7 +108,7 @@ func cast() -> void:
 		var hold := mid + right * edge * 0.99 * u - up * 0.56 * u - face * 0.05 * u
 		var pole := c.z * z * 0.9 + Vector3.UP * 0.25 - c.x * 0.35
 		if s == free:
-			var swing := 0.34 * sin((t - WAVE) * 8.2)
+			var swing := 0.34 * sin((t - WAVE) * 5.6)
 			var salute := look.p[P.SH + s] + (c.z * z * (1.50 + swing * 0.8) + Vector3.UP * (1.52 - absf(swing) * 0.25) + _out * 0.50) * u
 			Actor.reach(look.p, r, s, hold.lerp(salute, wave), pole.lerp(c.z * z - Vector3.UP * 0.8, wave))
 		else:

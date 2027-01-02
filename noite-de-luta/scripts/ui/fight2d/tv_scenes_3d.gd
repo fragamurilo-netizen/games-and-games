@@ -102,6 +102,8 @@ func keeps_fence() -> bool:
 func stage() -> void:
 	walk.leave()
 	lamp = 0.0
+	if _bulb != null:
+		_bulb.visible = false
 	var want := _wanted()
 	if want != on:
 		on = want

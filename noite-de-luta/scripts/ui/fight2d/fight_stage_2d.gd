@@ -1991,6 +1991,9 @@ func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranke
 	ref.shirt = Color("#8EAEC6")
 	ref.hand = Color("#DEE6EB")
 	ref.shorts = Color("#12151D")
+	# No ringue o árbitro já é quem está de azul-claro: a comissão médica vai de azul-marinho.
+	doctor.shirt = Color("#1C2740")
+	doctor.trim = Color("#DDE3EA")
 
 
 ## A noite de boxe para o locutor e para as fichas da transmissão (4.36): quantos rounds, se vale cinturão,
@@ -5457,7 +5460,8 @@ func _animate_ref(dt: float) -> void:
 			var toward := signf(wr.px - lr.px + 0.001)
 			tx = lerpf(mid - 0.6 * toward, lr.px + 1.72 * toward, release)
 			if _cross_t >= 0.0:
-				_cross_t += dt * 1.2
+				# Com as cenas de TV o sinal tem o tempo dele; sem elas, acaba antes da reprise.
+				_cross_t += dt * (1.2 if tv_scenes() else 1.76)
 			elif _end_t >= 0.69 and absf(ref.px - tx) < 1.65:
 				_cross_t = 0.0
 			var care := smoothstep(CROSS_END - 0.30, CROSS_END, _cross_t)

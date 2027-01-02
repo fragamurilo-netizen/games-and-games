@@ -815,9 +815,13 @@ func _lens_run(p: PackedVector3Array, u: float, dt: float, cut: bool, narrow: bo
 	if cut:
 		_yaw = Actor.yaw_of(-foot(_wide, v._figs[_hero].rig, _wide.at)) + 0.25 * _side
 	v._cam.fov = 34.0
+	# A lente anda na frente de quem corre: senão o rosto encosta na borda.
+	var r: Rig2D = v._figs[_hero].rig
+	var lead := foot(_wide, r, minf(clock + 0.24, _wide.at + _wide.span)) - foot(_wide, r, clock)
 	var list := p.duplicate()
 	list.append(p[P.HEAD] + Vector3.UP * 0.9 * u)
-	shoot(list, mid + Vector3.UP * (4.0 if not narrow else 4.3) * u, eye(_yaw, 0.0), 0.5 * u, 6.0, dt, cut, 11.0)
+	list.append(p[P.HEAD] + Vector3.UP * 0.9 * u + lead)
+	shoot(list, mid + lead * 0.85 + Vector3.UP * (4.0 if not narrow else 4.3) * u, eye(_yaw, 0.0), 0.5 * u, 6.0, dt, cut, 11.0)
 
 
 ## Câmera na mão, dentro da jaula, a dois metros dele: da cintura para cima, com a casa acesa atrás.

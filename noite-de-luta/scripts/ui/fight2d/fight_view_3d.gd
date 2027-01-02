@@ -3204,11 +3204,9 @@ func _stage_cast() -> void:
 			var rush := brain._ref_rushes() and not brain.boxing and not yields
 			var pace := 4.6 if loose else 9.0
 			if rush:
-				# A arrancada em profundidade responde ao mesmo sinal que
-				# a lateral, com aceleração e frenagem nos últimos apoios.
-				var opened := brain._end_t - brain._ref_leaves()
-				pace = FightStage2D.REF_SPRINT * smoothstep(0.0, 0.15, opened)
-				pace = minf(pace, sqrt(2.0 * 68.0 * absf(_ref_back - back)))
+				# A arrancada em profundidade parte no mesmo sinal que a lateral. Quem acelera e freia
+				# o corpo é `RefSteps.arrive`.
+				pace = FightStage2D.REF_SPRINT * 1.4 * float(brain._end_t >= brain._ref_leaves())
 			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * pace)
 			var apart := 1.0 if (brain.ref_hands_apart() or brain._intro_p() >= 0.44) and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
