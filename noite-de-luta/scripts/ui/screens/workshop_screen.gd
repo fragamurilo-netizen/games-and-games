@@ -364,6 +364,9 @@ func _set_stage() -> void:
 		_stage = next
 		if params.get("fighter") is Fighter:
 			_stage.cast(params.get("world"), params.fighter)
+		if _stage is StudioLeague and params.has("house"):
+			_stage.house = params.house
+			_stage.fict = params.fict
 		if _stage is StudioBody:
 			(_stage as StudioBody).moved.connect(_drag_layer)
 		_seat()
@@ -428,11 +431,13 @@ func _library() -> OptionList:
 		list.add(OptionRow.go(I18n.t("Copiar de um atleta"), func():
 			var own: Fighter = params.get("fighter")
 			WhoSheet.choose(_kind, _only_sex(), _copy_from, own.id if own != null else -1))).name = "Copiar"
+	if _kind == "competicao":
+		list.add(OptionRow.go(I18n.t("Copiar de uma liga"), WhoSheet.choose_league.bind(_copy_league))).name = "Copiar"
 	var used := Workshop.current(_kind)
 	var ready := Workshop.presets(_kind)
 	if Workshop.whole_game(_kind):
 		ready.push_front({"id": "", "nome": I18n.t("Padrão do jogo"), "autor": "", "origem": "jogo", "pacote": ""})
-	for part: Array in [["De um atleta", [_guest] if not _guest.is_empty() else []], ["Minhas", Workshop.mine(_kind)], ["De pacotes", Workshop.packed(_kind)], ["Prontas", ready]]:
+	for part: Array in [["De uma liga" if _kind == "competicao" else "De um atleta", [_guest] if not _guest.is_empty() else []], ["Minhas", Workshop.mine(_kind)], ["De pacotes", Workshop.packed(_kind)], ["Prontas", ready]]:
 		var rows: Array = (part[1] as Array).filter(_fits)
 		if rows.is_empty():
 			continue
@@ -453,11 +458,27 @@ func _fits(row: Dictionary) -> bool:
 
 ## O que é da pessoa e não vem com a criação trazida.
 func _his() -> Dictionary:
-	return {}
+	if _kind != "competicao":
+		return {}
+	# Um estilo pronto não traz nome nem cidades: o que ele não define fica como estava.
+	var theirs: Dictionary = _picked().get("dados", {})
+	var out := {}
+	for k: String in _draft:
+		if not theirs.has(k):
+			out[k] = _draft[k]
+	return out
 
 
 func _copy_from(f: Fighter, w: GameWorld) -> void:
-	_guest = {"id": "atleta:%d" % f.id, "nome": f.display_name(), "autor": "", "origem": "atleta", "pacote": "", "dados": Workshop.taken_from(_kind, f, w)}
+	_show_guest("atleta:%d" % f.id, f.display_name(), Workshop.taken_from(_kind, f, w))
+
+
+func _copy_league(title: String, data: Dictionary) -> void:
+	_show_guest("liga:" + title, title, data)
+
+
+func _show_guest(id: String, title: String, data: Dictionary) -> void:
+	_guest = {"id": id, "nome": title, "autor": "", "origem": "atleta", "pacote": "", "dados": data}
 	_pick = _guest.id
 	scroll().scroll_vertical = 0
 	refresh()
@@ -581,7 +602,7 @@ func _borrow() -> void:
 
 func _lent_more() -> void:
 	var f: Fighter = params.get("fighter")
-	Sheets.lent(_kind, _title, DesignSpec.trim(Workshop.fields(_kind), _draft), f != null, _borrow, func():
+	Sheets.lent(_kind, _title, DesignSpec.trim(Workshop.fields(_kind), _draft), f != null or params.has("plain"), _borrow, func():
 		_remember("")
 		_draft = DesignSpec.full(Workshop.fields(_kind), _plain())
 		_show_draft())
@@ -591,7 +612,7 @@ func _lent_more() -> void:
 func _plain() -> Dictionary:
 	var f: Fighter = params.get("fighter")
 	if f == null:
-		return {}
+		return params.get("plain", {})
 	var bare := Workshop.double_of(f)
 	Workshop.put_on(_kind, bare, {})
 	return DesignSpec.trim(Workshop.fields(_kind), Workshop.taken_from(_kind, bare, params.get("world")))
@@ -913,7 +934,7 @@ func _dirty() -> bool:
 func _save() -> void:
 	if _lent():
 		var data := DesignSpec.trim(Workshop.fields(_kind), _draft)
-		params.accept.call({} if params.has("fighter") and data == _plain() else data)
+		params.accept.call({} if (params.has("fighter") or params.has("plain")) and data == _plain() else data)
 		Sfx.play("select", -6.0)
 		_leave()
 		return

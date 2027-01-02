@@ -21,7 +21,8 @@ static var _cache := {}
 static func logo(ident: Dictionary, white: bool = false) -> Texture2D:
 	if MirrorWorld.active() or String(ident.get("key", "")) != "ufc" or String(ident.get("logo", "")) != "UFC":
 		return null
-	return ufc(white)
+	var own := LeagueSheet.crest(RealOrgs.of(ident), white)
+	return own if own != null else ufc(white)
 
 
 static func ufc(white: bool = false) -> Texture2D:
@@ -96,7 +97,7 @@ static func draw_centered(ci: CanvasItem, tex: Texture2D, center: Vector2, h: fl
 ## Marcas das ligas do Mundo real. Não confundir um nome de ginásio escolhido pelo jogador
 ## com a identidade da liga, nem usar a marca no lugar das artes próprias da VFL e da Zenith.
 static func league(ident: Dictionary) -> String:
-	if MirrorWorld.active():
+	if MirrorWorld.active() or LeagueSheet.crest(RealOrgs.of(ident)) != null:
 		return ""
 	if ident.get("league") == "vfl" and ident.get("logo") == "PFL":
 		return "pfl"

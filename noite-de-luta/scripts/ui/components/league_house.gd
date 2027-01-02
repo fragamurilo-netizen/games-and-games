@@ -1,6 +1,7 @@
 extends RefCounted
 ## A casa por dentro: o nome inteiro, quem manda nela, o regulamento, como as lutas acabam e quem passou por ali.
 
+const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
 const LeagueFile := preload("res://scripts/ui/components/league_file.gd")
 const Belts := preload("res://scripts/ui/components/league_belts.gd")
 const Nights := preload("res://scripts/ui/components/league_nights.gd")
@@ -114,6 +115,10 @@ static func _lines(lg: LeagueFile) -> Array:
 		out.append(ProgrammeLine.make(I18n.t("Rankings"), "", UIManager.switch_area.bind("rankings")))
 	elif OrgMarks.league(lg.ident) != "" and not MirrorWorld.is_mirror(w):
 		out.append(ProgrammeLine.make(I18n.t("Perfis reais"), "", UIManager.push.bind("perfis_mma", {"league": OrgMarks.league(lg.ident).to_upper()})))
+	if String(lg.real.get("id", "")) != "":
+		var edit := ProgrammeLine.make(I18n.t("Editar a liga"), "", WhoSheet.edit_league.bind(String(lg.real.id)))
+		edit.name = "EditarLiga"
+		out.append(edit)
 	return out
 
 

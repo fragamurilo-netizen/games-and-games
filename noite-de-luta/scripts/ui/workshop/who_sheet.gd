@@ -10,6 +10,9 @@ const SHOWN := 10
 
 static func open(kind: String, row: Dictionary) -> void:
 	var w := GameManager.world
+	if kind == "competicao":
+		_leagues(row)
+		return
 	var sex := String(FaceDesign.full(row.dados).sexo) if kind == "rosto" else ""
 	var places := [["novas", "Novas carreiras"], ["pacote", "Pacote"]]
 	if w != null:
@@ -69,6 +72,67 @@ static func _wear(kind: String, w: GameWorld, f: Fighter, data: Dictionary) -> v
 	GameManager.save_now()
 
 
+# --- Ligas ------------------------------------------------------------------------------------
+
+## O editor aberto numa liga do mundo de agora. Aplicar já vale: na carreira aberta e nas próximas.
+static func edit_league(id: String) -> void:
+	if GameManager.turning:
+		UIManager.toast(I18n.t("Aguarde o fim da semana."))
+		return
+	var fict := LeagueSheet.mirror()
+	var now := LeagueSheet.taken(id, fict)
+	UIManager.push("workshop", {"kind": "competicao", "house": id, "fict": fict, "data": now, "title": now.nome,
+		"plain": DesignSpec.trim(LeagueSheet.fields(), LeagueSheet.described(LeagueSheet.factory(id, fict))),
+		"accept": func(data: Dictionary): _to_league(id, fict, data)})
+
+
+static func _to_league(id: String, fict: bool, data: Dictionary) -> bool:
+	var why := LeagueSheet.put_on(id, data, fict, GameManager.world)
+	GameManager.rev += 1
+	if GameManager.world != null:
+		GameManager.save_now()
+	if why != "":
+		UIManager.toast(I18n.t(why), UIColors.RED)
+	return why == ""
+
+
+## Escolher uma liga, para copiar dela. `done` recebe o nome e a ficha.
+static func choose_league(done: Callable) -> void:
+	var fict := LeagueSheet.mirror()
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.label(I18n.t("Copiar de uma liga"), "Screen"))
+	_people(v, _houses(fict), func(hit: Dictionary):
+		UIManager.close_all_modals()
+		done.call(hit.nome, LeagueSheet.taken(hit.key, fict)), "Nome da liga")
+	UIManager.show_modal(v, true)
+
+
+static func _leagues(row: Dictionary) -> void:
+	var fict := LeagueSheet.mirror()
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(ModRow._plain(row.nome, "Screen"))
+	var body := UIKit.vbox(UITokens.S1)
+	var show := func(place: String) -> void:
+		UIKit.clear(body)
+		if place == "pacote":
+			_packs(body, "competicao", row)
+			return
+		# A criação muda o que ela define; o resto da liga fica como está.
+		_people(body, _houses(fict), func(hit: Dictionary):
+			if _to_league(hit.key, fict, LeagueSheet.taken(hit.key, fict).merged(row.dados, true)):
+				_told(hit.nome, row.nome), "Nome da liga")
+	v.add_child(UIKit.segment([["ligas", "Ligas"], ["pacote", "Pacote"]], "ligas", show))
+	v.add_child(body)
+	show.call("ligas")
+	UIManager.show_modal(v, true)
+
+
+static func _houses(fict: bool) -> Array:
+	return LeagueSheet.houses(fict).map(func(it: Array) -> Dictionary:
+		return {"key": it[0], "nome": it[1], "info": "", "busca": Sections.search_key(it[1]), "peso": 0.0, "face": false,
+			"marca": RealOrgs.logo(LeagueSheet.now(it[0], fict), "escuro")})
+
+
 # --- Quem aparece ------------------------------------------------------------------------------
 
 ## [{key, nome, info, busca, peso, face}], do mais provável para o menos: os do jogador primeiro.
@@ -106,7 +170,7 @@ static func _opening(_kind: String, sex := "") -> Array:
 
 
 ## A busca e a lista. Sem nada escrito aparecem os primeiros.
-static func _people(box: VBoxContainer, all: Array, done: Callable) -> void:
+static func _people(box: VBoxContainer, all: Array, done: Callable, hint := "Nome, equipe ou categoria") -> void:
 	var list := UIKit.vbox(6)
 	var fill := func(text: String) -> void:
 		UIKit.clear(list)
@@ -121,7 +185,7 @@ static func _people(box: VBoxContainer, all: Array, done: Callable) -> void:
 			list.add_child(_row(hit, done))
 		if n == 0:
 			list.add_child(UIKit.label(I18n.t("Nenhum resultado."), "Muted"))
-	box.add_child(Desk.search("Nome, equipe ou categoria", "", fill, func(): pass))
+	box.add_child(Desk.search(hint, "", fill, func(): pass))
 	box.add_child(list)
 	fill.call("")
 
@@ -130,6 +194,14 @@ static func _row(hit: Dictionary, done: Callable) -> Control:
 	var h := UIKit.hbox(UITokens.S2)
 	if hit.face:
 		h.add_child(FightKit.portrait(GameManager.world, GameManager.world.fighter(hit.key), 62))
+	if hit.get("marca") != null:
+		var mark := TextureRect.new()
+		mark.texture = hit.marca
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mark.custom_minimum_size = Vector2(96, 52)
+		h.add_child(mark)
 	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
