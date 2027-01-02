@@ -42,8 +42,12 @@ func _geometry(root_view: Node, kind: String, phone: int) -> void:
 	for l: Label in pane.find_children("*","Label",true,false):
 		var min_size := l.get_combined_minimum_size()
 		_check(min_size.x<=l.size.x+1.0 and min_size.y<=l.size.y+1.0, "Legenda sem corte em "+str(phone)+" "+l.text)
-	var texture_rect := pane.find_child("Emblema",true,false) as TextureRect
-	_check(texture_rect != null and texture_rect.texture != null and texture_rect.size.x >= 40.0, "Motivo presente e legível em "+str(phone))
+	# Com desenho na tela o motivo de quem é ou foi campeão é a placa do cinturão da liga; sem ele, a gravura.
+	var emblem := pane.find_child("Emblema",true,false) as Control
+	var icon := emblem as TextureRect
+	var plate := emblem as BeltArt
+	_check((icon != null and icon.texture != null) or (plate != null and not plate.look.is_empty()), "Motivo presente em "+str(phone))
+	_check(emblem != null and emblem.size.x >= 40.0 and emblem.size.y >= 40.0, "Motivo legível em "+str(phone))
 
 func _fake_fixture(w: GameWorld, ev: FightEvent, b: Bout, old: Fighter, challenger: Fighter, state: String) -> void:
 	# Ledger sintético para verificar cada ramo de pintura; lutas reais ficam no runner-base.

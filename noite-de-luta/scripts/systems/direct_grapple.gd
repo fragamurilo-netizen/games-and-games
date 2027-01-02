@@ -391,7 +391,7 @@ func posture(e: FightEngine, i: int, kind: String) -> bool:
 func choice(e: FightEngine, i: int, roll: float, grip: float) -> String:
 	var p: Dictionary = e.plans[i]
 	var o := 1 - i
-	var room := e.ROUND_S - e.t
+	var room := e.round_s - e.t
 	var fresh := float(e.s[i].st) > 0.22 and float(e.s[i].rock) < 0.42
 	var read := e._savvy(i) * (1.0 + 0.32 * habit(e, o))
 	if e.pos == "clinch":

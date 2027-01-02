@@ -124,6 +124,10 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		if r.randf() < miss_p * smoothstep(0.0, 1.2, margin) and margin >= 0.1:
 			kg = limit + minf(margin, r.randf_range(0.3, 2.4))
 		kg = snappedf(kg, 0.1)
+		# Modo Atleta: a balança sai do peso que ele trouxe do camp e do corte que fez na semana.
+		var lived: Dictionary = load("res://scripts/systems/athlete_camp.gd").scale(w, f, b, limit, wrule) if w.role == "atleta" and w.is_user_fighter(f) else {}
+		if not lived.is_empty():
+			kg = float(lived.kg)
 		var report := WeightPlan.recheck(w, b, f, wrule, kg, limit, nutri, relief)
 		res["first_kg"].append(kg)
 		kg = float(report.kg)
@@ -137,6 +141,8 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 			harsh = maxf(0.0, cut - 0.06) * 1.6 * (1.0 - nutri / 200.0) * (1.0 - relief)
 		elif wrule == "hidratacao":
 			harsh *= 0.4
+		if not lived.is_empty():
+			harsh = float(lived.harsh)
 		var m := {}
 		harsh += float(report.strain)
 		if harsh > 0.0:

@@ -48,7 +48,8 @@ const OWN := {
 }
 
 
+## A noite desenhada na Oficina (`NightDesign`) vale por cima.
 static func of(f: Fighter) -> Dictionary:
-	if f == null or not RealWorld.is_real_fighter(f):
+	if f == null:
 		return {}
-	return OWN.get(RealPhotos.slug(f.first, f.last), {})
+	return NightDesign.over(OWN.get(RealPhotos.slug_of(f), {}) if RealWorld.is_real_fighter(f) else {}, f)

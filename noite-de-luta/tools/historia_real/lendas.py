@@ -377,7 +377,7 @@ R("tate", "Miesha", "Tate", "Cupcake", "USA", [1986, 8], "F61", "wrestling", "20
     "Finalizou Holly Holm no último round para ganhar o cinturão em 2016."])
 R("nunes", "Amanda", "Nunes", "The Lioness", "BRA", [1988, 5], "F61", "boxe", "23-6", None, 97, ("matador", "humilde"), [
     "Baiana de Pojuca, a maior lutadora da história: campeã de duas categorias ao mesmo tempo.",
-    "Venceu Ronda Rousey, Cris Cyborg e Valentina Shevchenko duas vezes. Voltou da aposentadoria em 2026."], cu="br", et="afr")
+    "Venceu Ronda Rousey, Cris Cyborg e Valentina Shevchenko duas vezes. Voltou da aposentadoria em 2026."], ko=13, sub=4, kol=2, subl=3, cu="br", et="afr")
 R("pena", "Julianna", "Peña", "The Venezuelan Vixen", "USA", [1989, 8], "F61", "bjj", "12-6", None, 85, ("falastrao", "guerreiro"), [
     "Finalizou Amanda Nunes em 2021, numa das maiores zebras da história."], cu="ve", et="lat")
 R("pennington", "Raquel", "Pennington", "Rocky", "USA", [1988, 9], "F61", "boxe", "16-10", None, 84, ("disciplinado", "humilde"), [

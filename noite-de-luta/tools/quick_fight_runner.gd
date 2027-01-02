@@ -18,7 +18,7 @@ func _run() -> void:
 	UIManager.goto("menu")
 	await _frames(6)
 	await _shot("1-menu")
-	# O cartaz com escolas e modelos virou o Duelo de estilos, aberto pelo "Mais" da Luta rápida.
+	# O cartaz com escolas e modelos virou o Duelo de estilos, aberto pela folha "A noite" da Luta rápida.
 	if not await _open():
 		get_tree().quit(1)
 		return
@@ -26,8 +26,8 @@ func _run() -> void:
 	_check(quick != null, "Luta rápida abre o duelo de estilos")
 	await _shot("2-cartaz")
 	_check(quick.content().size.x <= quick.size.x, "Cartaz cabe na tela")
-	if await _tap("Duelo de estilos"):
-		if await _tap(Styles.short("boxe") + "   ×   " + Styles.short("wrestling")):
+	if await _tap("Duelos clássicos"):
+		if await _tap(Styles.short("boxe") + " vs " + Styles.short("wrestling")):
 			_check(quick._pair[0].base == "boxe" and quick._pair[1].base == "wrestling", "Confronto de estilos")
 			_check(quick._pool.fighters.size() == 2 and GameManager.world == before, "O sorteio local preserva a carreira")
 	var source := GameWorld.new()
@@ -37,7 +37,9 @@ func _run() -> void:
 	quick._select(0)
 	await _frames(3)
 	await _shot("3-estilo")
-	await _tap(Styles.name("bjj"))
+	UIManager.close_all_modals()
+	await _frames(2)
+	quick._choose(0, "bjj")
 	_check(quick._pair[0].base == "bjj", "Escolha da escola")
 	quick._change_division("F57")
 	_check(not quick._use_model(0, data), "Modelo incompatível não substitui a atleta")
@@ -47,7 +49,7 @@ func _run() -> void:
 	_check(quick._pair[0].base == old.base, "Estilo do modelo")
 	quick._select(1)
 	await _frames(2)
-	if await _tap("Editar atleta"):
+	if await _tap("Editar"):
 		var editor: Variant = UIManager.current()
 		_check(editor._desk() == quick._pool and not editor._has_values(), "Editor só vê a dupla da exibição")
 		editor._edit.draft.nickname = "Arco"
@@ -56,12 +58,15 @@ func _run() -> void:
 		await _tap("Aplicar ao cartaz")
 		_check(UIManager.current() == quick and quick._pair[1].nickname == "Arco", "Edição devolvida ao cartaz")
 		_check(GameManager.world == before and GameManager.save_summary() == summary, "Editor não gravou carreira")
-	await _tap("1")
-	await _tap("Azul")
-	await _tap("Ringue")
-	await _tap("2D")
+	# 3 rounds, 5, 1: a linha dá a volta.
+	await _tap("Rounds")
+	await _tap("Rounds")
+	await _tap("Você")
+	await _tap("Arena")
+	_check(quick._rounds == 1 and quick._side == "1" and quick._ring, "As linhas trocam rounds, lado e arena")
+	quick._view = "2d"
 	AppSettings.no_rigs = true
-	await _tap("Começar luta")
+	await _tap("Lutar")
 	var screen := UIManager.current() as FightScreen
 	_check(screen != null and screen._pad != null, "Exibição abre o controle")
 	var w := screen.world()
@@ -85,6 +90,13 @@ func _run() -> void:
 	_check(GameManager.world == before and GameManager.save_summary() == summary, "Carreira intacta")
 	_check(AppSettings.fight_view == view and AppSettings.no_rigs, "Preferências da carreira intactas")
 	await _shot("5-resultado")
+	if screen._cinema:
+		# Com a imagem inteira a revanche já está à mão, e a página do resultado abre pelo botão.
+		var near: Array = screen._theater.extra.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text.to_lower())
+		_check(screen._theater.extra.visible and I18n.t("Revanche").to_lower() in near, "Revanche à mão na imagem inteira: %s %s" % [near, screen._state])
+		# Durante a cerimônia a bandeja some depois de uns segundos: quem joga toca na imagem e ela volta.
+		screen._theater.wake()
+		await _tap("Ver resultado")
 	# A exibição usa 2D mesmo com a carreira em outra câmera.
 	AppSettings.fight_view = "octagon3d"
 	if await _tap("CagePulse TV"):
@@ -107,11 +119,13 @@ func _run() -> void:
 	UIManager.back()
 	await _frames(4)
 	_check(UIManager.current() == quick, "Volta para o mesmo cartaz")
-	await _tap("5")
-	await _tap("Grade")
+	quick._rounds = 5
+	quick._ring = false
+	quick._side = "-1"
+	quick._view = "octagon3d"
+	quick.refresh()
+	await _frames(2)
 	await _tap("Assistir")
-	await _tap("3D")
-	await _tap("Começar luta")
 	var second := UIManager.current() as FightScreen
 	_check(second.world() != w and second._b != bout and second._b.status == "marcada", "Nova luta independente")
 	_check(not second._e.ring and second._e.rounds == 5 and second._e.control_side == -1, "Grade e simulação")
@@ -119,7 +133,7 @@ func _run() -> void:
 	UIManager.back()
 	await _frames(4)
 	AppSettings.no_rigs = text
-	print("Luta rápida · %d falhas" % fails)
+	print("Duelo de estilos · %d falhas" % fails)
 	get_tree().quit(int(fails > 0))
 
 
@@ -129,6 +143,6 @@ func _open() -> bool:
 	var pick: Variant = UIManager.current()
 	while not pick._loaded:
 		await get_tree().process_frame
-	pick._open_more()
+	pick._open_night()
 	await _frames(3)
 	return await _tap("Duelo de estilos")

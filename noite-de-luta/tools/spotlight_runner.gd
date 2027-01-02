@@ -17,10 +17,6 @@ func _ready() -> void:
 	await UIManager.screens_ready()
 	UIManager.goto("menu")
 	await _frames()
-	if "--pc" not in OS.get_cmdline_user_args():
-		for key: String in ["islam","valentina","alex","kayla","ilia","cinturoes"]:
-			await _tap("Próxima capa")
-			await _capture(key)
 	AppSettings.real_ufc = true
 	RealWorld.pending = true
 	var w := Org.new_career("UFC", "UFC", "USA", Color.RED, Color.BLACK, 50000000., 2027, "Las Vegas", "UFC APEX", true)

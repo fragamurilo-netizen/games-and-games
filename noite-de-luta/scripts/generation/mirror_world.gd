@@ -188,6 +188,12 @@ static func original(full_name: String) -> String:
 	return String(_reverse.get(full_name.strip_edges(), full_name))
 
 
+## O nome de origem deste personagem, com ou sem pacote por cima e mesmo depois de o jogador trocar o nome dele.
+static func source(f: Fighter) -> String:
+	var root := " ".join(f.root_name()).strip_edges()
+	return original(ModPacks.person(root))
+
+
 static func nickname_of(alias: String) -> String:
 	_load()
 	return String(_book.apelidos.get(alias, ""))
@@ -266,30 +272,7 @@ static func finish(w: GameWorld) -> void:
 		var source := (f.first + " " + f.last).strip_edges()
 		var key := String(f.vida.get("chave_ligas", ""))
 		var name := String(_book.homonimos.get(key, athlete(source)))
-		name = _distinct(name, used)
-		f.vida["espelho"] = 1
-		f.vida.erase("portrait_key")
-		f.first = name.get_slice(" ", 0)
-		f.last = name.substr(f.first.length() + 1)
-		f.family_first = false
-		ModPacks.mark(f, name)
-		if Edition.faces:
-			# Na loja o elenco já nasce com o nome fictício. O visual e o apelido são os dele.
-			continue
-		# Não reutilizar recortes, retratos ou o molde de rosto da pessoa real.
-		# Preservar só constituição física, cultura e sexo para o desenhista.
-		var fresh := {"semente":hash(["espelho", name])}
-		for k: String in ["wt","ms","bf","tr","cu","fem","sk"]:
-			if f.look.has(k):
-				fresh[k] = f.look[k]
-		f.look = fresh
-		f.look0 = {}
-		VisualIdentity.sync(f)
-		var r := RandomNumberGenerator.new()
-		r.seed = hash([name, "estilo"])
-		FighterGenerator._grooming(f, r, String(f.look.get("cu", "en")))
-		if not f.vida.has("apelido0"):
-			f.nickname = _nickname(f, name)
+		disguise(f, _distinct(name, used))
 	for f: Fighter in w.fighters.values():
 		# Um gerado aleatório nunca deve ocupar o nome reservado de um campeão.
 		if not f.vida.has("espelho"):
@@ -321,6 +304,33 @@ static func finish(w: GameWorld) -> void:
 		_text_fields(rows)
 	ModPacks.seal(w, renamed)
 	_building = false
+
+
+## Troca a identidade do atleta pela do personagem: nome, rosto, cabelo e apelido.
+static func disguise(f: Fighter, name: String) -> void:
+	f.vida["espelho"] = 1
+	f.vida.erase("portrait_key")
+	f.first = name.get_slice(" ", 0)
+	f.last = name.substr(f.first.length() + 1)
+	f.family_first = false
+	ModPacks.mark(f, name)
+	if Edition.faces:
+		# Na loja o elenco já nasce com o nome fictício. O visual e o apelido são os dele.
+		return
+	# Não reutilizar recortes, retratos ou o molde de rosto da pessoa real.
+	# Preservar só constituição física, cultura e sexo para o desenhista.
+	var fresh := {"semente":hash(["espelho", name])}
+	for k: String in ["wt","ms","bf","tr","cu","fem","sk"]:
+		if f.look.has(k):
+			fresh[k] = f.look[k]
+	f.look = fresh
+	f.look0 = {}
+	VisualIdentity.sync(f)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([name, "estilo"])
+	FighterGenerator._grooming(f, r, String(f.look.get("cu", "en")))
+	if not f.vida.has("apelido0"):
+		f.nickname = _nickname(f, name)
 
 
 static func _text_fields(value: Variant) -> void:

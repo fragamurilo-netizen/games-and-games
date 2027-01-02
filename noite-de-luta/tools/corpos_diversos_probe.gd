@@ -29,7 +29,7 @@ func _read(w: GameWorld, f: Fighter, kind: int) -> Dictionary:
 	var label := "%s %s" % [f.division,AthleteAnatomy.PHYSIQUES[kind]]
 	var got := HumanFrame.read(r,d,body.shape_pos,body.shape_joints,body.H)
 	var kg := HumanFrame.kilos(r,d,body.shape_pos,body.H)
-	var mass := absf(kg/(.98*float(r.face.weight_kg))-1.)
+	var mass := absf(kg/float(r.face.weight_kg)-1.)
 	_worst = maxf(_worst,mass)
 	_total += mass
 	_samples += 1
@@ -45,7 +45,7 @@ func _read(w: GameWorld, f: Fighter, kind: int) -> Dictionary:
 	var measure := AthleteAnatomy.measure(r.face,f.height_cm,f.reach_cm)
 	var reach := (float(measure.socket_span)+2.*(r.upper_arm+r.forearm+float(measure.hand)))*float(measure.unit_cm)
 	_check(absf(reach - f.reach_cm) < .1,label + " · alcance")
-	var stature := (r.thigh_length+r.shin_length+r.torso_length+r.neck_length+1.2)*r.height_k*178./AthleteAnatomy.REFERENCE_HEADS
+	var stature := (r.thigh_length+r.shin_length+r.torso_length+float(AthleteAnatomy.CROWN[1 if r.fem else 0]))*r.height_k*AthleteAnatomy.CM
 	_check(absf(stature-f.height_cm) < .01,label + " · altura")
 	_check(kept == fighter.to_dict() and w.rng.state == before,label + " · ficha ou sorteio alterado")
 	got["leg"] = (r.thigh_length+r.shin_length)*HumanFrame.centimeters(r)

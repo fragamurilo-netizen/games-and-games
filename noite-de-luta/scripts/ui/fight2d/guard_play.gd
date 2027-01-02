@@ -35,18 +35,23 @@ const TASTE := {
 var _calm := [0.0, 0.0]
 ## Quanto do gesto está no corpo agora, para as provas.
 var weight := [0.0, 0.0]
-## O gesto que está no corpo e quanto dele já entrou (`pick`).
-var _shown := [[NADA, 0.0, 0.0, 0.0], [NADA, 0.0, 0.0, 0.0]]
-var _blend := [1.0, 1.0]
-## Quanto um gesto interrompido leva para se desfazer, e quanto leva para entrar quando já vinha correndo, em segundos.
-const EASE := 0.13
+## O gesto em curso, a que velocidade ele corre (fases por segundo) e quanto dele já entrou.
+var _now := [[NADA, 0.0, 0.0, 0.0], [NADA, 0.0, 0.0, 0.0]]
+var _rate := [0.0, 0.0]
+var _enter := [1.0, 1.0]
+## O gesto interrompido no meio, que acaba de sair enquanto o novo entra, e quanto dele ainda sobra.
+var _gone := [[NADA, 0.0, 0.0, 0.0], [NADA, 0.0, 0.0, 0.0]]
+var _stay := [0.0, 0.0]
 
 
 func reset(i: int) -> void:
 	_calm[i] = 0.0
 	weight[i] = 0.0
-	_shown[i] = [NADA, 0.0, 0.0, 0.0]
-	_blend[i] = 1.0
+	_now[i] = [NADA, 0.0, 0.0, 0.0]
+	_gone[i] = [NADA, 0.0, 0.0, 0.0]
+	_rate[i] = 0.0
+	_enter[i] = 1.0
+	_stay[i] = 0.0
 
 
 static func _roll(n: int, i: int, salt: int) -> float:
@@ -81,26 +86,36 @@ static func planned(i: int, taste: Array, phase: float, t: float) -> Array:
 	return [kind, p, _roll(n, salt, 4)] if p > 0.0 and p < 1.0 else [NADA, 0.0, 0.0]
 
 
-## O gesto de agora, sem salto. O relógio dos gestos corre por baixo do passo de ida e volta, e o passo traz o gesto dele:
-## na troca de um pelo outro a mão pulava de uma vez para o meio do seguinte. O que está no corpo se desfaz primeiro, e o
-## que já vinha correndo entra aos poucos. O aviso do rival na luta jogada não espera nada disso.
+## O gesto deste quadro, sem salto: o que já corria quando foi chamado entra aos poucos, e o que foi cortado no meio acaba de
+## sair. A agenda segue andando por baixo de uma finta ou de uma entrada, e sem isto ela aparecia pela metade quando elas acabavam.
 func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
-	var next := _choose(i, r, foe, cue, dt, hurt)
-	var was: Array = _shown[i]
-	if cue.has("player"):
-		_shown[i] = next
-		_blend[i] = 1.0
-		return next
-	var fresh: bool = int(next[0]) != int(was[0]) or not is_equal_approx(float(next[2]), float(was[2])) or float(next[1]) < float(was[1]) - 0.05
-	if not fresh:
-		_blend[i] = move_toward(float(_blend[i]), 1.0, dt / EASE)
-	elif int(was[0]) != NADA and float(_blend[i]) > 0.0 and float(was[1]) > 0.04 and float(was[1]) < 0.96:
-		_blend[i] = move_toward(float(_blend[i]), 0.0, dt / EASE)
-		next = [was[0], minf(1.0, float(was[1]) + dt / float(LASTS[was[0]])), was[2], was[3]]
+	var fresh := _choose(i, r, foe, cue, dt, hurt)
+	var old: Array = _now[i]
+	var step := float(fresh[1]) - float(old[1])
+	if int(fresh[0]) == int(old[0]) and is_equal_approx(float(fresh[2]), float(old[2])) and step > -0.02:
+		if dt > 0.0001 and step > 0.0:
+			_rate[i] = minf(step / dt, 4.0)
 	else:
-		_blend[i] = 1.0 if int(next[0]) == NADA or float(next[1]) < 0.08 else 0.0
-	_shown[i] = next
-	return [next[0], next[1], next[2], float(next[3]) * smoothstep(0.0, 1.0, float(_blend[i]))]
+		if int(old[0]) != NADA and float(old[1]) < 0.97:
+			_gone[i] = [old[0], old[1], old[2], float(old[3]) * smoothstep(0.0, 1.0, float(_enter[i]))]
+			_stay[i] = 1.0
+		_enter[i] = 1.0 if float(fresh[1]) < 0.10 else 0.0
+	_now[i] = fresh
+	_enter[i] = move_toward(float(_enter[i]), 1.0, dt / 0.26)
+	_stay[i] = move_toward(float(_stay[i]), 0.0, dt / 0.22)
+	_gone[i][1] = minf(1.0, float(_gone[i][1]) + float(_rate[i]) * dt * 0.5)
+	return [fresh[0], fresh[1], fresh[2], float(fresh[3]) * smoothstep(0.0, 1.0, float(_enter[i]))]
+
+
+## O que ainda sobra do gesto cortado.
+func _leaving(i: int) -> Array:
+	var g: Array = _gone[i]
+	return [g[0], g[1], g[2], float(g[3]) * smoothstep(0.0, 1.0, float(_stay[i]))]
+
+
+## Quanto a bacia do atleta `i` anda com o gesto em curso e com o que está saindo.
+func sit(i: int, gesture: Array) -> Vector3:
+	return seat(gesture) + (seat(_leaving(i)) if float(_stay[i]) > 0.0 else Vector3.ZERO)
 
 
 ## O gesto que manda neste quadro. A finta que o motor conta (`finta`) sempre aparece; fora dela vale a
@@ -182,8 +197,14 @@ static func _swing(gesture: Array) -> float:
 	return sin(TAU * p) * side * smoothstep(0.0,0.18,p) * (1.0-smoothstep(0.82,1.0,p))
 
 
-## Soma o gesto à guarda gravada. `C` é a camada de captura, dona dos ossos e das gravações.
+## Soma o gesto à guarda gravada, por cima do que ainda está saindo. `C` é a camada de captura, dona dos ossos e das gravações.
 func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> PackedVector3Array:
+	if float(_stay[i]) > 0.0:
+		pose = _add(i, pose, _leaving(i), C)
+	return _add(i, pose, gesture, C)
+
+
+func _add(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> PackedVector3Array:
 	var kind := int(gesture[0])
 	var amount := float(gesture[3])
 	weight[i] = 0.0

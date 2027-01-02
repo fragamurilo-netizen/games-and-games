@@ -24,6 +24,7 @@ func _run() -> void:
 	AppSettings.sound = false
 	AppSettings.music = false
 	AppSettings.fight_theater = false
+	AppSettings.fight_panels = true
 	AppSettings.fight_speed = 0
 	AppSettings.fight_quality = 0
 	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
@@ -39,7 +40,7 @@ func _run() -> void:
 	var b: Bout = w.bouts.values()[0]
 	screen._world = w
 	screen._resume()
-	screen._side = -1
+	screen._side = "-1"
 	screen._view = "2d"
 	screen.refresh()
 	await _shot("01-card")

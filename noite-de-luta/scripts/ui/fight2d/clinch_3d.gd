@@ -61,29 +61,7 @@ func _mirror() -> float:
 func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
 	if b.kneel[s] > 0.0:
 		return super(i, s, b, p)
-	var m := _build[i]
-	var tip := b.foot[s]
-	tip.y = maxf(tip.y, ANKLE * m.u)
-	var hip := p[HP + s]
-	var span := (m.leg[0] + m.leg[1]) * 0.985
-	var way := b.toe[s].normalized()
-	if hip.distance_to(tip) > span and tip.y < 0.5 * m.u:
-		# O pé que empurra de longe apoia na bola: o calcanhar sobe até a perna alcançar.
-		var toe := tip + Vector3(way.x, 0.0, way.z).normalized() * 0.55 * m.u
-		var flat := Vector3(way.x, 0.0, way.z).normalized()
-		for n in 8:
-			var angle := deg_to_rad(8.0) * float(n + 1)
-			tip = toe - (flat * cos(angle) - Vector3.UP * sin(angle)) * 0.55 * m.u
-			if hip.distance_to(tip) <= span:
-				break
-		way = tip.direction_to(toe)
-	var got := _bend(hip, tip, _knee_way(b, s, tip - hip), m.leg[0], m.leg[1], 0.0)
-	p[KN + s] = got[0]
-	p[AN + s] = got[1]
-	p[TO + s] = got[1] + way * 0.55 * m.u
-	if p[TO + s].y < 0.0:
-		p[TO + s] = _on_mat(got[1], p[TO + s], 0.55 * m.u, 0.0)
-	return p
+	return _stand_leg(i, s, b, p, ANKLE)
 
 
 ## De pé a pose da transmissão já está no lugar e na direção certos: só mistura.
@@ -96,18 +74,21 @@ func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
 	return out
 
 
-## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos.
+## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos. Ele já sobe
+## com o joelho a um palmo da lona: a separação dos corpos, que vem depois, pode pousar o joelho neste mesmo quadro.
 func _kneel_down(i: int, p: PackedVector3Array) -> void:
 	var m := _build[i]
 	for s in 2:
-		if p[KN + s].y >= 0.44 * m.u:
+		var down := 1.0 - smoothstep(0.44, 0.75, p[KN + s].y / m.u)
+		if down <= 0.0:
 			continue
 		p[KN + s].y = maxf(p[KN + s].y, 0.30 * m.u)
 		var way := p[AN + s].direction_to(p[TO + s])
 		if way.slide(Vector3.UP).normalized().dot((p[KN + s] - p[AN + s]).slide(Vector3.UP).normalized()) < 0.2 or p[AN + s].y >= 0.38 * m.u:
 			continue
-		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], 0.38 * m.u)
-		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, 0.04 * m.u)
+		var tip := lerpf(p[TO + s].y, 0.04 * m.u, down)
+		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], lerpf(p[AN + s].y, 0.38 * m.u, down))
+		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, tip)
 
 
 ## A ficha da pegada ou da defesa de queda em curso.

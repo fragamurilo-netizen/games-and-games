@@ -5,6 +5,14 @@ extends RefCounted
 const REFERENCE_HEADS := 7.25
 ## Alcance da perna dividido pela altura: média dos 633 atletas com a medida oficial (perfis_ufc.json).
 const LEG_MEAN := 0.5765
+## Da junta do pescoço ao alto do crânio no corpo pronto da luta 3D, em cabeças, homem e mulher (201 atletas reais
+## medidos). A cabeça do desenho é maior: com ela a régua do corpo errava 3,4% no homem e 1,5% na mulher.
+const CROWN := [0.95, 1.07]
+## Centímetros de gente por unidade da luta 3D: o inverso de `ArenaBowl.METER`.
+const CM := 25.974
+## Do punho à ponta dos dedos, em cabeças, já com o que o ombro entra para dentro quando o braço abre na cruz. Com
+## isto o braço médio tem 31,6% da altura do ombro ao punho (de Leva, 1996); tinha 34,2%, uns 5 cm a mais por braço.
+const HAND := 0.635
 
 ## Índices gravados em look.physique. As proporções são relativas às de um
 ## atleta do mesmo sexo, massa, altura e envergadura. A base original fornece
@@ -346,10 +354,10 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	# inválidos. Limitar cada braço em separado encurtava o alcance de
 	# atletas longilíneos, especialmente com ombros estreitos.
 	var ratio := reach_cm / height_cm if reach_cm > 0 and height_cm > 0 else 1.0
-	var reach := heads * clampf(ratio, 0.85, 1.20)
-	# A envergadura vai até a ponta dos dedos, e a mão aberta mede 0,76 cabeça. Com 0,55 o punho em pé
-	# chegava à metade da coxa: o braço sobrava 6 cm de cada lado.
-	var hand := 0.68 * clampf(float(a.get("hands",1.0)),0.93,1.12)
+	# A envergadura é parte da altura do corpo pronto, da sola ao crânio, e não da soma do desenho.
+	var stand := (heads - 1.0 - neck) * fit + float(CROWN[1 if fem else 0])
+	var reach := stand * clampf(ratio, 0.85, 1.20)
+	var hand := HAND * clampf(float(a.get("hands",1.0)),0.93,1.12)
 	var arm := (reach - socket_span) * 0.5 - hand
 	var upper_arm := arm*clampf(0.530+a.arm_split*0.07,0.512,0.549)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
@@ -357,4 +365,4 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
 		"torso":(hip-1.0-neck)*fit,"thigh":thigh,"shin":leg-thigh,
 		"upper_arm":upper_arm,"forearm":arm-upper_arm,"hand":hand,"foot":1.0,
-		"unit_cm":height_cm/heads,"volumes":volumes}
+		"stand":stand,"unit_cm":height_cm/stand,"volumes":volumes}

@@ -1,11 +1,14 @@
 extends BaseScreen
-## Equipe: os lutadores da academia, com a situação de cada um (luta marcada, descanso,
-## lesão) e o caminho para o perfil.
+## Equipe: o cartaz da casa e uma linha por atleta, com o que muda a semana dele. Quem luta antes vem primeiro. Com a
+## tela deitada e no computador, o cartaz da esquerda é de quem está em foco na lista.
+
+const LOOK := 0.62
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Equipe"
+	max_content_width = 1500.0
 
 
 func refresh() -> void:
@@ -14,69 +17,79 @@ func refresh() -> void:
 	var mine := w.user_fighters()
 	screen_subtitle = Fmt.plural(mine.size(), "lutador", "lutadores")
 	UIManager.refresh_chrome()
+	var hire := UIManager.switch_area.bind("market")
 	if mine.is_empty():
-		c.add_child(UIKit.state_block("empty", "Nenhum lutador ainda", "Contrate no Mercado. Um amador com potencial e um profissional que já lute no regional é um bom começo.", "Ir ao Mercado", func(): UIManager.switch_area("market")))
+		c.add_child(HubKit.idle(I18n.t("Ninguém na equipe")))
+		c.add_child(HubKit.tapes([[I18n.t("Ir ao Mercado"), "InkButton", hire]]))
 		return
-	# O vestiário: a equipe em fila, do mais leve ao mais pesado, cada um na sua guarda e com o
-	# calção da academia.
-	var line_up := mine.duplicate()
-	line_up.sort_custom(func(a: Fighter, b: Fighter) -> bool: return float(DataDB.division(a.division).get("limit_kg", 70.0)) < float(DataDB.division(b.division).get("limit_kg", 70.0)))
-	var room := FighterStage.lineup(w, line_up.slice(0, 6))
-	# Nos menus, sem os cones de luz (no escuro eles viravam degradês no fundo).
-	room.cone = false
-	room.custom_minimum_size = Vector2(0, 230 if mine.size() <= 3 else 200)
-	var club := w.user_team()
-	c.add_child(UIKit.ink_card(func(card: VBoxContainer):
-		var banner := Control.new()
-		banner.clip_contents = true
-		banner.custom_minimum_size.y = room.custom_minimum_size.y
-		ArenaArt.house(banner, club, true)
-		banner.add_child(room)
-		room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		card.add_child(banner)
-		var head := UIKit.hbox(10)
-		var name_label := UIKit.label(club.name, "Section")
-		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		name_label.uppercase = true
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(UIKit.fit_font(name_label, 18))
-		var booked := mine.filter(func(f: Fighter) -> bool: return f.bout_id >= 0).size()
-		head.add_child(UIKit.kicker(I18n.t("%d com luta") % booked, UIColors.ON_INK_MUTED))
-		card.add_child(head), UITokens.S1))
-	c.add_child(RosterKit.view_switch(func(): refresh()))
-	var cards: Array = []
+	var best := mine.duplicate()
+	best.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
+	var poster := AthletePoster.of_team(w, w.user_team(), best)
+	var tall := UILayout.viewport.y
+	poster.custom_minimum_size.y = clampf(tall - 190.0, 300.0, 900.0) if UILayout.side_by_side() else clampf(tall * 0.27, 320.0, 440.0)
+	var page := beside(poster, LOOK)
+	mine.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		var x := _turn(w, a)
+		var y := _turn(w, b)
+		return x < y if x != y else a.level() > b.level())
+	var list := UIKit.vbox(0)
+	page.add_child(list)
 	for f: Fighter in mine:
-		var st := FightKit.status_text(w, f, true)
-		var div := Matchmaker.division_short(f.division)
-		# O humor só aparece quando pede atenção (ou quando ele está voando), ao lado do nome.
-		var mood := ""
-		var mood_col := Color(0, 0, 0, 0)
-		if Morale.tone(f) < 0:
-			mood = Morale.label(f).to_lower()
-			mood_col = UIColors.RED if Morale.tone(f) <= -2 else UIColors.ORANGE
-		elif Morale.tone(f) >= 2:
-			mood = Morale.label(f).to_lower()
-			mood_col = UIColors.GREEN
-		elif Fase.kind(f) != "":
-			var phase := CareerMoment.tag(f)
-			mood = String(phase[0])
-			mood_col = phase[1]
-		var rec := f.record_text() if f.is_pro() else "estreante"
-		var line := "%s · %s · %s" % [div, rec, String(st[0])]
-		# Com luta marcada a linha fica curta (adversário e prazo), senão não cabe no celular.
-		var b := Camp.bout_of(w, f)
-		if b != null and f.injury.is_empty() and f.suspension <= 0:
-			var left := b.week - w.week
-			line = "%s · contra %s · %s" % [rec, w.fighter(b.other(f.id)).short_name(), "sábado" if left <= 0 else "em %d sem." % left]
-		if RosterKit.cards_on():
-			cards.append(RosterKit.fighter_card(w, f, func(): UIManager.push("fighter", {"id": f.id}), "", String(st[0]), st[1]))
-		else:
-			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, st[1], "", null, mood, mood_col))
-	if not cards.is_empty():
-		c.add_child(RosterKit.grid(cards))
-	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("swap", "Buscar reforço", "", func(): UIManager.switch_area("market")),
-	]))
-	# Quem passou pela casa e saiu (ou pendurou as luvas aqui).
-	c.add_child(CareerKit.alumni_block(w))
+		var state := _week(w, f)
+		var row := FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), String(state[0]), state[1])
+		list.add_child(row)
+		if look != null:
+			look.follow(row.find_child("Tap", true, false), str(f.id), _spotlight.bind(w, f))
+	var lines: Array = [ProgrammeLine.make(I18n.t("Mercado"), I18n.t("Buscar reforço"), hire)]
+	var gone := Alumni.of_team(w, w.user_team_id).size()
+	if gone > 0:
+		lines.append(ProgrammeLine.make(I18n.t("Ex-atletas"), str(gone), UIManager.open_sheet.bind(CareerKit.alumni_block.bind(w))))
+	page.add_child(HubKit.index(lines))
 	TutorialKit.tip(self, "team")
+
+
+## Quem entra na jaula antes vem antes; depois os livres; no fim quem está fora.
+static func _turn(w: GameWorld, f: Fighter) -> int:
+	var b := Camp.bout_of(w, f)
+	if b != null:
+		return maxi(0, b.week - w.week)
+	return 2000 if not f.injury.is_empty() or f.suspension > 0 or int(f.dope.get("left", 0)) > 0 else 1000
+
+
+## A semana dele numa linha, e a cor só quando pede atenção.
+static func _week(w: GameWorld, f: Fighter) -> Array:
+	var state := HubKit.situation(w, f)
+	var words := String(state[0])
+	var tint: Color = state[1]
+	var b := Camp.bout_of(w, f)
+	if b != null and tint != UIColors.RED:
+		var left := b.week - w.week
+		words = I18n.t("contra %s · %s") % [w.fighter(b.other(f.id)).short_name(), I18n.t("hoje") if left <= 0 else I18n.t("em %d sem.") % left]
+		tint = Color(0, 0, 0, 0)
+	elif w.offers.any(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id):
+		words = I18n.t("Proposta na mesa")
+	elif f.bout_id < 0 and f.injury.is_empty() and f.suspension <= 0 and f.last_fight_week >= 0 and w.week - f.last_fight_week >= Inbox.IDLE_WEEKS:
+		words = I18n.t("Sem luta há %d semanas") % (w.week - f.last_fight_week)
+	if Morale.tone(f) < 0:
+		words += " · " + Morale.label(f).to_lower()
+		tint = UIColors.RED if Morale.tone(f) <= -2 or tint == UIColors.RED else UIColors.ORANGE
+	elif f.contract.has("fights") and int(f.contract["fights"]) <= 0:
+		words += " · " + I18n.t("sem contrato")
+		tint = UIColors.ORANGE if tint != UIColors.RED else tint
+	return [words, tint]
+
+
+## O cartaz de quem está em foco e o estado dele.
+func _spotlight(w: GameWorld, f: Fighter) -> Control:
+	var v := UIKit.vbox(UITokens.S3)
+	var p := AthletePoster.of_athlete(w, f)
+	p.custom_minimum_size.y = clampf(UILayout.viewport.y - 190.0 - 4.0 * (40 if AppSettings.only_3d() else 46), 260.0, 720.0)
+	v.add_child(p.open(UIManager.push.bind("fighter", {"id": f.id}), I18n.t("Ficha")))
+	var b := Camp.bout_of(w, f)
+	var mood := Morale.tone(f)
+	v.add_child(DuelSheet.facts([
+		[I18n.t("Próxima luta"), w.fighter(b.other(f.id)).short_name() if b != null else I18n.t("Nenhuma marcada")],
+		[I18n.t("Condição"), "%d%%" % roundi(f.condition), UIColors.ORANGE if f.condition < 75.0 else UIColors.TEXT],
+		[I18n.t("Moral"), Morale.label(f), UIColors.RED if mood <= -2 else (UIColors.ORANGE if mood < 0 else UIColors.TEXT)],
+		[I18n.t("Contrato"), CareerKit.deal_word(w, f)]]))
+	return v

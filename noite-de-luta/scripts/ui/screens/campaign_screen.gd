@@ -1,71 +1,74 @@
 extends BaseScreen
-## A Chamada. Uma história independente dos espaços de carreira.
-## Somente o motor da campanha avança o capítulo ou remunera uma luta.
+## A Chamada: da primeira luta no circuito regional à defesa do cinturão, em oito capítulos. A história não usa os
+## espaços de carreira, e só o motor dela (`campaign_run.gd`) avança o capítulo ou paga uma luta.
 const Run := preload("res://scripts/systems/campaign_run.gd")
-const Story := preload("res://scripts/systems/campaign_story.gd")
 const Film := preload("res://scripts/ui/components/campaign_film.gd")
-const Stage := preload("res://scripts/ui/components/campaign_stage.gd")
-const K := preload("res://scripts/ui/components/campaign_kit.gd")
-const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
-const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
-const DIVS := ["M57","M61","M66","M70","M77","M84","M93","M120","F52","F57","F61","F66"]
-const BASES := ["mma","boxe","muay_thai","wrestling","bjj","kickboxing","judo","sambo"]
-const RESULTS := {"win":"Vitória", "loss":"Derrota", "draw":"Empate", "nc":"Sem resultado"}
+const Night := preload("res://scripts/systems/fight_night.gd")
+const Studio := preload("res://scripts/ui/components/physique_studio.gd")
+const DIVS := ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120", "F52", "F57", "F61", "F66"]
+const BASES := ["mma", "boxe", "muay_thai", "wrestling", "bjj", "kickboxing", "judo", "sambo"]
+const RESULTS := {"win": "Vitória", "loss": "Derrota", "draw": "Empate", "nc": "Sem resultado"}
+## O que se lê no atleta, na ordem do cartaz.
+const MARKS := ["maos", "queda", "finalizacao", "cardio"]
+## Onde a história parou, no programa dos capítulos.
+const NOW := {"opening": "Na academia", "offer": "Propostas", "camp": "Treino", "weigh": "Pesagem", "fight": "Noite da luta", "after": "Depois da luta", "recap": "Resultado"}
+## Fases contadas em cena, com a tela inteira para a imagem.
+const FILMED := ["opening", "weigh", "after", "end"]
+const PETROL := Color("#2A6A70")
 
-var _canvas := Control.new()
 var _run: Run
 var _live: GameWorld
-var _portraits := GameWorld.new()
+## Um mundo vazio, só para os retratos: os atletas da campanha vivem no arquivo dela.
+var _desk := GameWorld.new()
 var _film: Film
 var _page := "cover"
-var _before_log := "cover"
 var _auto := true
 var _dirty := false
 var _opening_fight := false
 var _view := "octagon3d"
 var _walk := true
+var _saving_problem := false
+var _poster: MatchPoster
+
+# O atleta que está sendo criado.
 var _pick_seed := 42416
 var _division := "M77"
 var _base := "boxe"
 var _nation := "BRA"
 var _custom := []
-var _newcomer: Fighter
 var _victory := 0
 var _physique := 0
-var _wide := false
-var _short := false
-var _gutter := 30
-var _sheet: VBoxContainer
-var _saving_problem := false
+var _newcomer: Fighter
+var _rows := {}
+
+# A proposta que está no cartaz.
+var _deal := 0
+var _offers: Array[PaperRow] = []
+var _terms: VBoxContainer
+var _tape: VBoxContainer
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = I18n.t("Campanha")
-	show_top = false
 	show_nav = false
 	show_money = false
 	intro_enabled = false
-	fit_content = false
-	get_node("Body").hide()
-	add_child(_canvas)
-	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_canvas.clip_contents = true
-	_view = "2d" if AppSettings.no_rigs else ("octagon3d" if AppSettings.fight_view == "octagon3d" else "2d")
+	max_content_width = 1700.0
+	_view = ModeKit.view_now()
 	_walk = not AppSettings.reduce_motion
 	_auto = not AppSettings.reduce_motion
 	_run = Run.restore()
 	_saving_problem = _run == null and FileAccess.file_exists(Run.FILE)
-	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
-	_newcomer.look["victory"] = _victory
-	_newcomer.look["physique"] = _physique
+	_page = "create" if _run == null else "cover"
+	_cast()
 
 
 func on_show() -> void:
 	_opening_fight = false
 	if _live != null:
-		# A chamada da tela da luta normalmente já salvou o desfecho.
-		# Este caminho também atende à volta direta de uma exibição.
+		# A chamada da tela da luta normalmente já salvou o desfecho. Este caminho também atende à volta direta de
+		# uma exibição.
 		if _run.state.phase == "fight":
 			_settled(_live)
 		_live = null
@@ -74,7 +77,7 @@ func on_show() -> void:
 
 
 func on_hide() -> void:
-	if _film != null:
+	if is_instance_valid(_film):
 		_auto = _film._auto
 	if _dirty:
 		_save()
@@ -88,72 +91,69 @@ func _leave() -> void:
 
 
 func editor_back() -> bool:
-	match _page:
-		"cover":
-			_leave()
-		"history":
-			_show_page(_before_log)
-		_:
-			_show_page("cover")
+	if _page == "cover" or _run == null:
+		_leave()
+	else:
+		_show_page("cover")
 	return true
 
 
 func _show_page(next: String) -> void:
 	_page = next
+	_scroll_node.scroll_vertical = 0
 	refresh()
 
+
+# --- A tela -------------------------------------------------------------------------------------
 
 func refresh() -> void:
 	if not is_inside_tree():
 		return
-	# A mudança de orientação não consome falas nem escolhe respostas.
+	# Girar o celular não consome falas nem escolhe respostas.
 	var carry := {}
 	if is_instance_valid(_film):
 		_auto = _film._auto
 		if _page == "run" and _film._running:
-			carry = {"line":_film._line, "answer":_film._reply, "waiting":_film._waiting}
+			carry = {"line": _film._line, "answer": _film._reply, "waiting": _film._waiting}
+		_film.queue_free()
+		remove_child(_film)
 	_film = null
-	UIKit.clear(_canvas)
-	_wide = UILayout.viewport.x >= 920 and UILayout.viewport.x > UILayout.viewport.y * 1.08
-	_short = UILayout.viewport.y < 740
-	_gutter = clampi(roundi(UILayout.viewport.x * .05), 22, 136)
-	var bg := Kit.strip(K.INK)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_canvas.add_child(bg)
+	var c := reset()
+	_rows.clear()
+	_offers.clear()
+	var phase := String(_run.state.phase) if _run != null else ""
+	var filmed := _page == "run" and phase in FILMED
+	(get_node("Body") as Control).visible = not filmed
+	show_top = not filmed
+	screen_title = I18n.t("Campanha")
 	match _page:
 		"cover":
-			_cover()
+			_cover(c)
 		"create":
-			_create()
-		"history", "credits":
-			_history()
+			_create(c)
+		"credits":
+			_credits(c)
 		"run":
-			match _run.state.phase:
-				"opening", "weigh", "after", "end":
-					_scene(carry)
+			match phase:
 				"offer":
-					_offers()
+					_proposals(c)
 				"camp":
-					_training()
+					_training(c)
 				"fight":
-					_card()
+					_card(c)
 				"recap":
-					_report()
+					_recap(c)
+				_:
+					_play(carry)
 	if _dirty:
-		_unsaved()
-	_focus.call_deferred()
+		_unsaved(c)
+	if UIManager.current() == self:
+		UIManager.refresh_chrome()
 
 
-func _focus() -> void:
-	if not is_inside_tree() or UIManager.current() != self or UIManager.has_modal():
-		return
-	var target := _canvas.find_child("PCDefault", true, false) as Button
-	if target != null and target.is_visible_in_tree():
-		target.grab_focus()
-		# Ao montar o formulário, o foco inicial precisa manter visível
-		# também a identificação do adversário no alto do cartão.
-		if is_instance_valid(_sheet) and _sheet.is_ancestor_of(target):
-			_sheet.get_parent().set_deferred("scroll_vertical", 0)
+## O desenho da tela não está no mundo da carreira: nada a comparar na volta.
+func _stamp() -> String:
+	return ""
 
 
 func _save() -> bool:
@@ -166,10 +166,17 @@ func _retry() -> void:
 	refresh()
 
 
-func _unsaved() -> void:
-	var msg := K.action(I18n.t("Falha ao salvar · Tentar de novo"), _retry, true, 49, true)
-	msg.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
-	_canvas.add_child(msg)
+func _unsaved(c: VBoxContainer) -> void:
+	var line := ProgrammeLine.make(I18n.t("Falha ao salvar"), I18n.t("Tentar de novo"), _retry, UIColors.RED)
+	if not is_instance_valid(_film):
+		c.add_child(line)
+		c.move_child(line, 0)
+		return
+	line.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	line.custom_minimum_size.x = 480.0
+	line.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	line.position.y = 84.0
+	_film.add_child(line)
 
 
 func _commit(ok: bool) -> void:
@@ -180,12 +187,19 @@ func _commit(ok: bool) -> void:
 	_show_page("run")
 
 
-func _scene(carry: Dictionary) -> void:
+func _next_phase(reply := "") -> void:
+	if _run.state.phase == "end":
+		_show_page("credits")
+		return
+	_commit(_run.advance(reply))
+
+
+func _play(carry: Dictionary) -> void:
 	_film = Film.new()
 	_film.setup(_run, _auto)
 	_film.leave.connect(_show_page.bind("cover"))
 	_film.finished.connect(_next_phase)
-	_canvas.add_child(_film)
+	add_child(_film)
 	if not carry.is_empty():
 		if carry.waiting or carry.answer != "":
 			_film._choices()
@@ -194,26 +208,266 @@ func _scene(carry: Dictionary) -> void:
 					_film._answer(opt)
 					break
 		if not carry.waiting:
-			_film._line = clampi(carry.line, 0, _film._scene.lines.size()-1)
+			_film._line = clampi(carry.line, 0, _film._scene.lines.size() - 1)
 			_film._show_line(_film._scene.lines[_film._line])
+	if not carry.get("waiting", false):
+		_film._focus_visible.call_deferred(_film._more)
 
 
-func _next_phase(reply := "") -> void:
-	if _run.state.phase == "end":
-		_show_page("credits")
-		return
-	_commit(_run.advance(reply))
+# --- Peças --------------------------------------------------------------------------------------
+
+## A tinta de cada noite: petróleo no circuito regional, a da seletiva e, com o contrato, a da liga.
+static func _ink(deal: Dictionary) -> Dictionary:
+	if String(deal.comp) == "regional":
+		return {"stripe": PETROL, "c1": PETROL, "c2": FightPoster.INK}
+	var w := Night.create(0, 1, 1, false)
+	var ev: FightEvent = w.events.values()[0]
+	ev.tier = 1 if deal.comp == "ufc:dwcs" else 2
+	ev.kind = "dwcs" if deal.comp == "ufc:dwcs" else ""
+	ev.ppv = deal.comp == "ufc"
+	ev.name = deal.event
+	return OrgLook.of_event(w, ev)
 
 
+func _tall(p: Control, upright: float) -> void:
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size.y = clampf(HubKit.free_height(), 290.0, 900.0) if HubKit.wide() else clampf(UILayout.viewport.y * upright, 400.0, 640.0)
+
+
+## O atleta do jogador contra `foe`, na noite de `deal`.
+func _duel(foe: Fighter, deal: Dictionary, upright := 0.44) -> MatchPoster:
+	var p := MatchPoster.table()
+	_tall(p, upright)
+	p.seat(0, _desk, _run.hero())
+	p.seat(1, _desk, foe)
+	p.mine = 0
+	_dress(p, deal)
+	p.touched.connect(func(_side: int): ModeKit.Compare.open([p.a, p.b]))
+	return p
+
+
+func _dress(p: MatchPoster, deal: Dictionary) -> void:
+	var name_ := String(deal.event).get_slice(" · ", 0)
+	p.set_night(_ink(deal), name_, ModeKit.Show.arena_name(int(deal.arena)), String(deal.city), "%s · %s" % [
+		I18n.t("Cinturão") if deal.belt else Matchmaker.division_short(_run.hero().division), I18n.t("%d rounds") % int(deal.rounds)])
+
+
+## Só o atleta, com o que ele sabe fazer.
+func _solo(f: Fighter, look_: Dictionary, head: String, low: String, upright := 0.44) -> MatchPoster:
+	var p := MatchPoster.table(true)
+	_tall(p, upright)
+	_dress_solo(p, f, look_, head, low)
+	return p
+
+
+func _dress_solo(p: MatchPoster, f: Fighter, look_: Dictionary, head: String, low: String) -> void:
+	p.marks = MARKS.map(func(key: String) -> Array: return [Fighter.ATTR_NAMES[key], f.a(key)])
+	p.seat(0, _desk, f)
+	p.set_night(look_, head, "", "", low)
+
+
+static func _style(key: String) -> String:
+	return I18n.t("MMA") if key == "mma" else I18n.t(Styles.name(key))
+
+
+func _answers(list: Array) -> void:
+	DuelSheet.answers(footer(), list)
+	(footer().find_children("*", "Button", true, false).back() as Button).name = "PCDefault"
+
+
+func _position(rank: int) -> String:
+	if rank < 0:
+		return I18n.t("Campeã" if _run.hero().is_female() else "Campeão")
+	return Fmt.ordinal(rank) if rank > 0 else (I18n.t("Sob contrato") if _run.state.signed else I18n.t("Regional"))
+
+
+static func _how(row: Dictionary) -> String:
+	if row.result in ["draw", "nc"]:
+		return I18n.t(RESULTS[row.result])
+	return "%s R%d" % [I18n.t({"FIN": "Finalização", "KO": "Nocaute", "TKO": "Nocaute técnico"}[row.method]), row.round] if row.method in ["FIN", "KO", "TKO"] else I18n.t("Decisão")
+
+
+static func _tone(row: Dictionary) -> Color:
+	return {"win": UIColors.GREEN, "loss": UIColors.RED}.get(row.result, UIColors.MUTED)
+
+
+# --- A capa e o programa dos oito capítulos ------------------------------------------------------
+
+func _cover(c: VBoxContainer) -> void:
+	var hero := _run.hero()
+	if String(_run.state.phase) in ["camp", "weigh", "fight"]:
+		_poster = _duel(_run.rival(), _run.event(), 0.40)
+	else:
+		var deal := _run.event()
+		_poster = _solo(hero, _ink(deal), I18n.t("A Chamada"), Matchmaker.division_short(hero.division), 0.40)
+	var lines := []
+	if _run.recovered:
+		lines.append(DuelSheet.warn(I18n.t("Abrimos a cópia de segurança.")))
+	HubKit.arrange(c, [[HubKit.LOOK, _poster]] + lines.map(func(n: Control) -> Array: return [HubKit.ACT, n]) + [[HubKit.ACT, _road()]])
+	_answers([[I18n.t("Nova campanha"), "GhostButton", _begin], [I18n.t("Continuar"), "PrimaryButton", _show_page.bind("run")]])
+
+
+## Os oito capítulos como o programa de uma noite: como acabou cada luta, onde a história está e o que falta.
+func _road() -> Control:
+	var v := UIKit.vbox(0)
+	var at: int = _run.state.stage
+	var over: bool = _run.state.phase == "end"
+	for i in Run.TITLES.size():
+		var last := {}
+		for row: Dictionary in _run.state.log:
+			if int(row.stage) == i:
+				last = row
+		var words := I18n.t(Run.TITLES[i])
+		if i == at and not over and _run.state.phase != "recap":
+			var here := ProgrammeLine.make(words, I18n.t(NOW.get(_run.state.phase, "")), _show_page.bind("run"))
+			here.chosen = true
+			v.add_child(here)
+			continue
+		var rival := String(last.get("rival", "")).get_slice(" ", String(last.get("rival", "")).get_slice_count(" ") - 1)
+		var line := ProgrammeLine.make(words, "%s, %s" % [rival, _how(last)] if not last.is_empty() else "", Callable(), _tone(last) if not last.is_empty() else UIColors.MUTED)
+		if last.is_empty():
+			line.modulate.a = 0.45
+		v.add_child(line)
+	v.add_child(ProgrammeLine.make(I18n.t("Cartel"), _run.hero().record_text(), _archive))
+	return v
+
+
+## O cartel inteiro numa folha, com o que a campanha já rendeu.
 func _archive() -> void:
-	_before_log = _page
-	_show_page("history")
+	var v := UIKit.vbox(UITokens.S3)
+	v.custom_minimum_size.x = 600
+	var hero := _run.hero()
+	v.add_child(UIKit.label(hero.display_name(), "Title", true))
+	v.add_child(DuelSheet.facts([[I18n.t("Cartel"), hero.record_text()], [I18n.t("Ranking"), _position(_run.state.rank)],
+		[I18n.t("Fãs"), Fmt.thousands(_run.state.fans)], [I18n.t("Ganhos"), Fmt.money(_run.state.cash)]]))
+	if _run.state.log.is_empty():
+		v.add_child(UIKit.label(I18n.t("Nenhuma luta ainda."), "Muted", true))
+	var list := UIKit.vbox(0)
+	for i in range(_run.state.log.size() - 1, -1, -1):
+		var row: Dictionary = _run.state.log[i]
+		list.add_child(ProgrammeLine.say(row.rival, _how(row), Callable(), "%s, %s" % [row.event, Fmt.money(row.pay)], _tone(row)))
+	v.add_child(list)
+	UIManager.show_modal(v, true)
 
+
+# --- O atleta -----------------------------------------------------------------------------------
 
 func _begin() -> void:
 	_pick_seed = randi()
 	_custom = []
+	_cast()
+	_show_page("create")
+
+
+## Monta o atleta com as escolhas da folha.
+func _cast() -> void:
+	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
+	_newcomer.look["victory"] = _victory
+	_newcomer.look["physique"] = _physique
+	if not _custom.is_empty():
+		_newcomer.first = _custom[0]
+		_newcomer.last = _custom[1]
+		_newcomer.family_first = false
+
+
+func _create(c: VBoxContainer) -> void:
+	_poster = _solo(_newcomer, _ink({"comp": "regional"}), I18n.t("A Chamada"), Matchmaker.division_short(_division))
+	_poster.touched.connect(func(_side: int): _body_studio())
+	var list := OptionList.new()
+	_rows.name = list.add(OptionRow.go(I18n.t("Nome"), _name_sheet))
+	_rows.nation = list.add(OptionRow.go(I18n.t("País"), _pick_nation))
+	_rows.division = list.add(OptionRow.go(I18n.t("Categoria"), _pick_division))
+	_rows.base = list.add(OptionRow.pick(I18n.t("Base"), BASES.map(func(key: String) -> Array: return [key, _style(key)]), _base, func(key: String):
+		_base = key
+		_regenerate()))
+	_rows.physique = list.add(OptionRow.go(I18n.t("Físico"), _body_studio))
+	_rows.physique.name = "Physique"
+	_rows.victory = list.add(OptionRow.go(I18n.t("Comemoração"), _pick_victory))
+	_rows.victory.name = "Victory"
+	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, DuelSheet.warn(I18n.t("Não foi possível ler a campanha salva.")) if _saving_problem else null], [HubKit.ACT, list]])
+	_answers([[I18n.t("Sortear"), "GhostButton", _shuffle], [I18n.t("Começar"), "PrimaryButton", _start]])
+	_reprint()
+
+
+func _regenerate() -> void:
+	_cast()
+	if _page == "create" and not _rows.is_empty():
+		_reprint()
+	else:
+		_show_page("create")
+
+
+## Reimprime o cartaz e os valores da folha, sem refazer a tela.
+func _reprint() -> void:
+	_dress_solo(_poster, _newcomer, _ink({"comp": "regional"}), I18n.t("A Chamada"), Matchmaker.division_short(_division))
+	var said := {"name": _newcomer.display_name(), "nation": DataDB.nation_name(_nation), "division": Matchmaker.division_short(_division),
+		"physique": I18n.t(AthleteAnatomy.PHYSIQUES[_physique]), "victory": I18n.t(RosterLook.VICTORIES[_victory])}
+	for key: String in said:
+		var row: OptionRow = _rows[key]
+		row.values = [[0, said[key]]]
+		row.set_value(0)
+	(_rows.base as OptionRow).set_value(_base)
+
+
+func _shuffle() -> void:
+	_pick_seed = randi()
+	_custom = []
 	_regenerate()
+
+
+func _pick_nation() -> void:
+	PickSheet.open("País", DataDB.fight_nations().keys().map(func(key: String) -> Array: return [key, DataDB.nation_name(key)]), _nation, func(key: String):
+		_nation = key
+		_regenerate())
+
+
+func _pick_division() -> void:
+	PickSheet.open("Categoria", DIVS.map(func(key: String) -> Array: return [key, Matchmaker.division_short(key), Fmt.kg(float(DataDB.division(key).limit_kg))]), _division, func(key: String):
+		_division = key
+		_regenerate())
+
+
+func _pick_victory() -> void:
+	var items := []
+	for i in RosterLook.VICTORIES.size():
+		items.append([str(i), RosterLook.VICTORIES[i]])
+	PickSheet.open("Comemoração", items, str(_victory), func(key: String):
+		_victory = key.to_int()
+		_regenerate())
+
+
+func _body_studio() -> void:
+	Studio.new().open(_desk, _newcomer, _set_body)
+
+
+func _set_body(index: int) -> void:
+	_physique = index
+	_regenerate()
+
+
+func _name_sheet() -> void:
+	var form := UIKit.vbox(UITokens.S3)
+	form.custom_minimum_size.x = 560
+	form.add_child(UIKit.label(I18n.t("Nome de luta"), "Title"))
+	var fields := []
+	for pair: Array in [[I18n.t("Nome"), _newcomer.first], [I18n.t("Sobrenome"), _newcomer.last]]:
+		var edit := LineEdit.new()
+		edit.placeholder_text = pair[0]
+		edit.text = pair[1]
+		edit.max_length = 22
+		edit.custom_minimum_size.y = 60
+		fields.append(edit)
+		form.add_child(edit)
+	form.add_child(UIKit.button(I18n.t("Confirmar"), "PrimaryButton", func():
+		var first: String = fields[0].text.strip_edges()
+		var last: String = fields[1].text.strip_edges()
+		if first.is_empty() or last.is_empty():
+			UIManager.toast(I18n.t("Preencha o nome e o sobrenome."))
+			return
+		_custom = [first, last]
+		UIManager.close_modal()
+		_regenerate()))
+	UIManager.show_modal(form)
 
 
 func _start() -> void:
@@ -231,13 +485,112 @@ func _start_now() -> void:
 	_dirty = false
 	_saving_problem = false
 	_run = fresh
+	_deal = 0
 	_show_page("run")
 
 
-func _settled(world: GameWorld) -> void:
-	if _live == world and _run.state.phase == "fight" and _run.record(world):
-		if not _save():
-			UIManager.toast(I18n.t("Falha ao salvar a campanha. Volte à campanha para tentar de novo."))
+# --- As duas propostas --------------------------------------------------------------------------
+
+func _proposals(c: VBoxContainer) -> void:
+	screen_title = _run.title()
+	var deals := _run.options()
+	_poster = _duel(_run.opponent(_deal), deals[_deal])
+	var v := UIKit.vbox(0)
+	for i in deals.size():
+		var info: Dictionary = deals[i]
+		var row := PaperRow.of(_desk, _run.opponent(i), _take.bind(i))
+		row.name = "ShortNotice" if i == 1 else "FullCamp"
+		row.under = info.title
+		row.side = Fmt.money(info.pay)
+		row.low = I18n.t("%d semanas") % info.weeks
+		row.loud = info.risk
+		row.chosen = i == _deal
+		_offers.append(row)
+		v.add_child(row)
+	_terms = UIKit.vbox(10)
+	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, PaperSheet.of(v)], [HubKit.ACT, _terms], [HubKit.ACT, _extras(true, 0)]])
+	_fill_terms(deals[_deal])
+	_answers([[I18n.t("Aceitar a proposta"), "PrimaryButton", _accept]])
+
+
+func _fill_terms(info: Dictionary) -> void:
+	UIKit.clear(_terms)
+	_terms.add_child(UIKit.label(info.desc, "", true))
+	_terms.add_child(DuelSheet.facts([[I18n.t("Se vencer"), "+ " + Fmt.money(info.pay)], [I18n.t("Público"), Fmt.thousands(info.fans)]]))
+
+
+func _take(i: int) -> void:
+	if i == _deal:
+		return
+	_deal = i
+	for k in _offers.size():
+		_offers[k].chosen = k == i
+	var info: Dictionary = _run.options()[i]
+	_poster.seat(1, _desk, _run.opponent(i))
+	_dress(_poster, info)
+	_fill_terms(info)
+	if is_instance_valid(_tape):
+		UIKit.clear(_tape)
+		_tape.add_child(ModeKit.compare(_poster.a, _poster.b, 0))
+
+
+func _accept() -> void:
+	_commit(_run.choose(_deal))
+
+
+## O que serve a qualquer etapa antes da luta: os dois lado a lado e o cartel.
+func _extras(room := true, facts := 1) -> Control:
+	var v := UIKit.vbox(UITokens.S3)
+	if room and AppSettings.only_3d():
+		_tape = UIKit.vbox(0)
+		_tape.add_child(ModeKit.compare(_poster.a, _poster.b, facts))
+		v.add_child(_tape)
+	else:
+		v.add_child(HubKit.index([ModeKit.compare_line(_poster.a, _poster.b), ProgrammeLine.make(I18n.t("Cartel"), _run.hero().record_text(), _archive)]))
+	return v
+
+
+# --- O treino -----------------------------------------------------------------------------------
+
+func _training(c: VBoxContainer) -> void:
+	screen_title = I18n.t("Treino")
+	screen_subtitle = ""
+	var deal := _run.event()
+	_poster = _duel(_run.rival(), deal, 0.34)
+	var v := UIKit.vbox(0)
+	var camps := _run.camps()
+	for i in camps.size():
+		var camp: Dictionary = camps[i]
+		var worn := roundi(camp.fatigue)
+		var row := AnswerRow.make(camp.title, camp.desc, _pick_camp.bind(i), [[String(camp.effect).get_slice(" · ", 0).trim_prefix("+"), true]],
+			I18n.t("Desgaste %d%%") % worn, UIColors.GREEN if worn < 10 else (UIColors.RED if worn > 30 else Color(0, 0, 0, 0)))
+		row.name = "PCDefault" if i == 0 else "Camp%d" % i
+		v.add_child(row)
+	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, DuelSheet.facts([[I18n.t("Até a luta"), I18n.t("%d semanas") % deal.weeks], [I18n.t("Desgaste agora"), "%d%%" % roundi(_run.state.fatigue)]])],
+		[HubKit.ACT, v], [HubKit.ACT, _extras(false)]])
+
+
+func _pick_camp(i: int) -> void:
+	_commit(_run.train(i))
+
+
+# --- A noite da luta ----------------------------------------------------------------------------
+
+func _card(c: VBoxContainer) -> void:
+	screen_title = _run.title()
+	var deal := _run.event()
+	_poster = _duel(_run.rival(), deal, 0.52)
+	var list := OptionList.new()
+	if not AppSettings.no_rigs:
+		list.add(ModeKit.camera(_view, func(key: Variant): _view = str(key)))
+		if not AppSettings.reduce_motion:
+			list.add(OptionRow.toggle(I18n.t("Entrada dos atletas"), _walk, func(on: bool): _walk = on))
+	var worn := roundi(_run.state.fatigue)
+	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, list], [HubKit.ACT, DuelSheet.facts([
+		[I18n.t("Desgaste"), "%d%%" % worn if worn > 0 else "", UIColors.RED if worn > 30 else UIColors.TEXT],
+		[I18n.t("Rivalidade"), "%d%%" % int(_run.state.rivalry) if int(_run.state.rivalry) > 0 else ""]])], [HubKit.ACT, _extras()]])
+	_answers([[I18n.t("Assistir"), "GhostButton", _fight.bind(-1)], [I18n.t("Lutar"), "PrimaryButton", _fight.bind(0)]])
+	(footer().find_children("*", "Button", true, false).front() as Button).name = "Watch"
 
 
 func _fight(side: int) -> void:
@@ -251,518 +604,44 @@ func _fight(side: int) -> void:
 		UIManager.toast(I18n.t("Não foi possível montar o combate."))
 		return
 	_opening_fight = true
-	UIManager.push("fight", {"exhibition":_live,"bout":_live.bouts.keys()[0],"spectator":true,"control":side,
-			"view":_view,"campaign_walk":_walk,"campaign_result":_settled})
+	UIManager.push("fight", {"exhibition": _live, "bout": _live.bouts.keys()[0], "spectator": true, "control": side,
+		"view": _view, "campaign_walk": _walk, "campaign_result": _settled})
 
 
-func _background(path: String, shade := .85) -> void:
-	var pic := TextureRect.new()
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.texture = load("res://assets/ui/menu/" + path + ".png")
-	_canvas.add_child(pic)
-	var wash := Kit.strip(Color(K.INK,shade))
-	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_canvas.add_child(wash)
+func _settled(w: GameWorld) -> void:
+	if _live == w and _run.state.phase == "fight" and _run.record(w):
+		if not _save():
+			UIManager.toast(I18n.t("Falha ao salvar a campanha. Volte à campanha para tentar de novo."))
 
 
-func _cover() -> void:
-	var f: Fighter = _run.hero() if _run else _newcomer
-	if not AppSettings.no_rigs:
-		var stage := Stage.new()
-		stage.setup("locker", f, null, _pick_seed if not _run else int(_run.state.seed))
-		stage.shot(0,"cover")
-		stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_canvas.add_child(stage)
-	else:
-		_background("encarada", .16)
-	if _wide:
-		var matte := Control.new()
-		matte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		matte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		matte.anchor_right = .75
-		_canvas.add_child(matte)
-		Kit.gradient(matte, K.INK, Color(K.INK, 0.))
-	K.shade(_canvas, true, 0., .27, .76)
-	K.shade(_canvas, false, .34 if not _wide else .60, 1., .99)
-	var left := UIKit.vbox(12)
-	var m := UIKit.margin(left,_gutter,20 if _short else 35,_gutter,28 if _short else 56)
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if _wide:
-		m.anchor_right = .55
-	_canvas.add_child(m)
-	var back := K.slim(I18n.t("Voltar"), _leave)
-	var mark := UIKit.hbox(16)
-	mark.add_child(back)
-	mark.add_child(Kit.strip(K.GOLD, 3, 17))
-	mark.add_child(K.tag(I18n.t("Campanha"),19,K.PAPER))
-	left.add_child(mark)
-	left.add_child(UIKit.spacer())
-	left.add_child(K.tag(I18n.t("CagePulse MMA"), 21))
-	left.add_child(K.title(I18n.t("A Chamada"), 84 if not _wide else clampi(int(UILayout.viewport.x * .081), 84, 162)))
-	if _run == null:
-		left.add_child(K.text(I18n.t("Cinco da manhã. Você abre a academia. O telefone toca antes de acenderem as luzes."), 24 if _short else 28, K.PAPER, true))
-		if _saving_problem:
-			left.add_child(K.text(I18n.t("Não foi possível ler a campanha salva."), 20, K.HOT, true))
-	else:
-		left.add_child(K.chapters(_run.state.stage))
-		left.add_child(K.title("%s   /   %s" % [f.display_name(), f.record_text()], 33))
-		left.add_child(K.text("%02d   ·   %s" % [_run.state.stage + 1, _run.title()] if _run.state.phase != "end" else I18n.t("Epílogo"), 24, K.PAPER))
-		if _run.recovered:
-			left.add_child(K.text(I18n.t("Abrimos a cópia de segurança."), 18, K.GOLD, true))
-	left.add_child(UIKit.gap(4))
-	var play := K.action(I18n.t("Criar atleta" if not _run else "Continuar"), _begin if not _run else _show_page.bind("run"), true, 65)
-	play.name = "PCDefault"
-	left.add_child(play)
-	if _run:
-		var row := UIKit.hbox(10)
-		row.add_child(K.action(I18n.t("Meu cartel"), _archive, false, 50, true))
-		row.add_child(K.action(I18n.t("Nova campanha"), _begin, false, 50, true))
-		left.add_child(row)
+# --- O resultado --------------------------------------------------------------------------------
 
-
-func _top(topic: String, title: String, back: Callable, stats := false) -> VBoxContainer:
-	var compact := _short or not _wide
-	var panel := UIKit.vbox(12 if compact else 20)
-	var frame := UIKit.margin(panel, _gutter, 16 if compact else 26, _gutter, 20 if compact else 32)
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_canvas.add_child(frame)
-	var bar := UIKit.hbox(14)
-	bar.add_child(K.slim(I18n.t("Voltar" if not stats else "Menu"),back))
-	var cap := UIKit.vbox(1)
-	cap.size_flags_horizontal = K.WIDE
-	cap.add_child(K.tag(topic, 16 if _short else 18))
-	cap.add_child(K.title(title, 36 if _short else 45))
-	bar.add_child(cap)
-	if stats:
-		if _wide:
-			var club := UIKit.vbox(1)
-			club.size_flags_horizontal = K.WIDE
-			club.size_flags_stretch_ratio = .70
-			var f := _run.hero()
-			club.add_child(K.tag("%s   /   %s" % [f.display_name(),f.record_text()],16,K.PAPER))
-			club.add_child(K.tag(I18n.t("Semana %d") % _run.state.week + "    ·    " + Fmt.money(_run.state.cash),16,K.GRAY))
-			bar.add_child(club)
-		bar.add_child(K.slim(I18n.t("Cartel"),_archive))
-	panel.add_child(bar)
-	panel.add_child(K.chapters(_run.state.stage) if stats else Kit.strip(K.RULE))
-	var sc := ScrollContainer.new()
-	sc.follow_focus = true
-	sc.scroll_deadzone = 16
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = K.WIDE
-	panel.add_child(sc)
-	_sheet = UIKit.vbox(12 if compact else 18)
-	_sheet.size_flags_horizontal = K.WIDE
-	_sheet.size_flags_vertical = K.WIDE
-	sc.add_child(_sheet)
-	return panel
-
-
-func _part(title: String) -> VBoxContainer:
-	return _top("%02d  /  08     %s" % [_run.state.stage+1,_run.title().to_upper()],title,_show_page.bind("cover"),true)
-
-
-func _figure(f: Fighter, corner := 0, guard := true) -> Control:
-	var box := Control.new()
-	box.size_flags_horizontal = K.WIDE
-	box.size_flags_vertical = K.WIDE
-	box.clip_contents = true
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var actor := Figure.new(corner)
-	actor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	actor.anchor_bottom = 1.42
-	box.add_child(actor)
-	actor.show_athlete(_portraits, f, guard)
-	return box
-
-
-static func _style(key: String) -> String:
-	return I18n.t("MMA") if key == "mma" else I18n.t(Styles.name(key))
-
-
-static func _weight(code: String) -> String:
-	var d := DataDB.division(code)
-	return "%s  ·  %s kg  /  %s" % [I18n.t(d.name), Fmt.dec(d.limit_kg,1), I18n.t("Feminino" if d.sex=="f" else "Masculino")]
-
-
-func _regenerate() -> void:
-	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
-	_newcomer.look["victory"] = _victory
-	_newcomer.look["physique"] = _physique
-	if not _custom.is_empty():
-		_newcomer.first = _custom[0]
-		_newcomer.last = _custom[1]
-		_newcomer.family_first = false
-	_show_page("create")
-
-
-func _shuffle() -> void:
-	_pick_seed = randi()
-	_regenerate()
-
-
-func _name_sheet() -> void:
-	var form := UIKit.vbox(14)
-	form.add_child(K.title(I18n.t("Nome de luta"), 32))
-	var fields := []
-	for pair: Array in [[I18n.t("Nome"),_newcomer.first],[I18n.t("Sobrenome"),_newcomer.last]]:
-		var edit := LineEdit.new()
-		edit.placeholder_text = pair[0]
-		edit.text = pair[1]
-		edit.max_length = 22
-		edit.custom_minimum_size.y = 60
-		fields.append(edit)
-		form.add_child(edit)
-	form.add_child(K.action(I18n.t("Confirmar"), func():
-		var first: String = fields[0].text.strip_edges()
-		var last: String = fields[1].text.strip_edges()
-		if first.is_empty() or last.is_empty():
-			UIManager.toast(I18n.t("Preencha o nome e o sobrenome."))
-			return
-		_custom = [first,last]
-		UIManager.close_modal()
-		_regenerate(), true))
-	form.add_child(K.action(I18n.t("Cancelar"), UIManager.close_modal))
-	UIManager.show_modal(form)
-
-
-func _select(field: String, title: String, keys: Array) -> void:
-	var form := UIKit.vbox(9)
-	form.add_child(K.tag(title))
-	form.add_child(K.action(I18n.t("Cancelar"), UIManager.close_modal, false, 48, true))
-	var grid := GridContainer.new()
-	grid.columns = 1 if field in ["_division","_victory"] else 2
-	grid.add_theme_constant_override(&"h_separation", 8)
-	grid.add_theme_constant_override(&"v_separation", 8)
-	form.add_child(grid)
-	for key: String in keys:
-		var label: String
-		var value: Variant = key
-		match field:
-			"_division": label = _weight(key)
-			"_nation": label = DataDB.nation_name(key)
-			"_victory":
-				label = I18n.t(key)
-				value = RosterLook.VICTORIES.find(key)
-			_: label = _style(key)
-		var b := K.action(label, func():
-			set(field,value)
-			UIManager.close_modal()
-			_regenerate(), value == get(field), 54, true)
-		b.clip_text = true
-		grid.add_child(b)
-	UIManager.show_modal(form)
-
-
-func _edit_row(label: String, value: String, cb: Callable) -> Control:
-	var row := UIKit.hbox(12)
-	var col := UIKit.vbox(0)
-	col.size_flags_horizontal = K.WIDE
-	col.add_child(K.tag(label, 15, K.GRAY))
-	col.add_child(K.title(value, 23 if _short else 27))
-	row.add_child(col)
-	row.add_child(K.text("›", 38, K.GOLD))
-	return K.option(UIKit.margin(row,18,6,18,8), value, cb)
-
-
-func _body_studio() -> void:
-	preload("res://scripts/ui/components/physique_studio.gd").new().open(_portraits, _newcomer, _set_body)
-
-
-func _set_body(index: int) -> void:
-	_physique = index
-	_regenerate()
-
-
-func _create() -> void:
-	_background("academia", .64)
-	var panel := _top(I18n.t("A Chamada"),I18n.t("Crie seu atleta"),_show_page.bind("cover"))
-	var row: BoxContainer = UIKit.hbox(46) if _wide else UIKit.vbox(12)
-	row.size_flags_vertical = K.WIDE
-	_sheet.add_child(row)
-	var f := _newcomer
-	var portrait := _figure(f)
-	portrait.custom_minimum_size.y = 276 if _wide else 178
-	row.add_child(portrait)
-	var form := UIKit.vbox(9 if _short else 13)
-	form.size_flags_horizontal = K.WIDE
-	form.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(form)
-	form.add_child(_edit_row(I18n.t("Nome"),f.display_name(),_name_sheet))
-	form.add_child(_edit_row(I18n.t("País"),DataDB.nation_name(f.nation),_select.bind("_nation",I18n.t("País"),DataDB.fight_nations().keys())))
-	form.add_child(_edit_row(I18n.t("Categoria"),_weight(f.division),_select.bind("_division",I18n.t("Categoria"),DIVS)))
-	var choices := UIKit.hbox(10)
-	var base := _edit_row(I18n.t("Base"),_style(f.base),_select.bind("_base",I18n.t("Base"),BASES))
-	var build := _edit_row(I18n.t("Físico"),I18n.t(AthleteAnatomy.PHYSIQUES[_physique]),_body_studio)
-	build.name = "Physique"
-	base.size_flags_stretch_ratio = .9
-	choices.add_child(base)
-	choices.add_child(build)
-	form.add_child(choices)
-	var victory := _edit_row(I18n.t("Comemoração"),I18n.t(RosterLook.VICTORIES[_victory]),_select.bind("_victory",I18n.t("Comemoração"),RosterLook.VICTORIES))
-	victory.name = "Victory"
-	form.add_child(victory)
-	var stats := UIKit.hbox(14)
-	for key: String in ["maos","queda","finalizacao","cardio"]:
-		stats.add_child(K.score(I18n.t(Fighter.ATTR_NAMES[key]),str(roundi(f.attrs[key])),K.PAPER,24))
-	form.add_child(stats)
-	var actions := UIKit.hbox(10)
-	actions.add_child(K.action(I18n.t("Sortear visual"),_shuffle,false,58,true))
-	var begin := K.action(I18n.t("Começar"),_start,true,58)
-	begin.name = "PCDefault"
-	actions.add_child(begin)
-	panel.add_child(actions)
-
-
-func _pick_offer(i: int) -> void:
-	_commit(_run.choose(i))
-
-
-func _pick_camp(i: int) -> void:
-	_commit(_run.train(i))
-
-
-func _offers() -> void:
-	_background("arena",.82)
-	_part(I18n.t("Escolha a proposta"))
-	var rows: BoxContainer = UIKit.hbox(22) if _wide else UIKit.vbox(12)
-	rows.size_flags_vertical = K.WIDE
-	_sheet.add_child(rows)
-	var deals := _run.options()
-	for i in deals.size():
-		var info: Dictionary = deals[i]
-		var rival := _run.opponent(i)
-		var tone := K.HOT if info.risk else K.GOLD
-		var col := UIKit.vbox(5 if not _wide else (9 if _short else 14))
-		col.size_flags_vertical = K.WIDE
-		var head := UIKit.hbox(12)
-		head.add_child(K.tag(info.title,18,tone))
-		head.add_child(K.text(I18n.t("%d semanas") % info.weeks,21))
-		col.add_child(head)
-		var face := UIKit.hbox(6)
-		face.size_flags_vertical = K.WIDE
-		var athlete := _figure(rival,1)
-		athlete.custom_minimum_size.y = 128 if not _wide else (132 if _short else 172)
-		athlete.size_flags_stretch_ratio = .66
-		face.add_child(athlete)
-		var bio := UIKit.vbox(4)
-		bio.size_flags_horizontal = K.WIDE
-		bio.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bio.add_child(K.tag(rival.first,18,K.GRAY))
-		bio.add_child(K.title(rival.last,38 if _short or not _wide else 47))
-		bio.add_child(K.text("%s   /   %s" % [rival.record_text(),_style(rival.base)],20,K.PAPER,true))
-		bio.add_child(K.tag(I18n.t("Nível %d") % rival.level(),16,tone))
-		face.add_child(bio)
-		col.add_child(face)
-		col.add_child(Kit.strip(K.RULE))
-		col.add_child(K.tag(info.event,16))
-		col.add_child(K.text(info.desc,21 if _wide else 19,K.PAPER,true))
-		var pay := UIKit.hbox(9)
-		pay.add_child(K.score(I18n.t("Bolsa"), Fmt.money(info.pay),K.PAPER,26))
-		pay.add_child(K.score(I18n.t("Público potencial"),Fmt.thousands(info.fans),K.PAPER,26))
-		col.add_child(pay)
-		var choose := K.action(I18n.t("Aceitar proposta"), _pick_offer.bind(i), i==0, 54, true)
-		choose.name = "PCDefault" if i == 0 else "ShortNotice"
-		choose.accessibility_name = I18n.t("Aceitar") + " · " + info.title + " · " + rival.display_name()
-		col.add_child(choose)
-		var option := Kit.panel(UIKit.margin(col,21,16 if _wide else 9,21,17 if _wide else 9),Color("#151B23ED"))
-		option.size_flags_horizontal = K.WIDE
-		option.size_flags_vertical = K.WIDE
-		rows.add_child(option)
-
-
-func _training() -> void:
-	_background("academia",.82)
-	_part(I18n.t("Plano de treino"))
-	var hero := _run.hero()
-	var foe := _run.rival()
-	var preview := UIKit.hbox(16)
-	var matchup := UIKit.vbox(2)
-	matchup.size_flags_horizontal = K.WIDE
-	matchup.size_flags_stretch_ratio = 1.45
-	matchup.add_child(K.tag(I18n.t("%d semanas") % _run.event().weeks, 17))
-	matchup.add_child(K.title("%s   ×   %s" % [hero.short_name(),foe.short_name()],32))
-	preview.add_child(matchup)
-	var strain := K.score(I18n.t("Desgaste atual"),"%d%%" % roundi(_run.state.fatigue),K.HOT,28)
-	strain.size_flags_stretch_ratio = .76
-	preview.add_child(strain)
-	_sheet.add_child(preview)
-	var grid := GridContainer.new()
-	grid.columns = 2 if _wide else 1
-	grid.add_theme_constant_override(&"h_separation",14)
-	grid.add_theme_constant_override(&"v_separation",14 if _wide else 9)
-	grid.size_flags_vertical = K.WIDE
-	_sheet.add_child(grid)
-	var camps := _run.camps()
-	for i in camps.size():
-		var camp: Dictionary = camps[i]
-		var block := UIKit.vbox(6 if _wide else 4)
-		block.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var row := UIKit.hbox(12)
-		row.add_child(K.text("0%d" % (i+1),20,K.GOLD, false,810))
-		row.add_child(K.title(camp.title,30 if _short or not _wide else 35))
-		row.add_child(K.text("›",32,K.PAPER))
-		block.add_child(row)
-		block.add_child(K.text(camp.desc,21,K.GRAY,true))
-		block.add_child(K.text(camp.effect,21,K.GOLD,true,750))
-		block.add_child(K.meter(camp.fatigue * .01, K.HOT))
-		var slot := K.option(UIKit.margin(block,22,13 if _wide else 10,22,14 if _wide else 10),camp.title,_pick_camp.bind(i))
-		slot.size_flags_vertical = K.WIDE
-		slot.get_child(1).name = "PCDefault" if i == 0 else "Camp%d" % i
-		grid.add_child(slot)
-	var compare := UIKit.hbox(10)
-	for key: String in ["maos","queda","def_queda","cardio"]:
-		var label := I18n.t("Def. quedas") if key == "def_queda" and not _wide else I18n.t(Fighter.ATTR_NAMES[key])
-		compare.add_child(K.score(label, "%d   /   %d" % [roundi(hero.attrs[key]), roundi(foe.attrs[key])],K.PAPER,23))
-	_sheet.add_child(K.tag(I18n.t("Você  /  Adversário"),16,K.GRAY))
-	_sheet.add_child(compare)
-
-
-func _toggle_walk() -> void:
-	_walk = not _walk
-	refresh()
-
-
-func _toggle_view() -> void:
-	if AppSettings.only_3d():
-		AppSettings.set_player_camera(AppSettings.player_camera + 1)
-	else:
-		_view = "2d" if _view == "octagon3d" else "octagon3d"
-	refresh()
-
-
-func _card() -> void:
-	_background("arena",.53)
-	K.shade(_canvas,false,.42,.93)
-	var event := _run.event()
-	var panel := _part(event.event)
-	var line := UIKit.hbox(14)
-	var details := "%s   /   %d × 5 MIN" % [event.city, event.rounds]
-	line.add_child(K.tag(details,17,K.PAPER))
-	if not _short:
-		line.add_child(K.tag(I18n.t("Disputa de cinturão") if event.belt else _weight(_run.hero().division),16))
-	_sheet.add_child(line)
-	var pair := UIKit.hbox(14)
-	pair.size_flags_vertical = K.WIDE
-	_sheet.add_child(pair)
-	for i in 2:
-		var f := _run.hero() if i==0 else _run.rival()
-		var col := UIKit.vbox(4)
-		col.size_flags_horizontal = K.WIDE
-		var fig := _figure(f,i)
-		fig.custom_minimum_size.y = 176 if _wide else 280
-		col.add_child(fig)
-		col.add_child(Kit.strip(Color("#F13B4E" if i == 0 else "#5987F2"),0,5))
-		col.add_child(K.tag(I18n.t("Seu canto" if i==0 else "Adversário"),17,K.PAPER))
-		col.add_child(K.title(f.display_name(), 38 if _short or not _wide else 54))
-		col.add_child(K.text("%s   ·   %s" % [f.record_text(),_style(f.base)],20,K.GRAY,true))
-		pair.add_child(col)
-	if int(_run.state.fatigue) > 0 or int(_run.state.rivalry) > 0:
-		_sheet.add_child(K.tag(I18n.t("Desgaste %d%%   /   Rivalidade %d%%") % [roundi(_run.state.fatigue),_run.state.rivalry],17,K.GOLD))
-	var buttons: BoxContainer = UIKit.hbox(10) if _wide else UIKit.vbox(10)
-	if not AppSettings.no_rigs:
-		var pref := UIKit.hbox(10)
-		pref.add_child(K.action(I18n.t(AppSettings.PLAYER_CAMERAS[AppSettings.player_camera]) if AppSettings.only_3d() else ("3D" if _view == "octagon3d" else "2D"),_toggle_view,false,54,true))
-		if not AppSettings.reduce_motion:
-			pref.add_child(K.action(I18n.t("Com entrada" if _walk else "Sem entrada"), _toggle_walk,false,54,true))
-		buttons.add_child(pref)
-	var acts := UIKit.hbox(10)
-	acts.size_flags_horizontal = K.WIDE
-	var watch := K.action(I18n.t("Assistir"),_fight.bind(-1),false,60,true)
-	watch.name = "Watch"
-	acts.add_child(watch)
-	var play := K.action(I18n.t("Lutar"),_fight.bind(0),true,60)
-	play.name = "PCDefault"
-	acts.add_child(play)
-	buttons.add_child(acts)
-	panel.add_child(buttons)
-
-
-func _position(rank: int) -> String:
-	if rank < 0:
-		return I18n.t("Campeã" if _run.hero().is_female() else "Campeão")
-	return "#%d" % rank if rank > 0 else (I18n.t("Sob contrato") if _run.state.signed else I18n.t("Regional"))
-
-
-func _totals() -> Control:
-	var line := UIKit.hbox(13)
-	line.add_child(K.score(I18n.t("Cartel"),_run.hero().record_text()))
-	line.add_child(K.score(I18n.t("Ranking"),_position(_run.state.rank),K.GOLD))
-	line.add_child(K.score(I18n.t("Fãs"), Fmt.thousands(_run.state.fans)))
-	if _wide:
-		line.add_child(K.score(I18n.t("Ganhos"), Fmt.money(_run.state.cash)))
-	return line
-
-
-func _report() -> void:
-	_background("arena", .82)
-	var log: Dictionary = _run.state.log.back()
-	var panel := _part(I18n.t(RESULTS[log.result]))
-	var row: BoxContainer = UIKit.hbox(34) if _wide else UIKit.vbox(12)
-	row.size_flags_vertical = K.WIDE
-	_sheet.add_child(row)
-	var athlete := _figure(_run.hero(),0,false)
-	athlete.custom_minimum_size.y = 214
-	athlete.size_flags_stretch_ratio = .61
-	row.add_child(athlete)
-	var data := UIKit.vbox(12)
-	data.size_flags_horizontal = K.WIDE
-	data.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(data)
-	data.add_child(K.tag("%s   /   R%d    %s" % [log.event, log.round,log.method]))
-	data.add_child(K.title("%s   ×   %s" % [_run.hero().short_name(),_run.rival().short_name()],44))
-	data.add_child(Kit.strip(K.RULE))
-	var gain := UIKit.hbox(10)
-	gain.add_child(K.score(I18n.t("Bolsa"),Fmt.money(log.pay-log.bonus)))
-	gain.add_child(K.score(I18n.t("Bônus"),Fmt.money(log.bonus)))
-	gain.add_child(K.score(I18n.t("Novos fãs"),"+" + Fmt.thousands(log.fans), K.GOLD))
-	data.add_child(gain)
-	data.add_child(_totals())
+func _recap(c: VBoxContainer) -> void:
+	var row: Dictionary = _run.state.log.back()
+	screen_title = I18n.t(RESULTS[row.result])
+	var deal := _run.event()
+	var poster := FightPoster.of_pair(_desk, _run.hero(), _run.rival(), String(deal.event).get_slice(" · ", 0), _how(row), _ink(deal))
+	poster.date = ModeKit.Show.arena_name(int(deal.arena))
+	poster.place = String(deal.city)
+	poster.won = {"win": 0, "loss": 1}.get(row.result, -1)
+	_tall(poster, 0.46)
+	var facts := [[I18n.t("Bolsa"), Fmt.money(row.pay - row.bonus)], [I18n.t("Bônus"), Fmt.money(row.bonus) if row.bonus > 0 else "", UIColors.GREEN],
+		[I18n.t("Novos fãs"), "+ " + Fmt.thousands(row.fans)], [I18n.t("Ranking"), _position(row.rank)]]
+	var warning := ""
 	if _run.state.losses == 2:
-		data.add_child(K.text(I18n.t("Duas derrotas seguidas. Outra derrota encerra a campanha."),22,K.HOT,true))
-	elif _run.state.losses < 3 and not (log.stage == 7 and log.result == "win"):
-		data.add_child(K.text(I18n.t("Descanso até a próxima oferta") + "    /    " + I18n.t("%d semanas") % log.get("rest",0),21,K.GRAY,true))
-	var go := K.action(I18n.t("Continuar"),_next_phase,true,62)
-	go.name = "PCDefault"
-	panel.add_child(go)
+		warning = I18n.t("Duas derrotas seguidas. Outra derrota encerra a campanha.")
+	elif _run.state.losses < 3 and not (row.stage == 7 and row.result == "win"):
+		facts.append([I18n.t("Descanso"), I18n.t("%d semanas") % row.get("rest", 0)])
+	HubKit.arrange(c, [[HubKit.LOOK, poster], [HubKit.ACT, DuelSheet.facts(facts)], [HubKit.ACT, DuelSheet.warn(warning, UIColors.RED) if warning != "" else null],
+		[HubKit.ACT, _road() if AppSettings.only_3d() else HubKit.index([ProgrammeLine.make(I18n.t("Cartel"), _run.hero().record_text(), _archive)])]])
+	_answers([[I18n.t("Continuar"), "PrimaryButton", _next_phase]])
 
 
-func _history() -> void:
-	_background("academia",.89)
-	var epilogue := _page == "credits"
-	var cap := I18n.t("Defesa do cinturão" if _run.state.ending == "defended" else "Fim da campanha") if epilogue else I18n.t("Meu cartel")
-	var panel := _top(cap, _run.hero().display_name(), _show_page.bind("cover") if epilogue else editor_back)
-	_sheet.add_child(K.chapters(_run.state.stage))
-	_sheet.add_child(_totals())
-	_sheet.add_child(K.tag("%s   /   %s" % [I18n.t("Ganhos"), Fmt.money(_run.state.cash)],18))
-	if _run.state.log.is_empty():
-		_sheet.add_child(K.text(I18n.t("Sua primeira luta na campanha aparecerá aqui."),23,K.GRAY,true))
-	for i in range(_run.state.log.size()-1,-1,-1):
-		var row: Dictionary = _run.state.log[i]
-		var info := UIKit.vbox(2)
-		info.size_flags_horizontal = K.WIDE
-		info.add_child(K.tag(row.event,16,K.GRAY))
-		info.add_child(K.title(row.rival,27))
-		var result := UIKit.vbox(2)
-		result.size_flags_horizontal = K.WIDE
-		result.size_flags_stretch_ratio = .72
-		result.add_child(K.tag(I18n.t(RESULTS[row.result]),16,K.HOT if row.result == "loss" else K.GOLD))
-		result.add_child(K.title("%s   /   R%d" % [row.method,row.round],24))
-		var strip := UIKit.hbox(12)
-		strip.add_child(info)
-		strip.add_child(result)
-		if _wide:
-			strip.add_child(K.score(I18n.t("Pagamento"), Fmt.money(row.pay),K.PAPER,24))
-		_sheet.add_child(Kit.panel(UIKit.margin(strip,16,12,16,12),Color("#171C22E8")))
-	var go := K.action(I18n.t("Rever epílogo" if epilogue else "Voltar"),_show_page.bind("run") if epilogue else editor_back,true)
-	go.name = "PCDefault"
-	if epilogue:
-		var row := UIKit.hbox(12)
-		row.add_child(go)
-		row.add_child(K.action(I18n.t("Nova campanha"),_begin))
-		panel.add_child(row)
-	else:
-		panel.add_child(go)
+# --- O fim --------------------------------------------------------------------------------------
+
+func _credits(c: VBoxContainer) -> void:
+	var hero := _run.hero()
+	var held: bool = _run.state.ending == "defended"
+	_poster = _solo(hero, _ink(_run.event()), I18n.t("Cinturão defendido") if held else I18n.t("Fim da campanha"), _position(_run.state.rank), 0.40)
+	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, _road()]])
+	_answers([[I18n.t("Nova campanha"), "GhostButton", _begin], [I18n.t("Rever o epílogo"), "PrimaryButton", _show_page.bind("run")]])

@@ -541,6 +541,8 @@ static func training_risk(w: GameWorld, f: Fighter, team: Team, intensity: int) 
 	var risk: float = [0.0015, 0.004, 0.011][clampi(intensity, 0, 2)] * (1.2 - physio / 150.0) * Facilities.injury_k(team)
 	# Quem treina pesado demais com a dieta apertada e a moral baixa se machuca mais.
 	risk *= WeightPlan.injury_k(f) * Crew.injury_k(w, f) * Persona.injury_k(f)
+	if w.role == "atleta" and w.is_user_fighter(f):
+		risk *= load("res://scripts/systems/athlete_camp.gd").risk_k(w, f)
 	return risk
 
 

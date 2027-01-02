@@ -13,6 +13,16 @@ var show_nav: bool = true
 ## O caixa na barra de cima. A luta esconde até o resultado sair.
 var show_money: bool = true
 
+## A peça da página que já traz o nome impresso (o cartaz do atleta, o do evento). Enquanto ela aparece, a barra do
+## alto não repete o nome; quando a rolagem passa por ela, o nome volta para a barra.
+var big_title: Control
+## Trocar de seção leva as abas para o alto (o cartaz sai da frente do assunto). A primeira seção fica onde está.
+var strip_leads := false
+## A coluna da peça grande, com a tela deitada (ver `beside`).
+var look: LookColumn
+var _look_share := 0.0
+const SPLIT := 36
+
 ## Entrada animada dos cartões: vale na primeira vez que a tela aparece e sempre que alguém
 ## religar (o Início, depois de avançar a semana). `play_intro` consome.
 var intro_pending := true
@@ -24,6 +34,7 @@ var _scroll_node: ScrollContainer
 var _margin_node: MarginContainer
 var _content_node: VBoxContainer
 var _footer_node: PanelContainer
+var _footer_room: MarginContainer
 var _footer_box: VBoxContainer
 
 ## Largura máxima do conteúdo em telas largas (o resto vira margem, centralizando).
@@ -72,13 +83,23 @@ func _init() -> void:
 	f.visible = false
 	f.theme_type_variation = "BottomBar"
 	body.add_child(f)
+	var fr := MarginContainer.new()
+	fr.name = "FooterRoom"
+	f.add_child(fr)
 	var fb := VBoxContainer.new()
 	fb.name = "FooterBox"
 	fb.add_theme_constant_override(&"separation", UITokens.S2)
-	f.add_child(fb)
+	fb.child_order_changed.connect(_fit_footer.call_deferred)
+	fr.add_child(fb)
 	_footer_node = f
+	_footer_room = fr
 	_footer_box = fb
-	sc.get_v_scroll_bar().value_changed.connect(func(_v: float): _sync_pinned())
+	sc.get_v_scroll_bar().value_changed.connect(func(_v: float):
+		if is_instance_valid(look):
+			look.settle()
+		_sync_pinned()
+		if is_instance_valid(big_title):
+			UIManager.hush_title(self))
 
 
 func _notification(what: int) -> void:
@@ -100,21 +121,55 @@ func _fit_content_width() -> void:
 	if m.get_theme_constant(&"margin_left") != side:
 		m.add_theme_constant_override(&"margin_left", side)
 		m.add_theme_constant_override(&"margin_right", side)
-	var f: Control = _footer_box
-	if f != null:
-		var fs := maxi(0, int((size.x - max_w) * 0.5))
-		f.custom_minimum_size.x = 0
-		if fs > 0:
-			f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			f.custom_minimum_size.x = minf(max_w, size.x)
-		else:
-			f.size_flags_horizontal = Control.SIZE_FILL
+	_fit_footer()
+
+
+## Em pé, o rodapé ocupa a largura do conteúdo. Deitado e no computador, as ações têm o tamanho delas e param no
+## canto direito, como nos menus de console.
+func _fit_footer() -> void:
+	if _footer_box == null or not fit_content:
+		return
+	var side := maxi(0, _margin_node.get_theme_constant(&"margin_left") - UITokens.GUTTER)
+	_footer_room.add_theme_constant_override(&"margin_left", side)
+	_footer_room.add_theme_constant_override(&"margin_right", side)
+	var wide := size.x >= 1000.0 and size.x > size.y * 1.15
+	_footer_box.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_FILL
+	_footer_box.custom_minimum_size.x = 0.0
+	if wide:
+		var n := 0
+		for row: Node in _footer_box.get_children():
+			n = maxi(n, 1 if row is BaseButton else row.get_children().filter(func(x: Node) -> bool: return x is BaseButton).size())
+		_footer_box.custom_minimum_size.x = minf(size.x - 2.0 * (side + UITokens.GUTTER), 210.0 + 250.0 * maxi(1, n))
 
 
 ## Largura útil do conteúdo (para decidir quantas colunas cabem).
 func content_width() -> float:
-	var host := UILayout.viewport.x - (UILayout.RAIL_W if UILayout.is_wide() else 0.0)
-	return minf(host, _max_width()) - UITokens.GUTTER * 2
+	var host := UILayout.viewport.x - UILayout.rail()
+	var full := minf(host, _max_width()) - UITokens.GUTTER * 2
+	return (full - SPLIT) / (1.0 + _look_share) if _look_share > 0.0 else full
+
+
+## A peça grande e a página. Em pé, `head` abre o conteúdo e a página é o próprio conteúdo. Com a tela deitada e no
+## computador ele ganha a coluna da esquerda, parado, e a página corre ao lado. `share` é a largura dele para 1 da página.
+func beside(head: Control, share := 0.6) -> VBoxContainer:
+	var c := content()
+	if head == null:
+		return c
+	if not UILayout.side_by_side():
+		c.add_child(head)
+		return c
+	_look_share = share
+	var row := UIKit.hbox(SPLIT)
+	look = LookColumn.new()
+	look.size_flags_stretch_ratio = share
+	row.add_child(look)
+	look.put(head)
+	var page := UIKit.vbox(c.get_theme_constant(&"separation"))
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(page)
+	c.add_child(row)
+	look.hold(_scroll_node, _margin_node)
+	return page
 
 
 func setup(p: Dictionary) -> void:
@@ -167,6 +222,9 @@ func reset() -> VBoxContainer:
 	var c := content()
 	UIKit.clear(c)
 	_section_strip = null
+	big_title = null
+	look = null
+	_look_share = 0.0
 	_drop_pinned.call_deferred()
 	if _footer_box != null:
 		UIKit.clear(_footer_box)
@@ -236,14 +294,20 @@ func sections(items: Array, selected: String, cb: Callable, parent: Container = 
 
 ## Abas de largura cheia; se os nomes não cabem lado a lado, a faixa rola.
 func _section_tabs() -> Control:
-	var font := get_theme_font(&"font", &"TabButton")
 	var px := get_theme_font_size(&"font_size", &"TabButton")
-	var need := 0.0
-	for it: Array in _strip_items:
-		need += font.get_string_size(I18n.t(String(it[1])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 26.0
-	if need > content_width():
-		return UIKit.scroll_tabs(_strip_items, _strip_key, pick_section)
-	return UIKit.tabs(_strip_items, _strip_key, pick_section)
+	# Quase cabendo, a letra estreita um pouco antes de a faixa passar a rolar.
+	for font: Font in [get_theme_font(&"font", &"TabButton"), Fonts.cut(600, 62)]:
+		var wide: Array = _strip_items.map(func(it: Array) -> float:
+			return font.get_string_size(I18n.t(String(it[1])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 26.0)
+		if wide.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) > content_width():
+			continue
+		var strip := UIKit.tabs(_strip_items, _strip_key, pick_section)
+		var all := strip.find_children("*", "Button", true, false)
+		for i in mini(all.size(), wide.size()):
+			all[i].add_theme_font_override(&"font", font)
+			all[i].size_flags_stretch_ratio = wide[i]
+		return strip
+	return UIKit.scroll_tabs(_strip_items, _strip_key, pick_section)
 
 
 func _section_index(key: String) -> int:
@@ -267,15 +331,42 @@ func pick_section(key: String) -> void:
 		await get_tree().process_frame
 		if not is_instance_valid(self) or not is_instance_valid(_section_strip):
 			return
-	_scroll_node.scroll_vertical = int(_strip_top()) if pinned else y
+	if not pinned and strip_leads and _section_index(key) > 0 and _strip_alone():
+		await lead_to_sections(Anim.on())
+	else:
+		_scroll_node.scroll_vertical = int(_strip_top()) if pinned else y
 	_sync_pinned()
+
+
+## Rola até as abas encostarem no alto.
+func lead_to_sections(slide: bool) -> void:
+	if not is_instance_valid(_section_strip) or not _section_strip.is_inside_tree():
+		return
+	if not slide:
+		_scroll_node.scroll_vertical = int(_strip_top())
+		return
+	var tw := _scroll_node.create_tween()
+	tw.tween_property(_scroll_node, "scroll_vertical", int(_strip_top()), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw.finished
+
+
+## O nome da tela já está à vista na página.
+func title_on_page() -> bool:
+	if not is_instance_valid(big_title) or not big_title.is_inside_tree():
+		return false
+	# Na coluna parada, ele não sai da tela.
+	if is_instance_valid(look) and look.is_ancestor_of(big_title):
+		return true
+	# Pela rolagem, e não pela posição na tela: o sinal da barra chega antes de o conteúdo andar.
+	var foot := big_title.global_position.y - _margin_node.global_position.y + big_title.size.y
+	return _scroll_node.scroll_vertical <= 0 or foot > _scroll_node.scroll_vertical + 40.0
 
 
 ## O que vem depois de `mark` no conteúdo chega do lado para onde se andou.
 func enter_from(mark: Control, dir: int) -> void:
-	if not Anim.on() or not is_instance_valid(mark) or mark.get_parent() != content():
+	if not Anim.on() or not is_instance_valid(mark) or mark.get_parent() == null:
 		return
-	var moving: Array = content().get_children().slice(mark.get_index() + 1).filter(func(n: Node) -> bool: return n is Control and n.visible).slice(0, 12)
+	var moving: Array = mark.get_parent().get_children().slice(mark.get_index() + 1).filter(func(n: Node) -> bool: return n is Control and n.visible).slice(0, 12)
 	for n: Control in moving:
 		n.modulate.a = 0.0
 	await get_tree().process_frame
@@ -338,7 +429,7 @@ func _build_pinned() -> void:
 	_pinned.z_index = 6
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = UIColors.BG
-	var side := _margin_node.get_theme_constant(&"margin_left")
+	var side := _margin_node.get_theme_constant(&"margin_left") if _strip_alone() else 0
 	paper.content_margin_left = side
 	paper.content_margin_right = side
 	_pinned.add_theme_stylebox_override(&"panel", paper)
@@ -355,13 +446,23 @@ func _pinned_sig() -> String:
 func _place_pinned() -> void:
 	_pinned.position = _scroll_node.global_position - global_position
 	_pinned.size = Vector2(_scroll_node.size.x, 0)
+	if not _strip_alone():
+		# As abas moram numa coluna (o cartaz fica parado ao lado): a cópia ocupa só a coluna delas.
+		_pinned.position.x = _section_strip.global_position.x - global_position.x
+		_pinned.size.x = _section_strip.size.x
+
+
+## As abas ocupam a largura da tela (o caso comum), sem outra coluna ao lado.
+func _strip_alone() -> bool:
+	return _section_strip.get_parent() == content()
 
 
 func _sync_pinned() -> void:
 	if not is_instance_valid(_section_strip) or not _section_strip.is_visible_in_tree():
 		_drop_pinned()
 		return
-	var past := _scroll_node.scroll_vertical > _strip_top() + 4.0 and _scroll_node.scroll_vertical > 0
+	# Abas fora da rolagem já estão sempre à vista.
+	var past := _scroll_node.is_ancestor_of(_section_strip) and _scroll_node.scroll_vertical > _strip_top() + 4.0 and _scroll_node.scroll_vertical > 0
 	if past and (not is_instance_valid(_pinned) or _pinned_for != _pinned_sig()):
 		_build_pinned()
 	if is_instance_valid(_pinned):

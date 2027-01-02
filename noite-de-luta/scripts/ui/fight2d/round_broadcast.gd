@@ -162,6 +162,10 @@ func _collect(bell: bool) -> void:
 			clips.erase(same.back())
 
 
+## Quanto do maior lance do round o segundo e o terceiro precisam valer para também passar: round morno mostra um só.
+const WORTH := [0.0, 0.42, 0.80]
+
+
 ## Um lance muito acima dos demais sempre entra. Nos demais desempata
 ## a favor do outro corner e de uma técnica diferente.
 func play_round(number: int, speed: int) -> bool:
@@ -182,6 +186,8 @@ func play_round(number: int, speed: int) -> bool:
 			if score > high:
 				high = score
 				best = i
+		if not picks.is_empty() and high < float(picks[0].score) * float(WORTH[picks.size()]):
+			break
 		picks.append(clips.pop_at(best))
 	for item: Dictionary in clips + picks:
 		_keep(item, number)
@@ -192,8 +198,9 @@ func play_round(number: int, speed: int) -> bool:
 	return in_replay()
 
 
-## Monta a fita: cada lance com os seus ângulos, na ordem da luta. O maior de todos recebe `top` (o detalhe e, na
-## retrospectiva, a volta em torno da imagem parada). Com a luta acelerada ficam só os ângulos principais.
+## Monta a fita: cada lance com os seus ângulos, na ordem da luta. O maior de todos recebe `top` (1 acrescenta o
+## detalhe e 2 também a volta em torno da imagem parada); os outros passam uma vez. Com a luta acelerada ficam só os
+## ângulos principais.
 func _roll(speed: int, pace: float, top: int) -> void:
 	var best := 0
 	for i in clips.size():
@@ -205,7 +212,7 @@ func _roll(speed: int, pace: float, top: int) -> void:
 	for i in clips.size():
 		var item: Dictionary = clips[i]
 		frames.append_array(item.frames)
-		var weight := (top if i == best else top - 1) - speed
+		var weight := (top if i == best else 0) - speed
 		for take: Array in ReplayPlan.angles(item, i, weight, pace, spatial_view):
 			wins.append(take)
 			rounds.append(int(item.get("round", 0)))
@@ -248,20 +255,29 @@ func _keep(item: Dictionary, number: int) -> void:
 		_album.resize(ALBUM)
 
 
-## Os melhores momentos da luta inteira, antes do resultado. Cada lance ganha um ângulo: aberto
-## primeiro, depois de perto, de cima no chão e do outro lado, sempre afundando no contato.
+## Os melhores momentos da luta inteira, antes do resultado: até três lances, e o maior deles também de perto.
+## Quando a luta acabou antes do gongo, o fim acabou de passar de vários ângulos: aqui entram só os dois lances que
+## levaram a ele, uma vez cada.
 func play_album(number: int, speed: int) -> bool:
 	if _bypass or in_replay() or not is_visible_in_tree() or AppSettings.reduce_motion:
 		return false
 	_collect(true)
 	for item: Dictionary in clips:
 		_keep(item, number)
-	if _album.is_empty():
+	var list: Array[Dictionary] = _album.duplicate()
+	var ended := _replayed and _method in ["KO", "TKO", "FIN"]
+	if ended and _ko_at >= 0.0:
+		var shown := minf(_ko_hit_at(_ko_at), _ko_at) - 0.7
+		list = list.filter(func(it: Dictionary) -> bool:
+			return float(it.at) < shown and not (_method == "FIN" and it.beat.type == "fin" and bool(it.beat.get("lock", false))))
+	if list.is_empty():
+		clips.clear()
 		return false
-	clips = _album.duplicate()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
+	clips = list.slice(0, 2 if ended else 3)
 	clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
 	_recap = true
-	_roll(speed, rate(speed) * 0.92, 2)
+	_roll(speed, rate(speed), 0 if ended else (2 if marquee() else 1))
 	return in_replay()
 
 

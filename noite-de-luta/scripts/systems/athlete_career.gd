@@ -1,5 +1,13 @@
 extends RefCounted
 const Money := preload("res://scripts/systems/athlete_money.gd")
+const People := preload("res://scripts/systems/athlete_people.gd")
+const Story := preload("res://scripts/systems/athlete_story.gd")
+const Manager := preload("res://scripts/systems/athlete_manager.gd")
+const Rt := preload("res://scripts/systems/athlete_camp.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Feed := preload("res://scripts/systems/athlete_feed.gd")
+const Crew := preload("res://scripts/systems/athlete_crew.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -8,6 +16,7 @@ const ACTIVITIES := {
 	"midia": ["Imprensa", "Ganhe 1 de popularidade e gaste 4 de condição."],
 	"aula": ["Seminário", "Receba pelo tempo no tatame e gaste 6 de condição."],
 	"fisio": ["Fisioterapia", "Invista 180 do fundo para recuperar até 9 de condição."],
+	"familia": ["Família", "A folga é de quem você ama. A cabeça descansa junto."],
 }
 
 
@@ -42,13 +51,33 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 	f.team_since = w.week
 	f.contract = {"cut": RESERVE}
 	f.known = 1.0
+	# Quem ainda não estreou começa no circuito amador; real com nome próprio segue a vida que tem.
+	if not f.is_pro() and not People.real(w, f):
+		Am.begin(w, f)
 	Money.begin(w, f)
+	People.ensure(w, f)
+	Story.hello(w, f)
 	Tutorial.start(w, false)
 	Camp.ensure(w, f)
+	# As outras ligas montam o elenco antes da primeira proposta: no primeiro "avançar" elas levavam o adversário
+	# que o atleta tinha acabado de aceitar.
+	Leagues.ensure(w)
+	Career.open_houses(w)
 	if f.bout_id < 0 and not Leagues.signed(f):
 		Matchmaker.first_offer(w, f)
 		Matchmaker.user_offers(w)
 	return true
+
+
+## Com a semana nova já na mesa (Decisions.week): o empresário liga e a vida manda mensagem.
+static func new_week(w: GameWorld) -> void:
+	var f := selected(w)
+	if f == null or f.retired:
+		return
+	People.ensure(w, f)
+	Rt.sync(w, f)
+	Manager.week(w, f)
+	Story.week(w, f)
 
 
 static func offers(w: GameWorld, f: Fighter) -> Array:
@@ -60,7 +89,7 @@ static func offers(w: GameWorld, f: Fighter) -> Array:
 
 static func pending(w: GameWorld) -> int:
 	var f := selected(w)
-	return Decisions.of_fighter(w,f.id).size() + offers(w,f).size() if f != null else 0
+	return Decisions.of_fighter(w, f.id).size() + offers(w, f).size() + Story.waiting(w) + int(Crew.waits(w, f) != "") + int(Am.today(w)) if f != null else 0
 
 
 static func book(w: GameWorld, offer: Dictionary) -> String:
@@ -70,6 +99,7 @@ static func book(w: GameWorld, offer: Dictionary) -> String:
 	var reason := Matchmaker.accept_offer(w, offer)
 	if reason.is_empty():
 		Camp.ensure(w, f)
+		Rt.reset_plan(w, f)
 	return reason
 
 
@@ -93,6 +123,11 @@ static func finish_week(w: GameWorld) -> void:
 	var f := selected(w)
 	if f == null or f.retired:
 		return
+	Am.week(w, f)
+	Rt.close_week(w, f)
+	Promo.tidy(w)
+	Feed.week(w, f)
+	Crew.week(w, f)
 	var key := String(w.athlete.get("activity", "livre"))
 	var why := unavailable(w, f, key)
 	if not why.is_empty() or not ACTIVITIES.has(key):
@@ -113,6 +148,11 @@ static func finish_week(w: GameWorld) -> void:
 		"fisio":
 			delta = 9.0
 			money = -180.0
+		"familia":
+			delta = 2.0
+			Morale.bump(w, f, 2.0, "Folga com a família")
+			for p: Dictionary in People.kin(w):
+				People.feel(w, p, 4.5, "Folga em casa")
 	if owes:
 		delta = -3.0
 		Money.debt(w).left = maxf(10.0, float(Money.debt(w).left) - seminar(f))
@@ -129,3 +169,4 @@ static func finish_week(w: GameWorld) -> void:
 		diary.pop_front()
 	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)
 	Money.week(w, f)
+	People.week(w, f)

@@ -24,6 +24,8 @@ static var _busy := false
 ## Na seleção horizontal de PC a câmera sobe até a face e o lutador
 ## confirmado vira de perfil. A régua de altura segue comum aos dois.
 var faceoff := false
+## Vai para o cartaz: a luz de contorno é branca, que é a que sobra quando a foto vira duas tintas.
+var printed := false
 var side := 0
 var _w: GameWorld
 var _f: Fighter
@@ -102,7 +104,7 @@ func warm(people: Array) -> void:
 
 func _name_of(w: GameWorld, f: Fighter, guard: bool) -> String:
 	var key := "%d|%d|%s|%d|%d|%d" % [w.get_instance_id(), f.id, f.last, hash(f.look), side, int(guard)]
-	return key + "|pc%d" % Quality.current() if faceoff else key
+	return key + "|pc%d%s" % [Quality.current(), "t" if printed else ""] if faceoff else key
 
 
 func _process(delta: float) -> void:
@@ -131,7 +133,7 @@ func _shelf_name(w: GameWorld, f: Fighter, guard: bool) -> String:
 	for p: Dictionary in rig.get_property_list():
 		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in ["dir", "pose"]:
 			parts.append(var_to_str(rig.get(p.name)))
-	return "%d-%s-%d%d%d" % [Portraits.VERSION, var_to_str(parts).md5_text(), side, int(guard), int(faceoff)]
+	return "%d-%s-%d%d%d%s" % [Portraits.VERSION, var_to_str(parts).md5_text(), side, int(guard), int(faceoff), "t" if printed else ""]
 
 
 static func _shelf_path(file: String) -> String:
@@ -281,7 +283,7 @@ func _render(key: String, w: GameWorld, f: Fighter, guard: bool) -> void:
 	Studio.key_light(_light(vp, key_dir, Color("#FFF3E8"), 1.68), level, cam.position.length())
 	var fill := _light(vp, Vector3(0.3, 0.8, 3.0 * d), Color("#DBEAFF"), 0.49)
 	fill.light_specular = 0.28
-	var corner := Color("#FF795F") if side == 0 else Color("#70ADFF")
+	var corner := Color.WHITE if printed else (Color("#FF795F") if side == 0 else Color("#70ADFF"))
 	_light(vp, Vector3(-3.4, 1.2, -0.58 * d), corner, 1.78 if faceoff else 1.54)
 	_light(vp, Vector3(-1.5, 2.7, -3.1 * d), Color("#F1F5FF"), 1.12)
 	await RenderingServer.frame_post_draw

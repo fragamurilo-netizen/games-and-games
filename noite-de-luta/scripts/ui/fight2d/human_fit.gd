@@ -463,3 +463,109 @@ static func _face_fields(d: HumanData) -> PackedVector4Array:
 				_profile_fields.append(Vector4(chin, brow, root, i))
 	_lock.unlock()
 	return _detail_fields
+
+
+static var _lash_roots: Array = []
+static var _lash_lock := Mutex.new()
+## Pontos da beira das pálpebras: 1 na de cima, -1 na de baixo.
+static var _lid_rim := {}
+
+
+static func _rim(d: HumanData) -> Dictionary:
+	_lash_lock.lock()
+	if _lid_rim.is_empty():
+		var close := {}
+		for tag: String in ["e:blink", "e:slit"]:
+			var e := d.delta(tag)
+			var ids: PackedInt32Array = e[0]
+			var off: PackedVector3Array = e[1]
+			for i in ids.size():
+				if (tag == "e:blink" and off[i].y < -0.05) or (tag == "e:slit" and off[i].y > 0.018):
+					close[ids[i]] = 1.0 if tag == "e:blink" else -1.0
+		for q in d.tris["head"]:
+			var v: int = d.rpos[q]
+			if close.has(v) and d.pos[v].x > 1.30:
+				_lid_rim[v] = close[v]
+	_lash_lock.unlock()
+	return _lid_rim
+
+
+## O globo no meio da abertura da própria pessoa. O ajuste do rosto pelo retrato empurrava um dos globos até cinco
+## milímetros para o nariz, e a pessoa parada de frente parecia olhar para o lado. A pupila humana fica perto do meio da
+## abertura, um milímetro para dentro e um pouco acima.
+static func seat_eyes(d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var rim := _rim(d)
+	for side: float in [1.0, -1.0]:
+		var lo := INF
+		var hi := -INF
+		var level := 0.0
+		var n := 0
+		for v: int in rim:
+			if signf(d.pos[v].z) != side:
+				continue
+			lo = minf(lo, p[v].z)
+			hi = maxf(hi, p[v].z)
+			level += p[v].y
+			n += 1
+		if n == 0:
+			continue
+		level /= n
+		var wide := hi - lo
+		var id: int = d.joint_id["l-eye" if side > 0.0 else "r-eye"]
+		var from := j[id]
+		var to := Vector3(from.x, level + clampf(from.y - level, 0.006 * wide, 0.075 * wide), (lo + hi) * 0.5 - side * 0.055 * wide)
+		HumanScan._shift(d, p, "eyes", to - from, side)
+		j[id] = to
+		HumanScan._clear_globe(p, _orbit(d, id), to)
+
+
+static var _orbits := {}
+
+
+## Distância de cada ponto da pálpebra ao centro do globo no molde.
+static func _orbit(d: HumanData, id: int) -> Dictionary:
+	_lash_lock.lock()
+	if not _orbits.has(id):
+		_orbits[id] = HumanScan._lids(d, d.pos, d.joints[id])
+	var out: Dictionary = _orbits[id]
+	_lash_lock.unlock()
+	return out
+
+
+## O cílio nasce na beira da pálpebra. O ajuste do rosto mexe na pele ponto a ponto e a faixa de fios ficava até quatro
+## milímetros fora do lugar, em cima da pálpebra ou na frente do olho. Cada fio anda o que a beira junto dele andou.
+static func seat_lashes(d: HumanData, p: PackedVector3Array) -> void:
+	var rim := _rim(d)
+	_lash_lock.lock()
+	if _lash_roots.is_empty():
+		var done := {}
+		for q in d.tris["lash"]:
+			var v: int = d.rpos[q]
+			if done.has(v):
+				continue
+			done[v] = true
+			var a := d.pos[v]
+			var top: bool = d.uv[q].y > 0.041
+			var who := PackedInt32Array()
+			var how := PackedFloat32Array()
+			var sum := 0.0
+			for r: int in rim:
+				var b := d.pos[r]
+				if signf(b.z) != signf(a.z) or (rim[r] > 0.0) != top:
+					continue
+				var w := exp(-pow((b.z - a.z) / 0.016, 2.0) - pow((b.y - a.y) / 0.05, 2.0))
+				if w > 0.002:
+					who.append(r)
+					how.append(w)
+					sum += w
+			_lash_roots.append([v, who, how, sum])
+	_lash_lock.unlock()
+	for row: Array in _lash_roots:
+		var who: PackedInt32Array = row[1]
+		if who.is_empty():
+			continue
+		var how: PackedFloat32Array = row[2]
+		var move := Vector3.ZERO
+		for i in who.size():
+			move += (p[who[i]] - d.pos[who[i]]) * how[i]
+		p[row[0]] = d.pos[row[0]] + move / float(row[3])

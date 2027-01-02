@@ -4,7 +4,15 @@ extends RefCounted
 const PULL := Vector2.LEFT
 const WEAVE := Vector2.RIGHT
 const STEP_TIME := 0.34
+## Cabeça segurada fora da linha com os pés plantados, como no boxe. Vale menos que o gesto no tempo
+## certo e perde força parada: quem deixa a cabeça no mesmo lugar é achado.
+const HOLD := 0.45
+const STALE := Vector2(0.55, 1.70)
 var path := Vector2.ZERO
+var held := 0.0
+## Para que lado do próprio corpo a última esquiva levou o peso, e quando.
+var loaded := 0.0
+var loaded_at := -100.0
 var _start := -1.0
 var _plant := 0.0
 var _seen := Vector2.ZERO
@@ -42,6 +50,9 @@ static func clearance(e: FightEngine, path_goal: Vector2) -> float:
 func begin(e: FightEngine, axis: Vector2) -> String:
 	path = route(axis)
 	_start = e.t
+	held = 0.0
+	loaded = -signf(path.y)
+	loaded_at = e.t
 	if path == Vector2.ZERO:
 		return ""
 	var i := e.control_side
@@ -59,6 +70,34 @@ func begin(e: FightEngine, axis: Vector2) -> String:
 	return "Recuo curto" if path == PULL else "Saída lateral"
 
 
+## A mão que pede o gesto continua empurrando: o tronco fica onde está e os pés também.
+func keep(e: FightEngine, dt: float) -> void:
+	if path == Vector2.ZERO:
+		return
+	held += dt
+	loaded_at = e.t
+
+
+## Soltou. O pêndulo termina a subida de onde estava, sem repetir a descida.
+func let_go(e: FightEngine) -> void:
+	if held <= 0.0:
+		return
+	held = 0.0
+	_start = e.t - STEP_TIME * (0.5 if path == WEAVE else 1.0)
+
+
+## O peso ainda está na perna para onde o corpo foi? 1 na esquerda, -1 na direita, 0 no meio.
+func leaning(e: FightEngine) -> float:
+	return loaded if e.pos == "solto" and e.t - loaded_at < STEP_TIME + 0.24 else 0.0
+
+
+## Onde está a cabeça, para o desenho: x na direção do adversário, y para a esquerda do próprio corpo.
+func posture(e: FightEngine) -> Vector2:
+	if e.pos != "solto" or e.direct_guard != "esquiva" or path == Vector2.ZERO:
+		return Vector2.ZERO
+	return Vector2(path.x, -path.y) * maxf(_shape(e), smoothstep(0.0, 0.1, held))
+
+
 ## O deslocamento vem do pé de apoio, com aceleração e freio. Não teleporta
 ## a dupla, não atravessa a cerca e não muda a velocidade do relógio.
 func velocity(e: FightEngine) -> Vector2:
@@ -74,7 +113,7 @@ func velocity(e: FightEngine) -> Vector2:
 func weave(e: FightEngine) -> float:
 	if path != WEAVE or e.direct_guard != "esquiva" or e.pos != "solto":
 		return 0.0
-	return clampf((e.t - _start) / STEP_TIME, 0.001, 1.0)
+	return clampf((e.t - _start) / STEP_TIME, 0.001, 0.5 if held > 0.0 else 1.0)
 
 
 static func arc(kind: String) -> bool:
@@ -85,9 +124,15 @@ static func rising(kind: String) -> bool:
 	return kind.begins_with("uppercut") or kind.begins_with("joelhada") or kind in ["cotovelada_ascendente", "cotovelada_subida"]
 
 
-func _timing(e: FightEngine) -> float:
+func _shape(e: FightEngine) -> float:
 	var age := e.t - _start
 	return smoothstep(0.0,0.12,age) * (1.0 - smoothstep(0.25,STEP_TIME,age))
+
+
+func _timing(e: FightEngine) -> float:
+	if held <= 0.0:
+		return _shape(e)
+	return maxf(_shape(e), HOLD * (1.0 - 0.62 * smoothstep(STALE.x, STALE.y, held)))
 
 
 static func straight(kind: String) -> bool:
@@ -119,8 +164,8 @@ func accuracy(e: FightEngine, kind: String, zone: String) -> float:
 	elif path == PULL:
 		penalty += 0.31 * shift if e.STRIKES[kind].skill == "maos" and not reaches else 0.06 * shift
 	else:
-		var lead := (e._stance(1-i)==1) == (i==0)
-		var near_arm := (path.y>0.0)==lead
+		# De frente para um ortodoxo, a mão esquerda dele está à minha direita.
+		var near_arm := (path.y > 0.0) == (e._stance(1-i) == 0)
 		var closes := near_arm if not kind.contains("tras") else not near_arm
 		penalty += (-0.16 if closes else 0.13) * shift
 	return -penalty + 0.12 * familiarity(e,path)
@@ -166,8 +211,7 @@ func pursuit(e: FightEngine, i: int, roll: float) -> String:
 		if e.dist<2 and e._tr(i,"low_kicks")>0.44 and float(e.s[i].legs)<0.60:
 			return "chute_baixo"
 		return "direto_passo" if e.dist<2 else "gancho_costela"
-	var lead := (e._stance(i)==1) == (e.control_side==0)
-	return "gancho" if (_seen.y>0.)==lead else "gancho_tras"
+	return "gancho" if (_seen.y > 0.0) == (e._stance(i) == 0) else "gancho_tras"
 
 
 func opening(e: FightEngine, kind: String) -> String:
@@ -206,10 +250,23 @@ func reset_step() -> void:
 	_seen = Vector2.ZERO
 	_last = -100.0
 	_repeats = 0.0
+	held = 0.0
+	loaded = 0.0
+	loaded_at = -100.0
 	cut = Vector2.ZERO
 	drift = Vector2.ZERO
 	floor_speed.fill(Vector2.ZERO)
 	_ready = false
+
+
+## De volta ao meio, cada um do seu lado, como no gongo. O árbitro recomeça assim depois do médico.
+func recenter() -> void:
+	reset_step()
+	floor_turn = Vector2.ZERO
+	athlete = [Vector2.ZERO, Vector2.ZERO]
+	facing = Vector2(0.0, PI)
+	fence_gap = Vector2(FENCE, FENCE)
+	_bound = FENCE
 
 
 func metres(closeness: float) -> float:
@@ -234,20 +291,81 @@ static func wall(p: Vector2, square: bool) -> float:
 	return maxf(0.0, FENCE - peak)
 
 
+## Até onde os dois se afastam, na régua da distância (0 é o fim do alcance, 2 é colado). Em luta real a
+## mediana é um corpo de distância: quase metade do tempo ninguém alcança ninguém.
+const FAR := -3.0
+## Fora do alcance a pessoa anda. Dentro dele mede, com passos curtos.
+const WALKING := 2.4
+var _bound := FENCE
+
+
+static func gait(closeness: float) -> float:
+	return lerpf(WALKING, 1.0, smoothstep(-0.9, 0.6, closeness))
+
+
+## Andar depressa, em metros por segundo. Daí para cima é arrancada, e arrancada dura um passo.
+const STRIDE := 0.66
+
+
+## O mesmo limite na régua da distância por segundo, para o passo deste trecho.
+static func top(pace: float) -> float:
+	return STRIDE / (0.34 * pace)
+
+
+## Cada um anda com as próprias pernas: quem está plantado fica no lugar enquanto o outro entra, sai ou
+## marca o compasso. Antes a dupla inteira escorregava e o passo do rival empurrava o jogador parado.
+## `mine` e `his` são os passos para a frente de cada um e `closed` o que a distância de fato mudou.
+## Dois que andam para o mesmo lado atravessam a lona no passo de gente, não no de quem mede.
+func walk(e: FightEngine, side: int, mine: float, his: float, closed: float) -> void:
+	var a := mine
+	var b := his
+	var over := a + b - closed
+	if absf(over) > 0.00001:
+		if a * over > 0.0 and b * over > 0.0:
+			# Os dois contra o mesmo limite: ninguém atravessa nem empurra.
+			a *= closed / (a + b)
+			b = closed - a
+		elif a * over > 0.0 and (e.play_rules or over > 0.0):
+			a = closed - b
+		else:
+			# Sem a zona de fora a régua acaba no fim do alcance: quem sai leva o outro atrás no mesmo passo.
+			b = closed - a
+	var together := minf(absf(a), absf(b)) * signf(a) if a * b < 0.0 else 0.0
+	var gap := metres(e._pilot.distance)
+	var was := metres(e._pilot.distance - closed)
+	var stride := WALKING / (gait(e._pilot.distance) if e.play_rules else 1.0) - 1.0
+	var center := e.space * (_bound - 0.5 * was) + e._edge(side, (0.5 * (a - b) + stride * together) * (metres(0.0) - metres(1.0)))
+	e.space = clampf(center / (_bound - 0.5 * gap), -1.0, 1.0)
+
+
+## Passo para trás mais largo que ainda cabe antes das costas encostarem na tela, na régua da distância
+## por segundo. Quem recua freia no último meio metro, não desliza até ela.
+func brink(e: FightEngine, i: int, closeness: float, pace: float) -> float:
+	var room := maxf(0.0, 1.0 + e._edge(i, e.space)) * (_bound - 0.5 * metres(closeness))
+	return 4.0 * room / ((metres(0.0) - metres(1.0)) * pace)
+
+
 ## A mira da mão reta não acompanha o alvo depois do último apoio.
 ## O atleta que corta acompanha a saída e reduz a rotação relativa.
 func advance_floor(e: FightEngine, dt: float, across: Vector2, gap: float, locked: int) -> void:
 	var lead := across.x - across.y
 	var yaw := wrapf(floor_turn.x - atan2(lead * dt, gap), -PI, PI)
+	# Ao sair da grade a linha muda, mas o pivô é o meio da dupla, não o centro geométrico da arena, que
+	# pode estar a vários metros. O meio anda com os passos e só depois a linha nova o mede: sem isso
+	# cada giro arrastava os dois pela lona.
+	var line := Vector2.from_angle(floor_turn.x)
+	var beside := Vector2(-line.y, line.x)
+	var midpoint: Vector2 = beside * (((athlete[0] + athlete[1]) * 0.5).dot(beside) + (across.x + across.y) * dt * 0.5) + line * e.space * (_bound - 0.5 * gap)
 	var axis := Vector2.from_angle(yaw)
 	var normal := Vector2(-axis.y, axis.x)
-	# Ao sair da grade a linha muda, mas o pivô é o meio da dupla,
-	# não o centro geométrico da arena, que pode estar a vários metros.
-	var midpoint: Vector2 = (athlete[0] + athlete[1]) * 0.5
-	var lateral := clampf(midpoint.dot(normal) + (across.x + across.y) * dt * 0.5, -1.95, 1.95)
+	var lateral := clampf(midpoint.dot(normal), -1.95, 1.95)
 	var offset := normal * lateral
-	var bound := _end(axis * signf(e.space), offset, e.ring) if e.space != 0.0 else FENCE
-	var center := offset + axis * e.space * (bound - 0.5 * gap)
+	var along: float = midpoint.dot(axis)
+	_bound = _end(axis * signf(along), offset, e.ring) if along != 0.0 else FENCE
+	e.space = clampf(along / (_bound - 0.5 * gap), -1.0, 1.0)
+	if absf(e.space) > 0.9999:
+		e.space = signf(e.space)
+	var center := offset + axis * e.space * (_bound - 0.5 * gap)
 	floor_turn = Vector2(yaw, lateral)
 	for i in 2:
 		var point := center - axis * e._edge(i, gap * 0.5)

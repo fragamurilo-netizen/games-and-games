@@ -1,7 +1,6 @@
 class_name FightKit
 extends RefCounted
 const BoutPortrait := preload("res://scripts/ui/components/bout_portrait.gd")
-const AttributeArt := preload("res://scripts/ui/components/attribute_art.gd")
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças de interface próprias do jogo de luta: retrato do lutador, linha de lista, barras de
 ## atributo, cartel, ficha comparativa (tale of the tape) e textos de resultado.
@@ -22,9 +21,13 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 
 static func champion_belt(v: Portrait, w: GameWorld, f: Fighter) -> void:
 	# Campeão aparece com o cinturão no ombro (em miniatura não cabe).
-	if w != null and f != null and w.rank_of(f) == 0:
-		v.belt = true
-		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
+	var held := BeltDesigns.held(w, f)
+	if held.is_empty():
+		return
+	v.belt = true
+	v.set_belt_look(held.look, held.kind)
+	if held.kind == "":
+		# Sem placa de vídeo o desenho simples leva a marca gravada.
 		if not w.is_president() and Promotions.licensed():
 			v.set_belt_logo(OrgMarks.ufc(true))
 		else:
@@ -112,90 +115,74 @@ static func tone_of(w: GameWorld, f: Fighter) -> Color:
 	return Color(0, 0, 0, 0)
 
 
-## Linha de lista: retrato, nome e segunda linha; à direita o ranking e o nível num quadrinho.
-## `right_node` troca o ranking por outra coisa (as estrelas do olheiro, no mercado).
+## Linha de lista: o retrato, o nome em letra de cartaz e uma linha de apoio; na outra ponta, o nível e a posição.
+## Cor no apoio só quando ela avisa (lesão, prazo). `right_node` troca a posição por outra coisa (as estrelas do
+## olheiro, no mercado); `tag` é uma palavra a mais no fim do apoio (o humor).
 static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0), lead: Control = null, recent: Control = null) -> PanelContainer:
+	var pc := AppSettings.only_3d()
 	var h := UIKit.hbox(UITokens.S2)
 	if lead != null:
 		lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(lead)
-	h.add_child(cutout(w, f, 96, false, 1.12))
-	var tv := UIKit.vbox(2)
+	h.add_child(cutout(w, f, 72 if pc else 92, false, 1.12))
+	var tv := UIKit.vbox(0 if pc else 2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var top := UIKit.hbox(8)
-	var fl := UIKit.flag(f.nation, 28)
+	var n := NamePlate.of(f.display_name(), 27 if pc else 32)
+	tv.add_child(n)
+	var low := UIKit.hbox(8)
+	var fl := UIKit.flag(f.nation, 26)
 	fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(fl)
-	var n := UIKit.label(f.display_name(), "Section")
-	n.uppercase = true
-	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	UIKit.fit_font(n, 19)
-	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(n)
-	tv.add_child(top)
-	var sub := UIKit.label(line2 if line2 != "" else "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()], "Small")
-	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if line2_color.a > 0.0:
-		sub.add_theme_color_override(&"font_color", UIColors.ink(line2_color))
-	tv.add_child(sub)
-	# Etiqueta curta (o humor, por exemplo) embaixo, em cápsula: não disputa espaço com o nome.
+	low.add_child(fl)
+	var words := line2 if line2 != "" else "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()]
+	var warn := _warning(line2_color)
 	if tag != "":
-		tv.add_child(UIKit.state_pill(tag, UIColors.GREEN if tag_color == UIColors.GOLD else tag_color, 17))
+		words += " · " + I18n.t(tag)
+		warn = _warning(tag_color) if warn.a <= 0.0 else warn
+	var sub := UIKit.label(words, "Small")
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sub.add_theme_color_override(&"font_color", warn if warn.a > 0.0 else UIColors.MUTED)
+	low.add_child(sub)
+	tv.add_child(low)
 	if recent != null:
 		tv.add_child(recent)
 	h.add_child(tv)
-	var rv := UIKit.vbox(4)
+	var rv := UIKit.vbox(0)
 	rv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lv := UIKit.label(str(f.level()), "Stat")
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lv.add_theme_font_size_override(&"font_size", 28 if pc else 33)
+	lv.add_theme_color_override(&"font_color", UIColors.TEXT)
+	lv.tooltip_text = "Nível geral"
+	rv.add_child(lv)
 	if right_node != null:
 		right_node.size_flags_horizontal = Control.SIZE_SHRINK_END
 		rv.add_child(right_node)
 	elif right == "":
 		rv.add_child(rank_badge(w, f))
-	else:
+	elif right.strip_edges() != "":
 		var rk := UIKit.label(right, "Caps")
 		rk.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		rv.add_child(rk)
-	var lv := UIKit.badge(str(f.level()), UIColors.attr_color(f.level()))
-	lv.tooltip_text = "Nível geral"
-	rv.add_child(lv)
 	h.add_child(rv)
 	var row := UIKit.tap_row(h, cb)
-	row.custom_minimum_size.y = 96
+	row.custom_minimum_size.y = 76 if pc else 98
+	n.watch(row.find_child("Tap", true, false))
 	return row
 
 
-## Posição no ranking como na tabela do site: número em chapa preta, campeão em dourado.
+## Numa lista, cor só avisa: vermelho e laranja passam, o resto fica na cor do texto.
+static func _warning(c: Color) -> Color:
+	return UIColors.ink(c) if c in [UIColors.RED, UIColors.ORANGE, UIColors.L_LOSS, UIColors.D_RED] else Color(0, 0, 0, 0)
+
+
+## Posição no ranking, em texto. Campeão no dourado do cinturão.
 static func rank_badge(w: GameWorld, f: Fighter) -> Control:
-	var pos := w.rank_of(f)
-	var txt := w.rank_text(f)
-	if pos < 0:
-		var off := UIKit.label(txt, "Caps")
-		off.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		off.add_theme_color_override(&"font_color", UIColors.MUTED)
-		return off
-	var p := PanelContainer.new()
-	p.size_flags_horizontal = Control.SIZE_SHRINK_END
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	var champ := pos == 0
-	sb.bg_color = UIColors.INK if not champ else Color(0, 0, 0, 0)
-	if champ:
-		sb.border_color = ChampBelt.GOLD
-		sb.border_width_bottom = 3
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
-	p.add_theme_stylebox_override(&"panel", sb)
-	p.custom_minimum_size.x = 52 if not champ else 0
-	var l := UIKit.label(txt, "Caps")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_color_override(&"font_color", ChampBelt.GOLD if champ else UIColors.ON_INK)
-	p.add_child(l)
-	p.tooltip_text = txt
-	return p
+	var l := UIKit.label(w.rank_text(f) if w.rank_of(f) >= 0 or w.is_interim(f) else "", "Caps")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.add_theme_color_override(&"font_color", UIColors.ink(ChampBelt.GOLD) if w.rank_of(f) == 0 else UIColors.MUTED)
+	return l
 
 
 ## Estrelas do potencial como a equipe enxerga (faixa quando há dúvida). Null sem olheiro.
@@ -211,86 +198,35 @@ static func potential_stars(w: GameWorld, f: Fighter, px: float = 15.0) -> Stars
 	return sv
 
 
-## Atributo: nome, número e uma barra fina na cor da escala.
-static func attr_row(key: String, value: float, other: float = -1.0) -> VBoxContainer:
-	var v := UIKit.vbox(4)
-	var h := UIKit.hbox(8)
-	var n := UIKit.label(String(Fighter.ATTR_NAMES.get(key, key)), "Small")
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	n.tooltip_text = String(Fighter.ATTR_HELP.get(key, ""))
-	n.mouse_filter = Control.MOUSE_FILTER_PASS
-	h.add_child(n)
-	if other >= 0.0:
-		var d := int(round(value - other))
-		if d != 0:
-			var dl := UIKit.label(Fmt.signed(d), "Caps")
-			dl.add_theme_color_override(&"font_color", UIColors.ink(UIColors.GREEN if d > 0 else UIColors.RED))
-			h.add_child(dl)
-	var val := UIKit.label(str(int(value)), "H3")
-	val.add_theme_color_override(&"font_color", level_color(value))
-	val.add_theme_font_override(&"font", DataTable.tabular_font())
-	val.custom_minimum_size.x = 40
-	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	h.add_child(val)
-	v.add_child(h)
-	v.add_child(UIKit.bar(value, 100.0, UIColors.attr_color(value), 6))
-	return v
-
-
-## Os 18 atributos em três blocos (Em pé · Luta agarrada · Físico e mental).
-static func attr_blocks(f: Fighter, against: Fighter = null) -> Array:
-	var out: Array = []
-	for g: Array in Fighter.GROUPS:
-		var card := UIKit.card("Card", UITokens.S2)
-		var head := UIKit.hbox(8)
-		var t := UIKit.label(String(g[0]), "Section")
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(t)
-		head.add_child(level_label(int(round(f.avg(g[1])))))
-		card.add_child(head)
-		for k: String in g[1]:
-			card.add_child(attr_row(k, f.a(k), against.a(k) if against != null else -1.0))
-		out.append(UIKit.card_panel(card))
-	return out
-
-
 ## Nomes curtos para a ficha em duas colunas.
 const ATTR_SHORT := {"def_finalizacao": "Def. finalização", "def_queda": "Def. de queda", "defesa": "Defesa em pé"}
 
 
-## Os 18 atributos num cartão só: cada grupo com a média e os seis atributos em duas colunas.
-## Cabe numa dobra da tela (os três blocos empilhados ocupavam duas).
-static func attr_card(f: Fighter, against: Fighter = null, decorated_width: float = 0) -> Control:
+## Os 18 atributos numa folha só: cada grupo com a média e os seis atributos em duas colunas, com a barra impressa.
+## Com `against`, a diferença para o outro vai ao lado do número.
+static func attr_card(f: Fighter, against: Fighter = null) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
-	var first := true
 	for g: Array in Fighter.GROUPS:
-		if not first:
-			card.add_child(UIKit.separator())
-		first = false
+		if card.get_child_count() > 0:
+			card.add_child(UIKit.gap(UITokens.S2))
 		var head := UIKit.hbox(8)
-		var t := UIKit.kicker(String(g[0]))
+		var t := UIKit.label(String(g[0]), "H2")
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(t)
-		head.add_child(UIKit.badge(str(int(round(f.avg(g[1])))), UIColors.attr_color(f.avg(g[1])), 22, 48))
+		head.add_child(UIKit.label(str(int(round(f.avg(g[1])))), "Stat"))
 		card.add_child(head)
 		var grid := GridContainer.new()
-		grid.columns = 1 if decorated_width > 0 and decorated_width < 600 else 2
+		grid.columns = 2
 		grid.add_theme_constant_override(&"h_separation", 24)
-		grid.add_theme_constant_override(&"v_separation", 7 if decorated_width > 0 else 10)
+		grid.add_theme_constant_override(&"v_separation", 10)
 		for k: String in g[1]:
 			var cell := UIKit.vbox(3)
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var h := UIKit.hbox(6)
-			if decorated_width > 0:
-				var glyph := AttributeArt.icon(k, 24)
-				if glyph != null:
-					h.add_child(glyph)
-			var label := String(Fighter.ATTR_NAMES.get(k, k)) if decorated_width > 0 else String(ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k)))
-			var n := UIKit.label(label, "Small", decorated_width > 0)
+			var n := UIKit.label(String(ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), "Small")
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			if decorated_width <= 0:
-				n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			n.tooltip_text = String(Fighter.ATTR_HELP.get(k, ""))
 			n.mouse_filter = Control.MOUSE_FILTER_PASS
 			h.add_child(n)
@@ -298,17 +234,14 @@ static func attr_card(f: Fighter, against: Fighter = null, decorated_width: floa
 			if against != null:
 				var d := int(round(value - against.a(k)))
 				if d != 0:
-					var dl := UIKit.label(Fmt.signed(d), "Caps")
-					dl.add_theme_color_override(&"font_color", UIColors.ink(UIColors.GREEN if d > 0 else UIColors.RED))
-					h.add_child(dl)
+					h.add_child(UIKit.colored(Fmt.signed(d), UIColors.GREEN if d > 0 else UIColors.RED, "Small"))
 			var val := UIKit.label(str(int(value)), "H3")
-			val.add_theme_color_override(&"font_color", level_color(value))
 			val.add_theme_font_override(&"font", DataTable.tabular_font())
 			val.custom_minimum_size.x = 36
 			val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			h.add_child(val)
 			cell.add_child(h)
-			cell.add_child(UIKit.bar(value, 100.0, UIColors.attr_color(value), 5))
+			cell.add_child(UIKit.meter(value, 6))
 			grid.add_child(cell)
 		card.add_child(grid)
 	return UIKit.card_panel(card)
@@ -433,44 +366,24 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 	var v := UIKit.vbox(0)
 	v.add_child(bodies(w, fa, fb, 300))
 	var rows := [
-		["Cartel", fa.record_text() if fa.is_pro() else "Amador", fb.record_text() if fb.is_pro() else "Amador"],
-		["Ranking", w.rank_text(fa), w.rank_text(fb)],
-		["Idade", str(w.age_of(fa)), str(w.age_of(fb))],
-		["Altura", Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
-		["Envergadura", "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
-		["Base", fa.stance_name(), fb.stance_name()],
-		["Estilo", fa.style_label(), fb.style_label()],
-		["Arte de base", Styles.describe(fa), Styles.describe(fb)],
-		["Nível", str(fa.level()), str(fb.level())],
+		[I18n.t("Cartel"), fa.record_text() if fa.is_pro() else I18n.t("Amador"), fb.record_text() if fb.is_pro() else I18n.t("Amador")],
+		[I18n.t("Ranking"), I18n.t(w.rank_text(fa)), I18n.t(w.rank_text(fb))],
+		[I18n.t("Idade"), str(w.age_of(fa)), str(w.age_of(fb))],
+		[I18n.t("Altura"), Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
+		[I18n.t("Envergadura"), "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
+		[I18n.t("Base"), I18n.t(fa.stance_name()), I18n.t(fb.stance_name())],
+		[I18n.t("Estilo"), I18n.t(fa.style_label()), I18n.t(fb.style_label())],
+		[I18n.t("Arte de base"), I18n.t(Styles.describe(fa)), I18n.t(Styles.describe(fb))],
+		[I18n.t("Nível"), str(fa.level()), str(fb.level()), fa.level(), fb.level()],
 	]
 	for key: String in ["contra", "entrada", "controle", "escape"]:
-		rows.append([I18n.t(FightSkills.NAMES[key]), str(roundi(FightSkills.rating(fa, key))), str(roundi(FightSkills.rating(fb, key)))])
-	for r: Array in rows:
-		var h := UIKit.hbox(8)
-		h.custom_minimum_size.y = 46
-		var a := UIKit.label(String(r[1]), "H3")
-		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		a.size_flags_stretch_ratio = 1.2
-		a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		h.add_child(a)
-		var c := UIKit.label(String(r[0]), "Caps", true)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(c)
-		var b := UIKit.label(String(r[2]), "H3")
-		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_stretch_ratio = 1.2
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		h.add_child(b)
-		v.add_child(h)
-		var line := ColorRect.new()
-		line.color = UITokens.HAIRLINE
-		line.custom_minimum_size.y = 1
-		v.add_child(line)
+		var x := roundi(FightSkills.rating(fa, key))
+		var y := roundi(FightSkills.rating(fb, key))
+		rows.append([I18n.t(FightSkills.NAMES[key]), str(x), str(y), x, y])
+	v.add_child(DuelTable.make("", "", rows))
 	if fa.is_pro() and fb.is_pro():
 		v.add_child(UIKit.gap(UITokens.S1))
-		v.add_child(UIKit.button("Comparar estatísticas", "GhostButton", UIManager.push.bind("fighter_stats", {"id": fa.id, "vs": fb.id}), "chart"))
+		v.add_child(UIKit.button("Comparar estatísticas", "GhostButton", UIManager.push.bind("fighter_stats", {"id": fa.id, "vs": fb.id})))
 	return v
 
 

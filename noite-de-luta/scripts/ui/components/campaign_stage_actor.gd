@@ -13,7 +13,7 @@ var place := ""
 var phase := 0.
 var head := Vector3.ZERO
 var pad_mark := Vector3.ZERO
-var waist := Transform3D.IDENTITY
+var belt: BeltProp
 var _pad: Node3D
 var _height := 1.
 
@@ -49,6 +49,12 @@ func mount(parent: Node3D, room: String, card: Fighter, who: int, at: Vector3, f
 		for piece in body.skel.get_children():
 			if piece is MeshInstance3D and piece.material_override == body.glove_mat:
 				piece.visible = false
+
+
+## O campeão da campanha ergue o cinturão do UFC (o da casa do topo, na edição da loja) com o nome dele na placa.
+func crown(card: Fighter, small: bool) -> void:
+	belt = BeltProp.make(root, {"look": OrgLook.top(null), "info": {"name": card.last if not card.last.is_empty() else card.first,
+		"nation": card.nation, "division": Matchmaker.division_name(card.division), "wins": card.title_defenses}}, BeltProp.MM * rig.height_k, small)
 
 
 func _heel(s: int) -> Vector3:
@@ -164,7 +170,7 @@ func perform(t: float, age: float, talking: bool, aim: Vector3, cover: bool, tar
 			lean = .13
 	turn = turn * sign_side + .036 * sin(phase + 1.5 * t)
 	var pelvis := Basis(Vector3.UP, .47 * turn) * Basis(Vector3.RIGHT, -.25 * shift)
-	var support := (r.thigh_length + r.shin_length) * (.91 if guard else .951) + .24
+	var support := (r.thigh_length + r.shin_length) * (.91 if guard else .951) + .02
 	if seated:
 		support = 2.45 / _height
 	var hip := Vector3(.073 * jab, support + breath * .43, shift)
@@ -191,10 +197,10 @@ func perform(t: float, age: float, talking: bool, aim: Vector3, cover: bool, tar
 		var shin := Body3D.side_bone(s, Body3D.P_SHIN)
 		b.pose_limb(foot, heel, heel + toe * float(b.rest_len[foot]), Vector3.UP)
 		var ankle := b.at(foot, b.rests[shin].origin + b.rests[shin].basis.y * float(b.rest_len[shin]))
-		var leg := Motion.solve(base, base, ankle, toe, r.thigh_length, r.shin_length, 0., 1.)
+		var leg := Motion.solve(base, base, ankle, toe, r.thigh_length, b.shank(s), 0., 1.)
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), base, leg[0], toe)
 		b.pose_limb(shin, leg[0], leg[1], toe)
-		var shoulder := neck + upper * (b.shoulder_offset(s, 1.) + Vector3.UP * (.15 * salute if near else 0.))
+		var shoulder := neck + upper * (b.shoulder_offset(s, 1.) + Vector3.UP * .15 * salute)
 		var wrist := shoulder + Vector3(.47, -2.56, .27 * flank)
 		var pole := Vector3(-.44, -1., .53 * flank)
 		var open := .24
@@ -228,12 +234,13 @@ func perform(t: float, age: float, talking: bool, aim: Vector3, cover: bool, tar
 				open = .38 + .56 * speaks
 			else:
 				wrist = shoulder + Vector3(.68, -2.37 + .09 * sin(t + phase), .14 * flank)
-		elif place == "belt" and near:
-			wrist = neck + Vector3(.95, -.35, flank)
-			wrist = wrist.lerp(shoulder + Vector3(.28, 2.74, flank * 1.14), salute)
-			pole = Vector3(.1, -1., flank)
-			open = 0.
-		elif place in ["cage","belt"]:
+		elif place == "belt":
+			# As duas mãos abrem o cinturão: primeiro na altura do peito, depois acima da cabeça.
+			wrist = neck + Vector3(1.28, -1.02, flank * .98)
+			wrist = wrist.lerp(neck + Vector3(.52, 2.66, flank * 1.12), salute)
+			pole = Vector3(-.3 + .7 * salute, -1. + .9 * salute, flank)
+			open = .12
+		elif place == "cage":
 			wrist = shoulder + Vector3(.81 if near else .51, -2.29 + .42 * breath, .29 * flank)
 			open = .12
 		var arm := Motion.solve(shoulder, shoulder, wrist, pole, r.upper_arm, r.forearm, .16, 1.)
@@ -253,4 +260,5 @@ func perform(t: float, age: float, talking: bool, aim: Vector3, cover: bool, tar
 	var mouth := speaks * syllable * smoothstep(-.92, -.3, sin(age * 3.7)) + .045
 	b.mood(blink, mouth, .14 if guard else 0., .33 if guard else .11, .08, .61 * salute)
 	head = root.transform * skull
-	waist = root.transform * Transform3D(pelvis, hip.lerp(neck, .16))
+	if belt != null:
+		belt.put(belt.hands(BeltProp.palm(b, 0), BeltProp.palm(b, 1), Vector3.UP, Vector3.RIGHT))

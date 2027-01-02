@@ -3,8 +3,8 @@ const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Playbook := preload("res://scripts/systems/corner_book.gd")
 ## Transmissão, instruções de intervalo e reprises do circuito de boxe.
 ## O relógio só revela os dados que já chegaram ao ringue.
-## Desde a 4.23, durante o round ficam só o ringue, o placar e as ordens do córner. Velocidade, mapa,
-## tela cheia e pular moram num botão (`FightOptions`), a faixa conta o que a ordem rendeu e a luta
+## Desde a 4.23, durante o round ficam só o ringue, o placar e as ordens do córner. Velocidade, danos,
+## tela cheia e pular moram na pausa (`PauseMenu`), a faixa conta o que a ordem rendeu e a luta
 ## para nos momentos decisivos (`BoxingMoments`).
 const PC := preload("res://scripts/ui/pc_controls.gd")
 const Theater := preload("res://scripts/ui/components/fight_theater.gd")
@@ -16,7 +16,8 @@ const Report := preload("res://scripts/ui/components/boxing_report.gd")
 const Moments := preload("res://scripts/systems/boxing_moments.gd")
 const EchoStrip := preload("res://scripts/ui/components/fight_echo.gd")
 const MomentCard := preload("res://scripts/ui/components/fight_moment.gd")
-const Options := preload("res://scripts/ui/components/fight_options.gd")
+const RingPlay := preload("res://scripts/ui/components/ring_play.gd")
+const CornerHands := preload("res://scripts/ui/components/corner_hands.gd")
 ## O nome curto de cada ordem, do jeito que se grita do canto.
 const SHOUTS := [["sair","Jab!"],["cortar","Cerca!"],["pare","Amarra!"],["baixo","Corpo!"],["agora","Acelera!"]]
 ## Segundos de luta até a faixa contar o que a ordem rendeu.
@@ -113,6 +114,16 @@ var _overlay: Control
 var _wide: VBoxContainer
 var _theater: Theater
 var _desk_slot: VBoxContainer
+## Round jogado no controle: a imagem com os comandos, o motor da luta jogada, as ordens do round aberto e os lances dos
+## rounds jogados, que só vivem nesta sessão para a reprise.
+var _live: RingPlay
+var _duel: FightEngine
+var _orders_open: Array = []
+var _reels := {}
+## O gelo e o cotonete na mão de quem só assiste, aberto pelo painel.
+var _hands: CornerHands
+## De quem o médico já cuidou neste intervalo: [round, lados].
+var _examined := [0,[]]
 
 
 func setup(p: Dictionary) -> void:
@@ -136,6 +147,9 @@ func setup(p: Dictionary) -> void:
 
 func _rebuild() -> void:
 	_engine = _league.open_match(_row)
+	_engine.reels = _reels
+	_duel = null
+	_examined = [0,[]]
 	_plans = []
 	_round = {}
 	_use_order("equilibrado")
@@ -171,6 +185,9 @@ func _rebuild() -> void:
 
 func on_hide() -> void:
 	set_process(false)
+	_close_hands()
+	if _live != null:
+		_live.hold(true)
 	if _full:
 		Theater.spread(_overlay, false)
 	if is_instance_valid(_stage):
@@ -183,6 +200,15 @@ func on_hide() -> void:
 func editor_back() -> bool:
 	if is_instance_valid(_moment_card):
 		_moment_card.leave()
+		return true
+	if _hands != null:
+		_hands.finish()
+		return true
+	if _live != null:
+		_live.back()
+		return true
+	if _state in ["live", "ceremony"]:
+		_pause_menu()
 		return true
 	if not _full:
 		return false
@@ -199,7 +225,7 @@ func _leave() -> void:
 
 func refresh() -> void:
 	if _state in ["live", "ceremony"] and is_instance_valid(_stage):
-		if not _full:
+		if not _full and _live == null:
 			_display.custom_minimum_size.y = _ring_height()
 			_fit_ring.call_deferred()
 		return
@@ -330,6 +356,13 @@ func _corner_card(c: VBoxContainer) -> void:
 				tile.add_child(UIKit.bar(value,1.0,spec[2],7))
 				metrics.add_child(tile)
 			box.add_child(metrics)
+			if _mode != "replay":
+				# Uma vez por intervalo: o minuto é um só.
+				var cared: bool = _engine.record(_engine.round_no+1).has("care")
+				var treat := UIKit.button(I18n.t("Rosto tratado neste intervalo" if cared else "Tratar o rosto com a mão"),"GhostButton" if cared else "InkButton",_tend_here)
+				treat.name = "Tratar"
+				treat.disabled = cared
+				box.add_child(treat)
 	, 8))
 
 
@@ -489,7 +522,7 @@ func _corner(c: VBoxContainer) -> void:
 				refresh()
 				scroll().scroll_vertical = 0))
 	if first and (split or _panel != "advanced"):
-		overview.add_child(UIKit.ink_card(func(box: VBoxContainer): BoxUI.faceoff(box,_world,_f[0],_f[1],content_width()-40)))
+		BoxUI.faceoff(overview,_world,_f[0],_f[1],_row)
 		Report.line(overview,"%d / %d" % [_f[0].height_cm,_f[0].reach_cm],"Altura / alcance (cm)","%d / %d" % [_f[1].height_cm,_f[1].reach_cm])
 	if not first and (split or _panel != "advanced"):
 		Report.reading(overview,_history,_names())
@@ -516,10 +549,23 @@ func _corner(c: VBoxContainer) -> void:
 			_plan_controls(controls)
 		_automation(controls)
 	var actions := UIKit.hbox(10)
-	var next := UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
+	var next: Button
+	if _mode == "replay":
+		next = UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
+	else:
+		# Lutar é a escolha da frente. Assistir continua a um toque, round a round.
+		next = UIKit.button(I18n.t("Lutar o R%d") % (_engine.round_no+1),"PrimaryButton",_fight_round,"glove")
+		next.name = "Lutar"
+		next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(next)
+		next = UIKit.button(I18n.t("Assistir"),"InkButton",_start_round,"play")
+		next.name = "Assistir"
 	next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(next)
 	if _mode != "replay":
+		footer().add_child(actions)
+		actions = UIKit.hbox(10)
+		actions.alignment = BoxContainer.ALIGNMENT_CENTER
 		var skip := UIKit.button("Simular R%d" % (_engine.round_no+1) + ("   [R]" if PC.enabled() else ""),"GhostButton",_simulate_one)
 		skip.tooltip_text = "Simular apenas este round e voltar ao canto"
 		skip.accessibility_name = skip.tooltip_text
@@ -528,7 +574,23 @@ func _corner(c: VBoxContainer) -> void:
 	footer().add_child(actions)
 
 
-func _next(auto := false) -> void:
+## Devolve se a luta acabou no médico, antes de o round abrir.
+func _next(auto := false) -> bool:
+	# Quem segue sem lutar também passa pelo médico, só que fora da tela.
+	for found: Dictionary in _called():
+		var answer := _answer(found,FightEngine.Doctor.reads(found.chart,0.0))
+		if answer.answer == FightEngine.Doctor.STOP:
+			_round = _engine.halt(found.side,found.kind)
+			_row.played = _engine.played.duplicate(true)
+			return true
+	var pair := _orders(auto)
+	_round = _engine.run_round(pair[0],pair[1])
+	_plans.append(_round.plans.duplicate())
+	return false
+
+
+## As ordens dos dois cantos para o próximo round.
+func _orders(auto := false) -> Array:
 	var plans: Array = _row.plans
 	var pair := [_plan,"equilibrado"]
 	if _mode == "replay":
@@ -560,23 +622,32 @@ func _next(auto := false) -> void:
 			pair[1] = "contra"
 		elif _round.damage[1] > 0.56:
 			pair[1] = "distancia"
-	_round = _engine.run_round(pair[0],pair[1])
-	_plans.append(_round.plans.duplicate())
+	return pair
 
 
 func _start_round() -> void:
 	if _state != "corner":
 		return
+	if _mode == "replay" and _engine.record(_engine.round_no + 1).has("b") and not _reels.has(_engine.round_no + 1):
+		# Os lances de um round jogado em outra sessão não ficam no arquivo. A reprise segue pelos números dele.
+		_next()
+		_store_damage()
+		_after_round()
+		return
 	# A conta do córner é a dos rounds já vistos: o round novo ainda não aconteceu para ele.
 	var trend := int(_engine.read_corner(0).trend) if _engine.pro and _mode != "replay" else 0
-	_next()
-	_moment = Moments.find(_round,_engine.rounds,trend,_memo,_names()) if _engine.pro and _mode != "replay" else {}
+	var halted := _next()
+	_moment = Moments.find(_round,_engine.rounds,trend,_memo,_names()) if _engine.pro and _mode != "replay" and not halted else {}
 	_moment_wait = 0.0
 	_order_out = {}
 	_slow_until = -1.0
 	_index = 0
 	_choosing_call = false
 	_clock = 0
+	if halted:
+		# Só falta ver o fim.
+		_index = _round.beats.size() - 2
+		_clock = _round.time
 	_paused = false
 	_shown = 0
 	_state = "live"
@@ -586,6 +657,216 @@ func _start_round() -> void:
 		_expand()
 	_feed()
 	set_process(true)
+
+
+# --- Round no controle ---------------------------------------------------------------------
+
+func _fight_round() -> void:
+	if _state != "corner" or _mode == "replay":
+		return
+	_state = "live"
+	# Quem conduz o round é o ringue; a fila de lances prontos da tela espera o resultado.
+	set_process(false)
+	scroll().scroll_vertical = 0
+	refresh()
+	_live = RingPlay.new()
+	_live.title = _mode != "friendly" and not (_row.get("belts",[]) as Array).is_empty() or bool(_row.get("title",false))
+	add_child(_live)
+	_live.mount(_stage,_display)
+	_live.round_over.connect(_played_over)
+	_live.gave_up.connect(_gave_up)
+	_live.tended.connect(_tended)
+	_live.plan.connect(_leave_ring)
+	_see_doctor(_begin_played)
+
+
+func _begin_played() -> void:
+	_open_played()
+	_live.begin(_engine,_duel)
+
+
+## Abre o round na luta do circuito: descanso, cuidado do canto e as ordens que o rival vai cumprir.
+func _open_played() -> void:
+	var pair := _orders(false)
+	_orders_open = _engine.open_round(pair[0],pair[1])
+	_ready_duel()
+
+
+func _ready_duel() -> void:
+	if _duel == null:
+		_duel = Match.Bout.engine(_engine,_f[0],_f[1],AppSettings.fight_level,_engine.round_no)
+
+
+# --- Médico --------------------------------------------------------------------------------
+
+## Quem ele ainda quer ver antes do próximo round.
+func _called() -> Array:
+	if _mode == "replay" or not _engine.record(_engine.round_no).has("b") or not _engine.result.is_empty():
+		return []
+	if _examined[0] != _engine.round_no:
+		_examined = [_engine.round_no,[]]
+	_ready_duel()
+	var care: Array = _engine.record(_engine.round_no+1).get("care",[])
+	return Match.Bout.called(_engine,_duel.doctor,_care,care).filter(func(f: Dictionary): return not f.side in _examined[1])
+
+
+func _answer(found: Dictionary, score: float) -> Dictionary:
+	var answer: Dictionary = _duel.doctor.judge(found,score)
+	_duel.doctor.keep(found,answer,_engine.round_no,false)
+	_examined[1].append(found.side)
+	return answer
+
+
+## Antes do gongo o médico olha quem precisa, um de cada vez. `then` abre o round; quem ele segura perde ali.
+func _see_doctor(then: Callable) -> void:
+	var due := _called()
+	if due.is_empty():
+		then.call()
+		return
+	var found: Dictionary = due[0]
+	_live.examine(found,false,func(score: float) -> Dictionary: return _answer(found,score),
+		func(answer: Dictionary):
+			if answer.answer == FightEngine.Doctor.STOP:
+				_round = _engine.halt(found.side,found.kind)
+				_row.played = _engine.played.duplicate(true)
+				_stage.add_beat(_round.beats.back())
+				_ring_ends()
+			else:
+				_see_doctor(then))
+
+
+## O juiz ergue o braço, o locutor lê as papeletas: daqui em diante é a mesma noite de quem assiste.
+func _ring_ends() -> void:
+	_index = _round.beats.size()
+	_shown = _index
+	_clock = _round.time
+	_moment = {}
+	_paused = false
+	_live.offer([["Ver o resultado","InkButton",_skip]],true)
+	set_process(true)
+
+
+## O que aconteceu no ringue vira o round da papeleta.
+func _keep_played() -> void:
+	_engine.write(_engine.round_no,Match.Bout.pack(_engine,_duel))
+	var reel := Match.Bout.reel(_duel,_live.from)
+	_reels[_engine.round_no] = reel
+	_round = _engine.play_round(_orders_open,_engine.record(_engine.round_no),reel)
+	_plans.append(_round.plans.duplicate())
+	_row.played = _engine.played.duplicate(true)
+
+
+func _played_over() -> void:
+	_keep_played()
+	# O encerramento sai da posição em que os dois pararam.
+	var last: Dictionary = (_round.beats.back() as Dictionary).duplicate()
+	last.merge(_live.place(),true)
+	if bool((_duel.beats.back() as Dictionary).get("counted",false)):
+		last["counted"] = true
+	_stage.add_beat(last)
+	if not _engine.result.is_empty():
+		_ring_ends()
+		return
+	_store_damage()
+	_keep_career()
+	_live.tend(_world,[_engine.boxer(0),_engine.boxer(1)])
+
+
+## O trabalho da mão entra no round que vem. Quem não encostou fica com o cuidado da equipe, como sempre.
+func _tended(care: Array, onward: bool) -> void:
+	_keep_care(care)
+	if onward:
+		_play_on()
+	else:
+		_live.offer([["Round %d" % (_engine.round_no+1),"PrimaryButton",_play_on],["Painel do canto","InkButton",_leave_ring]])
+
+
+func _keep_care(care: Array) -> void:
+	if care.is_empty():
+		return
+	_engine.write(_engine.round_no+1,{"care":care})
+	_row.played = _engine.played.duplicate(true)
+	_keep_career()
+
+
+## Do painel: o canto abre por cima da tela, o trabalho fica guardado para o próximo round e a pessoa volta para o plano.
+func _tend_here() -> void:
+	if _state != "corner" or _hands != null or _round.is_empty() or not _engine.result.is_empty():
+		return
+	_hands = CornerHands.new()
+	_hands.label_go = I18n.t("Pronto")
+	add_child(_hands)
+	if UIManager.main != null:
+		UIManager.main.controller.release()
+	_hands.done.connect(func(care: Array, _onward: bool):
+		_keep_care(care if _hands.cut.worked else [])
+		_close_hands()
+		refresh())
+	_hands.open_alone(_world,_f[0],_f[1],"ranked",[_engine.boxer(0),_engine.boxer(1)],0,_engine.round_no)
+
+
+func _close_hands() -> void:
+	if _hands == null:
+		return
+	_hands.close()
+	_hands.queue_free()
+	_hands = null
+
+
+## O próximo round sem sair do ringue.
+func _play_on() -> void:
+	if _live == null or _live.playing() or _live.examining():
+		return
+	if _row.has("prep") and _mode == "career" and not _manual:
+		_use_order(Camp.next_order(_row.prep,_engine))
+	if not _book.is_empty():
+		_apply_board()
+	set_process(false)
+	_see_doctor(_begin_played)
+
+
+## Largou o controle no meio do round: o atleta termina sozinho, do ponto em que os dois estavam.
+func _gave_up(watch: bool) -> void:
+	var at := _duel.t
+	_keep_played()
+	_index = _round.beats.size()
+	for n in _round.beats.size():
+		if float(_round.beats[n].t) > at and not _round.beats[n].has("direct"):
+			_index = n
+			break
+	_shown = _index
+	_clock = at
+	_moment = {}
+	_order_out = {}
+	_paused = false
+	_drop_live(true)
+	_controls()
+	if watch:
+		if AppSettings.fight_theater:
+			_expand()
+		_feed()
+		set_process(true)
+		return
+	_stage.skip()
+	_complete()
+
+
+## Tira os comandos da frente. `keep`: a imagem volta para a tela, com a luta ainda correndo.
+func _drop_live(keep := false) -> void:
+	if _live == null:
+		return
+	if keep:
+		_stage.set_theater(false)
+		_stage.gloved = false
+		_display.size_flags_vertical = Control.SIZE_FILL
+		_display.custom_minimum_size.y = _ring_height()
+		_display.reparent(_desk_slot if _desk_slot != null else content(),false)
+		if _desk_slot == null:
+			content().move_child(_display,1)
+			_fit_ring.call_deferred()
+	remove_child(_live)
+	_live.queue_free()
+	_live = null
 
 
 func _ring_height() -> float:
@@ -605,7 +886,21 @@ func _fit_ring() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not PC.enabled() or UIManager.current() != self or UIManager.has_modal():
+	if _hands != null:
+		if UIManager.current() == self and not UIManager.has_modal() and _hands.handle(event):
+			get_viewport().set_input_as_handled()
+		return
+	if _live != null:
+		if UIManager.current() == self and not UIManager.has_modal() and _live.handle(event):
+			get_viewport().set_input_as_handled()
+		return
+	if UIManager.current() != self or UIManager.has_modal():
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START and _state in ["live", "ceremony"]:
+		_pause_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if not PC.enabled():
 		return
 	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
 		return
@@ -621,7 +916,7 @@ func _input(event: InputEvent) -> void:
 	if _state != "live":
 		return
 	match event.keycode:
-		KEY_SPACE: _pause()
+		KEY_SPACE: _pause_menu()
 		KEY_T: _choose_full()
 		KEY_C:
 			if _can_call():
@@ -650,8 +945,8 @@ func _show_ring(c: VBoxContainer) -> void:
 	_stage.setup_boxing(_world,_f[0],_f[1],"title" if staked else String(_row.get("stage","title" if _row.title else "ranked")))
 	_stage.boxing_card(_row,_champion(),_holders())
 	_stage.event_shown.connect(_on_event_shown)
-	BroadcastBooth.attach(_stage, [_f[0].short_name(), _f[1].short_name()], _f[0].is_female(), {"title": bool(_row.get("title", false)) or staked,
-		"styles": ["trocacao", "trocacao"], "reach": absi(_f[0].reach_cm - _f[1].reach_cm) >= 11})
+	BroadcastBooth.attach(_stage, [_f[0].short_name(), _f[1].short_name()], _f[0].is_female(),
+		BroadcastBooth.ring_brief(_world, _f[0], _f[1], bool(_row.get("title", false)) or staked, _mode != "replay"))
 	_display = _stage
 	if AppSettings.fight_view == "octagon3d":
 		var view := FightView3D.new()
@@ -721,9 +1016,9 @@ func _controls() -> void:
 		var skip := UIKit.button("Pular round","GhostButton",_skip)
 		skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(skip)
-	var gear := UIKit.icon_button("gear",_options_menu,I18n.t("Transmissão"))
-	gear.custom_minimum_size = Vector2(UITokens.H_BUTTON_SM,UITokens.H_BUTTON_SM)
-	row.add_child(gear)
+	var stop := UIKit.icon_button("pause",_pause_menu,I18n.t("Pausa"))
+	stop.custom_minimum_size = Vector2(UITokens.H_BUTTON_SM,UITokens.H_BUTTON_SM)
+	row.add_child(stop)
 	foot.add_child(row)
 
 
@@ -814,41 +1109,34 @@ func _decide(pick: Dictionary) -> void:
 		_pause()
 
 
-## Velocidade, mapa, tela cheia e pular, com o round parado enquanto a folha está aberta.
-func _options_menu() -> void:
-	if _state != "live" or UIManager.has_modal() or is_instance_valid(_moment_card):
+## A mesma pausa do MMA (PauseMenu): velocidade, danos, opções, pular e sair, com o round parado.
+func _pause_menu() -> void:
+	if _state not in ["live", "ceremony"] or UIManager.has_modal() or is_instance_valid(_moment_card):
 		return
-	var resume := not _paused
-	if resume:
+	if _choosing_call:
+		_finish_call()
+	if not _paused:
 		_pause()
-	var rows: Array = [["cinema","tela_cheia",I18n.t("Tela cheia")]]
-	if _shown > 0:
-		rows.append(["damage","heart",I18n.t("Mapa de danos")])
-	rows.append(["skip","skip",I18n.t("Pular o round")])
-	var sheet := Options.new()
-	sheet.setup({"speed":str(_speed),"speeds":[["0","1×"],["1","2×"],["2","6×"]],"rows":rows})
-	var after := {"do":""}
-	sheet.action.connect(_options_action.bind(after))
-	UIManager.show_modal(sheet,true).tree_exited.connect(_options_closed.bind(after,resume),CONNECT_ONE_SHOT)
+	var lines: Array = [{"title": I18n.t("Continuar")}]
+	if _state == "live":
+		lines.append({"title": _speed_line(), "stay": func() -> String:
+			_set_speed((_speed + 1) % SPEED.size())
+			return _speed_line()})
+		if _shown > 0:
+			lines.append({"title": I18n.t("Danos"), "page": func(_menu: PauseMenu, _tab: String) -> Control:
+				return DamageMap.boxing_panel(_f[0], _f[1], _damage_rounds(), true, int(_engine.limit))})
+	lines.append(PauseMenu.options_line({"fight": true, "speed": _speed, "speeds": [[0, "1×"], [1, "2×"], [2, "6×"]], "set_speed": _set_speed,
+		"cinema": _full, "set_cinema": func(_on: bool): _choose_full()}))
+	lines.append({"title": I18n.t("Pular o round") if _state == "live" else I18n.t("Pular a cerimônia"), "go": _skip})
+	lines.append(PauseMenu.ask_line(I18n.t("Sair da luta"), I18n.t("Sair"), _leave))
+	PauseMenu.open({"stage": func() -> Control: return _display, "head": "%s  %s" % [I18n.t("%dº round") % _engine.round_no, Fmt.clock(maxf(0, _engine.limit - _clock))],
+		"lines": lines, "hide": [_theater], "closed": func():
+			if is_inside_tree() and _paused and _state in ["live", "ceremony"]:
+				_pause()})
 
 
-func _options_action(command: String, value: String, after: Dictionary) -> void:
-	if command == "speed":
-		_set_speed(int(value))
-		return
-	after["do"] = command
-	UIManager.close_modal()
-
-
-func _options_closed(after: Dictionary, resume: bool) -> void:
-	if not is_inside_tree() or _state != "live":
-		return
-	if resume and _paused:
-		_pause()
-	match String(after["do"]):
-		"cinema": _choose_full()
-		"damage": _open_damage()
-		"skip": _skip()
+func _speed_line() -> String:
+	return "%s %d×" % [I18n.t("Velocidade"), int(SPEED[_speed])]
 
 
 func _set_speed(k: int) -> void:
@@ -945,7 +1233,7 @@ func _theater_action(command: String) -> void:
 		return
 	match command:
 		"call": _call_menu()
-		"pause": _pause()
+		"pause": _pause_menu()
 		"speed":
 			_set_speed((_speed + 1) % SPEED.size())
 			_theater_buttons()
@@ -1035,6 +1323,7 @@ func _call(key: String) -> bool:
 	if not Match.valid_plan(updated[0],true):
 		return false
 	var engine = _league.open_match(_row)
+	engine.reels = _reels
 	for n in _plans.size()-1:
 		engine.run_round(_plans[n][0],_plans[n][1])
 	var rd: Dictionary = engine.run_round(updated[0],updated[1])
@@ -1064,7 +1353,7 @@ func _feed() -> void:
 
 
 func _on_event_shown(beat: Dictionary) -> void:
-	if _state != "live" or _shown >= _round.beats.size() or not is_same(beat,_round.beats[_shown]):
+	if _state != "live" or _live != null or _shown >= _round.beats.size() or not is_same(beat,_round.beats[_shown]):
 		return
 	_shown += 1
 	for voice: Dictionary in beat.get("calls",[]):
@@ -1092,6 +1381,9 @@ func _on_event_shown(beat: Dictionary) -> void:
 
 
 func _store_damage() -> void:
+	if not _history.is_empty() and int(_history.back().round) == int(_round.round):
+		# O fim que o médico deu no intervalo é do round que já está guardado.
+		return
 	if not _book.is_empty():
 		_debrief.append(Playbook.record(_round.round,0,_round.stats,_decision))
 	_reports.append(DamageMap.boxing_round(_round.beats,_round.beats.size(),int(_engine.limit)))
@@ -1100,14 +1392,17 @@ func _store_damage() -> void:
 	_inspect = _history.size() - 1
 
 
-func _open_damage() -> void:
+func _damage_rounds() -> Array:
 	var rounds := _reports.duplicate()
-	var live := _state == "live"
-	if live:
-		if _shown == 0:
-			return
+	if _state == "live" and _shown > 0:
 		rounds.append(DamageMap.boxing_round(_round.beats,_shown,int(_engine.limit)))
-	if rounds.is_empty():
+	return rounds
+
+
+func _open_damage() -> void:
+	var live := _state == "live"
+	var rounds := _damage_rounds()
+	if rounds.is_empty() or (live and _shown == 0):
 		return
 	var resume := live and not _paused
 	if resume:
@@ -1189,6 +1484,7 @@ func _complete() -> void:
 
 
 func _leave_ring() -> void:
+	_drop_live()
 	if _full:
 		_expand()
 	_stage.set_process(false)
@@ -1271,6 +1567,8 @@ func _begin_ceremony() -> void:
 		"caption":caption,"cards":cards,"round":int(result.round),"secs":float(result.time),"rounds":int(_row.rounds)}
 	_stage.announce(belt,caption)
 	_ceremony_footer()
+	if _live != null:
+		_live.offer([["Ver o resultado","InkButton",_end_ceremony]],true)
 	if _full and _theater != null:
 		_theater.set_buttons([["skip","","Resultado"]],true)
 	set_process(true)
@@ -1310,13 +1608,17 @@ func _after_round() -> void:
 		if not _book.is_empty():
 			_apply_board()
 		_panel = "read" if _mode == "replay" else "plan"
-		if _mode == "career":
-			_row.plans = _plans.duplicate(true)
-			_save_error = not _league.save(_write_path)
+		_keep_career()
 		refresh()
 		scroll().scroll_vertical = 0
 	else:
 		_commit()
+
+
+func _keep_career() -> void:
+	if _mode == "career":
+		_row.plans = _plans.duplicate(true)
+		_save_error = not _league.save(_write_path)
 
 
 func _resolve() -> void:

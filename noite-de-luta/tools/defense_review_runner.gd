@@ -19,6 +19,7 @@ func _run() -> void:
 	AppSettings.sound = false
 	AppSettings.music = false
 	AppSettings.fight_theater = false
+	AppSettings.fight_panels = true
 	AppSettings.fight_quality = 0
 	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
 	await _frames(8)

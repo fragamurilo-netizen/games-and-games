@@ -58,15 +58,12 @@ static func thermometer(h: Dictionary, title: String = "Termômetro da noite", n
 	var v := float(h.get("value", 0.0))
 	var col := tone_color(v)
 	var card := UIKit.card("Card", UITokens.S1) if boxed else UIKit.vbox(UITokens.S1)
+	card.add_child(UIKit.label(title, "Section" if boxed else "Title", true))
 	var head := UIKit.hbox(12)
-	var tl := UIKit.vbox(0)
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tl.add_child(UIKit.eyebrow(title))
-	tl.add_child(UIKit.colored(Hype.label(v), col, "Section"))
-	head.add_child(tl)
-	var num := UIKit.colored(str(int(round(v))), col, "Title")
-	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(num)
+	var word := UIKit.colored(Hype.label(v), col, "H2")
+	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(word)
+	head.add_child(UIKit.colored(str(int(round(v))), col, "H2"))
 	card.add_child(head)
 	var hb := HeatBar.new()
 	hb.value = v
@@ -86,8 +83,7 @@ static func thermometer(h: Dictionary, title: String = "Termômetro da noite", n
 	var main: Dictionary = h.get("main", {})
 	var mrs: Array = main.get("reasons", [])
 	if not mrs.is_empty():
-		card.add_child(UIKit.separator())
-		card.add_child(UIKit.eyebrow("Por que a luta principal vende"))
+		card.add_child(UIKit.label("Por que a luta principal vende", "H3"))
 		reasons(card, mrs)
 	if note != "":
 		card.add_child(UIKit.label(note, "Small", true))

@@ -211,6 +211,30 @@ static func play(f: Dictionary, take: PackedVector3Array) -> bool:
 	return true
 
 
+## Leva `out` para a pose `raw` na medida `w` sem encurtar osso nenhum: cada junta caminha, e braço e perna são dobrados de novo.
+static func _hand_over(out: PackedVector3Array, raw: PackedVector3Array, w: float) -> void:
+	var was := out.duplicate()
+	out[HIP] = was[HIP].lerp(raw[HIP], w)
+	for link: Array in [[HIP, NECK], [NECK, HEAD], [NECK, SH], [NECK, SH + 1], [HIP, HP], [HIP, HP + 1]]:
+		var a: int = link[0]
+		var b: int = link[1]
+		var line := (was[b] - was[a]).lerp(raw[b] - raw[a], w)
+		out[b] = out[a] + line.normalized() * lerpf(was[a].distance_to(was[b]), raw[a].distance_to(raw[b]), w)
+	for s in 2:
+		for chain: Array in [[SH + s, EL + s, WR + s], [HP + s, KN + s, AN + s]]:
+			var a: int = chain[0]
+			var b: int = chain[1]
+			var c: int = chain[2]
+			var tip := was[c].lerp(raw[c], w)
+			var bend := (was[b] - (was[a] + was[c]) * 0.5).lerp(raw[b] - (raw[a] + raw[c]) * 0.5, w)
+			var limb := Motion.solve(out[a], (out[a] + tip) * 0.5 + bend, tip, bend, lerpf(was[a].distance_to(was[b]), raw[a].distance_to(raw[b]), w),
+				lerpf(was[b].distance_to(was[c]), raw[b].distance_to(raw[c]), w), 0.04, 1.0)
+			out[b] = limb[0]
+			out[c] = limb[1]
+		var foot := (was[TO + s] - was[AN + s]).lerp(raw[TO + s] - raw[AN + s], w)
+		out[TO + s] = out[AN + s] + foot.normalized() * lerpf(was[AN + s].distance_to(was[TO + s]), raw[AN + s].distance_to(raw[TO + s]), w)
+
+
 ## A pose girada em torno do eixo de pé que passa pela bacia.
 static func _spun(p: PackedVector3Array, angle: float) -> PackedVector3Array:
 	var out := p.duplicate()
@@ -271,12 +295,15 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		f.erase("steady")
 		f.shown = raw
 		return false
+	# Golpe de corpo inteiro gravado: aquela pose já tem o peso, a torção e os apoios de um corpo de verdade. O que se corrige
+	# aqui sai do caminho na medida em que ela entra, e volta do mesmo jeito.
+	var real := clampf(float(f.get("real", 0.0)), 0.0, 1.0)
 	# --- Meia-volta: o palco vira o atleta de frente para trás num quadro só (o vencedor, depois do nocaute em pé).
 	# A pose nova vale inteira, mas aparece girada de volta e desfaz o giro em `TURN_S`, em torno da bacia.
 	var spin := 0.0
 	var spin_t := 0.0
 	var swapped := false
-	if not fresh and st.has("dir"):
+	if not fresh and st.has("dir") and real < 0.5:
 		spin = float(st.get("spin", 0.0))
 		spin_t = float(st.get("spin_t", 0.0)) + dt
 		if signf(float(st.dir)) != signf(rig.dir) and _stands(raw, u) and _stands(st.raw, u):
@@ -785,6 +812,19 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			_back_kick(rig,motion,out,angle,u,heel_target)
 		_spin_base(rig,motion,f.shown,out,angle,dt,u)
 		_spin_return(rig,motion,f.shown,out,angle,dt,u)
+	if real > 0.0:
+		_hand_over(out, raw, real)
+		for s in 2:
+			feet[s] = (feet[s] as Vector3).slerp(raw[AN + s].direction_to(raw[TO + s]), real).normalized() if feet[s] != Vector3.ZERO else feet[s]
+		qp_s = qp_s.slerp(qp, real)
+		qc_s = qc_s.slerp(qc, real)
+		if real > 0.98:
+			qp_keep = qp
+			hips = Quaternion.IDENTITY
+			lean = Vector3.ZERO
+			load = Vector3.ZERO
+			for k in KEYS.size():
+				off[k] = Vector3.ZERO
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
 	if inside_kick:
 		f.steady.inside_kick = true

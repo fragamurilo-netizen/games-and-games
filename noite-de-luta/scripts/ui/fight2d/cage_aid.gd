@@ -38,9 +38,12 @@ static func called(method: String, kind: int, how: String) -> bool:
 
 
 func tick(st: FightStage2D, dt: float) -> void:
-	if not st._ended or st._winner < 0 or st.boxing or AppSettings.reduce_motion or not called(st._method, st._ko_kind, st._fin_how):
+	if not st._ended or st._winner < 0 or st.boxed() or AppSettings.reduce_motion or not called(st._method, st._ko_kind, st._fin_how):
 		if on:
 			reset()
+		return
+	if st.tv_scenes():
+		_cut_to(st, dt)
 		return
 	var doc: Rig2D = st.doctor
 	var hurt: Rig2D = st.rigs[1 - st._winner]
@@ -104,6 +107,38 @@ func tick(st: FightStage2D, dt: float) -> void:
 		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": false})
 	elif _told == 1 and (rise > 0.6 or st._ann > 1.8):
 		_told = 2
+		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": true})
+
+
+## Na transmissão com cortes ninguém entra correndo: a câmera corta e o médico já está ajoelhado (`tv_finish_3d.gd` põe
+## os corpos). Ele sai de cena quando os dois se cumprimentam.
+func _cut_to(st: FightStage2D, dt: float) -> void:
+	if _told == 2 or not on and not st.tv_aid_on():
+		return
+	var doc: Rig2D = st.doctor
+	var hurt: Rig2D = st.rigs[1 - st._winner]
+	if doc == null:
+		return
+	if not on:
+		on = true
+		kneel = 1.0
+		_told = 1
+		_side = signf(hurt.px - (st.rigs[st._winner] as Rig2D).px + 0.001)
+		doc.dir = -_side
+		doc.plant = false
+		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": false})
+	_there += dt
+	doc.px = hurt.px + _side * 1.6
+	doc.pose = KNEEL.duplicate()
+	doc.blink = st._blink_at(doc)
+	if st._after > 0.2 or st._ann >= 0.0:
+		# De pé outra vez.
+		on = false
+		kneel = 0.0
+		_told = 2
+		hurt.ko = false
+		doc.plant = true
+		doc.reset_feet()
 		st.event_shown.emit({"type": "socorro", "side": 1 - st._winner, "up": true})
 
 

@@ -6,10 +6,50 @@ extends RefCounted
 ## Planilha: uma linha por nome, com ponto e vírgula, tabulação ou vírgula. Também vale
 ## "Nome do jogo = Nome novo (Apelido)".
 
-const PARTS := {"atletas": ["jogo", "nome", "apelido"], "academias": ["jogo", "nome", "cor1", "cor2"],
+const PARTS := {"atletas": ["jogo", "nome", "apelido"], "academias": ["jogo", "nome", "cor1", "cor2", "sigla", "cidade"],
 	"ligas": ["jogo", "nome", "sigla", "cor", "painel", "lema", "canal"]}
 const PICTURES := ["png", "jpg", "jpeg", "webp"]
 static var _index := {}
+## As colunas da ficha na planilha completa dos atletas; os atributos entram com o nome que têm no jogo.
+const SHEET := {"país": "nation", "cidade": "city", "idade": "age", "altura": "height_cm", "envergadura": "reach_cm", "peso": "natural_kg",
+	"estilo": "base", "segundo estilo": "base2", "guarda": "stance", "potencial": "potential", "popularidade": "popularity"}
+const STANCES := {"destra": "orthodox", "ortodoxa": "orthodox", "canhota": "southpaw", "alternada": "switch"}
+static var _columns := {}
+
+
+## Título da coluna → campo da ficha.
+static func columns() -> Dictionary:
+	if _columns.is_empty():
+		for title: String in SHEET:
+			_columns[key_of(title)] = SHEET[title]
+			_columns[key_of(SHEET[title])] = SHEET[title]
+		for key: String in Fighter.ATTRS:
+			_columns[key_of(String(Fighter.ATTR_NAMES.get(key, key)))] = key
+			_columns[key_of(key)] = key
+	return _columns
+
+
+## "Brasil" vira "BRA", "Muay thai" vira "muay_thai", "canhota" vira "southpaw".
+static func _entry(field: String, text: String) -> String:
+	var key := key_of(text)
+	match field:
+		"nation":
+			for code: String in DataDB.nations_doc().nations:
+				if key in [key_of(code), key_of(DataDB.nation_name(code)), key_of(I18n.t(DataDB.nation_name(code)))]:
+					return code
+		"base", "base2":
+			for id: String in Styles.bases():
+				if key in [key_of(id), key_of(Styles.name(id))]:
+					return id
+		"stance":
+			for word: String in STANCES:
+				if key in [key_of(word), key_of(STANCES[word])]:
+					return STANCES[word]
+		"height_cm", "reach_cm", "natural_kg":
+			# "1,80", "1,80 m" e "180 cm" são a mesma altura.
+			var n := float(text.replace(",", "."))
+			return str(roundi(n * 100.0)) if field != "natural_kg" and n > 0.0 and n < 3.0 else str(snappedf(n, 0.1) if field == "natural_kg" else float(roundi(n)))
+	return text
 
 
 ## Todos os nomes do mundo fictício que um pacote pode trocar, na forma original do jogo.
@@ -69,7 +109,12 @@ static func parse(part: String, text: String) -> Dictionary:
 			continue
 		var raw := {}
 		for i in mini(cells.size(), fields.size()):
-			if cells[i] != "" and fields[i] != "":
+			if cells[i] == "" or fields[i] == "":
+				continue
+			if String(fields[i]).begins_with("ficha:"):
+				var field := String(fields[i]).trim_prefix("ficha:")
+				(raw.get_or_add("ficha", {}) as Dictionary)[field] = _entry(field, cells[i])
+			else:
 				raw[fields[i]] = cells[i]
 		raw.erase("jogo")
 		var name := find(part, cells[0])
@@ -93,7 +138,12 @@ static func _header(part: String, cells: PackedStringArray) -> Array:
 	for i in cells.size():
 		var word := cells[i].to_lower()
 		word = String(WORDS.get(word, word))
-		out.append("jogo" if i == 0 else (word if word in PARTS[part] else ""))
+		if i == 0:
+			out.append("jogo")
+		elif word in PARTS[part]:
+			out.append(word)
+		else:
+			out.append("ficha:" + String(columns()[key_of(word)]) if part == "atletas" and columns().has(key_of(word)) else "")
 	return out
 
 
@@ -169,15 +219,28 @@ static func _latin(bytes: PackedByteArray) -> String:
 	return "".join(out)
 
 
-## A planilha pronta para preencher, já com o que o pacote troca. `list` são os nomes do jogo.
-static func sheet(part: String, list: Array, rows: Dictionary) -> String:
+## A planilha pronta para preencher, já com o que o pacote troca. `list` são os nomes do jogo. `full` acrescenta
+## a ficha do atleta: país, medidas, estilo e todos os atributos.
+static func sheet(part: String, list: Array, rows: Dictionary, full := false) -> String:
 	var fields: Array = PARTS[part]
-	var out := PackedStringArray([";".join(PackedStringArray(fields))])
+	var heads := PackedStringArray(fields)
+	var extra := []
+	if full and part == "atletas":
+		for title: String in SHEET:
+			heads.append(title)
+			extra.append(SHEET[title])
+		for key: String in Fighter.ATTRS:
+			heads.append(String(Fighter.ATTR_NAMES.get(key, key)).to_lower())
+			extra.append(key)
+	var out := PackedStringArray([";".join(heads)])
 	for name: String in list:
 		var row: Dictionary = rows.get(name, {})
 		var cells := PackedStringArray([_cell(name)])
 		for i in range(1, fields.size()):
 			cells.append(_cell(String(row.get(fields[i], ""))))
+		for key: String in extra:
+			var v: Variant = (row.get("ficha", {}) as Dictionary).get(key, "")
+			cells.append(_cell(String.num(v, 1).trim_suffix(".0") if v is float else str(v)))
 		out.append(";".join(cells))
 	# O Excel só reconhece os acentos com esta marca no começo.
 	return "\ufeff" + "\n".join(out) + "\n"

@@ -108,7 +108,7 @@ func _go(phone: Vector2i, mode: String, slot: int) -> void:
 	var b := Matchmaker.make_bout(w,event,a,z,false,true)
 	GameManager.use_slot(slot)
 	GameManager.start_career(w)
-	if not await _agenda(w,event) or not await _tap("Preparar a luta") or not await _tap("Entrar no octógono"):
+	if not await _agenda(w,event) or not await _tap("Preparar a luta") or not await _tap("Assistir"):
 		return
 	var fight := UIManager.current() as FightScreen
 	if not _check(fight != null and fight._b.id == b.id and fight._stage_audible() == (mode == "2d"), "Controle de modo abre o mesmo card " + mode):

@@ -240,6 +240,28 @@ void fragment() {
 }
 "
 
+## O recorte impresso em preto sobre o papel do cartaz (FightPoster): a pele vira papel e a sombra, tinta.
+const SHADER_INK := "
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+uniform vec3 paper : source_color = vec3(0.925, 0.900, 0.840);
+" + PHOTO_SHADER + "
+void fragment() {
+" + PHOTO_PIXEL + "
+	vec3 c = t.rgb / max(t.a, 0.004);
+	float l = dot(c, vec3(0.45, 0.42, 0.13));
+	// Curva de fotocópia: a luz do rosto chega ao papel e a sombra fecha no preto.
+	l = clamp((pow(l, 0.62) - 0.46) * 1.62 + 0.46, 0.0, 1.0);
+	// Quem não tem foto sai em meio-tom: vê-se no papel e na tinta escura.
+	l = max(l, 1.0 - tint.r);
+	float bottom = 1.0 - smoothstep(0.955, 1.0, UV.y);
+	COLOR = vec4(mix(vec3(0.055, 0.053, 0.052), paper, l) * t.a, t.a) * (bottom * tint.a);
+}
+"
+
+static var _mat_ink: ShaderMaterial
+static var _studio_ink: ShaderMaterial
+static var _pose_ink: ShaderMaterial
 static var _mat_tile: ShaderMaterial
 static var _mat_empty: ShaderMaterial
 static var _mat_photo: ShaderMaterial
@@ -264,6 +286,11 @@ var cutout := false:
 			_ask()
 		_pick_material()
 		queue_redraw()
+## Impresso em preto no papel do cartaz, em vez da foto em cores. Só vale no recorte.
+var inked := false:
+	set(v):
+		inked = v
+		_pick_material()
 ## Espelha o retrato (o lutador do corner azul olha para a esquerda).
 var flip := false:
 	set(v):
@@ -306,7 +333,14 @@ func set_profile_belt() -> void:
 		_belt.queue_redraw()
 
 
-## Marca gravada na placa do cinturão (o logo do UFC no campeão do UFC licenciado).
+## De quem é o cinturão: o pacote da casa (OrgLook) e, nas entidades do boxe e no desafio do mais duro, o jeito dele.
+func set_belt_look(look: Dictionary, kind := "") -> void:
+	if _belt != null:
+		_belt.kind = kind
+		_belt.look = look
+
+
+## Marca gravada na placa do desenho simples (o logo do UFC no campeão do UFC licenciado).
 func set_belt_logo(tex: Texture2D) -> void:
 	if _belt != null:
 		_belt.logo = tex
@@ -365,6 +399,14 @@ static func _prepare() -> void:
 	_mat_pose = ShaderMaterial.new()
 	_mat_pose.shader = b
 	_mat_pose.set_shader_parameter(&"photograph", true)
+	var c := Shader.new()
+	c.code = SHADER_INK
+	_mat_ink = ShaderMaterial.new()
+	_mat_ink.shader = c
+	_studio_ink = _mat_ink.duplicate()
+	_studio_ink.set_shader_parameter(&"studio", true)
+	_pose_ink = _mat_ink.duplicate()
+	_pose_ink.set_shader_parameter(&"photograph", true)
 	var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_blank = ImageTexture.create_from_image(img)
@@ -381,7 +423,9 @@ func _pick_material() -> void:
 	var photo := _tex != null and _tex.has_meta(&"photograph")
 	if _belt != null:
 		_belt.visible = _tex != null and _tex != Portraits.SILHOUETTE and not photo
-	if photo:
+	if inked and cutout:
+		material = _pose_ink if photo else (_studio_ink if _spec.get("studio", false) else _mat_ink)
+	elif photo:
 		material = _mat_pose if cutout else _mat_photo
 	elif _tex != null and _spec.get("studio", false):
 		material = _studio_cut if cutout else (_list_tile if _fiction() and not belt else _studio_tile)
@@ -397,6 +441,14 @@ func setup(spec: Dictionary, px: int) -> Portrait:
 	if is_inside_tree():
 		_watch_photo()
 		_ask()
+	return self
+
+
+## O lugar de quem ainda não foi escolhido: só a silhueta.
+func nobody() -> Portrait:
+	_tex = Portraits.SILHOUETTE
+	_pick_material()
+	queue_redraw()
 	return self
 
 
@@ -524,6 +576,8 @@ func _draw() -> void:
 		r = Rect2(r.position, Vector2(-s, s))
 	if cutout:
 		if _tex != null:
+			# No papel do cartaz, a silhueta sai em meio-tom.
+			var ink := Color(0.58, 0.58, 0.58) if inked and _tex == Portraits.SILHOUETTE else Color.WHITE
 			# Foto e retrato de estúdio já saem no quadro das fotos oficiais: entram inteiros,
 			# para o desenho ficar do mesmo tamanho da foto ao lado.
 			if zoom > 1.0 and not _tex.has_meta(&"photograph") and not _spec.get("studio", false):
@@ -531,9 +585,9 @@ func _draw() -> void:
 				var cw := ts / zoom
 				# Mantém o alto da cabeça no quadro: o corte sai dos lados e de baixo.
 				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, minf(ts.y * 0.012, ts.y - cw.y)), cw)
-				draw_texture_rect_region(_tex, r, src)
+				draw_texture_rect_region(_tex, r, src, ink)
 			else:
-				draw_texture_rect(_tex, r, false)
+				draw_texture_rect(_tex, r, false, ink)
 		return
 	var base := tone if tone.a > 0.0 else UIColors.PORTRAIT
 	draw_texture_rect(_tex if _tex != null else _blank, r, false, Color(base.r, base.g, base.b, 1.0))

@@ -7,7 +7,6 @@ extends BaseScreen
 ## A busca roda no mundo inteiro (ativos e aposentados): nome, apelido, equipe e país. Cada
 ## palavra digitada tem de começar uma palavra do atleta; sem acento e sem diferença de maiúscula.
 
-const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const MAX_HITS := 30
 const Watch := preload("res://scripts/systems/form_watch.gd")
 const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
@@ -73,16 +72,8 @@ func focus_athletes() -> void:
 		UIManager.push("secoes", {"athletes": true, "q": _query})
 
 
-## Campo de busca numa faixa preta, como a barra de busca do menu do site.
+## Campo de busca: a linha onde se escreve, sem caixa.
 func _search_box() -> Control:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.INK
-	sb.content_margin_left = UITokens.S2
-	sb.content_margin_right = UITokens.S2
-	sb.content_margin_top = UITokens.S2
-	sb.content_margin_bottom = UITokens.S2
-	p.add_theme_stylebox_override(&"panel", sb)
 	var h := UIKit.hbox(UITokens.S2)
 	h.add_child(UIKit.icon_rect("search", 32, UIColors.ON_INK))
 	_field = LineEdit.new()
@@ -96,16 +87,15 @@ func _search_box() -> Control:
 	_field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
 	_field.add_theme_font_size_override(&"font_size", 26)
 	var fs := StyleBoxFlat.new()
-	fs.bg_color = UIColors.INK_2
-	fs.border_color = UIColors.INK_LINE
-	fs.set_border_width_all(1)
-	fs.content_margin_left = 14
+	fs.bg_color = Color.TRANSPARENT
+	fs.border_color = UIColors.LINE
+	fs.border_width_bottom = 3
+	fs.content_margin_left = 2
 	fs.content_margin_right = 10
 	for st: StringName in [&"normal", &"read_only"]:
 		_field.add_theme_stylebox_override(st, fs)
 	var ff := fs.duplicate() as StyleBoxFlat
 	ff.border_color = UIColors.L_RED
-	ff.border_width_bottom = 3
 	_field.add_theme_stylebox_override(&"focus", ff)
 	_field.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	_field.add_theme_color_override(&"font_placeholder_color", UIColors.ON_INK_MUTED)
@@ -134,8 +124,7 @@ func _search_box() -> Control:
 			_run_query()
 		_field.release_focus())
 	h.add_child(_field)
-	p.add_child(h)
-	return p
+	return h
 
 
 ## Liga e desliga as seções conforme a busca: com texto, só os resultados.
@@ -334,11 +323,7 @@ func _build_sections(w: GameWorld) -> void:
 		if recent.size() >= RECENT_SHOWN:
 			break
 	if not recent.is_empty():
-		_below.add_child(UIKit.ink_card(func(v: VBoxContainer):
-			ArenaArt.mount(v.get_parent(), ArenaArt.Scene.TUNNEL, 0.43)
-			v.add_child(UIKit.kicker(I18n.t("Vistos por último"), UIColors.ON_INK_MUTED))
-			v.add_child(MenuKit.faces(w, recent, content_width() - 40, "recent"))
-		, UITokens.S1))
+		_below.add_child(HubKit.people(w, recent, I18n.t("Vistos por último")))
 	var pres := w.is_president()
 	var athlete := w.role == "atleta"
 	var pend := Inbox.pending(w).size() if w.user_team() != null else 0
@@ -353,7 +338,7 @@ func _build_sections(w: GameWorld) -> void:
 		mine.append(["play", I18n.t("Transmissão"), _go.bind("tv"), I18n.t("Contrato de TV e audiência")])
 		mine.append(["belt", I18n.t("Cinturões"), UIManager.switch_area.bind("titles")])
 	else:
-		mine.append(["globe", I18n.t("Mundo da academia"), _go.bind("hub_world"), I18n.t("Agenda, temporada, prêmios e notícias")])
+		mine.append(["clock", I18n.t("Agenda"), _go.bind("hub_world"), I18n.t("Lutas, camps, lesões e prazos")])
 		mine.append(["money", I18n.t("Negócios"), _go.bind("business"), I18n.t("Alunos, turmas, loja e patrocínio")])
 	if athlete:
 		mine.clear()
@@ -398,36 +383,43 @@ func _build_sections(w: GameWorld) -> void:
 		["down", I18n.t("Mods"), _go.bind("mods"), I18n.t("Baixar pacotes de nomes e imagens")],
 		["chart", I18n.t("Laboratório"), _go.bind("laboratorio"), I18n.t("Teste do aparelho e ajustes da luta 3D")],
 		["info", I18n.t("Créditos e licenças"), _go.bind("licenses")],
+		["save", I18n.t("Salvar e sair"), func(): SessionHook.open(w, func(): UIManager.goto("menu"))],
 	]
 	var name := I18n.t("Meu atleta") if athlete else (I18n.t("Organização") if pres else I18n.t("Minha academia"))
-	if content_width() >= 1160:
-		var spread := UIKit.hbox(24)
-		_below.add_child(spread)
-		for item: Array in [[name, mine], [I18n.t("Competições"), sports], [I18n.t("Notícias e história"), news]]:
-			var desk := _group(item[0], item[1], true)
-			desk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			spread.add_child(desk)
-			if spread.get_child_count() == 1:
-				desk.add_child(_group(I18n.t("Jogo"), tools, true))
-	else:
-		_below.add_child(_group(name, mine))
-		_below.add_child(_group(I18n.t("Competições"), sports))
-		_below.add_child(_group(I18n.t("Notícias e história"), news))
-		_below.add_child(_group(I18n.t("Jogo"), tools))
-		columnize(_below, 1 if not recent.is_empty() else 0, 2)
+	var groups := [_group(name, mine), _group(I18n.t("Competições"), sports), _group(I18n.t("Notícias e história"), news), _group(I18n.t("Jogo"), tools)]
+	if not UILayout.side_by_side():
+		for g: Control in groups:
+			_below.add_child(g)
+		return
+	# Deitado e no computador, uma coluna por assunto; as ferramentas do jogo fecham a primeira.
+	var spread := UIKit.hbox(40)
+	_below.add_child(spread)
+	for i in 3:
+		var column := UIKit.vbox(UITokens.S3)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_child(groups[i])
+		spread.add_child(column)
+	spread.get_child(2).add_child(groups[3])
 
 
 func _go(destination: String) -> void:
 	UIManager.push(destination)
 
 
-func _group(title: String, rows: Array, desktop := false) -> VBoxContainer:
+## As seções de um assunto, em palavras. Em pé, duas colunas.
+func _group(title: String, rows: Array) -> VBoxContainer:
 	_links.append_array(rows)
 	var v := UIKit.vbox(0)
-	var label := UIKit.label(title, "Section")
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.custom_minimum_size.y = 61 if desktop else 58
-	v.add_child(label)
-	var cols := UILayout.columns_for(content_width(), 2)
-	v.add_child(MenuKit.grid(rows, 400 if desktop else content_width() / cols - (20 if cols > 1 else 0), true))
+	v.add_child(UIKit.section_header(title))
+	var g := GridContainer.new()
+	g.columns = 1 if UILayout.side_by_side() else 2
+	g.add_theme_constant_override(&"h_separation", UITokens.S4)
+	g.add_theme_constant_override(&"v_separation", 0)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for it: Array in rows:
+		var count := int(it[4]) if it.size() > 4 else 0
+		var line := ProgrammeLine.say(String(it[1]), str(count) if count > 0 else "", it[2], "", UIColors.ink(UIColors.RED))
+		line.accessibility_description = String(it[3]) if it.size() > 3 else ""
+		g.add_child(line)
+	v.add_child(g)
 	return v
