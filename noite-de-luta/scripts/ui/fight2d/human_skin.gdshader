@@ -1548,6 +1548,10 @@ void fragment() {
 	NORMAL = n;
 	// A pele molhada fica mais escura e mais viva: a água tira o véu branco da superfície seca.
 	base *= mix(vec3(1.), vec3(.915, .890, .875), clamp(film, 0., 1.) * damp_k * (1. - max(hair, beard)));
+	// Na dobra o véu branco do reflexo some, e a cor de dentro da pele ficava sozinha: uma mancha laranja na base do pescoço
+	// e na virilha. Ali a pele é mais escura e mais cinza, não mais laranja.
+	float fold = smoothstep(.18, .75, covered_sky) * body_mask * gore;
+	base = mix(base, vec3(dot(base, vec3(.3, .6, .1))) * vec3(1.02, .99, .97), .30 * fold) * (1. - .20 * fold);
 	ALBEDO = clamp(base * visibility, vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
 	SPECULAR = (.23 + (.42 + .16 * smoothstep(.45, 1., wet.x)) * moisture) * (1. - .9 * mouth_in);

@@ -362,7 +362,8 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("hair_b", Vector4(0.0 if drawn_back or (r.fem and tied) else float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
 		if rows == 0 and not drawn_back and bool(hs.get("strands", false)):
 			rows = 9
-		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
+		# Cabelo liso com onda medida na foto fica abaixo de meio; o cacho é 1.
+		m.set_shader_parameter("hair_c", Vector4(1.0 if bool(hs.get("curly", false)) else 0.45 * clampf(float(hs.get("wave", 0.0)), 0.0, 1.0), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
 	var p := r.beard_recipe
 	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
@@ -429,6 +430,9 @@ func _strands(m: ShaderMaterial, hs: Dictionary, g: Vector4) -> void:
 	elif int(hs.get("flow", -1)) == 0 or float(hs.get("lift", 0.0)) > 0.0:
 		from = Vector3(0.98, 0.10, 0.05 * g.x)
 		twist = 0.0
+	elif not bool(hs.get("curly", false)) and hs.has("sweep"):
+		# O fio sai do redemoinho e vai para o lado em que a franja cai na foto.
+		from.z -= 0.85 * float(hs.sweep)
 	from = from.normalized()
 	m.set_shader_parameter("swept", float(from.x > 0.5))
 	m.set_shader_parameter("strand_from", Vector4(from.x, from.y, from.z, twist))

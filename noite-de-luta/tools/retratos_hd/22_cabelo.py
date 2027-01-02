@@ -6,13 +6,16 @@ O nome do corte no banco é o que foi pedido ao gerar a foto, e a foto nem sempr
 (erro de 3 mm no alto e 2 mm nos lados); o que passa dele é fio. A franja sai da altura em que o cabelo começa na testa.
 
 Grava em cada pessoa:
-  "pelo": [alto, lado, franja]  alto e lado em raios da cabeça (11,5 cm), franja de 0 a 1
+  "pelo": [alto, lado, franja, onda, pente]  alto e lado em raios da cabeça (11,5 cm); franja e onda de 0 a 1;
+          pente de -1 a 1: para que lado o fio da frente cai (positivo, a direita dele)
   "visto": corte que se vê, só quando é outro
     python3 tools/retratos_hd/22_cabelo.py [pasta de conferência]
 """
 import collections, io, json, os, sys
+from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage as nd
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(AQUI, "../../data/retratos/")
@@ -59,6 +62,36 @@ def medir(p, pt):
     return [(olho[1] - topo) / D] + lados + [float(np.median(inicio))]
 
 
+def desenho(i):
+    """Onda e pente: a direção do fio em cada ponto do cabelo e o quanto ela vira andando ao longo dele."""
+    a = np.asarray(foto(gente[i])).astype(np.float32) / 255; pt = formas[i] * a.shape[0] / 1024.0
+    olho = (pt[468] + pt[473]) / 2; D = pt[152][1] - olho[1]
+    larg = (pt[454][0] - pt[234][0]) / 2; cx = (pt[454][0] + pt[234][0]) / 2
+    cols = slice(int(cx - .35 * larg), int(cx + .35 * larg) + 1); testa = min(pt[k][1] for k in (105, 334, 66, 296))
+    topo = np.where((a[:, cols, 3] > .5).mean(1) > .35)[0][0]
+    pele = np.median(a[int(testa - .14 * D):int(testa - .05 * D), int(cx - .3 * larg):int(cx + .3 * larg), :3].reshape(-1, 3), 0)
+    fio = np.median(a[topo + int(.05 * D):topo + int(.14 * D), cols, :3].reshape(-1, 3), 0)
+    yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]; L = luz(a[..., :3])
+    m = nd.binary_erosion(a[..., 3] > .6, iterations=max(3, int(.03 * D))) & (yy < testa - .03 * D) & (np.abs(xx - cx) < .95 * larg)
+    m = nd.binary_opening(m & (np.abs(a[..., :3] - fio).sum(2) < .9 * np.abs(a[..., :3] - pele).sum(2)), iterations=2)
+    if m.sum() < 400: return 0., 0.
+    s = D / 150.0
+    gx, gy = nd.gaussian_filter(L, 1.1 * s, order=(0, 1)), nd.gaussian_filter(L, 1.1 * s, order=(1, 0))
+    xx2, yy2, xy = [nd.gaussian_filter(q * m, 3.2 * s) for q in (gx * gx, gy * gy, gx * gy)]
+    firme = np.sqrt((xx2 - yy2) ** 2 + 4 * xy ** 2) / (xx2 + yy2 + 1e-9)
+    rumo = .5 * np.arctan2(2 * xy, xx2 - yy2) + np.pi / 2
+    c2, s2 = nd.gaussian_filter(np.cos(2 * rumo) * firme, 1.5 * s), nd.gaussian_filter(np.sin(2 * rumo) * firme, 1.5 * s)
+    (cy, cx2), (sy, sx) = np.gradient(c2), np.gradient(s2); n2 = c2 * c2 + s2 * s2 + 1e-9
+    vira = np.abs(.5 * (c2 * sx - s2 * cx2) / n2 * np.cos(rumo) + .5 * (c2 * sy - s2 * cy) / n2 * np.sin(rumo)) * larg
+    e = np.sqrt(gx * gx + gy * gy); ok = m & (firme > .25)
+    onda = (np.minimum(vira, 60) * e)[ok].sum() / max(1e-6, e[ok].sum())
+    q = ok & (yy > topo + .45 * (testa - topo)) & (np.abs(xx - cx) <= .3 * larg); pente = 0.
+    if q.sum() >= 60:
+        v = np.array([(np.cos(2 * rumo) * e)[q].sum(), (np.sin(2 * rumo) * e)[q].sum()]) / e[q].sum()
+        ang = np.degrees(.5 * np.arctan2(v[1], v[0])); pente = -np.sign(ang) * (90 - abs(ang)) / 90 * min(1., 1.3 * np.hypot(*v))
+    return float(np.clip((onda - 2.75) / .60, 0, 1)), float(pente)
+
+
 homens = [i for i, p in enumerate(gente) if not p["fem"]]
 M = np.zeros((len(gente), 5)); M[homens] = [medir(gente[i], formas[i]) for i in homens]
 
@@ -89,16 +122,18 @@ def visto(i):
     return "social" if c == "social" else "curto"
 
 
+tem_fio = [i for i in homens if gente[i]["corte"] in LISO + CACHO]
+with Pool() as po: fios = dict(zip(tem_fio, po.map(desenho, tem_fio, chunksize=12)))
 conta = collections.Counter()
 for i, p in enumerate(gente):
     p.pop("pelo", None); p.pop("visto", None)
     if p["fem"] or p["corte"] not in LISO + CACHO: continue
     v = visto(i); conta[(p["corte"], v)] += 1
     if v != p["corte"]: p["visto"] = v
-    if v == "raspado": p["pelo"] = [round(float(np.clip(alto[i], .25, .55)) / RAIO_CM, 3), round(float(np.clip(lado[i], .12, .4)) / RAIO_CM, 3), 0]
+    if v == "raspado": p["pelo"] = [round(float(np.clip(alto[i], .25, .55)) / RAIO_CM, 3), round(float(np.clip(lado[i], .12, .4)) / RAIO_CM, 3), 0, 0, 0]
     else:
         f = 0. if v == "topete" else float(franja[i])
-        p["pelo"] = [round(float(np.clip(alto[i], .55, 5.5)) / RAIO_CM, 3), round(float(np.clip(lado[i], .15, 4.)) / RAIO_CM, 3), round(f, 2)]
+        p["pelo"] = [round(float(np.clip(alto[i], .55, 5.5)) / RAIO_CM, 3), round(float(np.clip(lado[i], .15, 4.)) / RAIO_CM, 3), round(f, 2), round(fios[i][0], 2), round(fios[i][1], 2)]
 json.dump(banco, open(R + "gente.json", "w"), separators=(",", ":"), ensure_ascii=False)
 for k, n in sorted(conta.items()): print("%-12s -> %-12s %d" % (*k, n))
 if len(sys.argv) > 1:
