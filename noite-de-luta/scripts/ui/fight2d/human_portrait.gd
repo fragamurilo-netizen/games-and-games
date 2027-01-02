@@ -62,7 +62,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 20
+const VERSION := 21
 const MAPS := ["mapa", "pelo", "cor_fios", "fino"]
 const STUDIO_PX := 640
 
@@ -81,9 +81,14 @@ static func allowed(f: Fighter, w: GameWorld) -> bool:
 	return AppSettings.portrait_style != "2d" and not RealPhotos.show_photo(f, w)
 
 
-## Dá para ler agora? O atleta real precisa da foto no aparelho.
+## Dá para ler agora? O atleta real precisa da foto no aparelho ou das medidas dele (`HumanLikeness`).
 static func usable(f: Fighter, w: GameWorld) -> bool:
-	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w))
+	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w) or HumanLikeness.has(RealPhotos.slug(f.first, f.last)))
+
+
+## O pacote guardado não vale mais: a foto chegou ou saiu depois dele.
+static func _stale(p: Dictionary, f: Fighter, w: GameWorld) -> bool:
+	return RealPhotos.eligible(f, w) and p.has("sem_foto") == RealPhotos.has_photo(f, w)
 
 
 ## Deixa o retrato pronto para `Rig2D.from_fighter`. Volta true se ele já está na memória ou no
@@ -92,7 +97,7 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	if DisplayServer.get_name() == "headless" or not usable(f, w):
 		return false
 	var key := key_of(f, w)
-	if not pack(key).is_empty():
+	if not pack(key).is_empty() and not _stale(pack(key), f, w):
 		return true
 	var kept := _open_file(key, f, w)
 	if not kept.is_empty():
@@ -106,7 +111,7 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 			return false
 	var job := {"key": key, "then": [then], "fem": f.is_female(), "real": RealPhotos.eligible(f, w)}
 	if job.real:
-		job["path"] = RealPhotos.path_of(f)
+		job["path"] = RealPhotos.path_of(f) if RealPhotos.has_photo(f, w) else ""
 		var rig := Rig2D.from_fighter(w, f, 1.0)
 		job["shaven"] = rig.beard_kind <= HairShape.BD_STUBBLE
 		job["careca"] = rig.bald
@@ -151,7 +156,15 @@ static func _next() -> void:
 
 static func _work(job: Dictionary) -> void:
 	if job.real:
+		if job.path == "":
+			_finish.call_deferred(job, HumanLikeness.build(job.key, null, null))
+			return
 		var photo := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(job.path))
+		# A foto oficial já medida vira pele sem a luz do estúdio. Outra foto segue a leitura de sempre.
+		var sheet := HumanLikeness.lay(photo, job.key)
+		if not sheet.is_empty():
+			HumanLikeness.draw.call_deferred(sheet, _cleaned.bind(job, photo))
+			return
 		var seen := read(photo, PackedVector2Array(), job.fem, job.key, {"sem_barba": job.shaven, "careca": job.careca})
 		_level(seen, 0.0, 0.0)
 		_finish.call_deferred(job, seen)
@@ -165,6 +178,10 @@ static func _work(job: Dictionary) -> void:
 	recipe["ink_mask"] = studio.ink_for(recipe)
 	recipe["mesh"] = studio.mesh_of(recipe)
 	_draw.call_deferred(job, recipe, studio.load_pages(job.fem, recipe, STUDIO_PX))
+
+
+static func _cleaned(img: Image, job: Dictionary, photo: Image) -> void:
+	_task(func() -> void: _finish.call_deferred(job, HumanLikeness.build(job.key, img, photo)), "retrato 3D")
 
 
 static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> void:
@@ -287,10 +304,10 @@ static func _open_file(key: String, f: Fighter, w: GameWorld) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	# Uma foto trocada depois invalida a leitura.
-	if RealPhotos.eligible(f, w) and FileAccess.get_modified_time(RealPhotos.path_of(f)) > FileAccess.get_modified_time(path):
+	if RealPhotos.has_photo(f, w) and FileAccess.get_modified_time(RealPhotos.path_of(f)) > FileAccess.get_modified_time(path):
 		return {}
 	var got: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path))
-	if not (got is Dictionary) or not (got as Dictionary).has("mapa"):
+	if not (got is Dictionary) or not (got as Dictionary).has("mapa") or _stale(got, f, w):
 		return {}
 	for map: String in MAPS:
 		var raw: Variant = got.get(map)
