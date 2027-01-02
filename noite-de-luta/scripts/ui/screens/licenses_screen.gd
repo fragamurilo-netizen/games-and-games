@@ -17,6 +17,8 @@ const DOCS := {
 		["res://assets/audio/LICENCA_FLUIDR3.txt"], "FluidR3_GM, Copyright (c) 2000-2002, 2008 Frank Wen. MIT License."],
 	"vozes": ["Vozes da cabine", "A narração da luta usa vozes sintéticas. As vozes em inglês e a do narrador em espanhol vêm do modelo Kokoro-82M, de hexgrad, sob a licença Apache 2.0. As demais vêm do Piper, treinadas em gravações CC0. O texto da licença segue abaixo.",
 		["res://assets/audio/LICENCA_KOKORO.txt"], "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0"],
+	"bandeiras": ["Bandeiras", "As bandeiras dos países vêm de flag-icons, de Panayiotis Lipiridis, e de country-flag-icons, de Nikolay Kuchumov, distribuídas sob a licença MIT. Os textos das licenças seguem abaixo.",
+		["res://assets/ui/ranking/LICENSE-flag-icons.txt", "res://assets/ui/ranking/LICENSE-country-flag-icons.txt"], "flag-icons, Copyright (c) 2013 Panayiotis Lipiridis. country-flag-icons. MIT License."],
 	"mapa": ["Mapa do mundo", "O mapa usa a costa, as fronteiras e as cidades da Natural Earth, em domínio público, pelo pacote world-atlas, de Michael Bostock. As cidades que ela não traz vêm da GeoNames, sob a licença Creative Commons Attribution 4.0, com a posição arredondada.",
 		["res://assets/ui/mundo/LICENCA_MAPA.txt"], "Natural Earth (domínio público), world-atlas (ISC), GeoNames (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/"],
 }

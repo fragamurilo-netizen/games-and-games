@@ -132,7 +132,7 @@ static func edit(id: String, part: String, name: String, values: Dictionary) -> 
 
 
 ## O que cada linha guarda além dos textos e das cores, com editor próprio.
-const KEPT := ["modelo", "oficina", "ficha"]
+const KEPT := ["modelo", "oficina", "ficha", "desenho"]
 
 
 ## Troca uma das peças da linha (`modelo`, `oficina` ou `ficha`); vazia, ela sai.
@@ -328,9 +328,15 @@ static func set_image(id: String, part: String, name: String, img: Image, write 
 	var row: Dictionary = p[part].get(name, {})
 	var folder := ModPacks.ROOT + id + "/"
 	var old := String(row.get(key, ""))
+	row.erase("desenho")
 	if img == null:
 		row.erase(key)
 	else:
+		if part == "ligas" and row.has("ficha"):
+			# O escudo novo vale no lugar do que a ficha da liga trazia.
+			row["ficha"] = (row.ficha as Dictionary).duplicate(true)
+			for was: String in ["logo", "escudo"]:
+				(row.ficha as Dictionary).erase(was)
 		# Nome novo a cada troca: os retratos guardados na memória são achados pelo caminho.
 		var path := "%s/%s-%d-%d.png" % [part, RealPhotos.slug(name, ""), int(p.revisao), int(p.edicao) + 1]
 		var file := folder + ModPacks._file_of(part, path)
@@ -340,6 +346,36 @@ static func set_image(id: String, part: String, name: String, img: Image, write 
 	if old != "" and old != String(row.get(key, "")):
 		_drop_file(folder + ModPacks._file_of(part, old))
 	return _put(p, part, name, row)
+
+
+## O escudo desenhado na Oficina: a imagem que o jogo mostra e o desenho, para mudar depois.
+static func set_logo(id: String, part: String, name: String, art: Dictionary, house: Dictionary) -> String:
+	var img := LogoArt.image(art, house, 640, 2, part == "academias")
+	if img == null:
+		return ModPacks.NO_ROOM
+	var why := set_image(id, part, name, img)
+	if why != "":
+		return why
+	var p := get_pack(id)
+	(p[part][name] as Dictionary)["desenho"] = LogoDesign.clean(art)
+	_hold_images(p)
+	return _put(p, part, name, p[part][name])
+
+
+## A casa de uma linha do pacote, com o que ela mudou, para o desenho do escudo.
+static func house_of(part: String, name: String, values: Dictionary) -> Dictionary:
+	var out := {"nome": name, "sigla": "", "cidade": "", "c1": LogoDesign.SAMPLE.c1, "c2": LogoDesign.SAMPLE.c2}
+	if part == "ligas":
+		for key: String in MirrorBrands.BRANDS:
+			if String(MirrorBrands.BRANDS[key][2]) == name:
+				out = LeagueSheet.who(LeagueSheet.now(key, true))
+	for pair: Array in [["nome", "nome"], ["sigla", "sigla"], ["cidade", "cidade"]]:
+		if String(values.get(pair[0], "")) != "":
+			out[pair[1]] = String(values[pair[0]])
+	for pair: Array in ([["painel", "c1"], ["cor", "c2"]] if part == "ligas" else [["cor1", "c1"], ["cor2", "c2"]]):
+		if Color.html_is_valid(String(values.get(pair[0], ""))):
+			out[pair[1]] = Color(String(values[pair[0]]))
+	return out
 
 
 static func _shrunk(img: Image) -> Image:

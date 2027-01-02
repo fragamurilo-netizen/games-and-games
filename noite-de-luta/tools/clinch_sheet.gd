@@ -6,8 +6,8 @@ extends SceneTree
 
 const W := 460
 const H := 400
-const ALL := ["dividida", "cintura", "cabeca_braco", "nuca", "colar", "grade_dupla", "grade_cabeca"]
-const GRIPS := {"dividida": "braco", "cintura": "cintura", "cabeca_braco": "cintura", "nuca": "nuca", "colar": "braco", "grade_dupla": "grade", "grade_cabeca": "grade"}
+const ALL := ["dividida", "cintura", "cabeca_braco", "nuca", "colar", "grade_dupla", "grade_cabeca", "grade_perna", "grade_quadro"]
+const GRIPS := {"dividida": "braco", "cintura": "cintura", "cabeca_braco": "cintura", "nuca": "nuca", "colar": "braco", "grade_dupla": "grade", "grade_cabeca": "grade", "grade_perna": "grade", "grade_quadro": "grade"}
 
 
 func _beat(type: String, side: int, name: String, data: Dictionary) -> Dictionary:

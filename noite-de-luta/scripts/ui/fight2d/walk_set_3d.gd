@@ -616,8 +616,8 @@ func _plan(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 			# A lente abre espaço para as mãos altas antes de o atleta
 			# saudar. O rosto e a bandeira ficam abaixo da faixa da fala.
 			var wave := smoothstep(2.96, 3.69, lt)
-			var back := lerpf(11.0, 10.2, glide) * narrow
-			var target := h * lerpf(.727, .885 if wide_flag else .857, wave)
+			var back := lerpf(11.0, 10.2, glide) * narrow * (1.16 if wide_flag else 1.0)
+			var target := h * lerpf(.80 if wide_flag else .727, .985 if wide_flag else .857, wave)
 			return [Vector3(_x + back, h * lerpf(.57, .71, glide), lerpf(-1.14, 1.95, glide)) + sway, Vector3(_x, target, .10), 37.0, fresh]
 		2:
 			# Atravessa o corredor a partir do mesmo lado do gesto,

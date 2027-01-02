@@ -467,11 +467,17 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 			# A foto mostra barba que a ficha não tem: sem isto ela acabava na borda do rosto fotografado.
 			r.face["beard"] = PhotoHair.SHORT_BEARD
 			r._read_face()
-		if r.has_beard and drawn_fall > 0.35:
-			# Barba cheia na foto tem volume na luta: o comprimento é o que passa do queixo.
+		if r.has_beard:
+			# A barba da luta é a que se vê no retrato: o queixo curto da foto entrava com barba até o peito. Cheia, ela
+			# ganha volume: o comprimento é o que passa do queixo.
+			var ln := float(r.beard_recipe.get("ln", 0.0))
+			if String(PhotoHair.person(f).get("barba", "longa")) != "longa" and not f.look.has("ed"):
+				ln = minf(ln, lerpf(0.05, 0.19, smoothstep(0.0, 0.95, drawn_fall)))
+			if drawn_fall > 0.35:
+				ln = maxf(ln, lerpf(0.05, 0.19, smoothstep(0.35, 0.95, drawn_fall)))
 			r.beard_recipe = r.beard_recipe.duplicate()
-			r.beard_recipe["ln"] = maxf(float(r.beard_recipe.get("ln", 0.0)), lerpf(0.05, 0.19, smoothstep(0.35, 0.95, drawn_fall)))
-			r.beard_length = clampf(float(r.beard_recipe.ln) * 1.09, 0.0, 0.51)
+			r.beard_recipe["ln"] = ln
+			r.beard_length = clampf(ln * 1.09, 0.0, 0.51)
 		var silver := PhotoHair.silver(f)
 		if silver >= 0.0:
 			r.face["gray"] = silver

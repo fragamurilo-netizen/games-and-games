@@ -13,6 +13,7 @@ const Head := preload("res://scripts/ui/components/studio_head.gd")
 const People := preload("res://scripts/generation/person_bank.gd")
 const Person := preload("res://scripts/ui/components/studio_person.gd")
 const Choice := preload("res://scripts/generation/person_cast.gd")
+const Likeness := preload("res://scripts/ui/fight2d/human_likeness.gd")
 const Bold := preload("res://scripts/generation/bold_traits.gd")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
@@ -539,7 +540,18 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var bp: Dictionary = FaceGen.BEARD_PARTS[clampi(int(grooming.beard), 0, FaceGen.BEARD_PARTS.size() - 1)]
 	# Corte ou barba trocados na carreira voltam a seguir a ficha. Quando a
 	# ficha não diz qual é, vale o que se viu na foto.
-	if not scan.is_empty():
+	var fresh: bool = scan.has("novo")
+	# Corte e barba que o atleta tem na foto, enquanto a ficha for a dele.
+	var own_cut: bool = fresh and (not look.has("hs") or scan.hs == int(grooming.style))
+	var own_beard: bool = fresh and not fem and (not look.has("bd") or scan.bd == int(grooming.beard))
+	if fresh:
+		if own_cut:
+			cap = scan.cap
+			cut = {}
+		if own_beard:
+			beard = scan.beard
+			bp = {}
+	elif not scan.is_empty():
 		if scan.cap > -2 and not look.has("hs"):
 			cap = scan.cap
 			cut = {}
@@ -556,6 +568,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		stubble_scalp = clampf(float(cut.get("op", 0.0)) * 0.92, 0.0, 0.86)
 		if cut.is_empty() and not fem:
 			stubble_scalp = 0.05 + 0.10 * float(hash([head, "careca"]) % 100) / 100.0
+		if own_cut:
+			stubble_scalp = scan.couro
 	elif int(cut.get("fd", 0)) >= 1:
 		# Lado passado na máquina: no moicano a pele raspada fica à mostra.
 		stubble_scalp = 0.42 if String((Bank.people[cap].cabeleira as Dictionary).get("tipo", "")) == "moicano" else 0.20
@@ -568,7 +582,11 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var density := clampf(float(grooming.get("beard_dens", 1.0)) * float(bp.get("op", 0.92)), 0.35, 1.0)
 	if stubble:
 		density *= 0.62
+	if own_beard:
+		density = scan.fio
 	var five := 0.0 if fem else clampf(0.10 + 0.55 * float(grooming.get("shadow", 0.2)), 0.0, 0.42) * (0.5 if beard >= 0 else 1.0)
+	if own_beard:
+		five = scan.sombra
 	var beard_col := _rgb(grooming.beard_col)
 	var brow_col := _rgb(grooming.brow_col)
 	var hair_col := _rgb(grooming.hair)
@@ -580,10 +598,10 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	if not scan.is_empty():
 		# A sobrancelha do doador já é a escolhida: pintar por cima só pesa.
 		brow_ink *= 0.35
-		if scan.has("hair") and cap == scan.cap:
+		if scan.has("hair") and cap == scan.cap and (own_cut or not fresh):
 			hair_col = scan.hair
 			brow_col = brow_col.lerp(hair_col, 0.5)
-		if scan.has("fuzz") and beard == scan.beard:
+		if scan.has("fuzz") and beard == scan.beard and (own_beard or not fresh):
 			beard_col = scan.fuzz
 	var hair_mean := Vector3.ONE * 0.2
 	if cap >= 0:
@@ -603,6 +621,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var iris := _rgb(f.eye)
 	# Olho claro de verdade é acinzentado: a cor cheia da ficha parece lente.
 	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.60)
+	if scan.has("iris") and not look.has("ed"):
+		iris = scan.iris
 	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster or look.get("rosto_forte", 0) == 1 else 0.50)
 	# Montagem da Oficina com os traços marcados: cada escolha aparece de verdade.
 	var bold := {}
@@ -625,7 +645,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"lip_shave": 1.0 if float(bp.get("mu", 1)) <= 0.0 else 0.0,
 		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, brow_ink),
 		"lip_color": Vector4(lip.x, lip.y, lip.z, float(grooming.get("lip_tint_k", 0.0)) * lerpf(0.42, 0.85, smoothstep(0.2, 0.6, goal)) if fem else 0.0),
-		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.25 * mature, 0.0, 1.0), float(hash([head, "fios"]) % 997) / 997.0),
+		"fuzz": Vector4(stubble_scalp, five, 0.0 if own_cut else clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.25 * mature, 0.0, 1.0), float(hash([head, "fios"]) % 997) / 997.0),
 		"marks": Vector4(0.85 if f.get("freckles", false) else 0.0, 0.501 + mole.x * 0.225, 0.445 + 0.165 * mole.y if f.get("mole", false) else -1.0, 0.95 * mature),
 		"scar_track": scar,
 		"optics": Vector4(grooming.skin_gloss, grooming.skin_flush, grooming.skin_roughness, grooming.skin_transmission),
@@ -638,6 +658,10 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, float(bold.get("furo", morphology.jaw_plane.w)), morphology.jaw_plane.y),
 		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat), "solta": not bold.is_empty(),
 	}
+	var key := String(spec.get("scan", ""))
+	if scan.has("novo") and Likeness.has(key):
+		params["feicao"] = Likeness.points(key)
+		params["tracos"] = key
 	# Apenas na composição de fictícios. A leve rotação usa a profundidade
 	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.
 	if not roster and scan.is_empty():
@@ -776,6 +800,8 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 		pages["hair_map"] = Bank.image(Bank.people[params.cap].cabelo, side)
 	if params.whiskers >= 0:
 		pages["beard_map"] = Bank.image(Bank.people[params.whiskers].barba, side)
+	if params.has("tracos"):
+		pages["tracos"] = PortraitTraits.image(params.tracos)
 	pages.merge(Bodies.pages(params.body, px))
 	return pages
 

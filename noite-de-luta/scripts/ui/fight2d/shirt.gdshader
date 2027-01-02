@@ -20,7 +20,8 @@ uniform float print_on = 0.;
 uniform sampler2D marks : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable; // marcas pequenas, uma por linha
 uniform vec3 mark_size : source_color, color_conversion_disabled = vec3(0.); // largura sobre altura de cada linha
 uniform int design = 0; // 0 lisa, 1 raios no ombro e no lado, 2 retícula, 3 faixa do lado, 4 pala
-uniform int piece = 0; // 0 camiseta, 1 roupão de cetim, 2 moletom
+uniform int piece = 0; // 0 camiseta, 1 roupão de cetim, 2 moletom, 3 paletó
+uniform int neckwear = 0; // no paletó: 0 colarinho aberto, 1 gravata-borboleta, 2 gravata
 uniform float waist_t = .484; // altura do cinto do roupão no tecido
 uniform float seed = 0.;
 uniform float worn = .25; // estampa gasta
@@ -225,6 +226,117 @@ void fragment() {
 		rough = .46;
 		sheen = 1.;
 		thick = edging * .25;
+	} else if (piece == 3) {
+		// Paletó: lã lisa, lapela com entalhe, camisa e gravata por baixo, dois botões, bolsos com aba e três botões no punho.
+		float s = at.x;
+		bool back = abs(s) > round_s * .25;
+		vec3 white = vec3(.70, .71, .73);
+		float line = 0.;
+		rough = .82;
+		if (rib) {
+			// O colarinho da camisa aparece um dedo acima da gola do paletó.
+			col = white;
+			cavity -= .22 * (1. - smoothstep(.0, .006, at.y));
+			cavity -= neckwear > 0 ? .5 * (1. - smoothstep(.002, .006, abs(s))) : .0;
+		} else if (sleeve) {
+			float cuff = edge(.010 - hem, w);
+			col = mix(col, white, cuff);
+			cavity -= .45 * (1. - smoothstep(.0, .003 + w, abs(hem - .010)));
+			vec2 q = vec2(abs(at.x) - round_s * .09, fract((hem - .024) / .016) - .5);
+			if (hem > .024 && hem < .072) {
+				float knob = length(vec2(q.x, q.y * .016)) - .0052;
+				col = mix(col, main_c.rgb * .35 + .01, edge(-knob, w));
+				cavity -= .25 * (1. - smoothstep(.0, .002 + w, abs(knob)));
+			}
+		} else {
+			const float BUTTON = .425;
+			float a = abs(s);
+			float fall = clamp(at.y / BUTTON, 0., 1.);
+			float open = .078 * pow(1. - fall, .82);
+			bool front = !back;
+			if (front && at.y < BUTTON && a < open) {
+				col = white;
+				rough = .74;
+				float shade = smoothstep(.022, .0, open - a);
+				cavity -= .42 * shade;
+				float placket = neckwear == 2 ? 9. : abs(a - .012);
+				cavity -= .12 * (1. - smoothstep(.0, .0015 + w, placket));
+				float knob = length(vec2(s, (fract(at.y / .075) - .5) * .075)) - .0045;
+				if (neckwear < 2) col = mix(col, neckwear == 1 ? vec3(.02) : white * .72, edge(-knob, w));
+				if (neckwear == 2) {
+					float y = at.y - .075;
+					float half_w = y < .030 ? mix(.019, .013, clamp(y / .030, 0., 1.)) : mix(.015, .036, clamp((y - .030) / .30, 0., 1.));
+					float tie = edge(half_w - a, w) * step(-.012, y);
+					vec3 silk = trim_c.rgb * .55 + .01;
+					silk *= 1. - .30 * edge(sin((at.y + s) / .011 * TAU) - .55, .12);
+					col = mix(col, silk, tie);
+					rough = mix(rough, .50, tie);
+					cavity -= .30 * (1. - smoothstep(.0, .004 + w, abs(a - half_w))) * step(-.012, y);
+					cavity -= .30 * (1. - smoothstep(.0, .003 + w, abs(y - .030))) * tie;
+				} else if (neckwear == 1) {
+					float y = abs(at.y - .094);
+					float bow = edge(mix(.008, .023, smoothstep(.006, .048, a)) - y, w) * edge(.052 - a, w);
+					col = mix(col, vec3(.018, .018, .021), bow);
+					rough = mix(rough, .45, bow);
+					cavity -= .35 * (1. - smoothstep(.0, .002 + w, abs(a - .009))) * bow;
+				}
+			} else if (front) {
+				// Lapela: larga no peito, fecha no botão. O entalhe separa a gola dela.
+				float flap = .070 * pow(1. - fall, .55) * smoothstep(.0, .05, BUTTON - at.y);
+				float out_at = a - open;
+				float notch = abs(at.y - .118 + (out_at - .05) * .45);
+				bool on = at.y < BUTTON && out_at < flap;
+				float cutin = smoothstep(.030, .055, out_at) * (1. - smoothstep(.004, .010, notch));
+				if (on) {
+					col = mix(neckwear == 1 ? main_c.rgb * .45 + .006 : main_c.rgb * 1.08 + .004, main_c.rgb * .55, cutin);
+					rough = neckwear == 1 ? .48 : .80;
+					thick = .5;
+				}
+				if (at.y < BUTTON) {
+					cavity -= .46 * smoothstep(-.001, .0, out_at - flap) * exp2(-max(out_at - flap, 0.) / .006);
+					line = max(line, stitch(out_at - flap + .0045, at.y, w) * .5);
+					cavity += .10 * (1. - smoothstep(.0, .002 + w, abs(out_at - flap + .001)));
+				} else {
+					// Do botão para baixo a frente esquerda passa por cima e as pontas se abrem.
+					float low = at.y - BUTTON;
+					float rim = s + .014 - .9 * low * low;
+					float gap = s + .014 + 2.6 * max(low - .07, 0.) * max(low - .07, 0.);
+					cavity -= .50 * smoothstep(.004, .0, abs(rim)) + .30 * exp2(-max(-rim, 0.) / .008) * step(rim, 0.);
+					line = max(line, stitch(rim - .006, at.y, w) * .5);
+					if (gap > 0. && rim < 0. && low > .09) col *= .25;
+				}
+				for (int k = 0; k < 2; k++) {
+					float knob = length(vec2(s - .006, at.y - BUTTON - .012 - float(k) * .095)) - .0085;
+					col = mix(col, main_c.rgb * .35 + .012, edge(-knob, w));
+					cavity -= .34 * (1. - smoothstep(.0, .003 + w, abs(knob)));
+				}
+				// Bolso do peito com o lenço e os dois de baixo, com aba.
+				vec2 chest = vec2(-s - .118, at.y - .225 - (-s - .118) * .10);
+				float welt = max(abs(chest.x) - .046, abs(chest.y) - .010);
+				if (out_at > flap || at.y > BUTTON) {
+					cavity -= .38 * (1. - smoothstep(.0, .0022 + w, abs(welt)));
+					float cloth = max(abs(chest.x) - .036, abs(chest.y + .018 + .004 * sin(chest.x * 160.)) - .010);
+					col = mix(col, neckwear == 0 ? trim_c.rgb * .7 : white, edge(-cloth, w));
+					vec2 low = vec2(a - .175, at.y - .540);
+					float aba = max(abs(low.x) - .070, abs(low.y) - .024);
+					cavity -= .40 * (1. - smoothstep(.0, .0026 + w, abs(aba))) + .16 * exp2(-max(aba, 0.) / .006) * step(0., low.y);
+					line = max(line, stitch(aba + .005, at.x + at.y, w) * .5);
+				}
+			} else {
+				float from_back = s > 0. ? s - round_s * .5 : s + round_s * .5;
+				cavity -= .22 * (1. - smoothstep(.0, .0024 + w, abs(from_back)));
+				cavity -= .55 * (1. - smoothstep(.0, .004 + w, abs(from_back))) * step(.50, at.y);
+				// A gola vira sobre as costas.
+				cavity -= .36 * exp2(-max(neck - .034, 0.) / .005) * step(.034, neck);
+			}
+			cavity -= .22 * (1. - smoothstep(.0, .0024 + w, abs(abs(abs(s) - round_s * .25) - .035)));
+		}
+		float joint = min(arm, top);
+		if (!rib) cavity -= .30 * (1. - smoothstep(.0006, .0034 + w, joint));
+		col = mix(col, col + .045, clamp(line, 0., 1.) * .5);
+		// Sarja de lã: o fio corre em diagonal e só se vê de perto.
+		float twill = sin((at.x + at.y) / .0016 * TAU) * (1. - smoothstep(.00020, .00070, w));
+		col *= 1. + .07 * twill + .10 * (cn(at * 420.) - .5) * near;
 	} else if (rib) {
 		// Gola canelada: nervuras de 2,6 mm na altura da tira.
 		col = rib_c.rgb;
@@ -302,7 +414,7 @@ void fragment() {
 	}
 	// Ruga fina: quatro direções fixas, cada uma com a força da sobra naquela direção.
 	float idle = rib ? 0. : .0025 + .0045 * smoothstep(.20, .62, at.y);
-	float ease = (1. - .75 * thick) * (rib ? .15 : 1.);
+	float ease = (1. - .75 * thick) * (rib ? .15 : 1.) * (piece == 3 ? .30 : 1.); // a entretela do paletó segura a ruga
 	vec2 dir = fold_a / max(spare, 1e-3);
 	float rise = 0.;
 	for (int k = 0; k < 4; k++) {
@@ -343,11 +455,11 @@ void fragment() {
 			col = mix(col, dot(col, vec3(.3, .6, .1)) > .45 ? col * .75 : col + .05, stitch(pocket + .006, at.x + at.y, w) * .6 * step(0., q.y));
 		}
 	}
-	float knit = robe ? 0. : sin(at.x / .0009 * TAU) * sin(at.y / .0012 * TAU);
+	float knit = robe || piece == 3 ? 0. : sin(at.x / .0009 * TAU) * sin(at.y / .0012 * TAU);
 	float fuzz = cn(at * 900.) - .5;
 	float close = 1. - smoothstep(.00012, .00040, w);
 	col *= 1. + .07 * knit * close + (robe ? .02 : .10) * fuzz * near * (1. - ink);
-	relief_s += robe ? 0. : .10 * cos(at.x / .0009 * TAU) * close;
+	relief_s += robe || piece == 3 ? 0. : .10 * cos(at.x / .0009 * TAU) * close;
 	// Suor que passa para o pano no peito, no meio das costas e embaixo do braço.
 	if (damp > .01 && !rib) {
 		float wet = cn(at * 9. + seed) * .5 + cn(at * 27.) * .25;

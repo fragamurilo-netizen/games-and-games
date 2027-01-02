@@ -6,24 +6,32 @@ extends RefCounted
 
 ## Tarefas de `start` ainda por recolher.
 static var busy: Array[int] = []
+## O que cada tarefa está montando: {tarefa: {"caixa": nó sem pai}}.
+static var _made := {}
 
 
-static func start(work: Callable, label: String) -> int:
+static func start(work: Callable, label: String, out := {}) -> int:
 	var id := WorkerThreadPool.add_task(work, true, label)
 	busy.append(id)
+	_made[id] = out
 	return id
 
 
 static func collect(id: int) -> void:
 	if busy.has(id):
 		busy.erase(id)
+		_made.erase(id)
 		settle(id)
 
 
 ## Recolhe o que ainda está em montagem. Chamado ao fechar o jogo (`Portraits._exit_tree`).
 static func drain() -> void:
 	for id: int in busy.duplicate():
+		var out: Dictionary = _made.get(id, {})
 		collect(id)
+		# A tela que pediu já fechou, e ninguém mais vem buscar este corpo.
+		if is_instance_valid(out.get("caixa")):
+			(out.caixa as Node).free()
 
 
 static func settle(id: int) -> void:

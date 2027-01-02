@@ -501,6 +501,23 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
           XDG_DATA_HOME="$RUNNER_TEMP/filmes" bash tools/ci_run.sh filmes-da-semana res://tools/design_shots.gd -- --runner=promo_filme_runner --prova --cena=coletiva,pesagem,encarada
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
+  carreira-telas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
