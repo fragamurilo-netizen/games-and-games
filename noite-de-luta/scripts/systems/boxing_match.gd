@@ -8,6 +8,7 @@ const CALLS := {"sair":"Jab e saída", "cortar":"Feche as saídas", "pare":"Queb
 ## mais forte e deixa a guarda aberta.
 const MOMENTS := {"acabar":"Ir para acabar", "trocar":"Trocar no meio", "aposta":"Tudo no nocaute"}
 const Ring := preload("res://scripts/systems/boxing_ring.gd")
+const Bout := preload("res://scripts/systems/boxing_bout.gd")
 const LEADS := ["livre", "duplo", "isca", "tronco"]
 const EXITS := ["livre", "pivo", "cerco", "amarrar"]
 const TRIGGERS := ["livre", "salvar", "ferir", "roubar"]
@@ -254,6 +255,19 @@ class Boxer:
 		elif pace == "medido":
 			tactic += Vector4(-0.024, -0.146, 0, -0.09)
 
+	## O minuto trabalhado com a mão: gelo, cotonete, vaselina e fôlego, cada um de 0 a 1. Entra por cima do cuidado da
+	## equipe, então um intervalo bem feito vale mais que a ordem automática e nunca menos.
+	func tend(care: Array) -> void:
+		swell *= 1.0 - 0.34 * float(care[0])
+		var dry := 1.0 - 0.86 * float(care[1])
+		bleed *= dry
+		active *= dry
+		for site in 4:
+			flows[site] *= dry
+			# A vaselina fecha a beirada: a mesma luva reabre menos aquele corte.
+			sites[site] *= 1.0 - 0.30 * float(care[2])
+		stamina = minf(1.0, stamina + 0.034 * float(care[3]) * (1.0 - 0.46 * body))
+
 	func face_hit(site: int, impulse: float, quality: float, new_cut: float) -> void:
 		# Mais contatos com luvas acolchoadas. A marca cresce aos poucos
 		# sem saturar o rosto numa luta de doze rounds.
@@ -289,9 +303,17 @@ var modern := false
 var pro := false
 var _ring := Ring.new()
 var _trend := 0
+var seed_value := 0
+## Um registro por round jogado no controle ou tratado com a mão no canto (`BoxingBout`). Vazio quando o round é simulado.
+var played: Array = []
+## Os lances dos rounds jogados nesta sessão, para a reprise mostrar o que aconteceu. Não vão para o arquivo.
+var reels := {}
 
 
-func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_value: int, opts: Dictionary = {}) -> void:
+func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_at: int, opts: Dictionary = {}) -> void:
+	seed_value = seed_at
+	played = opts.get("played", [])
+	reels = {}
 	_rng.seed = seed_value
 	_pair = [Boxer.new(fa), Boxer.new(fb)]
 	rounds = clampi(n_rounds, 1, 12)
@@ -426,6 +448,39 @@ func suggest(side: int) -> Dictionary:
 func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 	if not result.is_empty():
 		return {}
+	var pair := open_round(plan_a, plan_b)
+	var rec := record(round_no)
+	if rec.has("b"):
+		return play_round(pair, rec, reels.get(round_no, []))
+	while _time < limit and _stop.is_empty():
+		_exchange()
+	return close_round(pair)
+
+
+## O registro do round `n` (de 1 em diante), vazio se ele foi só simulado.
+func record(n: int) -> Dictionary:
+	return played[n - 1] if n >= 1 and n <= played.size() and played[n - 1] is Dictionary else {}
+
+
+## Guarda o que aconteceu no round `n`, ou o cuidado recebido antes dele, sem apagar o que já estava lá.
+func write(n: int, rec: Dictionary) -> void:
+	while played.size() < n:
+		played.append({})
+	var row: Dictionary = (played[n - 1] as Dictionary).duplicate()
+	row.merge(rec, true)
+	played[n - 1] = row
+
+
+func boxer(i: int) -> Boxer:
+	return _pair[i]
+
+
+func strictness() -> int:
+	return _ring.strict if pro else 1
+
+
+## Descanso, cuidado do canto e ordens novas. Devolve o par de ordens que vale neste round.
+func open_round(plan_a: String, plan_b: String) -> Array:
 	if modern:
 		# Decidem ao mesmo tempo. Nenhum canto conhece a ordem nova do outro.
 		if not valid_plan(plan_a, true):
@@ -453,9 +508,26 @@ func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 	else:
 		a.start(plan_a, round_no, limit)
 		b.start(plan_b, round_no, limit)
+	var care: Array = record(round_no).get("care", [])
+	if not care.is_empty() and round_no > 1:
+		a.tend(care)
 	_event("round", -1, {"n":round_no})
-	while _time < limit and _stop.is_empty():
-		_exchange()
+	return [plan_a, plan_b]
+
+
+## Um round jogado entra no lugar do simulado. O sorteio recomeça a partir do que aconteceu nele, e por isso a luta
+## refeita do arquivo dá as mesmas papeletas e a mesma sequência.
+func play_round(pair: Array, rec: Dictionary, reel: Array = []) -> Dictionary:
+	_stop = Bout.restore(self, rec)
+	_time = clampf(float(rec.t), 0.0, limit)
+	_rng.seed = hash([seed_value, round_no, rec.t, rec.b, [int(rec.s[0].landed), int(rec.s[1].landed)]])
+	_beats.append_array(reel)
+	return close_round(pair)
+
+
+func close_round(pair: Array) -> Dictionary:
+	var a := _pair[0]
+	var b := _pair[1]
 	var scores := [[0,0], [0,0], [0,0]]
 	# Só rounds completos entram no placar.
 	if _stop.is_empty():
@@ -484,7 +556,7 @@ func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 		_event("fim_round", -1, {"n":round_no, "rs":[_summary(a.stats), _summary(b.stats)]})
 	return {"beats":_beats, "round":round_no, "time":_time, "limit":limit,
 		"stats":[a.stats, b.stats], "cards":scores, "damage":[a.damage(), b.damage()],
-		"stamina":[a.stamina, b.stamina], "plans":[plan_a, plan_b] if modern else [a.plan, b.plan],
+		"stamina":[a.stamina, b.stamina], "plans":pair if modern else [a.plan, b.plan],
 		"end":not result.is_empty()}
 
 

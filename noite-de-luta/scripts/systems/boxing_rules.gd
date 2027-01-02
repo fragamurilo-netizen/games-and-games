@@ -101,6 +101,7 @@ var _part_at := 2.0
 var _ropes: Array[float] = [0.0, 0.0]
 var _cornered: Array[float] = [0.0, 0.0]
 var _axis := 0.0
+var _fuel: Array[float] = [1.0, 1.0]
 
 
 func setup(e: FightEngine, rules: Dictionary) -> void:
@@ -118,6 +119,17 @@ func setup(e: FightEngine, rules: Dictionary) -> void:
 		warned[i] = bool(told[i])
 		e.plans[i] = plan(i)
 	open()
+
+
+## As ordens do canto para o round que começou e o que o juiz já contou na luta.
+func brief(e: FightEngine, styles: Array, paces: Array, fell: Array, told: Array) -> void:
+	for i in 2:
+		style[i] = String(styles[i]) if STYLE.has(styles[i]) else "equilibrado"
+		pace[i] = String(paces[i]) if PACE.has(paces[i]) else "regular"
+		downs[i] = int(fell[i])
+		warned[i] = bool(told[i])
+		e.plans[i] = plan(i)
+		_fuel[i] = float(e.s[i].st)
 
 
 ## Quem vem do MMA para um treino de boxe leva o jeito dele.
@@ -142,7 +154,7 @@ func open() -> void:
 	_cornered = [0.0, 0.0]
 	call = ""
 	for i in 2:
-		stats[i] = {"power": 0.0, "gas_cost": 0.0}
+		stats[i] = {"power": 0.0, "gas_cost": 0}
 		for key: String in TALLY:
 			stats[i][key] = 0
 
@@ -633,7 +645,7 @@ func tick(e: FightEngine, dt: float) -> void:
 func close(e: FightEngine) -> void:
 	for i in 2:
 		stats[i].pressure = roundi(float(e.round_stats.back()[i].pressure) / 5.0)
-		stats[i].gas_cost = 1.0 - float(e.s[i].st)
+		stats[i].gas_cost = roundi(1000.0 * maxf(0.0, _fuel[i] - float(e.s[i].st)))
 
 
 ## Os números do round no formato do intervalo.
