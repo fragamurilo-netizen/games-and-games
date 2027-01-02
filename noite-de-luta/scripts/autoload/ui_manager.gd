@@ -90,6 +90,7 @@ const SCREENS := {
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
 	"circuito": "res://scripts/ui/screens/circuit_screen.gd",
+	"mapa": "res://scripts/ui/screens/mapa_screen.gd",
 	"history": "res://scripts/ui/screens/history_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",
@@ -1164,6 +1165,25 @@ func busy(text: String, hint: String = "", key: String = "") -> void:
 	await get_tree().process_frame
 
 
+## A mesma espera com uma cena no lugar da frase (a viagem da semana). Devolve quando ela já está desenhada.
+func busy_scene(scene: Control, key: String) -> void:
+	busy_done()
+	busy_tapped = false
+	_busy_key = key
+	_busy_at = Time.get_ticks_msec()
+	_busy = _curtain(UIColors.D_BG)
+	_busy.add_child(scene)
+	_busy.modulate.a = 0.0
+	_busy.create_tween().tween_property(_busy, "modulate:a", 1.0, 0.12)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Quanto essa espera costuma levar neste aparelho (ms).
+func wait_expect(key: String) -> float:
+	return _wait_expect(key)
+
+
 ## Fundo que cobre a tela e segura o toque, com um centro para o que vai por cima.
 func _curtain(tint: Color) -> ColorRect:
 	var layer := ColorRect.new()
@@ -1209,7 +1229,7 @@ var _busy_key := ""
 var _busy_at := 0
 ## Quanto cada espera levou da última vez (ms), por chave. Arquivo à parte das opções.
 const WAIT_MEMO := "user://esperas.cfg"
-const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0}
+const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0, "luta": 2500.0, "viagem": 3200.0}
 
 
 func _wait_expect(key: String) -> float:

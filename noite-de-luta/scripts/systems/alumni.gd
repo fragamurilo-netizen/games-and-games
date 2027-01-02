@@ -25,6 +25,7 @@ static func joined(w: GameWorld, f: Fighter) -> void:
 static func left(w: GameWorld, f: Fighter, why: String) -> void:
 	if f == null or f.team_id < 0:
 		return
+	Memoria.saiu(w, f, why)
 	var t := w.team(f.team_id)
 	var since := f.team_since
 	var rec := _record_since(f, since)
