@@ -888,7 +888,7 @@ func shorts_cut() -> Vector4:
 	var length := clampf(r.kit_length, 0.82, 1.12)
 	var ease := clampf(r.kit_fit, 0.65, 1.30)
 	if r.boxing:
-		return Vector4(minf(1.02, 0.96 * length), 0.40 * ease, 0.0, -0.33)
+		return Vector4(0.92 + (length - 1.0) * (0.25 if length > 1.0 else 0.66), 0.40 * ease, 0.0, -0.33)
 	var kit: Vector2 = CUTS.get(r.kit_cut, CUTS.medio)
 	var block := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem)
 	var hem := clampf(block.x * 0.68 * length, 0.30, 0.95)

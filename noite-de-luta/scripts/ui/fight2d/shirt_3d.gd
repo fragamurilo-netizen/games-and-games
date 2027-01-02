@@ -627,6 +627,8 @@ func _step(delta: float) -> void:
 			out.append_array(chest.interpolate_with(arm, minf(1.0, _share[r] * 1.4)) * at.slice(a, a + _ring))
 		if not _fore.is_empty():
 			_bend(out, at, s, arm, (_was[Body3D.side_bone(s, Body3D.P_FARM)] as Transform3D) * (was[Body3D.side_bone(s, Body3D.P_FARM)] as Transform3D).affine_inverse())
+	if not _fore.is_empty():
+		_sleeved(out)
 	_cinched(out)
 	_paint(out)
 	for s: Array in _solids:
@@ -644,6 +646,31 @@ func _bend(out: PackedVector3Array, at: PackedVector3Array, s: int, arm: Transfo
 	for i in range(_first[s], _first[s] + _rows * _ring):
 		if _fore[i] > 0.0:
 			out[i] = (arm * at[i]).lerp(fore * at[i], _fore[i]) if _fore[i] < 1.0 else fore * at[i]
+
+
+## Braço dentro da manga: a volta do pano que escapou para um lado do braço volta a ficar em torno dele. A folga é o que a manga
+## tem de sobra; até ali ela pende como quer.
+func _sleeved(out: PackedVector3Array) -> void:
+	for s in 2:
+		var arm: Transform3D = _was[Body3D.side_bone(s, Body3D.P_UARM)]
+		var fore: Transform3D = _was[Body3D.side_bone(s, Body3D.P_FARM)]
+		for r in range(_rows / 5, _rows):
+			var a: int = _first[s] + r * _ring
+			var home := Vector3.ZERO
+			var now := Vector3.ZERO
+			for i in range(a, a + _ring):
+				home += rest[i]
+				now += out[i]
+			home /= _ring
+			now /= _ring
+			var wide := rest[a].distance_to(rest[a + _ring / 2]) * 0.5
+			var off := now - (arm * home).lerp(fore * home, _fore[a])
+			var slack := maxf(0.015, wide - 0.045)
+			if off.length() > slack:
+				var back := off.normalized() * (slack - off.length())
+				for i in range(a, a + _ring):
+					out[i] += back
+					PhysicsServer3D.soft_body_move_point(_cloth, i, out[i])
 
 
 # --- O cinturão por cima do pano ------------------------------------------------------------------

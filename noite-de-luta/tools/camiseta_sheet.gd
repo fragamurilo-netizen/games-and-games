@@ -96,6 +96,8 @@ func _initialize() -> void:
 		data.store_buffer(b.shape_pos.to_byte_array())
 		data.store_buffer(shirt.rest.to_byte_array())
 	var n := 0
+	# Só as fotos são desenhadas (`force_draw`). Precisa de --fixed-fps 60; tirar se o corpo passar a depender de partículas da GPU.
+	RenderingServer.render_loop_enabled = false
 	while k < shots.size():
 		await physics_frame
 		await process_frame
