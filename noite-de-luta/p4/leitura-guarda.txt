@@ -1,0 +1,9 @@
+WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
+     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+30 Hz · cabeça, tronco, desvio e cotovelo em 100 ms (0.474091, 0.129943, 0.025293, -15.48024)
+60 Hz · cabeça, tronco, desvio e cotovelo em 100 ms (0.474091, 0.129943, 0.025293, -15.48024)
+90 Hz · cabeça, tronco, desvio e cotovelo em 100 ms (0.474091, 0.129943, 0.025293, -15.48023)
+Recomposição após contato em 95.0 ms · após erro em 125.0 ms
+Preparação, guarda e propagação do contato · 110 verificações · 0 falhas

@@ -1,0 +1,35 @@
+WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
+     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+M77 chute_alto · dobra 26.7° 3D 32.5° 2D 25.8° · pele 0.0 cm · dentro 1.4 cm canela_l>mao_r 0.000 · passada 1.50 U no t -0.01
+M77 chute_corpo · dobra 41.7° 3D 36.9° 2D 25.8° · pele 0.0 cm · dentro 0.2 cm pe_l>ventre 0.000 · passada 1.56 U no t -0.02
+M77 chute_baixo · dobra 51.8° 3D 35.3° 2D 19.8° · pele 1.3 cm · dentro 0.0 cm  · passada 1.42 U no t -0.02
+M77 chute_panturrilha · dobra 47.1° 3D 39.5° 2D 19.8° · pele 0.0 cm · dentro 1.7 cm canela_l>canela_l 0.027 · passada 1.65 U no t -0.02
+M77 chute_lateral · dobra 20.1° 3D 93.2° 2D 92.2° · pele 0.0 cm · dentro 2.3 cm canela_r>antebraco_r -0.010 · passada 1.54 U no t 0.12
+M77 chute_frontal · dobra 55.1° 3D 99.7° 2D 81.4° · pele 0.0 cm · dentro 1.1 cm pe_r>peito -0.010 · passada 1.13 U no t -0.04
+M77 chute_frontal_rosto · dobra 30.2° 3D 55.3° 2D 81.4° · pele 0.3 cm · dentro 0.0 cm  · passada 1.28 U no t 0.12
+M77 chute_obliquo · dobra 24.7° 3D 107.2° 2D 84.8° · pele 0.0 cm · dentro 0.2 cm pe_r>coxa_l 0.034 · passada 1.23 U no t -0.09
+Pé até o tronco 1.8 cm
+M77 chute_giratorio · dobra 18.5° 3D 105.8° 2D 98.5° · pele 1.8 cm · dentro 0.0 cm  · passada 1.49 U no t -0.32
+M77 chute_machado · dobra 36.6° 3D 87.0° 2D 83.7° · pele 3.2 cm · dentro 0.0 cm  · passada 1.89 U no t -0.16
+M77 chute_chicote · dobra 93.4° 3D 45.6° 2D 22.3° · pele 0.0 cm · dentro 5.0 cm pe_r>peito 0.023 · passada 1.21 U no t -0.07
+M77 chute_baixo:check · dobra 43.8° 3D 37.6° 2D 19.8° · pele 0.0 cm · dentro 1.5 cm pe_l>coxa_r 0.023 · passada 1.43 U no t -0.04
+M77 chute_corpo:block · dobra 31.7° 3D 37.1° 2D 25.8° · pele 0.0 cm · dentro 1.0 cm canela_l>antebraco_r 0.023 · passada 1.76 U no t 0.16
+M77 chute_alto:lean · dobra 68.4° 3D 48.6° 2D 25.8° · pele 11.1 cm · dentro 0.0 cm  · passada 1.56 U no t 0.20
+F57 chute_alto · dobra 54.9° 3D 21.2° 2D 25.8° · pele 0.0 cm · dentro 1.9 cm canela_r>cabeca 0.000 · passada 2.54 U no t 0.11
+F57 chute_corpo · dobra 57.7° 3D 28.5° 2D 25.8° · pele 1.1 cm · dentro 0.0 cm  · passada 2.23 U no t -0.04
+F57 chute_baixo · dobra 55.3° 3D 31.0° 2D 19.8° · pele 3.0 cm · dentro 0.0 cm  · passada 2.36 U no t -0.04
+F57 chute_panturrilha · dobra 55.4° 3D 31.6° 2D 19.8° · pele 0.0 cm · dentro 0.3 cm canela_r>coxa_r 0.000 · passada 2.16 U no t -0.04
+F57 chute_lateral · dobra 38.4° 3D 102.0° 2D 92.2° · pele 2.7 cm · dentro 0.0 cm  · passada 1.81 U no t -0.06
+F57 chute_frontal · dobra 69.0° 3D 98.6° 2D 81.4° · pele 0.0 cm · dentro 3.0 cm pe_l>antebraco_l 0.000 · passada 1.83 U no t 0.15
+F57 chute_frontal_rosto · dobra 18.4° 3D 37.3° 2D 81.4° · pele 1.6 cm · dentro 0.0 cm  · passada 2.59 U no t 0.15
+F57 chute_obliquo · dobra 19.9° 3D 100.0° 2D 84.8° · pele 0.0 cm · dentro 0.2 cm pe_l>coxa_r 0.000 · passada 2.08 U no t -0.06
+Pé até o tronco 0.0 cm
+F57 chute_giratorio · dobra 19.2° 3D 105.3° 2D 98.5° · pele 0.0 cm · dentro 1.5 cm canela_r>antebraco_r -0.033 · passada 1.87 U no t -0.11
+F57 chute_machado · dobra 61.2° 3D 85.8° 2D 83.7° · pele 1.2 cm · dentro 0.0 cm  · passada 2.55 U no t -0.14
+F57 chute_chicote · dobra 45.0° 3D 24.5° 2D 22.3° · pele 0.0 cm · dentro 1.6 cm braco_r>pe_l 0.000 · passada 2.69 U no t -0.05
+F57 chute_baixo:check · dobra 57.9° 3D 28.2° 2D 19.8° · pele 0.0 cm · dentro 1.6 cm pe_r>bacia 0.000 · passada 2.29 U no t -0.04
+F57 chute_corpo:block · dobra 60.8° 3D 31.9° 2D 25.8° · pele 0.0 cm · dentro 1.8 cm canela_r>antebraco_r 0.000 · passada 2.01 U no t -0.04
+F57 chute_alto:lean · dobra 72.6° 3D 17.8° 2D 25.8° · pele 10.8 cm · dentro 0.0 cm  · passada 2.45 U no t 0.12
+Percurso dos chutes · falhas 0

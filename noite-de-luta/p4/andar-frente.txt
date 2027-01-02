@@ -1,0 +1,27 @@
+WARNING: `XDG_DATA_HOME` is a relative path. Ignoring its value and falling back to `$HOME/.local/share` or `get_config_path()` per the XDG Base Directory specification.
+     at: get_data_path (platform/linuxbsd/os_linuxbsd.cpp:916)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ANDAR · frente · boxe,wrestling · semente 5 · 10 s
+  agachado %                             média     1.9  p05     0.0  p50     0.0  p95     0.0  máx   100.0  n 1200
+  bacia cm/s                             média    35.9  p05     2.2  p50    43.0  p95    70.4  máx    98.4  n 1198
+  bacia/perna %                          média    92.5  p05    81.4  p50    94.4  p95    98.3  máx   100.5  n 1200
+  comprimento                            média    37.5  p05    11.7  p50    43.4  p95    57.6  máx    59.3  n 1200
+  cruzado %                              média     0.0  p05     0.0  p50     0.0  p95     0.0  máx     0.0  n 1200
+  joelho frente para dentro cm           média     3.6  p05    -0.4  p50     2.9  p95     9.8  máx    20.4  n 1200
+  joelho frente °                        média    43.5  p05    14.2  p50    40.8  p95    76.6  máx    94.4  n 1200
+  joelho trás para dentro cm             média    -5.5  p05   -14.2  p50    -4.3  p95    -0.3  máx     4.2  n 1200
+  joelho trás °                          média    38.2  p05     7.3  p50    37.4  p95    80.8  máx   100.6  n 1200
+  largura                                média    26.8  p05    20.9  p50    24.7  p95    33.5  máx    49.3  n 1200
+  peso fora da base %                    média     3.2  p05     0.0  p50     0.0  p95     0.0  máx   100.0  n 1200
+  ponta frente ° (para fora)             média   -19.2  p05   -35.9  p50   -22.6  p95    12.3  máx    12.3  n 1200
+  ponta trás ° (para fora)               média    39.8  p05    12.7  p50    43.5  p95    60.6  máx    71.0  n 1200
+  pé apoiado desliza %                   média     1.2  p05     0.0  p50     0.0  p95     0.0  máx   100.0  n 1899
+  pé virado %                            média     0.0  p05     0.0  p50     0.0  p95     0.0  máx     0.0  n 2400
+  pés atrás do quadril %                 média     1.1  p05     0.0  p50     0.0  p95     0.0  máx   100.0  n 1200
+  quadril à frente dos dois pés cm       média   -13.6  p05   -34.6  p50   -13.2  p95     3.4  máx    21.7  n 1200
+  sem apoio %                            média     0.8  p05     0.0  p50     0.0  p95     0.0  máx   100.0  n 1198
+  tranco da bacia m/s²                   média     2.1  p05     0.2  p50     1.2  p95     6.5  máx    59.8  n 1196
+  tronco ao lado °                       média     6.1  p05     0.0  p50     5.3  p95    15.8  máx    19.2  n 1200
+  tronco caído para trás %               média     0.0  p05     0.0  p50     0.0  p95     0.0  máx     0.0  n 1200
+  tronco à frente °                      média    18.3  p05     4.8  p50    18.8  p95    27.7  máx    31.6  n 1200
