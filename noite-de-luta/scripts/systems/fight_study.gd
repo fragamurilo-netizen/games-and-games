@@ -4,6 +4,11 @@ extends RefCounted
 ## lutas anuladas e lutas da semana em curso não ensinam um padrão ao técnico.
 
 const DefenseRead := preload("res://scripts/systems/defense_read.gd")
+## Na luta jogada o canto avisa quando o rival já leu o atleta (`rival_mind.gd`).
+const READ_TIP := {"jab": "Ele já espera o seu jab. Comece com outra coisa.", "reta": "Ele já espera a sua mão reta. Mude a primeira mão.",
+	"curva": "Ele vê o seu gancho armar. Entre com o jab antes.", "perna": "Ele já espera o chute na perna. Mostre a mão primeiro.",
+	"chute": "Ele já espera o seu chute. Esconda atrás do jab.", "derruba": "Ele já espera a queda. Entre atrás de um golpe.",
+	"recua": "Você sai sempre para trás e ele já percebeu. Saia pelo lado.", "cobre": "Ele leu a sua guarda e está indo no corpo. Mexa a cabeça e devolva."}
 
 
 static func tape(w: GameWorld, subject: Fighter, rival := -1) -> Dictionary:
@@ -197,6 +202,9 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 			p.jogo = 0
 			p.distancia = 1
 			p.alvo = 0
+	elif e.minds[1 - i] != null and READ_TIP.has(e.minds[1 - i].obvious()):
+		evidence = "read"
+		response = I18n.t(READ_TIP[e.minds[1 - i].obvious()])
 	elif habits != null and not habits.key.is_empty() and b.counters < 3 and not (chase and habits.key in ["shell","slip"]):
 		evidence = habits.key
 		response = "%s · %d/%d. %s" % [I18n.t(DefenseRead.LABEL[evidence]), habits.matches, habits.attempts, I18n.t(DefenseRead.TIP[evidence])]

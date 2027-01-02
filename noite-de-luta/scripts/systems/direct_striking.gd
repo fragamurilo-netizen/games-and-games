@@ -266,6 +266,8 @@ func adjust(e: FightEngine, i: int, kind: String, zone: String) -> float:
 			var bait := _low_read if i == e.control_side else _checked
 			gain += .12 * clampf(bait, 0., 1.) * e._support(i)
 	if i == e.control_side:
+		if e.play_rules:
+			gain -= e.mind(1 - i).braced(e, 1 - i, kind)
 		if zone == "legs":
 			gain -= 0.115 * maxf(0.0,_low_read-0.70) * e._savvy(1-i)
 		return gain

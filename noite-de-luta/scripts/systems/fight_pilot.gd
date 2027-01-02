@@ -866,7 +866,11 @@ func _shift_weight(e: FightEngine, dt: float) -> void:
 ## à queda reduz tanto a exposição imediata quanto a pista para a próxima.
 func shot_read(e: FightEngine, i: int, linked: bool) -> float:
 	var habit := maxf(0.0, float(_shots[i]) - 0.45)
-	return habit * e._savvy(1 - i) * e._support(1 - i) * (0.25 if linked else 1.0)
+	var read := habit * (0.25 if linked else 1.0)
+	if i == side and e.play_rules:
+		# Já sabe que vem queda, mesmo escondida atrás da mão de sempre: o quadril sai junto com o golpe.
+		read += 0.75 * e.mind(1 - i).dives(e)
+	return read * e._savvy(1 - i) * e._support(1 - i)
 
 
 func _reject_entry(e: FightEngine, i: int, linked: bool) -> bool:
@@ -1329,6 +1333,10 @@ func _choose(e: FightEngine, i: int) -> String:
 		return e.boxe.tied(e, i)
 	var p: Dictionary = e.plans[i]
 	var roll := e.rng.randf()
+	if e.play_rules and e.pos != "solto" and float(e.s[side].fade) <= 0.0 and e.round_s - e.t > 2.0:
+		var known := e.mind(i).grapple(e, i, e.rng.randf())
+		if not known.is_empty():
+			return known
 	if e.pos == "chao":
 		# Preparar a entrada e apertar pela primeira vez leva cerca de 1,5 s.
 		var time_left := e.round_s - e.t
@@ -1521,6 +1529,11 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 	var lock := 0.92
 	fell = false
 	var linked: bool = _link[i] > 0.0 or from_angle
+	if i == side and e.play_rules:
+		if e.pos != "solto":
+			e.mind(opponent).saw_hold("clinch" if e.pos == "clinch" else ("cima" if i == e.top else "baixo"), a)
+		elif a in ["queda", "clinch"]:
+			e.mind(opponent).saw(e, opponent, a, false)
 	_link[i] = 0.0
 	if e.pos == "chao":
 		_mat(e, i, a)
@@ -1605,6 +1618,8 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 					_decide[opponent] = minf(_decide[opponent], 0.56 - 0.30 * e._savvy(opponent))
 		else:
 			_rival.observe(guard, e.t)
+			if e.play_rules:
+				e.mind(i).watched(e, i, a, guard, false)
 		_link[i] = 1.2
 		_last[i] = ""
 		_combo[i] = 0
@@ -1736,6 +1751,11 @@ func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 				_step.observe(e)
 			landed = hit
 			_striking.observe(e, i, a, hit)
+			if e.play_rules:
+				if i == side:
+					e.mind(opponent).saw(e, opponent, a, hit)
+				else:
+					e.mind(i).watched(e, i, command, guard, hit)
 			if i == side:
 				_rival.observe_strike(a, e.t)
 				if e.play_rules and _rival.reads(e, opponent) > 0.0:

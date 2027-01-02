@@ -281,6 +281,13 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	b.status = "feita"
 	if e != null and e.reel != null:
 		b.reel = e.reel.pack()
+	# Luta jogada: o que o rival aprendeu de quem jogou vira fita para o próximo adversário estudar.
+	if e != null:
+		for i in 2:
+			if e.minds[i] != null and not e.minds[i].off:
+				var tape: Dictionary = e.minds[i].tape()
+				if not tape.is_empty():
+					e.f[1 - i].vida["fita"] = tape
 	# Luta da equipe do jogador: o porquê do resultado, do lado dele (ver FightReading).
 	if e != null and not w.is_president():
 		var my_side := 0 if w.is_user_fighter(fa) else (1 if w.is_user_fighter(fb) else -1)

@@ -42,6 +42,17 @@ Branch `claude/project-thread-p09umv`. A versão e o código do APK não subiram
 - **Medindo no servidor.** Um quadro de 1,2 a 1,5 s aparece em geral uma vez por medição. A pilha mostra o tempo dentro da LLVM, que é o desenho por software (llvmpipe) gerando código para um shader. Com placa de vídeo esse passo não existe; falta confirmar num aparelho de verdade.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
 
+### A cabeça do rival
+
+Sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subiram. [Como funciona e como medir](CABECA_DO_RIVAL.md).
+
+- O rival da luta jogada guarda a luta inteira: como quem joga responde, por onde começa, em que compasso e o que tenta no
+  chão. Antes esquecia tudo a cada clinch, queda e round.
+- Explora o vício de cada um, arma iscas, larga o que não rende e aperta no fim de round parelho. Variar desfaz a leitura.
+- O canto avisa quando você foi lido, e o próximo rival da carreira estuda a fita (`vida.fita`).
+- Luta simulada e assistida não mudaram. Prova: `rival_mente_probe`.
+- Para repetir as provas do CI fora dele, use `CAGEPULSE_ATLETAS=referencia`. Sem ela, várias provas de corpo e passo falham à toa.
+
 ### Modo atleta (frente 9)
 
 - Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).
