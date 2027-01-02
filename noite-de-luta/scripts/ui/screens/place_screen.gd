@@ -58,6 +58,8 @@ var _speaker: RefCounted
 var _listener: RefCounted
 var _shade: ColorRect
 var _holding := false
+## Quanto ainda espera no escuro pela leitura do rosto dele.
+var _face_t := 1.8
 var _tier := 1
 
 
@@ -242,7 +244,9 @@ func _process(delta: float) -> void:
 	if _view == null or not is_visible_in_tree():
 		return
 	var step := minf(delta, 0.1)
-	if _shade.color.a > 0.0 and not _holding:
+	if _face_t > 0.0:
+		_face_t = 0.0 if Body.studied(_f) else _face_t - step
+	if _shade.color.a > 0.0 and not _holding and _face_t <= 0.0:
 		_shade.color.a = maxf(0.0, _shade.color.a - step * 1.9)
 	if not _queue.is_empty():
 		_queue_t -= step

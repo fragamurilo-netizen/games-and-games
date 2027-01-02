@@ -13,6 +13,7 @@ const Wall := preload("res://scripts/ui/amateur/wall_parts.gd")
 const Line := preload("res://scripts/ui/phone/phone_parts.gd")
 const Parts := preload("res://scripts/ui/home/home_parts.gd")
 const Words := preload("res://scripts/ui/home/home_words.gd")
+const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
 const STAGE := "res://scripts/ui/home/home_stage.gd"
 
 var _w: GameWorld
@@ -55,6 +56,7 @@ func setup(p: Dictionary) -> void:
 func on_show() -> void:
 	super.on_show()
 	_wake()
+	_read_ahead()
 
 
 func on_hide() -> void:
@@ -130,6 +132,14 @@ func _live() -> bool:
 	return AppSettings.only_3d() and not AppSettings.no_rigs and UILayout.side_by_side() and DisplayServer.get_name() != "headless" and ResourceLoader.exists(STAGE)
 
 
+## Quem ele vai encontrar na academia e na luta já chega lá com o rosto lido.
+func _read_ahead() -> void:
+	if _f == null or AppSettings.no_rigs:
+		return
+	var b := Rt.bout(_w, _f)
+	Body.study([_f, Rt.rival(_w, _f, b) if b != null else null] + Day.mates(_w, _f, 3))
+
+
 ## Abre com a foto e, com a tela já de pé, monta a academia atrás dela.
 func _wake() -> void:
 	if not _live() or _stage != null or _f == null:
@@ -137,6 +147,10 @@ func _wake() -> void:
 	_asked += 1
 	var turn := _asked
 	for i in 3:
+		await get_tree().process_frame
+	# O rosto dele sai do retrato: na primeira vez a foto de trás segura a tela até a leitura acabar.
+	var late := Time.get_ticks_msec() + 2000
+	while is_inside_tree() and not Body.studied(_f) and Time.get_ticks_msec() < late:
 		await get_tree().process_frame
 	if turn != _asked or not is_inside_tree() or not is_visible_in_tree():
 		return
