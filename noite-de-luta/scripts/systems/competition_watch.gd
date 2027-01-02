@@ -207,7 +207,7 @@ static func _event(w: GameWorld, ev: FightEvent, mode: String, div: String, pinn
 			line = I18n.t("%s venceu %s") % [winner.short_name(), (b if winner == a else a).short_name()]
 		line += " · " + String(best.result.get("method",""))
 	else:
-		line += " · " + GameWorld.fight_date_text(ev.week, false)
+		line += " · " + GameWorld.fight_date_text(ev.week, false, ev.weekday())
 	if title(best):
 		line = I18n.t("Cinturão") + " • " + line
 	return {"text":event_name + " • " + line, "ids":[a.id,b.id], "score":score}

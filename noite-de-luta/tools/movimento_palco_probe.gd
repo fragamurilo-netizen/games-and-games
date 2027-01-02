@@ -114,6 +114,7 @@ func _measure(w: GameWorld, fa: Fighter, seconds: float) -> Dictionary:
 	var last_head := Vector3.INF
 	var air := [false, false]
 	var doing := 0
+	var tall := []
 	e.begin_round()
 	while guard < seconds * 60.0 and real < seconds * 6.0 and e.round_live:
 		if not st.holding():
@@ -153,7 +154,7 @@ func _measure(w: GameWorld, fa: Fighter, seconds: float) -> Dictionary:
 		var feet := p[TO + lead] - p[TO + rear]
 		sum.comp += absf(feet.dot(front)) / u
 		sum.larg += absf(feet.dot(side)) / u
-		sum.altura += p[HIP].y / u / (rig.thigh_length + rig.shin_length)
+		tall.append(p[HIP].y / u / (rig.thigh_length + rig.shin_length))
 		sum.dist += (q[HIP] - p[HIP]).length() / u
 		if last_hip < INF:
 			sum.quica += absf(p[HIP].y - last_hip) / u * 60.0
@@ -173,6 +174,9 @@ func _measure(w: GameWorld, fa: Fighter, seconds: float) -> Dictionary:
 		n += 1
 	for k: String in sum:
 		sum[k] = float(sum[k]) / maxf(1.0, n)
+	# A altura da base é a do meio das medidas: a troca de nível e o passo largo abaixam o corpo, e não são a base.
+	tall.sort()
+	sum.altura = float(tall[tall.size() / 2]) if not tall.is_empty() else 0.0
 	sum.passos = float(sum.passos) * 60.0
 	sum.fintas = float(sum.fintas) * 3600.0
 	sum["quadros"] = n

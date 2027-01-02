@@ -5,7 +5,7 @@ const View := preload("res://scripts/ui/gym3d/place_view.gd")
 const Pad := preload("res://scripts/ui/gym3d/walk_pad.gd")
 const Gym := preload("res://scripts/ui/gym3d/place_gym.gd")
 const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 const DRILLS := {"saco": ["saco", "res://scripts/ui/gym3d/drill_bag.gd"], "manopla": ["tatame", "res://scripts/ui/gym3d/drill_mitts.gd"], "forca": ["forca", "res://scripts/ui/gym3d/drill_lift.gd"],
 	"corrida": ["corrida", "res://scripts/ui/gym3d/drill_run.gd"], "sprawl": ["tatame", "res://scripts/ui/gym3d/drill_sprawl.gd"], "video": ["video", "res://scripts/ui/gym3d/drill_tape.gd"]}
 var out_dir := "user://lab"
@@ -58,14 +58,17 @@ func _ready() -> void:
 			view.drive = Vector2(0.0, -1.0)
 			for i in 26:
 				view._process(0.034)
+				await get_tree().physics_frame
 			await snap("t%d-andando" % tier)
 			view.drive = Vector2(0.8, -0.5)
 			for i in 26:
 				view._process(0.034)
+				await get_tree().physics_frame
 			await snap("t%d-virando" % tier)
 			view.drive = Vector2.ZERO
 			for i in 30:
 				view._process(0.034)
+				await get_tree().physics_frame
 			await snap("t%d-parado" % tier)
 		"teste":
 			for i in 3:

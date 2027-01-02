@@ -101,7 +101,7 @@ func _mount() -> void:
 	_stale = -1.0
 	_clock = 0.0
 	_clear()
-	_f = Fighter.from_dict((_who if _who != null else sample("m")).to_dict())
+	_f = Workshop.double_of(_who if _who != null else sample("m"))
 	NightDesign.put_on(_f, _data)
 	var foe := partner(_f)
 	_stage = FightStage2D.new()

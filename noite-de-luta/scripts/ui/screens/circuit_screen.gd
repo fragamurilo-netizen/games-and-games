@@ -121,7 +121,7 @@ static func _key(pick: Dictionary) -> String:
 
 func _poster(w: GameWorld, f: Fighter, opp: Fighter, ev: FightEvent) -> Control:
 	var p := FightPoster.of_pair(w, f, opp, RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), Matchmaker.division_short(opp.division), OrgLook.of_event(w, ev))
-	p.date = GameWorld.fight_date_text(ev.week, false)
+	p.date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
 	p.place = ev.city
 	return HubKit.sized(p, true).meet()
 
@@ -151,7 +151,7 @@ func _letters(w: GameWorld, f: Fighter) -> Control:
 			continue
 		var sid := OfferRead.set_of(offer)
 		if sid < 0:
-			lines.append(ProgrammeLine.make(I18n.t("Proposta: %s") % opp.short_name(), GameWorld.fight_date_text(ev.week, false), UIManager.push.bind("offer", {"id": offer.id})))
+			lines.append(ProgrammeLine.make(I18n.t("Proposta: %s") % opp.short_name(), GameWorld.fight_date_text(ev.week, false, ev.weekday()), UIManager.push.bind("offer", {"id": offer.id})))
 		elif not sets.has(sid):
 			sets[sid] = true
 			lines.append(ProgrammeLine.make(I18n.t("Comparar propostas"), f.short_name(), UIManager.push.bind("offer_set", {"set": sid})))

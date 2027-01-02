@@ -1,13 +1,14 @@
 class_name StudioBody
 extends StudioStage
-## O atleta no estúdio, em guarda: calção e rosto. Arrastar de lado gira, a roda do mouse aproxima. Com uma
+## O atleta no estúdio, em guarda, para o calção (o rosto tem o dele, StudioFace). Arrastar de lado gira, a roda do mouse aproxima. Com uma
 ## camada do calção aberta (`hold`), arrastar leva a camada em vez de girar.
 
 ## Quanto a mão andou com uma camada aberta, em decímetros no pano.
 signal moved(by: Vector2)
 
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-## Onde a câmera olha e quantos decímetros cabem na altura do quadro.
+## Onde a câmera olha e quantos decímetros cabem na altura do quadro. Depois deles pode vir o eixo do giro, para a frente e
+## para o lado (sem ele, o meio do corpo).
 const FRAMES := {"corpo": [9.0, 19.5], "calcao": [9.6, 9.2], "perto": [8.6, 6.4], "rosto": [15.9, 4.2], "busto": [14.6, 7.0]}
 
 var frame := "calcao":
@@ -22,6 +23,7 @@ var zoom := 1.0
 
 var _kind := ""
 var _data := {}
+var _box: SubViewportContainer
 var _view: SubViewport
 var _cam: Camera3D
 var _lamps: Node3D
@@ -61,15 +63,15 @@ func show_scene(key: String) -> void:
 
 
 func _ready() -> void:
-	var box := SubViewportContainer.new()
-	box.stretch = true
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_box = SubViewportContainer.new()
+	_box.stretch = true
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_box)
+	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view = SubViewport.new()
 	_view.own_world_3d = true
 	_view.handle_input_locally = false
-	box.add_child(_view)
+	_box.add_child(_view)
 	_cam = Camera3D.new()
 	_view.add_child(_cam)
 	_lamps = Studio.lighting(_view, _cam)
@@ -88,13 +90,14 @@ func wear(kind: String, data: Dictionary) -> void:
 
 func _draft() -> Fighter:
 	var f := _who if _who != null and scene == "" else sample(scene)
-	var out := Fighter.from_dict(f.to_dict())
-	match _kind:
-		"calcao":
-			out.look["calcao"] = ShortsDesign.clean(_data)
-		"rosto":
-			FaceDesign.put_on(out, _data)
+	var out := Workshop.double_of(f)
+	out.look["calcao"] = ShortsDesign.clean(_data)
 	return out
+
+
+## O que refaz a cabeça, e não só o pano.
+func _face_mark(_f: Fighter) -> int:
+	return 0
 
 
 ## Cor e desenho trocam só o pano; corte, comprimento e luva refazem o corpo, com a mão já parada.
@@ -102,12 +105,12 @@ func _dress(quick: bool) -> void:
 	var f := _draft()
 	var rig := Studio._studio_rig(_world, f)
 	var key := hash([f.id, f.sex, rig.kit_cut, rig.kit_length, rig.kit_fit, rig.kit_fabric, rig.glove, scene])
-	var face := hash(RealPhotos.model_look(f, _world)) if _kind == "rosto" else 0
+	var face := _face_mark(f)
 	if not is_instance_valid(_model) or key != _mesh_key and not quick or face != _face_key and not quick:
 		_build(f)
 	elif key != _mesh_key or face != _face_key:
 		_rig = rig
-		_rebuild = 0.16
+		_rebuild = 0.16 if face == _face_key else 0.3
 		return
 	else:
 		_rig = rig
@@ -195,6 +198,8 @@ func _look() -> void:
 	# No quadro em pé e estreito, a largura manda: os dois lados do calção cabem.
 	tall = maxf(tall, float(_now[1]) * k * 0.62 / zoom * view.y / maxf(1.0, view.x))
 	var target := Vector3(0.0, _model.position.y + float(_now[0]) * k, 0.0)
+	if _now.size() > 3:
+		target += Vector3(float(_now[2]), 0.0, float(_now[3])) * k
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_cam.fov = 13.0
 	_cam.current = true
@@ -223,8 +228,13 @@ func _process(delta: float) -> void:
 			_shoot()
 	if _now != _aim and not _now.is_empty():
 		var k := 1.0 if AppSettings.reduce_motion else 1.0 - exp(-delta * 9.0)
-		_now = [lerpf(_now[0], _aim[0], k), lerpf(_now[1], _aim[1], k)]
-		if absf(float(_now[0]) - float(_aim[0])) + absf(float(_now[1]) - float(_aim[1])) < 0.01:
+		var gap := 0.0
+		_now.resize(maxi(_now.size(), _aim.size()))
+		for i in _now.size():
+			var goal := float(_aim[i]) if i < _aim.size() else 0.0
+			_now[i] = lerpf(0.0 if _now[i] == null else float(_now[i]), goal, k)
+			gap += absf(float(_now[i]) - goal)
+		if gap < 0.01:
 			_now = _aim.duplicate()
 		_look()
 	elif _spin and not hold and not AppSettings.reduce_motion and is_instance_valid(_model) and is_visible_in_tree():

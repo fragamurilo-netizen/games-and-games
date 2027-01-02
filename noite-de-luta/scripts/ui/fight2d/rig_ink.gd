@@ -60,7 +60,7 @@ static func for_face(face: Dictionary) -> Array:
 	var eth := int(face.get("eth", 0))
 	var base := pieces(int(face.get("ink_seed", 0)), int(face.get("body_tat", 0)), int(face.get("tattoo", 0)),
 		bool(face.get("fem", false)), int(face.get("age", 27)), eth == FaceGen.E_PAC or eth == FaceGen.E_MEL)
-	return InkStudio.compose(face, base)
+	return InkStudio.compose(face, base) + InkCatalog.pieces(face.get("ink_free", []), int(face.get("age", 27)), bool(face.get("fem", false)))
 
 
 static func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
@@ -147,6 +147,46 @@ static func prepare(items: Array, fade: float, dark: float) -> Dictionary:
 	return {"items": out, "hw": box.size.x / maxf(0.1, box.size.y)}
 
 
+## Peça do catálogo (`InkCatalog`) na figura de lado: uma grade de pontos com a densidade da gravura em cada um, no formato das
+## fitas. A faixa que dá a volta mostra só a metade que está de frente. "half": meia altura em centímetros.
+static func plate(pc: Dictionary, dark: float) -> Dictionary:
+	var art := InkPlate.image(InkPlate.plate_of(pc), 1)
+	if art == null:
+		return {}
+	var size := InkPlate.size_cm(pc, art)
+	if InkPlate.wraps(pc):
+		size = Vector2(Body3D.INK_GIRTH.get(pc.z, 32.0) * 0.5, art.get_height() * float(pc.cm) / art.get_width())
+		art = art.get_region(Rect2i(art.get_width() / 4, 0, art.get_width() / 2, art.get_height()))
+	var k := sqrt(960.0 / maxf(1.0, size.x * size.y))
+	var nx := clampi(roundi(size.x * k), 6, 110)
+	var ny := clampi(roundi(size.y * k), 6, 110)
+	var small := art.duplicate() as Image
+	small.resize(nx, ny, Image.INTERPOLATE_LANCZOS)
+	if pc.get("flip", false):
+		small.flip_x()
+	var fade := float(pc.get("fade", 0.2))
+	var strength := (0.92 - 0.3 * fade) * (1.0 - 0.15 * dark)
+	var ink := InkPlate.ink_of(pc, 0.0, true)
+	var mul := Color8(ink.x, ink.y, ink.z)
+	var turn := float(pc.get("angle", 0.0))
+	var p := PackedVector2Array()
+	var m := PackedColorArray()
+	var half := size.y * 0.5
+	var hw := 0.01
+	for j in ny - 1:
+		for i in range(-1, nx + 1):
+			# A primeira e a última coluna repetem para a fita pular de linha sem riscar a pele.
+			var x := clampi(i, 0, nx - 1)
+			for y: int in [j, j + 1]:
+				if i < 0 and y > j or i == nx and y == j:
+					continue
+				var v := Vector2(((x + 0.5) / nx - 0.5) * size.x, ((y + 0.5) / ny - 0.5) * size.y).rotated(turn) / half
+				hw = maxf(hw, absf(v.x))
+				p.append(v)
+				m.append(Color(mul, small.get_pixel(x, y).a * strength))
+	return {"items": [], "plate": true, "p": p, "m": m, "hw": hw, "half": half}
+
+
 ## Polígono que se vê inteiro do próprio centro (a maioria: pena, folha, dente, losango): vira um
 ## leque, com um terço dos vértices dos triângulos soltos.
 static func _star_shaped(q: PackedVector2Array) -> bool:
@@ -172,7 +212,8 @@ static func _star_shaped(q: PackedVector2Array) -> bool:
 ## `budget`: a vista 3D assa uma vez só, numa textura, e pode guardar o desenho inteiro.
 static func bake(prep: Dictionary, px: float, zone: String = "", budget := BUDGET) -> Dictionary:
 	var items: Array = prep.get("items", [])
-	if items.is_empty() or px <= 0.0:
+	var art: bool = prep.get("plate", false)
+	if items.is_empty() and not art or px <= 0.0:
 		return {}
 	var spacing := 1.1
 	var small := 0.8
@@ -181,8 +222,8 @@ static func bake(prep: Dictionary, px: float, zone: String = "", budget := BUDGE
 			break
 		spacing *= 1.35
 		small *= 1.25
-	var p := PackedVector2Array()
-	var m := PackedColorArray()
+	var p: PackedVector2Array = prep.p.duplicate() if art else PackedVector2Array()
+	var m: PackedColorArray = prep.m.duplicate() if art else PackedColorArray()
 	for it: Dictionary in items:
 		match int(it["k"]):
 			InkArt.STROKE:
@@ -214,7 +255,7 @@ static func bake(prep: Dictionary, px: float, zone: String = "", budget := BUDGE
 			edge -= 0.14 * u
 		if m[i].a > 0.0:
 			var col := m[i]
-			col.a *= edge * (0.36 + 0.64 * InkArt.density(v))
+			col.a *= edge * (1.0 if art else 0.36 + 0.64 * InkArt.density(v))
 			m[i] = col
 		p[i] = v
 	return {"p": p, "m": m}

@@ -12,6 +12,10 @@ const SAY := {
 			"Duzentas vezes o mesmo jab. Amanhã tem mais duzentas."],
 		"venceu": ["Mandaram descansar uma semana. Aguentei três dias.", "Voltei para arrumar o que quase deu errado na luta."],
 		"perdeu": ["Segunda-feira. Mesma porta, mesmo saco, outra cabeça.", "Revi a luta quatro vezes. Hoje comecei a consertar."],
+		"inscrito": ["Três rounds de três minutos. Parece pouco até chegar o segundo.", "Caneleira emprestada. Ela já ganhou mais medalha do que eu.",
+			"Cinquenta entradas de queda seguidas. A cinquenta e uma saiu."],
+		"medalha": ["Medalha na gaveta, luva na mão. Segunda-feira é igual para todo mundo."],
+		"sem": ["Voltei na segunda. O saco de pancada não perguntou nada.", "Anotei três erros na viagem de volta. Hoje comecei pelo primeiro."],
 		"machucado": ["O que não dói, treina.", "O médico disse repouso. Não disse repouso do outro lado do corpo."],
 		"resposta": ["Minha resposta está no vídeo.", "Enquanto uns digitam, outros treinam."]},
 	"fas": {
@@ -21,6 +25,9 @@ const SAY := {
 			"Quem começou a treinar este ano? Qual foi a primeira coisa que doeu?"],
 		"venceu": ["Li tudo o que vocês escreveram. Levei dois dias. Obrigad{o|a}.", "Essa foi de quem gritou até perder a voz."],
 		"perdeu": ["Não vou sumir. Obrigad{o|a} a quem ficou.", "Li os recados bons e os ruins. Os ruins eu colei na parede do treino."],
+		"inscrito": ["Campeonato chegando. Quem mora perto do ginásio guarda um lugar e um grito.", "Me perguntaram quanto eu ganho para lutar. Uma medalha, se der certo."],
+		"medalha": ["Obrigad{o|a} a quem gritou na arquibancada de cimento. Eu ouvi cada um."],
+		"sem": ["Não deu. Obrigad{o|a} a quem ficou comigo até fecharem o ginásio."],
 		"machucado": ["Me contem alguma coisa boa. O médico me proibiu de quase tudo."]},
 	"humor": {
 		"luta": ["Dieta de hoje: alface, água e raiva.", "Sonhei com uma pizza. Acordei chorando e meio quilo mais leve.",
@@ -29,6 +36,9 @@ const SAY := {
 			"Aprenda comigo a perder a chave do carro em três movimentos."],
 		"venceu": ["O rosto está inchado, mas é de alegria. E de cotovelada.", "Comi um sanduíche do tamanho do meu antebraço. Recomendo ganhar luta."],
 		"perdeu": ["Calma, gente, eu estou bem. Quem apanhou esta noite foi o travesseiro."],
+		"inscrito": ["Vendo tudo o que tem na minha geladeira. Motivo: balança.", "A caneleira do campeonato é tamanho único. O meu pé não sabia."],
+		"medalha": ["Dormi de medalha. Acordei com a marca dela na cara."],
+		"sem": ["Viajei horas para descobrir que o chão daquele ginásio é gelado."],
 		"resposta": ["Mostrei para a minha avó o que {opp} falou. Ela riu antes de mim.", "{opp} falou de mim de novo. Vou começar a cobrar aluguel."]},
 	"provocar": {
 		"luta": ["{opp}, come bem esta semana. Depois vai ser de canudinho.", "Assisti às lutas de {opp}. Em velocidade dobrada, para não dormir.",
@@ -41,7 +51,14 @@ const SAY := {
 		"luta": ["Última folga antes da semana da luta. A cama daqui nunca fez dieta.", "Em casa ninguém pergunta da luta. Perguntam do lixo."],
 		"livre": ["Domingo de família. Perdi no dominó e ainda lavei a louça.", "O melhor corner que eu já tive fica nesta cozinha."],
 		"venceu": ["Cheguei em casa e me mandaram tirar o sapato. A fama acabou na porta."],
-		"perdeu": ["Aqui ninguém conta round. Eu precisava disso."]},
+		"perdeu": ["Aqui ninguém conta round. Eu precisava disso."],
+		"inscrito": ["Ensaiei a entrada no corredor de casa. Ninguém se impressionou."],
+		"medalha": ["A medalha já tem dono aqui em casa. Não sou eu."],
+		"sem": ["Cheguei sem medalha. O prato veio cheio do mesmo jeito."]},
+	"podio": {
+		"1": ["Acordei cedo a vida inteira por causa de cinco minutos em cima de uma caixa.", "Para quem perguntou se valia a pena treinar de graça.", "Essa vai para a parede da academia. O prego já está lá."],
+		"2": ["Prata. Chorei cinco minutos e já quero a próxima.", "Faltou uma luta. Ela ainda vai ouvir falar de mim."],
+		"3": ["Bronze, joelho inchado e o melhor sanduíche da minha vida.", "Terceiro lugar no pódio e {primeiro|primeira} na fila do gelo."]},
 	"marca": {
 		"livre": ["{brand} está comigo desde o treino das seis. Obrigad{o|a} pela confiança.", "Chegou caixa da {brand}. Abri com a delicadeza de sempre: cotovelada.",
 			"Não indico o que não uso. {brand}, eu uso."]},
@@ -64,6 +81,9 @@ const CROWD := {
 	"casa": [["Cadê a luta?", "Bonita a cortina."],
 		["Que família linda.", "Lavou a louça direito?", "Gente como a gente.", "Essa cozinha tem cheiro de comida boa."],
 		["Chorei com essa foto.", "É por isso que eu torço por você.", "Todo mundo queria almoçar aí.", "Melhor foto do seu perfil."]],
+	"podio": [["Parabéns.", "Qual campeonato é esse?"],
+		["Que orgulho!", "Eu estava lá!", "De onde é essa academia?", "Cabe mais medalha nesse pescoço.", "Meu filho quer saber se é de chocolate."],
+		["Anota esse nome.", "Vi lutar de manhã, vi lutar à tarde e quem cansou fui eu.", "Daqui a cinco anos eu mostro este post para todo mundo.", "Isso já dá para vender ingresso."]],
 	"marca": [["Mais um anúncio.", "Deixei de seguir."],
 		["Tem cupom?", "Uso também, aprovo.", "Pelo menos essa é boa."],
 		["Comprei na hora.", "A única propaganda que eu assisto até o fim."]],
@@ -75,6 +95,7 @@ const WANT := {
 	"fas": ["Responde a gente uma vez na vida!", "Abre uma caixa de perguntas.", "Mandei mensagem há três meses e ainda espero.", "Conversa com a torcida, vai."],
 	"humor": ["Saudade de quando você postava besteira.", "Este perfil está sério demais.", "Faz a gente rir, a semana está difícil.", "Conta aquela história engraçada do vestiário."],
 	"provocar": ["E {opp}, vai ficar por isso mesmo?", "Fala de {opp}, por favor!", "Queria ver você colocando {opp} no lugar.", "Ninguém vai cutucar {opp}?"],
+	"podio": ["Cadê a foto da medalha?", "Mostra esse pódio!", "Soube do campeonato pela sua família. Posta!"],
 	"casa": ["Como é a sua casa? Mostra a família!", "Queria ver sua vida fora da academia.", "Quem cozinha aí na sua casa?", "Posta o domingo, não só a segunda."],
 }
 

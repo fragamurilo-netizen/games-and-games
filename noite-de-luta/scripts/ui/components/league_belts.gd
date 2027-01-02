@@ -265,7 +265,7 @@ static func _dates(w: GameWorld, run: Draw, div: String, year: int) -> Control:
 			var b := w.bout(int(m.get("bt", -1)))
 			var ev := w.event(b.event_id) if b != null and b.status != "cancelada" else null
 			if ev != null and when == "":
-				when = "%s, %s" % [GameWorld.fight_date_text(ev.week, false), ev.city]
+				when = "%s, %s" % [GameWorld.fight_date_text(ev.week, false, ev.weekday()), ev.city]
 		if when == "":
 			when = Circuit.stage_date(w, year, div, key)
 		out.append([I18n.t(String(Leagues.STAGE_NAMES[key])), when if when != "" else I18n.t("A definir")])

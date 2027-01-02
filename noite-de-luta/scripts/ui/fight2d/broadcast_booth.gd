@@ -7,12 +7,14 @@ extends Node
 ## Quem fala: uma voz por vez. Cada fala tem um peso; a de peso bem maior corta a que está no ar, a de peso parecido
 ## espera a vez por um instante e, se envelhecer, some. O comentarista entra depois do lance ou quando a luta esfria.
 const Voices := preload("res://scripts/ui/fight2d/booth_voices.gd")
+const Story := preload("res://scripts/ui/fight2d/booth_story.gd")
 ## Dupla fictícia, igual em todas as ligas.
 const CREW := ["Téo Brandão", "Davi Serrano"]
 const HEAD := {"forte": 3, "abalou": 6, "kd": 8, "nocaute": 9, "tko": 9, "tko_medico": 9, "finaliza": 9, "dormiu": 9, "encaixou": 7, "escapou": 7,
 	"campeao": 9, "vence": 8, "defende": 8, "empate": 8, "decisao": 8, "fim_round": 7, "aperta": 5, "chute_alto": 4, "giratorio": 4, "contra": 3,
 	"serie": 4, "queda": 5, "raspa": 5, "costas": 5, "montada": 5, "dez": 5, "r1": 6, "r2": 6, "r3": 6, "r4": 6, "r5": 6, "rx": 6, "r_ultimo": 6,
-	"gnp_forte": 4, "sobreviveu": 6, "entra": 5, "abre_titulo": 5, "abre_principal": 5, "abre": 5, "reprise": 5, "medico": 6}
+	"gnp_forte": 4, "sobreviveu": 6, "entra": 5, "abre_titulo": 5, "abre_principal": 5, "abre": 5, "reprise": 5, "medico": 6, "minuto_final": 6,
+	"s_precisa": 4}
 const QUIET := 3.0
 const REST := {"chao": 19.0, "chao_c": 16.0, "clinch_c": 14.0, "papo": 15.0, "estudo": 20.0}
 
@@ -66,9 +68,17 @@ var _muted := false
 var _women := false
 var _names: Array[String] = ["", ""]
 var _bout := {}
+## O que a mesa ainda não contou: da luta (`abre_*`) e de cada atleta (`conta_*`).
+var _facts: Array = []
+var _fact_at := 0.0
+var _tales: Array = [[], []]
+## O que só se diz uma vez na luta inteira.
+var _once := {}
+var _opened := false
 
 
-## `bout`: {title, main, rival, rematch, home, unbeaten, styles: [grupo, grupo], reach} — o que a mesa já sabe antes da luta.
+## `bout`: {title, main, styles: [grupo, grupo], favorite, pair: [chaves da luta], tales: [[chaves do vermelho], [do azul]]} é o
+## que a mesa já sabe antes da luta (`brief`, `booth_story.gd`).
 static func attach(to: FightStage2D, names: Array, women: bool, bout: Dictionary) -> BroadcastBooth:
 	var booth := BroadcastBooth.new()
 	booth.name = "Cabine"
@@ -76,6 +86,8 @@ static func attach(to: FightStage2D, names: Array, women: bool, bout: Dictionary
 	booth._names = [String(names[0]), String(names[1])]
 	booth._women = women
 	booth._bout = bout
+	booth._facts = (bout.get("pair", []) as Array).duplicate() if bout.has("pair") else Story.pair(null, null, bout)
+	booth._tales = (bout.get("tales", [[], []]) as Array).duplicate(true)
 	to.add_child(booth)
 	to.ring_voice.booth = booth
 	to.event_shown.connect(booth._on_event)
@@ -263,15 +275,17 @@ func _serve() -> void:
 ## Entradas, reprises, silêncios e o resultado: nada disso é lance do motor.
 func _watch(delta: float) -> void:
 	if stage._walk_on() and stage._wk != null:
+		if stage._wk.opening():
+			# A casa por cima, antes do primeiro atleta: o narrador diz que luta é.
+			_open_show()
 		var who: int = stage._wk.who()
 		if who != _walker and stage._wk.local_t() > 1.2:
-			var first := _walker < 0
 			_walker = who
-			if first:
-				_open_show()
+			_open_show()
 			say("entra", who, 9.0)
-			say("entra_c", -1, 12.0, 6.0)
-			say("entra_d", -1, 4.0, 15.0)
+			# Depois do nome, a história de quem está entrando.
+			say(_tale(who, "entra_c"), -1, 12.0, 5.4)
+			say(_tale(who, "entra_d"), -1, 7.0, 14.0)
 	var replaying: bool = stage.in_replay()
 	if replaying and not _was_replay:
 		_wait.clear()
@@ -310,27 +324,31 @@ func _watch(delta: float) -> void:
 
 
 func _open_show() -> void:
+	if _opened:
+		return
+	_opened = true
 	say("abre_titulo" if _bout.get("title", false) else ("abre_principal" if _bout.get("main", false) else "abre"), -1, 4.0)
 
 
-## O que a mesa conta antes do primeiro gongo, uma vez só.
+## A próxima história do atleta que a mesa ainda não contou; sem ela, a fala geral.
+func _tale(side: int, otherwise: String) -> String:
+	if not _on():
+		return otherwise
+	var mine: Array = _tales[side]
+	while not mine.is_empty():
+		var key := String(mine.pop_front())
+		# A mesma história não se conta dos dois, e só entra o que está gravado neste idioma.
+		if not _once.has(key) and _bank.lines.has(key):
+			_once[key] = true
+			return key
+	return otherwise
+
+
+## O que a mesa conta dos dois antes do primeiro gongo. O resto fica para quando a luta esfriar.
 func _preview() -> void:
-	var facts: Array[String] = []
-	if _bout.get("rival", false):
-		facts.append("abre_rival")
-	elif _bout.get("rematch", false):
-		facts.append("abre_revanche")
-	if _bout.get("unbeaten", false):
-		facts.append("abre_invicto")
-	if _bout.get("home", false):
-		facts.append("abre_casa")
-	if _bout.get("reach", false):
-		facts.append("estilo_alcance")
-	var kinds: Array = _bout.get("styles", [])
-	if kinds.size() == 2:
-		facts.append("estilo_misto" if kinds[0] != kinds[1] else ("estilo_chao" if kinds[0] == "chao" else "estilo_trocacao"))
-	if not facts.is_empty():
-		say(facts[0], -1, 6.0, 0.4)
+	if not _facts.is_empty():
+		_fact_at = _now
+		say(_facts.pop_front(), -1, 6.0, 0.4)
 
 
 func _say_replay() -> void:
@@ -352,6 +370,10 @@ func _fill() -> void:
 	if stage._act.get("intro", false):
 		return
 	_idle = 0.0
+	if _round <= 2 and not _facts.is_empty() and _now - _fact_at > 42.0 and _idle_fight() and String(stage.st.get("pos", "")) == "solto":
+		_fact_at = _now
+		say(_facts.pop_front(), -1, 1.0)
+		return
 	if _now - _analyst_at > 7.0:
 		var pick := _analysis()
 		if pick.size() == 2:
@@ -413,10 +435,33 @@ func _analysis() -> Array:
 			_said["trail"] = 1 - ahead
 	elif int(a.get("g", 0)) + int(b.get("g", 0)) >= 14 and absi(gap) <= 2:
 		out.append(["s_igual", -1])
+	for item: Array in _rare():
+		if not _once.has(item[0]):
+			_once[item[0]] = true
+			return item
 	for item: Array in out:
 		if not _said.has(item[0]):
 			return item
 	return []
+
+
+## O que muda a luta e se diz uma vez só: corte, queda na lona, campeão em perigo, quem já não vence nos pontos.
+func _rare() -> Array:
+	var out := []
+	var sum := total()
+	var behind := 0 if sum[1] - sum[0] >= 2 else (1 if sum[0] - sum[1] >= 2 else -1)
+	if behind >= 0 and _round == stage.round_total():
+		out.append(["s_precisa", behind])
+	elif behind >= 0 and _bout.get("title", false) and bool((stage._info[behind] as Dictionary).get("champ", false)):
+		out.append(["s_campeao", -1])
+	for i in 2:
+		if int((stage._stat[i] as Dictionary).get("kd", 0)) >= 1 and _now - float(flash.get("at", -99.0)) > 20.0:
+			out.append(["s_kd", -1])
+		if stage.rigs[i].cut > 0.42:
+			out.append(["s_corte", -1])
+	if float(stage.stamina[0]) < 0.38 and float(stage.stamina[1]) < 0.38:
+		out.append(["s_cansados", -1])
+	return out
 
 
 ## O que a mesa sabe da luta antes do gongo.
@@ -427,15 +472,37 @@ static func brief(w: GameWorld, bout: Bout) -> Dictionary:
 	var kinds: Array = []
 	for f: Fighter in [a, b]:
 		kinds.append("chao" if Styles.family(f.base) == "agarrada" else "trocacao")
+	# Numa luta já feita a ficha é a de depois: sequência e invencibilidade não valem mais como "antes".
+	var fresh := bout.status != "feita"
 	var unbeaten := false
 	for f: Fighter in [a, b]:
-		unbeaten = unbeaten or (int(f.record.get("l", 0)) == 0 and int(f.record.get("w", 0)) >= 5)
-	var edge := OfferRead.chance(a, b)
-	return {"title": bout.title or bout.interim or not bout.belt.is_empty(), "main": bout.main_event,
-		"rival": Rivalry.heat(w, a, b) >= Rivalry.NAMED, "rematch": not Rivalry.h2h_text(a, b.id).is_empty(),
-		"home": ev != null and a.nation != b.nation and ev.nation in [a.nation, b.nation], "unbeaten": unbeaten,
-		"styles": kinds, "reach": absi(a.reach_cm - b.reach_cm) >= 11,
-		"favorite": "0" if edge >= 0.72 else ("1" if edge <= 0.28 else "")}
+		unbeaten = unbeaten or (fresh and int(f.record.get("l", 0)) == 0 and int(f.record.get("w", 0)) >= 5)
+	var edge := OfferRead.chance(a, b, w)
+	var belt := bout.title or bout.interim or not bout.belt.is_empty()
+	var away := ev != null and a.nation != b.nation
+	var ranks := [Rankings.rank_at(w, a, bout.division), Rankings.rank_at(w, b, bout.division)]
+	var ages := [w.age_of(a), w.age_of(b)]
+	var missed: Array = bout.weigh.get("missed", [])
+	var tales: Array = []
+	for i in 2:
+		var f: Fighter = [a, b][i]
+		tales.append(Story.of(f, {"week": w.week, "age": ages[i], "rank": ranks[i], "title": belt, "home": away and ev.nation == f.nation,
+			"missed": f.id in missed, "late": bout.short_notice == f.id, "fresh": fresh}))
+	return {"title": belt, "main": bout.main_event, "styles": kinds, "favorite": "0" if edge >= 0.72 else ("1" if edge <= 0.28 else ""), "tales": tales,
+		"pair": Story.pair(a, b, {"farpas": String(bout.press.get("k", "")) == "provocar", "rival": Rivalry.heat(w, a, b) >= Rivalry.NAMED,
+			"rematch": not Rivalry.h2h_text(a, b.id).is_empty(), "title": belt, "ranks": ranks, "unbeaten": unbeaten, "ages": ages,
+			"home": away and ev.nation in [a.nation, b.nation], "reach": absi(a.reach_cm - b.reach_cm) >= 11, "styles": kinds})}
+
+
+## O mesmo no boxe, onde a mesa só tem a ficha de cada um.
+static func ring_brief(w: GameWorld, a: Fighter, b: Fighter, belt: bool, fresh: bool) -> Dictionary:
+	var tales: Array = []
+	var ages := [w.age_of(a), w.age_of(b)]
+	for i in 2:
+		tales.append(Story.of([a, b][i], {"week": w.week, "age": ages[i], "fresh": fresh}))
+	var d := {"title": belt, "styles": ["trocacao", "trocacao"], "ages": ages, "reach": absi(a.reach_cm - b.reach_cm) >= 11}
+	d.merge({"pair": Story.pair(a, b, d), "tales": tales})
+	return d
 
 
 # --- Os lances ----------------------------------------------------------------------------------
@@ -631,7 +698,7 @@ func _on_clock(left: int) -> void:
 		return
 	if left <= 60 and left > 50 and not _said.has("minuto"):
 		_said["minuto"] = true
-		say("minuto", -1, 4.0)
+		say("minuto_final" if _round == stage.round_total() and _round > 1 else "minuto", -1, 4.0)
 	elif left <= 10 and not _said.has("dez"):
 		_said["dez"] = true
 		say("dez", -1, 1.5)
@@ -716,6 +783,9 @@ func official(side: int, belt: bool, kept: bool, split: bool) -> void:
 		say("empate", -1, 3.0)
 		return
 	say(("defende" if kept else "campeao") if belt else "vence", side, 6.0, 0.6)
+	var after := Story.outro(_bout.get("tales", [[], []])[side], _bout.get("tales", [[], []])[1 - side], belt)
 	if split:
 		say("dividida", -1, 8.0, 3.0)
+	elif after != "":
+		say(after, -1, 8.0, 3.4)
 	say("tchau", -1, 9.0, 7.0)

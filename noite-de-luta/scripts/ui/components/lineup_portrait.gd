@@ -63,9 +63,10 @@ static func _leg(b: Human3D, r: Rig2D, side: int, hip: Vector3, target: Vector3,
 	var ankle := b.at(foot, b.rests[shin].origin + b.rests[shin].basis.y * float(b.rest_len[shin]))
 	var span := ankle - hip
 	var n := span.normalized()
-	var l := clampf(span.length(), absf(r.thigh_length - r.shin_length) + 0.01, r.thigh_length + r.shin_length - 0.001)
+	var shank := b.shank(side)
+	var l := clampf(span.length(), absf(r.thigh_length - shank) + 0.01, r.thigh_length + shank - 0.001)
 	var axis := (toe - n * n.dot(toe)).normalized()
-	var k := (l*l + r.thigh_length*r.thigh_length - r.shin_length*r.shin_length) / (2.0*l)
+	var k := (l*l + r.thigh_length*r.thigh_length - shank*shank) / (2.0*l)
 	var knee := hip + n * k + axis * sqrt(maxf(0.0, r.thigh_length*r.thigh_length - k*k))
 	b.pose_limb(Body3D.side_bone(side, 2), hip, knee, toe)
 	b.pose_limb(Body3D.side_bone(side, 3), knee, ankle, toe)
@@ -78,7 +79,7 @@ static func _pose(b: Human3D, r: Rig2D, locks: HumanLocks, guard: bool, _corner:
 	var basis := Basis(Vector3.UP, 0.32 * lead)
 	var chest := basis * Basis(Vector3.BACK, -0.155)
 	var reach := r.thigh_length + r.shin_length
-	var hip := Vector3(0.0, 0.235 + reach * 0.916, 0.0)
+	var hip := Vector3(0.0, 0.02 + reach * 0.914, 0.0)
 	var neck := hip + chest.y * r.torso_length
 	var look := Basis(Vector3.BACK, -0.17)
 	var rest: Vector3 = b.rest_pos[Body3D.B_HEAD] - b.rest_pos[Body3D.B_CHEST]

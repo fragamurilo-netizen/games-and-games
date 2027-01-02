@@ -18,6 +18,8 @@ var expression := Vector4.ZERO
 var hand_front := Vector4.ZERO
 var hand_rear := Vector4.ZERO
 var crown := Vector3.ZERO
+## Quanto a base já vem da gravação (câmera 3D), que tem a altura e o balanço dela: o agachado da escola não entra duas vezes.
+var settled := 0.0
 
 
 static func _pulse(p: float, start: float, full: float, end: float) -> float:
@@ -90,6 +92,8 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 				rear = Vector2(0.107,0.191*relaxed)
 				high = 0.74
 	shift += Vector2(0.081*step,0.061*absf(step))
+	shift.y *= 1.0-settled
+	tilt *= 1.0-0.8*settled
 	transfer += 0.28*step
 	if action == "finta":
 		if actor and cue.get("measure",false):
@@ -165,7 +169,7 @@ func _follow_step(base: Vector4, upper: Vector4, weight: float, near: float, wre
 	var step_in := maxf(0.0,press)*(1.0-near)
 	var reach := 0.31*step_in - 0.18*away - 0.20*stop
 	var lower := 0.11 if wrestler else -0.09
-	shift += Vector2(0.118*base.z+0.035*base.x,0.094*base.w+0.039*absf(base.y))*weight
+	shift += Vector2(0.118*base.z+0.035*base.x,(0.094*base.w+0.039*absf(base.y))*(1.0-settled))*weight
 	transfer += (0.29*base.z-0.13*base.y)*weight
 	tilt += 0.047*press - 0.069*lag.z - 0.041*curve + 0.029*stop
 	chin += 0.054*away + 0.04*stop
@@ -344,7 +348,7 @@ func _read_feint(r: Rig2D, opponent: Rig2D, cue: Dictionary, p: float, near: flo
 ## O desvio lateral visto de perfil precisa abrir espaço sob o braço.
 ## Começa nos joelhos e termina com a cabeça de volta ao eixo da base.
 func _evade(school: String, cue: Dictionary, p: float, wrestler: bool) -> void:
-	if cue.get("defense","") not in ["slip","roll","duck","esquiva"] or not String(cue.code).ends_with("a"):
+	if cue.get("defense","") not in ["slip","roll","duck","esquiva"] or not String(cue.code).ends_with("a") or cue.has("heads"):
 		return
 	var at := float(cue.at)
 	var sink := _pulse(p,maxf(0.0,at-0.269),at-0.027,minf(1.0,at+0.251))

@@ -47,8 +47,7 @@ func _ready() -> void:
 	UIManager.register_main(self)
 	_lp_wanted = OS.low_processor_usage_mode
 	AppSettings.load_settings()
-	if not PCControls.enabled():
-		Engine.max_fps = AppSettings.frame_limit(OS.has_feature("mobile"))
+	GraphicsOptions.pace()
 	PerfPanel.sync(self)
 	LabTuning.restore()
 	if PCControls.enabled():

@@ -5,8 +5,11 @@ const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 ## Unidades do corpo por metro.
-const M := 4.08
+const M := ArenaBowl.METER
+## Qual das esperas gravadas (Cena3D.WAITS) é a quieta.
+const CALM := 3
 
 var root := Node3D.new()
 var rig: Rig2D
@@ -42,6 +45,11 @@ var chest_at := Vector3.ZERO
 var hands := [Vector3.ZERO, Vector3.ZERO]
 var feet := [Vector3.ZERO, Vector3.ZERO]
 
+## De que mundo ele vem; vazio = a carreira aberta.
+var house: GameWorld
+var _who: Fighter
+var _garb: Array = []
+var _light := false
 var _moved := 0.0
 var _still := 1.0
 var _last: Dictionary = {}
@@ -58,19 +66,84 @@ var _skip := 0
 func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F25"), accent := Color("#D20A0A"), print := "") -> void:
 	fid = f.id
 	label = f.display_name()
-	rig = Studio._studio_rig(null, f, -1)
+	_who = f
+	_garb = [wear, tint, accent, print]
+	_light = Human3D.reduce
 	_tall = clampf(f.height_cm / 179.0, 0.86, 1.14)
-	if wear not in ["luta", "balanca"]:
-		rig.outfit = "walk"
-		rig.walk_top = 2 if wear == "treino" else 1
-		rig.shirt = tint
-		rig.trim = accent
-		rig.walk_name = print
+	# O rosto 3D sai do retrato dele. Na primeira vez a leitura leva um instante e o corpo é refeito quando ela chega.
+	HumanPortrait.ensure(f, _from_world(), _refit)
+	_dress()
 	_mount(parent)
-	if wear == "balanca" and body.glove_mat != null:
+	_bare_hands()
+
+
+## O atleta com a roupa pedida.
+func _dress() -> void:
+	rig = Studio._studio_rig(_from_world(), _who, -1)
+	if String(_garb[0]) not in ["luta", "balanca"]:
+		rig.outfit = "walk"
+		rig.walk_top = 0 if String(_garb[0]) == "treino" else 1
+		rig.shirt = _garb[1]
+		rig.trim = _garb[2]
+		rig.walk_name = _garb[3]
+		if String(_garb[0]) == "treino":
+			rig.tee_look = TeamKit.gym(String(_garb[3]), "", 0.1 + 0.5 * fmod(_who.id * 0.37, 1.0))
+
+
+## Na balança não tem luva.
+func _bare_hands() -> void:
+	if String(_garb[0]) == "balanca" and body.glove_mat != null:
 		for piece in body.skel.get_children():
 			if piece is MeshInstance3D and (piece as MeshInstance3D).material_override == body.glove_mat:
 				(piece as MeshInstance3D).visible = false
+
+
+## O retrato acabou de ser lido: o mesmo corpo, na mesma pose, agora com o rosto certo.
+func _refit() -> void:
+	if not is_instance_valid(root) or root.is_queued_for_deletion() or body == null:
+		return
+	var old: Array = [body.skel]
+	if locks != null:
+		old.append(locks.loose)
+		old.append_array(locks.knots)
+	var wrapped := _mitts != null and _mitts.visible
+	_mitts = null
+	var was := Human3D.reduce
+	Human3D.reduce = _light
+	_dress()
+	_flesh()
+	Human3D.reduce = was
+	_bare_hands()
+	if wrapped:
+		gloves(true)
+	for piece: Variant in old:
+		if piece is Node:
+			(piece as Node).queue_free()
+	if not _last.is_empty():
+		_lay(_last)
+
+
+## Já dá para montar com o rosto do retrato? Quem não tem retrato para ler também responde sim.
+static func studied(f: Fighter, w: GameWorld = null) -> bool:
+	var at := w if w != null else _career()
+	return f == null or at == null or HumanPortrait.ensure(f, at) or not HumanPortrait.usable(f, at) or HumanPortrait._missed.has(HumanPortrait.key_of(f, at))
+
+
+## Vai lendo em segundo plano o rosto de quem aparece a seguir, um por vez.
+static func study(list: Array) -> void:
+	for f: Fighter in list:
+		if f != null:
+			HumanPortrait.ensure(f, _career())
+
+
+func _from_world() -> GameWorld:
+	return house if house != null else _career()
+
+
+## O mundo da carreira: é por ele que o corpo encontra o mesmo rosto do retrato.
+static func _career() -> GameWorld:
+	var box := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"GameManager")
+	return box.get(&"world") as GameWorld if box != null else null
 
 
 ## Quem já tem corpo e roupa prontos (o dirigente da casa).
@@ -93,7 +166,8 @@ func person(parent: Node3D, look: Dictionary, wear := "tecnico", tint := Color("
 	rig.skin = rig.face.skin
 	rig.hair = rig.face.hair
 	rig._read_face()
-	rig.dress_staff(wear)
+	# Parente e gente da mesa usam camisa polo e calça; quem entrega medalha, terno.
+	rig.dress_staff(String({"casa": "auxiliar", "oficial": "auxiliar", "terno": "promotor"}.get(wear, wear)))
 	_tall = clampf(float(look.get("height", 166 if extra.fem else 177)) / 179.0, 0.55, 1.12)
 	rig.height_k = 1.0
 	rig.shirt = tint
@@ -104,13 +178,19 @@ func person(parent: Node3D, look: Dictionary, wear := "tecnico", tint := Color("
 func _mount(parent: Node3D) -> void:
 	parent.add_child(root)
 	root.scale = Vector3.ONE * _tall
-	rig.dir = 1.0
-	u = float(rig.joints(0.0, 0.0, 1.0).U)
+	_flesh()
 	clock = float(rig.manner.get("phase", 0.0)) * 7.0
 	wait = absi(int(rig.face.get("seed", 0))) % 4
+	_ground_shade()
+
+
+func _flesh() -> void:
+	rig.dir = 1.0
+	# No 3D o lado de perto é a direita do corpo: a base troca de sinal, como na luta (`spatial_view`).
+	rig.southpaw = not rig.southpaw
+	u = float(rig.joints(0.0, 0.0, 1.0).U)
 	body = Human3D.make(rig, root)
 	locks = HumanLocks.make(rig, root)
-	_ground_shade()
 
 
 ## Sombra de contato: lê o peso no piso em qualquer nível de gráfico.
@@ -169,6 +249,15 @@ func perform(name: String, data := {}, keep := false) -> void:
 	act = name
 	act_t = 0.0
 	act_data = data
+
+
+## Espera calma, de quem está numa conversa: sai do trecho gravado em que a pessoa se alonga e se abaixa.
+func settle() -> void:
+	if wait == CALM:
+		return
+	wait = CALM
+	_from = _last
+	_blend = 0.0
 
 
 ## Um quadro. `go`: velocidade no piso (unidades por segundo), já com colisão resolvida.

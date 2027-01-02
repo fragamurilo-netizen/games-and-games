@@ -30,6 +30,10 @@ func _speaker() -> String:
 	return String(v.brain._iv.cur.get("who", ""))
 
 
+func cue() -> String:
+	return str(_side)
+
+
 func play() -> void:
 	var st := v.brain
 	var iv := st._iv

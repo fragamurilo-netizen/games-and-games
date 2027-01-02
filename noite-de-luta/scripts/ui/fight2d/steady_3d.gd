@@ -211,6 +211,30 @@ static func play(f: Dictionary, take: PackedVector3Array) -> bool:
 	return true
 
 
+## Leva `out` para a pose `raw` na medida `w` sem encurtar osso nenhum: cada junta caminha, e braço e perna são dobrados de novo.
+static func _hand_over(out: PackedVector3Array, raw: PackedVector3Array, w: float) -> void:
+	var was := out.duplicate()
+	out[HIP] = was[HIP].lerp(raw[HIP], w)
+	for link: Array in [[HIP, NECK], [NECK, HEAD], [NECK, SH], [NECK, SH + 1], [HIP, HP], [HIP, HP + 1]]:
+		var a: int = link[0]
+		var b: int = link[1]
+		var line := (was[b] - was[a]).lerp(raw[b] - raw[a], w)
+		out[b] = out[a] + line.normalized() * lerpf(was[a].distance_to(was[b]), raw[a].distance_to(raw[b]), w)
+	for s in 2:
+		for chain: Array in [[SH + s, EL + s, WR + s], [HP + s, KN + s, AN + s]]:
+			var a: int = chain[0]
+			var b: int = chain[1]
+			var c: int = chain[2]
+			var tip := was[c].lerp(raw[c], w)
+			var bend := (was[b] - (was[a] + was[c]) * 0.5).lerp(raw[b] - (raw[a] + raw[c]) * 0.5, w)
+			var limb := Motion.solve(out[a], (out[a] + tip) * 0.5 + bend, tip, bend, lerpf(was[a].distance_to(was[b]), raw[a].distance_to(raw[b]), w),
+				lerpf(was[b].distance_to(was[c]), raw[b].distance_to(raw[c]), w), 0.04, 1.0)
+			out[b] = limb[0]
+			out[c] = limb[1]
+		var foot := (was[TO + s] - was[AN + s]).lerp(raw[TO + s] - raw[AN + s], w)
+		out[TO + s] = out[AN + s] + foot.normalized() * lerpf(was[AN + s].distance_to(was[TO + s]), raw[AN + s].distance_to(raw[TO + s]), w)
+
+
 ## A pose girada em torno do eixo de pé que passa pela bacia.
 static func _spun(p: PackedVector3Array, angle: float) -> PackedVector3Array:
 	var out := p.duplicate()
@@ -789,8 +813,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		_spin_base(rig,motion,f.shown,out,angle,dt,u)
 		_spin_return(rig,motion,f.shown,out,angle,dt,u)
 	if real > 0.0:
-		for n in LooseBody.COUNT:
-			out[n] = out[n].lerp(raw[n], real)
+		_hand_over(out, raw, real)
 		for s in 2:
 			feet[s] = (feet[s] as Vector3).slerp(raw[AN + s].direction_to(raw[TO + s]), real).normalized() if feet[s] != Vector3.ZERO else feet[s]
 		qp_s = qp_s.slerp(qp, real)
@@ -1050,6 +1073,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 	var legs := (rig.thigh_length + rig.shin_length) * u
 	var busy := false
 	var firm := false
+	var kick := false
 	for s in 2:
 		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 		var kicks := motion != null and motion.strike_side == side and motion.part in ["l", "k"]
@@ -1057,6 +1081,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 			# Antes da impulsão e no pouso, o pé que chuta também pode
 			# prender na lona. A altura da sola decide quando ele sai.
 			kicks = motion.drive > 0.0 or motion.contact > 0.0
+		kick = kick or kicks
 		busy = busy or motion != null and motion.strike_side == side and maxf(motion.windup, maxf(motion.drive, motion.contact)) > 0.05
 		firm = firm or motion != null and motion.strike_side == side and (motion.contact > 0.05 or motion.travel > 0.45)
 		goals[s] = out[AN + s] + soles[s]
@@ -1081,7 +1106,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		var pin: Biomech.Foot = pins[s]
 		pin.pull = pin.pull.lerp(pull[s], 1.0 - exp(-dt / PULL_S))
 		goals[s] += pin.pull
-	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
+	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u, kick)
 	for s in 2:
 		var pin: Biomech.Foot = pins[s]
 		if pin.peel > 0.0:

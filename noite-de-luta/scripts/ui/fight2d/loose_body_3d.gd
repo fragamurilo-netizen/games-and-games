@@ -61,9 +61,17 @@ var _stiff := PackedVector3Array()
 ## Braço da resposta de esgrima (-1 nenhum) e até quando ele fica no ar.
 var _fence := -1
 var _fence_s := 0.0
+## O que muda de um nocaute para o outro dentro do mesmo jeito de cair: a perna que ainda segura um instante (-1 nenhuma) e por
+## quanto tempo, quem senta antes de deitar, quem cai reto de cara e a postura dos braços de quem enrijece.
+var _prop := -1
+var _prop_s := 0.0
+var _plank := false
+var _sag := false ## quem enrijece e quebra no quadril, em vez de cair como uma tábua
+var _arms := 0
 ## Instante em que o primeiro joelho tocou a lona, e para que lado o tronco ajoelhado tomba.
 var _knelt := -1.0
 var _tip := Vector3.ZERO
+var _sway := 0.5 ## quanto o lado do golpe ainda manda depois de os joelhos baterem
 ## Energia do passo anterior (altura mais velocidade).
 var _energy := INF
 ## O atrito de um ombro apoiado resiste ao rolamento. A bacia ainda
@@ -73,6 +81,30 @@ var _low_core := INF
 var _rest_side := Vector3.ZERO
 var _rest_line := Vector3.ZERO
 const CORE := [HIP, NECK, SH, SH + 1, HP, HP + 1]
+
+
+static var _falls := {} ## nocaute já visto: a variação que ele teve
+static var _latest := {} ## jeito de cair: a variação da última vez
+
+
+## Três números de 0 a 1 que dizem como este nocaute varia dentro do jeito de cair `kind`. Cada um fica a pelo menos um quarto
+## de volta do anterior, para dois nocautes seguidos nunca serem a mesma queda. O mesmo nocaute visto de novo repete os dele.
+static func fresh(key: int, kind: int, luck: Array) -> Array:
+	var id := Vector2i(key, kind)
+	if _falls.has(id):
+		return _falls[id]
+	var out := luck.duplicate()
+	if _latest.has(kind):
+		for n in 3:
+			var last: float = _latest[kind][n]
+			var gap := fposmod(float(luck[n]) - last, 1.0)
+			if minf(gap, 1.0 - gap) < 0.27:
+				out[n] = fposmod(last + 0.27 + 0.46 * float(luck[n]), 1.0)
+	_latest[kind] = out
+	if _falls.size() > 64:
+		_falls.clear()
+	_falls[id] = out
+	return out
 
 
 ## `shown` e `before`: os pontos na tela nos dois últimos quadros, com `gap` segundos entre eles.
@@ -132,7 +164,8 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 	_kind = int(how.kind)
 	_face = Vector3(how.get("face", Vector3.RIGHT))
 	_give = PackedFloat32Array(WEIGHT)
-	var ahead := bool(how.get("ahead", _kind == 1))
+	# Quem levou o golpe já dobrado para a frente cai para a frente: empurrado para trás, o tronco ficaria de pé outra vez.
+	var ahead := bool(how.get("ahead", _kind == 1)) or _kind == 3 and (points[NECK] - points[HIP]).normalized().dot(_face) > 0.60
 	var force := clampf(float(how.get("force", 1.0)), 0.4, 1.8)
 	var side := _face.cross(Vector3.UP)
 	# O corpo entra na queda com a velocidade que tinha, sem o tranco de um quadro só.
@@ -144,22 +177,63 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 	var tall := maxf(0.5, points[NECK].y - sole)
 	var go := Vector3.ZERO
 	var hips := 0.0
+	# A linha do golpe no mundo diz para que lado ele cai: o gancho e o chute levam o corpo para onde a mão e a canela iam.
+	var way: Vector3 = how.get("way", Vector3.ZERO)
+	way.y = 0.0
+	var across := clampf(way.normalized().dot(side), -1.0, 1.0) if way.length() > 0.25 else clampf(lateral, -1.0, 1.0)
+	if way.length() > 0.25:
+		spin = float(how.get("yaw", 0.0))
+	# Dois nocautes com o mesmo golpe não podem ser a mesma queda: quanto o corpo anda, quanto a bacia acompanha, qual perna
+	# segura um instante a mais, quanto ele torce e como os braços ficam mudam de um para o outro.
+	var dice: Array = how.get("dice", [0.5, 0.5, 0.5])
+	var way_of := float(dice[0])
+	var far := float(dice[1])
+	var drop := float(dice[2])
+	var sits := false
+	match _kind:
+		0:
+			if way_of < 0.20:
+				_prop = 0 if float(dice[1]) < 0.5 else 1
+				_prop_s = lerpf(0.10, 0.19, drop)
+			sits = way_of >= 0.20 and way_of < 0.50
+			_plank = way_of > 0.82
+		1:
+			_plank = way_of < 0.30
+			if way_of > 0.72:
+				_prop = 0 if across < 0.0 else 1
+				_prop_s = lerpf(0.08, 0.16, drop)
+		2:
+			if way_of < 0.34:
+				_prop = 0 if float(dice[1]) < 0.5 else 1
+				_prop_s = lerpf(0.10, 0.20, drop)
+	_arms = 0 if float(dice[1]) < 0.45 else (1 if float(dice[1]) < 0.75 else 2)
 	match _kind:
 		1:
 			# Ia para a frente quando levou: o tronco passa por cima dos joelhos antes de as pernas dobrarem.
-			go = _face * (3.9 + 0.8 * force)
-			hips = 0.25
+			go = _face * (3.9 + 0.8 * force) * (1.0 - 0.30 * absf(across)) * lerpf(1.28, 0.45, far)
+			hips = lerpf(0.10, 0.42, drop)
 		2:
-			go = (_face if ahead else -_face) * (1.3 + 0.5 * force)
-			hips = 0.3
+			go = (_face if ahead else -_face) * (1.3 + 0.5 * force) * lerpf(0.70, 1.30, far)
+			hips = lerpf(0.16, 0.50, drop)
 		3:
-			go = (_face if ahead else -_face) * (6.4 + 2.2 * force)
+			# A árvore cai inteira, ou um joelho cede no caminho e ela gira em volta da outra perna, ou o quadril quebra e ele senta duro.
+			go = ((_face if ahead else -_face) * (1.0 - lerpf(0.05, 1.45, far) * absf(across)) + side * across).normalized() * (6.4 + 2.2 * force) * lerpf(0.60, 1.12, drop)
 			hips = 0.5
+			if way_of < 0.34:
+				_prop = 0 if float(dice[1]) < 0.5 else 1
+				_prop_s = lerpf(0.07, 0.16, drop)
+			elif way_of > 0.70:
+				hips = 0.80
+				_sag = true
 		_:
-			go = -_face * (3.0 + 1.5 * force)
-			hips = 0.42
-	# O gancho e o chute levam o corpo para o lado do golpe; o direto, na linha.
-	go += side * (clampf(lateral, -1.0, 1.0) * 2.6 + (luck.y - 0.5) * 1.8) * (0.55 if _kind == 3 else 1.0)
+			go = -_face * (3.0 + 1.5 * force) * (1.0 - 0.40 * absf(across)) * lerpf(0.84, 1.16, float(dice[1]))
+			hips = lerpf(0.28, 0.52, drop)
+			if sits:
+				# As pernas somem e ele senta: a bacia vai primeiro, as costas e a cabeça depois.
+				go *= 0.76
+				hips = 0.95
+	if _kind != 3:
+		go += side * (across * (2.9 + 0.9 * force) * lerpf(0.55, 1.25, far) + (drop - 0.5) * lerpf(3.0, 0.4, absf(across)))
 	for k in COUNT:
 		if k >= AN:
 			_was[k] = points[k]
@@ -176,8 +250,10 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 	# A cabeça gira antes do tronco, e o tronco torce atrás dela.
 	for s in 2:
 		var out := 1.0 if s == 0 else -1.0
-		_was[SH + s] -= _face * out * spin * 2.6 * _u * STEP
-	_tip = (go.normalized() + side * (luck.x - 0.5) * 1.4).normalized()
+		_was[SH + s] -= _face * out * spin * lerpf(1.6, 9.0, drop * lerpf(0.5, 1.0, absf(across))) * _u * STEP
+	# Golpe reto não escolhe lado: de joelhos ele tomba para um ou para o outro.
+	_tip = go.normalized().rotated(Vector3.UP, (way_of - 0.5) * 2.6 * (1.0 - 0.85 * absf(across)))
+	_sway = lerpf(0.5, 1.6, smoothstep(0.35, 0.85, absf(across)))
 	var chest := chest_of(points)
 	var pelvis := pelvis_of(points)
 	_set.resize(LIMBS.size())
@@ -189,10 +265,24 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 		var out := 1.0 if s == 0 else -1.0
 		# Duro: as pernas esticam quase até o fim e o corpo tomba inteiro.
 		_stiff[4 + s] = Vector3(_set[4 + s].x * 0.45 + 0.06, -1.0, 0.14 * out).normalized()
-		_stiff[6 + s] = Vector3(_stiff[4 + s].x - 0.20, -1.0, 0.10 * out).normalized()
+		# Um joelho cede mais do que o outro enquanto ele tomba.
+		var knee := 0.20 + 0.75 * (way_of if s == 0 else 1.0 - way_of) * drop
+		_stiff[6 + s] = Vector3(_stiff[4 + s].x - knee, -1.0, 0.10 * out).normalized()
 		_stiff[s] = Vector3(0.10, -0.85, 0.42 * out).normalized()
 		_stiff[2 + s] = Vector3(0.78, 0.52, -0.10 * out).normalized()
-	if _kind == 3 or luck.x < 0.30:
+	if _kind == 3 and _arms > 0:
+		_fence_s = lerpf(1.2, 2.6, luck.y)
+		for s in 2:
+			var out := 1.0 if s == 0 else -1.0
+			if _arms == 1:
+				# Os dois braços fecham no peito.
+				_stiff[s] = Vector3(0.42, -0.84, 0.34 * out).normalized()
+				_stiff[2 + s] = Vector3(0.40, 0.88, -0.28 * out).normalized()
+			else:
+				# Ou esticam para baixo, duros ao lado do corpo.
+				_stiff[s] = Vector3(0.06, -0.96, 0.28 * out).normalized()
+				_stiff[2 + s] = Vector3(0.22, -0.96, 0.10 * out).normalized()
+	elif _kind == 3 or luck.x < 0.30:
 		_fence = 0 if (spin if absf(spin) > 0.08 else luck.y - 0.5) > 0.0 else 1
 		_fence_s = lerpf(1.2, 2.6, luck.y) if _kind == 3 else lerpf(0.7, 1.5, luck.y)
 		var out := 1.0 if _fence == 0 else -1.0
@@ -212,14 +302,22 @@ func _hold(n: int) -> float:
 		if arm:
 			return 13.0 * (1.0 - smoothstep(_fence_s * 0.7, _fence_s, age))
 		var falling := 1.0 if _down < 0.0 else 1.0 - smoothstep(0.0, 0.30, age - _down)
+		if _prop >= 0 and _prop != n % 2:
+			# O joelho deste lado cede, e o corpo gira em volta da perna que ainda está dura.
+			falling *= 1.0 - 0.94 * smoothstep(_prop_s, _prop_s + 0.07, age)
+		if _sag and n < 6:
+			falling *= 1.0 - 0.80 * smoothstep(0.05, 0.20, age)
 		return 30.0 * falling * (1.0 - smoothstep(1.0, 1.4, age))
 	if arm:
 		return 15.0 * (1.0 - smoothstep(0.0, 0.14, age))
-	if _kind == 1 and n < 6:
+	if _kind == 1 and n < 6 and not _plank:
 		# De cara a bacia ainda segue o tronco: os joelhos batem e o corpo passa por cima deles esticado.
 		return 15.0 * (1.0 - smoothstep(0.0, 0.08, age - _knelt) if _knelt >= 0.0 else 1.0) * (1.0 - smoothstep(0.14, 0.26, age))
+	if _plank:
+		# Cai reto: o joelho não dobra e o peito chega primeiro.
+		return 19.0 * (1.0 - smoothstep(0.30, 0.48, age))
 	# A perna apaga em centésimos, uma um nada depois da outra. De cara ela ainda empurra o corpo por um instante.
-	var late := 0.03 * (_splay[n % 2] - 0.15) + (0.13 if _kind == 1 else 0.0)
+	var late := 0.03 * (_splay[n % 2] - 0.15) + (0.13 if _kind == 1 else 0.0) + (_prop_s if _prop == n % 2 else 0.0)
 	return 24.0 * (1.0 - smoothstep(late, late + 0.05, age))
 
 
@@ -272,7 +370,7 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		# Ninguém apagado fica ajoelhado: sem músculo na coluna, o tronco passa da bacia e tomba.
 		var lean := points[NECK] - points[HIP]
 		lean.y = 0.0
-		var way := (_tip * 0.5 * _u + lean).normalized()
+		var way := (_tip * _sway * _u + lean).normalized()
 		if age > 0.75:
 			# Sentado sobre as pernas dobradas ele ainda ficaria em pé como um tripé: tomba para o lado que tem menos apoio.
 			var base := (points[KN] + points[KN + 1] + points[AN] + points[AN + 1]) * 0.25
@@ -364,7 +462,7 @@ func _tick_out(goal: PackedVector3Array) -> void:
 				v[k].y *= exp(-42.0 * STEP)
 	# Puxão de leve para o lugar onde o palco desenhou a queda: o médico, o árbitro e quem bateu se guiam por ele.
 	var off := (goal[HIP] + goal[NECK] - points[HIP] - points[NECK]) * 0.5
-	var drag := Vector3(off.x, 0.0, off.z).limit_length(1.6 * _u) * ((2.0 if _kind == 1 else 7.0) * smoothstep(0.1, 0.4, age) * (1.0 if _down < 0.0 else 1.0 - smoothstep(0.1, 0.5, age - _down)) * STEP)
+	var drag := Vector3(off.x, 0.0, off.z).limit_length(1.6 * _u) * (2.0 * smoothstep(0.1, 0.4, age) * (1.0 if _down < 0.0 else 1.0 - smoothstep(0.1, 0.5, age - _down)) * STEP)
 	for k in [HIP, NECK, HEAD, SH, SH + 1, HP, HP + 1]:
 		v[k] += drag
 	for k in COUNT:
@@ -393,13 +491,18 @@ func _tick_out(goal: PackedVector3Array) -> void:
 			var rise := points[k].y - _was[k].y
 			if rise > 0.0:
 				_was[k].y += rise * 0.85
-	elif _kind == 0 and _knelt >= 0.0 and _down < 0.0:
+	elif _kind != 3 and (_knelt >= 0.0 or _down >= 0.0):
 		# Ao cair de costas, o joelho pode dobrar sob o corpo. O impacto
 		# dissipa a subida do tronco sem travar sua rotação sobre a bacia.
 		var lift := (points[HIP].y - _was[HIP].y + points[NECK].y - _was[NECK].y) * 0.5
-		if lift > 0.0:
+		if _kind == 0 and _down < 0.0 and lift > 0.0:
 			for k: int in CORE:
 				_was[k].y += lift * 0.80
+		# O peito solto que bate na coxa ou chega ao fim da junta não volta: carne não é mola.
+		for k: int in [NECK, HEAD, SH, SH + 1]:
+			var rise := points[k].y - _was[k].y
+			if rise > 0.0:
+				_was[k].y += rise * 0.88
 	if _kind != 3 and _knelt >= 0.0 and age - _knelt > 0.10 or _down >= 0.0 and age - _down > 0.08:
 		for k: int in range(KN, COUNT):
 			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else 2.0) * _u * STEP)

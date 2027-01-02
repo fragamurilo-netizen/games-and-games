@@ -105,6 +105,42 @@ func _kind(kind: String) -> void:
 			break
 
 
+## O pacote de transmissão: a lista com a amostra inteira, cada grupo na cena dele, as grades e a tela toda.
+func _cena_transmissao() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "transmissao"})
+	await _live(150)
+	await _shot("oficina_tv_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.find("transmissao", "jogo:" + _arg("pacote", "sabado"))
+	s._choose(row.id)
+	s._open_editor(row)
+	var only := _arg("grupos", "")
+	for group: String in DesignSpec.groups(Workshop.fields("transmissao"), s._draft):
+		if only != "" and group not in only.split("/"):
+			continue
+		s._turn_to(group)
+		await _live(100 if group != "Confronto" else 130)
+		await _shot("oficina_tv_%s" % group.to_lower().validate_filename())
+	for k: String in ["placar", "letra"]:
+		if only != "" and k not in only.split("/"):
+			continue
+		var f := DesignSpec.field(Workshop.fields("transmissao"), k)
+		s._turn_to(f.grupo)
+		s._open_page(f)
+		await _live(60)
+		await _shot("oficina_tv_grade_%s" % k)
+		s.editor_back()
+	s._turn_to("Placar")
+	s._spread(true)
+	await _live(100)
+	await _shot("oficina_tv_toda")
+	_check(s._holder.size == s.get_viewport_rect().size, "o palco cobre a tela")
+	s.editor_back()
+	await _live(4)
+	_check(not s._full and s._holder.size.x < s.get_viewport_rect().size.x + 1.0, "voltar devolve o palco ao lugar")
+
+
 ## A lista com miniaturas, o editor em cada grupo, a camada aberta e as grades dela.
 func _cena_calcao() -> void:
 	UIManager.goto("menu")
@@ -241,7 +277,7 @@ func _cena_atleta() -> void:
 	UIManager.current()._edit_menu(w, f)
 	await _shot("atleta_editar")
 	UIManager.close_all_modals()
-	for kind: String in ["calcao", "golpes", "noite"]:
+	for kind: String in ["calcao", "golpes", "noite", "rosto"]:
 		WhoSheet.edit(kind, f, w)
 		await _live(70)
 		await _shot("atleta_%s" % kind)
@@ -255,7 +291,7 @@ func _cena_atleta() -> void:
 		if kind == "calcao":
 			await _live(30)
 			await _shot("atleta_trazer")
-		s._choose(Workshop.presets(kind)[2].id)
+		s._choose(Workshop.presets(kind).filter(s._fits)[2].id)
 		s._main_action()
 		s._save()
 		await _frames(20)
@@ -273,9 +309,53 @@ func _cena_atleta() -> void:
 	await _shot("visual_calcao_do_jogo")
 	look._undo_last()
 	_check(Workshop.has_own("calcao", f), "desfazer traz o desenho de volta")
+	look._tab = "rosto"
+	look.refresh()
+	await _live(40)
+	await _shot("visual_rosto_da_oficina")
+	look._wear_face({})
+	_check(not Workshop.has_own("rosto", f), "voltar ao rosto de antes")
+	await _live(40)
+	await _shot("visual_rosto_de_antes")
+	look._undo_last()
+	_check(Workshop.has_own("rosto", f), "desfazer traz o rosto de volta")
 	UIManager.push("career_editor", {"fighter": f.id})
 	await _frames(20)
 	await _shot("ficha_linhas")
+
+
+## Trazer de outro atleta para o editor aberto: a escolha, a lista com ele no topo, só uma parte e o resultado.
+func _cena_trazer() -> void:
+	var f := _career()
+	var w := GameManager.world
+	var other: Fighter = null
+	for it: Fighter in w.fighters.values():
+		if it.sex == f.sex and it.id != f.id and not it.retired and it.popularity > 20.0:
+			other = it
+			break
+	UIManager.goto("menu")
+	for kind: String in ["rosto", "golpes"]:
+		WhoSheet.edit(kind, f, w)
+		await _live(50)
+		var s: BaseScreen = UIManager.current()
+		s._borrow()
+		WhoSheet.choose(kind, s._only_sex(), s._copy_from)
+		await _shot("trazer_%s_quem" % kind)
+		UIManager.close_all_modals()
+		s._copy_from(other, w)
+		await _live(70)
+		await _shot("trazer_%s_lista" % kind)
+		s._bring_part()
+		await _shot("trazer_%s_parte" % kind)
+		UIManager.close_all_modals()
+		var before: Dictionary = s._draft.duplicate(true)
+		var group: String = {"rosto": "Pessoa", "golpes": "Armas"}[kind]
+		s._bring_in(group)
+		await _live(50)
+		await _shot("trazer_%s_pronto" % kind)
+		_check(s._draft != before, "%s: a parte trazida muda o editor" % kind)
+		_check(not Workshop.has_own(kind, f), "%s: o atleta só muda em Aplicar" % kind)
+		UIManager.goto("menu")
 
 
 ## "Usar em…": carreira, próximas carreiras e pacote.
@@ -294,3 +374,70 @@ func _cena_destino() -> void:
 	await _shot("destino_novas")
 	await _tap("Pacote")
 	await _shot("destino_pacote")
+
+
+## O rosto: a lista com retratos, a pessoa da foto, a montagem com cada opção no próprio rosto e a cabeça da luta.
+func _cena_rosto() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "rosto"})
+	for i in 600:
+		await get_tree().process_frame
+		if i > 120 and Portraits.pending() == 0:
+			break
+	await _shot("rosto_lista")
+	var s: BaseScreen = UIManager.current()
+	if "--so-lista" in OS.get_cmdline_user_args():
+		for box: ScrollContainer in s.find_children("*", "ScrollContainer", true, false):
+			if box.get_v_scroll_bar().max_value > box.size.y + 200.0:
+				box.scroll_vertical = int(box.size.y * 0.9)
+		for i in 400:
+			await get_tree().process_frame
+			if i > 60 and Portraits.pending() == 0:
+				break
+		await _shot("rosto_lista_2")
+		return
+	s._open_editor({"id": "", "nome": "Rosto", "origem": "", "dados": {"tipo": "foto", "sexo": "m", "pessoa": 42}})
+	await _live(60)
+	s._open_page(DesignSpec.field(FaceDesign.fields(), "pessoa"))
+	await _live(60)
+	await _shot("rosto_pessoas")
+	s._change("pessoa", 310)
+	s.editor_back()
+	s._change("tipo", "montagem")
+	await _live(60)
+	if s._rail_items().size() != 10:
+		fails += 1
+		print("  FALHOU: a montagem abre os outros grupos ", s._rail_items())
+	await _shot("rosto_montagem")
+	for k: String in ["corte_de", "barba_de"]:
+		s._turn_to({"corte_de": "Cabelo", "barba_de": "Barba"}[k])
+		s._open_page(DesignSpec.field(FaceDesign.fields(), k))
+		await _live(70)
+		await _shot("rosto_" + k)
+		s._change(k, {"corte_de": 30, "barba_de": 12}[k])
+		s.editor_back()
+	await _live(80)
+	await _shot("rosto_cabelo")
+	for it: Array in [["Cabelo", "hs"], ["Barba", "bd"], ["Nariz", "ns"], ["Boca", "mt"], ["Olhos", "es"], ["Formato", "fs"]]:
+		s._turn_to(it[0])
+		s._open_page(DesignSpec.field(FaceDesign.fields(), it[1]))
+		for i in 200:
+			await get_tree().process_frame
+			if i > 30 and Portraits.pending() == 0:
+				break
+		await _shot("rosto_grade_" + it[1])
+		s.editor_back()
+	s._stage.show_scene("luta")
+	s._sync_scenes()
+	# A leitura da cabeça espera um quadro desenhado (`frame_post_draw`).
+	RenderingServer.render_loop_enabled = true
+	for i in 900:
+		await get_tree().process_frame
+		if i > 20 and HumanPortrait._queue.is_empty():
+			break
+	RenderingServer.render_loop_enabled = false
+	if HumanPortrait.pack(HumanPortrait.key_of(s._stage._draft(), s._stage._world)).is_empty():
+		fails += 1
+		print("  FALHOU: a cabeça da luta não saiu do retrato montado")
+	await _live(50)
+	await _shot("rosto_luta")

@@ -170,7 +170,7 @@ static func incident_text(w: GameWorld, i: Dictionary) -> String:
 	var f := w.fighter(int(i["fighter"]))
 	var o := w.fighter(int(i["opp"]))
 	var ev := w.event(int(i["event"]))
-	var when := GameWorld.fight_date_text(ev.week)
+	var when := GameWorld.fight_date_text(ev.week, true, ev.weekday())
 	if String(i["kind"]) == "lesao":
 		return "%s se machucou %s (%s) e não luta contra %s na %s (%s)." % [f.display_name(), String(i["where"]), String(i["injury"]).to_lower(), o.display_name(), ev.name, when]
 	var kg := float(i["kg"])

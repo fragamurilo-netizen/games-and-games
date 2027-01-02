@@ -25,7 +25,8 @@ const OPTIONS := {
 	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
 const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1, "fab": 4294967295,
-	"rosto": 3, "rosto_semente": 4294967295, "rosto_regiao": 2, "tinge": 1, "pele_propria": 1, "drawn_portrait": 1}
+	"rosto": 3, "rosto_semente": 4294967295, "rosto_regiao": 2, "tinge": 1, "pele_propria": 1, "drawn_portrait": 1,
+	"rosto_corte": 511, "rosto_pelos": 511, "rosto_forte": 1}
 ## Quem empresta a foto do rosto. O número é conferido contra o banco na hora de desenhar.
 const CAST := {"gente": 1 << 28, "studio_cast": 1 << 41}
 
@@ -61,10 +62,26 @@ static func _controls(source: Dictionary) -> Dictionary:
 			if not drawn.is_empty():
 				out[k] = drawn
 			continue
+		if k in [Sculpt.BODY, Sculpt.FACE]:
+			# As réguas do criador.
+			var rule := Sculpt.clean(v, k)
+			if not rule.is_empty():
+				out[k] = rule
+			continue
+		if k == AthleteAnatomy.LENT:
+			var frame := AthleteAnatomy.frame_ok(v)
+			if not frame.is_empty():
+				out[k] = frame
+			continue
 		if k == "ink":
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():
 				out[k] = ink
+			continue
+		if k == "tinta":
+			var flash := InkCatalog.clean(v)
+			if not flash.is_empty():
+				out[k] = flash
 			continue
 		if k == "fxf":
 			# Só multiplicadores faciais previstos pelo ajuste de foto.

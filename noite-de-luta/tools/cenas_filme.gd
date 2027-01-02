@@ -4,12 +4,28 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --script res://tools/cenas_filme.gd -- --dir=/tmp/f --caso=ko_costas
 ##   [--de=0 --ate=12 --cada=0.25] [--parte=0/3] [--w=640 --h=360] [--q=2] [--semente=5] [--fem] [--jeito=show] [--vitoria=8]
 ##   [--cinturao] [--tv] [--div=M77] [--forward: abra com --rendering-method forward_plus]
-## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo canto
+## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida tko_chao fin decisao empate intervalo canto
 ## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
 ## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
+## `--fita` num nocaute ou finalização pula a comemoração e abre direto na reprise do fim: o tempo conta dela.
+## `--equipe` pula também a reprise: o tempo conta do abraço da equipe. `--voltas=3` guarda cada quadro de mais três lados,
+## dando a volta em quem está em cena, para conferir o contato entre os corpos.
+## No caso `fin`, `--sub=mata_leao --guarda=costas` escolhe a finalização.
+## `--foto` na `cerimonia` abre a ficha dos dois com a foto ou o retrato, e não com o modelo 3D.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
+## `--raio` não filma: mede cada quadro do trecho com `raio_x.gd` e escreve a lista de defeitos. Roda com `--headless`.
+## `--olha=nome:de:ate`, junto do `--raio`, escreve quadro a quadro onde estão cabeça, quadril, mãos e pés daquela pessoa.
 
 var _next := 0
+var _ray: RefCounted
+
+
+## Um quadro medido, no lugar do quadro filmado.
+func _measure(view: FightView3D, t: float) -> void:
+	if _ray == null:
+		_ray = preload("res://tools/raio_x.gd").new()
+		_ray.watching = _arg("olha", "").split(":", false)
+	_ray.step(view, t, 1.0 / 60.0)
 
 
 func _arg(k: String, d: String) -> String:
@@ -66,6 +82,18 @@ func _walk(dir: String, st: FightStage2D, view: FightView3D, from: float, to: fl
 		view._process(dt)
 		if st._wk != null:
 			break
+	if _has("casa"):
+		# `--casa` filma a abertura da arena: o tempo é o dela.
+		var open := 0
+		while st._wk != null and st._wk.opening():
+			st._process(dt)
+			view._process(dt)
+			if st._wk.house >= from + open * every - 0.0001:
+				await _keep(dir, view, open, st._wk.house, "casa")
+				open += 1
+		quit()
+		return
+	st._wk.house = st._wk.house_s
 	st._wk.t = maxf(0.0, from + a * every - 1.0)
 	var n := a
 	while n < b and st._wk != null:
@@ -75,10 +103,14 @@ func _walk(dir: String, st: FightStage2D, view: FightView3D, from: float, to: fl
 			break
 		if _has("diario"):
 			print("%5.2f %s" % [st._wk.t, view._tv.walk._now])
+		if _has("raio") and st._wk.t >= from:
+			_measure(view, st._wk.t)
 		if st._wk.t >= from + n * every - 0.0001:
-			if not _has("diario"):
+			if not _has("diario") and not _has("raio"):
 				await _keep(dir, view, n, st._wk.t, view._tv.walk._now if view._tv.walks() else view._scene)
 			n += 1
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", n - a)
 	quit()
 
@@ -102,11 +134,15 @@ func _ceremony(dir: String, st: FightStage2D, view: FightView3D, from: float, to
 		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
 			print("%5.2f loc=%.2f p=%.3f cena=%s on=%s plano=%s clima=%s luva=%d/%d %s" % [clock, st._loc_t, st._intro_p(), view._scene, view._tv.on,
 				view._tv.opening._shot, view._tv.opening._stare, st._greet.mode, st._greet.rusher, _caption(st)])
+		if _has("raio") and clock >= from:
+			_measure(view, clock)
 		if clock >= from + n * every - 0.0001:
-			if not _has("diario"):
+			if not _has("diario") and not _has("raio"):
 				await _keep(dir, view, n, clock, "%s_p%.2f" % [view._scene, st._intro_p()])
 			n += 1
 		clock += dt
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", n - a)
 	quit()
 
@@ -149,11 +185,15 @@ func _verdict(dir: String, st: FightStage2D, view: FightView3D, from: float, to:
 			view._process(dt)
 		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
 			print("%5.2f ann=%.2f t=%.2f on=%s plano=%s placar=%s" % [clock, st._ann, st.verdict_time(), view._tv.on, view._tv.verdict._shot, st._verdict.get("cards", [])])
+		if _has("raio") and clock >= from:
+			_measure(view, clock)
 		if clock >= from + n * every - 0.0001:
-			if not _has("diario"):
+			if not _has("diario") and not _has("raio"):
 				await _keep(dir, view, n, clock, "%s_%.1f" % [view._tv.verdict._shot if view._tv.on == "veredito" else view._tv.on, st.verdict_time()])
 			n += 1
 		clock += dt
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", n - a)
 	quit()
 
@@ -170,6 +210,24 @@ func _keep(dir: String, view: FightView3D, n: int, t: float, word: String) -> vo
 	var img := root.get_texture().get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(view.size))) if _has("tv") else view._vp.get_texture().get_image()
 	img.save_png("%s/%04d_%05.2f_%s.png" % [dir, n, t, word])
 	RenderingServer.render_loop_enabled = false
+
+
+## O mesmo instante visto de outros lados.
+func _around(dir: String, view: FightView3D, n: int, t: float, word: String) -> void:
+	var more := int(_arg("voltas", "0"))
+	if more <= 0:
+		return
+	var cam := view._cam
+	var was := cam.global_transform
+	var off := view._cam_pos - view._cam_look
+	for i in more:
+		var at := view._cam_look + off.rotated(Vector3.UP, TAU * (i + 1) / (more + 1))
+		cam.look_at_from_position(at, view._cam_look)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s_v%d.png" % [dir, n, t, word, i + 1])
+	cam.global_transform = was
 
 
 static func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictionary:
@@ -189,6 +247,12 @@ static func beats(caso: String) -> Array:
 			return [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2},
 				_b("fin", 0, "chao:montada:0", {"sub": "armlock", "lock": true}),
 				_b("fim", 0, "chao:montada:0", {"m": "FIN", "sub": "armlock"})]
+		"tko_chao":
+			# A queda, os socos por cima e a parada na lona.
+			var out := [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2}]
+			for i in 4:
+				out.append(_b("gnp", 0, "chao:montada:0", {"k": ["soco", "cotovelo", "soco", "soco"][i], "z": "head", "hit": true, "dmg": 1.1, "gk": "soco"}))
+			return out + [_b("fim", 0, "chao:montada:0", {"m": "TKO", "ko": "chao", "gk": "soco"})]
 		"decisao", "empate", "intervalo":
 			return [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}), _b("golpe", 1, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.5})]
 	var more := {}
@@ -219,6 +283,7 @@ func _initialize() -> void:
 	AppSettings.fight_quality = int(_arg("q", "2"))
 	AppSettings.cinema = true
 	AppSettings.tv_full = false
+	AppSettings.versus_face = 2 if _has("foto") else 0
 	seed(int(_arg("semente", "5")))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	await process_frame
@@ -282,6 +347,11 @@ func _initialize() -> void:
 		await _verdict(dir, st, view, from, to, every, part)
 		return
 	var list := beats(caso)
+	if caso == "fin" and _arg("sub", "") != "":
+		# `--sub=mata_leao --guarda=costas` troca a finalização e a posição em que ela sai.
+		for b: Dictionary in list:
+			if b.has("sub"):
+				b.merge({"sub": _arg("sub", ""), "g": _arg("guarda", "montada")}, true)
 	st.add_beat(_b("round", -1, "solto"))
 	var clock := -1.0
 	var ended := false
@@ -327,6 +397,21 @@ func _initialize() -> void:
 				st.decision(0 if caso == "decisao" else -1)
 				st.announce(_has("cinturao"), "E O NOVO CAMPEÃO!" if _has("cinturao") else "")
 			clock = 0.0
+		elif not ended and st._ended and _has("equipe"):
+			if st._end_t > st._stop_time() + 1.0:
+				st._act = {}
+				st._replayed = true
+				view._tv.finish._aid = {}
+				ended = true
+				clock = 0.0
+		elif not ended and st._ended and _has("fita"):
+			if st._end_t > st._stop_time() + 1.0 and not st._replayed:
+				st._act = {}
+				st.roll_finish()
+				if _has("diario"):
+					print("tomadas ", st.replay.win.map(func(take: Array) -> String: return "%s %.1f" % [take[5], ReplayPlan.seconds(take)]))
+				ended = true
+				clock = 0.0
 		elif not ended and st._ended:
 			ended = true
 			clock = 0.0
@@ -338,7 +423,9 @@ func _initialize() -> void:
 			print("%5.2f ato=%s %.2f cena=%s fita=%d/%s visivel=%s ann=%.2f replay=%d" % [clock, st._act.get("type", "-"), float(st._act.get("p", 0.0)), view._scene, st._hist.size(), st._replayed, st.is_visible_in_tree(), st._ann, st.replay.size()], " dist=%.1f fov=%.0f on=%s plano=%s" % [view._cam_pos.distance_to(view._cam_look), view._cam.fov, view._tv.on, view._tv.finish.shot()])
 		if clock < 0.0:
 			continue
-		if _has("diario"):
+		if _has("raio") and clock >= from:
+			_measure(view, clock)
+		if _has("diario") or _has("raio"):
 			clock += dt
 			if clock > to:
 				break
@@ -349,13 +436,19 @@ func _initialize() -> void:
 				await process_frame
 				await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
-				view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, view._scene]) if not _has("tv") \
-					else root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, view._scene])
+				var word := st.replay_shot() if st.on_tape() else view._scene
+				if view._tv.playing() != null and word == "cena":
+					word = view._tv.playing().cue().replace(":", "-")
+				view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, word]) if not _has("tv") \
+					else root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, word])
+				await _around(dir, view, _next, clock, word)
 				RenderingServer.render_loop_enabled = false
 				shots += 1
 			_next += 1
 			if from + _next * every > to:
 				break
 		clock += dt
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", shots)
 	quit()

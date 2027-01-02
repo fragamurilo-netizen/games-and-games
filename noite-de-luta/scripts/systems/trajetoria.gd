@@ -135,7 +135,7 @@ static func of(f: Fighter) -> Array:
 		var p := f.path.split(":")
 		return [p[0], int(p[1]) if p.size() > 1 else 0]
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([f.id, f.first, f.last, "trajetoria"])
+	r.seed = hash([f.id, f.root_name()[0], f.root_name()[1], "trajetoria"])
 	var kind := String(RngUtil.weighted_key(r, _weights(f, float(f.level()), 30, false, false)))
 	var t := clampf((f.potential - 55.0) / 35.0 + r.randf_range(-0.25, 0.25), 0.0, 1.0)
 	return [kind, 2 if t > 0.72 else (1 if t > 0.38 else 0)]

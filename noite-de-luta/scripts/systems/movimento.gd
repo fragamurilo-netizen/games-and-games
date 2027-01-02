@@ -54,9 +54,12 @@ const PERFIL := [[0.0, -2.0], [0.5, 5.0], [1.0, 12.0], [1.5, 19.0], [2.0, 27.0],
 const GIRO := {"boxe_a": 19.0, "boxe_b": 8.9, "boxe_c": 20.8, "solto_a": 6.9, "solto_b": -11.4, "firme_a": 25.8, "firme_b": 37.8, "baixo_a": 11.3, "baixo_b": -2.9}
 const TRONCO := [[0.0, -6.0], [0.5, -4.0], [1.0, -1.0], [1.5, 1.5], [2.0, 3.0], [2.5, 5.0], [3.0, 7.0]]
 ## Base em pernas (comprimento), largura pelo perfil e altura do quadril, como em `BASES` de capture_layer.gd.
-const COMPRIDA := [[0.0, 0.55], [1.0, 0.66], [2.0, 0.83]]
+const COMPRIDA := [[0.0, 0.45], [1.0, 0.55], [2.0, 0.72]]
 const LARGA := [[0.0, 0.38], [1.0, 0.34], [2.0, 0.30], [3.0, 0.25]]
-const QUADRIL := [[0.0, 0.858], [1.0, 0.890], [2.0, 0.914]]
+const QUADRIL := [[0.0, 0.866], [1.0, 0.912], [2.0, 0.952]]
+## Até onde a perna estica na guarda, da bacia ao meio da base, em pernas: daí para cima o passo puxa o quadril para baixo. São uns
+## 15 graus de joelho, o que a perna da frente dobra nas lutas medidas em vídeo.
+const FOLGA := 0.992
 
 ## Só para comparar o antes e o depois nas sondas e nos filmes (NDL_SEM_MOVIMENTO=1).
 static var off := OS.get_environment("NDL_SEM_MOVIMENTO") == "1"
@@ -194,11 +197,22 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 	var bases: Dictionary = tables.get("BASES", {})
 	var base: Vector4 = bases.get(family, bases.get("mma", Vector4(0.66, 0.33, 0.958, 0.896)))
 	# A régua é a mesma para todos; a escola já pôs a parte dela na tabela de bases.
-	var full := lerpf(0.35, 1.0, k)
-	out["length"] = clampf(lerpf(1.0, _curve(COMPRIDA, m.base) / base.x, full), 0.80, 1.30)
-	out["width"] = clampf(lerpf(1.0, _curve(LARGA, m.perfil) / base.y, full), 0.80, 1.20)
-	out["height"] = clampf(lerpf(1.0, _curve(QUADRIL, m.altura) / base.w, full), 0.95, 1.03)
-	out["bounce"] = clampf(0.10 + 0.92 * float(m.quica), 0.20, 1.90)
+	var full: float = [0.6, 0.7, 1.0][int(m.fonte)]
+	var usual := Vector3(base.x, base.y, base.w)
+	if int(m.fonte) == 0:
+		# No gerado quem manda na base é a escola: dele mesmo é o quanto o peso e o costume o tiram do jeito dele.
+		var kin: Dictionary = JEITO.get(String(OwnStyle.card(f)["pe"]), JEITO.jab_longo)
+		usual = Vector3(_curve(COMPRIDA, kin.base), _curve(LARGA, kin.perfil), _curve(QUADRIL, kin.altura))
+	out["length"] = clampf(lerpf(1.0, _curve(COMPRIDA, m.base) / usual.x, full), 0.80, 1.30)
+	out["width"] = clampf(lerpf(1.0, _curve(LARGA, m.perfil) / usual.y, full), 0.80, 1.20)
+	# Base comprida pede joelho dobrado: o quadril sobe até onde a perna ainda tem folga para dar o passo.
+	var half := Vector2(base.x * float(out.length), base.y * float(out.width)) * 0.5
+	var room := sqrt(maxf(0.1, FOLGA * FOLGA - half.length_squared())) / base.w
+	out["height"] = clampf(minf(lerpf(1.0, _curve(QUADRIL, m.altura) / usual.z, full), maxf(room, 0.0)), 0.92, 1.06)
+	out["own"] = k
+	if k > 0.0 and float(m.altura) < 0.9:
+		out["low"] = true
+	out["bounce"] = clampf(lerpf(1.0, 0.10 + 0.92 * float(m.quica), [0.35, 0.7, 1.0][int(m.fonte)]), 0.20, 1.90)
 	# A mão desce longe do outro; a guarda alta quase não solta, e a que já é baixa não tem para onde descer.
 	out["loose"] = clampf(1.22 - 0.20 * (float(m.mao_f) + float(m.mao_t) - 2.0), 0.42, 1.05)
 	out["side"] = float(m.lado)
@@ -272,6 +286,9 @@ static func no_boneco(r: Rig2D, f: Fighter) -> void:
 	var k: float = [0.35, 0.55, 0.85][int(m.fonte)]
 	# Cadência, comprimento da passada, altura da sola e quanto anda para o lado (`StyleMotion.GAIT`).
 	var gait := Vector4(0.76 + 0.24 * float(m.cadencia), 0.60 + 0.42 * float(m.passada), r.style_motion.gait.z, 0.58 + 0.36 * float(m.gira))
+	if int(m.fonte) == 0:
+		# Quem é gerado anda no compasso da escola dele. O peso e o jeito mexem no tamanho do passo e em quanto ele roda.
+		gait.x = r.style_motion.gait.x
 	r.style_motion.gait = r.style_motion.gait.lerp(gait, k)
 	r.manner["bounce"] = lerpf(float(r.manner.bounce), 0.45 + 0.62 * float(m.quica), k)
 	r.manner["sway"] = lerpf(float(r.manner.sway), 0.55 + 0.42 * maxf(float(m.linha), maxf(float(m.puxa), float(m.rola))), k)
@@ -301,6 +318,12 @@ static func roda(quiet: Rig2D, mover: Rig2D) -> float:
 	return clampf(0.72 + 0.15 * (_no(quiet, "gira", 1.0) - _no(mover, "gira", 1.0)), 0.30, 0.94)
 
 
+## Velocidade da roda. Quem roda sempre para o lado dele não freia nem volta, e com a velocidade de antes os dois pés saíam
+## da lona ao mesmo tempo.
+static func ritmo_da_roda(r: Rig2D) -> float:
+	return 1.0 if (r.manner.get("mov", {}) as Dictionary).is_empty() else clampf(0.85 + 0.05 * (_no(r, "gira", 1.0) - 1.0), 0.80, 0.94)
+
+
 ## Para que lado a dupla gira quando é ele quem anda: 1 é a direita dele, -1 a esquerda. Sem lado conhecido fica `way`.
 static func lado(r: Rig2D, way: float, luck: float) -> float:
 	var side := _no(r, "lado", 0.0)
@@ -323,3 +346,14 @@ static func ida_e_volta(a: Rig2D, b: Rig2D, who: int, base: Vector4) -> Vector4:
 	if int(m.fonte) > 0:
 		out.w = clampf(0.05 + 0.55 * float((m.fintas as Dictionary).get("niv", 0.0)) + 0.15 * float((m.entra as Dictionary).get("niv", 0.0)), 0.05, 0.75)
 	return out
+
+
+## Segundos até ele trocar de base. Quem alterna sempre passa quase o mesmo tempo de cada lado; quem troca de vez em quando
+## volta logo para a base dele. Quem quase nunca troca não troca.
+static func ate_trocar(r: Rig2D, trocado: bool, luck: float) -> float:
+	var m: Dictionary = r.manner.get("mov", {})
+	var rate := trocas_por_minuto(m)
+	if rate < 0.35:
+		return INF
+	var natural := lerpf(0.88, 0.56, clampf(float(m.troca) * 0.5, 0.0, 1.0))
+	return maxf(3.5, 120.0 / rate * (1.0 - natural if trocado else natural) * (0.5 + luck))

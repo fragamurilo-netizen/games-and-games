@@ -31,7 +31,7 @@ func refresh() -> void:
 	if ev == null:
 		c.add_child(HubKit.idle(I18n.t("Evento não encontrado"), "noite"))
 		return
-	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false)]
+	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), GameWorld.fight_date_text(ev.week, false, ev.weekday())]
 	UIManager.refresh_chrome()
 	var locked := Venue.locked(w, ev)
 	var frozen := ev.done or ev.closed or ev.week <= w.week

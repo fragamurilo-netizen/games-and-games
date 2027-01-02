@@ -63,7 +63,7 @@ uniform vec4 brand_ink : source_color, color_conversion_disabled = vec4(.95, .95
 uniform vec4 side_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
-uniform bool only_top = false; // camiseta vestida por cima do calção: esta malha não desenha a parte de baixo
+uniform bool under_shirt = false; // a camiseta de pano (shirt_3d.gd) cai por cima: o calção assenta na coxa até a barra dela
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
@@ -80,13 +80,7 @@ varying vec3 warp;
 varying float weave_dark; // pano claro já devolve quase tudo: o brilho entra menos nele
 varying float satin;
 
-float ch(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float cn(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3. - 2. * f);
-	return mix(mix(ch(i), ch(i + vec2(1., 0.)), f.x), mix(ch(i + vec2(0., 1.)), ch(i + vec2(1.)), f.x), f.y);
-}
+#include "ruido.gdshaderinc"
 
 // O pesponto acompanha o molde. Se o passo do ponto ficar menor que
 // dois pixels, a linha se funde em um fio contínuo de mesma luminosidade.
@@ -133,22 +127,8 @@ float drape(float t, vec2 dir) {
 	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
 }
 
-// Ruído em três dimensões sobre o molde parado: a estampa dá a volta na perna e passa do quadril para a
-// coxa sem emenda. Sem seno, que perde precisão nas GPUs de celular.
-float ch3(vec3 p) {
-	p = fract(p * vec3(.1031, .1030, .0973));
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-float cn3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3. - 2. * f);
-	vec2 e = vec2(0., 1.);
-	return mix(mix(mix(ch3(i), ch3(i + e.yxx), f.x), mix(ch3(i + e.xyx), ch3(i + e.yyx), f.x), f.y),
-		mix(mix(ch3(i + e.xxy), ch3(i + e.yxy), f.x), mix(ch3(i + e.xyy), ch3(i + e.yyy), f.x), f.y), f.z);
-}
-float blot(vec3 p) { return cn3(p) * .64 + cn3(p * 2.17 + 5.3) * .25 + cn3(p * 4.6 + 1.7) * .11; }
+// Ruído em três dimensões sobre o molde parado: a estampa dá a volta na perna e passa do quadril para a coxa sem emenda.
+float blot(vec3 p) { return hn(p) * .64 + hn(p * 2.17 + 5.3) * .25 + hn(p * 4.6 + 1.7) * .11; }
 
 // Posição no molde, em decímetros: a altura anda mais por unidade no tronco do que na coxa.
 vec3 pattern_at(float t, vec2 xz) { return vec3(xz.x, t < 0. ? -5.4 * t : -4.18 * t, xz.y); }
@@ -159,21 +139,21 @@ vec3 all_over(vec3 col, vec3 p) {
 	float aa = art == 2 ? .004 : clamp(length(fwidth(p)) * .55, .012, .12);
 	if (art < 3) {
 		vec3 q = p * vec3(1.35, 1.75, 1.35);
-		q += .55 * vec3(cn3(p * 2.3), cn3(p * 2.1 + 9.), cn3(p * 2.2 + 17.));
+		q += .55 * vec3(hn(p * 2.3), hn(p * 2.1 + 9.), hn(p * 2.2 + 17.));
 		col = mix(col, art_a.rgb, smoothstep(.53 - aa, .53 + aa, blot(q)));
 		col = mix(col, art_b.rgb, smoothstep(.575 - aa, .575 + aa, blot(q * 1.18 + 21.)));
 		col = mix(col, art_c.rgb, smoothstep(.60 - aa, .60 + aa, blot(q * 1.42 + 47.)));
 	} else if (art == 3) {
 		// Listra de tigre: manchas compridas que atravessam a perna e afinam nas pontas.
-		vec3 q = vec3(p.x * .75, p.y * 3.1 + .9 * cn3(p * vec3(1.6, .9, 1.6)) + .5 * p.z, p.z * .75);
-		float s = cn3(q) * .72 + cn3(q * vec3(2.2, 1.5, 2.2) + 11.) * .28;
-		col = mix(col, art_a.rgb, smoothstep(.47 - aa, .47 + aa, cn3(q * vec3(.8, .55, .8) + 31.)));
+		vec3 q = vec3(p.x * .75, p.y * 3.1 + .9 * hn(p * vec3(1.6, .9, 1.6)) + .5 * p.z, p.z * .75);
+		float s = hn(q) * .72 + hn(q * vec3(2.2, 1.5, 2.2) + 11.) * .28;
+		col = mix(col, art_a.rgb, smoothstep(.47 - aa, .47 + aa, hn(q * vec3(.8, .55, .8) + 31.)));
 		col = mix(col, art_c.rgb, smoothstep(.545 - aa, .545 + aa, s));
 	} else {
 		// Respingo de tinta: gotas de tamanhos diferentes que rareiam para o cós.
 		float dense = smoothstep(1.2, -3.2, p.y - 40. - art_seed * 3.1);
-		float big = cn3(p * 3.1) * .7 + cn3(p * 7.3) * .3;
-		float fine = cn3(p * 11.) * .8 + cn3(p * 19.) * .2;
+		float big = hn(p * 3.1) * .7 + hn(p * 7.3) * .3;
+		float fine = hn(p * 11.) * .8 + hn(p * 19.) * .2;
 		col = mix(col, art_a.rgb, smoothstep(aa, -aa, .80 - .20 * dense - big));
 		col = mix(col, art_b.rgb, smoothstep(aa, -aa, .88 - .12 * dense - fine));
 	}
@@ -437,6 +417,9 @@ void vertex() {
 		}
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
+	// Por baixo da camiseta o calção assenta bem fundo (a pele da coxa também recua) e volta a abrir depois da barra dela, que
+	// cai a dois quintos da coxa. No calção curto, abre o bastante para a própria barra ficar por fora da pele.
+	if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
@@ -485,7 +468,6 @@ void fragment() {
 		tension_h = -.17 * joint + .108 * lip;
 		rough = .62;
 	} else if (part == 1) {
-		if (only_top) discard;
 		if (shoes && t > 1.93) {
 			col = shoe_c.rgb;
 			rough = .38;
@@ -677,7 +659,6 @@ void fragment() {
 		// quadril. Só a camisa termina na troca de domínio dos ossos.
 		bool join = cc.x > .004 && !fight_kit && t > cut.w;
 		bool lower = t > cut.w || join;
-		if (only_top && t > cut.w) discard;
 		if (!lower) {
 			if (upper.x < .5) discard;
 			float y = -t;
@@ -742,7 +723,7 @@ void fragment() {
 					col *= 1. - .30 * step(y, .552) * step(.500, y) * step(wave, .546);
 					vec2 mark = vec2((.62 + flanco) / .34, (y - .690) / .034);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
-						vec4 ink = texture(emblem, vec2(.5 + .5 * mark.x * .92, .160 - .130 * mark.y));
+						vec4 ink = texture(emblem, vec2(.5 - .5 * mark.x * .92, .160 - .130 * mark.y));
 						col = mix(col, trim_c.rgb, ink.a);
 					}
 					col = mix(trim_c.rgb, col, smoothstep(.011, .014 + aa * .6, abs(rim)));
@@ -835,7 +816,7 @@ void fragment() {
 					// Escudo bordado no peito.
 					vec2 mark = vec2((.74 + flanco) / .20, (y - .672) / .040);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
-						vec4 ink = texture(emblem, vec2(.5 + .25 * mark.x, .641 - .304 * mark.y));
+						vec4 ink = texture(emblem, vec2(.5 - .25 * mark.x, .641 - .304 * mark.y));
 						col = mix(col, ink.rgb, ink.a);
 					}
 				}

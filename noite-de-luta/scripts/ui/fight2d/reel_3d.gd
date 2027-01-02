@@ -53,7 +53,11 @@ class Body extends RefCounted:
 	var was: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	## Quanto a cabeça, o peito e a bacia saíram da pose no último quadro.
 	var moved: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	## O último golpe: para onde ia no mundo, com que força, e quanto girou a cabeça (positivo é para a esquerda dele).
 	var spin := Vector3.ZERO
+	var power := 0.0
+	var yaw := 0.0
+	var since := -9.0
 
 	func _init() -> void:
 		x.resize(PARTS)
@@ -77,7 +81,18 @@ var _step := 0.0
 
 
 func clear() -> void:
-	_now = [Body.new(), Body.new()]
+	# O último golpe fica: a queda do nocaute começa um quadro depois de esta camada sair de cena.
+	_now = [_fresh(_now[0]), _fresh(_now[1])]
+
+
+static func _fresh(was: Body) -> Body:
+	var b := Body.new()
+	b.act = was.act
+	b.spin = was.spin
+	b.power = was.power
+	b.yaw = was.yaw
+	b.since = was.since
+	return b
 
 
 ## Uma vez por quadro, com o relógio da luta: ele freia no impacto e na câmera lenta.
@@ -89,9 +104,7 @@ func tick(now: float, dt: float) -> void:
 ## O corpo deixou de ser desta camada (queda, clinch, nocaute). O golpe que o derrubou já passou para lá pela velocidade.
 func drop(i: int) -> void:
 	if _now[i].live:
-		var act := _now[i].act
-		_now[i] = Body.new()
-		_now[i].act = act
+		_now[i] = _fresh(_now[i])
 
 
 func busy(i: int) -> bool:
@@ -108,6 +121,21 @@ func base(i: int) -> Vector3:
 	return _now[i].x[BASE]
 
 
+## Quem bate se firma: do tranco que ainda balançava o corpo fica só a parte `left` (1 deixa tudo). O golpe sai de um corpo inteiro.
+func brace(i: int, left: float) -> void:
+	var b := _now[i]
+	if not b.live or left >= 1.0:
+		return
+	for n in PARTS:
+		b.x[n] *= left
+		b.v[n] *= left
+		b.aim[n] *= left
+		b.held[n] *= left
+	for n in 2:
+		b.lift[n] *= left
+		b.was[n] *= left
+
+
 func hurry(i: int) -> float:
 	return clampf(_now[i].v[BASE].length() * 0.5, 0.0, 1.0)
 
@@ -116,6 +144,12 @@ func hurry(i: int) -> float:
 func twirl(i: int) -> Vector2:
 	var b := _now[i]
 	return Vector2(b.x[SKULL].y + b.x[NAPE].y, b.x[NAPE].x)
+
+
+## O golpe que acabou de chegar, para a queda que vier dele: {way, power, yaw}. Vazio sem golpe.
+func blow(i: int) -> Dictionary:
+	var b := _now[i]
+	return {"way": b.spin, "power": b.power, "yaw": b.yaw} if b.spin != Vector3.ZERO and absf(_clock - b.since) < 0.5 else {}
 
 
 func follow_mat(from: Vector2, to: Vector2) -> void:
@@ -140,9 +174,10 @@ func over(i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, foe: Dictionary,
 			and bool(brain._act.get("hit", false)) and float(cue.p) >= float(cue.at):
 		b.act = brain._act_n
 		if int(cue.side) == 1 - i:
+			var rocking := b.live
 			_take(i, b, brain, cue, r, f, foe, given.points if given.has("points") else goal, u, flow)
-			# No quadro do contato a pele ainda está onde a luva a encontrou.
-			return given
+			# No quadro do contato a pele ainda está onde a luva a encontrou. Na combinação, onde o golpe de antes a tinha deixado.
+			return _shape(i, b, r, f, given, goal, line, u, flow) if rocking else given
 	if not b.live:
 		return given
 	_advance(b, r, _step)
@@ -239,6 +274,9 @@ func _take(i: int, b: Body, brain: FightStage2D, cue: Dictionary, r: Rig2D, _f: 
 		b.daze = clampf(b.daze + maxf(0.0, power - 0.95) * (0.7 if zone != "legs" and zone != "leg" else 0.2) + 0.35 * float(brain.rock[i]), 0.0, 1.0)
 	if level.length() > 0.01:
 		b.spin = way
+	b.yaw = clampf(b.v[SKULL].y / 20.0, -1.0, 1.0) if landed else 0.0
+	b.power = power
+	b.since = _clock
 	b.live = true
 
 
@@ -257,7 +295,10 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 	if rising:
 		# Queixo para o teto, e o corpo sobe um dedo com ele.
 		b.push(SKULL, front.cross(Vector3.UP) * 12.0 * gain)
-		b.push(HIPS, Vector3.UP * 1.3 * power)
+		# O soco sobe, mas a cabeça só tem para onde ir: para trás, com o peito abrindo.
+		b.push(NAPE, Vector3.UP.cross(back) * 10.5 * gain)
+		b.push(TRUNK, Vector3.UP.cross(back) * 3.4 * gain)
+		b.push(HIPS, Vector3.UP * 0.45 * power)
 	elif way.y < -0.3:
 		b.push(HIPS, Vector3.DOWN * 1.5 * power)
 	b.push(TRUNK, Vector3.UP.cross(level) * 3.2 * gain + Vector3.UP * twist.y * 5.2 * gain)
@@ -267,6 +308,8 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 	for s in 2:
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		b.push(HAND + s, (Vector3.DOWN * 2.6 + level * 1.6 + out * 1.5) * gain)
+	# O joelho cede um instante depois da cabeça: é a perna que perde o chão numa pancada de verdade.
+	b.ask(HIPS, Vector3.DOWN * (1.2 if rising else 1.0) * clampf(power - 0.32, 0.0, 1.0), 0.04 if rising else 0.02)
 	# Depois do estalo ele esconde o queixo e ergue as luvas.
 	b.ask(NAPE, Vector3.UP.cross(front) * 0.13 * minf(power, 1.2))
 	b.ask(RIBS, Vector3.UP.cross(front) * 0.10 * minf(power, 1.2))
@@ -300,7 +343,7 @@ func _trunk(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vec
 	var wait := 0.13 if kick else 0.03
 	b.ask(TRUNK, Vector3.UP.cross(front) * 0.13 * hold, wait)
 	b.ask(RIBS, fold * 0.20 * hold + Vector3.UP.cross(front) * 0.16 * hold, wait)
-	b.ask(HIPS, Vector3.DOWN * 0.13 * hold + level * 0.10 * hold, wait)
+	b.ask(HIPS, Vector3.DOWN * (0.74 if kick else 0.37) * hold + level * 0.10 * hold, wait)
 	for s in 2:
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		# O lado atingido: é o cotovelo dele que desce para a costela.

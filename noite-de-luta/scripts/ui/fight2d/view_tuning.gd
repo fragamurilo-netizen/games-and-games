@@ -6,7 +6,7 @@ extends RefCounted
 
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const LENS := preload("res://scripts/ui/fight2d/arena_lens.gdshader")
-const BORN := ["corpo", "cabelo", "torcida", "luzes"]
+const BORN := ["corpo", "cabelo", "torcida", "luzes", "texturas"]
 const AA := [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 const FILTERS := [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 	RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH]
@@ -24,6 +24,7 @@ var halo := 1.0
 ## Abertura da lente: [imagem limpa de jogo, câmera de transmissão].
 var focus := Vector2.ZERO
 var _rev := -1
+var _eased := 0
 var _born := {}
 var _plain: ShaderMaterial
 var _bare := 1.0
@@ -44,12 +45,16 @@ func stale() -> bool:
 
 ## Chamado a cada quadro: custa uma comparação.
 func follow() -> void:
-	if _rev != GraphicsOptions.rev:
+	if DevicePower.follow():
+		GraphicsOptions.pace()
+		view._resize_surface()
+	if _rev != GraphicsOptions.rev or _eased != view._quality._eased():
 		apply()
 
 
 func apply() -> void:
 	_rev = GraphicsOptions.rev
+	_eased = view._quality._eased()
 	if _born.is_empty():
 		for key: String in BORN:
 			_born[key] = pick(key)
@@ -57,7 +62,9 @@ func apply() -> void:
 	_shadows(pick("sombras"))
 	_contact(pick("oclusao"), pick("rebatida"))
 	_camera()
-	_light(pick("clarao"), pick("brilho"))
+	_light(pick("clarao"), pick("brilho"), pick("contraste"), pick("saturacao"), pick("nitidez"))
+	_air(pick("nevoa"))
+	_scene()
 	view._effects.tune(pick("efeitos"))
 	view._resize_surface()
 
@@ -155,18 +162,53 @@ func glow(air: float) -> float:
 	return lerpf(0.22, 0.5, air) * halo
 
 
-func _light(shine: int, percent: int) -> void:
+## A névoa nasce com a cena (`FightView3D._build_world`); aqui só a força dela. Nas entradas a vista a apaga.
+const FOG := [0.0, 0.30, 0.52]
+
+func _air(v: int) -> void:
+	fog = v
+	view._env.fog_density = FOG[v]
+	view._env.fog_enabled = v > 0 and AppSettings.cinema and not view._walk_light
+
+
+var fog := 1
+
+
+## O que se mexe em volta da luta, a textura vista de lado e, no computador, o que só o motor de lá faz.
+func _scene() -> void:
+	var crowd := pick("publico_move")
+	var hold := AppSettings.reduce_motion
+	view._fans.set_shader_parameter(&"still", float(hold or crowd < 2))
+	if view._people != null:
+		view._people.mat.set_shader_parameter(&"still", float(hold or crowd < 1))
+	view._jumbo.pace(pick("telao"))
+	view._effects.keep = [0, 24, 1 << 20][pick("marcas")]
+	view._vp.anisotropic_filtering_level = {1: Viewport.ANISOTROPY_DISABLED, 2: Viewport.ANISOTROPY_2X, 4: Viewport.ANISOTROPY_4X,
+		8: Viewport.ANISOTROPY_8X, 16: Viewport.ANISOTROPY_16X}[pick("filtro")]
+	if not ArenaRender.full():
+		return
+	view._vp.use_taa = pick("taa") > 0 and pick("ampliacao") < 2
+	var mirror := pick("reflexos")
+	view._env.ssr_enabled = mirror > 0
+	view._env.ssr_max_steps = 96 if mirror >= 2 else 40
+
+
+func _light(shine: int, percent: int, contrast: int, colour: int, crisp: int) -> void:
 	halo = [0.0, 0.7, 1.0][shine]
 	view._env.glow_enabled = AppSettings.cinema and shine > 0
 	view._env.glow_intensity = glow(maxf(0.0, view._air))
 	var k := percent / 100.0
 	if view._grade != null:
 		view._grade.set_shader_parameter(&"bright", k)
+		view._grade.set_shader_parameter(&"own_tone", Vector2(contrast, colour) / 100.0)
+		view._grade.set_shader_parameter(&"crisp", [0.0, 1.0, 2.1][crisp])
 		return
 	# Sem o acabamento de cinema, um material mínimo só para o brilho.
-	if _plain == null and percent != 100:
+	var touched := percent != 100 or contrast != 100 or colour != 100
+	if _plain == null and touched:
 		_plain = ShaderMaterial.new()
 		_plain.shader = preload("res://scripts/ui/fight2d/plain_grade.gdshader")
 	if _plain != null:
 		_plain.set_shader_parameter(&"bright", k)
-	view._surface.material = _plain if percent != 100 else null
+		_plain.set_shader_parameter(&"own_tone", Vector2(contrast, colour) / 100.0)
+	view._surface.material = _plain if touched else null

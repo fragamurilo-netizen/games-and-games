@@ -19,10 +19,10 @@ const UPPER := 12
 ## Do meio da bacia gravada até a altura da cabeça do fêmur, em pernas.
 const SOCKET := 0.10
 ## Inclinação comum da guarda em pé no MMA, em graus. `lean` de cada escola soma ou tira daqui.
-const PLUMB := 8.0
+const PLUMB := 2.0
 ## Quanto o tronco ainda se curva à frente quando ninguém bate, em graus. Quem ataca e quem vai receber se
 ## endireita (`_hunch`): curvado, o alvo ficaria perto demais e o soco reto chegaria com o braço dobrado.
-const HUNCH := 9.0
+const HUNCH := 5.0
 ## Graus de encaixe da bacia na guarda.
 const TILT := 9.0
 ## Até onde o tronco pende para a frente no soco no corpo, em graus.
@@ -32,6 +32,9 @@ const TUCK := Vector2(0.08, 0.05)
 ## Distância entre os dois quadris, em alturas de cabeça, em que a guarda está toda armada e em que está
 ## solta. Nas lutas do UFC a luva passa a maior parte do tempo abaixo do ombro.
 const RELAX := Vector2(3.5, 5.3)
+## Quanto cada mão desce fora do alcance, em U: a da frente e a de trás. Nas lutas medidas em vídeo as mãos ficam, longe, quase na
+## linha da cintura; aqui param no peito, porque o atleta do jogo volta a ser atacado mais cedo.
+const DROP := Vector2(1.55, 0.95)
 
 ## Guarda de cada escola: trechos gravados, inclinação do tronco, perfil do corpo e onde as mãos
 ## moram em relação às da gravação (frente, cima, fora), em alturas de cabeça.
@@ -100,26 +103,31 @@ const OWN := {
 }
 
 ## Base de cada escola: comprimento (um pé à frente do outro) e largura (para o lado), em pernas; até onde a perna mais
-## esticada estica, no quadrado da fração do osso (0,95 deixa o joelho com uns 25 graus); e a altura mínima da bacia,
-## em pernas. O caratê fica comprido e de lado, o muay thai curto e alto, o wrestler aberto e baixo.
-const PUSH_OFF := 1.0 ## quanto o calcanhar sobe no fim do empurrão, em radianos
+## esticada estica, no quadrado da fração do osso; e a altura da bacia, em pernas. Nas lutas medidas em vídeo o joelho dobra de
+## 15 a 18 graus e os pés ficam a um quarto da altura do atleta (docs/COMPORTAMENTO_REAL.md): aqui a base comum dobra 25 e o
+## wrestler, 42. O caratê fica comprido e de lado, o muay thai curto e alto, o wrestler aberto e baixo.
 const BASES := {
-	"mma": Vector4(0.66, 0.33, 0.958, 0.896),
-	"boxe": Vector4(0.64, 0.31, 0.954, 0.892),
-	"thai": Vector4(0.53, 0.34, 0.964, 0.919),
-	"kick": Vector4(0.62, 0.32, 0.964, 0.904),
-	"dutch": Vector4(0.60, 0.33, 0.954, 0.894),
-	"kyokushin": Vector4(0.55, 0.36, 0.958, 0.904),
-	"karate": Vector4(0.82, 0.26, 0.958, 0.884),
-	"tkd": Vector4(0.76, 0.25, 0.964, 0.904),
-	"capoeira": Vector4(0.74, 0.38, 0.940, 0.874),
-	"wrestler": Vector4(0.66, 0.42, 0.910, 0.849),
-	"greco": Vector4(0.56, 0.43, 0.920, 0.859),
-	"judo": Vector4(0.58, 0.40, 0.952, 0.889),
-	"sambo": Vector4(0.65, 0.38, 0.936, 0.874),
-	"sumo": Vector4(0.54, 0.47, 0.890, 0.834),
-	"bjj": Vector4(0.60, 0.35, 0.950, 0.889),
+	"mma": Vector4(0.55, 0.33, 0.953, 0.922),
+	"boxe": Vector4(0.56, 0.31, 0.941, 0.916),
+	"thai": Vector4(0.44, 0.34, 0.981, 0.950),
+	"kick": Vector4(0.53, 0.32, 0.970, 0.935),
+	"dutch": Vector4(0.53, 0.33, 0.949, 0.923),
+	"kyokushin": Vector4(0.48, 0.36, 0.970, 0.938),
+	"karate": Vector4(0.72, 0.26, 0.941, 0.892),
+	"tkd": Vector4(0.64, 0.25, 0.970, 0.923),
+	"capoeira": Vector4(0.66, 0.38, 0.910, 0.874),
+	"wrestler": Vector4(0.58, 0.42, 0.872, 0.862),
+	"greco": Vector4(0.50, 0.43, 0.905, 0.892),
+	"judo": Vector4(0.50, 0.40, 0.957, 0.924),
+	"sambo": Vector4(0.56, 0.38, 0.933, 0.905),
+	"sumo": Vector4(0.50, 0.47, 0.835, 0.847),
+	"bjj": Vector4(0.53, 0.35, 0.941, 0.917),
 }
+
+## Quanto dobra o joelho da perna mais esticada na guarda de cada escola, em graus, com o atleta no alto do balanço. A conta é
+## a da tela (`_tallest`): da ponta da bacia ao tornozelo, com a profundidade.
+const KNEES := {"mma": 16.0, "boxe": 17.0, "thai": 12.0, "kick": 14.0, "dutch": 17.0, "kyokushin": 15.0, "karate": 17.0, "tkd": 13.0,
+	"capoeira": 30.0, "wrestler": 29.0, "greco": 24.0, "judo": 16.0, "sambo": 21.0, "sumo": 40.0, "bjj": 19.0}
 
 static var _raw := PackedByteArray()
 static var _from := 0
@@ -171,16 +179,17 @@ var _busy := [0.0, 0.0]
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
 const SETTLE_TURN := 0.27
-const SETTLE_SLIDE := 0.34
+const SETTLE_SLIDE := 0.24
 ## Segundos que o quadril leva para seguir o pé que pisou.
 const SETTLE_BRAKE := 0.27
 const SETTLE_BOB := 0.52
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
 const SETTLE_CHEST := 0.31
-## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
-const SETTLE_LIFT := 0.026
-const SETTLE_TALL := 0.940
-const SETTLE_LOW := 0.850
+## Altura média da bacia em quem foi gravado, em pernas, e quanto do sobe e desce lento dele a guarda deste atleta aceita.
+const SETTLE_MEAN := 0.890
+const SETTLE_DRIFT := 0.014
+## Bacia do boxeador no ringue, em pernas.
+const SETTLE_LOW := 0.905
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
 const RHYTHM_DIP := 0.038
@@ -189,6 +198,15 @@ const RHYTHM_LEAN := 0.14
 const CENTER := 0.050
 ## Calcanhar de trás fora da lona na guarda, em seno do ângulo do pé: quem está pronto para sair pisa na bola do pé.
 const HEEL := 0.22
+const SHARE := Vector3(-0.022, -0.05, 0.075)
+const SHARE_RATE := 1.6
+const LEVEL_RATE := 2.2
+## Quanto a bacia pode passar do alcance da perna esticada, em pernas: o calcanhar sobe (`Steady3D.heels`) e a ponta do pé fica.
+const HEEL_ROOM := 0.03
+## Da ponta da bacia ao meio dela, em pernas.
+const HALF_HIP := 0.13
+## Escolas de pé mais assentado que o do boxeador na ponta do pé: quanto do calcanhar leve cada uma usa.
+const FLAT := {"mma": 0.68, "thai": 0.45, "kick": 0.72, "dutch": 0.62, "kyokushin": 0.50, "wrestler": 0.68, "greco": 0.50, "judo": 0.40, "sambo": 0.60, "sumo": 0.10, "bjj": 0.50}
 ## No soco o calcanhar do lado que bate sobe até aqui (seno) e a bacia gira estes graus a mais, antes do ombro.
 const DRIVE_HEEL := 0.55
 ## Até onde o calcanhar sobe no meio de um passo da guarda, em graus do pé com a lona.
@@ -198,6 +216,11 @@ var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
 ## Quanto a guarda está solta: 0 toda armada, 1 longe do outro (`RELAX`).
 var _slack := [0.0, 0.0]
+## Quanto a bacia saiu do lugar gravado para os dois joelhos dividirem o peso (`_share`).
+var _even := [Vector3.ZERO, Vector3.ZERO]
+var _aloft := [[false, false], [false, false]]
+## A altura da bacia na guarda, em pernas (`_level_of`), negativa enquanto ninguém a mediu.
+var _level_at := [-1.0, -1.0]
 ## Peso que já passou de um pé para o outro (-1 a 1).
 var _load := [0.0, 0.0]
 ## Lugar do quadril sobre os pés no quadro anterior, já freado.
@@ -205,13 +228,17 @@ var _berth: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Altura do quadril na guarda no quadro anterior (em U; negativa quando ainda não há), a duração do quadro e quanto ela
 ## ficou acima ou abaixo da conta da base neste quadro.
-var _tall: Array[Array] = [[-1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]
+var _tall: Array[Array] = [[-1.0, 0.0, 0.0, 0.0], [-1.0, 0.0, 0.0, 0.0]]
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
 const STAND := 0.921
+## Quanto a guarda sobe por ter os calcanhares leves e o encaixe da coxa abaixo do meio da bacia, em pernas.
+const ON_TOES := 0.045
+const UNLOCKED := 0.983 ## Joelho de 15 graus: ninguém fica na guarda com a perna travada.
 ## Até onde essa perna pode esticar enquanto o quadril ainda não acompanhou a passada, e a pressa dele: fração da
 ## diferença que cobra por segundo e o máximo, em U por segundo.
 const STRIDE := 0.975
-const SETTLE_LEG := 12.0
+const SETTLE_LEG := [3.0, 12.0] ## Parado na guarda e andando: quem anda de verdade não pode ficar agachado à espera.
+const SETTLE_PACE := Vector2(0.25, 0.75) ## Em pernas por segundo.
 const SETTLE_LEG_MAX := 3.2
 ## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
 const REEL_BOW := 11.0 ## graus para a frente
@@ -511,6 +538,12 @@ static func between(a: Array, b: Array, f: float) -> Array:
 		out.append(_parted(a[7], b[7], f))
 		if a.size() > 8 and b.size() > 8:
 			out.append(Steady.between(a[8], b[8], f))
+			if a.size() > 9 and b.size() > 9:
+				# Onde o outro mirou: o quanto a pancada anterior tinha levado o corpo.
+				out.append(_parted(a[9], b[9], f))
+				if a.size() > 10 and b.size() > 10:
+					# Quanto a pose da transmissão estava na guarda enquanto o soco era do corpo inteiro.
+					out.append(lerpf(a[10], b[10], f))
 	return out
 
 
@@ -551,6 +584,10 @@ static func turned(take: Array) -> Array:
 		out.append(PackedVector3Array(Array(take[7]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
 		if take.size() > 8:
 			out.append(Steady.turned(take[8]))
+			if take.size() > 9:
+				out.append(PackedVector3Array(Array(take[9]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
+				if take.size() > 10:
+					out.append(take[10])
 	return out
 
 
@@ -611,7 +648,11 @@ static func base_of(r: Rig2D) -> Vector4:
 	out.z += 0.006 * own
 	# A base que o jogador desenhou na Oficina.
 	var tall := float(r.capture_style.get("height", 1.0))
-	return out * Vector4(float(r.capture_style.get("length", 1.0)), float(r.capture_style.get("width", 1.0)), tall, tall)
+	out *= Vector4(float(r.capture_style.get("length", 1.0)), float(r.capture_style.get("width", 1.0)), tall, tall)
+	# Com os pés mais abertos a bacia desce: a perna nunca trava reta.
+	out.z = minf(out.z, UNLOCKED)
+	out.w = minf(out.w, sqrt(maxf(0.3, UNLOCKED - 0.25 * (out.x * out.x + out.y * out.y)))) + ON_TOES
+	return out
 
 
 func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, style: Dictionary) -> Dictionary:
@@ -619,7 +660,8 @@ func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, sty
 	var filmed := String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) == i and kick_of(String(cue.k), String(cue.code)) != ""
 	return {"w": float(_w[i]), "filmed": filmed, "strike": maxf(maxf(hands.x, hands.y), float(shot.get("w", 0.0))), "hands": hands, "kick": shot, "arm": ("L" if String(cue.get("code", "")).begins_with("L") else "R") if name != "" else "",
 		"low": name != "" and cue.zone != "head", "pose": _out[i], "hit": _ends(i, name, cue), "style": style, "mean": _mean(String((style.idle as Array)[0])), "mid": float(_mid[i]),
-		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i]), "give": float(_give[i]), "slack": float(_slack[i]), "tall": _tall[i]}
+		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i]), "give": float(_give[i]), "slack": float(_slack[i]), "tall": _tall[i],
+		"struck": 1.0 if String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) != i and bool(cue.get("hit", false)) and float(cue.get("p", 0.0)) >= float(cue.get("at", 0.4)) else 0.0}
 
 
 ## Emenda de dois lances: no quadro da troca o corpo continua de onde estava e só depois cede.
@@ -730,7 +772,10 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	else:
 		goal = maxf(goal, 0.0 if goal <= 0.0 else back) * back
 	goal *= 1.0 - smoothstep(0.45, 0.90, float(r.pose.get("crouch", 0.0)) - float(r.stance().get("crouch", 0.0)))
-	_firm[i] = goal if _cold[i] else lerpf(float(_firm[i]), goal, 1.0 - exp(-dt * (14.0 if goal < float(_firm[i]) or back > 0.0 else 7.0)))
+	# Quem vai chutar solta a base aos poucos: o pé de apoio vai da base larga para a do golpe sem escorregar na lona.
+	# Depois de o peso sair dela, o resto some depressa.
+	var let_go := 14.0 if back != 0.0 else (8.0 if float(_firm[i]) > 0.35 else 20.0)
+	_firm[i] = goal if _cold[i] else lerpf(float(_firm[i]), goal, 1.0 - exp(-dt * (let_go if goal < float(_firm[i]) or back > 0.0 else 7.0)))
 	if not Footwork.ready() or (goal <= 0.0 and float(_firm[i]) < 0.01):
 		walk.reset()
 		_firm[i] = 0.0
@@ -793,8 +838,6 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 				var raised := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
 				if sole.y < raised.y:
 					sole = raised
-		if not leaving and blow.is_empty() and back < 0.0:
-			sole = _push_off(root + spin * Vector3((got.hip as Vector3).x, maxf((got.hip as Vector3).y, base.w), (got.hip as Vector3).z) * legs, toe, sole, legs * sqrt(base.z), u)
 		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)
@@ -802,8 +845,8 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		feet.append(got.knees[n])
 	_feet[i] = feet
 	var firm := float(_firm[i])
-	var seat := _settle(i, (got.hip as Vector3) * Vector3(1.0, float(r.capture_style.get("height", 1.0)), 1.0), got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else base.w)
-	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
+	var seat := _settle(i, (got.hip as Vector3) * Vector3(1.0, float(r.capture_style.get("height", 1.0)), 1.0), got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else _level_of(i, r, feet, got, spin, root, legs, dt))
+	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + play.sit(i, _gesture[i])
 	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
 		# A passada gravada pode estar noutro apoio que o desenho.
 		# Deslocar a bacia para a sola que ficou na lona e compensar
@@ -816,13 +859,17 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		var weight := float(_load[i])
 		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
 		axis.y = 0.0
-		var travel := axis.limit_length(0.77) * weight * 0.042
+		var travel := axis.limit_length(0.77) * weight * 0.030
 		travel.y = -absf(weight)*0.014
 		feet[0] += travel
 		feet[0] += _rhythm(i, r, float(style.speed), dt) * firm * (1.0 - float(_busy[i]))
+		if float(walk.lift[0]) + float(walk.lift[1]) < 0.02:
+			# Só a postura: a conta é dos dois pés no chão e chega devagar, para o passo não virar rebolado.
+			_even[i] = (_even[i] as Vector3).lerp(_share(feet, seat[1], seat[2], spin, root, legs), 1.0 - exp(-dt * SHARE_RATE))
+		feet[0] += (_even[i] as Vector3) * firm * (1.0 - float(_busy[i]))
 		pose[NECK] = (pose[NECK] + Vector3(_lean[i].x, 0.0, _lean[i].y) * firm * (1.0 - float(_busy[i]))).normalized()
 		seat[1] = Vector3(seat[1]).rotated(Vector3.UP,-0.087*weight)
-		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.043*weight)
+		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.034*weight)
 		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP,0.069*weight)
 		pose[NECK] = (pose[NECK]-travel*0.47).normalized()
 	else:
@@ -861,29 +908,53 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	_plant(r, j, feet, firm)
 
 
-## Quem fica para trás na passada sobe na ponta do pé: o calcanhar levanta até a perna alcançar, em vez de a bacia
-## afundar atrás dele. É assim que a perna empurra o corpo.
-static func _push_off(hip: Vector3, toe: Vector3, sole: Vector3, reach: float, u: float) -> Vector3:
-	var flat := Vector3(sole.x, 0.0, sole.z)
-	if flat.length_squared() < 0.0001 or hip.distance_to(toe + sole * 0.55 * u) <= reach:
-		return sole
-	flat = flat.normalized()
-	var low := asin(clampf(sole.y, 0.0, 1.0))
-	for n in 5:
-		low = minf(low + PUSH_OFF / 5.0, PUSH_OFF)
-		sole = flat * cos(low) + Vector3.UP * sin(low)
-		if hip.distance_to(toe + sole * 0.55 * u) <= reach:
-			break
-	return sole
+## A altura em que este atleta leva a bacia, em pernas: a que deixa o joelho menos dobrado no ângulo da escola dele (`KNEES`). Ela só
+## é refeita com os dois pés no chão e chega devagar: quem anda na guarda leva a bacia no mesmo nível e o joelho é que trabalha.
+func _level_of(i: int, r: Rig2D, feet: PackedVector3Array, got: Dictionary, spin: Basis, root: Vector3, legs: float, dt: float) -> float:
+	var walk := _walk[i]
+	if float(_level_at[i]) < 0.0 or float(walk.lift[0]) + float(walk.lift[1]) < 0.02:
+		var at: Vector3 = _berth[i] if _berth[i].is_finite() else got.hip
+		var half := frame(got.pelvis_f, got.pelvis_u).z * HALF_HIP
+		# `height` é o que a Oficina e o perfil do atleta real pedem: 1 é a escola, menos que isso é mais fundo.
+		var bend := float(KNEES.get(r.family(), KNEES.mma)) * clampf(1.0 + (1.0 - float(r.capture_style.get("height", 1.0))) * 6.0, 0.55, 1.6)
+		var bone := cos(deg_to_rad(maxf(11.0, bend)) * 0.5)
+		var tall := INF
+		for n in 2:
+			var ankle := spin.transposed() * (feet[1 + 3 * n] - root) / legs
+			var away := (at + half * (1.0 if n == 0 else -1.0) - ankle) * Vector3(1, 0, 1)
+			tall = minf(tall, ankle.y + sqrt(maxf(0.3, bone * bone - away.length_squared())))
+		tall = clampf(tall, 0.74, 0.985)
+		_level_at[i] = tall if float(_level_at[i]) < 0.0 else lerpf(float(_level_at[i]), tall, 1.0 - exp(-dt * LEVEL_RATE))
+	return float(_level_at[i])
+
+
+## O peso repartido: a bacia anda na linha dos pés até o joelho de trás dobrar só um pouco mais que o da frente. Com o calcanhar
+## de trás leve e a bacia parada no meio, aquela perna dobrava o triplo da outra. No passo ela vai para cima do pé de apoio.
+## `SHARE`: diferença entre as pernas, no quadrado da fração do osso, e quanto a bacia anda para trás e para a frente, em pernas.
+func _share(feet: PackedVector3Array, front: Vector3, up: Vector3, spin: Basis, root: Vector3, legs: float) -> Vector3:
+	var back := spin.transposed() * (feet[1] - root) / legs
+	var lead := spin.transposed() * (feet[4] - root) / legs
+	var line := (lead - back) * Vector3(1, 0, 1)
+	if line.length() < 0.15:
+		return Vector3.ZERO
+	line = line.normalized()
+	var half := frame(front, up).z * HALF_HIP
+	var one := feet[0] + half - back
+	var two := feet[0] - half - lead
+	var open := (one - two).dot(line)
+	if open < 0.08:
+		return Vector3.ZERO
+	return line * clampf((SHARE.x - one.length_squared() + two.length_squared()) / (2.0 * open), SHARE.y, SHARE.z)
 
 
 ## O pé de trás apoiado na bola: o calcanhar sobe, e sobe mais quando o joelho cede no balanço. Cansado ou com a
 ## perna machucada o pé assenta.
 func _on_the_ball(i: int, r: Rig2D, sole: Vector3, tempo: float) -> Vector3:
-	var lift := HEEL * clampf(tempo, 0.80, 1.20) * (1.0 - 0.6 * float(r.winded)) * (1.0 - 0.7 * r.leg_dmg) * float(_firm[i])
+	var lift := HEEL * float(FLAT.get(r.family(), 1.0)) * clampf(tempo, 0.80, 1.20) * (1.0 - 0.6 * float(r.winded)) * (1.0 - 0.7 * r.leg_dmg) * float(_firm[i])
 	lift *= (0.80 + 0.20 * sin(float(_pulse[i]))) * (1.0 - 0.8 * float(_busy[i]))
-	if sole.y >= lift:
-		return sole
+	if sole.y > lift:
+		# Parado, o calcanhar do boxeador gravado baixa até o da escola deste atleta; no passo ele é o do passo.
+		lift = lerpf(lift, sole.y, maxf(float(_busy[i]), smoothstep(0.0, 0.35, float(_walk[i].lift[0]))))
 	var flat := Vector3(sole.x, 0.0, sole.z)
 	return flat.normalized() * sqrt(1.0 - lift * lift) + Vector3.UP * lift if flat.length_squared() > 0.0001 else sole
 
@@ -914,8 +985,9 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.48, loose), 1.0, busy)
 			var bob := lerpf(lerpf(SETTLE_BOB, 0.74, loose), 1.0, busy)
 			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
-			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.
-			var tall := clampf(maxf(_home[i][n].y, least) + SETTLE_LIFT, 0.0, maxf(SETTLE_TALL, _home[i][n].y)) + off.y * bob
+			# A altura é a da base do atleta; da gravação fica o balanço. Quem afunda de propósito (wrestler, entrada de
+			# queda) chega pelo `crouch` do lance, não por aqui.
+			var tall := least + clampf((_home[i][n].y - SETTLE_MEAN) * 0.5, -SETTLE_DRIFT, SETTLE_DRIFT) + off.y * bob
 			at.y = lerpf(at.y, tall, 1.0 - 0.6 * busy)
 			out.append(at)
 		else:
@@ -944,7 +1016,7 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
 	_give[i] = move_toward(float(_give[i]), dip * (1.0 - float(_busy[i])), dt * 0.9)
 	var balance := lerpf(0.86, 1.30, mood) * lerpf(0.55, 1.0, fresh) * (1.0 - 0.30 * loaded)
-	return Vector3(shift * 0.030 * balance - CENTER, 0.0, side * 0.022 * balance)
+	return Vector3(shift * 0.023 * balance - CENTER, 0.0, side * 0.019 * balance)
 
 
 ## O tronco da guarda gravada, assentado: o peito e o prumo balançam menos que os de quem treinava sozinho.
@@ -1011,7 +1083,12 @@ func _stagger(i: int, pose: PackedVector3Array, phase: float, weight: float) -> 
 
 ## O pé (0 o de trás, 1 o da frente) está preso na lona neste quadro? Para as provas.
 func resting(i: int, n: int) -> bool:
-	return float(_firm[i]) < 0.02 or (_feet[i].size() == 7 and bool(_walk[i]._held[n]))
+	return not bool(_aloft[i][n]) and (float(_firm[i]) < 0.02 or (_feet[i].size() == 7 and bool(_walk[i]._held[n])))
+
+
+## O golpe de corpo inteiro (`strike_flow_3d.gd`) tem os pés dele: diz aqui qual deles não está preso na lona agora.
+func aloft(i: int, rear: bool, front: bool) -> void:
+	_aloft[i] = [rear, front]
 
 
 static func _plant(r: Rig2D, j: Dictionary, feet: PackedVector3Array, firm: float) -> void:
@@ -1058,9 +1135,11 @@ func clear() -> void:
 		_dip[i] = 0.0
 		_give[i] = 0.0
 		_slack[i] = 0.0
+		_even[i] = Vector3.ZERO
+		_level_at[i] = -1.0
 		_load[i] = 0.0
 		_berth[i] = Vector3.INF
-		_tall[i] = [-1.0, 0.0, 0.0]
+		_tall[i] = [-1.0, 0.0, 0.0, 0.0]
 		_hunch[i] = 0.0
 		_gesture[i] = [0, 0.0, 0.0, 0.0]
 		play.reset(i)
@@ -1078,6 +1157,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	# A passada larga abaixa o desenho uns 20 cm: isso não é mergulho, e soltar os pés aí só fazia afundar mais.
 	var goal := smoothstep(1.35, 2.30, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
 	var kind := String(cue.get("type", ""))
+	_walk[i].roaming = cue.get("pos", "") == "solto" and kind in ["", "move", "estudo", "finta", "pausa"]
 	if cue.is_empty() or r.ko or cue.get("pos", "") != "solto" or kind not in ["", "golpe", "move", "estudo", "finta", "pausa"] or not r.plant:
 		goal = 0.0
 	var mine := int(cue.get("side", -1)) == i
@@ -1116,12 +1196,19 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	_reel_t[i] = now if cue.has("rhythm") else float(_reel_t[i]) + delta
 	_step[i] = maxf(dt, delta)
 	_tall[i][1] = float(_step[i])
+	_tall[i][3] = lerpf(float(_tall[i][3]), smoothstep(SETTLE_PACE.x, SETTLE_PACE.y, _walk[i]._speed.length()) if _walk[i].live() else 0.0, 1.0 - exp(-4.0 * float(_step[i])))
 	_w[i] = goal if _cold[i] else lerpf(float(_w[i]), goal, 1.0 - exp(-maxf(dt, delta * 0.2) * (9.0 if goal < float(_w[i]) else 5.0)))
 	var middle := (((j.nl_an as Vector2).x + (j.fl_an as Vector2).x) * 0.5 - (j.hip as Vector2).x) * r.dir / float(j.U)
 	middle = clampf(middle, -0.6, 0.6) * (1.0 - maxf((_strike[i] as Vector2).x, (_strike[i] as Vector2).y))
 	_mid[i] = middle if _cold[i] else lerpf(float(_mid[i]), middle, 1.0 - exp(-maxf(dt, delta * 0.2) * 7.0))
 	if foe != null:
 		var room := smoothstep(RELAX.x, RELAX.y, absf(foe.px - r.px) / float(j.U))
+		if kind == "golpe" and not mine:
+			# O golpe já saiu do outro lado: a guarda sobe antes de ele chegar, mesmo de longe.
+			room *= 1.0 - 0.85 * smoothstep(0.10, 0.70, p / at) * (1.0 - smoothstep(lerpf(at, 1.0, 0.35), 1.0, p))
+		elif kind == "golpe":
+			# A mão que bateu volta ao queixo e só depois descansa: direto do soco para o peito ela freava num tranco.
+			room *= 1.0 - smoothstep(0.0, at * 0.8, p)
 		# As mãos sobem depressa quando a distância fecha e descem sem pressa.
 		_slack[i] = room if _cold[i] else lerpf(float(_slack[i]), room, 1.0 - exp(-dt * (8.0 if room < float(_slack[i]) else 2.6)))
 	_cold[i] = false
@@ -1332,9 +1419,12 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			tall = minf(tall, sqrt(maxf(0.01, legs * legs * 0.97 - apart * apart)))
 		var floor_y := maxf((j.nl_an as Vector2).y, (j.fl_an as Vector2).y)
 		hip.y = lerpf(hip.y, minf(hip.y, floor_y - tall - shift.y), strike * w * 0.85)
-	# Parado na guarda o joelho só cede um pouco: quem luta agachado de verdade é o wrestler.
+	# A bacia encaixa por baixo do tronco curvado. Solta, ela ficava empinada e a cintura quebrava para dentro.
+	var half := Basis(Vector3(0, 0, -1), extra * 0.45 - deg_to_rad(TILT) * (1.0 - 0.7 * strike)) * Basis(Vector3.UP, -blade * 0.7)
+	var pelvis := frame(world(half * pose[HIP_F], r.dir, south, turn), world(half * pose[HIP_U], r.dir, south, turn))
+	# Parado na guarda o joelho só cede um pouco. Quem luta agachado de verdade já tem a base baixa (`BASES`).
 	var sunk := float(r.pose.get("crouch", 0.0)) - float(stance.get("crouch", 0.0))
-	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.60 if r.family() in ["wrestler", "greco", "sumo"] else 0.94) * (1.0 - 0.35 * r.winded)
+	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.07, 0.32, sunk)) * (1.0 - 0.30 * r.winded)
 	if ease > 0.0:
 		# Peso no meio da base (`mid`, acima): com o quadril em cima do pé da frente só um joelho trabalhava, dobrado
 		# como num agachamento.
@@ -1345,9 +1435,19 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			var apart := foot.x - hip.x
 			goal = minf(goal, sqrt(maxf(0.01, legs * legs * stand - apart * apart)) + (float(j.gy) - foot.y))
 			most = minf(most, sqrt(maxf(0.01, legs * legs * STRIDE - apart * apart)) + (float(j.gy) - foot.y))
+		# A escola só levanta o desenho; quem luta agachado de verdade (`Movimento`) também desce até a altura dele.
+		var aim := float(j.gy) - goal if r.capture_style.has("low") else minf(hip.y, float(j.gy) - goal)
 		if firm > 0.0:
 			goal = lerpf(goal, minf(goal * 1.14, legs * (cap.feet as PackedVector3Array)[0].y), firm)
-		hip.y = float(j.gy) - _eased(cap, float(j.gy) - lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease), most, ease * firm, smoothstep(0.15, 0.6, r.wince), u)
+			aim = float(j.gy) - goal if r.capture_style.has("low") else minf(hip.y, float(j.gy) - goal)
+			if not r.boxing and (cap.feet as PackedVector3Array).size() == 7:
+				# A altura é a que o passo mediu (`_level_of`). A perna que estica no meio de um passo só a puxa para baixo depois de o
+				# calcanhar ter subido o que dá.
+				var at := Vector3(hip.x, 0.0, float(r.pose.get("orbit", 0.0)) + float(r.pose.get("zz", 0.0)) + hip3.z)
+				var far := _tallest(r, cap, at, pelvis, legs, 0.0) + HEEL_ROOM * legs
+				aim = lerpf(aim, float(j.gy) - minf(legs * (cap.feet as PackedVector3Array)[0].y, far), firm)
+				most = lerpf(most, far, firm)
+		hip.y = float(j.gy) - _eased(cap, float(j.gy) - lerpf(hip.y, aim, ease), most, ease * firm, smoothstep(0.15, 0.6, r.wince), u)
 		# A altura acima vem da perna mais esticada; o ritmo só cede a partir dela.
 		hip.y += float(cap.get("give", 0.0)) * legs * ease * firm
 	elif cap.has("tall"):
@@ -1370,9 +1470,6 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	cap.hip_z = hip3.z
 	cap.neck_z = hip3.z + spine.z * span * w
 	var chest := frame(world(bow * pose[CHEST_F], r.dir, south, turn), world(bow * pose[CHEST_U], r.dir, south, turn))
-	# A bacia encaixa por baixo do tronco curvado. Solta, ela ficava empinada e a cintura quebrava para dentro.
-	var half := Basis(Vector3(0, 0, -1), extra * 0.45 - deg_to_rad(TILT) * (1.0 - 0.7 * strike)) * Basis(Vector3.UP, -blade * 0.7)
-	var pelvis := frame(world(half * pose[HIP_F], r.dir, south, turn), world(half * pose[HIP_U], r.dir, south, turn))
 	cap.chest = chest
 	cap.pelvis = pelvis
 	# Pescoço do peito até a base do crânio, com o queixo guardado.
@@ -1394,6 +1491,20 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		j[sd + "_wr"] += move
 
 
+## Altura da bacia em que a perna mais esticada dobra `knee` graus. Cada coxa sai da própria ponta da bacia (`hw`, da malha) e o
+## tornozelo está onde o pé pisou, na profundidade também: só com a distância do desenho o joelho sobrava ou travava.
+static func _tallest(r: Rig2D, cap: Dictionary, at: Vector3, pelvis: Basis, legs: float, knee: float) -> float:
+	var feet: PackedVector3Array = cap.feet
+	var bone := legs * cos(deg_to_rad(knee) * 0.5)
+	var out := INF
+	for n in 2:
+		var near := (r.rear() if n == 0 else r.lead()) == "n"
+		var socket := pelvis.z * float(cap.get("hw", 0.13 * legs)) * (1.0 if near == (r.dir > 0.0) else -1.0)
+		var away := (feet[1 + 3 * n] - at - socket) * Vector3(1, 0, 1)
+		out = minf(out, feet[1 + 3 * n].y - socket.y + sqrt(maxf(0.01, bone * bone - away.length_squared())))
+	return out
+
+
 ## Altura do quadril sem salto. O desenho sobe e desce a bacia num golpe só quando o pé vai longe ou volta: ela caía um
 ## palmo e voltava em três quadros. Aqui a perna estica um pouco mais (`most`) e o corpo desce e sobe na pressa de quem
 ## anda. `hold`: quanto o atleta está mesmo parado na guarda; no golpe e no mergulho vale a altura do lance.
@@ -1408,9 +1519,13 @@ static func _eased(cap: Dictionary, goal: float, most: float, hold: float, felt:
 		var dt := float(tall[1])
 		var next := goal
 		if was > 0.0 and dt > 0.0:
-			var pull := (goal - was) * (1.0 - exp(-SETTLE_LEG * dt))
+			var going := float(tall[3])
+			var pull := (goal - was) * (1.0 - exp(-lerpf(SETTLE_LEG[0], SETTLE_LEG[1], going) * dt))
+			if pull > 0.0:
+				# Quem acabou de levar o golpe não sobe enquanto o joelho cede.
+				pull *= 1.0 - maxf(felt, float(cap.get("struck", 0.0)))
 			next = minf(was + clampf(pull, -SETTLE_LEG_MAX * u * dt, SETTLE_LEG_MAX * u * dt), maxf(goal, most))
-			next = lerpf(goal, next, clampf(hold * 1.3, 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
+			next = lerpf(goal, next, clampf(hold * lerpf(2.0, 1.3, going), 0.0, 1.0) * (1.0 - felt if goal < was else 1.0))
 		tall[0] = next / u
 		cap.rise = (next - goal) / u
 		tall[2] = cap.rise
@@ -1441,7 +1556,7 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 	# Fora do alcance as mãos descem para a linha do peito e só sobem quando a distância fecha
 	# (`RELAX`). Quem luta de guarda alta por escola ou por hábito solta bem menos.
 	var loose := float(cap.get("slack", 0.0)) * clampf(1.0 - 1.7 * maxf(0.0, off.y), 0.45, 1.0) * (1.0 - r.guard_load) * float(r.capture_style.get("loose", 1.0))
-	off.y -= (0.84 if lead else 0.62) * loose
+	off.y -= (DROP.x if lead else DROP.y) * loose
 	off.x += (0.10 if lead else 0.05) * loose
 	lift *= 1.0 - 0.85 * loose
 	off.y += lift * (.53 if lead else .86) * (1. - .48 * r.winded)
@@ -1452,7 +1567,7 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 		if post.is_finite():
 			# Nas fotos de luta a mão de trás encosta na linha do queixo e a da frente fica solta, mas alta. Fora do alcance, cansado ou
 			# com guarda baixa de hábito ela fica mais solta.
-			var tight := free * (1.0 - 0.55 * loose) * (1.0 - 0.5 * r.winded) * clampf(1.0 + 0.03 * float(r.manner.hands), 0.45, 1.0)
+			var tight := free * (1.0 - 0.85 * loose) * (1.0 - 0.5 * r.winded) * clampf(1.0 + 0.03 * float(r.manner.hands), 0.45, 1.0)
 			goal = goal.lerp(post, (0.55 if lead else 0.80) * clampf(tight, 0.0, 1.0))
 		var line := goal - shoulder
 		# Mão de guarda não estica até o fim nem passa da cabeça de quem está na frente.
@@ -1464,10 +1579,12 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 		if pole.length_squared() < 0.0001:
 			pole = Vector3.DOWN - d * d.dot(Vector3.DOWN)
 		if post.is_finite() and not r.boxing:
-			# Cotovelo fechado: aponta para a costela, e não para fora nem para a câmera.
-			var tuck := Vector3.DOWN - d * d.dot(Vector3.DOWN)
+			# Cotovelo fechado: aponta para a costela, e não para fora nem para a câmera. Com a mão baixa ele fica para trás, junto do
+			# corpo: só com o "para baixo" o braço pendurado não tinha para onde dobrar, e o cotovelo subia acima do ombro.
+			var rest := Vector3.DOWN + world(Vector3.LEFT, r.dir, south, float(cap.turn)) * lerpf(0.15, 0.95, loose)
+			var tuck := rest - d * d.dot(rest)
 			if tuck.length_squared() > 0.01:
-				pole = _toward(pole.normalized(), tuck.normalized(), (0.35 if lead else 0.55) * clampf(free, 0.0, 1.0))
+				pole = _toward(pole.normalized(), tuck.normalized(), lerpf(0.35 if lead else 0.55, 0.85, loose) * clampf(free, 0.0, 1.0))
 		el = shoulder + d * k + pole.normalized() * sqrt(maxf(0.0, a * a - k * k))
 		wr = shoulder + d * dist
 	return [el, wr]

@@ -650,7 +650,7 @@ func _event(ev: FightEvent) -> void:
 	var w := world()
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
-	v.add_child(PaperStrip.make(RealOrgs.title_of(w, ev, false).trim_suffix(" · " + ev.city), [ev.city, GameWorld.fight_date_text(ev.week, false)], ["", "", ""], OrgLook.of_event(w, ev)))
+	v.add_child(PaperStrip.make(RealOrgs.title_of(w, ev, false).trim_suffix(" · " + ev.city), [ev.city, GameWorld.fight_date_text(ev.week, false, ev.weekday())], ["", "", ""], OrgLook.of_event(w, ev)))
 	var bill := CardBill.of_event(w, ev, null, func(b: Bout):
 		UIManager.close_modal()
 		UIManager.push("event", {"id": ev.id, "bout": b.id}))

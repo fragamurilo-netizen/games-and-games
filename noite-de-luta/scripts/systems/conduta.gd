@@ -30,12 +30,11 @@ const TYPE := {
 ## atleta inventado já explicam parte das quedas e do chão.
 const SPREAD := {"volume": 0.15, "quedas": 0.42, "fin": 0.34, "controle": 0.25, "perna": 0.45, "corpo": 0.30, "clinch": 0.40, "chao": 0.24,
 	"inicio": 0.07, "fim": 0.05, "vf": 0.05, "va": 0.05, "qf": 0.10, "qa": 0.15, "fecha": 0.10, "insiste": 0.14}
-## O que o jogador pode escrever no editor (`vida.conduta`) e até onde: do menor ao maior valor que um atleta do UFC mostrou em
-## três lutas ou mais.
-const LIMITES := {"volume": Vector2(3.5, 18.0), "quedas": Vector2(0.2, 17.5), "fin": Vector2(0.03, 3.6), "controle": Vector2(0.03, 0.62),
-	"perna": Vector2(0.02, 0.36), "corpo": Vector2(0.04, 0.33), "clinch": Vector2(0.02, 0.29), "chao": Vector2(0.01, 0.45), "inicio": Vector2(0.78, 1.10),
-	"fim": Vector2(0.82, 1.25), "pressao": Vector2(-1.0, 1.0), "contra": Vector2(0.0, 1.0), "faro": Vector2(0.05, 1.0), "levanta": Vector2(0.1, 0.85),
-	"raspa": Vector2(0.03, 0.75), "insiste": Vector2(0.3, 0.97)}
+## O que o jogador pode escrever no editor (`vida.conduta`) e até onde: do menor ao maior valor do elenco do UFC.
+const LIMITES := {"volume": Vector2(3.3, 20.0), "quedas": Vector2(0.2, 18.0), "fin": Vector2(0.03, 4.5), "controle": Vector2(0.03, 0.64),
+	"perna": Vector2(0.02, 0.36), "corpo": Vector2(0.04, 0.33), "clinch": Vector2(0.02, 0.29), "chao": Vector2(0.01, 0.45), "inicio": Vector2(0.75, 1.11),
+	"fim": Vector2(0.70, 1.28), "pressao": Vector2(-1.0, 1.0), "contra": Vector2(0.0, 1.0), "faro": Vector2(0.05, 1.0), "levanta": Vector2(0.1, 0.85),
+	"raspa": Vector2(0.03, 0.75), "insiste": Vector2(0.3, 1.0)}
 ## Dias entre uma luta e a outra no UFC (mediana, 2014 a 2026) e o quanto isso muda de atleta para atleta.
 const GAP := 176.0
 const GAP_SPREAD := 0.19

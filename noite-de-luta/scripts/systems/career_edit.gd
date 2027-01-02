@@ -276,9 +276,10 @@ static func preview(w: GameWorld, edit: Dictionary) -> Dictionary:
 static func _apply_athlete(w: GameWorld, f: Fighter, changes: Dictionary) -> void:
 	if changes.has("cash"):
 		f.earn = _wealth(f)
-	# A foto do atleta real é guardada pelo nome: o de antes continua levando a ela.
-	if (changes.has("first") or changes.has("last")) and RealWorld.is_real_fighter(f) and not f.vida.has("nome0"):
-		f.vida["nome0"] = f.first + "|" + f.last
+	# A foto, o rosto, o calção e o jeito de lutar são achados pelo nome: o de origem continua levando a eles.
+	if (changes.has("first") or changes.has("last") or changes.has("nickname")) and not f.vida.has("nome0"):
+		var root := f.root_name()
+		f.vida["nome0"] = "%s|%s|%s" % [root[0], root[1], f.vida.get("apelido0", f.nickname)]
 	for k: String in changes:
 		var v: Variant = changes[k]
 		if k in Fighter.ATTRS:

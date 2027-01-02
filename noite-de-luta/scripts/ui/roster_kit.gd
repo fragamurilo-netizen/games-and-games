@@ -220,7 +220,7 @@ static func _middle_text(w: GameWorld, b: Bout, fa: Fighter, fb: Fighter) -> Str
 		if m in ["SR", "NC"]:
 			return I18n.t("Sem resultado")
 		return "%s · R%d" % [m, r]
-	var p := Combate.odds(fa, fb)
+	var p := Combate.odds(fa, fb, w)
 	return "%s   %s   %s" % [american_odds(p), I18n.t("COTAÇÃO"), american_odds(1.0 - p)]
 
 

@@ -3,6 +3,7 @@ extends RefCounted
 ## mesma conta em segundo plano.
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const SHORT := {"treino_aberto": "Treino aberto", "coletiva": "Coletiva", "corte": "Corte", "pesagem": "Balança", "encarada": "Encarada"}
 
 
@@ -10,10 +11,22 @@ const SHORT := {"treino_aberto": "Treino aberto", "coletiva": "Coletiva", "corte
 static func key(w: GameWorld, f: Fighter) -> Dictionary:
 	if w == null or f == null or f.retired:
 		return {}
-	var k := Promo.next(w, f)
+	if Am.today(w):
+		return {"id": "ginasio", "text": I18n.t("Ginásio"), "full": Am.title(Am.entry(w)), "sub": I18n.t("Hoje"), "go": to_hall.bind(w, f)}
+	var k := Promo.next(w, f) if not AppSettings.no_rigs else ""
 	if k == "":
 		return {}
 	return {"id": "promo_" + k, "text": I18n.t(String(SHORT[k])), "full": Promo.name_of(k), "sub": I18n.t(String(Promo.DAYS[int(Promo.DAY[k])])), "go": to_night.bind(w, f)}
+
+
+## O ginásio da competição amadora de hoje. Devolve falso quando não há nenhuma.
+static func to_hall(w: GameWorld, _f: Fighter) -> bool:
+	if not Am.today(w):
+		return false
+	GameManager.flush()
+	# Sem os bonecos (aparelho fraco), o mesmo dia corre no quadro de papel.
+	UIManager.push("amateur_table" if AppSettings.no_rigs else "amateur_hall")
+	return true
 
 
 ## O caminho até o cage: o próximo compromisso da semana ou, com tudo feito, o plano de luta. Devolve falso sem luta hoje.
@@ -21,6 +34,9 @@ static func to_night(w: GameWorld, f: Fighter) -> bool:
 	var b := Camp.bout_of(w, f)
 	if b == null or b.week != w.week:
 		return false
+	if AppSettings.no_rigs:
+		# Os compromissos da semana são cenas em 3D: a equipe cuida deles e o atleta vai direto ao plano de luta.
+		Promo.skip_all(w, f)
 	GameManager.flush()
 	var k := Promo.next(w, f)
 	if k != "":
@@ -28,6 +44,16 @@ static func to_night(w: GameWorld, f: Fighter) -> bool:
 	else:
 		UIManager.push("fight_plan", {"bout": b.id})
 	return true
+
+
+## Um compromisso da promoção: a cena em 3D ou, sem os bonecos, a equipe resolve e quem chamou se atualiza.
+static func to_step(w: GameWorld, f: Fighter, k: String) -> void:
+	if not AppSettings.no_rigs:
+		UIManager.push("promo", {"step": k})
+		return
+	Promo.skip(w, f, k)
+	GameManager.save_now()
+	UIManager.current().refresh()
 
 
 ## Há alguma coisa que vence hoje? [título, texto] ou vazio.
@@ -47,6 +73,8 @@ static func advance(w: GameWorld, f: Fighter) -> bool:
 		return false
 	if FullCareer.locked(w):
 		UIManager.push("full_career")
+		return false
+	if to_hall(w, f):
 		return false
 	if not Career.pending_user_bouts(w).is_empty():
 		to_night(w, f)

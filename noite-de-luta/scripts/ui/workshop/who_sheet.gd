@@ -10,6 +10,7 @@ const SHOWN := 10
 
 static func open(kind: String, row: Dictionary) -> void:
 	var w := GameManager.world
+	var sex := String(FaceDesign.full(row.dados).sexo) if kind == "rosto" else ""
 	var places := [["novas", "Novas carreiras"], ["pacote", "Pacote"]]
 	if w != null:
 		places.push_front(["carreira", "Nesta carreira"])
@@ -24,9 +25,9 @@ static func open(kind: String, row: Dictionary) -> void:
 		UIKit.clear(body)
 		match place:
 			"carreira":
-				_people(body, _career(w, kind), func(hit: Dictionary): _to_career(w, kind, row, hit.key))
+				_people(body, _career(w, kind, sex), func(hit: Dictionary): _to_career(w, kind, row, hit.key))
 			"novas":
-				_people(body, _opening(kind), func(hit: Dictionary): _to_opening(kind, row, hit))
+				_people(body, _opening(kind, sex), func(hit: Dictionary): _to_opening(kind, row, hit))
 			_:
 				_packs(body, kind, row)
 	v.add_child(UIKit.segment(places, places[0][0], show))
@@ -45,8 +46,23 @@ static func edit(kind: String, f: Fighter, w: GameWorld) -> void:
 			_wear(kind, w, f, data)})
 
 
+## Escolher um atleta da carreira, para copiar o que ele usa. `done` recebe o atleta e o mundo; `but` é quem está
+## sendo editado, que não aparece.
+static func choose(kind: String, sex: String, done: Callable, but := -1) -> void:
+	var w := GameManager.world
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.label(I18n.t("Copiar de um atleta"), "Screen"))
+	_people(v, _career(w, kind, sex).filter(func(hit: Dictionary) -> bool: return hit.key != but), func(hit: Dictionary):
+		UIManager.close_all_modals()
+		if GameManager.world == w and w.fighter(hit.key) != null:
+			done.call(w.fighter(hit.key), w))
+	UIManager.show_modal(v, true)
+
+
 static func _wear(kind: String, w: GameWorld, f: Fighter, data: Dictionary) -> void:
 	Workshop.put_on(kind, f, data)
+	if kind == "rosto":
+		FaceDesign.reserve(w, f)
 	if w.has_meta(&"visual_index"):
 		w.remove_meta(&"visual_index")
 	GameManager.rev += 1
@@ -56,10 +72,11 @@ static func _wear(kind: String, w: GameWorld, f: Fighter, data: Dictionary) -> v
 # --- Quem aparece ------------------------------------------------------------------------------
 
 ## [{key, nome, info, busca, peso, face}], do mais provável para o menos: os do jogador primeiro.
-static func _career(w: GameWorld, _kind: String) -> Array:
+## `sex`: só atletas deste sexo.
+static func _career(w: GameWorld, _kind: String, sex := "") -> Array:
 	var out := []
 	for f: Fighter in w.fighters.values():
-		if f.retired:
+		if f.retired or sex != "" and f.sex != sex:
 			continue
 		var t := w.team(f.team_id)
 		var own := w.is_user_fighter(f) or w.is_president() and Org.eligible(w, f)
@@ -71,14 +88,17 @@ static func _career(w: GameWorld, _kind: String) -> Array:
 
 
 ## O elenco de fábrica do mundo escolhido em Opções, sem montar o mundo: só nomes.
-static func _opening(_kind: String) -> Array:
+static func _opening(_kind: String, sex := "") -> Array:
 	var mirror := not AppSettings.world_real
 	var out := []
 	for row: Dictionary in Index.opening(mirror, Index.read_personal(Index.MIRROR_FILE if mirror else Index.OVERLAY).rows).values():
+		var weight := DataDB.division(row.division)
+		if sex != "" and weight.get("sex", sex) != sex:
+			continue
 		var orgs := PackedStringArray()
 		for code: String in row.orgs:
 			orgs.append(I18n.t(Index.title_for(code, mirror)))
-		var short := Matchmaker.division_short(row.division) if not DataDB.division(row.division).is_empty() else ""
+		var short := Matchmaker.division_short(row.division) if not weight.is_empty() else ""
 		out.append({"key": row.id, "nome": row.name, "info": "  ·  ".join(PackedStringArray([short] if short != "" else []) + orgs),
 			"busca": Sections.search_key(" ".join([row.name, " ".join(row.aliases), " ".join(orgs), short])), "peso": 0.0, "face": false})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.nome).naturalnocasecmp_to(b.nome) < 0)

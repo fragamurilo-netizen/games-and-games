@@ -81,6 +81,26 @@ const PAGES := [
 		["", "A vantagem na posição, a técnica e o fôlego aumentam a barra de quem ataca."],
 		["r3", "Trocar de chave quando o botão aparecer no meio do anel"],
 		["l3", "Largar a chave e manter a posição"]]],
+	["Boxe", [
+		["oeste|norte", "Jab e direto: a mão esquerda e a direita"],
+		["sul|leste", "Ganchos. Com o esquerdo para trás, uppercuts"],
+		["ld_gira", "As duas mãos no analógico direito: reto, arco e de baixo para cima"],
+		["l2,oeste", "O mesmo soco no corpo"],
+		["l1,norte", "O mesmo soco com mais força"],
+		["l2,le_gira", "Cabeça solta, com os pés plantados. Para o lado sai da reta, por baixo passa do gancho, para trás foge do uppercut"],
+		["r1,le_frente", "Esquiva curta: sai e volta sozinha. Gire sem soltar para levar a cabeça com a guarda no alto"],
+		["", "No toque, segure Guarda e mova o direcional. A cabeça vai junto com o polegar."],
+		["", "Espere o soco sair. Cabeça parada fora do lugar é achada do mesmo jeito, e balanço sempre igual o rival decora."],
+		["", "Quem passa no vazio tomba para a frente. Responda com a mão do lado para onde você saiu: ela está carregada."],
+		["r1|r2", "Guarda alta ou baixa. No tempo certo, apara"],
+		["r1,r2,oeste", "Finta. Quem cai nela tira a cabeça antes da hora"],
+		["l2,r2", "Firmar os pés"],
+		["r3", "Amarrar. Com Força, empurra para abrir espaço"]]],
+	["Corner do boxe", [
+		["le_gira", "Levar a ferramenta até o rosto"],
+		["r2", "Apertar. Sangue pede pressão parada, inchaço pede o ferro gelado"],
+		["l1|r1", "Trocar de ferramenta"],
+		["norte", "Voltar para a luta"]]],
 ]
 
 
@@ -166,9 +186,22 @@ static func page(i: int, gamepad: bool) -> VBoxContainer:
 	return v
 
 
-static func pages(gamepad: bool) -> VBoxContainer:
+## Os capítulos de um assunto: o que leva o nome dele e os que falam dele. Sem assunto, todos.
+static func chapters(first := "") -> Array:
+	var all := range(PAGES.size())
+	if first == "":
+		return all
+	var mine := all.filter(func(i: int) -> bool: return PAGES[i][0] == first)
+	if mine.is_empty():
+		return all
+	mine.append_array(all.filter(func(i: int) -> bool: return String(PAGES[i][0]).contains(first.to_lower())))
+	return mine
+
+
+## Com `first` a folha mostra só os capítulos daquele assunto: quem está no ringue não precisa do chão.
+static func pages(gamepad: bool, first := "") -> VBoxContainer:
 	var v := UIKit.vbox(UITokens.S1)
-	for i in PAGES.size():
+	for i: int in chapters(first):
 		v.add_child(UIKit.section_header(I18n.t(PAGES[i][0])))
 		v.add_child(page(i, gamepad))
 	return v
@@ -179,20 +212,20 @@ static func gamepad_shown() -> bool:
 	return not Input.get_connected_joypads().is_empty() or DisplayServer.is_touchscreen_available()
 
 
-static func open() -> Control:
+static func open(first := "") -> Control:
 	var col := UIKit.vbox(UITokens.S2)
 	col.custom_minimum_size.x = minf(600.0, UILayout.viewport.x - 112.0)
 	col.add_child(UIKit.label(I18n.t("Golpes"), "H2"))
 	var body := UIKit.vbox(0)
 	var gamepad := gamepad_shown()
 	var tabs: Array = []
-	for i in PAGES.size():
+	for i: int in chapters(first):
 		tabs.append([str(i), PAGES[i][0]])
 	var show := func(key: String):
 		UIKit.clear(body)
 		body.add_child(page(int(key), gamepad))
-	col.add_child(UIKit.scroll_tabs(tabs, "0", show))
+	col.add_child(UIKit.scroll_tabs(tabs, tabs[0][0], show))
 	col.add_child(body)
-	show.call("0")
+	show.call(tabs[0][0])
 	col.add_child(UIKit.button(I18n.t("Fechar"), "PrimaryButton", UIManager.close_modal))
 	return UIManager.show_modal(col)

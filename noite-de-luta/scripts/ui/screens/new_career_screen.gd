@@ -66,8 +66,8 @@ func _pick_world(k: String) -> void:
 func refresh() -> void:
 	var c := reset()
 	c.add_theme_constant_override(&"separation", UITokens.S3)
-	if _setup_team and _role != "atleta":
-		screen_title = I18n.t("Sua liga") if _role == "presidente" else I18n.t("Sua academia")
+	if _setup_team:
+		screen_title = I18n.t("Atleta") if _role == "atleta" else I18n.t("Sua liga") if _role == "presidente" else I18n.t("Sua academia")
 		if _page == "marca":
 			screen_title = I18n.t("Logo")
 		UIManager.refresh_chrome()
@@ -116,9 +116,6 @@ func _tile(title: String, shot: String, low: String, go: Callable) -> CoverPoste
 func _take_role(k: String) -> void:
 	if k != _role:
 		_change_role(k)
-	if k == "atleta":
-		_start()
-		return
 	_setup_team = true
 	scroll_to_top()
 	refresh()
@@ -146,6 +143,9 @@ func editor_back() -> bool:
 # --- A casa ------------------------------------------------------------------------------
 
 func _house(c: VBoxContainer) -> void:
+	if _role == "atleta":
+		_debut(c)
+		return
 	var pres := _role == "presidente"
 	var licensed := not _real or Promotions.licensed()
 	if pres and _ufc and licensed:
@@ -165,6 +165,17 @@ func _house(c: VBoxContainer) -> void:
 		return
 	_headquarters(pres, licensed, cities)
 	_go_button(I18n.t("Assumir a liga") if pres else I18n.t("Fundar a academia"))
+
+
+## O atleta começa como um amador criado agora ou entra na pele de alguém que já luta.
+func _debut(c: VBoxContainer) -> void:
+	hide_footer()
+	var wall := _wall([
+		_tile(I18n.t("Começar do zero"), "academia", I18n.t("Um amador com o nome e o corpo que você der"), func():
+			UIManager.push("athlete_create", {"slot": int(params.get("slot", GameManager.slot)), "real": _real, "photos": _real and _download_photos})),
+		_tile(I18n.t("Assumir um atleta"), "octogono", I18n.t("Um lutador que já está no mundo"), _start)])
+	wall.get_child(0).find_child("Tap", true, false).name = "PCDefault"
+	c.add_child(wall)
 
 
 func _go_button(words: String) -> void:

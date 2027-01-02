@@ -179,7 +179,7 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 	var rows: Array = [["Editar atleta", "Nome, categoria, estilo e carreira", _open_career_editor.bind(w, f.id)]]
 	if AttributeSheet.available(w, f):
 		rows.append(["Editar atributos", "Golpes, chão e físico", _open_attributes.bind(w, f)])
-	rows.append(["Visual", "Rosto, cabelo, corpo e tatuagens", func(): UIManager.push("look", {"id": f.id})])
+	rows.append(["Visual", "Cabelo, corpo e tatuagens", func(): UIManager.push("look", {"id": f.id})])
 	rows.append(["Foto", "Baixar, escolher na galeria ou voltar ao desenho", _photo_menu.bind(f)])
 	if RealPhotos.has_photo(f, w):
 		rows.append(["Recortar", "Enquadrar a foto no retrato", _adjust_crop.bind(f)])
@@ -190,7 +190,7 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 				UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
 				return
 			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id})])
-	for part: Array in [["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
+	for part: Array in [["rosto", "Rosto", "Foto ou montagem, cabelo, barba e marcas"], ["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
 		["movimento", "Guarda e passada", "Base, mãos, passos e manias"], ["noite", "Entrada e comemoração", "Música, roupa, gesto no canto e festa"]]:
 		rows.append([part[1], part[2], WhoSheet.edit.bind(part[0], f, w)])
 	var v := UIKit.vbox(0)
@@ -1578,7 +1578,7 @@ func _title_offer(w: GameWorld, f: Fighter) -> void:
 		return
 	var ev: FightEvent = plan.event
 	var other: Fighter = plan.opponent
-	var text := "Quero enfrentar %s pelo título dos %s sem deixar meu cinturão. %s · %s · 5 rounds." % [other.display_name(), Matchmaker.division_name(other.division, true), ev.name, GameWorld.fight_date_text(ev.week)]
+	var text := "Quero enfrentar %s pelo título dos %s sem deixar meu cinturão. %s · %s · 5 rounds." % [other.display_name(), Matchmaker.division_name(other.division, true), ev.name, GameWorld.fight_date_text(ev.week, true, ev.weekday())]
 	UIManager.confirm(f.short_name(), text, "Marcar superluta", func():
 		UIManager.toast(Superfight.accept(w, f, ev.id, other.id))
 		GameManager.save_now()

@@ -94,6 +94,10 @@ var girth: Array = [GIRTH, GIRTH]
 var _asked: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()] ## O último pedido e a resposta dele.
 var _given: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _held := Vector2.ZERO ## Quanto a pegada de cada atleta no braço do outro já fechou.
+## Quanto o par mais fundo ainda entra no outro na tela, de 0 a 1: aí os corpos se soltam mais depressa.
+var _deep := 0.0
+const DEEP := Vector2(0.30, 0.52)
+const HASTE := 1.0
 var _stuck := {} ## Há quanto tempo cada par não consegue se soltar.
 ## Os dois corpos como foram gravados, antes de ganharem o tamanho destes atletas. Ali quase nada se atravessa: é por eles
 ## que se sabe de que lado do outro cada parte passa. Vazio quando a pose vem de ficha.
@@ -102,7 +106,9 @@ const SURE := 0.3 ## A partir de que fração da folga necessária a gravação 
 
 
 ## Ajusta os raios ao corpo medido na malha (`apart_3d.gd`). Só o que engorda ou afina de um atleta para outro.
-func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void:
+## `own` são as medidas que o jogador mudou nas réguas do criador (`Sculpt`): passam do que o elenco tem, e aí coxa, braço,
+## peito, ombro e pescoço também contam.
+func fit(i: int, waist: float, hips: float, forearm: float, calf: float, own := {}) -> void:
 	var w := clampf(waist / float(MODEL.waist), 0.94, 1.45)
 	var h := clampf(hips / float(MODEL.hips), 0.94, 1.35)
 	var f := clampf(forearm / float(MODEL.forearm), 0.90, 1.30)
@@ -114,6 +120,16 @@ func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void
 		out[6 + s] = GIRTH[6 + s] * Vector2(c, 1.0)
 		out[12 + s] = GIRTH[12 + s] * Vector2(f, 1.0)
 	out[19] = GIRTH[19] * Vector2(w, 1.0)
+	if not own.is_empty():
+		var chest := maxf(float(own.get("chest", 1.0)), float(own.get("chest_depth", 1.0)))
+		var thigh := float(own.get("thigh", 1.0))
+		for s in 2:
+			out[4 + s] = GIRTH[4 + s] * Vector2(thigh, lerpf(1.0, thigh, 0.35))
+			out[10 + s] = GIRTH[10 + s] * lerpf(1.0, float(own.get("arm", 1.0)), 0.9)
+			out[17 + s].y *= chest
+		out[16] = GIRTH[16] * lerpf(1.0, maxf(chest, float(own.get("arm", 1.0))), 0.5)
+		out[19].y *= chest
+		out[2] = GIRTH[2] * Vector2(float(own.get("neck", 1.0)), 1.0)
 	girth[i] = out
 
 
@@ -249,8 +265,10 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		a = _whole(a, raw[0], units[0], size[0])
 		b = _whole(b, raw[1], units[1], size[1])
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
-	var soft := 1.0 - exp(-dt * 42.0 * brisk)
-	var firm := 1.0 - exp(-dt * 52.0 * brisk)
+	# Com a pegada fechada nas costas a pressa soltaria os ganchos.
+	var haste := brisk * (1.0 + HASTE * _deep if grab < 0 else 1.0)
+	var soft := 1.0 - exp(-dt * 42.0 * haste)
+	var firm := 1.0 - exp(-dt * 52.0 * haste)
 	var ends: Array[PackedVector3Array] = [a, b]
 	if grab >= 0:
 		# Peito colado nas costas: o braço que ficou no meio não descola um tronco do outro.
@@ -263,7 +281,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		_shift[i] = (_shift[i] + (to[HIP] - raw[i][HIP] - _shift[i]) * soft).limit_length(CARRY * units[i])
 		if _seen[i].size() > BONES.size():
 			var was := _seen[i][BONES.size()]
-			_shift[i] = was + (raw[i][HIP] + _shift[i] - was).limit_length(SPEED * units[i] * dt) - raw[i][HIP]
+			_shift[i] = was + (raw[i][HIP] + _shift[i] - was).limit_length(SPEED * haste * units[i] * dt) - raw[i][HIP]
 		for n in BONES.size():
 			var bone := BONES[n]
 			var plain := raw[i][bone.x].direction_to(raw[i][bone.y])
@@ -271,10 +289,10 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var goal := to[bone.x].direction_to(to[bone.y])
 			var angle := now.angle_to(goal)
 			if angle < PI - 0.02 and not plain.is_zero_approx() and not goal.is_zero_approx():
-				now = now.slerp(goal, minf(firm, SWING * brisk * dt / maxf(angle, 0.0001))).normalized()
+				now = now.slerp(goal, minf(firm, SWING * haste * dt / maxf(angle, 0.0001))).normalized()
 			if _seen[i].size() > BONES.size() and not (quick.x == i and n >= 6 and n % 2 == quick.y):
 				var before := _seen[i][n].angle_to(now)
-				var most := (LEG_V if n < 6 else ARM_V) * dt
+				var most := (LEG_V if n < 6 else ARM_V) * haste * dt
 				if before > most and before < PI - 0.02:
 					now = _seen[i][n].slerp(now, most / before).normalized()
 			_turn[i][n] = _between(plain, now)
@@ -296,6 +314,14 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		if _held[i] > 0.0:
 			_regrip(ends, raw, size[i], i, units[i])
 			shown[i] = ends[i].slice(0, LooseBody.COUNT)
+	_deep = 0.0
+	for at in pairs:
+		var ca := CAPS[at / PARTS]
+		var cb := CAPS[at % PARTS]
+		var near := Geometry3D.get_closest_points_between_segments(ends[0][ca.x], ends[0][ca.y], ends[1][cb.x], ends[1][cb.y])
+		var need := lerpf(ga[at / PARTS].x, ga[at / PARTS].y, _along(near[0], ends[0][ca.x], ends[0][ca.y])) * units[0]
+		need += lerpf(gb[at % PARTS].x, gb[at % PARTS].y, _along(near[1], ends[1][cb.x], ends[1][cb.y])) * units[1]
+		_deep = maxf(_deep, smoothstep(DEEP.x, DEEP.y, (need - near[0].distance_to(near[1])) / (0.5 * (units[0] + units[1]))))
 	_given = [(shown[0] as PackedVector3Array).duplicate(), (shown[1] as PackedVector3Array).duplicate()]
 	for i in 2:
 		for s in 2:
