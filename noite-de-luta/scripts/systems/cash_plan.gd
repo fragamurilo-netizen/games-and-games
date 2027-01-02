@@ -108,7 +108,7 @@ static func _night(w: GameWorld, row: Dictionary, ev: FightEvent, history: Dicti
 		else:
 			var a := w.fighter(b.a)
 			var d := w.fighter(b.b)
-			var chance := Combate.odds(a, d) if a != null and d != null else 0.5
+			var chance := Combate.odds(a, d, w) if a != null and d != null else 0.5
 			variable += lerpf(float(b.purse_b.win), float(b.purse_a.win), chance)
 	_line(row, "Bolsas de presença", -guaranteed)
 	_line(row, "Bônus de vitória", -variable)
@@ -142,7 +142,7 @@ static func _purses(w: GameWorld, weeks: Array, scenario: int) -> void:
 		var cut := float(f.contract.get("cut", 0.2))
 		var p := b.purse_of(f.id)
 		var bonus := float(Business.sponsor_at(w, b.week).get("bonus", 0.0))
-		var chance := Combate.odds(f, rival)
+		var chance := Combate.odds(f, rival, w)
 		if scenario != 0 and not w.is_user_fighter(rival):
 			chance = 1.0 if scenario > 0 else 0.0
 		var show := float(p.show) + WeightPlan.fine(b, rival.id) - WeightPlan.fine(b, f.id)

@@ -56,6 +56,8 @@ const MARKS := {
 	"brigador": {"tough": 0.4, "volume": 0.4, "power": 0.3},
 	"completo": {},
 }
+## As duas marcas que a medida do UFC baixou, como eram. Só para as provas de corpo (`FightEngine.flat_chin`).
+const MARKS_BEFORE := {"nocauteador": {"power": 1.0}, "grade": {"cage": 0.6, "dirty": 0.4}}
 
 
 ## Quantos de cada tipo existem em cada peso, medido no UFC (docs/COMPORTAMENTO_REAL.md): o nocauteador é coisa de
@@ -139,6 +141,8 @@ static func of(f: Fighter) -> String:
 	if real != "" and INFO.has(real):
 		return real
 	var sc := scores(f)
+	if FightEngine.flat_chin:
+		return _top(sc)
 	var above := -58.0
 	for k: String in Fighter.ATTRS:
 		above += f.a(k) / float(Fighter.ATTRS.size())
@@ -146,12 +150,17 @@ static func of(f: Fighter) -> String:
 	var rep := RealRep.of(f)
 	if rep.has("r") and not rep.has("treino"):
 		sc["completo"] = float(sc["completo"]) + PLAIN * minf(1.0, float(rep.get("n", 1)) / 5.0)
+	for id: String in IDS:
+		sc[id] = float(sc[id]) + _pull(id, f.division) - float(LEVEL_SLOPE[id]) * above
+	return _top(sc)
+
+
+static func _top(sc: Dictionary) -> String:
 	var best := "completo"
 	var bv := -INF
 	for id: String in IDS:
-		var v := float(sc[id]) + _pull(id, f.division) - float(LEVEL_SLOPE[id]) * above
-		if v > bv:
-			bv = v
+		if float(sc[id]) > bv:
+			bv = float(sc[id])
 			best = id
 	return best
 
@@ -172,7 +181,10 @@ static func _pull(id: String, division: String) -> float:
 static func profile(f: Fighter) -> Dictionary:
 	var p: Dictionary = Styles.profile(f).duplicate(true)
 	var tr: Dictionary = p["traits"]
-	var add: Dictionary = MARKS.get(of(f), {})
+	var kind := of(f)
+	var add: Dictionary = MARKS.get(kind, {})
+	if FightEngine.flat_chin:
+		add = MARKS_BEFORE.get(kind, add)
 	for t: String in add:
 		tr[t] = minf(1.0, float(tr.get(t, 0.0)) + float(add[t]))
 	RealRep.blend(f, p)
@@ -186,7 +198,10 @@ static func profile(f: Fighter) -> Dictionary:
 ## quem defende tudo).
 static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 	var td_edge := (me.a("queda") + me.a("por_cima")) / 2.0 - opp.a("def_queda")
-	match of(me):
+	var kind := of(me)
+	if not FightEngine.flat_chin:
+		_plan_ufc(p, kind, td_edge)
+	match kind:
 		"pressao":
 			if me.a("cardio") >= opp.a("cardio") - 4.0:
 				p["ritmo"] = 2
@@ -194,11 +209,6 @@ static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 		"contragolpe":
 			p["contra"] = 1
 			p["postura"] = mini(int(p["postura"]), 1)
-			p["ritmo"] = mini(int(p["ritmo"]), 1)
-			p["combinacoes"] = mini(int(p["combinacoes"]), 1)
-			# No UFC ele também derruba: a queda é a resposta a quem entra demais.
-			if td_edge > -12.0:
-				p["jogo"] = maxi(int(p["jogo"]), 1)
 		"nocauteador":
 			if int(p["alvo"]) == 0:
 				p["alvo"] = 1
@@ -210,7 +220,6 @@ static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 		"wrestleboxe":
 			if td_edge > -8.0:
 				p["jogo"] = maxi(int(p["jogo"]), 1)
-			p["por_cima"] = 0
 		"grade":
 			if int(p["jogo"]) != 0 or me.a("clinch") >= opp.a("clinch"):
 				p["distancia"] = 2
@@ -224,13 +233,27 @@ static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 			p["por_cima"] = 2
 		"finalizador":
 			p["por_cima"] = 1
-			# É agarrador: busca a queda em vez de esperar de costas.
-			p["jogo"] = 2 if td_edge > -14.0 else maxi(int(p["jogo"]), 1)
 			if me.a("por_baixo") >= opp.a("por_cima") - 4.0:
 				p["por_baixo"] = 2
 		"brigador":
 			p["combinacoes"] = 2
 			p["postura"] = 2
+
+
+## O que as lutas do UFC mostram de cada jeito e o plano da escola não dizia (docs/COMPORTAMENTO_REAL.md).
+static func _plan_ufc(p: Dictionary, kind: String, td_edge: float) -> void:
+	match kind:
+		"contragolpe":
+			p["ritmo"] = mini(int(p["ritmo"]), 1)
+			p["combinacoes"] = mini(int(p["combinacoes"]), 1)
+			# Ele também derruba: a queda é a resposta a quem entra demais.
+			if td_edge > -12.0:
+				p["jogo"] = maxi(int(p["jogo"]), 1)
+		"wrestleboxe":
+			p["por_cima"] = 0
+		"finalizador":
+			# É agarrador: busca a queda em vez de esperar de costas.
+			p["jogo"] = 2 if td_edge > -14.0 else maxi(int(p["jogo"]), 1)
 
 
 ## Os pontos mais fortes e o mais fraco dele (nomes dos atributos), para a ficha.

@@ -430,7 +430,7 @@ static func brief(w: GameWorld, bout: Bout) -> Dictionary:
 	var unbeaten := false
 	for f: Fighter in [a, b]:
 		unbeaten = unbeaten or (int(f.record.get("l", 0)) == 0 and int(f.record.get("w", 0)) >= 5)
-	var edge := OfferRead.chance(a, b)
+	var edge := OfferRead.chance(a, b, w)
 	return {"title": bout.title or bout.interim or not bout.belt.is_empty(), "main": bout.main_event,
 		"rival": Rivalry.heat(w, a, b) >= Rivalry.NAMED, "rematch": not Rivalry.h2h_text(a, b.id).is_empty(),
 		"home": ev != null and a.nation != b.nation and ev.nation in [a.nation, b.nation], "unbeaten": unbeaten,

@@ -246,7 +246,7 @@ static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: 
 	card.add_child(top)
 	var fa := w.fighter(b.a)
 	var fb := w.fighter(b.b)
-	var price := Combate.odds(fa, fb) if not end else 0.5
+	var price := Combate.odds(fa, fb, w) if not end else 0.5
 	var pair: BoxContainer = UIKit.vbox(0) if bracket else UIKit.hbox(UITokens.S1)
 	for i in 2:
 		var f := fa if i == 0 else fb
