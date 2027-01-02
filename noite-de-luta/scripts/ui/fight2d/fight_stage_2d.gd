@@ -1380,8 +1380,6 @@ var seen_hit := Callable()
 var _seen_shift := Vector3.INF
 var _seen_core := Vector3.INF ## centro da cabeça ou do tronco atingido, no mesmo quadro
 var _eng_gap := 4.05
-## A distância entre as bacias dos dois na vista 3D no quadro anterior, no plano da lona. Negativa sem ela.
-var seen_gap := -1.0
 var _eng_share := 0.8
 var _eng_side := 0
 var _eng_hold := 0.0
@@ -3335,6 +3333,7 @@ func _start(b: Dictionary) -> void:
 		if b.get("counted", false):
 			count = 0
 		d = COUNT_IN + float(count) + COUNT_OUT if count > 0 else 2.6
+	var kicked := String(_act.get("type", "")) == "golpe" and int(_act.get("side", -1)) == int(b["side"]) and String((_act.b as Dictionary).get("k", "")).begins_with("chute")
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
 	if b.has("flight"):
 		_act["flight"] = int(b.flight)
@@ -3409,11 +3408,8 @@ func _start(b: Dictionary) -> void:
 				if CONTACT.has(k) and String(CONTACT[k][0]).begins_with("L") and not chained:
 					hurry += 0.10
 				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
-			elif not chained and CONTACT.has(k) and String(CONTACT[k][0]).ends_with("a"):
-				# O soco nasce no pé e passa pela bacia e pelo ombro: da guarda ao alvo são uns dois décimos e meio. Na combinação ele
-				# já sai do soco anterior.
-				var hurry := 0.25 if k.begins_with("jab") else (0.34 if k.begins_with("overhand") else 0.30)
-				_act["wind"] = maxf(0.0, hurry - _contact_time(k) * float(_act.dur))
+			elif CONTACT.has(k) and String(CONTACT[k][0]).ends_with("a"):
+				_act["wind"] = punch_wind(k, chained, kicked, float(_act.dur))
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -3718,7 +3714,9 @@ func _process(delta: float) -> void:
 		elif float(_act.get("step_in", 0.0)) > 0.0:
 			# No 3D ninguém se teletransporta: primeiro a passada até o alcance, depois o golpe.
 			_act["step_in"] = float(_act.step_in) - dt * speed
-			if _within_reach(speed):
+			# `hold` e `sure` são de quem soca com o corpo inteiro (punch_flow_3d.gd): ele ainda caminha até o alcance, ou já saiu e
+			# tem hora marcada para chegar.
+			if not _act.get("hold", false) and not _act.has("sure") and _within_reach(speed):
 				_act["step_in"] = 0.0
 			else:
 				adv *= float(_act.get("creep", 0.0))
@@ -6351,6 +6349,9 @@ func _animate(dt: float) -> void:
 			# curtos. Mais rápido que isso o quadril caía e o joelho da frente raspava na lona.
 			vmax = (4.2 if fast else 3.4) * dt
 		var want := float(pxs[i]) + float(_push[i])
+		if doing == "golpe" and _act.has("sure") and not bool(_act.hit) and i != int(_act.side) and (bool(_act.b.get("hit", false)) or String(_act.b.get("def", "")) in ["block", "check", "cover", "shell", "guard", "parry"]):
+			# A mão já saiu e vai encontrar este corpo: ele não continua indo embora dela.
+			want = r.px + maxf(0.0, (want - r.px) * r.dir) * r.dir
 		if absf(want) > bounds - 0.6 and float(_push_v[i]) * want > 0.0:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
 			_fence_wob = maxf(_fence_wob, minf(0.85, absf(float(_push_v[i])) * 0.18))
@@ -9224,6 +9225,15 @@ static func on_mat(at: Vector3, from: Vector2, to: Vector2) -> Vector3:
 	return out
 
 
+## Quantos segundos o soco se prepara antes de o lance andar. Ele nasce no pé e passa pela bacia e pelo ombro: da guarda ao alvo são
+## uns dois décimos e meio. Na combinação ele já sai do soco anterior, e depois de um chute a perna primeiro desce.
+static func punch_wind(k: String, chained: bool, kicked: bool, seconds: float) -> float:
+	if chained and not kicked:
+		return 0.0
+	var hurry := 0.25 if k.begins_with("jab") else (0.34 if k.begins_with("overhand") else 0.30)
+	return maxf(0.0, (0.28 if chained else hurry) - _contact_time(k) * seconds)
+
+
 ## O golpe levou o corpo do atleta `i` `step` para o lado no eixo da dupla, e não para onde o palco contava. O palco passa a contar
 ## com ele ali, e a volta à distância sai dos próprios passos dele.
 func stand_at(i: int, step: float) -> void:
@@ -9544,17 +9554,9 @@ static func _glide_base(old: Vector2, target: float, limit: float, dt: float) ->
 func _within_reach(speed: float) -> bool:
 	var gap := absf(float(rigs[1].px) - float(rigs[0].px))
 	var k := String((_act.b as Dictionary).get("k", ""))
-	# O soco sai andando: a preparação dele também conta como chão que ele ainda fecha.
-	var wind := float(_act.get("wind", 0.0)) if not k.begins_with("chute") else 0.0
-	var left := ((_contact_time(k) - float(_act.p)) * float(_act.dur) + wind) / maxf(0.2, speed)
-	var closing := maxf(0.0, float(_stride_speed[0]) - float(_stride_speed[1])) * left * 0.6
-	if not k.begins_with("chute"):
-		# O passo do próprio soco vence uns doze centímetros além do embalo do braço, e não mais.
-		closing = minf(closing, 0.55)
-		# O corpo na tela vem um pouco atrás desta conta: sem ele por perto a mão pararia longe do rosto.
-		if seen_gap > _eng_gap + 0.85:
-			return false
-	return gap - closing <= _eng_gap + 0.30 and absf(_axis.x) < 0.75
+	var left := (_contact_time(k) - float(_act.p)) * float(_act.dur) / maxf(0.2, speed)
+	var closing := maxf(0.0, float(_stride_speed[0]) - float(_stride_speed[1]))
+	return gap - closing * left * 0.6 <= _eng_gap + 0.30 and absf(_axis.x) < 0.75
 
 
 ## Deslocamento de quem entra, sai ou recebe na vista 3D: arranca, corre e freia como gente. Os

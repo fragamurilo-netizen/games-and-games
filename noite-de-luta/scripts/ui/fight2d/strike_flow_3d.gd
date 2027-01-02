@@ -329,6 +329,12 @@ func drop(i: int) -> void:
 	_now[i] = null
 
 
+## Quanto o atleta `i` já se firmou para chutar, de 0 a 1.
+func grip(i: int) -> float:
+	var b := _now[i]
+	return smoothstep(-0.22, -0.06, b.t) if b != null and b.guard == "" and b.leave < 0.0 and b.t < 0.0 else 0.0
+
+
 ## A perna que está batendo agora (x: 0 a direita, 1 a esquerda, -1 nenhuma) e quanto ela manda (y). Ela tem o peso do corpo
 ## atrás e não sai do caminho: quem cede é o braço do outro.
 func ram(i: int) -> Vector2:
@@ -340,12 +346,13 @@ func ram(i: int) -> Vector2:
 
 ## Quem está com um golpe desta camada perto do contato, ou -1. O outro é posto em pose antes dele, para a perna achar o corpo
 ## onde ele está neste quadro.
-func striker() -> int:
+func striker() -> Vector2:
+	var out := Vector2(-1.0, INF)
 	for i in 2:
 		var b := _now[i]
-		if b != null and b.guard == "" and b.leave < 0.0 and b.t > -0.25 and b.t < 0.42:
-			return i
-	return -1
+		if b != null and b.guard == "" and b.leave < 0.0 and b.t > -0.25 and b.t < 0.42 and absf(b.t) < out.y:
+			out = Vector2(i, absf(b.t))
+	return out
 
 
 ## Para onde a perna do atleta `i` ia quando encostou, no mundo. Zero quando o golpe dele não é desta camada.
@@ -393,12 +400,15 @@ static func _due(brain: FightStage2D, cue: Dictionary) -> float:
 	var act: Dictionary = brain._act
 	if act.has("flight") and not bool(act.get("hit", false)):
 		return maxf(0.0, float(act.get("left", 0.0)))
-	return ((float(cue.at) - float(cue.p)) * float(cue.seconds) + maxf(0.0, float(act.get("wind", 0.0)))) / maxf(_pace(brain), 0.1)
+	# De longe o palco gasta o lance um pouco mais devagar (ver `_process` em fight_stage_2d.gd).
+	var far: float = [1.12, 1.07, 1.0][clampi(int(brain.st.get("dist", 1)), 0, 2)]
+	return ((float(cue.at) - float(cue.p)) * float(cue.seconds) * far + maxf(0.0, float(act.get("wind", 0.0)))) / maxf(_pace(brain), 0.1)
 
 
 ## Segundos do lance que passam em um segundo do relógio da luta.
 static func _pace(brain: FightStage2D) -> float:
-	return brain.time_scale * (FightStage2D.BLOW_PACE if is_equal_approx(brain.time_scale, AppSettings.FIGHT_MOTION[0]) else 1.0)
+	var out := brain.time_scale * (FightStage2D.BLOW_PACE if is_equal_approx(brain.time_scale, AppSettings.FIGHT_MOTION[0]) and not brain.boxing else 1.0)
+	return out * (1.0 + minf(0.085, 0.034 * maxf(0.0, brain._queue.size() - 2.0))) if brain.time_scale <= 1.0 else out
 
 
 ## As defesas em que o golpe encosta em alguma coisa.
@@ -488,6 +498,9 @@ func _begin(i: int, brain: FightStage2D, cue: Dictionary, r: Rig2D, goal: Packed
 		b.air_high = _twin("alto_ar", who, r, salt, pick)
 	b.air_low = b.low if b.snap else _twin(first + "_ar", who, r, salt, pick)
 	_settle(b, brain, cue, r, goal, seen)
+	if not brain._act.has("flight"):
+		# A perna já saiu: quem vai receber não continua indo embora dela.
+		brain._act.sure = true
 	b.lead_in = clampf(0.68 if b.kind == "giratorio" else 0.36, -b.born, maxf(0.1, -b.born) * 1.5)
 	b.wide = _in_vain(brain, cue)
 	b.loose = 1.0 if b.wide else 0.0
@@ -705,7 +718,8 @@ func _mark(b: Blow, cue: Dictionary, foe: Dictionary, m: Build) -> Dictionary:
 	var k := String(cue.get("k", ""))
 	if b.kind == "frontal":
 		if zone == "head":
-			return {"a": p[NECK], "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
+			# No rosto, e não na garganta.
+			return {"a": p[NECK].lerp(p[HEAD], 0.66), "b": p[HEAD], "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, [Body3D.B_HEAD])}
 		return {"a": p[HIP].lerp(p[NECK], 0.30), "b": p[HIP].lerp(p[NECK], 0.72), "lo": 1.0, "hi": 1.0, "flesh": _flesh(foe, TRUNK)}
 	if zone in ["leg", "legs"]:
 		if guard == "check" and not bool(cue.get("hit", false)):
