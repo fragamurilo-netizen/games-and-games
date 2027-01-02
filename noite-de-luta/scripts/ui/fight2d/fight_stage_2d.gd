@@ -2502,6 +2502,8 @@ var _boarded := 0
 ## Sem o motor as duas voltam para a guarda.
 var _ducks := [Vector3.ZERO, Vector3.ZERO]
 var _tipped := Vector2.ZERO
+## A vista 3D ligou `slip_3d.gd`: o desenho de lado não dobra o tronco por conta própria.
+var slipping := false
 
 
 func _follow_heads(dt: float) -> void:
@@ -4702,6 +4704,7 @@ func motion_cue() -> Dictionary:
 	if gloved and st.pos == "solto" and (_direct.has("heads") or _ducks[0] != Vector3.ZERO or _ducks[1] != Vector3.ZERO):
 		cue.heads = _ducks.duplicate()
 		cue.over = _tipped
+		cue.slip3d = slipping
 	if _act.has("tecnica"):
 		cue.tecnica = _act.tecnica
 	if cue.type == "queda":

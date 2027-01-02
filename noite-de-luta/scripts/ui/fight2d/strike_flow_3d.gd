@@ -1241,15 +1241,18 @@ func _arms(b: Blow, m: Build, goal: PackedVector3Array, p: PackedVector3Array, s
 	if b.kind != "circular":
 		return
 	var s := b.swing
-	var k := smoothstep(-0.24, -0.02, tau) * (1.0 - smoothstep(0.10, 0.36, tau)) * b.w * b.school
+	var k := smoothstep(-0.24, -0.02, tau) * (1.0 - smoothstep(0.08, 0.46, tau)) * b.w * b.school
 	# Fora do balanço a mão volta para a guarda da luta, e não para a do treino.
-	_guard_hand(b, m, goal, p, s, 0.85 * b.w * smoothstep(0.10, 0.36, tau))
+	_guard_hand(b, m, goal, p, s, 0.85 * b.w * smoothstep(0.08, 0.46, tau))
 	if k <= 0.001:
 		return
 	# Para trás do peito, e não da linha do chute: o peito já virou com a perna, e o braço preso à linha ficava nas costas.
 	var rib := LooseBody._basis(p[NECK] - p[HIP], p[SH] - p[SH + 1])
 	var out := rib.z * (1.0 if s == 0 else -1.0)
-	var hang := (Vector3.DOWN * 0.80 - rib.x * 0.46 + out * 0.34).normalized()
+	# No fim do giro o ombro que chuta aponta para o outro: o braço fica do lado de cá dele, rente às costelas.
+	var ahead := spin.x
+	var aside := out - ahead * maxf(0.0, out.dot(ahead)) * 2.6
+	var hang := (Vector3.DOWN * 0.80 - rib.x * 0.46 + aside * 0.34 - ahead * 0.20).normalized()
 	var upper := p[SH + s].distance_to(p[EL + s])
 	var fore := p[EL + s].distance_to(p[WR + s])
 	var hand := p[SH + s] + (p[WR + s] - p[SH + s]).lerp(hang * 0.93 * (upper + fore), k)
