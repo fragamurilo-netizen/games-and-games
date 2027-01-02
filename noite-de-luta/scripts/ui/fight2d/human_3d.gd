@@ -388,6 +388,39 @@ func _fit_fist(s: int) -> void:
 			_finger_rest.append(native.get_rotation_quaternion())
 
 
+## Mão que segura uma chapa pela borda de baixo (`tv_card_3d.gd`), por lado: a base dela no mundo, com Y da borda para
+## dentro da chapa e -X para a frente. Os quatro dedos ficam esticados atrás e o polegar passa por baixo e deita na frente.
+## Nulo solta. Quem monta a cena diz a cada quadro.
+var clasp: Array = [null, null]
+const PINCHED := -2.0
+## Flexão do nó, do meio e da ponta dos dedos, em graus: quase retos, com a polpa apertando a chapa.
+const PINCH := [[9.0, 2.0, 1.0], [7.0, 3.0, 1.0], [8.0, 3.0, 1.0], [10.0, 3.0, 1.0]]
+const PINCH_FAN := [0.10, 0.02, -0.06, -0.15]
+## Direção de cada osso do polegar: sai da palma, cruza a borda e sobe pela frente.
+const PINCH_THUMB := [Vector3(-0.72, 0.42, 0.55), Vector3(-0.86, 0.42, 0.28), Vector3(0.02, 0.97, 0.20)]
+## Onde a borda da chapa encosta, a partir do punho, em unidades da luta: X para as costas da mão, Y para os dedos.
+const PINCH_AT := Vector3(-0.118, 0.225, 0.0)
+
+
+func _pinch(s: int) -> void:
+	var sign_z := 1.0 if s == 0 else -1.0
+	for f in 5:
+		var parent := Basis.IDENTITY
+		var angle := 0.0
+		for q in 3:
+			var id := B_FING + s * 15 + f * 3 + q
+			var native := skel.get_bone_rest(id).basis.orthonormalized()
+			var to: Vector3
+			if f == 0:
+				to = PINCH_THUMB[q] * Vector3(1.0, 1.0, sign_z)
+			else:
+				angle += deg_to_rad(PINCH[f - 1][q])
+				to = Vector3(-sin(angle), cos(angle), float(PINCH_FAN[f - 1]) * sign_z)
+			var bent := Basis(Quaternion(native.y, parent.transposed() * to.normalized())) * native
+			parent = parent * bent
+			skel.set_bone_pose_rotation(id, bent.get_rotation_quaternion())
+
+
 ## Só dedos e olhos têm pai: o resto recebe a posição no mundo a cada quadro.
 static func parent_of(i: int) -> int:
 	if i >= B_FING and i < B_EYE:
@@ -1290,6 +1323,9 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 		back = limb_basis(fd, _limb[fb][2]) * (rests[fb].basis.inverse() * rests[B_HAND + s].basis.x)
 	var hb := limb_basis(fd, back)
 	hb = Basis(hb.z, float(info[2])) * hb
+	var clasped: bool = clasp[s] != null
+	if clasped:
+		hb = clasp[s]
 	var fore := limb_basis(fd, _limb[fb][2])
 	var rest_twist := rests[fb].basis.inverse() * rests[B_HAND + s].basis
 	var follow := hb * rest_twist.inverse()
@@ -1306,7 +1342,11 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	_world[B_HAND + s] = Transform3D(hb, wr)
 	_bone(B_HAND + s, wr, hb)
 	var open: float = info[1]
-	if absf(open - _curl[s]) > 0.000001:
+	if clasped:
+		if _curl[s] != PINCHED:
+			_curl[s] = PINCHED
+			_pinch(s)
+	elif absf(open - _curl[s]) > 0.000001:
 		_curl[s] = open
 		# Na guarda a mão descansa quase fechada. Só a pega, o apoio e a palma que apara abrem os dedos.
 		open *= smoothstep(0.08, 0.42, open)

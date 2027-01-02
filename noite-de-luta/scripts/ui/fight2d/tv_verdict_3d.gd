@@ -237,7 +237,8 @@ func _referee(looks: Array[Look]) -> void:
 
 # --- Cinturão -------------------------------------------------------------------------------
 
-## O dirigente chega por trás com o cinturão aberto, fecha nas costas e o campeão olha para a placa.
+## O dirigente vem por trás com o cinturão aberto, encosta a placa na barriga, leva as pontas pela cintura, fecha nas costas e
+## sai para o lado aplaudindo. As mãos dele andam pelo couro do começo ao fim.
 func _belts() -> void:
 	var st := v.brain
 	if not st._ann_belt or st._winner < 0:
@@ -267,26 +268,45 @@ func _belts() -> void:
 	var look := _crowned(champ)
 	wear(champ, look)
 	var c := P.chest_of(look.p)
-	var close := smoothstep(0.35, 1.55, _in)
+	var close := smoothstep(0.25, 1.75, _in)
 	var hip: Vector3 = look.p[P.HIP]
-	var flank := 1 if _sgn(st._winner) < 0.0 else -1
-	# Atrás dele, um palmo para o lado de fora da câmera, com os braços em volta da cintura.
-	var at := (hip - c.x * 1.55 * u) * FLAT + c.z * 0.30 * u
-	var boss_look := idle(boss, at, rad_to_deg(Actor.yaw_of(c.x)), "fala_calma", clock, 0.5, 0.2, false)
+	var flank := _sgn(st._winner)
+	# A placa já chega na barriga; as pontas dão a volta na cintura e fecham nas costas, sempre nas mãos de quem está atrás.
+	var line := prop.waist(body) if close >= 1.0 else prop.wrap(body, close)
+	var place: Transform3D = champ.root.transform
+	# Atrás dele, com a cabeça de lado para ver o fecho. Fechado, dá um passo para o lado de fora e aplaude.
+	var off := smoothstep(2.05, 3.0, _in)
+	var behind := (hip - c.x * 1.50 * u) * FLAT + c.z * 0.34 * flank * u
+	var aside := (hip - c.x * 1.05 * u) * FLAT + Vector3(flank * 2.15 * u, 0, 0)
+	var facing := Actor.yaw_of(c.x.lerp((hip - aside) * FLAT, 0.35 * off))
+	var boss_look := idle(boss, behind.lerp(aside, off), rad_to_deg(facing), "fala_calma", clock, 0.5, 0.2, false)
 	var bc := P.chest_of(boss_look.p)
-	lean(boss_look.p, bc.z, -0.20 * (1.0 - smoothstep(1.9, 2.6, _in)))
-	var off := smoothstep(1.8, 2.3, _in)
-	for s in 2:
-		var z := 1.0 if s == 0 else -1.0
-		var around := hip + Vector3.UP * 0.35 * u + c.z * z * lerpf(1.45, 0.62, close) * u + c.x * lerpf(0.55, -0.55, close) * u
-		var rest := boss_look.p[P.SH + s] + (bc.x * 0.95 - Vector3.UP * 0.55) * u if s == 0 else boss_look.p[P.WR + s]
-		Actor.reach(boss_look.p, r, s, around.lerp(rest, off), bc.z * z * 0.8 - Vector3.UP)
-	boss_look.palms = Vector2(0.3, 0.3)
-	watch(boss_look, hip.lerp(look.p[P.HEAD], off), 0.9)
-	boss_look.mood = face_of([0.05, 0.1, 0.0, 0.05, 0.15, 0.55], 0.10, wink(1.1))
+	var work := 1.0 - smoothstep(1.85, 2.45, _in)
+	lean(boss_look.p, bc.z, -0.26 * work)
+	lean(boss_look.p, bc.x, 0.10 * flank * work)
+	if line != null:
+		# As mãos correm pelo couro: seguram perto da placa na frente e chegam às pontas quando ele fecha.
+		var n := (Belt3D.N / 2) * lerpf(0.56, 0.90, close)
+		for s in 2:
+			var z := 1.0 if s == 0 else -1.0
+			var spots: Array[Vector3] = []
+			for dir: float in [1.0, -1.0]:
+				var at := clampf(Belt3D.N / 2 + n * dir, 0.0, Belt3D.N - 1.0)
+				var k := mini(int(at), Belt3D.N - 2)
+				spots.append(place * (line.path[k] as Vector3).lerp(line.path[k + 1], at - k))
+			var hold := spots[0] if (spots[0] - spots[1]).dot(bc.z * z) > 0.0 else spots[1]
+			var shoulder := boss_look.p[P.SH + s]
+			# O braço passa por fora da cintura, e não por dentro dela: a mão fica do lado de fora do couro.
+			var out := ((hold - hip) * FLAT).normalized()
+			hold += out * 0.12 * u + (shoulder - hold).normalized() * 0.20 * u
+			Actor.reach(boss_look.p, r, s, boss_look.p[P.WR + s].lerp(hold, work), bc.z * z * 0.95 - Vector3.UP * 0.35)
+	clap(boss_look, r, clock, smoothstep(2.6, 3.0, _in))
+	if work > 0.5:
+		boss_look.palms = Vector2(0.15, 0.15)
+	watch(boss_look, hip.lerp(look.p[P.HEAD], 1.0 - work), 0.9)
+	boss_look.mood = face_of([0.05, 0.1, 0.0, 0.05, 0.15, 0.55], 0.06, wink(1.1))
 	wear(boss, boss_look)
-	var ready := prop.wrap(body, clampf(close, 0.0, 1.0), flank)
-	prop.put(prop.waist(body) if close >= 1.0 else ready)
+	prop.put(line)
 
 
 ## O campeão abre os braços para o cinturão entrar, olha a placa, bate nela e grita para a casa inteira.
@@ -299,20 +319,21 @@ func _crowned(champ: Dictionary) -> Look:
 	settle_head(look.p, Vector3.RIGHT, at.x)
 	var c := P.chest_of(look.p)
 	var kind := String(r.manner.get("cele", ""))
-	var loose := 1.0 - smoothstep(1.45, 1.85, _in)
-	var tap := smoothstep(1.7, 2.1, _in) * (1.0 - smoothstep(2.9, 3.3, _in))
-	var high := smoothstep(3.1, 3.6, _in)
+	var loose := 1.0 - smoothstep(1.75, 2.25, _in)
+	var tap := smoothstep(1.95, 2.45, _in) * (1.0 - smoothstep(3.3, 3.8, _in))
+	var high := smoothstep(3.4, 4.1, _in)
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
-		var wide := look.p[P.SH + s] + (c.z * z * 1.35 - Vector3.UP * 0.75 + c.x * 0.25) * u
+		# Braços abertos e dobrados, as mãos na altura do ombro: a cintura fica livre para quem fecha o cinturão.
+		var wide := look.p[P.SH + s] + (c.z * z * 1.10 + Vector3.UP * (0.25 + 0.04 * sin(clock * 2.2)) + c.x * 0.95) * u
 		var plate := look.p[P.HIP] + (Vector3.UP * (0.45 + 0.05 * sin(clock * 9.0 + s)) + c.x * 1.05 + c.z * z * 0.46) * u
 		var up := look.p[P.SH + s] + (Vector3.UP * (1.80 + 0.08 * sin(clock * 6.0 + s * 2.0)) + c.z * z * 0.72 + c.x * 0.25) * u
 		var goal := look.p[P.WR + s].lerp(wide, loose).lerp(plate, tap)
 		if kind != "humilde" or s == 0:
 			goal = goal.lerp(up, high)
-		Actor.reach(look.p, r, s, goal, c.z * z * 0.9 - Vector3.UP * 0.4)
+		Actor.reach(look.p, r, s, goal, c.z * z * 0.9 - Vector3.UP * lerpf(0.4, 0.75, loose))
 	look.palms = Vector2(0.55, 0.55).lerp(Vector2(0.05, 0.05), high)
-	var down := smoothstep(0.5, 1.0, _in) * (1.0 - smoothstep(2.7, 3.2, _in))
+	var down := smoothstep(0.4, 1.0, _in) * (1.0 - 0.7 * smoothstep(1.3, 1.7, _in) + 0.7 * smoothstep(2.0, 2.4, _in)) * (1.0 - smoothstep(3.0, 3.5, _in))
 	watch(look, look.p[P.HEAD] + Vector3(0, -7.0 * down + 2.5 * high, 7.0), 0.9)
 	var base: Array = MOVED if kind == "humilde" else (GLAD if kind == "frio" else ROAR)
 	look.mood = face_of(GLAD, 0.20, wink(0.5)) if high < 0.5 else face_of(base, 0.55 + 0.35 * absf(sin(_in * 2.9)) if kind != "humilde" else 0.25)
@@ -525,17 +546,20 @@ func _lens_raise(dt: float, cut: bool, narrow: bool) -> void:
 	shoot(list, aim, eye(_yaw, -0.10), 0.35 * u, 5.0, dt, cut, 8.5)
 
 
-## Da placa fechando na cintura para o rosto, e abre quando ele levanta os braços.
+## O campeão da cintura para cima enquanto o cinturão fecha, com quem entrega atrás dele.
 func _lens_belt(dt: float, cut: bool, narrow: bool) -> void:
 	var i := v.brain._winner
 	var p := seen(v._figs[i]).p
 	var u: float = v._figs[i].rig.height_k
-	var rise := smoothstep(1.6, 2.5, _in)
-	var open := smoothstep(2.9, 3.7, _in)
-	_yaw = PI * 0.5 + (0.30 - 0.06 * _in) * _side
-	var aim := (p[P.HIP] + Vector3.UP * 0.55 * u).lerp(p[P.HEAD] - Vector3.UP * 1.0 * u, rise).lerp(p[P.HIP] + Vector3.UP * 2.6 * u, open)
-	var half := lerpf(lerpf(1.25, 1.35, rise), 3.1, open) * u
-	var wide := half * (1.35 if not narrow else 0.62)
-	v._cam.fov = lerpf(18.0, 24.0, open)
-	var list := PackedVector3Array([aim + Vector3.UP * half * 0.9, aim - Vector3.UP * half * 0.9, aim + Vector3(wide, 0, 0), aim - Vector3(wide, 0, 0)])
+	# Do cinturão inteiro ao alto da cabeça, sempre: a cara dele é metade do momento. Chega devagar e abre para os braços.
+	var open := smoothstep(3.2, 4.0, _in)
+	_yaw = PI * 0.5 - (0.26 - 0.035 * _in) * _sgn(i)
+	var push := smoothstep(0.0, 3.0, _in)
+	var low := p[P.HIP].y - lerpf(1.25, 0.75, push) * u
+	var top := p[P.HEAD].y + lerpf(lerpf(0.95, 0.75, push), 1.9, open) * u
+	var aim := Vector3(p[P.HIP].x + _sgn(i) * 0.35 * u, (low + top) * 0.5, p[P.HIP].z)
+	var half := (top - low) * 0.5
+	var wide := minf(half * (1.2 if not narrow else 0.62), 2.6 * u)
+	v._cam.fov = 24.0
+	var list := PackedVector3Array([aim + Vector3.UP * half, aim - Vector3.UP * half, aim + Vector3(wide, 0, 0), aim - Vector3(wide, 0, 0)])
 	shoot(list, aim, eye(_yaw, -0.04), 0.1 * u, 6.0, dt, cut, 7.0, 0.8)

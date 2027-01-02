@@ -84,7 +84,8 @@ static func knockout(hit: float, fall: float, last: float, stop: float, beat: Di
 			floor_work.append(_take(fall - 0.55, minf(last, fall + 0.95), 0.55, hit, "topo", base, {"floor": 0.30}, spatial))
 		return floor_work
 	var chased := stop > 1.15
-	var tail := fall + clampf(stop + 0.1, 0.62, 2.8)
+	# A fita acaba no último golpe: dali em diante quem manda no corpo é a saída com o árbitro, que não está gravada nela.
+	var tail := fall + clampf(stop - 0.15 if chased else stop + 0.1, 0.62, 2.8)
 	var out := [_take(hit - 0.95, minf(last, maxf(hit + 0.9, tail)), 0.90, hit, "alta" if mix % 3 == 1 else "aberta", base, {"floor": 0.42, "ramp": 0.34, "cut": true}, spatial),
 		_take(hit - 0.16, minf(last, hit + 0.46), 0.52, hit, near, base, {"floor": 0.07, "ramp": 0.22, "hold": 0.04, "cut": spatial}, spatial)]
 	if not spatial:

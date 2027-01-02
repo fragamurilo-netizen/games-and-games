@@ -43,6 +43,7 @@ const HOOK_K := Vector3(0.55, 0.75, 0.3)
 const HOOK_B := Vector3(0.85, 0.40, 0.0)
 const HOOK_L := Vector3(0.45, 0.30, 0.85)
 const SHIFTS: Array[String] = ["passa", "raspa", "repoe"]
+const CURL := 0.12 ## maior dobra da lombar de quem troca de posição no chão, em radianos
 ## As posturas de cada variação que o motor conhece (`ground_holds.gd`). A chave vazia é a posição comum. As da grade
 ## (`wall`) valem em qualquer uma. Postura de bater da variação: a primeira da lista que tiver `hit`.
 const HOLD_AT := {
@@ -126,6 +127,8 @@ class Build extends RefCounted:
 
 ## Quanto a pose em volume vale agora (0 a 1) e os pontos de cada um.
 var weight := 0.0
+## A imagem cortou: a pose da lona entra inteira no quadro seguinte.
+var cut := false
 var live := false
 ## Verdadeiro da entrada da queda até a última mistura da saída.
 var busy := false
@@ -146,6 +149,7 @@ var _hold_name := ""
 var _pick := 0
 var _u := 1.0
 var _rolling := false
+var _long := 0.0
 ## Da finalização de volta para a posição.
 var _leaving := false
 ## Quanto cada joelho e cada tornozelo está desviado das pernas do outro (dois joelhos e dois tornozelos de cada).
@@ -312,8 +316,9 @@ func step(brain: FightStage2D, figs: Array) -> void:
 		_drift(dt, type)
 		_solve(brain, act, type, p, t, dt)
 	live = want
-	if want and (flow or not _lift.is_empty()):
+	if want and (flow or cut or not _lift.is_empty()):
 		weight = 1.0
+	cut = false
 	weight = move_toward(weight, 1.0 if want else 0.0, dt / (0.42 if want else (0.85 if brain._ended else 0.36) + 0.2 * absf(_twist())))
 	if weight <= 0.0 and not ground:
 		clear()
@@ -598,6 +603,22 @@ func _tight(sheet: Dictionary) -> Dictionary:
 
 static func _plus(at: Variant, add: Vector3) -> Variant:
 	return (at as Vector3) + add if at is Vector3 else [at[0], (at[1] as Vector3) + add]
+
+
+## Quem repõe, passa ou raspa empurra com o quadril: a bacia alinha com o tronco em vez de ficar encolhida embaixo dele.
+func _flatten(bodies: Array, moving: bool, dt: float) -> void:
+	_long = move_toward(_long, 1.0 if moving else 0.0, dt * (9.0 if moving else 2.2))
+	if _long <= 0.0:
+		return
+	for i in 2:
+		var b: Stance = bodies[i]
+		# A lona e os ombros mudam a linha do tronco: vale a que sai no corpo, não a da ficha.
+		for n in 2:
+			var pel := Basis(b.pel)
+			var up := b.hip.direction_to(_trunk(i, b)[NECK])
+			var fold := atan2(up.dot(pel.x), up.dot(pel.y))
+			if fold > CURL:
+				b.pel = (Basis(pel.z, -(fold - CURL) * smoothstep(0.0, 1.0, _long)) * pel).get_rotation_quaternion()
 
 
 ## Troca de posição, de postura ou de quem manda.
@@ -960,6 +981,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			_rest_head(bodies)
 		if action != "":
 			_exchange(bodies, action, work)
+	_flatten(bodies, type in SHIFTS, dt)
 	_now = [bodies[0], bodies[1]]
 	if _key != "" and not hugged:
 		_suffer(bodies, t)
@@ -1126,7 +1148,7 @@ func _shoulders(dt: float) -> void:
 						continue
 					var angle := float(n) * PI / 11.0
 					var el := mid + way.rotated(line, angle)
-					var cost := Biomech.strain(inv, p[SH + s], el, p[WR + s], side) * 6.0 + absf(angle) * 0.45 + absf(angle - float(_elbows[i][s])) * 0.30
+					var cost := Biomech.strain(inv, p[SH + s], el, p[WR + s], side) * 6.0 + absf(angle) * 0.45 + absf(wrapf(angle - float(_elbows[i][s]), -PI, PI)) * 0.30
 					if cost >= best or el.y < minf(p[EL + s].y, 0.17 * u):
 						continue
 					cost += maxf(0.0, _sunk(p[SH + s], el, p[WR + s], foe, u, uf, _solid.girth[1 - i]) - held) / u * 60.0
@@ -1138,6 +1160,19 @@ func _shoulders(dt: float) -> void:
 			# e a velocidade de retorno quando é melhor soltar a correção.
 			# Junta muito torcida se solta mais depressa.
 			var step := ELBOW_V * maxf(2.0 if not _lift.is_empty() else 1.0, 1.0 + smoothstep(0.9, 1.6, over)) * dt
+			if goal == 0.0:
+				_elbows[i][s] = wrapf(float(_elbows[i][s]), -PI, PI)
+			elif absf(goal - float(_elbows[i][s])) > 1.2:
+				# De uma volta boa para outra há dois caminhos: vai pelo que não torce o ombro no meio.
+				var here := float(_elbows[i][s])
+				var round_by := here + signf(goal - here) * TAU
+				var costs: Array[float] = [0.0, 0.0]
+				for n in 2:
+					for part: float in [0.25, 0.5, 0.75]:
+						var el := p[EL + s] - way + way.rotated(line, lerpf(here if n == 0 else round_by, goal, part))
+						costs[n] = maxf(costs[n], Biomech.strain(inv, p[SH + s], el, p[WR + s], side) + maxf(0.0, 0.17 * u - el.y) / u * 3.0)
+				if costs[0] > costs[1] + 0.60 and costs[1] < 0.60:
+					_elbows[i][s] = round_by
 			var angle_now := move_toward(float(_elbows[i][s]), goal, step)
 			if goal != 0.0 and not is_equal_approx(angle_now, goal):
 				var trial := p[EL + s] - way + way.rotated(line, angle_now)

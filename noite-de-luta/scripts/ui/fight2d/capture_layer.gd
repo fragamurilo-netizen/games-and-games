@@ -178,10 +178,10 @@ var _near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array
 var _busy := [0.0, 0.0]
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
-const SETTLE_TURN := 0.27
-const SETTLE_SLIDE := 0.24
+const SETTLE_TURN := 0.11
+const SETTLE_SLIDE := 0.20
 ## Segundos que o quadril leva para seguir o pé que pisou.
-const SETTLE_BRAKE := 0.27
+const SETTLE_BRAKE := 0.30
 const SETTLE_BOB := 0.52
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
 const SETTLE_CHEST := 0.31
@@ -200,6 +200,12 @@ const CENTER := 0.050
 const HEEL := 0.22
 const SHARE := Vector3(-0.022, -0.05, 0.075)
 const SHARE_RATE := 1.6
+## Quanto o quadril volta para cima dos pés na guarda. Em quem foi gravado ele foge 7 por cento da perna para a frente e 5 para o lado.
+const ON_FEET := 0.60
+var _over := [Vector3.ZERO, Vector3.ZERO]
+## Essa volta já aplicada, e os segundos que ela leva.
+var _ride := [Vector3.ZERO, Vector3.ZERO]
+const RIDE_BRAKE := 0.12
 const LEVEL_RATE := 2.2
 ## Quanto a bacia pode passar do alcance da perna esticada, em pernas: o calcanhar sobe (`Steady3D.heels`) e a ponta do pé fica.
 const HEEL_ROOM := 0.03
@@ -847,6 +853,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	var firm := float(_firm[i])
 	var seat := _settle(i, (got.hip as Vector3) * Vector3(1.0, float(r.capture_style.get("height", 1.0)), 1.0), got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else _level_of(i, r, feet, got, spin, root, legs, dt))
 	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + play.sit(i, _gesture[i])
+	var ride := Vector3.ZERO
 	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
 		# A passada gravada pode estar noutro apoio que o desenho.
 		# Deslocar a bacia para a sola que ficou na lona e compensar
@@ -868,8 +875,18 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 			_even[i] = (_even[i] as Vector3).lerp(_share(feet, seat[1], seat[2], spin, root, legs), 1.0 - exp(-dt * SHARE_RATE))
 		feet[0] += (_even[i] as Vector3) * firm * (1.0 - float(_busy[i]))
 		pose[NECK] = (pose[NECK] + Vector3(_lean[i].x, 0.0, _lean[i].y) * firm * (1.0 - float(_busy[i]))).normalized()
-		seat[1] = Vector3(seat[1]).rotated(Vector3.UP,-0.087*weight)
-		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.034*weight)
+		# A bacia vira com os pés e o peito vai atrás dela: quem pisa vira o corpo junto, e não desliza de frente como um boneco.
+		var turned := walk.twist * firm * (1.0 - float(_busy[i]))
+		seat[1] = Vector3(seat[1]).rotated(Vector3.UP,-turned)
+		seat[2] = Vector3(seat[2]).rotated(Vector3.UP,-turned)
+		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP,-turned*0.55)
+		# O corpo mora em cima dos pés: eles ficam e ele espera, eles passam e ele vai junto. Solto do passo, o quadril deslizava
+		# em velocidade constante e o pé chegava atrasado.
+		var mid := spin.transposed() * ((feet[2]+feet[5])*0.5 - root) / legs
+		var stray := (feet[0] - mid) * Vector3(1,0,1)
+		_over[i] = (_over[i] as Vector3).lerp(Vector3(clampf(stray.x,-0.11,0.05),0.0,clampf(stray.z,-0.05,0.05)), 1.0-exp(-dt*0.8))
+		ride = ((_over[i] as Vector3) - stray).limit_length(0.24) * ON_FEET * firm * (1.0-float(_busy[i]))
+		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.040*weight)
 		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP,0.069*weight)
 		pose[NECK] = (pose[NECK]-travel*0.47).normalized()
 	else:
@@ -888,6 +905,9 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		smooth.y = lerpf(_berth[i].y, feet[0].y, pull)
 		feet[0] = smooth
 	_berth[i] = feet[0]
+	_ride[i] = (_ride[i] as Vector3).lerp(ride, 1.0 - exp(-dt / RIDE_BRAKE))
+	feet[0] += _ride[i]
+	walk.ride = spin * (_ride[i] as Vector3) * legs
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
@@ -1386,7 +1406,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	# a parte excedente da guarda. O golpe e a esquiva ainda usam o arco
 	# próprio. A rotação mantém o comprimento e acompanha o peitoral.
 	var axis := blade_turn * pose[NECK]
-	var limit := deg_to_rad(13.0 + clampf(float(style.lean),0.0,5.0))
+	var limit := deg_to_rad(13.0 + clampf(float(style.lean),0.0,9.0))
 	var excess := atan2(axis.x,axis.y) + extra - limit
 	if excess > 0.0 and not r.boxing:
 		var squat := float(r.pose.get("crouch",0.0))-float(stance.get("crouch",0.0))
