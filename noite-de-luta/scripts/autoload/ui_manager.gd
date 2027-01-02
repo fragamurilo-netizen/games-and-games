@@ -63,6 +63,7 @@ const SCREENS := {
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
 	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
+	"athlete_edit": "res://scripts/ui/screens/athlete_edit_screen.gd",
 	"mods": "res://scripts/ui/screens/mods_screen.gd",
 	"mod_editor": "res://scripts/ui/screens/mod_editor_screen.gd",
 	"mod_guide": "res://scripts/ui/screens/mod_guide_screen.gd",

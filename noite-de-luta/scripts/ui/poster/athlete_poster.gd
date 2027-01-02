@@ -122,6 +122,18 @@ static func of_vacant(w: GameWorld, belt_look: Dictionary, tag: String, why: Str
 	return p
 
 
+## O nome da tira muda sem refazer o cartaz (o editor, enquanto se escreve).
+func name_it(f: Fighter) -> void:
+	var first := f.last if f.family_first else f.first
+	var last := f.first if f.family_first else f.last
+	if last.strip_edges() == "":
+		last = first
+		first = ""
+	headline = last
+	over = [first, "“%s”" % f.nickname if f.nickname != "" else ""]
+	_place()
+
+
 func open(go: Callable, named := "") -> AthletePoster:
 	var tap := Button.new()
 	tap.name = "Tap"

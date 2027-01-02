@@ -10,9 +10,7 @@ const WeeklyReviewKit := preload("res://scripts/ui/components/weekly_review_kit.
 const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 const Archive := preload("res://scripts/systems/fight_archive.gd")
-const AttributeSheet := preload("res://scripts/ui/components/fighter_attribute_sheet.gd")
 const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
-const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
 const RealGyms := preload("res://scripts/systems/real_gyms.gd")
@@ -158,7 +156,7 @@ func _tapes(w: GameWorld, f: Fighter) -> Control:
 		refresh()]]
 	if not RealPhotos.needs_silhouette(f, w):
 		list.append(["3 poses", "GhostButton", StudioPose.open.bind(w, f, _pose(w, f))])
-	list.append(["Editar", "GhostButton", _edit_menu.bind(w, f)])
+	list.append(["Editar", "GhostButton", _open_editor.bind(w, f)])
 	var row := HubKit.tapes(list)
 	row.name = "AthleteProfileActions"
 	for b: Button in row.get_children():
@@ -169,161 +167,11 @@ func _tapes(w: GameWorld, f: Fighter) -> Control:
 	return row
 
 
-## Tudo o que se edita no atleta, numa folha: a ficha, os atributos, o visual e a foto.
-func _edit_menu(w: GameWorld, f: Fighter) -> void:
-	if UIManager.has_modal():
-		return
-	var go := func(then: Callable):
-		UIManager.close_modal()
-		then.call()
-	var rows: Array = [["Editar atleta", "Nome, categoria, estilo e carreira", _open_career_editor.bind(w, f.id)]]
-	if AttributeSheet.available(w, f):
-		rows.append(["Editar atributos", "Golpes, chão e físico", _open_attributes.bind(w, f)])
-	rows.append(["Visual", "Cabelo, corpo e tatuagens", func(): UIManager.push("look", {"id": f.id})])
-	rows.append(["Foto", "Baixar, escolher na galeria ou voltar ao desenho", _photo_menu.bind(f)])
-	if RealPhotos.has_photo(f, w):
-		rows.append(["Recortar", "Enquadrar a foto no retrato", _adjust_crop.bind(f)])
-	if MirrorWorld.is_mirror(w) and f.vida.has("espelho"):
-		rows.append(["Levar ao meu pacote", "Nome, foto e visual que valem em todas as carreiras", func():
-			var id := ModBuilder.current()
-			if id == "":
-				UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
-				return
-			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id})])
-	for part: Array in [["rosto", "Rosto", "Foto ou montagem, cabelo, barba e marcas"], ["calcao", "Calção", "Desenho, cores e corte"], ["golpes", "Golpes", "Golpes preferidos, combinações e finalizações"],
-		["movimento", "Guarda e passada", "Base, mãos, passos e manias"], ["noite", "Entrada e comemoração", "Música, roupa, gesto no canto e festa"]]:
-		rows.append([part[1], part[2], WhoSheet.edit.bind(part[0], f, w)])
-	var v := UIKit.vbox(0)
-	v.custom_minimum_size.x = 540
-	v.add_child(UIKit.label(f.display_name(), "Title", true))
-	v.add_child(UIKit.gap(UITokens.S2))
-	for it: Array in rows:
-		v.add_child(UIKit.menu_row("", it[0], it[1], go.bind(it[2])))
-	UIManager.show_modal(v, true)
-
-
-func _open_attributes(w: GameWorld, f: Fighter) -> void:
-	if UIManager.has_modal():
-		return
-	var sheet := AttributeSheet.new()
-	if not sheet.setup(self, w, f):
-		sheet.free()
-		UIManager.toast(I18n.t("A carreira mudou. Abra a ficha novamente."))
-		return
-	UIManager.show_modal(sheet, true)
-
-
-func _open_career_editor(w: GameWorld, id: int) -> void:
+func _open_editor(w: GameWorld, f: Fighter) -> void:
 	if GameManager.turning:
-		UIManager.toast(I18n.t("Aguarde o fim da semana."))
-		return
-	if world() != w or w.fighter(id) == null:
-		UIManager.toast(I18n.t("Ficha indisponível."))
-		return
-	# Empilha o editor de carreira existente; Voltar mantém a aba e a posição da ficha.
-	UIManager.push("career_editor", {"fighter": id})
-
-
-## Foto de verdade do lutador do Mundo real (1.80): do site do UFC, da galeria ou o desenho de volta.
-func _use_drawing(f: Fighter, drawing: bool) -> void:
-	if drawing:
-		f.look["drawn_portrait"] = 1
-	else:
-		f.look.erase("drawn_portrait")
-	GameManager.save_now()
-	if is_inside_tree():
-		refresh()
-
-
-func _photo_menu(f: Fighter) -> void:
-	var has := RealPhotos.has_photo(f, world())
-	var caption := I18n.t("Atualizar foto") if has else I18n.t("Baixar foto")
-	var opts: Array = [
-		{"text": caption, "style": "PrimaryButton", "cb": func(): Portrait.request_photos(get_tree(), f)},
-		{"text": "Buscar fotos online", "style": "GhostButton", "cb": func(): UIManager.push("photo_gallery", {"id": f.id})},
-		{"text": "Escolher na galeria", "style": "GhostButton", "cb": func(): _photo_pick(f)},
-		{"text": I18n.t("Ajustar desenho por foto"), "style": "GhostButton", "cb": func():
-			UIManager.push("look", {"id": f.id, "reference": true})},
-	]
-	if not RealPhotos.eligible(f, world()):
-		opts = opts.slice(2)
-	if not Edition.store:
-		opts.push_front({"text":"Retrato com Gemini", "style":"GhostButton", "cb":preload("res://scripts/ui/components/portrait_export.gd").menu.bind(world(), f)})
-	if has:
-		opts.append({"text": I18n.t("Ajustar recorte"), "style": "GhostButton", "cb": func(): _adjust_crop(f)})
-		var drawn := int(f.look.get("drawn_portrait", 0)) == 1
-		opts.append({"text": "Usar foto salva" if drawn else "Usar retrato desenhado", "style": "GhostButton", "cb": func():
-			_use_drawing(f, not drawn)})
-		opts.append({"text": "Apagar foto do aparelho", "style": "GhostButton", "cb": func():
-			RealPhotos.remove(f)
-			_use_drawing(f, false)})
-	opts.append({"text": "Cancelar", "style": "GhostButton"})
-	UIManager.dialog(I18n.t("Foto de %s") % f.short_name(), "", opts)
-
-
-func _photo_pick(f: Fighter) -> void:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
-		var err := DisplayServer.file_dialog_show(I18n.t("Foto de %s") % f.short_name(), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
-			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
-				if ok and not paths.is_empty() and is_inside_tree():
-					_photo_done.call_deferred(f, paths[0]))
-		if err == OK:
-			return
-	var picker := FileDialog.new()
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	picker.filters = PackedStringArray(["*.png,*.jpg,*.jpeg,*.webp ; Fotos"])
-	picker.file_selected.connect(func(path: String): _photo_done(f, path))
-	picker.visibility_changed.connect(func():
-		if not picker.visible:
-			picker.queue_free())
-	add_child(picker)
-	picker.popup_centered_ratio(0.9)
-
-
-func _saved_image(f: Fighter) -> Image:
-	var path := RealPhotos.path_of(f)
-	if not FileAccess.file_exists(path):
-		return null
-	return RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(path))
-
-
-func _adjust_crop(f: Fighter) -> void:
-	var img := _saved_image(f)
-	if img == null:
-		UIManager.toast(I18n.t("Não há foto salva para recortar."), UIColors.RED)
-		return
-	PhotoCrop.present(img, I18n.t("Recortar retrato de %s") % f.short_name(), func(frame: Rect2i):
-		var err := RealPhotos.save_portrait(world(), f, img, frame)
-		if err != "":
-			UIManager.toast(err, UIColors.RED)
-			return
-		UIManager.close_modal()
-		_use_drawing(f, false)
-	, func():
-		RealPhotos._mark_manual(RealPhotos.path_of(f), false)
-		var fresh := _saved_image(f)
-		if fresh != null:
-			var fit := RealPhotos.normalize_square(fresh)
-			RealPhotos.save_portrait(world(), f, fit, Rect2i())
-		UIManager.close_modal()
-		_use_drawing(f, false))
-
-
-func _photo_done(f: Fighter, path: String) -> void:
-	if not is_inside_tree():
-		return
-	var img := RealPhotos.gallery_image(path)
-	if img == null:
-		UIManager.toast(I18n.t("Escolha uma imagem JPG, PNG ou WebP."), UIColors.RED)
-		return
-	PhotoCrop.present(img, I18n.t("Foto de %s") % f.short_name(), func(frame: Rect2i):
-		var err := RealPhotos.save_portrait(world(), f, img, frame)
-		if err != "":
-			UIManager.toast(err, UIColors.RED)
-			return
-		UIManager.close_modal()
-		_use_drawing(f, false))
+		UIManager.toast("Aguarde o fim da semana.")
+	elif world() == w and w.fighter(f.id) == f:
+		UIManager.push("athlete_edit", {"fighter": f.id})
 
 
 # --- Ficha -----------------------------------------------------------------------------------

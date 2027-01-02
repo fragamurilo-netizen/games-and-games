@@ -267,6 +267,66 @@ func _career() -> Fighter:
 	return w.fighter((w.bouts.values()[0] as Bout).a)
 
 
+## A edição rápida: escrever o nome, trocar a foto, mexer nas abas, passar para o próximo e desfazer.
+func _cena_editar() -> void:
+	var f := _career()
+	UIManager.goto("menu")
+	UIManager.push("fighter", {"id": f.id})
+	await _frames(20)
+	(UIManager.current().find_child("EditAthlete", true, false) as Button).pressed.emit()
+	await _frames(20)
+	var s: BaseScreen = UIManager.current()
+	_check(s.screen_name == "athlete_edit", "Editar abre a edição rápida")
+	await _shot("editar_ficha")
+	var was := f.display_name()
+	s._name.text = "Zeca Trovoada"
+	s._name.text_submitted.emit(s._name.text)
+	await _frames(4)
+	_check(f.display_name() == "Zeca Trovoada" and UIManager.get_viewport().gui_get_focus_owner() == s._nick, "Enter no nome vale e passa ao apelido: " + f.display_name())
+	s._nick.text = "Martelo"
+	var img := Image.create(800, 1000, false, Image.FORMAT_RGB8)
+	img.fill(Color("#6d7f93"))
+	img.fill_rect(Rect2i(280, 200, 240, 320), Color("#b98662"))
+	_check(s._use_photo(img) and s._edit.has_photo(), "foto trocada")
+	await _frames(20)
+	_check(s._commit() and f.nickname == "Martelo", "apelido escrito")
+	await _shot("editar_foto")
+	# O teclado do celular sobe: o campo continua à vista, e volta ao lugar quando ele fecha.
+	var page: Control = UIManager.main
+	page.keyboard_px = int(DisplayServer.window_get_size().y * 0.5)
+	s._nick.grab_focus()
+	await _frames(4)
+	var low: float = s._nick.get_global_rect().end.y
+	_check(low < UILayout.viewport.y * 0.5 and s._nick.get_global_rect().position.y > 0.0, "o campo fica acima do teclado (%d)" % low)
+	page.keyboard_px = -1
+	await _frames(4)
+	_check(is_zero_approx(page.position.y), "a tela desce quando o teclado fecha")
+	for tab: String in ["atributos", "visual"]:
+		s.pick_section(tab)
+		await _frames(6)
+		await _shot("editar_" + tab)
+	s.pick_section("ficha")
+	s._rows.get_node("Row_height_cm").nudge(1)
+	s._choose("nation")
+	await _frames(8)
+	await _shot("editar_pais")
+	UIManager.close_all_modals()
+	if s._list.size() > 1:
+		s._step(1)
+		await _frames(8)
+		_check(s._f != f, "a seta passa para o próximo")
+		await _shot("editar_proximo")
+	var left := 12
+	while not s._trail.is_empty() and left > 0:
+		s._step_back()
+		left -= 1
+		await _frames(2)
+	_check(f.display_name() == was and not s._edit.has_photo() and s._f == f, "Desfazer volta tudo e ao mesmo atleta: " + f.display_name())
+	UIManager.handle_back()
+	await _frames(10)
+	_check(UIManager.current().screen_name == "fighter", "Pronto volta para a página do atleta")
+
+
 ## Os editores abertos num atleta da carreira, a volta para a ficha e para onde vai uma criação.
 func _cena_atleta() -> void:
 	var f := _career()
@@ -274,9 +334,6 @@ func _cena_atleta() -> void:
 	UIManager.goto("menu")
 	UIManager.push("fighter", {"id": f.id})
 	await _frames(20)
-	UIManager.current()._edit_menu(w, f)
-	await _shot("atleta_editar")
-	UIManager.close_all_modals()
 	for kind: String in ["calcao", "golpes", "noite", "rosto"]:
 		WhoSheet.edit(kind, f, w)
 		await _live(70)

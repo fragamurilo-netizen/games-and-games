@@ -546,6 +546,13 @@ static func _profile(w: GameWorld, f: Fighter, row: Dictionary) -> void:
 	if row.is_empty():
 		return
 	var touched := f.vida.has("editado")
+	# Os números do jogo ficam guardados: o editor do atleta sabe voltar a eles.
+	var first: Dictionary = f.vida.get_or_add("ficha0", {})
+	var was: Dictionary = WorldIndex.CareerEdit.athlete_values(w, f)
+	for k: String in row:
+		var field := "birth_year" if k == "age" else k
+		if not first.has(field) and (k == "age" or was.has(k)):
+			first[field] = f.birth_year if k == "age" else was[k]
 	WorldIndex.apply_to(w, f, {"edit": row})
 	VisualIdentity.sync(f)
 	if not touched:
