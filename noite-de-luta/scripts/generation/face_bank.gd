@@ -284,27 +284,38 @@ static func _drape_lid(mesh: PackedVector2Array, axis: int, upper: int, lower: i
 ## acompanha os quatro vizinhos de pele, com o peso que tem no rosto médio.
 const RING := {472: [145, 153, 22, 23], 470: [159, 158, 28, 27], 477: [374, 380, 252, 253], 475: [386, 385, 258, 257]}
 static var _ring := {}
+static var _ringed := false
+
+
+## Os retratos saem de várias linhas de execução ao mesmo tempo. Sem a trava, uma lia a tabela enquanto outra a trocava,
+## e o jogo fechava sozinho.
+static func _find_ring() -> void:
+	var found := {}
+	for i: int in RING:
+		# Coordenadas de valor médio: devolvem o próprio ponto quando os vizinhos estão no lugar.
+		var around: Array = RING[i]
+		var pull := PackedFloat32Array()
+		var total := 0.0
+		for k in 4:
+			var to := canon[around[k]] - canon[i]
+			var w := 0.0
+			for step in [1, 3]:
+				w += tan(absf(to.angle_to(canon[around[(k + step) % 4]] - canon[i])) * 0.5)
+			pull.append(w / maxf(0.01, to.length()))
+			total += pull[k]
+		for k in 4:
+			pull[k] /= total
+		found[i] = pull
+	_ring = found
 
 
 static func _seat_iris(out: PackedVector2Array) -> void:
-	if _ring.is_empty():
-		var found := {}
-		for i: int in RING:
-			# Coordenadas de valor médio: devolvem o próprio ponto quando os vizinhos estão no lugar.
-			var around: Array = RING[i]
-			var pull := PackedFloat32Array()
-			var total := 0.0
-			for k in 4:
-				var to := canon[around[k]] - canon[i]
-				var w := 0.0
-				for step in [1, 3]:
-					w += tan(absf(to.angle_to(canon[around[(k + step) % 4]] - canon[i])) * 0.5)
-				pull.append(w / maxf(0.01, to.length()))
-				total += pull[k]
-			for k in 4:
-				pull[k] /= total
-			found[i] = pull
-		_ring = found
+	if not _ringed:
+		_lock.lock()
+		if not _ringed:
+			_find_ring()
+			_ringed = true
+		_lock.unlock()
 	for i: int in RING:
 		var at := Vector2.ZERO
 		for k in 4:
@@ -316,6 +327,7 @@ static func _seat_iris(out: PackedVector2Array) -> void:
 const SLITS := [[[468, 469, 471], [161, 160, 159, 158, 157], [163, 144, 145, 153, 154]], [[473, 474, 476], [384, 385, 386, 387, 388], [381, 380, 374, 373, 390]]]
 ## Triângulos de pele do meio do rosto, os vizinhos de cada ponto e o lado para o qual cada um olha.
 static var _skin := PackedInt32Array()
+static var _skinned := false
 static var _near := {}
 
 
@@ -352,10 +364,11 @@ static func _find_skin() -> void:
 ## Traço puxado demais dobra a malha sobre ela mesma (lábio de baixo cheio num queixo curto), e a dobra aparece como
 ## uma mancha. Os pontos do triângulo virado vão para perto de onde os vizinhos foram, até ele abrir.
 static func _unfold(out: PackedVector2Array) -> void:
-	if _skin.is_empty():
+	if not _skinned:
 		_lock.lock()
-		if _skin.is_empty():
+		if not _skinned:
 			_find_skin()
+			_skinned = true
 		_lock.unlock()
 	for side: Array in SLITS:
 		for i: int in side[0]:

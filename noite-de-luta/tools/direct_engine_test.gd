@@ -232,8 +232,11 @@ func _determinism() -> bool:
 		_expect(first.beats == other.beats and first.timeline == other.timeline and first.rng.state == other.rng.state, "lances a %d FPS" % fps)
 	var cpu := _record(60, false)
 	_expect(first.round_stats == cpu.round_stats and first.reel.pack() == cpu.reel.pack(), "controle sem palco")
-	# Só guardar pode levar ao chão e a uma finalização. A sequência 88
-	# termina antes da buzina. A 89 cobre todo o round e os três juízes.
+	# Só guardar pode levar ao chão e a uma finalização: depende de o rival saber finalizar, o que acontece
+	# em um de cada três pares sorteados. O par 902 termina antes da buzina na sequência 88.
+	# A 89, com o par de sempre, cobre todo o round e os três juízes.
+	var usual := [_a, _b]
+	_pair(902)
 	var held := _fight(0, 88, {"narrate": false, "timeline": true, "adjustments": true})
 	for n in 300:
 		if not held.direct_step(1.0, Vector2.ZERO, "guarda"):
@@ -241,6 +244,8 @@ func _determinism() -> bool:
 	_expect(held.finished and held.t < 300.0 and held.s[0].total.sig_att == 0, "interrupção antes da buzina")
 	_expect(held.finalize().method == "FIN" and held.result.winner == 1, "finalização em guarda passiva")
 	print("Luta em guarda: %.2f s, %s, %d ataques do rival" % [held.t, held.result.method, held.s[1].total.sig_att])
+	_a = usual[0]
+	_b = usual[1]
 	var complete := _fight(0, 89, {"narrate": false, "timeline": true, "adjustments": true})
 	for n in 300:
 		if not complete.direct_step(1.0, Vector2.ZERO, "guarda"):
@@ -253,11 +258,15 @@ func _determinism() -> bool:
 	return true
 
 
-func _initialize() -> void:
+func _pair(seed_v: int) -> void:
 	var w := GameWorld.new()
-	w.rng.seed = 907
+	w.rng.seed = seed_v
 	_a = FighterGenerator.make(w, "M77", 67.0)
 	_b = FighterGenerator.make(w, "M77", 67.0)
+
+
+func _initialize() -> void:
+	_pair(907)
 	for test: Callable in [_input_test, _boundaries, _contexts, _submissions, _determinism]:
 		_expect(test.call() == true, test.get_method())
 	print("Controle direto: %d verificações, %d falhas" % [_checks, _errors])
