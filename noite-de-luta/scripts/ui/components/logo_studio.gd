@@ -14,26 +14,13 @@ var page := 0
 var _color := 0
 var _changed: Callable
 var _hero: TeamBadge
-var _caption: Label
-var _line: Label
+var _caption: PosterLabel
+var _line: PosterLabel
+var _back: Button
 var _tray: VBoxContainer
 var _options: VBoxContainer
 var _undo: Array = []
 var _rng := RandomNumberGenerator.new()
-
-
-class Plate extends PanelContainer:
-	var first: Color
-	var second: Color
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#14171E"))
-		draw_rect(Rect2(Vector2.ZERO, Vector2(10, size.y)), first)
-		draw_rect(Rect2(10, 0, 4, size.y), second)
-		for i in 6:
-			var x := size.x - 6 - i * 22
-			draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 6, 0),
-				Vector2(x - 72, size.y), Vector2(x - 78, size.y)]), Color(second, 0.063))
 
 
 func configure(team: Team, callback: Callable = Callable()) -> void:
@@ -45,37 +32,25 @@ func configure(team: Team, callback: Callable = Callable()) -> void:
 	add_theme_constant_override(&"separation", 10)
 	UIKit.clear(self)
 	_undo.clear()
-	var panel := Plate.new()
-	panel.name = "Marca"
-	panel.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
-	var row := UIKit.hbox(12)
-	var margin := Control.new()
-	margin.custom_minimum_size.x = 12
-	row.add_child(margin)
+	var row := UIKit.hbox(16)
 	_hero = TeamBadge.new()
-	_hero.custom_minimum_size = Vector2(180, 198)
+	_hero.custom_minimum_size = Vector2(150, 165)
 	row.add_child(_hero)
 	var text := UIKit.vbox(4)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_caption = UIKit.colored("", Color.WHITE, "Section")
-	_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	text.add_child(UIKit.fit_font(_caption, 22))
-	_line = UIKit.colored("", Color("#CFD6DF"), "Small", true)
+	_caption = PosterLabel.make("", 54, FightPoster.INK, 110.0)
+	text.add_child(_caption)
+	_line = PosterLabel.make("", 25, UIColors.L_RED, 92.0)
 	text.add_child(_line)
-	var actions := UIKit.hbox(8)
-	var roll := UIKit.button("Sortear", "ChipButton", _roll)
-	roll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(roll)
-	var undo := UIKit.button("Desfazer", "ChipButton", _restore)
-	undo.name = "Reverter"
-	undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(undo)
-	text.add_child(actions)
 	row.add_child(text)
-	row.add_child(margin.duplicate())
-	panel.add_child(row)
-	add_child(panel)
+	var sheet := PaperSheet.of(row)
+	sheet.name = "Marca"
+	add_child(sheet)
+	var tapes := HubKit.tapes([[I18n.t("Sortear"), "GhostButton", _roll], [I18n.t("Desfazer"), "GhostButton", _restore]])
+	_back = tapes.find_children("*", "Button", true, false)[-1]
+	_back.name = "Reverter"
+	add_child(tapes)
 	_tray = UIKit.vbox(8)
 	add_child(_tray)
 	_options = UIKit.vbox(8)
@@ -85,14 +60,10 @@ func configure(team: Team, callback: Callable = Callable()) -> void:
 
 func update_identity() -> void:
 	_hero.team = draft
-	_caption.text = draft.name if draft.name != "" else draft.short
-	var plate := get_node("Marca") as Plate
-	plate.first = draft.color1
-	plate.second = draft.color2
-	plate.queue_redraw()
-	(plate.find_child("Reverter", true, false) as Button).disabled = _undo.is_empty()
+	_caption.text = (draft.name if draft.name != "" else draft.short).to_upper()
+	_back.disabled = _undo.is_empty()
 	var style := GymLogo.style_of(draft)
-	_line.text = I18n.t(GymLogo.style_name(style)) + "  ·  " + (draft.short if GymLogo.is_league(style) else I18n.t(GymLogo.ICON_NAMES[GymLogo.icon_of(draft)]))
+	_line.text = ("%s, %s" % [I18n.t(GymLogo.style_name(style)), draft.short if GymLogo.is_league(style) else I18n.t(GymLogo.ICON_NAMES[GymLogo.icon_of(draft)])]).to_upper()
 	UIKit.clear(_tray)
 	var sections := [["frame","Moldura"], ["color","Cores"]]
 	if draft.kind != "organizacao":
@@ -170,7 +141,7 @@ func _tile(active: bool, h: float, hint: String, action: Callable) -> Button:
 	b.draw.connect(func():
 		b.draw_rect(Rect2(Vector2.ZERO, b.size), UIColors.SURFACE_2)
 		b.draw_rect(Rect2(Vector2.ONE * 2.0, b.size - Vector2.ONE * 4.0),
-			UIColors.ACCENT if active or b.has_focus() else UIColors.LINE, false, 4.0 if active else 1.0))
+			UIColors.TEXT if active or b.has_focus() else UIColors.LINE, false, 4.0 if active else 1.0))
 	b.pressed.connect(func():
 		Sfx.play("tab", -6.0)
 		action.call())
@@ -276,7 +247,7 @@ func _palette() -> void:
 		var b := _tile(color.is_equal_approx(value), 61.0, "#" + hex, _paint.bind(color))
 		b.draw.connect(func(): b.draw_rect(Rect2(Vector2.ONE * 7, b.size - Vector2.ONE * 14), color))
 		g.add_child(b)
-	_options.add_child(UIKit.kicker("Combinações"))
+	_options.add_child(UIKit.label("Combinações", "Section"))
 	var pairs := _grid(6)
 	for pair: Array in WorldGenerator.TEAM_COLORS:
 		var a := Color(String(pair[0]))

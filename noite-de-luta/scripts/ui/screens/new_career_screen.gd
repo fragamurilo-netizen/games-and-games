@@ -1,13 +1,19 @@
 extends BaseScreen
-## Nova carreira: o papel (empresário de uma academia, como no LEATHER, ou presidente da
-## organização de elite), o nome, o país, as cores e o caixa inicial. Nos dois papéis o mundo é o
-## mesmo e anda sozinho; o papel é o jeito de participar dele.
+## Nova carreira em dois passos: a parede com os papéis (empresário de uma academia, presidente de uma liga ou atleta) e,
+## para os dois primeiros, a casa: nome, cidade, logo e caixa. O mundo é o mesmo e anda sozinho; o papel é o jeito de
+## participar dele.
 
 const NATIONS := ["BRA", "USA", "POR", "ENG", "IRL", "MEX", "ARG", "POL", "RUS", "JPN", "AUS", "CAN", "FRA", "ESP"]
 
-const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const LogoStudio := preload("res://scripts/ui/components/logo_studio.gd")
 
+const ROLES := [
+	["empresario", "Empresário", "academia", "Uma academia, os atletas e o corner"],
+	["presidente", "Presidente", "arena", "Os cards, os contratos e a liga"],
+	["atleta", "Atleta", "passarela", "Uma carreira inteira dentro do octógono"]]
+
+## O segundo passo: a casa do papel escolhido.
+var _setup_team := false
 var _page := "sede"
 var _short := ""
 var _roles := {}
@@ -35,15 +41,14 @@ var _mode := "livre"
 ## Mundo real (1.77): os lutadores, as academias e as organizações de verdade (RealWorld).
 var _real := AppSettings.world_real
 var _download_photos := false
-var _athlete_filter := "all"
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = "Nova carreira"
 	show_nav = false
+	max_content_width = 1510
 	_rng.randomize()
 	# O nome vai para um campo de texto, que não é traduzido sozinho: já nasce no idioma do jogo.
 	_name = I18n.t(_name)
@@ -60,69 +65,91 @@ func _pick_world(k: String) -> void:
 
 func refresh() -> void:
 	var c := reset()
-	c.add_theme_constant_override(&"separation", UITokens.S2)
-	# A escolha fica à esquerda da ficha em janelas largas. O estúdio usa toda a largura.
-	var details := c
-	if _mode == "livre" and _page != "marca" and UILayout.viewport.x >= 1120:
-		var split := UIKit.hbox(UITokens.S4)
-		c.add_child(split)
-		c = UIKit.vbox(UITokens.S2)
-		details = UIKit.vbox(UITokens.S2)
-		for column: Control in [c, details]:
-			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			split.add_child(column)
-	sections([["livre", "Carreira livre"], ["cenario", "Cenário"]], _mode, func(k: String):
+	c.add_theme_constant_override(&"separation", UITokens.S3)
+	if _setup_team and _role != "atleta":
+		screen_title = I18n.t("Sua liga") if _role == "presidente" else I18n.t("Sua academia")
+		if _page == "marca":
+			screen_title = I18n.t("Logo")
+		UIManager.refresh_chrome()
+		_house(c)
+		return
+	screen_title = I18n.t("Nova carreira")
+	UIManager.refresh_chrome()
+	sections([["livre", "Carreira livre"], ["cenario", "Cenários"]], _mode, func(k: String):
 		_mode = k
-		refresh(), c)
+		refresh())
 	if _mode == "cenario":
 		_scenarios(c)
 		return
-	var pres := _role == "presidente"
-	c.add_child(MenuArt.roles(_role, func(k: String):
-		if k == _role:
-			return
-		_change_role(k)
-		refresh()))
-	var description := I18n.t("Contrate atletas, treine a equipe e dispute o cinturão.")
-	if _role == "atleta":
-		description = I18n.t("Escolha um atleta, prepare seu camp e lute pelo cinturão.")
-	if pres:
-		description = I18n.t("Monte os cards, escolha os desafiantes e cuide das contas.")
-	c.add_child(UIKit.label(description, "Small", true))
+	var wall := _wall(ROLES.map(func(r: Array) -> CoverPoster:
+		return _tile(I18n.t(r[1]), r[2], I18n.t(r[3]), _take_role.bind(String(r[0])))), 0 if Edition.store else 2 if _real else 1)
+	wall.get_child(0).find_child("Tap", true, false).name = "PCDefault"
+	c.add_child(wall)
+	var world_rows := OptionList.new()
 	if not Edition.store:
-		c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", _pick_world))
+		world_rows.add(OptionRow.pick(I18n.t("Mundo"), [["ficticio", I18n.t("Fictício")], ["real", I18n.t("Real")]], "real" if _real else "ficticio", _pick_world, I18n.t("UFC, PFL, ONE e as outras ligas") if _real else I18n.t("VANTA, SCL, KAI e as outras ligas")))
 	if _real:
-		c.add_child(UIKit.setting("Retratos", UIKit.segment([["local", I18n.t("Do jogo")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
-			_download_photos = k == "web"
-			refresh())))
-		if _download_photos:
-			c.add_child(UIKit.label(I18n.t("Usa internet e preserva suas fotos."), "Small", true))
-		if Promotions.licensed():
-			c.add_child(UIKit.button("Consultar elenco do UFC", "GhostButton", UIManager.push.bind("ufc_roster"), "users"))
-	if _role == "atleta":
-		var route := UIKit.card("Card")
-		route.add_child(UIKit.label("Ponto de partida", "Section"))
-		var paths := [["all","Elenco completo"],["young","Até 23 anos"],["champ","Campeões"],["free","Sem luta marcada"]]
-		route.add_child(UIKit.option_grid(paths,_athlete_filter,func(key: String):
-			_athlete_filter = key
-			refresh()))
-		var guide := {"all":"Assuma a carreira de um atleta. As lutas já agendadas continuam valendo.",
-			"young":"Construa o cartel de um jovem e busque um contrato nas grandes ligas.",
-			"champ":"Comece no topo e prepare sua próxima defesa de cinturão.",
-			"free":"Escolha alguém disponível para negociar a próxima luta."}
-		route.add_child(UIKit.label(guide[_athlete_filter],"Small",true))
-		details.add_child(UIKit.card_panel(route))
-		footer().add_child(UIKit.button("Escolher atleta", "PrimaryButton", _start, "glove"))
+		world_rows.add(OptionRow.pick(I18n.t("Rosto dos atletas"), [[false, I18n.t("Do jogo")], [true, I18n.t("Baixar fotos")]], _download_photos, func(web: bool):
+			_download_photos = web))
+	c.add_child(world_rows)
+
+
+## Os cartazes de uma escolha: em pé, um embaixo do outro; deitado e no computador, lado a lado.
+func _wall(tiles: Array, rows := 0) -> Control:
+	var side := UILayout.side_by_side()
+	var box: BoxContainer = UIKit.hbox(UITokens.S3) if side else UIKit.vbox(UITokens.S2)
+	for p: Control in tiles:
+		p.custom_minimum_size.y = clampf(HubKit.free_height(true) - 20.0 - rows * 62.0, 210.0, 700.0) if side else clampf((UILayout.viewport.y - 330.0 - rows * 70.0) / tiles.size(), 190.0, 330.0)
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_child(p)
+	return box
+
+
+func _tile(title: String, shot: String, low: String, go: Callable) -> CoverPoster:
+	var p := CoverPoster.make(title, shot, low)
+	p.open(go)
+	p.find_child("Tap", true, false).accessibility_name = title
+	return p
+
+
+## O atleta escolhe quem ele é na tela seguinte; os outros papéis montam a casa.
+func _take_role(k: String) -> void:
+	if k != _role:
+		_change_role(k)
+	if k == "atleta":
+		_start()
 		return
-	c = details
-	var ufc := pres and _ufc and (not _real or Promotions.licensed())
-	if pres and (not _real or Promotions.licensed()):
-		c.add_child(UIKit.segment([["ufc", "Comandar o UFC" if _real else "Comandar a VANTA"], ["nova", "Criar uma organização"]], "ufc" if _ufc else "nova", func(k: String):
-			_ufc = k == "ufc"
-			_funds = 1
-			refresh()))
-	if ufc:
-		_ufc_block(c)
+	_setup_team = true
+	scroll_to_top()
+	refresh()
+
+
+func _select_role() -> void:
+	_setup_team = false
+	_mode = "livre"
+	scroll_to_top()
+	refresh()
+
+
+## Voltar desfaz um passo antes de sair da criação.
+func editor_back() -> bool:
+	if _setup_team and _page == "marca":
+		_page = "sede"
+		refresh()
+		return true
+	if _setup_team:
+		_select_role()
+		return true
+	return false
+
+
+# --- A casa ------------------------------------------------------------------------------
+
+func _house(c: VBoxContainer) -> void:
+	var pres := _role == "presidente"
+	var licensed := not _real or Promotions.licensed()
+	if pres and _ufc and licensed:
+		_top_league()
 		return
 	var cities: Array = DataDB.cities(_nation)
 	if _city == "" or not cities.any(func(x: Array) -> bool: return String(x[0]) == _city):
@@ -130,19 +157,146 @@ func refresh() -> void:
 		_arena_follow()
 	if _arena == "":
 		_arena_follow()
-	c.add_child(UIKit.segment([["sede", "Sede"], ["marca", "Logo"], ["caixa", "Início"]], _page, func(k: String):
-		_page = k
-		refresh()))
 	if _page == "marca":
 		var studio := LogoStudio.new()
 		studio.configure(_preview_team(), _use_design)
 		c.add_child(studio)
-	else:
-		_headquarters(c, pres, cities)
-	if _page == "caixa":
-		_initial(c, pres)
-	var f := footer()
-	f.add_child(UIKit.button("Fundar a academia" if not pres else "Assumir a organização", "PrimaryButton", _start))
+		DuelSheet.answers(footer(), [[I18n.t("Usar este logo"), "PrimaryButton", func(): editor_back()]])
+		return
+	_headquarters(pres, licensed, cities)
+	_go_button(I18n.t("Assumir a liga") if pres else I18n.t("Fundar a academia"))
+
+
+func _go_button(words: String) -> void:
+	DuelSheet.answers(footer(), [[words, "PrimaryButton", _start]])
+	footer().find_children("*", "Button", true, false)[-1].name = "PCDefault"
+
+
+## A capa da casa: a academia ou a arena na foto, o nome e a cidade na folha e o logo num canto. Muda enquanto se digita.
+class House extends CoverPoster:
+	var _badge := TeamBadge.new()
+
+	static func of_team(t: Team, key: String) -> House:
+		var p := House.new()
+		p.foot = "-"
+		p._shot = key
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p._make()
+		p._badge.position = Vector2(18, 22)
+		p._badge.size = Vector2(118, 130)
+		p._badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(p._badge)
+		p.show_team(t)
+		return p
+
+	func show_team(t: Team) -> void:
+		_badge.team = t
+		title = t.name
+		foot = "%s, %s" % [t.city, I18n.t(DataDB.nation_name(t.nation))]
+		if _type != null:
+			_type.queue_redraw()
+
+
+func _headquarters(pres: bool, licensed: bool, cities: Array) -> void:
+	var plate := House.of_team(_preview_team(), "arena" if pres else "academia")
+	plate.custom_minimum_size.y = clampf(HubKit.free_height() - 110.0, 240.0, 620.0) if UILayout.side_by_side() else clampf(UILayout.viewport.y * 0.3, 260.0, 420.0)
+	var head := UIKit.vbox(UITokens.S2)
+	head.add_child(plate)
+	head.add_child(HubKit.tapes([[I18n.t("Sortear tudo"), "GhostButton", _roll_all], [I18n.t("Mudar o logo"), "InkButton", func():
+		_page = "marca"
+		scroll_to_top()
+		refresh()]]))
+	var c := beside(head, 0.9)
+	_name_edit = _field(_name, IdentityGen.MAX_NAME, I18n.t("Nome da liga") if pres else I18n.t("Nome da academia"))
+	var initials := _field(_short, 4, _preview_team().short)
+	initials.accessibility_name = I18n.t("Sigla")
+	initials.size_flags_horizontal = Control.SIZE_FILL
+	initials.custom_minimum_size.x = 124
+	initials.text_changed.connect(func(value: String):
+		_short = value.strip_edges().to_upper().substr(0, 4)
+		plate.show_team(_preview_team()))
+	_name_edit.text_changed.connect(func(t: String):
+		_name = t.strip_edges()
+		initials.placeholder_text = WorldGenerator.short_of(_name)
+		plate.show_team(_preview_team()))
+	var names := UIKit.hbox(UITokens.S1)
+	names.add_child(_name_edit)
+	names.add_child(initials)
+	c.add_child(names)
+	if pres:
+		var ae := _field(_arena, 32, I18n.t("Arena da casa"))
+		ae.text_changed.connect(func(t: String):
+			_arena = t.strip_edges()
+			_arena_kind = "typed")
+		c.add_child(ae)
+	var list := OptionList.new()
+	if pres and licensed:
+		list.add(_league_row())
+	var nations: Array = NATIONS.duplicate()
+	for code: String in DataDB.fight_nations():
+		if not nations.has(code) and not DataDB.cities(code).is_empty():
+			nations.append(code)
+	nations.sort_custom(func(a: String, b: String) -> bool: return I18n.t(DataDB.nation_name(a)).naturalnocasecmp_to(I18n.t(DataDB.nation_name(b))) < 0)
+	list.add(OptionRow.go(I18n.t("País"), func():
+		PickSheet.open("País", nations.map(func(code: String) -> Array: return [code, I18n.t(DataDB.nation_name(code))]), _nation, func(code: String):
+			_nation = code
+			_city = ""
+			refresh()), "", I18n.t(DataDB.nation_name(_nation))))
+	list.add(OptionRow.go(I18n.t("Cidade"), func():
+		PickSheet.open("Cidade", cities.map(func(item: Array) -> Array: return [String(item[0]), String(item[0])]), _city, func(city: String):
+			_city = city
+			_arena_follow()
+			refresh()), "", _city))
+	_money(list, ["US$ 6 mi", "US$ 12 mi", "US$ 25 mi"] if pres else ["US$ 100 mil", "US$ 250 mil", "US$ 500 mil"], not pres)
+	c.add_child(list)
+
+
+func _field(text: String, most: int, prompt: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.max_length = most
+	e.placeholder_text = prompt
+	e.accessibility_name = prompt
+	e.custom_minimum_size.y = UITokens.H_BUTTON
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return e
+
+
+## Com quanto se começa e o que já se deve; o guia dos primeiros passos.
+func _money(list: OptionList, amounts: Array, loan: bool) -> void:
+	var at := func(i: int) -> String: return I18n.t("Dívida de %s") % _owed(i) if loan else ""
+	list.add(OptionRow.pick(I18n.t("Caixa"), range(3).map(func(i: int) -> Array: return [i, amounts[i]]), _funds, func(i: int):
+		_funds = i
+		if loan:
+			refresh(), at.call(_funds)))
+	list.add(OptionRow.toggle(I18n.t("Guia dos primeiros passos"), _tutorial, func(on: bool): _tutorial = on))
+
+
+## O que a casa deve no nível de caixa escolhido.
+func _owed(level: int) -> String:
+	var deal: Dictionary = Career.House.LOANS[level]
+	return I18n.t("%s em %d parcelas") % [Fmt.money(float(deal.left)), int(deal.n)]
+
+
+func _league_row() -> OptionRow:
+	return OptionRow.pick(I18n.t("Liga"), [[true, "UFC" if _real else "VANTA"], [false, I18n.t("Criar a minha")]], _ufc, func(top: bool):
+		_ufc = top
+		_funds = 1
+		refresh())
+
+
+## Presidente da maior liga: a capa dela, quem assina como presidente e o caixa.
+func _top_league() -> void:
+	var p := CoverPoster.make("UFC" if _real else "VANTA", "arena", "Las Vegas, %s" % ("UFC APEX" if _real else "VANTA Forum"))
+	p.custom_minimum_size.y = clampf(HubKit.free_height() - 20.0, 260.0, 680.0) if UILayout.side_by_side() else 470.0
+	var c := beside(p, 1.0)
+	var list := OptionList.new()
+	list.add(_league_row())
+	if _real:
+		list.add(OptionRow.pick(I18n.t("Presidente"), [[true, "Dana White"], [false, I18n.t("Eu mesmo")]], _dana, func(on: bool): _dana = on))
+	_money(list, ["US$ 25 mi", "US$ 50 mi", "US$ 100 mi"], false)
+	c.add_child(list)
+	_go_button(I18n.t("Assumir o UFC") if _real else I18n.t("Assumir a VANTA"))
 
 
 ## A troca de papel não descarta uma sede, sigla ou paleta já montada.
@@ -181,219 +335,34 @@ func _use_design(t: Team) -> void:
 	_c2 = t.color2
 
 
-func _place_option(values: Array, current: String, nations: bool, cb: Callable) -> OptionButton:
-	var field := OptionButton.new()
-	field.custom_minimum_size.y = UITokens.H_BUTTON
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.fit_to_longest_item = false
-	field.clip_text = true
-	for i in values.size():
-		var code := String(values[i])
-		field.add_item(I18n.t(DataDB.nation_name(code)) if nations else code)
-		if code == current:
-			field.select(i)
-	field.item_selected.connect(func(index: int): cb.call(values[index]))
-	return field
-
-
-func _headquarters(c: VBoxContainer, pres: bool, cities: Array) -> void:
-	# Prévia com a mesma sigla e cidade gravadas na carreira.
-	var prev := UIKit.card("CardHighlight", UITokens.S2)
-	var ph := UIKit.hbox(UITokens.S3)
-	var badge := TeamBadge.new()
-	badge.custom_minimum_size = Vector2(108, 108)
-	badge.team = _preview_team()
-	ph.add_child(badge)
-	var pv := UIKit.vbox(2)
-	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var nm := UIKit.label(_name, "Section")
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pv.add_child(nm)
-	var place := UIKit.label("%s · %s" % [_city, DataDB.nation_name(_nation)], "Small")
-	place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pv.add_child(place)
-	var al: Label = null
-	if pres:
-		al = UIKit.label(_arena, "Small")
-		al.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		pv.add_child(al)
-	ph.add_child(pv)
-	prev.add_child(ph)
-	if _page == "sede":
-		var dice := UIKit.button("Sortear tudo", "GhostButton", _roll_all, "swap")
-		var actions := UIKit.hbox(8)
-		dice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		actions.add_child(dice)
-		var edit := UIKit.button("Editar logo", "GhostButton", func():
-			_page = "marca"
-			refresh())
-		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		actions.add_child(edit)
-		prev.add_child(actions)
-	c.add_child(UIKit.card_panel(prev))
-	if _page != "sede":
-		return
-	# Nome
-	c.add_child(UIKit.section_header("Nome da academia" if not pres else "Nome da organização", "Sortear", func():
-		_roll_name()
-		refresh()))
-	_name_edit = LineEdit.new()
-	_name_edit.text = _name
-	_name_edit.max_length = IdentityGen.MAX_NAME
-	_name_edit.custom_minimum_size.y = UITokens.H_BUTTON
-	var initials := LineEdit.new()
-	initials.max_length = 4
-	initials.text = _short
-	initials.placeholder_text = _preview_team().short
-	initials.custom_minimum_size.x = 124
-	initials.text_changed.connect(func(value: String):
-		_short = value.strip_edges().to_upper().substr(0,4)
-		badge.team = _preview_team())
-	_name_edit.text_changed.connect(func(t: String):
-		_name = t.strip_edges()
-		nm.text = _name
-		initials.placeholder_text = WorldGenerator.short_of(_name)
-		badge.team = _preview_team())
-	var names := UIKit.hbox(8)
-	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.add_child(_name_edit)
-	names.add_child(initials)
-	c.add_child(names)
-	c.add_child(UIKit.label("A sigla usa até quatro letras. Deixe em branco para gerar pelo nome.", "Small", true))
-	c.add_child(UIKit.section_header("País e cidade", "Sortear", func():
-		_roll_place()
-		refresh()))
-	var places := UIKit.hbox(8)
-	var nations: Array = NATIONS.duplicate()
-	for code: String in DataDB.fight_nations():
-		if not nations.has(code) and not DataDB.cities(code).is_empty():
-			nations.append(code)
-	nations.sort_custom(func(a: String, b: String): return I18n.t(DataDB.nation_name(a)).naturalnocasecmp_to(I18n.t(DataDB.nation_name(b))) < 0)
-	places.add_child(_place_option(nations, _nation, true, func(code: String):
-		_nation = code
-		_city = ""
-		refresh()))
-	var choices := cities.map(func(item: Array): return String(item[0]))
-	places.add_child(_place_option(choices, _city, false, func(city: String):
-		_city = city
-		_arena_follow()
-		refresh()))
-	c.add_child(places)
-	if pres:
-		c.add_child(UIKit.section_header("Arena da casa", "Sortear", func():
-			_arena = IdentityGen.arena_name(_rng, _city, _name, _arena)
-			_arena_kind = "random"
-			refresh()))
-		var ae := LineEdit.new()
-		ae.text = _arena
-		ae.max_length = 32
-		ae.custom_minimum_size.y = UITokens.H_BUTTON
-		ae.text_changed.connect(func(t: String):
-			_arena = t.strip_edges()
-			_arena_kind = "typed"
-			al.text = _arena)
-		c.add_child(ae)
-
-
-## O que a casa deve no nível de caixa escolhido.
-func _owed() -> String:
-	var deal: Dictionary = Career.House.LOANS[_funds]
-	return I18n.t("%s em %d parcelas") % [Fmt.money(float(deal.left)), int(deal.n)]
-
-
-func _initial(c: VBoxContainer, pres: bool) -> void:
-
-	var amounts := [["0", "US$ 6 mi"], ["1", "US$ 12 mi"], ["2", "US$ 25 mi"]] if pres else [["0", "US$ 100 mil"], ["1", "US$ 250 mil"], ["2", "US$ 500 mil"]]
-	var owed := UIKit.kv("Dívida herdada", _owed(), UIColors.RED)
-	c.add_child(UIKit.setting("Caixa", UIKit.segment(amounts, str(_funds), func(k: String):
-		_funds = int(k)
-		(owed.get_child(owed.get_child_count() - 1) as Label).text = _owed())))
-	if not pres:
-		c.add_child(owed)
-	else:
-		owed.free()
-	c.add_child(_first_steps())
-
-
-func _first_steps() -> Control:
-	return UIKit.setting("Guia inicial", UIKit.segment([["1", "Ligado"], ["0", "Desligado"]], "1" if _tutorial else "0", func(k: String):
-		_tutorial = k == "1"))
-
-
-## Presidente do UFC: o cartão da organização (logo oficial, Las Vegas), caixa e primeiros passos.
-func _ufc_block(c: VBoxContainer) -> void:
-	var prev := UIKit.card("CardHighlight", UITokens.S2)
-	var ph := UIKit.hbox(UITokens.S3)
-	if _real:
-		var badge := TeamBadge.new()
-		badge.custom_minimum_size = Vector2(96, 96)
-		badge.team = _ufc_team()
-		ph.add_child(badge)
-	else:
-		var badge := TextureRect.new()
-		badge.texture = MirrorMarks.texture("ufc", "escuro")
-		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		badge.custom_minimum_size = Vector2(132, 96)
-		ph.add_child(badge)
-	var pv := UIKit.vbox(2)
-	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pv.add_child(UIKit.label("UFC" if _real else "Vanta World Combat", "Section", true))
-	pv.add_child(UIKit.label("Las Vegas · %s" % DataDB.nation_name("USA"), "Small"))
-	pv.add_child(UIKit.label("UFC APEX" if _real else "VANTA Forum", "Small"))
-	ph.add_child(pv)
-	prev.add_child(ph)
-	c.add_child(UIKit.card_panel(prev))
-	if _real:
-		c.add_child(UIKit.setting("Presidente", UIKit.segment([["dana","Dana White"], ["player",I18n.t("Eu mesmo")]], "dana" if _dana else "player", func(k: String):
-			_dana = k == "dana")))
-	c.add_child(UIKit.setting("Caixa", UIKit.segment([["0", "US$ 25 mi"], ["1", "US$ 50 mi"], ["2", "US$ 100 mi"]], str(_funds), func(k: String):
-		_funds = int(k))))
-	c.add_child(_first_steps())
-	var f := footer()
-	UIKit.clear(f)
-	f.add_child(UIKit.button("Assumir o UFC" if _real else "Assumir a VANTA", "PrimaryButton", _start))
-
-
-func _ufc_team() -> Team:
-	var t := Team.new()
-	t.name = "UFC"
-	t.short = "UFC"
-	t.is_ufc = true
-	t.color1 = Color("#D20A0A")
-	t.color2 = Color("#0B0B0D")
-	t.city = "Las Vegas"
-	t.nation = "USA"
-	return t
-
-
-## Cenários com objetivo (Scenarios): um cartão por cenário, com a meta, o prazo e a medalha
-## (se já foi conquistada neste aparelho). "Começar" cria o mundo do cenário no espaço escolhido.
+## Inícios prontos com uma meta e um prazo. O cartaz traz a meta; tocar conta a história e começa.
 func _scenarios(c: VBoxContainer) -> void:
 	var got := Scenarios.medals()
-	for id: String in Scenarios.ORDER:
-		var d := Scenarios.info(id)
-		var card := UIKit.card("Card", UITokens.S1)
-		var head := UIKit.hbox(8)
-		var k := UIKit.kicker("Presidente" if String(d["role"]) == "presidente" else "Empresário")
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(k)
+	var shots := {"vermelho": "academia", "promessa": "octogono", "liga": "arena"}
+	var lows := {"liga": I18n.t("60 de prestígio em 4 anos, sem ficar no vermelho")}
+	c.add_child(_wall(Scenarios.ORDER.map(func(id: String) -> CoverPoster:
+		var p := _tile(I18n.t(String(Scenarios.info(id)["name"])), shots[id], lows.get(id, I18n.t(Scenarios.goal(id)).trim_suffix(".")), _brief.bind(id))
 		if got.has(id):
-			head.add_child(UIKit.icon_rect("trophy", 20, UIColors.GOLD))
-			head.add_child(UIKit.colored("Medalha em %s" % Fmt.plural(int(got[id]), "semana", "semanas"), UIColors.GOLD, "Caps"))
-		card.add_child(head)
-		card.add_child(UIKit.label(String(d["name"]), "Section"))
-		card.add_child(UIKit.label(String(d["blurb"]), "Small", true))
-		card.add_child(UIKit.colored(Scenarios.goal(id), UIColors.ACCENT, "", true))
-		var sid := id
-		var go := UIKit.button("Começar", "GhostButton", func(): _start_scenario(sid))
-		card.add_child(go)
-		c.add_child(UIKit.card_panel(card))
-	columnize(c, 1, 3)
-	UIKit.clear(footer())
+			var won := PosterLabel.make(I18n.t("Medalha em %s") % Fmt.plural(int(got[id]), "semana", "semanas"), 30, UIColors.GOLD, 92.0)
+			won.position = Vector2(20, 18)
+			p.add_child(won)
+		return p)))
 	hide_footer()
+
+
+func _brief(id: String) -> void:
+	var d := Scenarios.info(id)
+	var v := UIKit.vbox(UITokens.S3)
+	v.custom_minimum_size.x = 540
+	v.add_child(UIKit.label(String(d["name"]), "Title", true))
+	v.add_child(UIKit.label(String(d["blurb"]), "", true))
+	v.add_child(DuelSheet.facts([
+		[I18n.t("Papel"), I18n.t("Presidente") if String(d["role"]) == "presidente" else I18n.t("Empresário")],
+		[I18n.t("Meta"), I18n.t(Scenarios.goal(id)).trim_suffix(".")]]))
+	v.add_child(UIKit.button("Começar", "PrimaryButton", func():
+		UIManager.close_modal()
+		_start_scenario(id)))
+	UIManager.show_modal(v, true)
 
 
 func _start_scenario(id: String) -> void:
@@ -580,7 +549,7 @@ func _start() -> void:
 	if _role == "atleta":
 		_creating = false
 		UIManager.busy_done()
-		UIManager.push("athlete_select", {"draft":w, "slot":int(params.get("slot", GameManager.slot)), "photos":_real and _download_photos, "filter":_athlete_filter})
+		UIManager.push("athlete_select", {"draft":w, "slot":int(params.get("slot", GameManager.slot)), "photos":_real and _download_photos})
 		return
 	if not top:
 		var t := w.user_team()

@@ -20,9 +20,15 @@ static func own() -> bool:
 	return Cover.custom(OWN)
 
 
+const PLACES := ["academia", "arena", "grade", "octogono", "passarela"]
+const PLACE := "res://assets/ui/cenarios/%s.webp"
+
+
 static func photo(key: String) -> Texture2D:
 	if key == OWN:
 		return Cover.photo(OWN)
+	if key in PLACES:
+		return PcAssets.take("menus/cenarios/%s.webp" % key, PLACE % key) as Texture2D
 	var name_ := key if key in KEYS and ResourceLoader.exists(PHONE % key) else "luta"
 	var small := PHONE % name_
 	return PcAssets.take(COMPUTER % name_, small if ResourceLoader.exists(small) else "") as Texture2D
@@ -36,7 +42,7 @@ static func focus(key: String) -> Vector2:
 	if key == OWN:
 		var frame := Cover.framing(OWN)
 		return Vector2(frame.x, frame.y)
-	return FOCUS_PC if wide(key) else FOCUS.get(key, Vector2(0.5, 0.4))
+	return FOCUS_PC if wide(key) and key not in PLACES else FOCUS.get(key, Vector2(0.5, 0.4))
 
 
 ## Aproximação da foto do jogador; as do jogo já vêm enquadradas.
