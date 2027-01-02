@@ -18,6 +18,7 @@ const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const Rec := preload("res://scripts/ui/gym3d/rec_frame.gd")
 const Poster := preload("res://scripts/ui/fightweek/shoot_poster.gd")
+const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 const M := ArenaBowl.METER
 const Lens := preload("res://scripts/ui/gym3d/place_lens.gd")
 ## Largura por altura do alto da tela inicial no celular.
@@ -27,13 +28,14 @@ const DRILLS := {
 	"pera": "res://scripts/ui/gym3d/drill_pear.gd",
 	"teto": "res://scripts/ui/gym3d/drill_cord.gd",
 	"manopla": "res://scripts/ui/gym3d/drill_mitts.gd",
+	"chutes": "res://scripts/ui/gym3d/drill_kicks.gd",
 	"forca": "res://scripts/ui/gym3d/drill_lift.gd",
 	"corrida": "res://scripts/ui/gym3d/drill_run.gd",
 	"sprawl": "res://scripts/ui/gym3d/drill_sprawl.gd",
 	"video": "res://scripts/ui/gym3d/drill_tape.gd",
 }
 ## O que o atleta usa do próprio corpo em cada treino: define a dificuldade.
-const SKILL := {"saco": ["maos", "potencia"], "pera": ["maos", "velocidade"], "teto": ["maos", "defesa"], "manopla": ["maos", "defesa"], "forca": ["forca"], "corrida": ["cardio"], "sprawl": ["def_queda", "velocidade"], "video": ["qi"]}
+const SKILL := {"saco": ["maos", "potencia"], "pera": ["maos", "velocidade"], "teto": ["maos", "defesa"], "manopla": ["maos", "defesa"], "chutes": ["chutes", "movimentacao"], "forca": ["forca"], "corrida": ["cardio"], "sprawl": ["def_queda", "velocidade"], "video": ["qi"]}
 ## Hora do relógio da parede depois de cada sessão da semana.
 const HOURS := ["08:10", "10:45", "16:20", "19:05", "20:30"]
 
@@ -342,7 +344,7 @@ func _open(spot: Dictionary) -> void:
 		"saco", "pera", "teto", "forca", "corrida", "video":
 			_try_drill(String(spot.id), spot)
 		"tatame":
-			_menu(I18n.t("Tatame"), [["manopla", I18n.t("Manopla")], ["sprawl", I18n.t("Sprawl no apito")], ["chao", I18n.t("Rolar no chão")], ["queda", I18n.t("Trabalhar quedas")]], spot)
+			_menu(I18n.t("Tatame"), [["manopla", I18n.t("Manopla")], ["chutes", I18n.t("Aparador de chute")], ["sprawl", I18n.t("Sprawl no apito")]], spot)
 		"sparring":
 			_try_sparring("sparring", spot)
 		"saida":
@@ -355,7 +357,9 @@ func _open(spot: Dictionary) -> void:
 func _menu(name: String, rows: Array, spot: Dictionary) -> void:
 	var options: Array = []
 	for r: Array in rows:
-		options.append({"k": r[0], "t": String(r[1]) + ("  ·  " + I18n.t("feito") if Day.done_this_week(_w, r[0]) else "")})
+		var more := I18n.t("feito") if Day.done_this_week(_w, r[0]) else ""
+		var now := _study(r[0])
+		options.append({"k": r[0], "t": String(r[1]) + ("  ·  " + (String(now.name) if not now.is_empty() else more) if more != "" or not now.is_empty() else "")})
 	options.append({"k": "", "t": I18n.t("Agora não")})
 	_mode = "conversa"
 	var picked := [""]
@@ -365,9 +369,7 @@ func _menu(name: String, rows: Array, spot: Dictionary) -> void:
 		picked[0] = key
 		return {}, func() -> void:
 			_mode = "anda"
-			if picked[0] in ["chao", "queda"]:
-				_try_sparring(picked[0], spot)
-			elif picked[0] != "":
+			if picked[0] != "":
 				_try_drill(picked[0], spot))
 
 
@@ -389,6 +391,16 @@ func _refuse(why: String) -> void:
 	AudioManager.play("notify_bad", -14.0)
 
 
+## O golpe que ele está aprendendo, quando este aparelho ensina: como ele sai no treino e quantas vezes o técnico quer.
+func _study(id: String) -> Dictionary:
+	var now := Arms.studying(_w, _f)
+	if now.is_empty() or not Arms.is_strike(String(now.k)) or Arms.fit(String(now.k), id) < 0.5:
+		return {}
+	var k := String(now.k)
+	var limb := String({"mf": "mao_frente", "mt": "mao_tras", "pf": "perna_frente", "pt": "perna_tras"}[Arms.slot_of(k)])
+	return {"k": k, "limb": limb, "move": Arms.gym_move(k), "name": I18n.t(Arms.label(k, _f)), "n": 8 if Arms.rare(k) else 12, "leg": Arms.is_leg(k)}
+
+
 func _try_drill(id: String, spot: Dictionary) -> void:
 	var opp := Rt.rival(_w, _f, Rt.bout(_w, _f))
 	if id == "video" and opp == null:
@@ -404,7 +416,7 @@ func _try_drill(id: String, spot: Dictionary) -> void:
 	var coach: RefCounted = _view.person("tecnico")
 	var mates := _view.people.filter(func(p: RefCounted) -> bool: return p.role == "colega")
 	var used: Array = []
-	if id in ["manopla", "sprawl"]:
+	if id in ["manopla", "chutes", "sprawl"]:
 		if coach == null:
 			_enter({"k": "tecnico"})
 			_queue = _queue.filter(func(q: Dictionary) -> bool: return String(q.k) != "tecnico")
@@ -420,7 +432,7 @@ func _try_drill(id: String, spot: Dictionary) -> void:
 	for key: String in SKILL[id]:
 		skill += _f.a(key)
 	d.ctx = {"gym": _gym, "coach": coach, "mates": mates, "w": _w, "f": _f, "opp": opp, "spot": (spot.at as Vector2) * M, "face": ((spot.mark as Vector2) - (spot.at as Vector2)).angle(),
-		"marks": Day.marks(_w, _f, id), "borrow": func(p: RefCounted) -> void:
+		"marks": Day.marks(_w, _f, id), "study": _study(id), "borrow": func(p: RefCounted) -> void:
 			if p not in used:
 				used.append(p)
 			_life.busy_with(p)
@@ -444,6 +456,8 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 		extra["learned"] = _drill.get("learned")
 	if _drill.has_method("total"):
 		extra["points"] = int(_drill.total())
+	if _drill.get("clean") != null:
+		extra["study"] = int(_drill.get("clean"))
 	var won: Array = (_drill.get("goals") as Array) if _drill.get("goals") is Array else []
 	var got := Day.finish(_w, _f, id, score, extra)
 	_snap(score)
@@ -514,6 +528,13 @@ func _show_result(id: String, got: Dictionary, parts: Array, goals: Array = []) 
 		r.note = I18n.t("Preparação para a luta +%s") % Fmt.dec(float(got.camp), 1)
 	elif bool(got.get("best", false)) and not got.has("points"):
 		r.note = I18n.t("Sua melhor marca aqui")
+	var art: Dictionary = got.get("arte", {})
+	if String(art.get("k", "")) != "":
+		var now := Arms.studying(_w, _f)
+		r.study = {"name": I18n.t(Arms.label(String(art.k), _f)), "was": float(art.was), "now": float(art.now), "say": Arms.left_words(_f, now) if not now.is_empty() else ""}
+	for up: Array in art.get("grown", []):
+		# Um golpe do arsenal mudou de degrau: vale mais que a conta da preparação.
+		r.note = "%s: %s" % [I18n.t(Arms.label(String(up[0]), _f)), I18n.t(Arms.word(float(up[2]), String(up[0])))]
 	r.touch = _pad.touch
 	r.pad = _pad.stickpad
 	add_child(r)
@@ -529,7 +550,9 @@ func _show_result(id: String, got: Dictionary, parts: Array, goals: Array = []) 
 			line = I18n.t("Produção: %s") % _crew_said
 			_crew_said = ""
 		if line != "":
-			_hud.say(line, 4.2))
+			_hud.say(line, 4.2)
+		if bool(art.get("done", false)):
+			_desk("golpe_novo"))
 
 
 # --- Sparring --------------------------------------------------------------------------------
@@ -679,6 +702,10 @@ func _desk(id: String) -> void:
 			UIManager.push("athlete_phone")
 		"escritorio":
 			UIManager.push("athlete_office")
+		"golpes":
+			UIManager.push("athlete_moves")
+		"golpe_novo":
+			UIManager.push("athlete_moves", {"novo": Arms.fresh(_w, _f)})
 		_:
 			pass
 

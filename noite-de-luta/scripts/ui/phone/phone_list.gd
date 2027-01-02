@@ -6,6 +6,7 @@ const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
+const Small := preload("res://scripts/systems/athlete_small_book.gd")
 const Parts := preload("res://scripts/ui/phone/phone_parts.gd")
 ## Linhas que não são pessoa. Decisão usa o número dela, negativo.
 const AGENTS := -1
@@ -35,7 +36,11 @@ static func entries(w: GameWorld, f: Fighter) -> Array:
 			line = Story.words(f, p, last)
 			if last.has("m"):
 				line = I18n.t("Você: %s") % line
-		out.append({"id": int(p.id), "t": String(p.name), "l": line, "at": ago(w, int(last.w)) if not last.is_empty() else "", "n": int(p.get("new", 0)), "p": p, "gone": bool(p.get("gone", false))})
+		var when := ago(w, int(last.w)) if not last.is_empty() else ""
+		if Small.birthday(w, p) and int(p.get("niver", -9)) != w.week and int(p.get("new", 0)) == 0:
+			line = I18n.t("Faz %d hoje") % Small.turns(w, p)
+			when = I18n.t("hoje")
+		out.append({"id": int(p.id), "t": String(p.name), "l": line, "at": when, "n": int(p.get("new", 0)), "p": p, "gone": bool(p.get("gone", false))})
 	return out
 
 

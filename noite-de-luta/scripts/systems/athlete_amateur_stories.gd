@@ -16,7 +16,7 @@ const KEYS := ["amador", "inscrito", "am_perto", "am_longe", "am_medalha", "am_g
 const STORIES := {
 	# --- O dinheiro e o caminho ------------------------------------------------------------------
 	"am_rifa": {"who": "amigo", "when": ["am_duro"], "min": 2, "cool": 34, "w": 2.6, "s": {
-		"a": {"t": ["Vi o preço da viagem do #camp. Em pizza dá umas noventa.", "Deixa comigo, vou fazer uma rifa. Já tenho até o prêmio: a cesta que a minha tia ganhou em outra rifa."], "o": [
+		"a": {"t": ["Vi quanto custa a viagem: #camp. Em pizza dá umas noventa.", "Deixa comigo, vou fazer uma rifa. Já tenho até o prêmio: a cesta que a minha tia ganhou em outra rifa."], "o": [
 			["Faz. Eu vendo na academia.", {"v": 4, "cond": -1, "em": ["deu", 2]}, "O número um já é meu."],
 			["Quem comprar escolhe a minha música de entrada.", {"v": 5, "em": ["musica", 2]}, "Isso é genial. Péssimo, mas genial."],
 			["Não quero pedir dinheiro para ninguém.", {"v": -1, "resp": 1}, "Ninguém pede nada, eu vendo número. Mas tá, você que sabe."]]},
@@ -136,7 +136,7 @@ const STORIES := {
 		"treino": {"t": ["Não falaram comigo a semana inteira na academia.", "Valeu cada soco. Da próxima eu levo o gelo."], "fx": {"rt": {"gas": 3, "sharp": 4}, "cond": -3, "v": 8, "moral": 3, "pro_vem": "pro"}},
 		"pro": {"t": ["Vi a foto do contrato. Bonita a caneta.", "Vou assinar também. Alguém tem que ir atrás de você."], "fx": {"v": 5, "moral": 4}}}},
 	"am_agente": {"who": "novo:agente", "when": ["am_grande"], "cool": 0, "w": 3.4, "s": {
-		"a": {"t": ["Eu estava na quarta fila no #camp.", "Amador é amador. Mas, quando você assinar, quero ser a segunda ligação."], "o": [
+		"a": {"t": ["#camp, quarta fila, de boné. Era eu.", "Amador é amador. Mas, quando você assinar, quero ser a segunda ligação."], "o": [
 			["Quem é a primeira?", {"v": 12, "pro_vem": "b"}, "A sua mãe. Sempre é."],
 			["Manda por escrito o que você consegue.", {"v": 8, "resp": 1, "em": ["papel", 2]}, "Gostei. Quase ninguém pede por escrito."],
 			["Não assino nada antes da hora.", {"v": 3, "resp": 1}, "Guarda o meu cartão assim mesmo."]]},
@@ -150,7 +150,7 @@ const STORIES := {
 			["Pego.", {"contrata": ["tubarao", 0.15]}, ""],
 			["Largo.", {"v": -6, "resp": 1, "fim": true}, "Respeito. Erradíssim{o|a}, mas respeito."]]}}},
 	"am_selecao": {"who": "novo:federacao", "when": ["am_convoca"], "cool": 44, "w": 4.5, "s": {
-		"a": {"t": ["Aqui é da federação. Saiu a lista da seleção para o #camp e o seu nome está nela.", "Pagamos metade da passagem. Qual é o número do agasalho?"], "val": "meia_viagem", "o": [
+		"a": {"t": ["Aqui é da federação. Saiu a lista da seleção: #camp. O seu nome está nela.", "Pagamos metade da passagem. Qual é o número do agasalho?"], "val": "meia_viagem", "o": [
 			["Médio. E obrigad{o|a}. De verdade.", {"v": 8, "cash": "val", "moral": 8, "kin": 2}, "Todo mundo pede grande. Sobra médio, então dei sorte com você."],
 			["Preciso da passagem inteira para conseguir ir.", {"v": 3, "moral": 6, "sorte": [0.5, "tudo", "metade", 1]}, "Vou bater em umas portas. Não prometo nada."]]},
 		"tudo": {"t": ["Consegui o resto com uma loja de colchão.", "Você vai ter que tirar uma foto deitad{o|a}."], "val": "viagem", "fx": {"cash": "val", "moral": 4, "pop": 0.4}},
@@ -248,9 +248,10 @@ const AFTER := {
 }
 
 ## Convite recusado em dia de campeonato: não passa na televisão.
-const INVITE_NO := {"pai": "Estou de serviço nesse dia. Me liga na hora.", "mae": "Não consigo, filh{o|a}. Meu coração não aguenta."}
+const INVITE_NO := {"pai": ["Estou de serviço nesse dia. Me liga na hora.", "Ginásio de manhã eu não consigo. Me manda o resultado de cada uma."],
+	"mae": ["Não consigo, filh{o|a}. Meu coração não aguenta.", "São quantas lutas no mesmo dia? Não. Eu fico aqui com a novena."]}
 ## Longe de casa a passagem também pesa para eles.
-const INVITE_FAR := "É longe e a passagem está cara. Me liga assim que acabar."
+const INVITE_FAR := ["É longe e a passagem está cara. Me liga assim que acabar.", "Olhei o preço do ônibus. Não este mês. Grita por mim aí.", "Tão longe assim eu só chego no pódio. Então chega no pódio."]
 
 
 # --- Quando pode acontecer -----------------------------------------------------------------------

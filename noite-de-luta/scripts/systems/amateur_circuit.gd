@@ -1047,6 +1047,7 @@ static func record(w: GameWorld, f: Fighter, aw: GameWorld) -> Dictionary:
 		s["fast"] = [took, o.display_name(), title(c.ev), w.week]
 	Day.teach(w, f, "qi", 0.16)
 	Day.teach(w, f, "coracao", 0.10 if won else 0.14)
+	load("res://scripts/systems/athlete_arsenal.gd").fight(w, f, won, method, String(b.result.get("detail", "")), o, o.display_name())
 	if ok:
 		c["stars"] = int(c.stars) + 1
 		Day.teach(w, f, String(Book.GOALS[String(c.goal)].a), 0.34)
