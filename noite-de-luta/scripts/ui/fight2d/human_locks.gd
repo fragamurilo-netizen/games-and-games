@@ -3,6 +3,7 @@ extends RefCounted
 ## Cabelo comprido e preso da luta 3D: mechas soltas na nuca, rabo, tranças de três pernas e coque.
 ## As mechas são fitas com fios recortados no shader; a curva e a inércia vêm da mola do penteado.
 const Fibers := preload("res://scripts/ui/fight2d/fibers_3d.gd")
+const Fall := preload("res://scripts/ui/fight2d/hair_fall.gd")
 
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 var _compact := false
@@ -17,6 +18,9 @@ var _uv := PackedVector2Array()
 var _kind := PackedVector2Array() # x: 0 fita, 1 trança ou coque; y: semente da mecha
 var _col := PackedColorArray()
 var _tri := PackedInt32Array()
+var laid := false # o cabelo já nasce deitado no ombro e nas costas
+var _own := 0.0 # mecha medida no crânio deste corpo: a escala é a dele, e não a da cabeça do desenho da luta
+var _sheet := false # as mechas saíram de `hair_fall.gd` e leem a folha de fios
 
 
 static func _cut(r: Rig2D) -> String:
@@ -27,7 +31,7 @@ static func _cut(r: Rig2D) -> String:
 ## é presa, com a raiz rente em fileiras e uma ou duas tranças soltas.
 static func shape(r: Rig2D) -> Dictionary:
 	var hs := r.hair_shape
-	if r.tie > 0 and r.outfit in ["", "walk"]:
+	if r.tie > 0 and r.outfit in ["", "walk", "ring"]:
 		return _bound(hs, r.tie)
 	if hs.is_empty() or int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false)) or float(hs.get("back", 0.0)) < 0.2:
 		return hs
@@ -58,7 +62,7 @@ static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
 	if r.bald or hs.is_empty():
 		return null
 	var bun := int(hs.get("bun", HairShape.BUN_NONE))
-	var falls := bun == HairShape.BUN_TAIL or float(hs.get("back", 0.0)) >= 0.2
+	var falls: bool = bun == HairShape.BUN_TAIL or float(hs.get("back", 0.0)) >= 0.2 or (r.face.has("solto") and r.face.solto.has("corda"))
 	if not falls and bun == HairShape.BUN_NONE:
 		return null
 	var h := HumanLocks.new()
@@ -78,7 +82,10 @@ static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
 
 func pose(r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float, neck: Vector3, waist: Vector3) -> void:
 	if loose != null:
-		Fibers.update(loose, r, hr, head, fw, up, neck, waist, int(_hs.bun) == HairShape.BUN_TAIL)
+		if _own > 0.0:
+			# O estúdio monta a cabeça no tamanho do molde (hr = 1). Na luta o osso ainda leva a escala do crânio do atleta.
+			hr = _own * (1.0 if hr == 1.0 else AthleteAnatomy.cranial_scale(r.face))
+		Fibers.update(loose, r, hr, head, fw, up, neck, waist, int(_hs.bun) == HairShape.BUN_TAIL, laid)
 	var hs := _hs
 	match int(hs.bun):
 		HairShape.BUN_TOP:
@@ -101,6 +108,11 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_TEX_UV2] = _kind
 	arrays[Mesh.ARRAY_COLOR] = _col
 	arrays[Mesh.ARRAY_INDEX] = _tri
+	if _own > 0.0 and not rigid:
+		var even := _pts.duplicate()
+		for i in even.size():
+			even[i] /= _own
+		arrays[Mesh.ARRAY_VERTEX] = even
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_pts = PackedVector3Array()
@@ -120,6 +132,8 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
 	var shown := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
 	mat.set_shader_parameter("tint", HumanDress.shelled(shown.fio_claro if shown.has("fio_claro") else HumanDress.worn(r.hair)))
+	if shown.has("puro") and shown.has("cabelo"):
+		mat.set_shader_parameter("tint", HumanDress.fibre_back(shown.cabelo, "mecha"))
 	if shown.has("casco") and shown.has("cor_fios") and r.tie == 0:
 		var cask: Dictionary = shown.casco
 		mat.set_shader_parameter("hair_photo", shown.cor_fios)
@@ -127,7 +141,16 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 		mat.set_shader_parameter("hair_mean", shown.cabelo)
 		mat.set_shader_parameter("photo_gain", HumanDress.FIBER_PAINT * HumanDress.FIBER_SHELL)
 		mat.set_shader_parameter("photo_lift", HumanDress.fiber_lift(shown.get("fio_claro", shown.cabelo)))
-		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un))
+		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un) / (_own if _own > 0.0 else 1.0))
+	mat.set_shader_parameter("sheeted", _sheet)
+	if _sheet:
+		mat.set_shader_parameter("mechas", Fall.sheet())
+		mat.set_shader_parameter("dyed", 0.0)
+		var tones := HumanDress.lock_tones(r, shown)
+		mat.set_shader_parameter("tint", tones[1])
+		mat.set_shader_parameter("root_col", tones[0])
+		mat.set_shader_parameter("tip_col", tones[2])
+		_sheet = false
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -145,8 +168,20 @@ func _fall(r: Rig2D, tied: bool) -> void:
 	var ropes := bool(hs.get("strands", false))
 	if not tied:
 		var cask: Dictionary = HumanPortrait.pack(String(r.face.get("portrait_key", ""))).get("casco", {})
-		if not ropes and not cask.is_empty():
+		if (r.face.has("solto") or not cask.is_empty()) and not ropes:
+			_own = r.height_k
+		if r.face.has("solto") and r.face.solto.has("corda"):
+			_own = r.height_k
+			_cords(r.face.solto.corda, rng, r.face.solto.casco)
+		elif not ropes and not cask.is_empty() and not r.face.has("corte"):
 			_curtain(hs, rng, HumanPortrait.pack(String(r.face.portrait_key)), cask)
+		elif not ropes and r.face.has("solto") and r.face.solto.has("corte"):
+			_sheet = true
+			laid = true
+			var seen := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
+			if seen.has("franja") and not seen.franja.is_empty():
+				r.face.solto.corte["testa"] = snappedf(HumanPortrait.brow_line(seen).x, 0.01)
+			Fall.grow(self, r.face.solto, int(r.face.get("hair_seed", 0)), 0 if _compact else (2 if _ultra else 1))
 		elif not ropes and r.face.has("solto"):
 			_curtain(hs, rng, r.face.solto, r.face.solto.casco)
 		elif ropes:
@@ -252,8 +287,13 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 		thick = HumanPortrait._smooth(thick, thick.size(), 1, 1, 3, 3)
 		for x in thick.size():
 			thick[x] /= 343.0
-	var nape := HumanPortrait.nape_only(hs)
+	# Corte em medida de barbeiro (`HairShape.barber`): cada lado da cabeça tem o seu comprimento.
+	# Na leitura do retrato (`HumanPortrait.pack`) o mesmo nome guarda o número do penteado.
+	var cut: Dictionary = p.corte if p.get("corte") is Dictionary else {}
+	var from := float(cut.get("de", 0.0))
+	var nape := HumanPortrait.nape_only(hs) if cut.is_empty() else from > 1.5
 	var curls := bool(hs.get("curly", false))
+	var wavy := float(cut.get("onda", 0.0)) > 25.0
 	var rows := 14 if _compact else (24 if _ultra else 19)
 	# Altura no molde (dm) para a altura em volta do osso da cabeça.
 	var local := func(y: float) -> float: return centre.y + (y - HumanPortrait.CASK_C.y) * unit
@@ -265,12 +305,24 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 		if high > peak:
 			peak = high
 			part = (0.5 - (x + 0.5) / fringe.size()) * 3.5
+	if peak < 7.86:
+		# A testa inteira debaixo da franja: o cabelo não se parte no meio, vem do lado em que a franja é mais curta e atravessa.
+		var half_n := fringe.size() / 2
+		var lean := 0.0
+		for x in range(half_n - 9, half_n):
+			lean += fringe[x] - fringe[fringe.size() - 1 - x]
+		part = 0.46 if lean >= 0.0 else -0.46
+	var tucked := bool(cut.get("orelha", false))
 	for layer in 3:
-		var n := int([40, 34, 26][layer] if _compact else ([96, 84, 64][layer] if _ultra else [72, 62, 48][layer]))
+		var n := int([40, 34, 26][layer] if _compact else ([130, 116, 92][layer] if _ultra else [96, 84, 66][layer]))
+		if from > 0.0:
+			n = maxi(5, int(n * (PI - from) / PI * 1.15))
 		for i in n:
 			var az := (i + rng.randf_range(-0.4, 0.4)) / n * TAU - PI
 			var seed_v := rng.randf()
-			if nape:
+			if from > 0.0:
+				az = (PI - absf(az) * (PI - from) / PI) * (1.0 if az >= 0.0 else -1.0)
+			elif nape:
 				# Mullet: só a nuca, de orelha a orelha por trás.
 				az = (PI - absf(az) * 0.36) * (1.0 if az >= 0.0 else -1.0)
 			# x: lado direito do atleta (z positivo), y: lado esquerdo.
@@ -278,7 +330,11 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 			low += rng.randf_range(-0.15, 0.07) + 0.03 * layer
 			# A nuca fica um pouco mais comprida que os lados.
 			low -= 0.05 * smoothstep(1.7, 2.8, absf(az))
-			if nape:
+			if not cut.is_empty():
+				# Pontas: camadas mais curtas por fora, e o desalinho de quem não passou o pente.
+				var ragged := 0.03 + 0.16 * float(cut.solta)
+				low = local.call(HumanPortrait.cut_low(cut, absf(az)) + float(cut.camadas) * 0.045 * layer * 0.5 * seed_v) + rng.randf_range(-ragged, ragged * 0.6)
+			elif nape:
 				# De frente só escapa uma ponta; sem ela, a nuca vai até o meio do pescoço.
 				var tip: float = minf(fall.x, fall.y)
 				low = local.call((clampf(tip, 5.9, 6.3) if tip < 6.7 else 6.15) + 0.22 * smoothstep(2.7, 2.0, absf(az))) + rng.randf_range(-0.05, 0.05)
@@ -301,12 +357,16 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 			var wave := rng.randf_range(-PI, PI)
 			var path := []
 			var start := (0.42 + 0.25 * rng.randf()) if nape else PI * 0.5 - 0.06 - 0.20 * rng.randf()
+			if from > 0.0 and not nape:
+				start = 0.62 + 0.45 * rng.randf()
 			var top := centre.y + sin(start) * HumanPortrait.cask_at(cask, az, start)
 			var free := low < centre.y
 			for j in rows:
 				var v := float(j) / (rows - 1)
 				# No alto a mecha anda pelo ângulo, para cobrir o crânio por igual; solta, desce pela altura.
-				var share_top := 0.52 if free else 1.0
+				# A parte solta fica com a fração dela no caminho: com metade para todas, a franja que acaba na altura do olho
+				# corria deitada até o fim.
+				var share_top := clampf(1.3 * start / (1.3 * start + (centre.y - low) / maxf(0.2, top - centre.y)), 0.42, 0.96) if free else 1.0
 				var y: float
 				if v < share_top and free:
 					y = centre.y + sin(start * (1.0 - v / share_top)) * (top - centre.y) / sin(start)
@@ -315,13 +375,20 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 				else:
 					var end := asin(clampf((low - centre.y) / (top - centre.y) * sin(start), -0.9, 0.999))
 					y = centre.y + sin(lerpf(start, end, v)) * (top - centre.y) / sin(start)
-				var a := lerpf(part + (az - part) * lerpf(0.85, 0.30, front), az, smoothstep(0.0, 0.95, v))
+				# A risca só existe na frente: atrás a mecha desce a prumo, sem abrir um V na nuca.
+				var open := lerpf(0.85, 1.0, smoothstep(1.3, 2.5, absf(az)))
+				var a := lerpf(part + (az - part) * lerpf(open, 0.30, front), az, smoothstep(0.0, 0.95, v))
 				a += sweep * smoothstep(0.05, 0.55, v)
+				if tucked and absf(az) < 1.75:
+					# A mecha da têmpora passa por trás da orelha e mostra a orelha inteira.
+					a = lerpf(a, (1.86 + 0.25 * seed_v) * (1.0 if az >= part else -1.0), smoothstep(0.15, 0.72, v))
 				var el := start
 				for step in 6:
 					el = asin(clampf((y - centre.y) / HumanPortrait.cask_at(cask, a, el), -0.95, 0.999))
 				var held := maxf(el, -0.10)
 				var room := 0.09 if nape else _thickness(thick, a, el) * unit * lerpf(1.0, 0.45, front * smoothstep(0.9, 0.3, el))
+				if not cut.is_empty() and not nape:
+					room = clampf(lerpf(float(cut.volume_lado), float(cut.volume), smoothstep(0.35, 1.25, el)) * 0.085, 0.05, 0.34) * unit * lerpf(1.0, 0.55, front)
 				# Dos lados a mecha passa por cima da orelha.
 				var ear := 0.0 if nape else 0.20 * smoothstep(0.86, 0.98, absf(sin(a))) * smoothstep(0.75, 0.15, el)
 				var lift := maxf(maxf(0.030, ear * unit) + 0.012 * layer, room * share)
@@ -336,13 +403,19 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 					# Solta: cai reta e fecha para o pescoço.
 					var drop := clampf((centre.y - y) / 0.75, 0.0, 1.0)
 					at -= out * ((0.10 + 0.12 * absf(out.z)) * drop * drop + 0.03 * seed_v * drop)
-				var ripple := (0.030 if curls else 0.009) * sin(wave + v * (15.0 if curls else 5.0)) * smoothstep(0.15, 0.6, v)
+					if not cut.is_empty():
+						# Abaixo do pescoço o cabelo comprido abre de novo: descansa no ombro e se espalha nas costas.
+						var rest := smoothstep(0.34, 0.82, centre.y - y)
+						at += Vector3(-0.10 * rest * smoothstep(0.2, -0.8, out.x), 0.0, out.z * (0.26 + 0.14 * seed_v) * rest + (seed_v - 0.5) * 0.20 * rest)
+					# A ponta repicada vira para fora.
+					at += out * 0.11 * maxf(0.0, seed_v - 0.35) * smoothstep(0.80, 1.0, v) * (0.4 + 0.3 * layer)
+				var ripple := (0.030 if curls else (0.022 if wavy else 0.009)) * sin(wave + v * (15.0 if curls else (9.0 if wavy else 5.0))) * smoothstep(0.15, 0.6, v)
 				at += Vector3(-out.z, 0.0, out.x) * ripple * 1.5 + out * ripple * 0.5
 				path.append(at)
 			var side := Vector3(-sin(az + sweep), 0.0, cos(az + sweep))
 			var face := Vector3(cos(az + sweep), 0.25, sin(az + sweep)).normalized()
-			var half := lerpf(0.040, 0.024, layer * 0.5) * (1.5 if _compact else 1.0)
-			_ribbon(path, side, face, half * rng.randf_range(0.8, 1.15), seed_v, 0.50 + 0.22 * layer, 0.80)
+			var half := lerpf(0.034, 0.018, layer * 0.5) * (1.7 if _compact else 1.0)
+			_ribbon(path, side, face, half * rng.randf_range(0.8, 1.15), seed_v, 0.50 + 0.22 * layer, 0.72)
 
 
 ## Espessura do cabelo (dm) naquela direção, pelo contorno da foto. Na nuca e na testa a foto não mostra
@@ -357,6 +430,76 @@ static func _thickness(rim: PackedFloat32Array, az: float, el: float) -> float:
 	var own: float = read.call(tip * (1.0 if sin(az) >= 0.0 else -1.0))
 	var other: float = read.call(-tip * (1.0 if sin(az) >= 0.0 else -1.0))
 	return clampf(lerpf((own + other) * 0.5, own, absf(sin(az))), 0.05, 0.30)
+
+
+## Linha do couro em volta da cabeça: até que altura (radianos a partir do meio do crânio) nasce cabelo naquele azimute.
+static func _hairline(az: float) -> float:
+	var a := absf(az)
+	if a < 0.8:
+		return lerpf(0.74, 0.60, a / 0.8)
+	if a < 1.35:
+		return lerpf(0.60, 0.20, (a - 0.8) / 0.55)
+	return lerpf(0.20, -0.36, clampf((a - 1.35) / 1.0, 0.0, 1.0))
+
+
+## Trança solta, twist e dread: cada corda nasce no seu ponto do couro, corre por cima do crânio do próprio atleta e cai
+## quando ele acaba. As de cima passam por fora das de baixo.
+func _cords(cut: Dictionary, rng: RandomNumberGenerator, cask: Dictionary) -> void:
+	var unit: float = cask.un
+	var centre: Vector3 = cask.centro
+	var total := float(cut.cm) * 0.1 * unit
+	var count := 52 if _compact else (150 if _ultra else 92)
+	if bool(cut.alto):
+		count = int(count * 0.72)
+	# Menos cordas, cada uma mais grossa: o couro continua coberto.
+	var radius := maxf(float(cut.mm) * 0.005, [0.062, 0.050, 0.041][0 if _compact else (2 if _ultra else 1)]) * unit
+	var rows := 7 if _compact else (13 if _ultra else 10)
+	if total < 1.1 * unit:
+		rows = 4 if _compact else 6
+	var floor_el := 0.52 if bool(cut.alto) else -0.36
+	var side_of := 1.0 if rng.randf() < 0.5 else -1.0
+	var part := rng.randf_range(0.0, 0.22) * side_of
+	var placed := 0
+	var k := 0
+	while placed < count and k < count * 4:
+		k += 1
+		# Sequência de duas dimensões que não se alinha: com o mesmo passo nas duas as cordas saíam em espiral.
+		var el := asin(lerpf(sin(floor_el), 0.985, fposmod(0.5 + k * 0.7548777 + rng.randf() * 0.02, 1.0)))
+		var az := wrapf((fposmod(0.5 + k * 0.5698403, 1.0) + rng.randf() * 0.02) * TAU, -PI, PI)
+		if el < maxf(floor_el, _hairline(az)):
+			continue
+		placed += 1
+		var out := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
+		var at := out * (HumanPortrait.cask_at(cask, az, el) + radius * 0.2)
+		var over := smoothstep(floor_el, 1.45, el)
+		var long := total * rng.randf_range(0.84, 1.08)
+		# Passo curto na raiz e comprido na ponta: a corda dobra logo que sai do couro, sem fazer arco no ar.
+		var heading := out * (1.25 if bool(cut.em_pe) else lerpf(0.62, 0.26, smoothstep(1.0 * unit, 2.0 * unit, total)))
+		if bool(cut.tras):
+			heading += Vector3(-1.0, 0.10, 0.0)
+		else:
+			# Da risca para os dois lados; na frente ela abre antes de cair, e o rosto fica livre.
+			var turn := signf(out.z - part) if absf(out.z - part) > 0.02 else side_of
+			heading += Vector3(0.0, -0.15, turn * 0.95 * smoothstep(-0.25, 0.35, out.x)) + Vector3(-0.25, 0.0, 0.0) * smoothstep(0.1, 0.8, out.x)
+		heading = heading.normalized()
+		var path := [centre + at]
+		for j in rows:
+			var droop := (0.10 if bool(cut.em_pe) else 0.46) + 0.30 * float(j) / rows
+			heading = (heading + Vector3.DOWN * droop).normalized()
+			at += heading * long / rows * lerpf(0.36, 1.64, float(j) / maxi(1, rows - 1))
+			var far := at.length()
+			if far > 0.001:
+				var e := asin(clampf(at.y / far, -1.0, 1.0))
+				var a := atan2(at.z, at.x)
+				var wall: float = HumanPortrait.cask_at(cask, a, maxf(e, -0.20)) + radius * (1.0 + 2.1 * over)
+				# A orelha: a corda passa por cima.
+				wall += 0.13 * unit * smoothstep(0.90, 1.0, absf(sin(a))) * smoothstep(0.35, 0.0, absf(e + 0.05))
+				if far < wall:
+					var was: Vector3 = path[-1] - centre
+					at = at / far * wall
+					heading = (at - was).normalized()
+			path.append(centre + at)
+		_rope(path, radius * rng.randf_range(0.86, 1.14), rows, 4 if _compact else 5, rng.randf())
 
 
 func _dreads(hs: Dictionary, rng: RandomNumberGenerator, cut: String) -> void:
@@ -510,12 +653,14 @@ func _ribbon(path: Array, across: Vector3, out: Vector3, half: float, seed_: flo
 		var v := float(i) / (path.size() - 1)
 		var w := half * (0.71 + 0.29 * sin(v * PI)) * (1.0 - 0.96 * smoothstep(taper, 1.0, v))
 		var along: Vector3 = (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		if along.is_zero_approx():
+			along = Vector3.DOWN
 		# Acompanhar a curva também na dobra do rabo perto do elástico.
 		var axis := across - along * along.dot(across)
 		if axis.length_squared() < 0.018:
 			axis = along.cross(Vector3.BACK)
 		var turn := 0.46 * sin(v * 5.0 + 18.0 * seed_) * v
-		axis = axis.normalized().rotated(along, turn)
+		axis = (axis.normalized() if axis.length_squared() > 1e-8 else Vector3.BACK).rotated(along, turn)
 		var n := axis.cross(along)
 		if n.dot(out) < 0.0:
 			n = -n
@@ -552,6 +697,49 @@ func _coil(r: Rig2D) -> void:
 			if i > 0 and j > 0:
 				var q := j * (sides + 1) + i
 				_tri.append_array([q - sides - 2, q - sides - 1, q, q - sides - 2, q, q - 1])
+
+
+## Uma mecha de `hair_fall.gd`: fita de três colunas (duas no perfil leve), com a raiz fechada e a ponta aberta pela folha.
+## `mark` é a coluna da folha mais a sorte da mecha, em oitavos; `long` o comprimento em dm.
+func lay(path: Array, outs: Array, half: float, mark: float, depth: float, long: float, sheet_len: float, light: bool) -> void:
+	var base := _pts.size()
+	var n := path.size()
+	var wide := 2 if light else 3
+	var run := 0.0
+	var total := 0.0
+	for i in range(1, n):
+		total += (path[i] as Vector3).distance_to(path[i - 1])
+	# A ponta da mecha é sempre a ponta da folha.
+	var start := maxf(0.0, 1.0 - long / sheet_len)
+	for i in n:
+		if i > 0:
+			run += (path[i] as Vector3).distance_to(path[i - 1])
+		var v := run / maxf(total, 1e-5)
+		var along: Vector3 = (path[mini(n - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var out: Vector3 = outs[i]
+		out = (out - along * out.dot(along)).normalized()
+		var axis := along.cross(out)
+		var w := half * (0.55 + 0.45 * smoothstep(0.0, 0.16, v))
+		var data := Color(depth, 0.5 + 0.5 * along.x, 0.5 + 0.5 * along.z, v)
+		for k in wide:
+			var u := 2.0 * k / (wide - 1) - 1.0
+			_put(path[i] + axis * u * w - out * absf(u) * w * 0.34, (out + axis * u * 0.62).normalized(), Vector2(0.5 + 0.5 * u, lerpf(start, 1.0, v)), Vector2(0.0, mark), data)
+			if i > 0 and k > 0:
+				var q := base + i * wide + k
+				_tri.append_array([q - wide - 1, q - wide, q, q - wide - 1, q, q - 1])
+
+
+func taken() -> Array:
+	return [_pts, _nrm, _uv, _kind, _col, _tri]
+
+
+func give(a: Array) -> void:
+	_pts = a[0]
+	_nrm = a[1]
+	_uv = a[2]
+	_kind = a[3]
+	_col = a[4]
+	_tri = a[5]
 
 
 func _put(p: Vector3, n: Vector3, uv: Vector2, kind: Vector2, tone: Color) -> void:

@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 121
+const VERSION := 122
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -156,6 +156,11 @@ static func bucket_for(px: int) -> int:
 
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
+## Há o que mostrar dele? Quem só existe por foto, e ainda sem a foto no aparelho, é uma silhueta.
+static func has_face(w: GameWorld, f: Fighter) -> bool:
+	return not spec_of(w, f).get("photo_only", false) or RealPhotos.show_photo(f, w)
+
+
 static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)
@@ -192,6 +197,8 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
+		# As réguas do corpo não chegam ao retrato: mexer nelas não refaz a imagem.
+		spec.look.erase(Sculpt.BODY)
 		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
 		if spec.look.has("wt"):
 			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
@@ -417,6 +424,7 @@ func _worker() -> void:
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
 					job.studio["ink_mask"] = Studio.ink_for(job.studio)
+					job.studio["ink_face"] = Studio.face_ink_for(job.studio)
 					job.studio["mesh"] = Studio.mesh_of(job.studio)
 					_page_slot.wait()
 					if _exit:

@@ -1,332 +1,469 @@
 extends RefCounted
-## Mesa esportiva da presidência. A fila apresenta o mérito calculado
-## pelo ranking. As datas passam pela mesma validação do card manual.
+## A mesa de uma categoria, na presidência. A próxima disputa (ou a eliminatória) se monta ao vivo no cartaz: a página já
+## abre com o primeiro da fila que tem data, e trocar o desafiante, a noite ou a bolsa reimprime na hora. A fila é a do
+## ranking, e as datas passam pela mesma validação do card manual.
+
+const Impact := preload("res://scripts/systems/career_impact.gd")
+## Os jeitos de olhar a categoria que não montam nada: a luta já está marcada.
+const BELT := "belt"
+const QUAL := "qual"
+
+var w: GameWorld
+var div := ""
+## title, interim, qualifier, ou uma das duas de cima.
+var kind := ""
+## Quem está no cartaz.
+var picks: Array = []
+## Ninguém mexeu ainda: o cartaz abre com uma sugestão.
+var fresh := true
+var _night := -1
+var _mult := 0
+var _champ: Fighter
+var _interim: Fighter
+var _belt: Bout
+var _qual: Bout
+var _owed := -1
+var _screen: BaseScreen
+var _frame: VBoxContainer
+var _bill: VBoxContainer
 
 
-static func list(w: GameWorld, c: VBoxContainer) -> void:
-	var rows := []
-	var fixed := 0
-	var open := 0
-	var waiting := 0
-	for d: Dictionary in Promotions.divisions(w):
-		var div := String(d.id)
-		var champ := w.fighter(int(w.champions.get(div, -1)))
-		var belt := Org.title_booked(w, div)
-		var priority := Org.Eliminators.priority(w, div)
-		var active := Org.Eliminators.active(w, div)
-		var idle := maxi(0, w.week - champ.last_fight_week) if champ != null else 0
-		var status := "%d sem. sem lutar" % idle
-		var color := UIColors.MUTED
-		var order := 100 - mini(idle, 60)
-		if belt != null:
-			fixed += 1
-			status = GameWorld.fight_date_text(belt.week, false)
-			order = 500 + belt.week
-			color = UIColors.GREEN
-		elif priority >= 0:
-			waiting += 1
-			status = "Prioridade"
-			order = -12
-			color = UIColors.RED
-		elif champ == null:
-			open += 1
-			status = "Vago"
-			order = -8
-			color = UIColors.RED
-		elif Titles.interim_of(w, div) != null:
-			status = "Unificar"
-			order = -4
-			color = UIColors.ORANGE
-		elif Titles.champion_out(w, div) != "":
-			status = "Interino possível"
-			color = UIColors.ORANGE
-			order = 0
-		elif active:
-			status = "Eliminatória"
-			color = UIColors.BLUE
-			order = 4
-		elif champ.bout_id >= 0:
-			status = "Com luta"
-			order = 200
-		var h := UIKit.hbox(14)
-		if champ != null:
-			h.add_child(FightKit.portrait(w, champ, 84))
-		else:
-			var belt_art := BeltArt.make(OrgLook.top(w), 84, true)
-			belt_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(belt_art)
-		var copy := UIKit.vbox(1)
-		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		copy.add_child(UIKit.eyebrow(Matchmaker.division_short(div)))
-		copy.add_child(UIKit.fit_font(UIKit.label(champ.short_name() if champ else "Sem campeão", "H3"), 19))
-		h.add_child(copy)
-		var tag := UIKit.colored(status, color, "Small")
-		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(tag)
-		rows.append([order, UIKit.tap_row(h, UIManager.push.bind("org", {"div":div}))])
-	c.add_child(UIKit.ink_card(func(card: VBoxContainer):
-		var stats := UIKit.hbox(4)
-		stats.add_child(UIKit.stat(str(fixed), "Em disputa", UIColors.GREEN))
-		stats.add_child(UIKit.stat(str(open), "Vagos", UIColors.RED))
-		stats.add_child(UIKit.stat(str(waiting), "Prioridades", UIColors.GOLD))
-		card.add_child(UIKit.eyebrow("Cinturões", UIColors.D_GOLD))
-		card.add_child(stats)))
-	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for row: Array in rows:
-		c.add_child(row[1])
+func _init(world: GameWorld, division: String) -> void:
+	w = world
+	div = division
+	_read()
 
 
-static func _booked(w: GameWorld, b: Bout, title: String) -> Control:
-	var pair := "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
-	return UIKit.menu_row("clock", title, "%s · %s" % [GameWorld.fight_date_text(b.week, false), pair], UIManager.push.bind("org_event", {"id": b.event_id}))
+## Abre com este desafiante no cartaz (a noite que terminou apontou quem é o próximo).
+func propose(id: int) -> void:
+	if kind != "title" or id in picks:
+		return
+	picks = _fixed() + [id]
+	if picks.size() > 2:
+		picks.resize(2)
+	_read()
 
 
-static func _dates(w: GameWorld, fa: Fighter, fb: Fighter, mode: String) -> Array:
-	return preload("res://scripts/systems/career_impact.gd").dates(w,fa,fb,mode)
+# --- A lista ------------------------------------------------------------------------------
+
+## Uma linha por categoria, com o que pede decisão na frente. No computador e deitado, o cartaz ao lado mostra a disputa
+## da linha em foco.
+static func list(screen: BaseScreen, world: GameWorld) -> void:
+	var rows: Array = []
+	for d: Dictionary in Promotions.divisions(world):
+		rows.append(_state(world, String(d.id)))
+	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.order < y.order)
+	var show := func(at: String) -> Control: return _framed(new(world, at))
+	var page := screen.beside(show.call(String(rows[0].div)) if UILayout.side_by_side() and not rows.is_empty() else null, 1.15)
+	var v := UIKit.vbox(0)
+	for s: Dictionary in rows:
+		var at := String(s.div)
+		var go := UIManager.push.bind("org", {"div": at})
+		var champ: Fighter = s.champ
+		var row := PaperRow.of(world, champ, go) if champ != null else PaperRow.nobody(I18n.t("Vago"), go)
+		row.under = String(s.under)
+		row.side = String(s.side)
+		row.low = String(s.low)
+		row.loud = bool(s.loud)
+		v.add_child(row)
+		if screen.look != null:
+			screen.look.follow(row, at, show.bind(at))
+	page.add_child(PaperSheet.of(v))
 
 
-static func _status(w: GameWorld, f: Fighter) -> String:
+static func _state(world: GameWorld, at: String) -> Dictionary:
+	var champ := world.fighter(int(world.champions.get(at, -1)))
+	var belt := Org.title_booked(world, at)
+	var owed := Org.Eliminators.priority(world, at)
+	var idle := maxi(0, world.week - champ.last_fight_week) if champ != null else 0
+	var s := {"div": at, "champ": champ, "under": Matchmaker.division_title(at), "side": "", "low": "", "loud": false, "order": 100 - mini(idle, 60)}
+	if belt != null:
+		s.order = 500 + belt.week
+		s.side = GameWorld.fight_date_text(belt.week, false)
+		s.low = I18n.t("Contra %s") % world.fighter(belt.other(champ.id)).short_name() if champ != null and belt.has(champ.id) else I18n.t("Disputa marcada")
+	elif owed >= 0:
+		s.order = -12
+		s.loud = true
+		s.side = I18n.t("Devendo")
+		s.low = I18n.t("%s na vez") % world.fighter(owed).short_name()
+	elif champ == null:
+		s.order = -8
+		s.loud = true
+		s.side = I18n.t("Sem data")
+	elif Titles.interim_of(world, at) != null:
+		s.order = -4
+		s.loud = true
+		s.side = I18n.t("Unificar")
+		s.low = I18n.t("Contra %s") % Titles.interim_of(world, at).short_name()
+	elif Titles.champion_out(world, at) != "":
+		s.order = 0
+		s.loud = true
+		s.side = I18n.t("Fora")
+		s.low = I18n.t("Cabe um interino")
+	elif Org.Eliminators.active(world, at):
+		s.order = 4
+		s.side = I18n.t("Eliminatória")
+		s.low = GameWorld.fight_date_text(Org.Eliminators.bout(world, at).week, false)
+	elif champ.bout_id >= 0:
+		s.order = 200
+		s.side = I18n.t("Com luta")
+	else:
+		s.side = I18n.t("%d sem.") % idle
+		s.low = I18n.t("sem lutar")
+		s.loud = idle >= Titles.IDLE_WEEKS
+	return s
+
+
+static func _framed(desk: RefCounted) -> Control:
+	var v := UIKit.vbox(0)
+	v.add_child(desk.sized(true).open(UIManager.push.bind("org", {"div": desk.div})))
+	return v
+
+
+# --- O que a categoria tem ------------------------------------------------------------------
+
+func _read() -> void:
+	_champ = w.fighter(int(w.champions.get(div, -1)))
+	_interim = Titles.interim_of(w, div)
+	_belt = Org.title_booked(w, div)
+	_qual = Org.Eliminators.bout(w, div)
+	if _qual != null and _qual.status != "marcada":
+		_qual = null
+	_owed = Org.Eliminators.priority(w, div)
+	var all := _kinds()
+	if not all.any(func(k: Array) -> bool: return k[0] == kind):
+		kind = all[0][0]
+		fresh = true
+	if fresh:
+		_suggest()
+		fresh = false
+	var can := _queue().map(func(f: Fighter) -> int: return f.id) + _fixed()
+	picks = picks.filter(func(id: int) -> bool: return id in can)
+
+
+func _kinds() -> Array:
+	var out: Array = []
+	if _belt != null:
+		out.append([BELT, I18n.t("Disputa marcada")])
+	else:
+		if _interim == null and Titles.champion_out(w, div) != "":
+			out.append(["interim", I18n.t("Interino")])
+		out.append(["title", I18n.t("Cinturão vago") if _champ == null else (I18n.t("Unificação") if _interim != null else I18n.t("Defesa"))])
+	if _qual != null:
+		out.append([QUAL, I18n.t("Eliminatória marcada")])
+	elif not Org.Eliminators.active(w, div):
+		out.append(["qualifier", I18n.t("Eliminatória")])
+	return out
+
+
+func _booked() -> Bout:
+	return _belt if kind == BELT else (_qual if kind == QUAL else null)
+
+
+## Quem não sai do cartaz: o campeão na defesa, o interino na unificação e quem ganhou a vez numa eliminatória.
+func _fixed() -> Array:
+	var out: Array = []
+	if kind == "title" and _champ != null:
+		out.append(_champ.id)
+	var first := _first()
+	if first != null and kind in ["title", "interim"]:
+		out.append(first.id)
+	return out
+
+
+func _first() -> Fighter:
+	if kind == "title" and _champ != null and _interim != null:
+		return _interim
+	var f := w.fighter(_owed)
+	return f if f != null and w.rank_of(f) <= _limit() else null
+
+
+func _limit() -> int:
+	return 8 if kind == "interim" else (15 if kind == "title" and _champ != null else 10)
+
+
+func _queue() -> Array:
+	if _booked() != null:
+		return []
+	var out := Rankings.title_queue(w, div, _limit())
+	var first := _first()
+	if first != null:
+		out.erase(first)
+		out.push_front(first)
+		if kind == "title" and _champ != null:
+			return [first]
+	return out.filter(func(f: Fighter) -> bool: return not w.is_interim(f)) if kind == "qualifier" else out
+
+
+## O primeiro da fila que tem data com quem já está no cartaz.
+func _suggest() -> void:
+	picks = _fixed()
+	_night = -1
+	if _booked() != null or picks.size() > 1:
+		return
+	var pool := _queue().filter(func(f: Fighter) -> bool: return f.id not in picks and status(w, f) == "")
+	if picks.size() == 1:
+		var one := w.fighter(picks[0])
+		for f: Fighter in pool:
+			if not Impact.dates(w, one, f, kind).is_empty():
+				picks.append(f.id)
+				return
+		return
+	for i in pool.size():
+		for k in range(i + 1, pool.size()):
+			if not Impact.dates(w, pool[i], pool[k], kind).is_empty():
+				picks = [pool[i].id, pool[k].id]
+				return
+
+
+## O campeão primeiro; sem campeão, quem está mais alto no ranking.
+func _pair() -> Array:
+	var two := picks.map(func(id: int) -> Fighter: return w.fighter(id))
+	two.sort_custom(func(x: Fighter, y: Fighter) -> bool: return w.rank_of(x) < w.rank_of(y))
+	while two.size() < 2:
+		two.append(null)
+	return two
+
+
+func _dates() -> Array:
+	var two := _pair()
+	return Impact.dates(w, two[0], two[1], kind) if two[1] != null and _booked() == null else []
+
+
+func _event() -> FightEvent:
+	var dates := _dates()
+	for e: FightEvent in dates:
+		if e.id == _night:
+			return e
+	return dates[0] if not dates.is_empty() else null
+
+
+## Por que os dois do cartaz não podem se enfrentar agora.
+func _why() -> String:
+	var two := _pair()
+	if two[1] == null or not _dates().is_empty():
+		return ""
+	var why := Org.division_reason(w, two[0], two[1], kind)
+	if why == "":
+		why = Matchmaker.face_reason(w, two[0], two[1], kind in ["title", "interim"])
+	return why if why != "" else I18n.t("Nenhuma data disponível para os dois no calendário atual.")
+
+
+static func status(world: GameWorld, f: Fighter) -> String:
 	if f.bout_id >= 0:
-		return "Com luta marcada"
+		return I18n.t("Com luta marcada")
 	if not f.injury.is_empty():
-		return "Lesão · %d sem." % int(f.injury.get("weeks", 1))
+		return I18n.t("Lesão · %d sem.") % int(f.injury.get("weeks", 1))
 	if Reality.busy(f):
-		return "No reality"
-	var free := Matchmaker.free_from(w, f)
-	if free > w.week + 1:
-		return "Livre em %s" % GameWorld.week_short(free)
+		return I18n.t("No reality")
 	return ""
 
 
-static func _hero(w: GameWorld, div: String, champ: Fighter, belt: Bout) -> Control:
-	var head := UIKit.hbox(14)
-	var it := Titles.interim_of(w, div)
-	var sub := "Top 10 · título vago"
-	var clock := ""
-	var urgent := false
-	if champ != null:
-		head.add_child(FightKit.portrait(w, champ, 122))
-		sub = "%s   ·   %s" % [champ.record_text(), Fmt.plural(champ.title_defenses, "defesa", "defesas")]
-		var idle := maxi(0, w.week - champ.last_fight_week)
-		if belt == null:
-			clock = _status(w, champ)
-			if it != null:
-				clock = "Interino · %s" % it.short_name()
-			elif champ.bout_id < 0 and idle >= Titles.IDLE_WEEKS:
-				clock = "Risco de perder o título em %s" % GameWorld.week_short(champ.last_fight_week + 61)
-				urgent = true
-			elif clock == "":
-				clock = "%d sem. desde a última luta" % idle
-	else:
-		clock = Org.vacancy_text(w, div)
-	var copy := UIKit.vbox(3)
-	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var label := "Campeã" if div.begins_with("F") else "Campeão"
-	copy.add_child(UIKit.eyebrow(label if champ else "Cinturão", UIColors.D_GOLD))
-	copy.add_child(UIKit.fit_font(UIKit.colored(champ.display_name() if champ else "Vago", UIColors.ON_INK, "Section"), 21))
-	copy.add_child(UIKit.colored(sub, UIColors.ON_INK_MUTED, "Small"))
-	head.add_child(copy)
-	var art := BeltArt.make(OrgLook.top(w), 103, champ == null)
-	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(art)
-	var panel := UIKit.ink_card(func(card: VBoxContainer):
-		card.add_child(head)
-		if clock != "":
-			card.add_child(UIKit.colored(clock, UIColors.D_ORANGE if urgent else UIColors.ON_INK, "Small", true)))
-	return panel
+# --- O cartaz -------------------------------------------------------------------------------
+
+func poster() -> FightPoster:
+	var b := _booked()
+	if b != null:
+		return FightPoster.of_bout(w, b, w.event(b.event_id))
+	var two := _pair()
+	var ev := _event()
+	var seats := [I18n.t("Quem será"), {"title": I18n.t("o campeão?"), "interim": I18n.t("o interino?"), "qualifier": I18n.t("o próximo?")}[kind]] if two[0] == null else ["", I18n.t("Contra quem?")]
+	var words: String = {"title": I18n.t("Cinturão"), "interim": I18n.t("Cinturão interino"), "qualifier": I18n.t("Eliminatória")}[kind]
+	var p := FightPoster.of_pair(w, two[0], two[1], RealOrgs.title_of(w, ev, false).get_slice(" · ", 0) if ev != null else w.league_name(),
+		"%s · %s" % [words, Matchmaker.division_short(div)], OrgLook.of_event(w, ev) if ev != null else OrgLook.of(OrgLook.top_ident(w)), false, seats)
+	if ev != null:
+		p.date = GameWorld.fight_date_text(ev.week, false, ev.weekday())
+		p.place = ev.city
+	return p
 
 
-static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
-	var champ := w.fighter(int(w.champions.get(div, -1)))
-	var belt := Org.title_booked(w, div)
-	var priority := Org.Eliminators.priority(w, div)
-	var qual := Org.Eliminators.bout(w, div)
-	var it := Titles.interim_of(w, div)
-	c.add_theme_constant_override(&"separation", UITokens.S2)
-	c.add_child(_hero(w, div, champ, belt))
-	c.add_child(UIKit.button("Radar da divisão", "GhostButton", UIManager.push.bind("rankings", {"div": div, "radar": true})))
-	if belt != null:
-		c.add_child(_booked(w, belt, "Disputa de cinturão"))
-	if qual != null and qual.status == "marcada":
-		c.add_child(_booked(w, qual, "Eliminatória"))
-	if priority >= 0 and (belt == null or not belt.has(priority)):
-		var priority_card := UIKit.card("CardHighlight", 6)
-		priority_card.add_child(UIKit.section_header("Prioridade", "Liberar", func():
-			UIManager.confirm("Liberar prioridade?", "Os sócios retiram 1 ponto de apoio.", "Liberar", func():
-				Org.Eliminators.release(w, div)
-				GameManager.save_now()
-				screen.refresh())))
-		priority_card.add_child(UIKit.kv(w.fighter(priority).display_name(), GameWorld.week_short(qual.week + Org.Eliminators.WEEKS), UIColors.ACCENT))
-		priority_card.add_child(UIKit.bar(qual.week + Org.Eliminators.WEEKS - w.week, Org.Eliminators.WEEKS, UIColors.ACCENT))
-		priority_card.add_child(UIKit.label("Apoio dos sócios · +1 pela disputa, −1 se o prazo vencer.", "Small", true))
-		c.add_child(UIKit.card_panel(priority_card))
-	var modes := []
-	if belt == null:
-		var title := "Cinturão vago" if not champ else ("Unificação" if it else "Defesa")
-		if it == null and Titles.champion_out(w, div) != "":
-			modes.append(["interim", "Interino"])
-		modes.append(["title", title])
-	if not Org.Eliminators.active(w, div):
-		modes.append(["qualifier", "Eliminatória"])
-	if modes.is_empty():
-		return
-	if not modes.any(func(entry: Array) -> bool: return entry[0] == screen._kind):
-		screen._kind = modes[0][0]
-		screen._selected.clear()
-	var mode: String = screen._kind
-	if modes.size() > 1:
-		c.add_child(UIKit.segment(modes, mode, func(next: String):
-			screen._kind = next
-			screen._selected.clear()
+## Parado na coluna da esquerda, o cartaz vai até o pé da janela.
+func sized(tabs := false) -> FightPoster:
+	var p := HubKit.sized(poster(), true)
+	if UILayout.side_by_side():
+		p.custom_minimum_size.y = clampf(HubKit.free_height(tabs) - 12.0, 240.0, 780.0)
+	return p
+
+
+# --- A página -------------------------------------------------------------------------------
+
+func build(screen: BaseScreen) -> void:
+	_screen = screen
+	_read()
+	_frame = UIKit.vbox(0)
+	_print()
+	var page := screen.beside(_frame, 1.25)
+	page.add_theme_constant_override(&"separation", UITokens.S3)
+	var kinds := _kinds()
+	if kinds.size() > 1:
+		var mode := OptionList.new()
+		mode.add(OptionRow.pick(I18n.t("Luta"), kinds, kind, func(next: String):
+			kind = next
+			fresh = true
 			screen.refresh()))
-	else:
-		c.add_child(UIKit.section(modes[0][1]))
-	var locked: Fighter = champ if mode == "title" else null
-	var limit := 8 if mode == "interim" else (15 if locked else 10)
-	var required := it if locked and it else (w.fighter(priority) if priority >= 0 and w.rank_of(w.fighter(priority)) <= limit else null)
-	var roster := Rankings.title_queue(w, div, limit)
-	if required != null:
-		roster.erase(required)
-		roster.push_front(required)
-	var must := []
-	if locked:
-		must.append(locked.id)
-	if required:
-		must.append(required.id)
-	var ids: Array = must.duplicate()
-	for fid: int in screen._selected:
-		var f := w.fighter(fid)
-		if ids.size() < 2 and f in roster and fid not in ids and not (mode == "qualifier" and w.is_interim(f)):
-			ids.append(fid)
-	screen._selected = ids
-	if mode == "qualifier":
-		c.add_child(UIKit.label("Dois do top 10. Quem vencer dentro do peso tem %d semanas para fechar a disputa." % Org.Eliminators.WEEKS, "Small", true))
-	elif mode == "interim":
-		c.add_child(UIKit.label(Titles.champion_out(w, div) + " · Top 8", "Small", true))
-	if ids.size() == 2:
-		var fa := w.fighter(ids[0])
-		var fb := w.fighter(ids[1])
-		var reason := Org.division_reason(w, fa, fb, mode)
-		var dates := _dates(w, fa, fb, mode)
-		if reason.is_empty() and dates.is_empty():
-			reason = Matchmaker.face_reason(w, fa, fb, mode in ["title", "interim"])
-			if reason.is_empty():
-				reason = "Nenhuma data disponível para os dois no calendário atual."
-		if not reason.is_empty():
-			c.add_child(UIKit.colored(reason, UIColors.ORANGE, "Small", true))
-		else:
-			if Matchmaker.teammates(fa, fb):
-				c.add_child(UIKit.label(I18n.t("Mesma academia · preparação em separado"), "Small", true))
-			screen.footer().add_child(UIKit.button("Negociar · %s vs %s" % [fa.short_name(), fb.short_name()], "PrimaryButton", func(): offer(screen, w, fa, fb, mode, dates)))
-	var context := "Fila de desafiantes" if ids.size() == 0 else ("Escolha o adversário" if ids.size() == 1 else "Dupla selecionada")
-	if locked != null and ids.size() == 2:
-		context = "Desafiante"
-	c.add_child(UIKit.section_header(context, "Limpar" if ids.size() > must.size() else "", func():
-		screen._selected.clear()
-		screen.refresh()))
-	var rows := []
-	for f: Fighter in roster:
-		if mode == "qualifier" and w.is_interim(f):
-			continue
-		if required and locked and f != required:
-			continue
-		var status := _status(w, f)
-		var busy := f.bout_id >= 0 or not f.injury.is_empty() or Reality.busy(f)
-		var selected := f.id in ids
-		var line := status if status != "" else Rankings.claim_line(Rankings.claim(w, f))
-		if line == "":
-			line = f.record_text()
-		var cb := _choose.bind(screen, f, must, busy)
-		var col := UIColors.ORANGE if busy else UIColors.MUTED
-		var strip: ColorRect
-		if selected:
-			var red := int(ids[0]) == f.id
-			if ids.size() == 2:
-				red = w.rank_of(f) < w.rank_of(w.fighter(ids[1] if red else ids[0]))
-			strip = ColorRect.new()
-			strip.custom_minimum_size = Vector2(8, 74)
-			strip.color = UIColors.CORNER_RED if red else UIColors.CORNER_BLUE
-		var row := FightKit.fighter_row(w, f, cb, line, col, "#%d" % w.rank_of(f), null, "", col, strip)
-		rows.append(row)
-	c.add_child(UIKit.menu_group(rows))
-	if rows.is_empty():
-		c.add_child(UIKit.state_block("empty", "Sem desafiantes disponíveis"))
+		page.add_child(mode)
+	for words: Array in _notes():
+		page.add_child(DuelSheet.warn(words[0], words[1]) if words[1] != null else UIKit.label(words[0], "Small", true))
+	var two := _pair()
+	var b := _booked()
+	_bill = null
+	if b != null:
+		page.add_child(HubKit.tapes([[I18n.t("Abrir card"), "InkButton", UIManager.push.bind("org_event", {"id": b.event_id})]]))
+	elif _event() != null:
+		page.add_child(_terms(two))
+		DuelSheet.answers(screen.footer(), [[I18n.t("Enviar proposta"), "PrimaryButton", _send]])
+	var queue := _queue()
+	var held := _fixed()
+	var open := queue.filter(func(f: Fighter) -> bool: return f.id not in held)
+	if not open.is_empty():
+		var v := UIKit.vbox(0)
+		for f: Fighter in open:
+			v.add_child(_row(f))
+		var block := UIKit.vbox(6)
+		block.add_child(UIKit.section_header(I18n.t("Desafiantes") if held.size() == 1 else I18n.t("Quem entra")))
+		block.add_child(PaperSheet.of(v))
+		page.add_child(block)
+	elif b == null and held.size() < 2:
+		page.add_child(UIKit.label(I18n.t("Sem desafiantes disponíveis"), "", true))
+	page.add_child(HubKit.index(_lines()))
 
 
-static func _choose(screen, f: Fighter, must: Array, busy: bool) -> void:
-	var ids: Array = screen._selected
-	if busy or f.id in must:
+func _print() -> void:
+	UIKit.clear(_frame)
+	var b := _booked()
+	_frame.add_child(sized().open(UIManager.push.bind("org_event", {"id": b.event_id})) if b != null else sized().meet())
+
+
+## O que muda a decisão, em frases curtas: [texto, cor], sem cor para o que só explica.
+func _notes() -> Array:
+	var out: Array = []
+	if kind == "qualifier":
+		out.append([I18n.t("Quem vencer no peso tem %d semanas para disputar o cinturão.") % Org.Eliminators.WEEKS, null])
+	elif kind == "interim":
+		var away := Titles.champion_out(w, div)
+		out.append([I18n.t("%s. Quem vencer enfrenta o campeão na volta.") % (away.left(1).to_upper() + away.substr(1)), null])
+	elif kind == "title" and _champ == null and not Org.vacancy(w, div).is_empty():
+		out.append([Org.vacancy_text(w, div), null])
+	elif kind == "title" and _champ != null:
+		var held := status(w, _champ)
+		if held != "":
+			out.append(["%s: %s" % [_champ.short_name(), held], UIColors.ORANGE])
+		elif w.week - _champ.last_fight_week >= Titles.IDLE_WEEKS:
+			out.append([I18n.t("Sem defesa até %s, %s perde o cinturão.") % [GameWorld.week_short(_champ.last_fight_week + 61), _champ.short_name()], UIColors.RED])
+	var why := _why()
+	if why != "":
+		out.append([why, UIColors.ORANGE])
+	var two := _pair()
+	if why == "" and two[1] != null and _booked() == null and Matchmaker.teammates(two[0], two[1]):
+		out.append([I18n.t("Os dois treinam na mesma academia."), UIColors.ORANGE])
+	return out
+
+
+## A noite, a bolsa e o que sai delas. Mudar uma reimprime o cartaz e as contas sem remontar a página.
+func _terms(two: Array) -> Control:
+	var v := UIKit.vbox(10)
+	var opts := OptionList.new()
+	var nights: Array = []
+	for e: FightEvent in _dates():
+		nights.append([e.id, GameWorld.fight_date_text(e.week, false, e.weekday())])
+	_night = _event().id
+	if nights.size() > 1:
+		opts.add(OptionRow.pick(I18n.t("Noite"), nights, _night, func(id: int):
+			_night = id
+			_print()
+			_count(two)))
+	var steps: Array = []
+	for i in Org.PURSE_STEPS.size():
+		steps.append([i, I18n.t(Org.PURSE_NAMES[i])])
+	opts.add(OptionRow.pick(I18n.t("Bolsa"), steps, _mult, func(i: int):
+		_mult = i
+		_count(two)))
+	v.add_child(opts)
+	_bill = UIKit.vbox(0)
+	v.add_child(_bill)
+	_count(two)
+	return v
+
+
+func _count(two: Array) -> void:
+	UIKit.clear(_bill)
+	var e := _event()
+	var mult: float = Org.PURSE_STEPS[_mult]
+	var facts: Array = [
+		[I18n.t("Preparação"), Fmt.plural(e.week - w.week, "semana", "semanas")],
+		[I18n.t("Vagas no card"), str(maxi(0, e.slots - Org.event_bouts(w, e).size()))]]
+	var chance := 1.0
+	for i in 2:
+		var f: Fighter = two[i]
+		var purse := Org.table_purse(w, f, kind == "title")
+		var k := mult * (Titles.PURSE_K if kind == "interim" else 1.0)
+		chance *= float(Org.acceptance(w, e, f, two[1 - i], kind != "qualifier", mult)[0])
+		facts.append([I18n.t("Bolsa de %s") % f.short_name(), "%s + %s" % [Fmt.money(snappedf(float(purse.show) * k, 500.0)), Fmt.money(snappedf(float(purse.win) * k, 500.0))]])
+	var block: Dictionary = w.bout_block.get("%d:%d" % [mini(two[0].id, two[1].id), maxi(two[0].id, two[1].id)], {})
+	var refused := int(block.get("until", -1)) > w.week and mult <= float(block.get("mult", 1.0))
+	if not refused:
+		facts.append([I18n.t("Chance de aceitarem"), I18n.t(Signing.chance_label(chance)), UIColors.GREEN if chance >= 0.5 else UIColors.ORANGE])
+	_bill.add_child(DuelSheet.facts(facts))
+	if refused:
+		_bill.add_child(DuelSheet.warn(I18n.t("Proposta recusada. Aumente a bolsa ou aguarde a próxima semana."), UIColors.RED))
+
+
+func _row(f: Fighter) -> PaperRow:
+	var busy := status(w, f)
+	var row := PaperRow.of(w, f, _choose.bind(f, busy != ""))
+	row.lead = str(w.rank_of(f))
+	row.chosen = f.id in picks
+	var claim := Rankings.claim_line(Rankings.claim(w, f))
+	var free := Matchmaker.free_from(w, f)
+	row.under = busy if busy != "" else (I18n.t("Livre em %s") % GameWorld.week_short(free) if free > w.week + 1 else (claim if claim != "" else Matchmaker.division_short(div)))
+	row.side = f.record_text()
+	if busy != "":
+		row.modulate.a = 0.5
+	return row
+
+
+## Quem já tem luta ou está machucado só abre a ficha.
+func _choose(f: Fighter, busy: bool) -> void:
+	if busy:
 		UIManager.push("fighter", {"id": f.id})
 		return
-	if f.id in ids:
-		ids.erase(f.id)
+	if f.id in picks:
+		picks.erase(f.id)
 	else:
-		if ids.size() == 2:
-			ids.pop_back()
-		ids.append(f.id)
-	screen.refresh()
+		if picks.size() > 1:
+			picks.pop_back()
+		picks.append(f.id)
+		if picks.size() > 1:
+			_screen.scroll_to_top()
+	_screen.refresh()
 
 
-static func offer(screen, w: GameWorld, fa: Fighter, fb: Fighter, mode: String, dates: Array) -> void:
-	var box := UIKit.vbox(12)
-	var items := []
-	if w.rank_of(fa) > w.rank_of(fb):
-		var first := fa
-		fa = fb
-		fb = first
-	for e: FightEvent in dates:
-		items.append([str(e.id), "%s · %s" % [GameWorld.fight_date_text(e.week,false),e.name]])
-	var state := {"event": dates[0], "mult":1.0}
-	var details := UIKit.vbox(7)
-	box.add_child(UIKit.eyebrow({"title":"Cinturão", "interim":"Interino", "qualifier":"Eliminatória"}[mode]))
-	box.add_child(FightKit.faceoff(w, fa, fb, 126, true, false, mode != "qualifier"))
-	box.add_child(UIKit.scroll_tabs(items, str(dates[0].id), func(key: String):
-		state.event = w.event(int(key))
-		_cost(details, w, fa, fb, mode, state)))
-	box.add_child(details)
-	var offers := []
-	for i in Org.PURSE_STEPS.size():
-		offers.append([str(i), Org.PURSE_NAMES[i]])
-	box.add_child(UIKit.segment(offers, "0", func(key: String):
-		state.mult = Org.PURSE_STEPS[int(key)]
-		_cost(details, w, fa, fb, mode, state)))
-	_cost(details, w, fa, fb, mode, state)
-	box.add_child(UIKit.button("Enviar proposta", "PrimaryButton", func():
-		var result := Org.division_offer(w, state.event, fa, fb, mode, state.mult)
-		UIManager.close_modal()
+func _lines() -> Array:
+	var out: Array = []
+	if _owed >= 0 and (_belt == null or not _belt.has(_owed)):
+		var until := GameWorld.week_short(Org.Eliminators.bout(w, div).week + Org.Eliminators.WEEKS)
+		out.append(ProgrammeLine.say(I18n.t("A liga prometeu a vez a %s") % w.fighter(_owed).short_name(), I18n.t("até %s") % until, _release))
+	out.append(ProgrammeLine.make(I18n.t("Ranking da categoria"), "", UIManager.push.bind("rankings", {"div": div, "radar": true})))
+	out.append(ProgrammeLine.make(I18n.t("Cinturão e linhagem"), "", UIManager.push.bind("titles", {"division": div})))
+	return out
+
+
+func _release() -> void:
+	UIManager.confirm(I18n.t("Tirar a vez de %s?") % w.fighter(_owed).short_name(), I18n.t("Os sócios retiram 1 ponto de apoio."), I18n.t("Liberar"), func():
+		Org.Eliminators.release(w, div)
 		GameManager.save_now()
-		if result.ok:
-			Sfx.play("sign", -4.0)
-			screen._selected.clear()
-		screen.refresh()
-		UIManager.toast(result.text, UIColors.GREEN if result.ok else UIColors.RED)))
-	UIManager.show_modal(box, true)
+		fresh = true
+		_screen.refresh())
 
 
-static func _cost(box: VBoxContainer, w: GameWorld, fa: Fighter, fb: Fighter, mode: String, state: Dictionary) -> void:
-	UIKit.clear(box)
-	var e: FightEvent = state.event
-	var p := 1.0
-	var key := "%d:%d" % [mini(fa.id, fb.id), maxi(fa.id, fb.id)]
-	var block: Dictionary = w.bout_block.get(key, {})
-	var refused := int(block.get("until", -1)) > w.week and float(state.mult) <= float(block.get("mult", 1.0))
-	box.add_child(UIKit.section_header(e.name, e.city, UIManager.push.bind("org_event", {"id": e.id})))
-	box.add_child(UIKit.kv(Fmt.plural(e.week - w.week, "semana de camp", "semanas de camp"), "%d/%d lutas" % [Org.event_bouts(w, e).size(), e.slots]))
-	box.add_child(UIKit.eyebrow("Bolsa + bônus de vitória"))
-	for f: Fighter in [fa, fb]:
-		var purse := Org.table_purse(w, f, mode == "title")
-		var show := snappedf(float(purse.show) * state.mult, 500.0)
-		var win := snappedf(float(purse.win) * state.mult, 500.0)
-		if mode == "interim":
-			show = snappedf(show * Titles.PURSE_K, 500.0)
-			win = snappedf(win * Titles.PURSE_K, 500.0)
-		p *= float(Org.acceptance(w, e, f, fb if f == fa else fa, mode != "qualifier", state.mult)[0])
-		box.add_child(UIKit.kv(f.short_name(), "%s + %s" % [Fmt.money(show), Fmt.money(win)]))
-	if refused:
-		p = 0.0
-		box.add_child(UIKit.colored("Proposta recusada. Aumente a bolsa ou aguarde a próxima semana.", UIColors.RED, "Small", true))
-	else:
-		box.add_child(UIKit.kv("Aceite das equipes", "%d%%" % roundi(p * 100.0), UIColors.GREEN if p >= 0.6 else UIColors.ORANGE))
-	box.add_child(UIKit.bar(p, 1.0, UIColors.GREEN if p >= 0.6 else UIColors.ORANGE))
+func _send() -> void:
+	var two := _pair()
+	var r := Org.division_offer(w, _event(), two[0], two[1], kind, Org.PURSE_STEPS[_mult])
+	GameManager.save_now()
+	if r.ok:
+		Sfx.play("sign", -4.0)
+		kind = ""
+		_mult = 0
+	_screen.scroll_to_top()
+	_screen.refresh()
+	UIManager.toast(String(r.text), UIColors.GREEN if r.ok else UIColors.RED)

@@ -1,6 +1,5 @@
 class_name DashKit
 extends RefCounted
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças do painel inicial dos dois papéis: o cartão da casa (identidade, caixa com tendência e
 ## números), a agenda das próximas semanas e as faixas que rolam para o lado (equipe, campeões).
 
@@ -126,7 +125,11 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	if many:
 		await UIManager.busy("Adiantando…", "Para na próxima luta ou no que tiver prazo. Toque para parar." if not w.is_president() else "Para na próxima novidade. Toque para parar.")
 	else:
-		await UIManager.busy("Fechando a semana…")
+		var trip := WeekTrip.make(w, UIManager.wait_expect("viagem"))
+		if trip != null:
+			await UIManager.busy_scene(trip, "viagem")
+		else:
+			await UIManager.busy("Fechando a semana…")
 	GameManager.batch = many
 	var n := 0
 	while true:
@@ -142,6 +145,7 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	if w == null:
 		return
 	week_turn(w, cash, keys, n)
+	WeekTrip.warm(w)
 	free_year_notice(w)
 	if not is_instance_valid(screen) or UIManager.current() != screen:
 		return

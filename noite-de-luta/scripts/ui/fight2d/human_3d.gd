@@ -53,6 +53,8 @@ var head_mesh: MeshInstance3D
 var crown := {}
 ## Expressão de repouso lida no retrato (x olho, y testa, z sorriso).
 var calm := Vector3.ZERO
+## A abertura do olho já é a do retrato da pessoa.
+var eye_read := false
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
@@ -63,6 +65,7 @@ var shape_joints := PackedVector3Array()
 var parts := {}
 var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
+var lash_mat: ShaderMaterial
 ## Quanto o olhar sobe em relação à cabeça, em radianos.
 var _sight := 0.0
 ## Resposta de cada lado do rosto ao último contato, na ordem anatômica.
@@ -99,6 +102,38 @@ func _make(r: Rig2D, parent: Node) -> void:
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
 	var j := d.joints.duplicate()
+	var shown := mould(r, d, p, j)
+	_place(r, d, p, j)
+	shape_pos = p
+	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
+		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
+	elif r.outfit == "ring":
+		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
+	else:
+		var style := int(r.face.get("style", 1))
+		var free := not r.bald and (r.tie == 0 or not r.outfit in ["", "walk"])
+		var fall := HairShape.barber(style) if free else {}
+		var cords := HairShape.cords(style) if free else {}
+		r.face.erase("solto")
+		if not fall.is_empty():
+			r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, fall)
+		elif not cords.is_empty():
+			r.face["solto"] = {"casco": HumanPortrait.cask_of(d, p, rest_pos[B_HEAD], unit), "corda": cords}
+	if r.face.has("corte"):
+		# Penteado com as medidas do barbeiro (`ring_cast.gd`): a cor e a linha do cabelo são as do retrato.
+		r.face["solto"] = HumanPortrait.barbered(d, p, rest_pos[B_HEAD], unit, r.face.corte)
+	shape_joints = j
+	_hinge_weights(d)
+	_skeleton(parent, d)
+	_meshes(r, d, p)
+	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
+	eye_read = shown.has("pontos")
+	if calm != Vector3.ZERO:
+		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+
+## A forma do atleta, sem nós de cena: leva `p` e `j` do molde neutro ao corpo dele, em dm. Devolve o retrato usado.
+func mould(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> Dictionary:
 	var mac := HumanShape.macros(r)
 	for k: String in mac:
 		d.apply(p, j, k, mac[k])
@@ -133,42 +168,54 @@ func _make(r: Rig2D, parent: Node) -> void:
 			crown.contorno = ImageTexture.create_from_image(crown.contorno)
 			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	preload("res://scripts/ui/fight2d/face_relief.gd").sculpt(r, d, p)
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
+	else:
+		# Árbitro, médico, técnico: o mesmo porte medido pela altura e pelo peso, sem a escultura de atleta.
+		HumanFrame.fit(r, d, p, j)
 	if shown.has("pontos"):
-		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)))
-	_place(r, d, p, j)
-	shape_pos = p
-	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
-		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
-	elif r.outfit == "ring":
-		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
-	shape_joints = j
-	_hinge_weights(d)
-	_skeleton(parent, d)
-	_meshes(r, d, p)
-	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
-	if calm != Vector3.ZERO:
-		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * (1.1 if bool(r.hair_shape.get("curly", false)) or float(r.hair_shape.get("lift", 0.0)) > 0.0 else 0.80)),
+				# Os retratos delas são de cabeça reta (a orelha fica na altura da sobrancelha ao nariz). Lidos como queixo
+				# erguido 5 graus, o rosto voltava com a sobrancelha e o olho subindo para fora: cara de brava em toda mulher.
+				0.0 if r.fem and not shown.has("puro") else NAN)
+	if measured.is_empty() and not shown.has("pontos"):
+		HumanFrame.fit_head(r, d, p, j)
+	HumanFrame.full_head(r, d, p, j)
+	# O retrato só é visto de frente: o que avança ou recua na cabeça vem das réguas do criador, por cima dele.
+	var turned: Dictionary = r.face.get("perfil", {})
+	for k: String in turned:
+		d.morph(p, j, k, turned[k])
+	HumanFrame.resize_head(d, p, j, Sculpt.bone(r.face, "cabeca", 1.0))
+	HumanFit.seat_eyes(d, p, j)
+	return shown
 
 
-func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
+static func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
 	return j[d.joint_id[key]]
 
 
 ## Centro no quadril, sola no chão e escala pela altura do esqueleto do lutador.
-func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+## A sola do corpo em repouso, na unidade da malha.
+static func _lowest(d: HumanData, p: PackedVector3Array) -> float:
 	var low := INF
 	for i in d.tris["body"].size():
 		if i % 7 == 0:
 			low = minf(low, p[d.rpos[d.tris["body"][i]]].y)
+	return low
+
+
+## Unidades do palco por unidade da malha: a perna e o tronco do esqueleto da luta mandam no tamanho.
+static func scale_of(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> float:
+	return (r.thigh_length + r.shin_length + r.torso_length) * r.height_k / (_j(d, j, "neck").y - _lowest(d, p))
+
+
+func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var low := _lowest(d, p)
 	var hip := (_j(d, j, "l-upper-leg") + _j(d, j, "r-upper-leg")) * 0.5
-	var neck := _j(d, j, "neck")
-	var real := (hip.y - low) + (neck.y - hip.y)
-	unit = (r.thigh_length + r.shin_length + r.torso_length) * H / real
+	unit = scale_of(r, d, p, j)
 	for i in p.size():
 		p[i] = (p[i] - hip) * unit
 	for i in j.size():
@@ -459,7 +506,10 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 		nn[i] = ns[q]
 		cs[i] = tags[q]
 		if not shade.is_empty():
-			cs[i].a = shade[q]
+			# No meio da coxa e do braço o raso entre dois músculos não fecha o céu: os triângulos grandes dali contavam
+			# a curva suave como dobra, e aparecia uma mancha escura de sujeira no lado da coxa.
+			var long_k := maxf(tags[q].r, tags[q].g) * (smoothstep(-3.35, -2.95, d.pos[q].y) if tags[q].g > tags[q].r else 1.0)
+			cs[i].a = shade[q] * (1.0 - 0.80 * long_k)
 		var t := i * 4
 		var q4 := q * 4
 		if coat:
@@ -715,6 +765,11 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 	return mi
 
 
+## O criador de personagem guarda o que cada malha recebeu, para o corpo passar de uma medida à outra sem salto
+## (`StudioMorph`).
+static var keep := false
+var kept: Array = []
+
 ## Só a luta 3D pede versões mais leves de cada malha. Retratos e estúdio usam sempre a inteira.
 static var reduce := false
 const CARE_CLOTH := 4.0
@@ -727,6 +782,8 @@ const CARE_HAIR := 2.5
 ## olha a forma: gola, barra e linha do cabelo são pintadas nos vértices e quebravam antes da silhueta.
 ## `care` conta o desvio dessas malhas como maior, e a troca acontece mais longe.
 func _layer(m: ArrayMesh, arrays: Array, shapes: Array, care := 1.0) -> void:
+	if keep:
+		kept.append([m, arrays, shapes])
 	var lods := _lighter(arrays, care) if reduce and arrays[Mesh.ARRAY_INDEX] != null else {}
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, lods, FMT)
 
@@ -768,9 +825,26 @@ const Refine := preload("res://scripts/ui/fight2d/human_refine.gd")
 
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
+	# Com a camiseta de pano, por baixo vai o corpo da luta inteiro: calção, tatuagem e, no MMA, a luva.
+	var asked := r.outfit
+	var clad := asked == "walk"
+	if clad:
+		r.outfit = ""
+	_pieces(r, d, p, clad)
+	r.outfit = asked
+	if clad and not r.boxing:
+		cloth_mat.set_shader_parameter("shoes", true)
+	if clad and (r.walk_top == 3 or r.walk_top == 2 and not r.boxing):
+		preload("res://scripts/ui/fight2d/hood_3d.gd").wear(self, r, r.walk_top == 3)
+	if clad or asked == "polo" and not r.tee_look.is_empty():
+		wear_tee(r, true)
+
+
+func _pieces(r: Rig2D, d: HumanData, p: PackedVector3Array, clad: bool) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
+	HumanFit.seat_lashes(d, p)
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
-	if r.outfit in ["", "walk"]:
+	if r.outfit in ["", "walk", "ring"]:
 		HumanShape.skin_normals(ns, _padding)
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
@@ -800,7 +874,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
 	var moods := _shapes(d, "head", ns)
-	if (not staff or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
+	if (not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		Refine.refine(scalp, unit, "head", moods)
 	_layer(face, scalp, moods, CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
@@ -810,12 +884,14 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_teeth_tone = _teeth.albedo_color
 	face.surface_set_material(1, _teeth)
 	face.surface_set_material(2, dress.tongue())
-	if not staff and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
+	if (not staff or r.outfit == "ring") and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
 		# índices da pele, da arcada e da língua nas superfícies anteriores.
 		var lashes := ShaderMaterial.new()
+		lash_mat = lashes
 		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
-		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
+		# Ruiva e loira também têm o cílio escuro perto do olho; nelas ainda entra o rímel.
+		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#1C1311"), .92 if r.fem else .80))
 		lashes.set_shader_parameter("fullness", float(r.fem))
 		_layer(face, _surface(d, "lash", p, ns), _shapes(d, "lash", ns))
 		face.surface_set_material(3, lashes)
@@ -859,7 +935,11 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		for i in strands.materials.size():
 			if strands._kinds[i] != HumanStrands.Kind.BROW:
 				hair_mats.append(strands.materials[i])
-	if not staff and r.outfit != "walk" and not r.boxing:
+	if r.headgear and not staff:
+		preload("res://scripts/ui/fight2d/boxing_headgear_3d.gd").wear(self, r)
+	if r.boxing and not staff:
+		preload("res://scripts/ui/fight2d/boxing_guard_3d.gd").wear(self, r, r.guard_out)
+	if not staff and r.outfit != "walk" and not r.boxing and (r.gloved or not clad):
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
 		_layer(gm, arr, [])
@@ -868,33 +948,31 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	parts = {"body": mesh_i, "head": head_mesh}
 
 
-## Veste ou tira a camiseta por cima do calção. A malha é a mesma camisa solta da entrada, feita uma vez só.
-func wear_tee(r: Rig2D, on: bool) -> void:
-	if tee == null and on:
-		var d := HumanData.get_one()
-		var loose := _hang(d, shape_pos, 1.0, 0.14, true)
-		var m := ArrayMesh.new()
-		var arr := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
-		# O alto da coxa vira camisa: ganha a altura do tronco, para a barra sair reta em volta do quadril.
-		var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
-		var first := int(d.info.parts["cloth"][0])
-		for i in range(0, c0.size(), 4):
-			if c0[i] > 0.02 and c0[i] < 1.5:
-				var g := d.pos[d.rpos[first + i / 4]]
-				c0[i] = 0.0
-				c0[i + 1] = trunk_row(g)
-				c0[i + 2] = -0.35 if g.x > 0.2 else PI - 0.35
-		arr[Mesh.ARRAY_CUSTOM0] = c0
-		_layer(m, arr, [], CARE_CLOTH)
-		tee = _instance(m, HumanDress.tee(self, r))
-		_skin_coat = float(surface.get_shader_parameter("coat")) if surface.get_shader_parameter("coat") != null else 0.0
-	if tee != null:
-		tee.visible = on
-		surface.set_shader_parameter("coat", 0.09 if on else _skin_coat)
-
-
+const Shirt := preload("res://scripts/ui/fight2d/shirt_3d.gd")
+## A camiseta de pano (shirt_3d.gd) e a malha dela. Nascem na primeira vez que ele veste.
+var shirt: RefCounted
 var tee: MeshInstance3D
-var _skin_coat := 0.0
+var _bare := []
+
+
+## Veste ou tira a camiseta por cima do calção.
+func wear_tee(r: Rig2D, on: bool) -> void:
+	if shirt == null:
+		if not on:
+			return
+		shirt = Shirt.make(self, Shirt.look_of(r), r.tee_still, r.duty != "")
+		tee = shirt.mesh_i
+		_bare = [surface.get_shader_parameter("coat"), cloth_mat.get_shader_parameter("upper")]
+	shirt.wear(on)
+	# Embaixo do pano a pele recua dois dedos, até a boca da manga, e o top ou a polo somem.
+	surface.set_shader_parameter("coat", 0.14 if on else _bare[0])
+	# A manga da camiseta acaba no bíceps, a do roupão no meio do antebraço e a do moletom no punho.
+	var arm: Vector2 = {"": Vector2(2.72, 2.98), "roupao": Vector2(4.2, 4.5), "moletom": Vector2(4.7, 4.95)}[shirt.kind]
+	surface.set_shader_parameter("coat_arm", Vector4(arm.x, arm.y, 0.72, 0.98) if on else Vector4(2.15, 2.45, 1.0, 1.3))
+	cloth_mat.set_shader_parameter("under_robe", on and shirt.kind == "roupao")
+	cloth_mat.set_shader_parameter("upper", Vector4.ZERO if on else _bare[1])
+	cloth_mat.set_shader_parameter("under_shirt", on)
+	surface.set_shader_parameter("shirted", on)
 
 
 # --- Pose --------------------------------------------------------------------------------------
@@ -911,6 +989,12 @@ func bound() -> void:
 	for mi: MeshInstance3D in _skinned:
 		mi.custom_aabb = box
 		mi.extra_cull_margin = 0.0
+	if shirt != null:
+		shirt.follow(skel.get_process_delta_time())
+		if tee.visible:
+			tee.custom_aabb = box
+			surface.set_shader_parameter("shirt_at", PackedVector3Array([block(B_CHEST) * (Vector3(0.1, 4.5, 0.0) * unit),
+				_world[side_bone(0, P_UARM)].origin, _world[side_bone(1, P_UARM)].origin]))
 
 
 const BOUND := 1.8
@@ -919,6 +1003,12 @@ var _skinned: Array[MeshInstance3D] = []
 
 func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose(i, Transform3D(basis, origin))
+
+
+## Da rótula à junta do tornozelo desta malha. `Rig2D.shin_length` vai até a sola. As poses paradas apoiam a perna no
+## tornozelo; com a canela inteira a perna saía 7 cm comprida na pesagem, na encarada e na ficha.
+func shank(side: int) -> float:
+	return float(rest_len[side_bone(side, P_SHIN)])
 
 
 func pose_limb(bone: int, a: Vector3, b: Vector3, front: Vector3, thick: float = 1.0) -> void:
@@ -1265,26 +1355,31 @@ const ALERT := 0.24
 func mood(blink: float, open: float, grit: float, frown: float, slit: float, smile: float) -> void:
 	# O olho ferido fecha gradualmente. Piscar usa apenas a abertura
 	# que ainda resta. Sem relógio próprio, a reprise recompõe o mesmo olhar.
-	var puff := Effects.edema(rig)
-	var shut := lerpf(puff * (.11 + .83 * puff), 1.0, smoothstep(.55, .92, puff)) * (1.0 - .29 * clampf(slit, 0., 1.) * (1.0 - smoothstep(.55, .92, puff)))
-	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
+	# Cada olho tem o seu inchaço: o que apanhou fecha, o outro continua lendo a luta.
+	var hurt := Effects.lids(rig)
+	var squint := 1.0 - .29 * clampf(slit, 0., 1.)
+	var seals := [0.0, 0.0]
+	for side in 2:
+		var shut := hurt[side] * lerpf(squint, 1.0, smoothstep(.55, .92, hurt[side]))
+		seals[side] = lerpf(shut, 1.0, clampf(blink, 0., 1.))
 	# O jeito do rosto na foto aparece em repouso e some quando a luta pede outra expressão.
 	var rest := 1.0 - clampf(maxf(maxf(open, grit), maxf(blink, smile)), 0.0, 1.0)
 	# A inclinação do canto da boca já está na forma do retrato.
 	# A contração de guarda desfaz só o sorriso residual da foto.
 	# A provocação comandada pelo atleta continua com o peso original.
+	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	if rig.fem:
 		# A mesma testa franzida pesa o dobro num rosto de arcada lisa.
 		frown *= .5
-	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
 	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))
 	if rig.fem:
 		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
-		var lid := 0.13 * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
+		# Com o retrato a abertura já é a da pessoa, e fechar de novo dava cara de sono.
+		var lid := (0.02 if eye_read else 0.13) * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
 		blink = maxf(blink, lid)
-		injured = maxf(injured, lid)
+		seals = [maxf(seals[0], lerpf(hurt.x, 1.0, lid)), maxf(seals[1], lerpf(hurt.y, 1.0, lid))]
 	# Abertura e careta erguem o lábio no mesmo molde. Somar os dois
 	# pesos inteiros deixa o maxilar escancarado quando o atleta trava
 	# a mordida. A fala, a provocação e o relaxamento no nocaute ficam livres.
@@ -1299,8 +1394,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 		_teeth.albedo_color = Color(_teeth_tone * lerpf(0.10, 1.0, gap), 1.0)
 		_teeth.metallic_specular = 0.14 * gap
 	# O olho que fecha é o que apanhou, não o que está virado para a câmera.
-	var right := Effects.sides(rig).x > 0.0
-	var v := [injured if right else blink, open, grit, frown, slit, smile, blink if right else injured]
+	var v := [float(seals[0]), open, grit, frown, slit, smile, float(seals[1])]
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	# Quem está lutando arregala um pouco: a pálpebra sobe e a íris aparece inteira sob a sobrancelha.
@@ -1328,6 +1422,8 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
+	if lash_mat != null:
+		lash_mat.set_shader_parameter("lift", Vector2(maxf(0.0, -head_mesh.get_blend_shape_value(0)), maxf(0.0, -head_mesh.get_blend_shape_value(6))))
 
 
 ## Cabelo e barba respondem à inércia da cabeça. `dt` é o tempo de luta deste quadro; negativo é corte de câmera.
@@ -1339,7 +1435,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D, dt := 0.0) -> void:
 	var pose := block(B_HEAD)
 	for motion: HairMotion in [_hair_motion, _chin_motion]:
 		if motion != null:
-			motion.step(pose, 0.0 if AppSettings.reduce_motion else dt, damp)
+			motion.step(pose, 0.0 if AppSettings.reduce_motion or HumanDress.Quality.of("fios") == 0 else dt, damp)
 	var turn := pose.basis.orthonormalized()
 	for m in hair_mats:
 		if m.shader == HumanStrands.SHADER:
@@ -1381,7 +1477,9 @@ func damage(events: Array, index: int) -> void:
 		glove_mat.set_shader_parameter("sweat", sweat)
 	if cloth_mat != null:
 		cloth_mat.set_shader_parameter("sweat", sweat)
-	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), Effects.sides(rig).x))
+	eye_mat.set_shader_parameter("state", Vector4(rig.winded, 0.0, rig.flash * AppSettings.damage_scale(), 0.0))
+	eye_mat.set_shader_parameter("hurt_eye", Effects.puffed(rig))
+	eye_mat.set_shader_parameter("blood_eye", rig.harm.eyes if rig.harm != null and AppSettings.injuries == 0 else Vector2.ZERO)
 	var press_at := _press_point(events, index)
 	surface.set_shader_parameter("pressure_at", press_at)
 	surface.set_shader_parameter("tissue_wave", _wave)

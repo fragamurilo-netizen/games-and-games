@@ -12,6 +12,14 @@ uniform float air = 1.;
 // Ajustes da pessoa (ViewTuning): brilho da luta e, no celular, a suavização leve das bordas.
 uniform float bright = 1.;
 uniform bool soft_edge = false;
+uniform float crisp = 1.;
+uniform vec2 own_tone = vec2(1.); // contraste e cor escolhidos pela pessoa
+
+vec3 toned_by_hand(vec3 c) {
+	c = mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,own_tone.y);
+	// O meio fica em .36, o tom da pele na luz: mudar o contraste não escurece a luta.
+	return clamp((c-.36)*own_tone.x+.36,0.,1.);
+}
 // Filtro da Oficina (image_filter.gd). Com tudo em zero a conta é a de sempre.
 uniform float own = 0.;
 // Grão, cores separadas na borda, borda desfocada, vidro curvo.
@@ -84,8 +92,9 @@ void fragment() {
 	// Suavizar em particular os pontos de alta frequência no alambrado.
 	float alias = smoothstep(.08,.36,abs(y-luma(mean)));
 	float weight = mix(sharp*1.15, -.12,edge);
-	weight = min(weight,.34-.62*alias);
-	vec3 c = clamp(raw+clamp((raw-mean)*weight,vec3(-.048),vec3(.048)),0.,1.);
+	weight = min(weight,.34-.62*alias) * crisp;
+	float most = .048 * max(crisp,1.);
+	vec3 c = clamp(raw+clamp((raw-mean)*weight,vec3(-most),vec3(most)),0.,1.);
 	if (own > 0.) {
 		vec2 away = r*dot(r,r)*glass.y*.052 + vec2(tube.y*.0032,0.);
 		if (glass.y + tube.y > 0.) {
@@ -132,6 +141,10 @@ void fragment() {
 			c *= cut.x*cut.y;
 		}
 	}
+	// Preto de transmissão: nos quadros de referência o escuro da casa fica entre 10 e 16 de 255, nunca em zero. Os filtros
+	// da Oficina cuidam do próprio preto.
+	c = mix(c, vec3(.037,.036,.037) + c * .963, grade * (1. - own));
+	c = toned_by_hand(c);
 	// O preto fica preto e o branco não passa do branco: só o meio do tom sobe ou desce.
 	COLOR = vec4(1. - pow(1. - clamp(c,vec3(0.),vec3(1.)),vec3(bright)),1.);
 }

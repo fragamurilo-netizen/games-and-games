@@ -412,10 +412,11 @@ static func on_cloth(m: ShaderMaterial, r: Rig2D, cut: Vector4) -> void:
 		m.set_shader_parameter("print_map", sheet)
 
 
-## Miniatura da lista.
-static func thumb(data: Dictionary, px: Vector2i) -> Texture2D:
+## Miniatura da lista. Com um atleta (`worn` é o que `dress` deu a ele), o nome, a bandeira e a academia são os dele.
+static func thumb(data: Dictionary, px: Vector2i, worn: Dictionary = {}) -> Texture2D:
 	var d := full(data)
-	return KitArt.thumb({"d": d, "nome": "SILVA", "pais": "BRA", "casa": ["lobo", "moderno", "#16171b", "#d20a0a"], "cos": 60.0 if int(d.corte) == 4 else 44.0}, px)
+	var who: Dictionary = worn.get("art", {"nome": "SILVA", "pais": "BRA", "casa": ["lobo", "moderno", "#16171b", "#d20a0a"]})
+	return KitArt.thumb({"d": d, "nome": who.nome, "pais": who.pais, "casa": who.casa, "cos": 60.0 if int(d.corte) == 4 else 44.0}, px)
 
 
 # --- Prontos -----------------------------------------------------------------------------------

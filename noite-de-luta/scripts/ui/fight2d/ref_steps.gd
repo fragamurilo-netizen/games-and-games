@@ -15,6 +15,9 @@ const CUT := 1.5
 const APART := 0.52
 ## Andando de lado depressa ninguém arrasta os pés: a bacia vira para o caminho até este ângulo e o rosto fica na luta.
 const COURSE := 1.22
+## O pé de quem corre não passa disto no ar (11 m/s), e o corpo arranca e freia como gente (15 m/s²), em U do palco.
+const SWING := 45.0
+const START := 60.0
 
 ## Por pé (0 esquerdo, 1 direito): onde está, de onde saiu, para que lado aponta e o andamento do passo (1 = no chão).
 var spot: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -30,6 +33,8 @@ var _body := Vector3.ZERO
 var _face := 0.0
 var _vel := Vector3.ZERO
 var _set := false
+var _haste := 0.0
+var _asked := false
 ## Rumo dos olhos. O pescoço termina a volta antes da linha dos ombros.
 var sight := Vector3.ZERO
 ## Quanto o caminho vira os pés em relação ao peito, em radianos.
@@ -50,7 +55,14 @@ static func follow(from: Vector3, to: Vector3, dt: float, rate: float, limit: fl
 ## O eixo lateral e a profundidade compartilham a mesma passada.
 ## A última posição já acompanhou a rotação da lona.
 func arrive(to: Vector3, pace: float, dt: float) -> Vector3:
-	return _body.move_toward(to, pace * dt) if _set else to
+	if not _set:
+		return to
+	if not _asked:
+		_haste = _vel.length()
+	_asked = true
+	var want := minf(pace, sqrt(2.0 * START * _body.distance_to(to)))
+	_haste = move_toward(_haste, want, (START if want > _haste else START * 2.0) * dt)
+	return _body.move_toward(to, _haste * dt)
 
 
 func reset() -> void:
@@ -93,6 +105,7 @@ func walk(body: Vector3, face: float, u: float, dt: float) -> void:
 		return
 	if dt <= 0.0:
 		return
+	_asked = false
 	_vel = _vel.lerp((body - _body) / dt, 1.0 - exp(-32.0 * dt))
 	_body = body
 	speed = _vel.length() / u
@@ -136,7 +149,7 @@ func walk(body: Vector3, face: float, u: float, dt: float) -> void:
 		_last = busy
 	# O pé que ficou para trás chama: quanto mais longe ele está, mais depressa este pousa.
 	var late := maxf(0.0, spot[1 - busy].distance_to(body) / u - 1.0)
-	var t := minf(1.0, float(_t[busy]) + dt / span * (1.0 + 1.6 * late))
+	var t := minf(1.0, float(_t[busy]) + minf(dt / span * (1.0 + 1.6 * late), SWING * dt / maxf(0.01, 1.5 * _from[busy].distance_to(body + _vel * span * 0.5))))
 	_t[busy] = t
 	# Pousa meio passo à frente do quadril: o corpo passa por cima dele enquanto o outro voa.
 	var to := _clear(_home(body, face, busy, u) + _vel * span * (1.0 - t + 0.5), busy, lerp_angle(face, float(yaw[1 - busy]), 0.5), u)

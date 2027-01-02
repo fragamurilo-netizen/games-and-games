@@ -5,6 +5,8 @@ extends RefCounted
 
 const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+## Até onde a porta da jaula abre, em graus: encosta na passarela, fora do caminho de quem sobe.
+const AJAR := 108.0
 
 var view: FightView3D
 var site := {}
@@ -12,8 +14,10 @@ var site := {}
 var _halves: Array = []
 var _half_len := 1.0
 var _side := 1.0
-## Tela do portão da jaula, do lado do corredor.
-var _gate: MeshInstance3D
+## O portão da jaula, do lado do corredor: o painel fechado, a raiz e a folha do aberto. A porta gira para a passarela.
+var _gate: Array = []
+var _door: Node3D
+var _leaf: Node3D
 var _open := 0.0
 var _cut := -2
 var _star := Vector3.ZERO
@@ -57,13 +61,22 @@ func setup(host: FightView3D) -> void:
 			parts.append(pair[1])
 			whole.queue_free()
 		gap(0.0)
-	elif (parts[0] as MeshInstance3D).mesh is QuadMesh:
-		_gate = parts[0]
+	elif not host._gateway.is_empty():
+		_gate = host._gateway.wall
 
 
-## Abre (1) ou fecha (0) a passagem: as duas cordas do meio se afastam em V, a tela do portão sai.
+## Abre (1) ou fecha (0) a passagem: as duas cordas do meio se afastam em V, o portão da jaula gira para fora.
 func gap(open: float) -> void:
 	_open = open
+	if not _gate.is_empty():
+		if _door == null and open > 0.02:
+			var g := view._gateway
+			var made: Array = g.trim.doorway(view, g.wall, g.foot, float(g.width), bool(g.detailed))
+			_door = made[0]
+			_leaf = made[1]
+		if _door != null:
+			_leaf.rotation.y = -deg_to_rad(AJAR) * smoothstep(0.0, 1.0, open)
+			_swap()
 	var x := -float(site.barrier)
 	for row: Array in _halves:
 		var y0 := float(row[1])
@@ -77,10 +90,21 @@ func gap(open: float) -> void:
 			(row[0][n] as MeshInstance3D).transform = Transform3D(b, (end + mid) * 0.5)
 
 
-## Depois do teste de visibilidade da grade: com o portão aberto a tela não volta.
+## Depois do teste de visibilidade da grade: com o portão aberto o painel fechado não volta.
 func after_fence() -> void:
-	if _gate != null and _open > 0.05:
-		_gate.visible = false
+	if _door != null:
+		_swap()
+
+
+func _swap() -> void:
+	var ajar := _open > 0.02
+	# O teste da grade já disse se este lado está na frente da lente.
+	_door.visible = ajar and not view.gate_hidden
+	if ajar:
+		for m: Node3D in _gate:
+			m.visible = false
+	for m: Node3D in view._gateway.foot:
+		m.visible = not ajar
 
 
 ## Monta o quadro da chegada: quem entra, quem já espera no canto, a equipe e a luz.
@@ -175,8 +199,8 @@ func _crew(data: Dictionary, at: float, inside: float, stop_x: float) -> void:
 		var to_star := (root.affine_inverse() * _star)
 		var gaze := Vector3(to_star.x, clampf(to_star.y - 6.5, -2.0, 6.0) * 0.25, to_star.z).normalized()
 		var own := 0.35 if role != "security" else 0.25 + 0.75 * smoothstep(-0.2, 0.5, sin(at * 0.9))
-		if gaze.x > -0.25:
-			walk.look = Cena3D._turn(gaze, walk.look, own)
+		# Quando ele passa para trás, o pescoço desiste aos poucos.
+		walk.look = Cena3D._turn(gaze, walk.look, lerpf(1.0, own, smoothstep(-0.45, 0.0, gaze.x)))
 		if role == "coach":
 			_cheer(walk, at, inside, _star.distance_to(root.origin) < 16.0)
 		elif role == "aide" and not brain.ring:
@@ -202,19 +226,28 @@ static func _move(rig: Rig2D, u: float, role: String, from: Transform3D, to: Tra
 	const TURN := 0.55
 	if t <= -TURN:
 		return [from, Cena3D.stand(rig, u, at, pick)]
+	var me := str(rig.get_instance_id())
 	if t < 0.0:
-		# Vira para o caminho com os pés, sem girar em cima deles.
+		# Vira para o caminho com os pés, sem girar em cima deles. A raiz gira junto: trocada de uma vez, o tronco e os braços
+		# davam um tranco.
 		var k := 1.0 + t / TURN
-		var root: Transform3D = here.call(0.0)
-		return [root, Cena3D.step(Cena3D.rebase(Cena3D.stand(rig, u, at, pick), from, root), stop.call(0.0), k, u)]
+		var ahead: Transform3D = here.call(0.0)
+		var root := _turning(from, ahead, k)
+		return [root, Cena3D.step(Cena3D.rebase(Cena3D.stand(rig, u, at, pick), from, root), Cena3D.rebase(stop.call(0.0), ahead, root), k, u, me + "vira")]
 	if t < last:
 		return [here.call(t / last), stop.call(pace * t)]
-	var root: Transform3D = here.call(1.0)
+	var there: Transform3D = here.call(1.0)
 	var k := (t - last) / TURN
 	var rest := Cena3D.stand(rig, u, at, pick)
 	if k >= 1.0:
 		return [to, rest]
-	return [to, Cena3D.step(Cena3D.rebase(stop.call(far), root, to), rest, k, u)]
+	var root := _turning(there, to, k)
+	return [root, Cena3D.step(Cena3D.rebase(stop.call(far), there, root), Cena3D.rebase(rest, to, root), k, u, me + "posto")]
+
+
+static func _turning(a: Transform3D, b: Transform3D, k: float) -> Transform3D:
+	var soft := smoothstep(0.0, 1.0, k)
+	return Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), soft)), a.origin.lerp(b.origin, soft))
 
 
 ## O auxiliar abre a passagem: o braço de perto sobe com a terceira corda e o corpo pesa sobre a segunda.

@@ -11,6 +11,8 @@ const SORRY := [0.0, 0.0, 0.0, 0.45, 0.20, 0.0]
 var _last := -1
 var _flip := false
 var _hosting: Array[Take] = []
+var _boss: Rig2D
+var _table: Node3D
 
 
 func begin() -> void:
@@ -21,11 +23,25 @@ func begin() -> void:
 
 
 func shot() -> String:
-	return "respeito" if v.brain._after < FightStage2D.AFTER_RESPECT else "locutor"
+	if v.brain._after < FightStage2D.AFTER_RESPECT:
+		return "respeito"
+	return "mesa" if _hires() else "locutor"
+
+
+## Noite de contrato que acabou antes do gongo: no lugar do locutor, a câmera procura quem decide.
+func _hires() -> bool:
+	var st := v.brain
+	return st._ev != null and st._ev.kind == "dwcs" and not st.ring and st._winner >= 0 and st._method in ["KO", "TKO", "FIN"]
+
+
+func cue() -> String:
+	return shot()
 
 
 func play() -> void:
 	clock = v.brain._after
+	if _table != null:
+		_table.visible = shot() == "mesa"
 	if shot() == "respeito":
 		_play_respect()
 	else:
@@ -59,40 +75,18 @@ func _play_respect() -> void:
 	# As mãos se encontram no meio: cada punho vai ao mesmo ponto, um de cada lado dele.
 	var clasp := smoothstep(0.42, 0.74, t) * (1.0 - smoothstep(HUG + 0.02, HUG + 0.40, t))
 	var meet := (a.p[P.WR] + b.p[P.WR]) * 0.5
-	var pump := Vector3.UP * 0.07 * sin(t * 15.0) * clasp
+	var pump := Vector3.UP * 0.06 * sin(t * 9.0) * clasp
 	if clasp > 0.0:
 		Actor.reach(a.p, ra, 0, a.p[P.WR].lerp(meet + pump - Vector3.RIGHT * 0.34, clasp), Vector3(0, -1, 0.4))
 		Actor.reach(b.p, rb, 0, b.p[P.WR].lerp(meet + pump + Vector3.RIGHT * 0.34, clasp), Vector3(0, -1, -0.4))
-	var hug := smoothstep(HUG, HUG + 0.52, t)
-	if hug > 0.0:
-		var u := (ra.height_k + rb.height_k) * 0.5
-		var gap := 0.60 * u * (0.5 * (ra.chest_k + rb.chest_k))
-		for i in 2:
-			var look: Look = looks[i]
-			var r: Rig2D = v._figs[i].rig
-			var ahead := Vector3.RIGHT if i == 0 else Vector3.LEFT
-			var right := ahead.cross(Vector3.UP)
-			var tip := 0.10 * sin(PI * clampf((t - HUG) / 1.1, 0.0, 1.0)) + 0.06
-			var chest := Basis(right, -tip) * Basis(ahead, Vector3.UP, right)
-			var hip := -ahead * (gap + 0.14 * u) + right * 0.27 * u + Vector3.UP * (Gait.legs(r, r.height_k) * 0.985 + 0.12 * r.height_k)
-			var near := Look.new(upright(r, v._figs[i].body, hip, chest), (ahead - right * 0.45 - Vector3.UP * 0.22).normalized(), Vector3.UP)
-			looks[i] = mix(look, near, hug)
-		a = looks[0]
-		b = looks[1]
-		var pat := maxf(0.0, sin(clock * 10.5)) * smoothstep(HUG + 0.6, HUG + 0.9, t)
-		embrace(a.p, ra, b.p, rb, hug, 0, pat)
-		embrace(b.p, rb, a.p, ra, hug, 0, pat * 0.6)
-		for i in 2:
-			var look: Look = looks[i]
-			var r: Rig2D = v._figs[i].rig
-			var ahead := Vector3.RIGHT if i == 0 else Vector3.LEFT
-			var right := ahead.cross(Vector3.UP)
-			# As cabeças passam uma ao lado da outra, cada uma por cima do ombro direito do rival.
-			var to := look.p[P.NECK] + (Vector3.UP * 0.90 + right * 0.40 + ahead * 0.34).normalized() * look.p[P.HEAD].distance_to(look.p[P.NECK])
-			look.p[P.HEAD] = look.p[P.HEAD].lerp(to, hug)
+	if t > HUG:
+		# Um passo curto de cada um e o abraço se fecha: quem dá o passo é o passe de contato.
+		var two := hug(v._figs[0], v._figs[1], Vector3.ZERO, Vector3.RIGHT, t, 0.0, pats(t - HUG - 0.4), pats(t - HUG + 1.2), smoothstep(HUG + 0.25, HUG + 0.85, t))
+		looks = [two[0], two[1]]
 	for i in 2:
 		var look: Look = looks[i]
-		look.palms = Vector2(0.5, 0.5)
+		if t <= HUG:
+			look.palms = Vector2(0.5, 0.5)
 		if st._winner >= 0:
 			look.mood = PackedFloat32Array(SPARE if i == st._winner else SORRY)
 		# Um fala no ouvido do outro: a boca mexe sem exagero.
@@ -127,6 +121,9 @@ func cast() -> void:
 			var c: Rig2D = st.coaches[i]
 			idle(v._guest(c, -6.0), Vector3(-5.6 if i == 0 else 5.9, 0, -5.9 + i * 0.9), 62.0 if i == 0 else 118.0, "fala_outro" if i == 0 else "fala_solta", clock + i, 0.8)
 		return
+	if shot() == "mesa":
+		_play_table()
+		return
 	if not ref.is_empty():
 		ref.root.visible = true
 		idle(ref, Vector3(0, 0, -5.0), 90.0, "fala_calma", clock, 0.6)
@@ -138,8 +135,61 @@ func cast() -> void:
 	announce(host, Vector3(0.0, 0, 1.2), 90.0, clock - FightStage2D.AFTER_RESPECT, "fala_calma")
 
 
+## O dirigente atrás da mesa, do lado de fora, com a jaula iluminada na frente dele: aplaude de pé e concorda com a cabeça.
+func _play_table() -> void:
+	var st := v.brain
+	if _boss == null:
+		_boss = st._promoter()
+		_table = _make_table()
+		v._vp.add_child(_table)
+	var far := v._bowl.apothem + v._bowl.walkway + 0.70 * ArenaBowl.METER
+	_table.position = Vector3(0, v._bowl.ground, far)
+	_table.visible = true
+	floor_y = v._bowl.ground
+	var t := clock - FightStage2D.AFTER_RESPECT
+	var boss := v._guest(_boss, 0.0)
+	var look := idle(boss, Vector3(0, 0, far + 0.56 * ArenaBowl.METER), -90.0, "fala_calma", t, 0.5, 0.18, false)
+	clap(look, boss.rig, t, 1.0 - smoothstep(2.0, 2.5, t))
+	watch(look, Vector3(0, 5.0 - floor_y, 0), 0.8)
+	look.mood = PackedFloat32Array([0.0, 0.03, 0.0, 0.0, 0.18, 0.45])
+	wear(boss, look)
+	floor_y = 0.0
+	v._subjects = [boss]
+
+
+func _make_table() -> Node3D:
+	var m := ArenaBowl.METER
+	var out := Node3D.new()
+	var cloth := Props._finish(Color("#0C0D10"))
+	var dark := Props._finish(Color("#17191E"))
+	Props._box(out, Vector3(2.3, 0.04, 0.74) * m, dark, Vector3(0, 0.76, 0) * m)
+	Props._box(out, Vector3(2.3, 0.74, 0.03) * m, cloth, Vector3(0, 0.37, -0.355) * m)
+	# Dois monitores deitados, de costas para a câmera, e a garrafa d'água.
+	for x: float in [-0.62, 0.66]:
+		var screen := Props._box(out, Vector3(0.46, 0.27, 0.025) * m, dark, Vector3(x, 0.90, -0.12) * m)
+		screen.rotation.x = -0.35
+	Props._box(out, Vector3(0.065, 0.20, 0.065) * m, Props._finish(Color("#9FB8C8")), Vector3(0.27, 0.88, 0.05) * m)
+	return out
+
+
+func _lens_table(dt: float, cut: bool) -> void:
+	var boss: Dictionary = v._cast.get(_boss, {})
+	if boss.is_empty() or not boss.has("spots"):
+		return
+	var p: PackedVector3Array = boss.spots[0]
+	if cut:
+		# De lado, pelo corredor entre a plataforma e a primeira fila, na mesma linha das mesas de trabalho.
+		_yaw = deg_to_rad(-90.0 + (74.0 if _flip else -74.0))
+	_yaw += dt * 0.03 * (1.0 if _flip else -1.0)
+	v._cam.fov = 37.0
+	var mid := (p[P.HIP] * FLAT) + Vector3.UP * (v._bowl.ground + 4.9)
+	roams = true
+	shoot(PackedVector3Array([p[P.HEAD] + Vector3.UP * 0.9, p[P.EL], p[P.EL + 1], p[P.HIP] + Vector3.UP * 0.2]), mid, eye(_yaw, 0.03), 0.4, 3.0, dt, cut, 8.0)
+	roams = false
+
+
 func lens(dt: float, cut: bool) -> void:
-	var n := 0 if shot() == "respeito" else 1
+	var n: int = ["respeito", "locutor", "mesa"].find(shot())
 	if n != _last:
 		_last = n
 		cut = true
@@ -157,6 +207,9 @@ func lens(dt: float, cut: bool) -> void:
 		for p: PackedVector3Array in [pa, pb]:
 			list.append_array(PackedVector3Array([p[P.EL], p[P.EL + 1], p[P.HIP]]))
 		shoot(list, mid + Vector3.UP * (5.0 if not narrow else 4.8), eye(_yaw, 0.015), 0.5, 2.4, dt, cut, 11.0)
+		return
+	if n == 2:
+		_lens_table(dt, cut)
 		return
 	var who: Dictionary = v._cast.get(v.brain.announcer, {})
 	if who.is_empty() or not who.has("spots"):

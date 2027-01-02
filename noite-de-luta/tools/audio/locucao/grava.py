@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Grava as falas da cabine (falas.txt) e os sobrenomes, e monta os bancos do jogo. Leia o LEIAME.md.
 
+python3 grava.py --lingua=pt --motor=qwen --modelos=PASTA --tmp=PASTA [--nomes]     português: vozes de vozes/, em lotes
+python3 grava.py --lingua=en --tmp=PASTA --semeia                                   tira do banco do jogo os trechos já gravados
 python3 grava.py --lingua=pt --modelos=PASTA --tmp=PASTA [--parte=0/2] [--nomes]   grava os trechos que faltam
 python3 grava.py --lingua=pt --tmp=PASTA --junta                                   monta assets/audio/voz/cabine/
 """
@@ -158,6 +160,103 @@ def grava(a):
             print(f"{nota:.2f}\t{voz}\t{len(y)/SR:.2f}\t{texto}\t{ouviu}", flush=True)
 
 
+# Português (4.63): duas pessoas que não existem, desenhadas por descrição no Qwen3-TTS (Apache 2.0) e repetidas a partir de
+# uma amostra por energia. `texto` é o que a amostra diz.
+AMOSTRAS = {
+    (0, 0): ("n0", "Boa noite! Está no ar mais uma luta pra você. A casa está cheia, e os dois já estão prontos no corredor."),
+    (0, 1): ("n1", "Que sequência! Um golpe atrás do outro, e a guarda não segura! Olha o direto, entrou limpo!"),
+    (0, 2): ("n2", "Acabou! Acabou! É nocaute! Que coisa espetacular! Fim de luta!"),
+    (1, 0): ("c0", "Repara nos pés. É ali que a luta começa a ser ganha. Nesse nível, um erro pequeno já custa muito caro."),
+    (1, 1): ("c1", "Meu Deus! O golpe não foi visto chegando! Olha a chance de acabar agora, tem que ir para cima!"),
+    (1, 2): ("c1", "Meu Deus! O golpe não foi visto chegando! Olha a chance de acabar agora, tem que ir para cima!"),
+}
+LOTE = 12
+
+
+def _mp3(alvo, y):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libmp3lame", "-b:a", "32k",
+                    "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", str(alvo)], input=y.astype("float32").tobytes(), check=True)
+
+
+def grava_qwen(a):
+    """Lotes da mesma voz e energia, do mais curto ao mais comprido; cada trecho é ouvido pelo Whisper e refeito até três vezes."""
+    import numpy as np, torch
+    from faster_whisper import WhisperModel
+    from qwen_tts import Qwen3TTSModel
+    from scipy.signal import resample
+    torch.set_num_threads(a.nucleos)
+    (Path(a.tmp) / a.lingua).mkdir(parents=True, exist_ok=True)
+    i, n = map(int, a.parte.split("/"))
+    todas = [t for t in list(dict.fromkeys(tarefas(a.lingua, a.nomes)))[i::n] if not arq(a.tmp, a.lingua, *t).exists()]
+    m = Qwen3TTSModel.from_pretrained(a.modelos, device_map="cpu", dtype=torch.float32)
+    ouvido = WhisperModel(a.ouvido, device="cpu", compute_type="int8", cpu_threads=a.nucleos)
+    jeito = {}
+
+    def voz_de(k):
+        nome, texto = AMOSTRAS[k]
+        if nome not in jeito:
+            d = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(AQUI / "vozes" / f"{nome}.mp3"), "-ac", "1", "-ar", "24000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+            jeito[nome] = m.create_voice_clone_prompt(ref_audio=(np.frombuffer(d, "float32").copy(), 24000), ref_text=texto)
+        return jeito[nome]
+
+    def confere(x, sr, texto):
+        y = np.pad(resample(x, int(len(x) * 16000 / sr)).astype("float32"), 6000)
+        seg, _ = ouvido.transcribe(y, language=a.lingua, beam_size=2, initial_prompt="Narração de uma luta de MMA.")
+        ouviu = " ".join(s.text for s in seg)
+        return difflib.SequenceMatcher(None, chave(texto), chave(ouviu)).ratio(), ouviu.strip()
+
+    melhor, falta = {}, todas
+    for volta in range(3):
+        grupos = {}
+        for t in falta:
+            grupos.setdefault((t[1], t[2]), []).append(t)
+        torch.manual_seed(7 + volta)
+        for k, lista in grupos.items():
+            lista.sort(key=lambda t: len(t[0]))
+            for c in range(0, len(lista), LOTE):
+                lote = lista[c:c + LOTE]
+                # Doze amostras por segundo: o teto evita que um trecho curto siga falando sozinho.
+                teto = int(30 + 1.25 * max(len(t[0]) for t in lote))
+                ws, sr = m.generate_voice_clone(text=[t[0] for t in lote], language=["Portuguese"] * len(lote), voice_clone_prompt=voz_de(k), max_new_tokens=teto)
+                for t, x in zip(lote, ws):
+                    x = np.asarray(x, "float32")
+                    if len(x) < 0.25 * sr or np.abs(x).max() < 0.02:
+                        continue
+                    nota, ouviu = confere(x, sr, t[0])
+                    # Sobrenome o Whisper escreve do jeito dele: ali basta não ser comprido demais.
+                    if a.nomes:
+                        nota = 1.0 if len(x) / sr < 0.9 + 0.10 * len(t[0]) else 0.5
+                    if t in melhor and melhor[t] >= nota:
+                        continue
+                    melhor[t] = nota
+                    _mp3(arq(a.tmp, a.lingua, *t), acaba(x, sr, 1.0, [1.3, 1.6, 2.0][t[2]]))
+                    print(f"{volta}\t{nota:.2f}\t{t[1]}{t[2]}\t{len(x)/sr:.2f}\t{t[0]}\t{ouviu}", flush=True)
+        falta = [t for t in falta if melhor.get(t, 0.0) < 0.86]
+        if not falta:
+            break
+    print("FIM", len(todas), "trechos;", len(falta), "abaixo da nota:", [t[0] for t in falta], flush=True)
+
+
+def semeia(a):
+    """Os trechos que o jogo já tem voltam para o TMP: uma fala nova não pede gravar o idioma inteiro de novo."""
+    (Path(a.tmp) / a.lingua).mkdir(parents=True, exist_ok=True)
+    dados, doc = (SAIDA / f"{a.lingua}.bin").read_bytes(), json.loads((SAIDA / f"{a.lingua}.json").read_text("utf8"))
+    n = 0
+    for k, v in doc["falas"].items():
+        for t in v["t"]:
+            for lado, p in partes(t["s"], a.lingua).items():
+                arq(a.tmp, a.lingua, p, v["v"], v["e"]).write_bytes(dados[t[lado][0]:t[lado][0] + t[lado][1]])
+                n += 1
+    for grupo, arquivo in (("gerados", a.lingua), ("reais", "reais_" + a.lingua)):
+        dados, doc = (SAIDA / f"{arquivo}.bin").read_bytes(), json.loads((SAIDA / f"{arquivo}.json").read_text("utf8"))
+        for nome in (AQUI / f"nomes_{grupo}.txt").read_text("utf8").split("\n"):
+            c = doc["nomes"].get(chave(nome)) if nome.strip() else None
+            if c:
+                arq(a.tmp, a.lingua, nome.strip() + "!", 0, 1).write_bytes(dados[c[0]:c[0] + c[1]])
+                n += 1
+    print(a.lingua, n, "trechos")
+
+
 def junta(a):
     SAIDA.mkdir(parents=True, exist_ok=True)
     def banco(nome):
@@ -193,5 +292,6 @@ def junta(a):
 p = argparse.ArgumentParser()
 p.add_argument("--lingua", required=True); p.add_argument("--modelos", default="."); p.add_argument("--tmp", required=True)
 p.add_argument("--parte", default="0/1"); p.add_argument("--nomes", action="store_true"); p.add_argument("--junta", action="store_true"); p.add_argument("--parcial", action="store_true")
+p.add_argument("--motor", default=""); p.add_argument("--semeia", action="store_true"); p.add_argument("--ouvido", default="small"); p.add_argument("--nucleos", type=int, default=4)
 a = p.parse_args()
-junta(a) if a.junta else grava(a)
+junta(a) if a.junta else semeia(a) if a.semeia else grava_qwen(a) if a.motor == "qwen" else grava(a)

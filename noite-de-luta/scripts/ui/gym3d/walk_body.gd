@@ -1,12 +1,16 @@
 extends RefCounted
 ## Uma pessoa inteira fora da luta: anda, espera, conversa, treina. Usa o mesmo corpo, o mesmo rosto e a mesma
 ## captura de movimento do combate. A raiz fica no piso e o corpo em repouso olha para +X.
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 ## Unidades do corpo por metro.
-const M := 4.08
+const M := ArenaBowl.METER
+## Qual das esperas gravadas (Cena3D.WAITS) é a quieta.
+const CALM := 3
 
 var root := Node3D.new()
 var rig: Rig2D
@@ -42,6 +46,11 @@ var chest_at := Vector3.ZERO
 var hands := [Vector3.ZERO, Vector3.ZERO]
 var feet := [Vector3.ZERO, Vector3.ZERO]
 
+## De que mundo ele vem; vazio = a carreira aberta.
+var house: GameWorld
+var _who: Fighter
+var _garb: Array = []
+var _light := false
 var _moved := 0.0
 var _still := 1.0
 var _last: Dictionary = {}
@@ -51,26 +60,99 @@ var _look := Vector2.ZERO
 var _tall := 1.0
 var _shade: MeshInstance3D
 var _skip := 0
+## O que a luta deixou no corpo: campos do boneco (bruise, swelling, sheen…), repostos quando ele é refeito.
+var worn := {}
 
 
-## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia),
+## Atleta da carreira. `wear`: "luta" (calção e luvas), "balanca" (calção e mãos limpas), "treino" (camisa da academia), "entrada" (a da noite da luta),
 ## "casa" (roupa de rua).
 func athlete(parent: Node3D, f: Fighter, wear := "treino", tint := Color("#1D1F25"), accent := Color("#D20A0A"), print := "") -> void:
 	fid = f.id
 	label = f.display_name()
-	rig = Studio._studio_rig(null, f, -1)
+	_who = f
+	_garb = [wear, tint, accent, print]
+	_light = Human3D.reduce
 	_tall = clampf(f.height_cm / 179.0, 0.86, 1.14)
-	if wear not in ["luta", "balanca"]:
-		rig.outfit = "walk"
-		rig.walk_top = 2 if wear == "treino" else 1
-		rig.shirt = tint
-		rig.trim = accent
-		rig.walk_name = print
+	# O rosto 3D sai do retrato dele. Na primeira vez a leitura leva um instante e o corpo é refeito quando ela chega.
+	HumanPortrait.ensure(f, _from_world(), _refit)
+	_dress()
 	_mount(parent)
-	if wear == "balanca" and body.glove_mat != null:
+	_bare_hands()
+	_hold("")
+
+
+## O atleta com a roupa pedida.
+func _dress() -> void:
+	rig = Studio._studio_rig(_from_world(), _who, -1)
+	if String(_garb[0]) not in ["luta", "balanca"]:
+		rig.outfit = "walk"
+		# 1 camiseta, 2 moletom (o mesmo número no 3D e no editor).
+		rig.walk_top = 1 if String(_garb[0]) in ["treino", "entrada"] else 2
+		rig.shirt = _garb[1]
+		rig.trim = _garb[2]
+		rig.walk_name = _garb[3]
+		if String(_garb[0]) == "treino":
+			rig.tee_look = TeamKit.gym(String(_garb[3]), "", 0.1 + 0.5 * fmod(_who.id * 0.37, 1.0))
+			# A marca que comprou a camisa de treino dele entra no lugar da de casa.
+			var own := Brands.on_shirt(_from_world(), _who, "treino")
+			if own != "":
+				rig.tee_look["marks"] = [own, own]
+		elif String(_garb[0]) == "entrada":
+			rig.tee_look = TeamKit.walk(_from_world(), _who, "")
+
+
+## Na balança não tem luva.
+func _bare_hands() -> void:
+	if String(_garb[0]) == "balanca" and body.glove_mat != null:
 		for piece in body.skel.get_children():
 			if piece is MeshInstance3D and (piece as MeshInstance3D).material_override == body.glove_mat:
 				(piece as MeshInstance3D).visible = false
+
+
+## O retrato acabou de ser lido: o mesmo corpo, na mesma pose, agora com o rosto certo.
+func _refit() -> void:
+	if not is_instance_valid(root) or root.is_queued_for_deletion() or body == null:
+		return
+	var old: Array = [body.skel]
+	if locks != null:
+		old.append(locks.loose)
+		old.append_array(locks.knots)
+	_hands = {}
+	var was := Human3D.reduce
+	Human3D.reduce = _light
+	_dress()
+	_flesh()
+	Human3D.reduce = was
+	_bare_hands()
+	_hold(_worn)
+	for piece: Variant in old:
+		if piece is Node:
+			(piece as Node).queue_free()
+	if not _last.is_empty():
+		_lay(_last)
+
+
+## Já dá para montar com o rosto do retrato? Quem não tem retrato para ler também responde sim.
+static func studied(f: Fighter, w: GameWorld = null) -> bool:
+	var at := w if w != null else _career()
+	return f == null or at == null or HumanPortrait.ensure(f, at) or not HumanPortrait.usable(f, at) or HumanPortrait._missed.has(HumanPortrait.key_of(f, at))
+
+
+## Vai lendo em segundo plano o rosto de quem aparece a seguir, um por vez.
+static func study(list: Array) -> void:
+	for f: Fighter in list:
+		if f != null:
+			HumanPortrait.ensure(f, _career())
+
+
+func _from_world() -> GameWorld:
+	return house if house != null else _career()
+
+
+## O mundo da carreira: é por ele que o corpo encontra o mesmo rosto do retrato.
+static func _career() -> GameWorld:
+	var box := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"GameManager")
+	return box.get(&"world") as GameWorld if box != null else null
 
 
 ## Quem já tem corpo e roupa prontos (o dirigente da casa).
@@ -93,7 +175,8 @@ func person(parent: Node3D, look: Dictionary, wear := "tecnico", tint := Color("
 	rig.skin = rig.face.skin
 	rig.hair = rig.face.hair
 	rig._read_face()
-	rig.dress_staff(wear)
+	# Parente e gente da mesa usam camisa polo e calça; quem entrega medalha, terno.
+	rig.dress_staff(String({"casa": "auxiliar", "oficial": "auxiliar", "terno": "promotor"}.get(wear, wear)))
 	_tall = clampf(float(look.get("height", 166 if extra.fem else 177)) / 179.0, 0.55, 1.12)
 	rig.height_k = 1.0
 	rig.shirt = tint
@@ -104,13 +187,29 @@ func person(parent: Node3D, look: Dictionary, wear := "tecnico", tint := Color("
 func _mount(parent: Node3D) -> void:
 	parent.add_child(root)
 	root.scale = Vector3.ONE * _tall
-	rig.dir = 1.0
-	u = float(rig.joints(0.0, 0.0, 1.0).U)
+	_flesh()
 	clock = float(rig.manner.get("phase", 0.0)) * 7.0
 	wait = absi(int(rig.face.get("seed", 0))) % 4
+	_ground_shade()
+
+
+func _flesh() -> void:
+	rig.dir = 1.0
+	# No 3D o lado de perto é a direita do corpo: a base troca de sinal, como na luta (`spatial_view`).
+	rig.southpaw = not rig.southpaw
+	u = float(rig.joints(0.0, 0.0, 1.0).U)
 	body = Human3D.make(rig, root)
 	locks = HumanLocks.make(rig, root)
-	_ground_shade()
+	mark_up()
+
+
+## Veste as marcas de `worn`.
+func mark_up() -> void:
+	if worn.is_empty():
+		return
+	for key: String in worn:
+		rig.set(key, worn[key])
+	body.damage([], 0)
 
 
 ## Sombra de contato: lê o peso no piso em qualquer nível de gráfico.
@@ -169,6 +268,15 @@ func perform(name: String, data := {}, keep := false) -> void:
 	act = name
 	act_t = 0.0
 	act_data = data
+
+
+## Espera calma, de quem está numa conversa: sai do trecho gravado em que a pessoa se alonga e se abaixa.
+func settle() -> void:
+	if wait == CALM:
+		return
+	wait = CALM
+	_from = _last
+	_blend = 0.0
 
 
 ## Um quadro. `go`: velocidade no piso (unidades por segundo), já com colisão resolvida.
@@ -301,20 +409,37 @@ func _lay(p: Dictionary) -> void:
 	_shade.scale = Vector3(4.4 + 2.4 * low, 1.0, 3.4 + 0.4 * low)
 
 
-var _mitts: MeshInstance3D
+const Wrap := preload("res://scripts/ui/fight2d/hand_wrap_3d.gd")
+const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
+## O que já foi vestido nas mãos ("bandagem", "mma", "boxe") e o que está à vista.
+var _hands := {}
+var _worn := ""
 
 
-## Luvas de treino por cima da roupa da academia. A malha sai da própria mão, uma vez só.
-func gloves(on: bool) -> void:
-	if _mitts == null and on:
-		var d := HumanData.get_one()
-		var dress := HumanDress.new(body, rig)
-		var skin := body._surface(d, "body", body.shape_pos, body._normals_of(d, body.shape_pos, ["body"]))
-		var m := ArrayMesh.new()
-		body._layer(m, dress.mitts(skin, d), [])
-		_mitts = body._instance(m, dress.glove())
-	if _mitts != null:
-		_mitts.visible = on
+## Luvas de treino por cima da roupa da academia: a de boxe, com tira, para bater saco, pera e manopla; a aberta para chute e
+## queda. Sem luva, quem treina fica de bandagem. Cada malha sai da própria mão, uma vez só.
+func gloves(on: bool, boxing := false) -> void:
+	_hold("" if not on else ("boxe" if boxing else "mma"))
+
+
+func _hold(what: String) -> void:
+	_worn = what
+	var show := what if what != "" else ("bandagem" if _who != null and String(_garb[0]) == "treino" else "")
+	if show != "" and not _hands.has(show):
+		match show:
+			"bandagem":
+				_hands[show] = Wrap.wear(body, rig)
+			"boxe":
+				_hands[show] = BoxingKit.new().bag_gloves(body, rig)
+			_:
+				var d := HumanData.get_one()
+				var dress := HumanDress.new(body, rig)
+				var skin := body._surface(d, "body", body.shape_pos, body._normals_of(d, body.shape_pos, ["body"]))
+				var m := ArrayMesh.new()
+				body._layer(m, dress.mitts(skin, d), [])
+				_hands[show] = body._instance(m, dress.glove())
+	for k: String in _hands:
+		(_hands[k] as MeshInstance3D).visible = k == show
 
 
 func leave() -> void:

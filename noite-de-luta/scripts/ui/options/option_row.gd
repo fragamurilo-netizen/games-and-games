@@ -5,8 +5,9 @@ extends TapedButton
 ## A linha escolhida ganha a fita; a frase que explica o ajuste vai para o pé da página (OptionList).
 
 signal selected(row: OptionRow)
+signal unfolded(row: OptionRow)
 
-enum Kind { PICK, GAUGE, GO }
+enum Kind { PICK, GAUGE, GO, FOLD }
 
 const TICKS := 10
 
@@ -17,6 +18,21 @@ var kind := Kind.PICK
 var values: Array = []
 var index := 0
 var level := 0
+## Quanto o item pesa no aparelho com o valor de agora, de 0 a 3. -1 não mostra.
+var weight := -1:
+	set(v):
+		if weight != v:
+			weight = v
+			queue_redraw()
+## Mudado pela pessoa: o nível geral não manda mais nele.
+var own := false:
+	set(v):
+		if own != v:
+			own = v
+			queue_redraw()
+## FOLD: o assunto está aberto, e estas são as linhas dele.
+var opened := false
+var kids: Array[OptionRow] = []
 var _act := Callable()
 var _at := -1.0
 
@@ -56,6 +72,17 @@ static func go(name_: String, act: Callable, note := "", now := "") -> OptionRow
 	r.hint = note
 	r.values = [[0, now]]
 	r._act = act
+	r._tell()
+	return r
+
+
+## Um assunto que abre no lugar. `now` resume o que tem dentro; quem chama põe as linhas em `kids`.
+static func fold(name_: String, open: bool, now := "") -> OptionRow:
+	var r := OptionRow.new()
+	r.kind = Kind.FOLD
+	r.title = name_
+	r.values = [[0, now]]
+	r.opened = open
 	r._tell()
 	return r
 
@@ -101,6 +128,9 @@ func nudge(dir: int) -> void:
 	match kind:
 		Kind.GO:
 			return
+		Kind.FOLD:
+			if opened != (dir > 0):
+				unfold(dir > 0)
 		Kind.GAUGE:
 			_set_level(level + dir * 10)
 		_:
@@ -110,6 +140,15 @@ func nudge(dir: int) -> void:
 			Sfx.click()
 			_tell()
 			_act.call(values[index][0])
+
+
+func unfold(on: bool) -> void:
+	opened = on
+	for row in kids:
+		row.visible = on
+	Sfx.click()
+	_tell()
+	unfolded.emit(self)
 
 
 func _set_level(to: int) -> void:
@@ -152,6 +191,9 @@ func _tapped() -> void:
 	if kind == Kind.GO:
 		Sfx.click()
 		_act.call()
+		return
+	if kind == Kind.FOLD:
+		unfold(not opened)
 		return
 	if x < 0.0:
 		if kind == Kind.PICK:
@@ -204,8 +246,17 @@ func _draw() -> void:
 	var box := _value_box()
 	var mid := size.y * 0.5
 	var px := 22 if AppSettings.only_3d() else 24
+	if kind == Kind.FOLD:
+		_draw_fold(ink, mid, px)
+		return
 	var room := size.x - (box.size.x + 14.0 if kind != Kind.GO or value_name() != "" else 0.0)
-	write(title, Rect2(0, 0, room, size.y), px, 640.0, ink, HORIZONTAL_ALIGNMENT_LEFT)
+	var bars := 30.0 if weight >= 0 else 0.0
+	var said := write(title, Rect2(0, 0, room - bars, size.y), px, 640.0, ink, HORIZONTAL_ALIGNMENT_LEFT)
+	if weight >= 0:
+		# Três barras que enchem com o que o item pesa agora.
+		for i in 3:
+			var tall_ := 7.0 + i * 5.0
+			draw_rect(Rect2(roundf(said + 12.0 + i * 6.0), roundf(mid + 8.5 - tall_), 4.0, tall_), ink if i < weight else Color(ink, 0.24))
 	if kind == Kind.GO:
 		if value_name() != "":
 			write(value_name(), box, px, 560.0, Color(ink, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
@@ -232,6 +283,22 @@ func _draw() -> void:
 		var left := inner.get_center().x - (w + 3.0) * values.size() * 0.5
 		for i in values.size():
 			draw_rect(Rect2(roundf(left + i * (w + 3.0)), mid + px * 0.62, roundf(w), 3.0), ink if i == index else Color(ink, 0.28))
+	if own:
+		# O traço de fita vermelha marca o que é seu, como no nome do atleta da casa no card.
+		var span := minf(inner.size.x, Fonts.cut(780.0, 88.0).get_string_size(value_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+		TapeBox.paint(get_canvas_item(), Rect2(inner.get_center().x - span * 0.5, mid + px * (0.36 if many else 0.5), span, 4.0),
+			Color.WHITE if _grow > 0.0 else UIColors.L_RED, 2.0, 0.0, 0.0, false)
+
+
+func _draw_fold(ink: Color, mid: float, px: int) -> void:
+	if _grow <= 0.0:
+		draw_rect(Rect2(0, 0, size.x, 1.0), Color(ink, 0.2))
+	var wide := PosterLabel.print_line(self, Rect2(0, 0, size.x * 0.62, size.y), title.to_upper(), roundi(px * 1.18), ink, 104.0)
+	if value_name() != "":
+		write(value_name(), Rect2(wide + 16.0, 0, size.x - wide - 56.0, size.y), px - 2, 560.0, Color(ink, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	var at := Vector2(size.x - 15.0, mid)
+	var up := -1.0 if opened else 1.0
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, 5.0 * up), at + Vector2(-8, -4.0 * up), at + Vector2(8, -4.0 * up)]), Color(ink, 0.85))
 
 
 func _arrow(at: Vector2, dir: float, tint: Color) -> void:

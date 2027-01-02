@@ -24,7 +24,7 @@ const FACE_BINS := ["rostos3d", "peles3d", "moldes_rosto"]
 const REMOVE := ["data/mods/mundo_real.json",
 	# Os elencos prontos guardam o nome de origem de cada um. A cópia grava o dela (tools/elencos.gd), já dos dados trocados.
 	"data/world/elencos_real.bin", "data/world/elencos_ficticio.bin",
-	"assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc", "assets/ui/menu/campeoes.png", "assets/ui/menu/estrelas.png",
+	"assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc",
 	"assets/ui/menu/alex-pereira.jpg", "assets/ui/menu/alex-cinturoes.jpg", "assets/ui/menu/ilia-topuria.jpg", "assets/ui/menu/kayla-harrison.jpg",
 	"assets/ui/menu/FONTES.md",
 	"assets/audio/voz/cabine/reais_pt.bin", "assets/audio/voz/cabine/reais_en.bin", "assets/audio/voz/cabine/reais_es.bin",
@@ -50,7 +50,8 @@ const TRADE := {
 	"T-Mobile Center":"Fountain Center", "Frost Bank Center":"Mission Center", "State Farm Arena":"Peachtree Hall", "Moody Center":"Barton Center",
 	"Golden 1 Center":"River City Center", "Paycom Center":"Red Dirt Center", "KFC Yum! Center":"Derby City Center", "Spectrum Center":"Queen City Center",
 	"VyStar Veterans Memorial Arena":"St. Johns Arena", "Rogers Arena":"Burrard Arena", "Canada Life Centre":"Prairie Centre", "RAC Arena":"Swan River Arena",
-	"Galaxy Arena":"Cotai Hall", "ABHA Arena":"Arena da Baía", "anb Arena":"Arena Najd",
+	"Galaxy Arena":"Cotai Hall", "ABHA Arena":"Arena da Baía", "anb Arena":"Arena Najd", "Crystal Hall":"Caspian Hall",
+	"Belgrade Arena":"Sava Hall", "Shanghai Indoor Stadium":"Xuhui Hall",
 	"MGM Grand":"Strip Garden", "Ginásio do Ibirapuera":"Ginásio do Parque", "Ibirapuera":"Ginásio do Parque", "Brave":"Dune", "Arquivo Sherdog":"Arquivo", "Jeunesse Arena":"Arena da Barra",
 	"ESPN+":"Canal Luta+", "ESPN":"Canal Luta", "Paramount+":"Stream Luta", "Paramount":"Stream Luta", "DAZN":"Stream Luta", "UFCStats":"Arquivo", "Sherdog":"Arquivo", "Tapology":"Arquivo",
 	"Venum":"Kombo", "Monster Energy":"Volt Energia", "Crypto.com":"Cofre", "Reebok":"Kombo", "Deezer":"internet", "Zuffa":"a direção", "Endeavor":"a direção", "WSOF":"liga anterior",

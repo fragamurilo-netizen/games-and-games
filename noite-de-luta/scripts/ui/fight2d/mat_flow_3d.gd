@@ -463,7 +463,25 @@ func _cast(raw: PackedVector3Array, nudge: Array) -> Array:
 					else:
 						_hand(i, s, b, src, pts, pass_n == 1, float(nudge[i][3][s]) * calm)
 						pts[i] = _arm(i, s, b, pts[i])
+	_rest_on_mat(out, pts)
 	return out
+
+
+## Ninguém boia: nos corpos destes atletas a dupla gravada podia ficar um palmo acima da lona. Os dois descem juntos até o
+## ponto mais baixo encostar, sem mudar quem encosta em quem.
+func _rest_on_mat(out: Array, pts: Array) -> void:
+	var air := INF
+	for i in 2:
+		for j in LooseBody.COUNT:
+			air = minf(air, (pts[i] as PackedVector3Array)[j].y - LooseBody.RADIUS[j] * _build[i].u)
+	if air <= 0.0:
+		return
+	for i in 2:
+		var b: Stance = out[i]
+		b.hip.y -= air
+		for s in 2:
+			b.hand[s].y -= air
+			b.foot[s].y -= air
 
 
 ## Dois peitos da grossura destes atletas onde a gravação tinha dois corpos finos: um abre espaço para o outro, para o lado
@@ -782,8 +800,8 @@ func _squeeze(out: Array) -> void:
 				spot = at
 	var skin := 0.0 if spot.y < 0.05 else 0.55 * _build[_prey].u
 	var out_of := (mine[SH + hand] - spot).normalized()
-	prey.hand[hand] = prey.hand[hand].lerp(spot + out_of * skin + (out_of + Vector3.UP) * FightStage2D._tap_distance(_tap) * 1.6, smoothstep(0.0, 0.12, _tap))
-	prey.open[hand] = 0.9
+	prey.hand[hand] = prey.hand[hand].lerp(spot + out_of * skin + (out_of + Vector3.UP) * FightStage2D._tap_distance(_tap) * 1.6, _tap_on)
+	prey.open[hand] = lerpf(prey.open[hand], 0.9, _tap_on)
 
 
 ## Na pegada gravada quem está preso só esperneia com a perna que não está enroscada no outro.
@@ -795,7 +813,7 @@ func _suffer(bodies: Array, t: float) -> void:
 	var b := (bodies[i] as Stance).mixed(bodies[i], 1.0)
 	var u := _build[i].u
 	var foe: PackedVector3Array = shown[1 - i]
-	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else 0.4)
+	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * lerpf(1.0, 0.4, _tap_on)
 	if foe.size() > TO + 1 and _take == null:
 		for s in 2:
 			var near := INF

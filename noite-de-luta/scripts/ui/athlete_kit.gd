@@ -121,29 +121,20 @@ static func method_row(caption: String, n: int, total: int, _color := Color(0, 0
 	return v
 
 
-## O bloco "Estatísticas" da página do atleta: a precisão em barras e uma tabela com os números dele ao lado dos da
-## categoria. Verde e vermelho só marcam quem foge da média.
-static func stats_card(w: GameWorld, f: Fighter) -> Control:
-	var card := UIKit.card("Card", UITokens.S3)
-	if f.is_pro():
-		card.add_child(UIKit.section_header("Estatísticas", "Fighter Stats", UIManager.push.bind("fighter_stats", {"id": f.id})))
-	else:
-		card.add_child(UIKit.label("Estatísticas", "Section"))
+## As estatísticas dele impressas ao lado das da categoria: a precisão, o ritmo, as defesas e onde os golpes entram.
+static func stats_sheet(w: GameWorld, f: Fighter) -> Control:
 	var r := CareerStats.rates(f)
 	if int(r["n"]) <= 0:
-		card.add_child(UIKit.label("Sem lutas contadas ainda.", "Muted", true))
-		return UIKit.card_panel(card)
-	var st := CareerStats.ensure(f)
+		return null
 	var d := CareerStats.division_rates(w, f.division)
-	card.add_child(accuracy_block("Precisão de golpes", float(r["acc"]), "Conectados", int(st["sl"]), "Desferidos", int(st["sa"])))
-	card.add_child(accuracy_block("Precisão de quedas", float(r["tdacc"]), "Aplicadas", int(st["td"]), "Tentadas", int(st["ta"])))
-	# [chave, rótulo, formato, sentido] (1 = mais é melhor, -1 = menos é melhor, 0 = neutro)
+	# [chave, rótulo, formato]
 	var lines := [
-		["slpm", "Golpes certos por minuto", "dec", 1], ["sapm", "Golpes sofridos por minuto", "dec", -1],
-		["td15", "Quedas a cada 15 min", "dec", 1], ["sub15", "Finalizações tentadas a cada 15 min", "dec", 1],
-		["def", "Defesa de golpes", "pct", 1], ["tddef", "Defesa de quedas", "pct", 1],
-		["kd", "Knockdowns por luta", "dec", 1], ["ctrl15", "Controle a cada 15 min", "time", 1],
-		["avg_t", "Tempo médio de luta", "time", 0], ["n", "Lutas contadas", "int", 0],
+		["acc", "Precisão", "pct"], ["slpm", "Golpes por minuto", "dec"],
+		["sapm", "Sofridos por minuto", "dec"], ["def", "Defesa de golpes", "pct"],
+		["tdacc", "Quedas certas", "pct"], ["td15", "Quedas em 15 min", "dec"],
+		["tddef", "Defesa de quedas", "pct"], ["ctrl15", "Controle em 15 min", "time"],
+		["sub15", "Finaliz. em 15 min", "dec"], ["kd", "Knockdowns", "dec"],
+		["avg_t", "Tempo de luta", "time"],
 	]
 	var fmt := func(v: float, kind: String) -> String:
 		match kind:
@@ -151,96 +142,30 @@ static func stats_card(w: GameWorld, f: Fighter) -> Control:
 				return Fmt.percent(v)
 			"time":
 				return Fmt.elapsed(v)
-			"int":
-				return str(int(v))
 		return Fmt.dec(v, 2)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override(&"h_separation", 18)
-	grid.add_theme_constant_override(&"v_separation", 10)
-	for head: String in ["", f.short_name(), "Categoria"]:
-		var hl := UIKit.label(head, "Small")
-		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		grid.add_child(hl)
+	var rows: Array = []
 	for it: Array in lines:
 		var k := String(it[0])
-		var mine := float(r[k])
-		var mean := ""
-		var col := UIColors.TEXT
-		if d.has(k) and String(it[2]) != "int":
-			var avg := float(d[k])
-			mean = fmt.call(avg, String(it[2]))
-			var rel := (mine - avg) / maxf(0.05, absf(avg))
-			if int(it[3]) != 0 and absf(rel) >= 0.1:
-				col = UIColors.GREEN if rel * int(it[3]) > 0.0 else UIColors.RED
-		var name_ := UIKit.label(String(it[1]), "", true)
-		name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(name_)
-		for cell: Array in [[fmt.call(mine, String(it[2])), "Value", col], [mean, "Muted", UIColors.MUTED]]:
-			var n := UIKit.colored(String(cell[0]), cell[2], String(cell[1]))
-			n.add_theme_font_override(&"font", DataTable.tabular_font())
-			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			grid.add_child(n)
-	card.add_child(grid)
-	# 1.62.0: golpes certos por alvo, com o boneco pintado por região.
+		rows.append([I18n.t(String(it[1])), fmt.call(float(r[k]), String(it[2])), fmt.call(float(d[k]), String(it[2])) if d.has(k) else "–"])
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(PaperSheet.of(PaperTable.make(I18n.t("Por luta"), [f.last, I18n.t("Categoria")], rows).versus()))
+	var spots := target_rows(f)
+	if spots != null:
+		v.add_child(spots)
+	return v
+
+
+## Em que parte do corpo os golpes dele entram; nulo para quem ainda não tem conta.
+static func target_rows(f: Fighter) -> Control:
 	var tg := CareerStats.targets(f)
-	if int(tg[0]) + int(tg[1]) + int(tg[2]) > 0:
-		card.add_child(UIKit.label("Golpes certos por alvo", "H2"))
-		card.add_child(TargetFigure.make(tg))
-	return UIKit.card_panel(card)
-
-
-## O boneco de frente com cabeça, tronco e pernas pintados pela parte dos golpes certos que foi em
-## cada alvo, e ao lado as três linhas com o número e a porcentagem (como a página de atleta das
-## ligas grandes).
-class TargetFigure:
-	extends HBoxContainer
-	var tg: Array = [0, 0, 0]
-	var fig: Control
-
-	static func make(t: Array) -> TargetFigure:
-		var n := TargetFigure.new()
-		n.tg = t
-		n.add_theme_constant_override(&"separation", UITokens.S3)
-		n.fig = Control.new()
-		n.fig.custom_minimum_size = Vector2(84, 150)
-		n.fig.draw.connect(n._draw_fig)
-		n.add_child(n.fig)
-		var v := UIKit.vbox(UITokens.S1)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var tot := maxi(1, int(t[0]) + int(t[1]) + int(t[2]))
-		var names := ["Cabeça", "Corpo", "Pernas"]
-		for i in 3:
-			var row := UIKit.hbox(8)
-			var nm := UIKit.label(names[i], "Body")
-			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(nm)
-			var val := UIKit.label("%d  (%d%%)" % [int(t[i]), int(round(100.0 * float(t[i]) / float(tot)))], "H3")
-			row.add_child(val)
-			v.add_child(row)
-		n.add_child(v)
-		return n
-
-	func _draw_fig() -> void:
-		var tot := maxf(1.0, float(int(tg[0]) + int(tg[1]) + int(tg[2])))
-		var base := UIColors.SURFACE_3
-		var hot := UIColors.ACCENT
-		var cols: Array = []
-		for i in 3:
-			cols.append(base.lerp(hot, clampf(0.25 + 1.1 * float(tg[i]) / tot, 0.0, 1.0)))
-		var w := fig.size.x
-		var cx := w * 0.5
-		# Cabeça
-		fig.draw_circle(Vector2(cx, 16), 13, cols[0])
-		# Tronco e braços
-		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx - 22, 34), Vector2(cx + 22, 34), Vector2(cx + 17, 82), Vector2(cx - 17, 82)]), cols[1])
-		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx - 24, 35), Vector2(cx - 31, 76), Vector2(cx - 25, 78), Vector2(cx - 19, 44)]), cols[1].lerp(base, 0.5))
-		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx + 24, 35), Vector2(cx + 31, 76), Vector2(cx + 25, 78), Vector2(cx + 19, 44)]), cols[1].lerp(base, 0.5))
-		# Pernas
-		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx - 17, 85), Vector2(cx - 2, 85), Vector2(cx - 5, 148), Vector2(cx - 16, 148)]), cols[2])
-		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx + 2, 85), Vector2(cx + 17, 85), Vector2(cx + 16, 148), Vector2(cx + 5, 148)]), cols[2])
+	var total := int(tg[0]) + int(tg[1]) + int(tg[2])
+	if total <= 0:
+		return null
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.label(I18n.t("Onde os golpes entram"), "Section"))
+	for i in 3:
+		v.add_child(method_row(I18n.t(["Cabeça", "Corpo", "Pernas"][i]), int(tg[i]), total))
+	return v
 
 
 ## Os últimos cinco resultados em ordem de data ("VDVVE", o mais novo à direita). O arquivo do UFC
@@ -261,7 +186,7 @@ static func recent_results(w: GameWorld, f: Fighter) -> String:
 	return recent.right(5)
 
 
-## A forma em quadros coloridos, seguida do estilo (linha do ranking).
+## A forma em letras, seguida do estilo (linha do ranking).
 static func form(w: GameWorld, f: Fighter) -> HBoxContainer:
 	var row := UIKit.hbox(4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -275,30 +200,20 @@ static func form(w: GameWorld, f: Fighter) -> HBoxContainer:
 	return row
 
 
-## Quadradinho chapado com a letra do resultado (V verde, D vermelho, E e sem resultado em cinza),
-## o mesmo na forma, no histórico e nos resultados (3.35).
-static func result_square(res: String, px: int = 30) -> PanelContainer:
-	var code := res.left(1)
-	if res in ["NC", "SR"]:
-		code = "–"
-	elif not code in ["V", "D", "E"]:
-		code = "–"
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.L_GREEN if code == "V" else (UIColors.L_LOSS if code == "D" else UIColors.L_DIM)
-	p.add_theme_stylebox_override(&"panel", sb)
-	p.custom_minimum_size = Vector2(px, px)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.tooltip_text = {"V": I18n.t("Vitória"), "D": I18n.t("Derrota"), "E": I18n.t("Empate")}.get(code, I18n.t("Sem resultado"))
-	var l := UIKit.colored(code, Color.WHITE, "Caps")
-	l.add_theme_font_size_override(&"font_size", maxi(14, int(px * 0.6)))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(l)
-	return p
+## V, D ou E; o que não teve vencedor nem empate leva um traço.
+static func result_letter(res: String) -> String:
+	return res.left(1) if res.left(1) in ["V", "D", "E"] else "–"
+
+
+## A letra do resultado em letra de cartaz: vitória em branco cheio, derrota em vermelho, o resto apagado.
+static func result_square(res: String, px: int = 30) -> Control:
+	var code := result_letter(res)
+	var l := PosterLabel.make(code, roundi(px * 1.05), UIColors.TEXT if code == "V" else (UIColors.ink(UIColors.RED) if code == "D" else UIColors.DIM), 96.0, HORIZONTAL_ALIGNMENT_CENTER)
+	l.custom_minimum_size.x = roundi(px * 0.8)
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.tooltip_text = {"V": I18n.t("Vitória"), "D": I18n.t("Derrota"), "E": I18n.t("Empate")}.get(code, I18n.t("Sem resultado"))
+	return l
 
 
 ## Quanto a luta mexeu na posição dele, na lista inteira da categoria (a mesma do "#18" das

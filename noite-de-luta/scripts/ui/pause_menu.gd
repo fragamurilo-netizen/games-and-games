@@ -327,12 +327,23 @@ func _reading(v: VBoxContainer, at: Dictionary) -> void:
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(inner)
 	if body is OptionList:
+		var list := body as OptionList
+		if list.foot != null:
+			v.add_child(UIKit.margin(list.foot, 14, 8, 14, 0))
+		list.unfolded.connect(func(row: OptionRow):
+			await get_tree().process_frame
+			if not is_instance_valid(row) or not is_instance_valid(sc) or not row.opened:
+				return
+			var seen := row.kids.filter(func(k: OptionRow) -> bool: return k.visible)
+			if not seen.is_empty():
+				sc.ensure_control_visible(seen.back())
+			sc.ensure_control_visible(row))
 		_hint = UIKit.label("", "Small", true)
 		_hint.custom_minimum_size.y = 62
 		_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint.add_theme_color_override(&"font_color", UIColors.D_MUTED)
 		v.add_child(UIKit.margin(_hint, 14, 0, 14, 0))
-		(body as OptionList).hinted.connect(func(words: String):
+		list.hinted.connect(func(words: String):
 			if is_instance_valid(_hint):
 				_hint.text = words)
 
@@ -446,11 +457,11 @@ static func options_line(live: Dictionary) -> Dictionary:
 
 
 ## A lista de golpes, aberta na posição em que a luta parou.
-static func moves_line(tab: int, gamepad: bool) -> Dictionary:
+static func moves_line(tab: int, gamepad: bool, first := "") -> Dictionary:
 	var tabs: Array = []
-	for i in ControlGuide.PAGES.size():
+	for i: int in ControlGuide.chapters(first):
 		tabs.append([str(i), ControlGuide.PAGES[i][0]])
-	return {"title": I18n.t("Golpes"), "tabs": tabs, "tab": str(tab),
+	return {"title": I18n.t("Golpes"), "tabs": tabs, "tab": str(tab) if first == "" else String(tabs[0][0]),
 		"page": func(_menu: PauseMenu, key: String) -> Control: return ControlGuide.page(int(key), gamepad)}
 
 

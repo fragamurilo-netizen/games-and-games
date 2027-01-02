@@ -2,6 +2,9 @@ extends "res://tools/ranking_event_layout_runner.gd"
 ## Para --night, use XDG_DATA_HOME=$(mktemp -d /tmp/cage-test.XXXXXX).
 ## godot --resolution 390x844 -s res://tools/design_shots.gd -- --runner=visual_career_runner --out=DIR
 
+const Tela := preload("res://tools/tela.gd")
+
+
 ## A cor em que a letra se apoia: a da caixa, a da fita ou, sem caixa, a da página.
 func _ground(box: StyleBox) -> Color:
 	if box is StyleBoxFlat:
@@ -67,12 +70,13 @@ func _ready() -> void:
 			_check(UIManager.has_modal(), "Agenda da transmissão")
 			UIManager.close_modal()
 		if item[0] == "org":
-			await _tap("Prestígio")
+			await _tap("O que mexe no prestígio")
 			_check(UIManager.has_modal(), "Ajuda do prestígio")
 			UIManager.close_modal()
 	UIManager.goto("talentos", {"ufc":true})
 	await _frames()
-	await _tap("Lendas")
+	UIManager.current().call("_filter", "legends")
+	await _frames()
 	await _capture("lendas")
 	UIManager.push("fighter", {"id":f.id})
 	await _frames()
@@ -88,16 +92,22 @@ func _ready() -> void:
 	await _frames(6)
 	await _tap("Radar")
 	await _capture("radar")
-	var scores := UIManager.current().find_children("RadarScore", "VBoxContainer", true, false)
-	_check(scores.size() > 5 and scores[0].size.x >= 80, "Pontuação visível no Radar")
+	for group: String in ["Em alta", "Merecem chance", "vitórias seguidas"]:
+		_check(Tela.has(UIManager.current(), group), "Radar com " + group)
 	UIManager.current().scroll().scroll_vertical = 99999
 	await _frames()
 	await _capture("hype")
+	await _tap("Onde procurar")
 	await _tap("Fora da liga")
-	await _pick("Feminino")
+	_check(UIManager.current().get("_scope") == "outside", "Radar fora da liga")
+	for d: Dictionary in DataDB.divisions():
+		if d.sex == "f":
+			await _tap(Matchmaker.division_short(String(d.id)))
+			break
+	_check(String(UIManager.current().get("_sex")) == "f", "Radar de uma categoria feminina")
 	await _capture("radar_fora")
 	await _tap("Lista")
-	_check(not UIManager.current().get("_radar"), "Saída do Radar")
+	_check(UIManager.current().get("_view") == "lista", "Saída do Radar")
 	_check(w.rng.state == state, "Radar sem alterar a simulação")
 	UIManager.goto("fighter", {"id":w.champions["M70"]})
 	await _frames(6)
@@ -105,10 +115,16 @@ func _ready() -> void:
 	if night:
 		UIManager.goto("org")
 		await _frames(6)
-		await _tap("Eu mesmo")
-		_check(Org.president(w) != "Dana White", "Mandato pessoal")
-		await _tap("Dana White")
-		_check(Org.president(w) == "Dana White", "Volta à presidência padrão")
+		var chair: OptionRow = null
+		for row: OptionRow in UIManager.current().find_children("*", "OptionRow", true, false):
+			if row.title == I18n.t("Presidente"):
+				chair = row
+		_check(chair != null, "Escolha do presidente")
+		if chair != null:
+			chair.nudge(1)
+			_check(Org.president(w) != "Dana White", "Mandato pessoal")
+			chair.nudge(-1)
+			_check(Org.president(w) == "Dana White", "Volta à presidência padrão")
 		w.week = ev.week
 		UIManager.goto("night", {"id":ev.id})
 		await _frames(6)
@@ -119,7 +135,11 @@ func _ready() -> void:
 		await _frames(10)
 		_check(first.status == "feita" and not UIManager.has_modal(), "Resultado direto no card")
 		await _capture("resultado")
-		await _tap("Detalhes")
+		for row: BaseButton in UIManager.current().find_children("*", "BaseButton", true, false):
+			if row is CardBill.Row and row.accessibility_name.contains(w.fighter(first.a).short_name()) and row.accessibility_name.contains(w.fighter(first.b).short_name()):
+				row.pressed.emit()
+				break
+		await _frames(4)
 		_check(UIManager.has_modal(), "Detalhes opcionais da luta")
 		await _capture("detalhes")
 		UIManager.close_modal()
@@ -131,11 +151,11 @@ func _ready() -> void:
 		await _capture("ultima")
 		await _tap("Última luta")
 		await _frames(8)
+		_check(UIManager.current().scroll().scroll_vertical > 0, "Acesso direto à lista")
 		var label := UIManager.current().find_child("FightEventTitle", true, false) as Label
 		_check(label != null and " vs. " in label.text and label.get_visible_line_count() > 0, "Nome do evento na ficha")
 		var loaded := Fighter.from_dict(athlete.to_dict())
 		_check(loaded.history.back().get("bill", "") == RealOrgs.title_of(w, ev), "Nome gravado no histórico")
-		_check(UIManager.current().scroll().scroll_vertical > 0, "Acesso direto à lista")
 		await _capture("historico")
 		UIManager.push("fight", {"bout": first.id, "spectator": true})
 		await _frames(8)

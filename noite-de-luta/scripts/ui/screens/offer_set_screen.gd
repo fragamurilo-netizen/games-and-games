@@ -29,6 +29,7 @@ func refresh() -> void:
 	var list: Array = [[I18n.t("Recusar todas"), "GhostButton", func():
 		# 4.30: recusar não tem volta, então pede um segundo toque, como na proposta e na caixa.
 		UIManager.confirm("Recusar todas as propostas?", f.display_name(), "Recusar todas", func():
+			Memoria.recusou(w, lot[0])
 			for o: Dictionary in lot:
 				w.offers.erase(o)
 			GameManager.save_now()

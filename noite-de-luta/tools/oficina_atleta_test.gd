@@ -1,12 +1,13 @@
 extends SceneTree
 ## As criações da Oficina num atleta: vestir, gravar no save, ler de volta, passar para outro e devolver o que
-## ele tinha. Vale para os cinco tipos que moram no atleta (Workshop.WORN); o rosto ganha provas a mais, porque
-## é lido pelo retrato, pelo desenho e pela cabeça da luta 3D.
+## ele tinha. Vale para os tipos que moram no atleta (Workshop.WORN); o rosto ganha provas a mais, porque é lido
+## pelo retrato, pelo desenho e pela cabeça da luta 3D, e o corpo também, porque leva as proporções de quem o emprestou.
 ## godot --headless --path . --script res://tools/oficina_atleta_test.gd
 
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 const Casting := preload("res://scripts/generation/portrait_cast.gd")
 const Sample := preload("res://tools/career_editor_probe.gd")
+const Preset := preload("res://scripts/systems/athlete_preset.gd")
 
 const BONES := ["face_shape", "chin_type", "eye_shape", "eye_i", "nose_type", "mouth_type", "ear_type"]
 
@@ -31,8 +32,11 @@ func _run() -> void:
 	_w = Sample.scene_world()
 	for kind: String in Workshop.WORN:
 		_kind(kind)
+	_bodies()
 	_faces()
 	_looks_elsewhere()
+	_models()
+	_traits()
 	print("oficina no atleta: %d conferências, falhas: %d" % [_done, _bad])
 	quit(1 if _bad > 0 else 0)
 
@@ -88,6 +92,19 @@ func _same(kind: String, name_: String, d: Dictionary, got: Dictionary) -> void:
 		for k: String in d:
 			check(JSON.stringify(got.get(k)) == JSON.stringify(d[k]), "%s: %s volta igual (%s, %s)" % [name_, k, d[k], got.get(k)])
 		return
+	if kind == "corpo":
+		# As proporções de nascença vêm junto na cópia, e o que é padrão na ficha vem escrito como o atleta tem.
+		check(not (got.get(BodyDesign.BASE, {}) as Dictionary).is_empty(), name_ + ": a cópia leva as proporções dele")
+		var a := BodyDesign.full(d)
+		var b := BodyDesign.full(got)
+		for f: Dictionary in BodyDesign.fields():
+			if f.k != BodyDesign.BASE and DesignSpec.visible(f, a):
+				check(FaceDesign._alike(a[f.k], b[f.k]), "%s: %s volta igual (%s, %s)" % [name_, f.k, a[f.k], b[f.k]])
+		return
+	if kind == "tinta":
+		# As escolhas sobre as tatuagens antigas são do atleta que veste, não da criação.
+		check(FaceDesign._alike(InkDesign.full(d).pecas, InkDesign.full(got).pecas), "%s: volta igual\n      %s\n      %s" % [name_, d, got])
+		return
 	if kind != "rosto":
 		check(JSON.stringify(got, "", true) == JSON.stringify(d, "", true), "%s: volta igual\n      %s\n      %s" % [name_, d, got])
 		return
@@ -98,6 +115,69 @@ func _same(kind: String, name_: String, d: Dictionary, got: Dictionary) -> void:
 			continue
 		var close: bool = absf(float(a[f.k]) - float(b[f.k])) < 0.011 * maxf(1.0, float(f.max) - float(f.min)) if f.tipo == "num" else DesignSpec.same(a[f.k], b[f.k]) or a[f.k] == b[f.k]
 		check(close, "%s: %s volta igual (%s, %s)" % [name_, f.k, a[f.k], b[f.k]])
+
+
+# --- Corpo -------------------------------------------------------------------------------------
+
+func _frame(f: Fighter) -> Dictionary:
+	return Rig2D.from_fighter(_w, f, 1.0).face.get("anatomy", {})
+
+
+static func _gap(a: Dictionary, b: Dictionary) -> float:
+	var worst := 0.0
+	for k: String in a:
+		if k == "form":
+			continue
+		if a[k] is Array:
+			for i in (a[k] as Array).size():
+				worst = maxf(worst, absf(float(a[k][i]) - float((b.get(k, a[k]) as Array)[i])) * 0.001)
+		else:
+			worst = maxf(worst, absf(float(a[k]) - float(b.get(k, 99.0))))
+	return worst
+
+
+## Copiar o corpo de um atleta dá as mesmas proporções em outro, do outro tamanho; e editar o dele não o muda.
+func _bodies() -> void:
+	var folk := _people(24)
+	for i in folk.size():
+		var f := folk[i]
+		f.look["ms"] = 0.3 + 0.03 * (i % 20)
+		f.look["bf"] = 0.06 + 0.012 * (i % 17)
+		var name_ := "corpo de %d" % i
+		var was := _print(f)
+		var mine := BodyDesign.own(f, _w)
+		check(_print(f) == was, name_ + ": ler não muda o atleta")
+		var same := Workshop.double_of(f)
+		BodyDesign.put_on(same, mine)
+		check([same.height_cm, same.reach_cm] == [f.height_cm, f.reach_cm] and absf(same.natural_kg - f.natural_kg) <= 0.26, name_ + ": gravar sem mexer mantém o tamanho")
+		check(_gap(_frame(f), _frame(same)) < 0.002, "%s: gravar sem mexer mantém o corpo (%.4f)" % [name_, _gap(_frame(f), _frame(same))])
+		# Com réguas em cima, copiado para quem é de outro tamanho e mesmo sexo.
+		var drawn := mine.duplicate(true)
+		drawn["c_ombros"] = 0.6
+		drawn["c_cintura"] = -0.5
+		drawn["c_coxa"] = 0.4
+		BodyDesign.put_on(same, drawn)
+		var taken := BodyDesign.taken_from(same, _w)
+		check(not ["altura", "envergadura", "peso", "dono"].any(func(k: String) -> bool: return taken.has(k)), name_ + ": a cópia não leva altura nem peso")
+		var other: Fighter = folk[(i + 3) % folk.size()]
+		if other.sex != f.sex:
+			other = folk[(i + 9) % folk.size()]
+		var into := Workshop.double_of(other)
+		BodyDesign.put_on(into, taken)
+		check(into.height_cm == other.height_cm and is_equal_approx(into.natural_kg, other.natural_kg), name_ + ": quem recebe mantém o tamanho")
+		into = saved(into)
+		check(into.look.get(Sculpt.BODY) == same.look.get(Sculpt.BODY), name_ + ": as réguas vão junto")
+		var a := _frame(same)
+		var b := _frame(into)
+		check(_gap(a, b) < 0.003, "%s: copiado dá as mesmas proporções (%.4f)" % [name_, _gap(a, b)])
+		BodyDesign.put_on(same, {})
+		check(_print(same) == was, name_ + ": voltar ao de nascença")
+	var limits := BodyDesign.limits(Workshop.sample("m"))
+	check(limits.peso.x < limits.peso.y and limits.envergadura.x < limits.envergadura.y, "corpo: pontas de peso e envergadura")
+	for p: Array in BodyDesign.presets():
+		for k: String in p[2]:
+			check(not DesignSpec.field(BodyDesign.fields(), k).is_empty(), "corpo pronto %s: a régua %s existe" % [p[0], k])
+	print("corpo: ", folk.size(), " atletas copiados, ", BodyDesign.presets().size(), " prontos")
 
 
 # --- Rosto -------------------------------------------------------------------------------------
@@ -170,6 +250,80 @@ func _faces() -> void:
 			check(DesignSpec.same(x.anatomy[k], y.anatomy[k]), "%s: o corpo não muda (%s: %s, %s)" % [words, k, x.anatomy[k], y.anatomy[k]])
 		check(_near(x.skin, y.skin), "%s: a pele não muda (%s, %s)" % [words, x.skin, y.skin])
 	print("medida do rosto copiado: maior diferença %.3f, média %.4f (régua de -1,7 a 1,7)" % [worst, all / maxf(1.0, counted)])
+
+
+## "Meus modelos" leva o rosto que se vê na tela, e quem recebe o modelo aparece com ele.
+func _models() -> void:
+	var people := _people(24)
+	for i in 12:
+		var from := people[i]
+		var to := Workshop.sample(from.sex)
+		to.id = 91000 + i
+		to.birth_year = from.birth_year
+		VisualIdentity.assign(_w, to)
+		var p := Preset.decode(JSON.stringify(Preset.capture(_w, from)))
+		check(not p.is_empty(), "modelo de %d: abre de novo" % from.id)
+		if p.is_empty():
+			continue
+		RosterLook.apply({"visual": p.visual}, to)
+		VisualIdentity.sync(to)
+		var a := Studio.recipe(_spec(from, _w))
+		var b := Studio.recipe(_spec(saved(to), _w))
+		check(a.has("pessoa") == b.has("pessoa"), "modelo de %d: foto continua foto" % from.id)
+		if a.has("pessoa") and b.has("pessoa"):
+			check(a.pessoa.id == b.pessoa.id and a.pessoa.flip == b.pessoa.flip and a.pessoa.other == b.pessoa.other, "modelo de %d: a mesma pessoa" % from.id)
+		else:
+			check(a.parts == b.parts and a.cap == b.cap and a.whiskers == b.whiskers, "modelo de %d: as mesmas cabeças" % from.id)
+
+
+## Cada opção das grades da montagem mexe no retrato, e o rosto sorteado não dobra a malha sobre ela mesma.
+func _traits() -> void:
+	var Heads: Script = load("res://scripts/generation/face_bank.gd")
+	var heads := {"m": 12, "f": 120}
+	for k: String in ["fs", "cn", "es", "bw", "ns", "mt", "er", "ex"]:
+		var plain := {}
+		var n := 0
+		for op: Array in DesignSpec.field(FaceDesign.fields(), k).ops:
+			n += 1
+			for sex: String in (["m", "f"] if n == 1 else [["m", "f"][n % 2]]):
+				var d := {"tipo": "montagem", "sexo": sex, "forte": true, k: op[0]}
+				for part: String in FaceDesign.DONORS:
+					d[part] = heads[sex]
+				var r := _recipe(d)
+				var pts: PackedVector2Array = Heads.mesh_of(r)
+				if n == 1:
+					plain[sex] = [pts, r]
+					continue
+				var most := 0.0
+				for i in pts.size():
+					most = maxf(most, pts[i].distance_to(plain[sex][0][i]))
+				var other: Dictionary = plain[sex][1]
+				check(most > 2.0 or r.lids != other.lids or r.mentum != other.mentum, "%s %s não muda o rosto (%.1f px)" % [k, op[1], most])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var folded := 0
+	for n in 120:
+		var d := DesignSpec.full(FaceDesign.fields(), {})
+		d["tipo"] = "montagem"
+		d["sexo"] = ["m", "f"][n % 2]
+		FaceDesign.settle(d, "sexo")
+		for g: String in DesignSpec.groups(FaceDesign.fields()):
+			d = Workshop.shuffle("rosto", g, rng, d)
+		d["tipo"] = "montagem"
+		d["forte"] = true
+		var pts: PackedVector2Array = Heads.mesh_of(_recipe(d))
+		for t: int in Heads._skin:
+			var at := [Heads.triangles[t], Heads.triangles[t + 1], Heads.triangles[t + 2]]
+			var was: float = (Heads.canon[at[1]] - Heads.canon[at[0]]).cross(Heads.canon[at[2]] - Heads.canon[at[0]])
+			if absf(was) > 200.0 and (pts[at[1]] - pts[at[0]]).cross(pts[at[2]] - pts[at[0]]) * signf(was) < 0.0:
+				folded += 1
+				break
+	print("malha dobrada em %d de 120 rostos sorteados" % folded)
+	check(folded <= 3, "rostos sorteados com a malha dobrada: %d" % folded)
+
+
+func _recipe(d: Dictionary) -> Dictionary:
+	return Studio.recipe(_spec(FaceDesign.model(d), _w))
 
 
 static func _close(a: Vector4, b: Vector4) -> bool:

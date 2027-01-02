@@ -10,7 +10,7 @@ const VERB := {"offer": "Responder", "offer_set": "Comparar", "talk": "Conversar
 	"fight_plan": "Lutar", "business": "Escolher", "tv": "Escolher", "gala": "Abrir"}
 const MAIN_LABEL := {"radar": "Abrir radar", "offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
-	"night": "Ir para a noite", "tv": "Ver propostas", "rival_commit": "Abrir Diário do Card", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
+	"night": "Ir para a noite", "tv": "Ver propostas", "rival_commit": "Abrir Diário do Card", "contender": "Ver os contratos", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
 	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir", "swap": "Ver o convite", "rival": "Responder", "reality": "Escolher os técnicos"}
 
 
@@ -127,6 +127,9 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 			UIManager.push("tv")
 		"business":
 			UIManager.push("business")
+		"contender":
+			if w.event(_arg_id(m)) != null:
+				UIManager.push("event", {"id": _arg_id(m)})
 		"rival_commit":
 			var ev := w.event(_arg_id(m))
 			if ev != null:
@@ -172,6 +175,7 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 		out.append({"text": "Recusar", "style": "GhostButton", "cb": func():
 			# Recusar não tem volta: pede um segundo toque (4.30).
 			UIManager.confirm("Recusar a proposta?", String(m["t"]), "Recusar", func():
+				Memoria.recusou(w, o)
 				w.offers.erase(o)
 				GameManager.save_now()
 				UIManager.toast("Proposta recusada.")
@@ -195,6 +199,7 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 			return out
 		out.append({"text": "Recusar todas", "style": "GhostButton", "cb": func():
 			UIManager.confirm("Recusar todas as propostas?", String(m["t"]), "Recusar todas", func():
+				Memoria.recusou(w, lot[0])
 				for o: Dictionary in lot:
 					w.offers.erase(o)
 				GameManager.save_now()

@@ -1,6 +1,6 @@
 extends "res://scripts/ui/gym3d/drill.gd"
 ## Tiros na esteira: segurar acelera, soltar alivia. A faixa anda sozinha entre recuperação e tiro; o treino é ficar nela.
-const M := 4.08
+const M := ArenaBowl.METER
 
 var pace := 0.25
 var push := 0.0

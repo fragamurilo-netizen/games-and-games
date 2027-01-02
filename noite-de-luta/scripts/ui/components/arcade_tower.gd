@@ -1,87 +1,97 @@
-extends Control
-## A torre do Arcade: um andar por rival, o chefe no alto. O andar da vez fica aceso.
+extends VBoxContainer
+## A torre do Arcade impressa como um card: o chefe no alto, em letra de luta principal, e cada andar abaixo um pouco
+## menor. O andar da vez leva a fita; quem já caiu perde tinta e é riscado.
+signal chosen(floor: int)
+
 const Arcade := preload("res://scripts/systems/arcade_run.gd")
 const Roster := preload("res://scripts/systems/exhibition_roster.gd")
-const GOLD := Color("#FFCF4A")
-const RED := Color("#EF1934")
-var _run: Arcade
-var _faces: Array[Portrait] = []
-var _step := 84.0
+var _floors: Array[Floor] = []
 
 
-func _init(run: Arcade, step := 84.0) -> void:
-	_run = run
-	_step = step
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+## `room` é a altura que a torre tem para encher.
+func _init(run: Arcade, room: float) -> void:
+	add_theme_constant_override(&"separation", 0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	custom_minimum_size.y = step * run.state.floors.size() + step * 0.35
-	for i in run.state.floors.size():
-		var p := FightKit.portrait(Roster.world(), run.rival(i), int(_height(i)))
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(p)
-		_faces.append(p)
-	resized.connect(_place)
+	var n: int = run.state.floors.size()
+	# Do primeiro andar ao chefe a linha dobra de altura.
+	var base := clampf(room / (n * 1.34), 58.0, 84.0)
+	for i in range(n - 1, -1, -1):
+		var tall := roundf(base * (1.0 + 0.55 * pow(float(i) / maxf(1.0, n - 1.0), 1.6) + (0.45 if i == n - 1 else 0.0)))
+		var row := Floor.new().of(run, i, tall)
+		row.pressed.connect(func():
+			Sfx.click()
+			chosen.emit(i))
+		_floors.append(row)
+		add_child(row)
 
 
-func _height(i: int) -> float:
-	return _step * (1.28 if i == _run.state.floors.size() - 1 else 0.92)
+## O andar da vez, para a tela rolar até ele.
+func now() -> Control:
+	for f in _floors:
+		if f.chosen:
+			return f
+	return _floors[0]
 
 
-func _box(i: int) -> Rect2:
-	var last: int = _run.state.floors.size() - 1
-	# A torre afina para cima.
-	var inset := size.x * 0.13 * float(i) / maxf(1.0, last)
-	var h := _height(i)
-	var y := 0.0 if i == last else size.y - _step * (i + 1) + (_step - h) * 0.5
-	return Rect2(inset, y, size.x - inset * 2.0, h)
+class Floor extends TapedButton:
+	var _n := 0
+	var _name := ""
+	var _under := ""
+	var _beaten := false
+	var _boss := false
+	var _tall := 60.0
+	var _face: Portrait
 
+	func of(run: Arcade, i: int, tall: float) -> Floor:
+		var row: Dictionary = run.state.floors[i]
+		var f := run.rival(i)
+		_n = i + 1
+		_tall = tall
+		_boss = row.rule == "chefe"
+		_beaten = i < int(run.state.floor)
+		chosen = i == int(run.state.floor) and not run.state.over
+		_name = (f.display_name() if _boss else f.short_name()).to_upper()
+		_under = String(row.org) if row.rule == "" or _beaten else I18n.t(Arcade.RULES[row.rule][0])
+		custom_minimum_size.y = tall
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		accessibility_name = "%d. %s" % [_n, f.display_name()]
+		accessibility_description = I18n.t("Vencido") if _beaten else _under
+		_face = Portrait.new()
+		_face.cutout = true
+		_face.inked = true
+		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_face.setup(Portraits.spec_of(Roster.world(), f), 128)
+		_face.custom_minimum_size = Vector2.ZERO
+		_face.size = Vector2(tall, tall) * 0.96
+		_face.modulate.a = 0.4 if _beaten else 1.0
+		add_child(_face)
+		resized.connect(func():
+			_face.position = Vector2(58, size.y - _face.size.y)
+			queue_redraw())
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		return self
 
-func _place() -> void:
-	for i in _faces.size():
-		var r := _box(i)
-		_faces[i].position = r.position + Vector2(52, 0)
-		_faces[i].size = Vector2.ONE * r.size.y
-		var beaten: bool = i < int(_run.state.floor)
-		_faces[i].modulate = Color(0.42, 0.43, 0.47) if beaten else Color.WHITE
-	queue_redraw()
-
-
-func _draw() -> void:
-	var big := Fonts.condensed(760)
-	var small := Fonts.ui(620, 88)
-	for i in _faces.size():
-		var r := _box(i)
-		var row: Dictionary = _run.state.floors[i]
-		var now: bool = i == int(_run.state.floor) and not _run.state.over
-		var beaten: bool = i < int(_run.state.floor)
-		var boss: bool = row.rule == "chefe"
-		var k := 10.0
-		var base := Color("#5E0F1C") if now else (Color("#3A2C0E") if boss else Color("#1A1D25"))
-		draw_polygon(PackedVector2Array([r.position + Vector2(k, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(k, 0), Vector2(r.position.x, r.end.y)]),
-			PackedColorArray([base, base.darkened(0.35), base.darkened(0.35), base]))
-		if now or boss:
-			var edge := RED if now else GOLD
-			draw_polyline(PackedVector2Array([r.position + Vector2(k, 1), Vector2(r.end.x - 1, r.position.y + 1), r.end - Vector2(k, 1), Vector2(r.position.x + 1, r.end.y - 1), r.position + Vector2(k, 1)]), edge, 3.0, true)
-		draw_string(big, Vector2(r.position.x + 8, r.get_center().y + 11), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 42, 32, GOLD if boss else (Color("#7C818C") if beaten else Color.WHITE))
-		var x := r.position.x + 60 + r.size.y
-		var room := r.end.x - x - 22
-		var f := _run.rival(i)
-		var title := f.display_name().to_upper()
-		var px := 29 if boss else 25
-		while px > 17 and big.get_string_size(title, 0, -1, px).x > room:
-			px -= 1
-		var color := Color("#7C818C") if beaten else Color.WHITE
-		draw_string(big, Vector2(x, r.get_center().y - 2), title, 0, room, px, color)
-		var line := String(row.org)
-		if beaten:
-			line = I18n.t("Vencido")
-		elif row.rule != "":
-			line = I18n.t(Arcade.RULES[row.rule][0]) + "  ·  " + line
-		draw_string(small, Vector2(x, r.get_center().y + 23), line, 0, room, 18, GOLD if row.rule != "" and not beaten else Color("#AEB4C0"))
-		if beaten:
-			draw_line(Vector2(x, r.get_center().y - 11), Vector2(x + minf(room, big.get_string_size(title, 0, -1, px).x), r.get_center().y - 11), RED, 3.0)
-
-
-## Onde está o andar da vez, para a tela rolar até ele.
-func focus_y() -> float:
-	return _box(mini(int(_run.state.floor), _faces.size() - 1)).position.y
+	func _draw() -> void:
+		if size.x < 80.0:
+			return
+		var on := _stuck() > 0.0
+		if on or is_hovered():
+			var tape := Color("#CBC2AE") if not on else (UIColors.L_RED if has_focus(true) or is_pressed() else FightPoster.INK)
+			TapeBox.paint(get_canvas_item(), Rect2(Vector2(-6, 2), size - Vector2(-12, 4)), tape, 5.0, 0.0, 0.0, on, Vector2.ZERO, _grow if on else 1.0)
+		elif _n > 1:
+			draw_rect(Rect2(0, size.y - 1.0, size.x, 1.0), Color(FightPoster.INK, 0.22))
+		var full := Color.WHITE if on else FightPoster.INK
+		var ink := Color(full, 0.55) if _beaten else full
+		var second := Color.WHITE if on else UIColors.L_RED
+		var k := _tall / 60.0
+		PosterLabel.print_line(self, Rect2(0, 0, 50, size.y), str(_n), roundi(30.0 * minf(k, 1.7)), second if _boss and not _beaten else Color(ink, ink.a * 0.8), 94.0, HORIZONTAL_ALIGNMENT_CENTER)
+		var x := 58.0 + _face.size.x + 10.0
+		var room := size.x - x - 8.0
+		var big := 34.0 * minf(k, 1.9)
+		var block := big + 6.0 + 19.0
+		var y := (size.y - block) * 0.5
+		var wide := PosterLabel.print_line(self, Rect2(x, y, room, big), _name, roundi(big), ink, 106.0)
+		write(_under, Rect2(x, y + big + 5.0, room, 20.0), 18, 700.0, (second if _under != "" and not _beaten and (_boss or on) else Color(ink, ink.a * 0.78)), HORIZONTAL_ALIGNMENT_LEFT, 88.0)
+		if _beaten:
+			TapeBox.paint(get_canvas_item(), Rect2(x - 5.0, y + big * 0.5 - 1.0, wide + 10.0, 4.0), UIColors.L_RED, 2.0, 0.0, 0.0, false)

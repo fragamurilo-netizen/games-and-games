@@ -3,11 +3,8 @@ extends RefCounted
 ## Os ajustes do jogo, página por página, escritos uma vez só: a tela de Opções e a pausa da luta mostram as
 ## mesmas linhas. `live` é o que a luta aberta oferece (velocidade, vista, trocar de comando sem sair dela).
 
-const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Booth := preload("res://scripts/ui/fight2d/broadcast_booth.gd")
-## Gosto de cada um, não peso de imagem: trocar o nível geral não mexe nestes.
-const KEEP := ["quadros", "brilho", "tremor"]
-const LEVEL_NAMES := ["Desempenho", "Equilibrado", "Alto", "Ultra"]
+const RivalLevel := preload("res://scripts/systems/fight_level.gd")
 
 
 static func save() -> void:
@@ -27,151 +24,7 @@ static func _tell(live: Dictionary, key: String) -> void:
 # --- Gráficos --------------------------------------------------------------------------------
 
 static func graphics(live := {}) -> OptionList:
-	var list := OptionList.new()
-	var phone := GraphicsOptions.handheld()
-	var general := list.add(OptionRow.pick(I18n.t("Qualidade"), _levels(), _level_now(), func(id: String):
-		if id != GraphicsOptions.MINE:
-			_use_level(id)
-			_sync_graphics(list)
-			_tell(live, "graficos"), I18n.t("Muda todos os itens de uma vez.")))
-	general.name = "Qualidade"
-	if not live.has("fight"):
-		list.add(OptionRow.go(I18n.t("Achar o melhor para este aparelho"), _measure.bind(list),
-			I18n.t("Roda uma luta em cada nível e fica com o mais alto que não engasga. Leva cerca de um minuto.")))
-	var pc := _pc()
-	if pc != null:
-		list.head(I18n.t("Tela"))
-		list.add(OptionRow.toggle(I18n.t("Tela cheia"), pc.fullscreen(), func(_on: bool): pc.toggle_fullscreen(), I18n.t("F11 em qualquer lugar do jogo.")))
-		list.add(OptionRow.pick(I18n.t("Tamanho da interface"), [[0, I18n.t("Compacto")], [1, I18n.t("Normal")], [2, I18n.t("Grande")]], pc.scale_index, func(i: int):
-			pc.scale_index = i
-			pc._save()
-			UIManager.main._update_layout()))
-		if OS.has_feature("cage_pc") or ArenaRender.advanced():
-			list.add(OptionRow.pick(I18n.t("Motor de imagem"), [[false, I18n.t("Avançado")], [true, I18n.t("Compatível")]], pc.plain_image, func(plain: bool):
-				pc.plain_image = plain
-				pc._save(), I18n.t("Avançado pede placa com Vulkan ou DirectX 12. Vale na próxima vez que abrir o jogo.")))
-	var group := ""
-	for it: Dictionary in GraphicsOptions.items(phone):
-		if it.group != group:
-			group = it.group
-			list.head(group)
-		var key := String(it.key)
-		var note := String(it.hint)
-		if not it.live and live.has("fight"):
-			note += (" " if note != "" else "") + I18n.t("Vale quando a luta voltar.")
-		var row := list.add(OptionRow.pick(it.title, it.values, _shown(key, it.value), func(v: int):
-			GraphicsOptions.choose(key, v)
-			if pc != null and key == "quadros":
-				pc.apply_frame_limit()
-			_sync_graphics(list)
-			_tell(live, "graficos"), note))
-		row.set_meta(&"item", key)
-	# Chaves de versões antigas: só aparecem para quem as desligou e quer a luz de volta.
-	if not AppSettings.cinema or not AppSettings.mat_shadows:
-		list.head(I18n.t("Desligado numa versão anterior"))
-		if not AppSettings.cinema:
-			list.add(OptionRow.toggle(I18n.t("Luz e câmera de cinema"), false, func(on: bool):
-				AppSettings.cinema = on
-				save()))
-		if not AppSettings.mat_shadows:
-			list.add(OptionRow.toggle(I18n.t("Sombras na lona"), false, func(on: bool):
-				AppSettings.mat_shadows = on
-				save()))
-	return list
-
-
-## No computador, sem escolha própria, quem manda no limite de quadros é o ajuste da janela.
-static func _shown(key: String, now: int) -> int:
-	var pc := _pc()
-	if key == "quadros" and pc != null and not GraphicsOptions.picked(key):
-		return AppSettings.frame_limit(false, pc.FRAME_LIMITS[pc.frame_index])
-	return now
-
-
-static func _levels() -> Array:
-	var out := GraphicsOptions.presets()
-	var auto := FightQuality.resolve(FightQuality.AUTO, GraphicsOptions.handheld())
-	out[0] = ["auto", "%s (%s)" % [I18n.t("Automática"), I18n.t(LEVEL_NAMES[auto])]]
-	if _level_now() == GraphicsOptions.MINE:
-		out.append([GraphicsOptions.MINE, I18n.t("Do seu jeito")])
-	return out
-
-
-static func _level_now() -> String:
-	var phone := GraphicsOptions.handheld()
-	for key: String in GraphicsOptions.TABLE:
-		if key not in KEEP and GraphicsOptions.picked(key, phone):
-			return GraphicsOptions.MINE
-	match AppSettings.graphics_profile(phone):
-		AppSettings.GraphicsProfile.MAXIMUM:
-			return "maximo"
-		AppSettings.GraphicsProfile.DETAIL:
-			return "equilibrado" if phone else "ultra"
-		AppSettings.GraphicsProfile.SPEED:
-			return "leve" if phone else "alto"
-	return "auto" if AppSettings.fight_quality < 0 else String(GraphicsOptions.PRESETS[clampi(AppSettings.fight_quality, 0, 3) + 1][0])
-
-
-static func _use_level(id: String) -> void:
-	var kept := {}
-	for key: String in KEEP:
-		if GraphicsOptions.picked(key):
-			kept[key] = GraphicsOptions.value(key)
-	GraphicsOptions.use_preset(id)
-	for key: String in kept:
-		GraphicsOptions.choose(key, kept[key])
-
-
-static func _sync_graphics(list: OptionList) -> void:
-	for row in list.rows():
-		if row.name == &"Qualidade":
-			row.values = _levels()
-			row.set_value(_level_now())
-		elif row.has_meta(&"item"):
-			var key := String(row.get_meta(&"item"))
-			row.set_value(_shown(key, GraphicsOptions.value(key)))
-
-
-## A medição ocupa a tela: o que aparece é a luta de verdade, em cada nível.
-static func _measure(list: OptionList) -> void:
-	var cover := Control.new()
-	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var black := ColorRect.new()
-	black.color = UIColors.D_BG
-	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cover.add_child(black)
-	var host := Control.new()
-	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cover.add_child(host)
-	var foot := UIKit.vbox(8)
-	var words := PosterLabel.make(I18n.t("Medindo"), 46, UIColors.D_TEXT, 104.0)
-	foot.add_child(words)
-	var tape := WaitTape.new()
-	tape.fixed = 0.0
-	foot.add_child(tape)
-	var strip := PanelContainer.new()
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = UIColors.D_BG
-	bg.content_margin_left = 24
-	bg.content_margin_right = 24
-	bg.content_margin_top = 16
-	bg.content_margin_bottom = 20 + UIManager.main.safe_margins().size.y
-	strip.add_theme_stylebox_override(&"panel", bg)
-	strip.add_child(foot)
-	cover.add_child(strip)
-	strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var layer := UIManager.show_cover(cover)
-	layer.set_meta(&"hold", true)
-	var got: Dictionary = await GraphicsOptions.device_test(host, func(what: String, part: float):
-		words.text = I18n.t("Medindo") + " · " + I18n.t(what)
-		tape.fixed = part)
-	layer.remove_meta(&"hold")
-	if UIManager.top_modal() == layer:
-		UIManager.close_modal()
-	if is_instance_valid(list):
-		_sync_graphics(list)
-	UIManager.toast(String(got.text))
+	return GraphicsPage.build(live)
 
 
 # --- Som -------------------------------------------------------------------------------------
@@ -272,10 +125,25 @@ static func _watch_now() -> String:
 	return "paineis" if AppSettings.fight_panels else "imagem"
 
 
+## O rival de quem joga, de Fácil a Lenda. Muda o que ele percebe e como ataca; atributo, dano e fôlego ficam.
+static func rival_level(then := Callable()) -> OptionRow:
+	var names: Array = []
+	for i in RivalLevel.NAMES.size():
+		names.append([i, I18n.t(RivalLevel.NAMES[i])])
+	return OptionRow.pick(I18n.t("Nível do rival"), names, AppSettings.fight_level, func(n: int):
+		AppSettings.fight_level = n
+		save()
+		if then.is_valid():
+			then.call(), I18n.t("Na luta que você joga: quanto ele avisa, lê e emenda. A força é a do atleta em qualquer nível."))
+
+
 static func fight(live := {}) -> OptionList:
 	var list := OptionList.new()
 	var open := live.has("fight")
 	var playing := bool(live.get("playing", false))
+	# O Arcade e o sparring já dizem o nível; lá a linha não aparece.
+	if not live.get("fixed_level", false):
+		list.add(rival_level(func(): _tell(live, "nivel")))
 	if AppSettings.only_3d():
 		var cameras: Array = []
 		for i in AppSettings.PLAYER_CAMERAS.size():
@@ -307,6 +175,12 @@ static func fight(live := {}) -> OptionList:
 		list.add(OptionRow.pick(I18n.t("Gráficos da TV"), [[0, I18n.t("Enxutos")], [1, I18n.t("Completos")], [2, I18n.t("Nenhum")]], AppSettings.tv_graphics(), func(k: int):
 			AppSettings.set_tv_graphics(k)
 			_tell(live, "placar"), I18n.t("Enxutos: o placar e um aviso por vez. Completos: placas e números da transmissão.")))
+	# Quem joga e assiste no 3D pode trocar a direção inteira: planos, cortes e lente, do jogo ou da Oficina.
+	list.add(OptionRow.pick(I18n.t("Direção de câmera"), CameraKit.names(), CameraKit.current(), func(k: String):
+		CameraKit.use(k)
+		_tell(live, "graficos"), I18n.t("Os planos, o ritmo dos cortes e a lente na luta em 3D.")))
+	if not open:
+		list.add(OptionRow.go(I18n.t("Criar uma câmera"), UIManager.push.bind("workshop", {"kind": "camera"})))
 	list.add(OptionRow.pick(I18n.t("Ferimentos"), [[0, I18n.t("Normal")], [1, I18n.t("Reduzido")], [2, I18n.t("Desligado")]], AppSettings.injuries, func(v: int):
 		AppSettings.injuries = v
 		save(), I18n.t("Cortes, inchaços e sangue.")))
@@ -316,4 +190,5 @@ static func fight(live := {}) -> OptionList:
 	if not open:
 		list.add(OptionRow.pick(I18n.t("Atletas no confronto"), _typed(VersusCard.faces()), AppSettings.versus_face, func(v: int): VersusCard.pick(str(v)),
 			I18n.t("A tela dos dois, antes da entrada.")))
+	StudioRows.add(list, open, func(): _tell(live, "placar"))
 	return list

@@ -65,8 +65,8 @@ func _gui_input(e: InputEvent) -> void:
 
 func _draw() -> void:
 	var f := _field()
-	var ground := Color("#1B1D22") if dark else UIColors.SURFACE_2
-	var line := Color("#3A3E46") if dark else UIColors.LINE
+	var ground := UIColors.SURFACE if dark else UIColors.SURFACE_2
+	var line := UIColors.LINE
 	var muted := UIColors.D_MUTED if dark else UIColors.MUTED
 	var ink := UIColors.D_TEXT if dark else UIColors.TEXT
 	draw_rect(f, ground)

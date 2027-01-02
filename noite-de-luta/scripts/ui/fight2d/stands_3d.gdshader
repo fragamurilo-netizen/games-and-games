@@ -28,13 +28,14 @@ varying flat float lit;
 varying flat vec3 ambient;
 varying flat float blur;
 
-// Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.
+// Camisa cinza, preta ou branca ganha outra cor por pessoa: seis em cada dez vão de roupa escura, como numa noite de verdade.
+// Pele e roupa já colorida ficam como estão.
 vec3 wardrobe(vec3 c, float pick, float on) {
 	float top = max(c.r, max(c.g, c.b));
 	float gray = 1. - smoothstep(.16, .36, (top - min(c.r, min(c.g, c.b))) / max(.004, top));
-	vec3 dye = pick < .22 ? vec3(1.30,.46,.42) : (pick < .40 ? vec3(.48,.72,1.40) : (pick < .52 ? vec3(.55,1.12,.72) :
-		(pick < .62 ? vec3(1.35,1.02,.50) : (pick < .78 ? vec3(1.6) : vec3(.72)))));
-	return mix(c, vec3(dot(c, vec3(.25,.62,.13))) * dye, gray * on * .78);
+	vec3 dye = pick < .08 ? vec3(.98,.34,.33) : (pick < .18 ? vec3(.40,.56,.96) : (pick < .23 ? vec3(.44,.74,.54) :
+		(pick < .29 ? vec3(.96,.76,.46) : (pick < .41 ? vec3(1.45) : vec3(.38)))));
+	return mix(c, vec3(dot(c, vec3(.25,.62,.13))) * dye, gray * on * .90);
 }
 
 void vertex() {
@@ -68,13 +69,13 @@ void vertex() {
 	float delay = t - .048 * distance_to_cage;
 	float wave = smoothstep(.34,.94, reaction.y) * (.5 + .5*sin(2.6*delay + phase));
 	float sector = sin(atan(seat.z,seat.x)*9. + .41*seat.y);
-	vec3 lamp = mix(vec3(.40,.50,.72),vec3(.99,.80,.62),smoothstep(.18,.99,sector));
+	vec3 lamp = mix(vec3(.60,.62,.68),vec3(.95,.84,.72),smoothstep(.18,.99,sector));
 	tint *= vec3(1.) + lamp * (.26 + .49 * wave + .17 * pool);
-	ambient = mix(vec3(.030,.034,.044), vec3(.046,.056,.080), fall) * house;
+	ambient = mix(vec3(.040,.039,.040), vec3(.050,.050,.055), fall) * house;
 	ambient += lamp * (.016 + .019*wave) * house;
 	// Banho de luz da galeria nas filas de baixo. A luz dos refletores
 	// não apaga a frente dos rostos iluminada pelo rebote da lona.
-	vec3 wash = mix(vec3(.16,.44,.95),vec3(.83,.37,.18),smoothstep(.64,.98,sector));
+	vec3 wash = mix(vec3(.38,.44,.56),vec3(.62,.48,.38),smoothstep(.64,.98,sector));
 	ambient += wash * house * (.066 + .132*fall + .045*wave);
 	tint += COLOR.rgb * wash * (.15 + .27*pool) * house;
 	// As primeiras fileiras ficam abaixo do facho. Manter a
@@ -82,7 +83,7 @@ void vertex() {
 	float crowd = 1. - turn;
 	float spilloff = mix(.62, .77, fall) + .087*wave;
 	tint *= mix(1.,spilloff,crowd);
-	ambient = mix(ambient,ambient * vec3(.73,.83,.98) + vec3(.008,.014,.024),crowd);
+	ambient = mix(ambient,ambient * vec3(.90,.90,.94) + vec3(.014,.014,.015),crowd);
 	float depth = distance(seat,CAMERA_POSITION_WORLD);
 	blur = 1. + (.68 + 2.14 * tele) * smoothstep(16.,49.,depth);
 	blur += crowd * (.44+.62*tele) * smoothstep(14.,33.,depth);
@@ -98,6 +99,10 @@ void vertex() {
 	away_from *= smoothstep(.12, -.22, dot(normalize(vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z)), normalize(CAMERA_POSITION_WORLD - seat)));
 	tint *= 1. - .93 * away_from;
 	ambient *= 1. - .45 * away_from;
+	// Plano geral: a câmera longe da jaula abre o diafragma e a casa aparece.
+	float open_shot = crowd * smoothstep(62., 112., length(CAMERA_POSITION_WORLD));
+	tint *= mix(vec3(1.), vec3(1.45, 1.24, 1.18), open_shot);
+	ambient *= 1. + .6 * open_shot;
 	lit = up;
 	// Queda com o quadrado da distância até a beira da plataforma.
 	float away = max(0., distance_to_cage - 24.) / 27.;
@@ -125,7 +130,7 @@ void fragment() {
 	if (fine > .5) {
 		// Refletores atrás da arquibancada: um fio de luz no alto da cabeça e dos ombros.
 		float sky = textureGrad(people, uv - vec2(0., .020) / vec2(1., SHEET.y), dFdx(UV) * blur / SHEET, dFdy(UV) * blur / SHEET).a;
-		body += COLOR.rgb * vec3(.62, .74, 1.) * (1. - smoothstep(.1, .8, sky)) * (.05 + .10 * house) * (.4 + .6 * chest);
+		body += COLOR.rgb * vec3(.80, .84, .94) * (1. - smoothstep(.1, .8, sky)) * (.05 + .10 * house) * (.4 + .6 * chest);
 	}
 	ALBEDO = ambient + mix(vec3(.055,.065,.081),body,smoothstep(.16,.81,c.a));
 	COR_SAIDA

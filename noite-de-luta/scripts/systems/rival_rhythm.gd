@@ -194,10 +194,14 @@ func _pace(e: FightEngine, i: int) -> float:
 	var rate := habit("volume", 0.8) * float(Level.PACE[e.level]) * _board(e, i, "volume")
 	rate *= float(conduct.inicio) if e.round_no == 1 else (float(conduct.fim) if e.round_no > 2 else 1.0)
 	rate *= lerpf(1.0, float(e.RATE_RITMO[int(e.plans[i].ritmo)]) / 0.85, 0.5) * lerpf(1.0, e._urgency(i), 0.7)
+	if e.spar != null:
+		rate *= e.spar.pace()
 	# O corpo que já pagou caro solta menos, e quem balançou respira antes.
 	rate *= (0.62 + 0.38 * float(me.st)) * (1.0 - 0.45 * float(me.rock)) * (1.0 - 0.20 * float(me.effort)) * (1.0 - 0.18 * float(me.winded) - 0.06 * float(me.sting))
 	# A ameaça de queda é o que esfria a mão de quem troca.
 	rate *= 1.0 - 0.34 * clampf(e._tr(1 - i, "chain") * 0.6 + float(e._level_threat[1 - i]) * 0.5, 0.0, 1.0)
+	if e.ducking():
+		rate *= 1.0 - 0.42 * float(e._pilot._heads.wary[i])
 	# Quem viu o outro balançar não espera o relógio. Uns partem para fechar, outros conferem antes.
 	return rate + 2.6 * float(e.s[1 - i].rock) * float(conduct.faro)
 
@@ -206,6 +210,8 @@ func _pace(e: FightEngine, i: int) -> float:
 func _want_hold(e: FightEngine, i: int, what: String) -> float:
 	if e.boxe != null:
 		return e.boxe.want_hold(e, i) if what == "clinch" else 0.0
+	if e.spar != null and e.spar.hold_rate(what) >= 0.0:
+		return e.spar.hold_rate(what)
 	var me: Dictionary = e.s[i]
 	var rate: float
 	if what == "queda":
@@ -277,11 +283,15 @@ func _approach(e: FightEngine, i: int) -> void:
 ## Onde o pé dele quer estar. Medindo, entra e sai, como quem marca o compasso do lado de fora.
 func place(e: FightEngine, i: int, goal: float) -> float:
 	var body: Dictionary = e.s[i]
+	if e.spar != null and e.spar.still():
+		return e.direct_range
 	match nerve:
 		"amarrar": return 1.9
 		"trocar": return float(WORK[1])
 		"recuar": return -1.7
 	if phase == Phase.ENTRA:
+		if e.ducking():
+			return minf(2.0, float(WORK[at]) + e._pilot._heads.lure(e, i) / (e._pilot._step.metres(0.0) - e._pilot._step.metres(1.0)))
 		return float(WORK[at])
 	if int(e.plans[i].jogo) == 2 and int(e.plans[i].distancia) < 2:
 		# Quem vai às pernas também mede de fora: a entrada precisa de um passo para ganhar força.
@@ -312,6 +322,8 @@ func lunge(e: FightEngine, i: int) -> float:
 ## Quanto do espaço ele devolve quando o outro avança. Em luta real de 5 a 30%: segura a base, bate no
 ## caminho ou sai de lado. Recuar reto é de quem acabou a série ou balançou.
 func yields(e: FightEngine, _i: int, advancing: float) -> float:
+	if e.spar != null and e.spar.still():
+		return 0.0
 	if phase == Phase.SAI or nerve == "recuar":
 		return 1.0
 	var holds := lerpf(0.66, lerpf(0.32, 0.10, 0.5 + 0.5 * float(conduct.pressao)), smoothstep(0.12, 0.55, advancing))
@@ -322,7 +334,7 @@ func yields(e: FightEngine, _i: int, advancing: float) -> float:
 ## Medindo, mais da metade do passo de uma luta é para o lado. Gira, para, muda de mão, e foge mais da
 ## mão pesada do outro do que da leve.
 func circle(e: FightEngine, i: int) -> float:
-	if phase == Phase.ENTRA or not nerve.is_empty():
+	if phase == Phase.ENTRA or not nerve.is_empty() or e.spar != null and e.spar.still():
 		return 0.0
 	if _lap_left <= 0.0:
 		_lap_left = e.rng.randf_range(1.1, 4.2)
@@ -473,9 +485,14 @@ func reaches(e: FightEngine, i: int, kind: String, tell_time := 0.30) -> bool:
 	if not e.STRIKES.has(base):
 		return e.direct_range > (-0.5 if kind == "finta" else 0.5)
 	var time := tell_time + Striking.flight(kind)
+	if e.ducking():
+		time = maxf(time, Striking.voyage(e, i, kind))
 	# Quem recua costuma continuar recuando. O próprio passo encurta quando a mão sai.
 	var closing := (clampf(e._pilot._velocity.x, -1.3, 0.5) + 0.55 * maxf(0.0, e._pilot._chase_speed)) * e._pilot._step.gait(e.direct_range)
-	return e._pilot._striking._margin(e, i, kind, e.STRIKES[base].zone) + 0.34 * clampf(closing, -2.2, 1.1) * time > 0.015
+	var room := e._pilot._striking._margin(e, i, kind, e.STRIKES[base].zone)
+	if e.ducking() and e.STRIKES[base].zone == "head":
+		room -= e._pilot._heads.lure(e, i)
+	return room + 0.34 * clampf(closing, -2.2, 1.1) * time > 0.015
 
 
 ## O próximo golpe da série, já no alcance e no alvo que a defesa deixou aberto.
@@ -494,6 +511,10 @@ func next(e: FightEngine, i: int) -> String:
 func _turn(e: FightEngine, i: int, kind: String) -> String:
 	if step == 0:
 		return kind
+	if e.ducking():
+		var found := e._pilot._heads.retarget(e, i, kind)
+		if found != kind:
+			return found
 	var seen: String = e._pilot._rival.last_seen(e.t)
 	var read := e._savvy(i) * e._support(i)
 	if seen.is_empty() or e.rng.randf() > 0.20 + 0.62 * read:
@@ -549,6 +570,8 @@ func _want(e: FightEngine, i: int) -> float:
 	var body: Dictionary = e.s[i]
 	var n := 1.50 + 0.45 * float(e.plans[i].combinacoes) + 0.55 * (habit("volume", 1.0) - 1.0) + 0.35 * e._tr(i, "blitz") + 0.30 * e._tr(i, "volume")
 	n += 0.7 * e._late_risk[i] + 2.4 * float(e.s[1 - i].rock) * float(conduct.faro) + float(Level.SERIES[e.level])
+	if e.ducking():
+		n -= 0.9 * float(e._pilot._heads.wary[i])
 	# De costas para a grade o outro não tem para onde recuar.
 	n += 0.5 * smoothstep(0.55, 0.95, e._edge(i, e.space))
 	return n - 1.7 * (1.0 - float(body.st)) * (1.0 - float(body.st)) - 1.2 * float(body.winded) - 2.0 * float(body.rock)
@@ -591,6 +614,9 @@ func _plan(e: FightEngine, i: int) -> void:
 	var low := float(conduct.perna) * float(LOW_BY_ROUND[clampi(e.round_no - 1, 0, 4)])
 	var zone := {"head": 1.0, "body": _share("body", float(conduct.corpo)) * (1.0 + 0.9 * rival.high * savvy + 0.5 * float(foe.body) * savvy + 0.5 * (1.0 - float(foe.st)) * savvy),
 		"legs": _share("legs", low) * (1.0 + 1.1 * float(foe.legs) * savvy) * (1.0 - 0.6 * e._pilot._striking.checked())}
+	if e.ducking():
+		# Cabeça que não para se pega pelo tronco, que não tem para onde ir.
+		zone.body *= 1.0 + 0.9 * float(e._pilot._heads.restless[1 - i]) * savvy
 	var focus: String = ["", "head", "body", "legs"][clampi(int(e.plans[i].alvo), 0, 3)]
 	if zone.has(focus):
 		zone[focus] *= 1.55
@@ -603,6 +629,8 @@ func _plan(e: FightEngine, i: int) -> void:
 	var base := clampi(e._pilot._goal, 0, 2)
 	var hunts := float(_due.queda) > 0.25
 	var holds := float(_due.clinch) > 0.25
+	# O corte que sangra e o olho que não vê puxam a mão daquele lado.
+	var lure := e.hurt.lures(1 - i) if e.hurt != null else Vector2.ZERO
 	var options: Array = []
 	var weights: Array = []
 	for combo: Dictionary in e.prof[i].combos:
@@ -625,11 +653,16 @@ func _plan(e: FightEngine, i: int) -> void:
 		var moves: Array = option.s
 		var fits := 0.0
 		for kind: String in moves:
-			if not elbows and kind in e.ELBOWS:
+			if not elbows and kind in e.ELBOWS or e.spar != null and not e.spar.allows(kind):
 				w = 0.0
 				break
 			var skill := String(e.STRIKES[kind].skill)
-			fits += float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
+			var fit := float(_taste[_class(kind)]) * float(zone[e.STRIKES[kind].zone]) * (hands if skill == "maos" else (legs if skill == "chutes" else inside))
+			if lure != Vector2.ZERO and e.STRIKES[kind].zone == "head":
+				fit *= e.hurt.pull(e, i, kind, lure)
+			if e.spar != null:
+				fit *= e.spar.taste(kind)
+			fits += fit
 		w *= fits / moves.size()
 		var off := moves.size() - want
 		w *= exp(-off * off / 2.0)
@@ -640,6 +673,9 @@ func _plan(e: FightEngine, i: int) -> void:
 		w /= 1.0 + 2.6 * float(_used.get("+".join(moves), 0.0))
 		weights.append(w)
 	var chosen: Dictionary = options[maxi(0, RngUtil.weighted_index(e.rng, weights))]
+	if e.spar != null and not (chosen.s as Array).all(e.spar.allows):
+		# Nada do repertório dele cabe neste treino: trabalha a mão da frente, uma ou duas vezes.
+		chosen = {"s": ["jab", "jab"] if e.rng.randf() < 0.4 else ["jab"], "at": 0}
 	line.assign(chosen.s)
 	at = clampi(int(chosen.at), 0, 2)
 	step = 0

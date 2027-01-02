@@ -11,8 +11,11 @@ const SIZE := 26
 const GRAIN := 0.0001
 const STOPS := ["KO", "TKO"]
 const FALLS := ["", "em_pe", "corpo", "desaba", "cara", "costas"]
-## O cuidado feito com a mão no intervalo: ferro gelado, cotonete com pressão, vaselina e fôlego. De 0 (nada) a 1 (perfeito).
-const CARES := 4
+## Quanto do abalo que ele levou para o banco ainda aparece quando o médico chega.
+const SHAKEN := 0.5
+## O cuidado feito com a mão no intervalo, lesão por lesão (`cutman.gd`).
+const Cutman := preload("res://scripts/systems/cutman.gd")
+const Wounds := preload("res://scripts/systems/fight_wounds.gd")
 
 
 # --- Do canto para o ringue ---------------------------------------------------------------
@@ -26,13 +29,38 @@ static func engine(m: RefCounted, fa: Fighter, fb: Fighter, level: int, salt: in
 		"rules": {"boxing": true, "cage": false, "elbows": false, "round_s": m.limit, "strict": m.strictness()}})
 	e.play_rules = true
 	e.set_level(level)
+	# O mesmo médico a noite inteira, também depois de recarregar a carreira.
+	e.doctor = FightEngine.Doctor.new()
+	e.doctor.setup("boxe", hash([m.seed_value, "medico"]))
 	return e
+
+
+## Quem o médico quer ver antes do próximo round, com o rosto que o minuto no banco deixou. `job` é o cuidado que a equipe
+## vai dar ao atleta da casa e `care` o que a mão já fez. O canto do rival cuida do que está pior.
+static func called(m: RefCounted, doctor: RefCounted, job: String, care: Array) -> Array:
+	var out := []
+	var rec: Dictionary = m.record(m.round_no)
+	if not rec.has("b") or not m.result.is_empty():
+		return out
+	for i in 2:
+		var boxer: RefCounted = m.boxer(i)
+		var bell := Vector2(float(rec.s[1 - i].get("kd", 0)), clampf(float(boxer.shock) * SHAKEN, 0.0, 1.0))
+		var work := job if i == 0 else ("corte" if float(boxer.active) > 0.10 else "gelo")
+		var f: Dictionary = doctor.find(i, doctor.boxer(boxer.mended(work, care if i == 0 else []), bell))
+		if doctor.wants(f):
+			out.append(f)
+	return out
 
 
 ## Começa no motor o round que `m.open_round` acabou de abrir, com o fôlego, os cortes e o inchaço que cada um trouxe.
 static func enter(m: RefCounted, e: FightEngine, side: int) -> void:
 	e.set_control(-1)
 	e.round_no = m.round_no - 1
+	var pair := [_face(m, e, 0), _face(m, e, 1)]
+	if e.hurt == null:
+		e.hurt = FightEngine.Hurt.new(e, pair)
+	else:
+		e.hurt.skin.assign(pair)
 	e.begin_round()
 	var styles := []
 	var paces := []
@@ -47,6 +75,18 @@ static func enter(m: RefCounted, e: FightEngine, side: int) -> void:
 		told.append(boxer.warning)
 	e.boxe.brief(e, styles, paces, downs, told)
 	e.set_control(side)
+
+
+## As feridas do boxeador para o motor mexer: cópia das que a luta guarda, ou o rosto que os rounds simulados deixaram.
+static func _face(m: RefCounted, e: FightEngine, i: int) -> Wounds:
+	var boxer: RefCounted = m.boxer(i)
+	if boxer.wounds != null:
+		return boxer.wounds.twin()
+	var w := Wounds.new("boxe", hash([m.seed_value, i, "pele"]), m.gloves)
+	w.skin_of(e.f[i].id, e.f[i].wear / 12.0)
+	if float(boxer.cut) > 0.0 or float(boxer.swell) > 0.0 or float(boxer.marked.max()) > 0.0:
+		w.adopt({"sites": boxer.sites, "flows": boxer.flows, "marks": boxer.marked, "swell": boxer.swell}, i)
+	return w
 
 
 static func _dress(st: Dictionary, boxer: RefCounted) -> void:
@@ -97,12 +137,16 @@ static func pack(m: RefCounted, e: FightEngine) -> Dictionary:
 			var value: Variant = e.boxe.stats[i][key]
 			stats[key] = snappedf(value, GRAIN) if value is float else int(value)
 		rec.s.append(stats)
+	if e.hurt != null:
+		rec["w"] = [e.hurt.skin[0].freeze(), e.hurt.skin[1].freeze()]
 	if e.finished:
 		rec.stop = {"winner": int(e.result.winner), "method": String(e.result.method), "ko": "em_pe", "count": 0, "k": "", "z": "head"}
 		var last: Dictionary = e.beats.back()
 		if last.type == "fim":
 			rec.stop.merge({"ko": String(last.get("ko", "em_pe")), "count": int(last.get("count", 0)), "k": String(last.get("k", "")), "z": String(last.get("z", "head"))}, true)
 			rec.stop["medical"] = bool(last.get("medical", false))
+			if last.get("towel", false):
+				rec.stop["towel"] = true
 	return rec
 
 
@@ -119,6 +163,11 @@ static func restore(m: RefCounted, rec: Dictionary) -> Dictionary:
 			boxer.flows[n] = float(body[20 + n])
 		boxer.source = int(body[24])
 		boxer.warning = boxer.warning or bool(body[25])
+		if rec.has("w"):
+			boxer.wounds = Wounds.new("boxe", hash([m.seed_value, m.round_no, i, "pele"]), m.gloves)
+			boxer.wounds.skin_of(boxer.who, boxer.miles)
+			boxer.wounds.thaw(rec.w[i])
+			boxer.mirror()
 		for key: String in boxer.stats:
 			if rec.s[i].has(key):
 				boxer.stats[key] = rec.s[i][key]
@@ -150,10 +199,17 @@ static func valid(rec: Variant, limit := 180.0) -> bool:
 		return false
 	if rec.is_empty():
 		return true
-	if rec.has("care") and not _cared(rec.care):
+	if rec.has("care") and not Cutman.valid(rec.care):
+		return false
+	if rec.has("out") and not (rec.out is int and rec.out in [0, 1] and rec.get("why") in ["corte", "olho", "cabeca", "toalha"]):
+		return false
+	if rec.has("at") and not (rec.at is float and is_finite(rec.at) and rec.at >= 0.0 and rec.at < limit and rec.get("why") == "toalha" and not rec.has("b")):
 		return false
 	if not rec.has("b"):
-		return rec.size() == int(rec.has("care"))
+		# Round simulado: só o cuidado que veio antes dele e a toalha.
+		return rec.size() == int(rec.has("care")) + 2 * int(rec.has("out")) + int(rec.has("at")) and (not rec.has("out") or rec.why == "toalha")
+	if rec.has("w") and not (rec.w is Array and rec.w.size() == 2 and Wounds.valid(rec.w[0]) and Wounds.valid(rec.w[1])):
+		return false
 	if not rec.get("t") is float or not is_finite(rec.t) or rec.t < 0.0 or rec.t > limit:
 		return false
 	if not rec.get("b") is Array or rec.b.size() != 2 or not rec.get("s") is Array or rec.s.size() != 2 or not rec.get("stop") is Dictionary:
@@ -176,18 +232,9 @@ static func valid(rec: Variant, limit := 180.0) -> bool:
 	return _stopped(rec.stop)
 
 
-static func _cared(care: Variant) -> bool:
-	if not care is Array or care.size() != CARES:
-		return false
-	for value: Variant in care:
-		if not (value is float or value is int) or not is_finite(value) or value < 0.0 or value > 1.0:
-			return false
-	return true
-
-
 static func _stopped(stop: Dictionary) -> bool:
 	if stop.is_empty():
 		return true
-	return stop.get("winner") in [0, 1] and stop.get("method") in STOPS and stop.get("ko", "") in FALLS and stop.get("medical", false) is bool \
+	return stop.get("winner") in [0, 1] and stop.get("method") in STOPS and stop.get("ko", "") in FALLS and stop.get("medical", false) is bool and stop.get("towel", false) is bool \
 		and stop.get("count", 0) is int and stop.get("count", 0) in range(0, 11) and stop.get("k", "") is String and stop.get("z", "") in ["", "head", "body"] \
 		and (String(stop.get("k", "")).is_empty() or FightEngine.STRIKES.has(stop.k))

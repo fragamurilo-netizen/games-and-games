@@ -109,7 +109,7 @@ func _open(step: String) -> void:
 		if kind in ["sala", "palco", "estudio"]:
 			_jobs.append(_make_rival.bind(String(WEAR[kind])))
 		if kind in ["sala", "palco"]:
-			_jobs.append(func() -> void: _cast["host"] = Cast.promoter(_view.room, _w, _w.event(_b.event_id)))
+			_jobs.append(func() -> void: _cast["host"] = Cast.promoter(_view.room, _w, _w.event(_b.event_id), Promo.closed(_w, _b)))
 		if kind == "palco" and Promo.size_of(_w, _b) >= 1 and _rich():
 			_jobs.append(func() -> void: _cast["oficial"] = Cast.crew(_view.room, hash([_b.event_id, "oficial"]), "oficial"))
 		if kind in ["quarto", "tatame"]:
@@ -137,7 +137,7 @@ func _make_set(kind: String) -> void:
 	_view = View.new()
 	add_child(_view)
 	move_child(_view, 0)
-	var data := {"n": n, "left": _art.left, "right": _art.right, "led": _art.tex, "logo": _art.logo, "kind": kind, "seed": hash([_b.event_id, kind])}
+	var data := {"n": n, "left": _art.left, "right": _art.right, "led": _art.tex, "logo": _art.logo, "kind": kind, "closed": Promo.closed(_w, _b), "seed": hash([_b.event_id, kind])}
 	if kind == "estudio":
 		# Papel de estúdio: cinza escuro com um toque da cor da noite.
 		var hue: Color = _art.left
@@ -198,7 +198,7 @@ func _start() -> void:
 	_act.finished.connect(_done)
 	move_child(_veil, -1)
 	if _set in ["sala", "palco", "tatame"]:
-		AudioManager.crowd_start(float(CROWD[_act.n]))
+		AudioManager.crowd_start(0.14 if Promo.closed(_w, _b) else float(CROWD[_act.n]))
 	_act.begin()
 	_add_skip()
 	# O nome da cena fica mais um instante: o primeiro quadro de cada lugar monta material e sombra.
@@ -294,7 +294,7 @@ func _process(delta: float) -> void:
 	if not _jobs.is_empty():
 		_veil_t += delta
 		# Uma peça por quadro, com a cartela já pintada.
-		if _veil_t > 0.06:
+		if _veil_t > 0.06 and (_veil_t > 2.2 or _jobs.size() > 1 or (Body.studied(_f) and Body.studied(_w.fighter(_b.other(_f.id))))):
 			var job: Callable = _jobs.pop_front()
 			job.call()
 		_veil.queue_redraw()
@@ -327,7 +327,7 @@ func _paint_veil() -> void:
 	var x := 24.0 * s if c.size.y > c.size.x else 56.0 * s
 	var y := c.size.y * 0.5 - 70.0 * s
 	var rival := _w.fighter(_b.other(_f.id)) if _b != null else null
-	var day := I18n.t(String(Promo.DAYS[int(Promo.DAY[_step])])) if Promo.DAY.has(_step) else GameWorld.week_text(_w.week)
+	var day := I18n.t(String(Promo.DAYS[Promo.day_of(_w, _b, _step)])) if Promo.DAY.has(_step) else GameWorld.week_text(_w.week)
 	c.draw_string(Fonts.ui(700, 84), Vector2(x, y), day, HORIZONTAL_ALIGNMENT_LEFT, wide, roundi(22.0 * s), Color(1, 1, 1, 0.7))
 	PosterLabel.print_line(c, Rect2(x, y + 8.0 * s, wide, 84.0 * s), Promo.name_of(_step).to_upper(), roundi(82.0 * s), Color.WHITE, 112.0)
 	if rival != null:

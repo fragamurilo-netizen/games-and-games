@@ -61,6 +61,8 @@ Lutas que foram aos juízes, por lado:
 | Homens, cinco rounds: quedas tentadas | 0,95 | 0,96 | 1,20 | 1,19 | 1,48 |
 
 - O primeiro round é de estudo: menos golpe e mais chute na perna. Depois a mão sobe para a cabeça.
+- Os primeiros 30 segundos são os mais calmos da luta. Em 6.495 lutas, 1,15% acabam em nocaute ali, contra 1,5% a 2,3% em cada meio
+  minuto seguinte do primeiro round.
 - **O ritmo não cai em luta de cinco rounds.** Quem chega ao quinto solta mais do que no primeiro.
 - Queda cresce até o fim: é a arma de quem quer fechar o round.
 - O fim da luta é cedo. Entre as lutas ainda vivas, os homens acabam com 28% no R1, 23% no R2 e 14% no R3.
@@ -276,23 +278,27 @@ luta jogada fica com os da jogabilidade.
   quase não muda com a diferença: no UFC, de 16% a 20% de finalizações entre a luta parelha e a mais desigual. No motor ia de 16% a 27%, e
   passava de 35% nos casos extremos. `MISMATCH` segura isso. Sem ele as finalizações do mundo subiam ano a ano.
 
+- **Os dois se medem antes.** O jogo derrubava demais logo na abertura: 4,5% das lutas tinham queda por golpe no primeiro minuto. `ESTUDO`
+  segura o volume e a força no começo do primeiro round e devolve os dois até os 60 segundos. Agora são 3,5%, com 2,2% de nocautes no
+  primeiro minuto. No UFC são 3,0%. Ficou um pouco abaixo de propósito: a prova `dano_ritmo` não aceita mais de 4% de quedas ali.
+
 O elenco real, antes e depois, contra o UFC (`tools/comportamento_probe.gd -- --real`, lutas de três e cinco rounds em todos os pesos):
 
 | Elenco real | Homens, 4.62.0 | Homens, agora | UFC | Mulheres, 4.62.0 | Mulheres, agora | UFC |
 | --- | --- | --- | --- | --- | --- | --- |
-| Nocaute | 51,8% | 35,9% | 35,9% | 20,0% | 17,1% | 17,0% |
-| Finalização | 24,6% | 18,1% | 17,1% | 20,6% | 19,3% | 18,8% |
-| Decisão | 23,6% | 46,0% | 47,1% | 59,4% | 63,6% | 64,2% |
-| Golpes certos por minuto | 3,6 | 3,8 | 4,0 | 3,2 | 3,7 | 3,9 |
-| Precisão | 43,3% | 47,9% | 47,0% | 41,6% | 46,8% | 45,0% |
-| Golpes na perna | 15,1% | 14,5% | 16,3% | 17,4% | 14,5% | 15,8% |
-| Golpes no corpo | 25,3% | 23,4% | 20,8% | 28,1% | 25,9% | 22,8% |
-| Golpes que saem no clinch | 11,1% | 4,4% | 6,3% | 12,8% | 9,7% | 7,8% |
-| Golpes que saem no chão | 2,1% | 8,4% | 6,6% | 2,6% | 7,1% | 5,9% |
+| Nocaute | 51,8% | 36,7% | 35,9% | 20,0% | 16,6% | 17,0% |
+| Finalização | 24,6% | 15,8% | 17,1% | 20,6% | 19,2% | 18,8% |
+| Decisão | 23,6% | 47,5% | 47,1% | 59,4% | 64,2% | 64,2% |
+| Golpes certos por minuto | 3,6 | 3,9 | 4,0 | 3,2 | 3,7 | 3,9 |
+| Precisão | 43,3% | 48,3% | 47,0% | 41,6% | 47,1% | 45,0% |
+| Golpes na perna | 15,1% | 15,7% | 16,3% | 17,4% | 13,9% | 15,8% |
+| Golpes no corpo | 25,3% | 23,2% | 20,8% | 28,1% | 25,5% | 22,8% |
+| Golpes que saem no clinch | 11,1% | 4,2% | 6,3% | 12,8% | 9,1% | 7,8% |
+| Golpes que saem no chão | 2,1% | 8,1% | 6,6% | 2,6% | 7,6% | 5,9% |
 | Quedas tentadas em 15 min | 3,4 | 3,5 | 3,9 | 3,9 | 3,5 | 3,5 |
-| Tempo no controle | 16,3% | 21,1% | 18,1% | 21,0% | 21,3% | 21,4% |
-| Finalizações tentadas em 15 min | 1,03 | 0,42 | 0,40 | 0,71 | 0,38 | 0,38 |
-| Quedas por golpe em 15 min | 0,70 | 0,30 | 0,34 | 0,23 | 0,12 | 0,11 |
+| Tempo no controle | 16,3% | 20,3% | 18,1% | 21,0% | 21,5% | 21,4% |
+| Finalizações tentadas em 15 min | 1,03 | 0,41 | 0,40 | 0,71 | 0,39 | 0,38 |
+| Quedas por golpe em 15 min | 0,70 | 0,28 | 0,34 | 0,23 | 0,09 | 0,11 |
 
 Onde ainda não bate: os homens batem menos no clinch e seguram um pouco mais no chão, e homens e mulheres ainda batem dois ou três pontos a
 mais no corpo.
@@ -317,7 +323,7 @@ Oito anos de mundo, 9.463 lutas, contra o UFC:
 | Até 25 anos | 9% | 15% | 14% |
 | 38 anos ou mais | 27% | 21% | 31% |
 | Nunca tinham caído | 9% | 11% | 10% |
-| Já tinham caído cinco vezes ou mais | 34% | 17% | 28% |
+| Já tinham caído cinco vezes ou mais | 34% | 17% | 29% |
 
 ### A semana da luta
 
@@ -375,6 +381,9 @@ Onde ainda não bate: o atleta luta em casa menos do que na vida real no México
 `Calendar.noite(w, semana)` diz a cidade de cada noite do UFC, com as praças nos meses em que o UFC costuma ir: Londres em março,
 Abu Dhabi em julho e outubro, Paris em setembro, Rio em outubro. Sete noites em cada dez ficam nos Estados Unidos e 45% em Las Vegas
 (UFC de 2023 a 2026: 71% e 44%). Antes, 42% eram nos Estados Unidos e uma em cada cinco no Brasil.
+
+O caminho para o UFC tem documento próprio: [Contender Series](CONTENDER_SERIES.md). O mapa, a viagem da semana e o que o mundo lembra da
+casa estão em [Mundo imersivo](MUNDO_IMERSIVO.md).
 
 ### Medir de novo
 

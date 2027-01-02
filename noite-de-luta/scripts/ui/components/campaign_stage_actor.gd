@@ -3,6 +3,7 @@ extends RefCounted
 ## de repouso do rosto é +X. A raiz posiciona o ator perante a lente.
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
+const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 
 var root := Node3D.new()
 var rig: Rig2D
@@ -32,7 +33,8 @@ func mount(parent: Node3D, room: String, card: Fighter, who: int, at: Vector3, f
 		_height = clampf(card.height_cm / 179., .87, 1.11)
 		if place in ["press", "locker"]:
 			rig.outfit = "walk"
-			rig.walk_top = 1
+			rig.walk_top = 0
+			rig.tee_look = TeamKit.walk(null, card, card.nation)
 			rig.shirt = Color("#201F27") if side == 0 else Color("#243244")
 			rig.trim = Color("#C92235") if side == 0 else Color("#619ACC")
 			rig.walk_name = card.display_name().get_slice(" ", 0).to_upper()
@@ -170,7 +172,7 @@ func perform(t: float, age: float, talking: bool, aim: Vector3, cover: bool, tar
 			lean = .13
 	turn = turn * sign_side + .036 * sin(phase + 1.5 * t)
 	var pelvis := Basis(Vector3.UP, .47 * turn) * Basis(Vector3.RIGHT, -.25 * shift)
-	var support := (r.thigh_length + r.shin_length) * (.91 if guard else .951) + .24
+	var support := (r.thigh_length + r.shin_length) * (.91 if guard else .951) + .02
 	if seated:
 		support = 2.45 / _height
 	var hip := Vector3(.073 * jab, support + breath * .43, shift)
@@ -197,7 +199,7 @@ func perform(t: float, age: float, talking: bool, aim: Vector3, cover: bool, tar
 		var shin := Body3D.side_bone(s, Body3D.P_SHIN)
 		b.pose_limb(foot, heel, heel + toe * float(b.rest_len[foot]), Vector3.UP)
 		var ankle := b.at(foot, b.rests[shin].origin + b.rests[shin].basis.y * float(b.rest_len[shin]))
-		var leg := Motion.solve(base, base, ankle, toe, r.thigh_length, r.shin_length, 0., 1.)
+		var leg := Motion.solve(base, base, ankle, toe, r.thigh_length, b.shank(s), 0., 1.)
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), base, leg[0], toe)
 		b.pose_limb(shin, leg[0], leg[1], toe)
 		var shoulder := neck + upper * (b.shoulder_offset(s, 1.) + Vector3.UP * .15 * salute)

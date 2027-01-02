@@ -21,6 +21,8 @@ const MAX_CODE := 12000
 const KINDS := {
 	"calcao": ["Calção", "Calções", false],
 	"rosto": ["Rosto", "Rostos", false],
+	"corpo": ["Corpo", "Corpos", false],
+	"tinta": ["Tatuagens", "Tatuagens", false],
 	"movimento": ["Movimentação", "Movimentação", false],
 	"golpes": ["Jogo de golpes", "Golpes", false],
 	"noite": ["Noite de luta", "Noite de luta", false],
@@ -45,6 +47,10 @@ static func book(kind: String) -> GDScript:
 			return ShortsDesign
 		"rosto":
 			return FaceDesign
+		"corpo":
+			return BodyDesign
+		"tinta":
+			return InkDesign
 		"movimento":
 			return MovesDesign
 		"golpes":
@@ -115,8 +121,8 @@ static func sample(sex: String) -> Fighter:
 	return f
 
 
-## Os tipos que moram num atleta. O calção e o rosto ficam no visual dele; os outros, na vida.
-const WORN := ["calcao", "rosto", "golpes", "movimento", "noite"]
+## Os tipos que moram num atleta. O calção, o rosto, o corpo e as tatuagens ficam no visual dele; os outros, na vida.
+const WORN := ["calcao", "rosto", "corpo", "tinta", "golpes", "movimento", "noite"]
 const CARD := ["golpes", "movimento", "noite"]
 
 
@@ -125,13 +131,22 @@ static func put_on(kind: String, f: Fighter, data: Dictionary) -> void:
 	book(kind).call(&"put_on", f, data)
 
 
+## Uma cópia solta: to_dict entrega os dicionários do próprio atleta, e mexer neles seria mexer nele.
+static func double_of(f: Fighter) -> Fighter:
+	return Fighter.from_dict(f.to_dict().duplicate(true))
+
+
 ## O jogador já escreveu este pedaço do atleta?
 static func has_own(kind: String, f: Fighter) -> bool:
 	match kind:
 		"calcao":
 			return not ShortsDesign.of(f.look).is_empty()
 		"rosto":
-			return FaceDesign.touched(f)
+			return FaceDesign.has_own(f)
+		"corpo":
+			return BodyDesign.has_own(f)
+		"tinta":
+			return InkDesign.has_own(f)
 	return card_of(f).has(kind)
 
 
@@ -175,7 +190,16 @@ static func taken_from(kind: String, f: Fighter, w: GameWorld) -> Dictionary:
 			return ShortsDesign.taken_from(f, w)
 		"rosto":
 			return FaceDesign.taken_from(f, w)
+		"corpo":
+			return BodyDesign.taken_from(f, w)
+		"tinta":
+			return InkDesign.taken_from(f, w)
 	return book(kind).call(&"taken_from", f)
+
+
+## O mesmo, para mexer nele: o corpo vem com a altura e o peso do atleta, que não entram na criação guardada.
+static func sheet_of(kind: String, f: Fighter, w: GameWorld) -> Dictionary:
+	return BodyDesign.own(f, w) if kind == "corpo" else taken_from(kind, f, w)
 
 
 ## Os resumos das imagens que uma criação usa.
@@ -321,6 +345,8 @@ static func put(kind: String, name: String, data: Dictionary, id := "", author :
 	var stem := Crypto.new().generate_random_bytes(5).hex_encode() if fresh else id.trim_prefix("meu:")
 	if not ModPacks.Collections._id_ok(stem):
 		return ""
+	if book(kind).has_method(&"shelf"):
+		data = book(kind).call(&"shelf", data)
 	var row := _row("meu:" + stem, name, author, "meu", "", clean(kind, data))
 	WorkshopImages.adopt(images_in(kind, row.dados))
 	var folder := ROOT + kind

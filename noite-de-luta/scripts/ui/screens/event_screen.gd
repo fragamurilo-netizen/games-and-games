@@ -10,7 +10,7 @@ const Diary := preload("res://scripts/ui/card_diary_kit.gd")
 const Tournament := preload("res://scripts/ui/tournament_path_kit.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 const Report := preload("res://scripts/systems/post_fight_report.gd")
-const FaceoffFilm := preload("res://scripts/ui/faceoff/faceoff_film.gd")
+const Film := preload("res://scripts/ui/screens/film_screen.gd")
 
 
 func setup(p: Dictionary) -> void:
@@ -36,8 +36,22 @@ func refresh() -> void:
 	if main != null:
 		poster.open(_bout_sheet.bind(w, ev, main))
 	var parts: Array = []
-	var bill := CardBill.of_event(w, ev, main, func(b: Bout): _bout_sheet(w, ev, b), HubKit.wide())
-	if HubKit.wide() or bill == null:
+	# A noite do Contender Series é uma cena só: quem ficou com contrato, na mesma tela em que se escolhe (presidente).
+	var series := ContenderKit.cabe(w, ev)
+	var bill := null if series else CardBill.of_event(w, ev, main, func(b: Bout): _bout_sheet(w, ev, b), HubKit.wide())
+	if series:
+		var side := HubKit.wide()
+		var scene := ContenderKit.noite(w, ev, func(b: Bout): _bout_sheet(w, ev, b), refresh, not side)
+		if side:
+			parts.append([HubKit.ACT, poster])
+			parts.append([HubKit.LOOK, scene])
+		else:
+			poster.cut_low()
+			var roll := UIKit.vbox(0)
+			roll.add_child(poster)
+			roll.add_child(scene)
+			parts.append([HubKit.LOOK, roll])
+	elif HubKit.wide() or bill == null:
 		parts.append([HubKit.LOOK, poster])
 		parts.append([HubKit.ACT, bill])
 	else:
@@ -76,8 +90,11 @@ static func _headliner(w: GameWorld, fights: Array) -> Bout:
 
 func _lines(w: GameWorld, ev: FightEvent, fights: Array, main: Bout) -> Array:
 	var out: Array = []
-	if main != null and FaceoffFilm.ready_for(w, main):
-		out.append(ProgrammeLine.make(I18n.t("Ver a encarada"), "", FaceoffFilm.open.bind(w, ev, main)))
+	if ev.kind == "dwcs" and ContenderSeries.fechada(w, ev) and not fights.is_empty() and Film.ready_for(w, ev, fights.back(), "contratos"):
+		out.append(ProgrammeLine.make(I18n.t("Ver o anúncio dos contratos"), "", Film.open.bind(w, ev, fights.back(), "contratos")))
+	elif main != null:
+		for it: Array in Film.week(w, ev, main):
+			out.append(ProgrammeLine.make(String(it[1]), "", Film.open.bind(w, ev, main, it[0])))
 	if fights.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
 		out.append(ProgrammeLine.make("CagePulse TV", I18n.t("Melhores momentos"), UIManager.push.bind("highlights", {"event": ev.id})))
 	if ev.kind == "vfl" and fights.any(func(b: Bout) -> bool: return b.lg.begins_with("vfl:")):
@@ -172,7 +189,7 @@ func _details(w: GameWorld, ev: FightEvent, fights: Array) -> void:
 	v.add_child(UIKit.label(I18n.t("Horários e regras"), "Title"))
 	var channel := String(OrgLook.of(ident).get("channel", ""))
 	var list: Array = [[I18n.t("Arena"), Promotions.venue(w, ev)], [I18n.t("Cidade"), "%s, %s" % [ev.city, DataDB.nation_name(ev.nation)]],
-		[I18n.t("Data"), GameWorld.fight_date_text(ev.week)]]
+		[I18n.t("Data"), GameWorld.fight_date_text(ev.week, true, ev.weekday())]]
 	if not ev.done:
 		for block: Dictionary in Broadcast.blocks(ev, w):
 			if String(block.k) != "early" or fights.size() > Card.main_card_size(ev) + 4:

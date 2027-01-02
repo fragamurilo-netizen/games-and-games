@@ -146,12 +146,17 @@ static func circuit_of(f: Fighter) -> String:
 ## O circuito de uma noite continental pelo nome dela ("Southern Cross FC 114" é da Oceania
 ## mesmo em Sydney, que no mapa do jogo é da Ásia); sem nome conhecido, pelo país da noite.
 static func circuit_of_event(ev: FightEvent) -> String:
+	var named := _circuit_named(ev)
+	return named if named != "" else circuit_of_nation(ev.nation)
+
+
+static func _circuit_named(ev: FightEvent) -> String:
 	var cont: Dictionary = DataDB.mma().get("continental", {})
 	for confed: String in cont:
 		var circuit := String(cont[confed])
 		if ev.name.begins_with(circuit + " ") or (MirrorWorld.active() and ev.name.begins_with(MirrorBrands.real_name(circuit) + " ")):
 			return confed
-	return circuit_of_nation(ev.nation)
+	return ""
 
 
 static func circuit_name(confed: String) -> String:
@@ -177,6 +182,9 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 	if ev.kind == "reality":
 		return "reality"
 	if ev.tier == 1:
+		# KSW, Oktagon, ACA e RIZIN também fazem noites deste tamanho, com a marca e o regulamento deles.
+		if _circuit_named(ev) == "" and not RealOrgs.of_name(_series(ev)).is_empty():
+			return "reg"
 		return circuit_of_event(ev)
 	return "reg"
 
@@ -795,26 +803,14 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 			if ev.tier == 2:
 				_offer(w, f, "substituto" if b.short_notice == fid else "estreia")
 			elif ev.kind == "dwcs":
+				if expanded(w):
+					continue # Ninguém sabe antes da última luta: o presidente decide todos juntos (ContenderSeries.close).
 				var side := 0 if fid == b.a else 1
 				var pf := 50
 				if not f.history.is_empty():
 					pf = int((f.history.back() as Dictionary).get("pf", 50))
 				var fin := String(b.result.get("method", "DEC")) != "DEC"
 				var p := 0.8 if fin else (0.5 if pf >= 70 else 0.15)
-				if expanded(w):
-					# Uma decisão dominante e uma finalização podem render contrato.
-					# A qualidade da oposição é a diferença de rating anterior à luta.
-					var gap := float(b.result.get("edge", 0)) * (1 if side == 0 else -1)
-					var room := openings(w, f.division) > 0
-					p = 0.52 + (0.30 if fin else 0.0) + clampf((pf - 50) * 0.01, -0.22, 0.30)
-					p += clampf(-gap / 500.0, -0.16, 0.16) + (0.12 if room else 0.0)
-					if not fin and b.split_ballots():
-						p -= 0.18
-					if fin and int(b.result.get("round",3)) == 1:
-						p += 0.07
-					if int(f.record.w) <= 4 and pf < 70:
-						p -= 0.10
-					p = clampf(p, 0.05, 0.95)
 				if float(absi(hash([w.seed, b.id, side, "contrato"])) % 100) / 100.0 < p:
 					_offer(w, f, "dwcs")
 				elif w.is_user_fighter(f):
@@ -872,7 +868,10 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 			if expanded(w) and (not _outside(w, f) or f.bout_id >= 0):
 				return "A proposta perdeu a validade."
 			if i == 0:
-				sign_up(w, f, String(a.get("how", "ranking")))
+				if String(a.get("how", "")) == "dwcs" and expanded(w):
+					ContenderSeries.sign(w, f)
+				else:
+					sign_up(w, f, String(a.get("how", "ranking")))
 				return "%s agora é do %s." % [f.short_name(), top_name()]
 			if expanded(w):
 				f.promo["decl"] = w.week
@@ -936,21 +935,19 @@ static func month(w: GameWorld) -> void:
 
 # --- Contender Series ------------------------------------------------------------------------
 
-## Semanas do Contender Series: agosto e setembro, uma noite a cada duas semanas.
+## Semanas do Contender Series. Com o elenco completo são as dez terças-feiras de verdade (ContenderSeries.noite), também para quem
+## preside a liga; nas carreiras antigas e menores, agosto e setembro, uma noite a cada duas semanas.
 static func dwcs_week(w: GameWorld, wk: int) -> bool:
+	if expanded(w):
+		return ContenderSeries.noite(wk) > 0 and (not w.is_president() or ContenderSeries.manda(w))
 	if w.is_president():
 		return false
-	var d := GameWorld.date_of(wk)
-	var m := int(d["month"])
-	if expanded(w):
-		# 3.19: no elenco completo, uma noite por semana de agosto ao começo de outubro, como o
-		# Contender Series de verdade (dez noites, uns 40 contratos por temporada).
-		return m == 8 or m == 9 or (m == 10 and int(d["day"]) <= 10)
+	var m := int(GameWorld.date_of(wk)["month"])
 	return (m == 8 or m == 9) and wk % 2 == 1
 
 
 static func dwcs_event(w: GameWorld, wk: int) -> void:
-	var n := int(w.event_counters.get("_dwcs", 70)) + 1
+	var n := int(w.event_counters.get("_dwcs", ContenderSeries.ULTIMA if expanded(w) else 70)) + 1
 	w.event_counters["_dwcs"] = n
 	var e := Calendar._new_event(w, wk, 1, "Contender Series %d" % n, "Las Vegas", "USA", 5)
 	e.kind = "dwcs"
@@ -975,7 +972,10 @@ static func dwcs_eligible(w: GameWorld, f: Fighter) -> bool:
 static func book_dwcs(w: GameWorld) -> void:
 	if not ready(w):
 		return
-	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 2, w.week + (10 if expanded(w) else 8)):
+	if expanded(w):
+		ContenderSeries.book(w)
+		return
+	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 2, w.week + 8):
 		if ev.kind != "dwcs":
 			continue
 		var by_div := {}
@@ -1006,6 +1006,8 @@ static func book_dwcs(w: GameWorld) -> void:
 static func dwcs_offer(w: GameWorld, f: Fighter) -> Dictionary:
 	if not ready(w) or not dwcs_eligible(w, f):
 		return {}
+	if expanded(w):
+		return ContenderSeries.convite(w, f)
 	for ev: FightEvent in Calendar.open_events(w, 1, maxi(w.week + 3, Matchmaker.free_from(w, f)), w.week + 8):
 		if ev.kind != "dwcs":
 			continue
@@ -1164,9 +1166,11 @@ static func _cont_result(w: GameWorld, b: Bout, winner_id: int) -> void:
 ## A luta do UFC perdeu um lado a poucas semanas: entra um substituto, às vezes de fora do elenco.
 ## Devolve true se a luta foi salva.
 static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
+	var ev := w.event(b.event_id)
+	if ev != null and ev.kind == "dwcs" and expanded(w):
+		return ContenderSeries.replace(w, b, out_id)
 	if w.is_president() or not ready(w):
 		return false
-	var ev := w.event(b.event_id)
 	if ev == null or ev.tier != 2 or ev.week - w.week > 4 or ev.week - w.week < 1 or b.title:
 		return false
 	var stay := w.fighter(b.other(out_id))

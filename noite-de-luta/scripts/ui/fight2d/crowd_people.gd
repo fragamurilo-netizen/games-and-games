@@ -74,8 +74,8 @@ static func _mesh(raw: PackedByteArray, at: int, count: int, tris: int) -> Array
 
 
 ## `spots`: [lugar, giro (0 olha para +Z), escala, luz, tipo de lugar, malha (0 perto, 1 longe...)].
-## `lead` é o material das figuras de trás.
-static func make(parent: Node3D, spots: Array, lead: ShaderMaterial, fine: bool, tint: Color, rng: RandomNumberGenerator) -> CrowdPeople:
+## `lead` é o material das figuras de trás. Com `shirts`, ninguém de terno: gente de academia, nestas cores.
+static func make(parent: Node3D, spots: Array, lead: ShaderMaterial, fine: bool, tint: Color, rng: RandomNumberGenerator, shirts: Array = []) -> CrowdPeople:
 	var kit := pack(fine)
 	if kit.is_empty() or spots.is_empty():
 		return null
@@ -97,6 +97,8 @@ static func make(parent: Node3D, spots: Array, lead: ShaderMaterial, fine: bool,
 		var who := rng.randi() % cast
 		if who == last:
 			who = (who + 1 + rng.randi() % (cast - 1)) % cast
+		while not shirts.is_empty() and kit.suits[who]:
+			who = rng.randi() % cast
 		last = who
 		var key := Vector3i(floori(fposmod(atan2(p.z, p.x), TAU) / TAU * 3.999), who, mini(int(s[5]), meshes.size() - 1))
 		if not groups.has(key):
@@ -109,7 +111,7 @@ static func make(parent: Node3D, spots: Array, lead: ShaderMaterial, fine: bool,
 		mm.use_custom_data = true
 		mm.mesh = meshes[key.z][key.y]
 		mm.instance_count = groups[key].size()
-		var dyes: Array = SUITS if kit.suits[key.y] else SHIRTS
+		var dyes: Array = SUITS if kit.suits[key.y] else (shirts if not shirts.is_empty() else SHIRTS)
 		for i in mm.instance_count:
 			var s: Array = groups[key][i]
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(s[1]) - PI * 0.5).scaled_local(Vector3.ONE * float(s[2])), s[0]))
@@ -129,5 +131,5 @@ static func make(parent: Node3D, spots: Array, lead: ShaderMaterial, fine: bool,
 func follow() -> void:
 	for key: StringName in SHARED:
 		var v: Variant = _lead.get_shader_parameter(key)
-		if v != null:
+		if v != null and key != &"still":
 			mat.set_shader_parameter(key, v)

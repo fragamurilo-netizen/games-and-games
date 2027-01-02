@@ -23,10 +23,9 @@ var _ids := []
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = TV.NAME
-	screen_subtitle = "Especiais"
+	screen_title = "Noite de exibição"
+	screen_subtitle = TV.NAME
 	show_nav = false
-	fit_content = false
 
 
 func _invites() -> void:
@@ -45,12 +44,6 @@ func _invites() -> void:
 	_pool = _roster.fighters.values()
 	_pool.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	_ids = _pool.slice(0, 8).map(func(f: Fighter) -> int: return f.id)
-
-
-func _step(delta: int) -> void:
-	_division = _divs[posmod(_divs.find(_division) + delta, _divs.size())]
-	_invites()
-	refresh()
 
 
 func _show_builder(on: bool) -> void:
@@ -87,6 +80,8 @@ func refresh() -> void:
 			_ids.resize(6)
 			_ids.push_front(match_up.a)
 			_ids.append(match_up.b)
+	hide_footer()
+	c.add_theme_constant_override(&"separation", 20)
 	if _entry >= 0:
 		_picker(c)
 	elif _planning:
@@ -95,56 +90,56 @@ func refresh() -> void:
 		_program(c)
 
 
+## Voltar na escolha de um atleta (ou na montagem de outra edição) desfaz só esse passo.
+func editor_back() -> bool:
+	if _entry >= 0:
+		_show_builder(true)
+		return true
+	if _planning and _night.ev != null and _loaded:
+		_show_builder(false)
+		return true
+	return false
+
+
 func _build(c: VBoxContainer) -> void:
-	if _night.ev != null:
-		c.add_child(UIKit.button("Voltar à última edição", "GhostButton", _show_builder.bind(false), "back"))
-	c.add_child(UIKit.tabs([["gp", "Grand Prix"], ["belt", "Defesas de título"]], _mode,
-		func(k: String):
-			_mode = k
-			refresh()))
 	var defense := _mode == "belt"
-	var divbar := UIKit.hbox()
-	divbar.add_child(UIKit.icon_button("back", _step.bind(-1), "Categoria anterior"))
-	var heading := UIKit.label(Matchmaker.division_short(_division).to_upper(), "Section")
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	divbar.add_child(heading)
-	divbar.add_child(UIKit.icon_button("forward", _step.bind(1), "Próxima categoria"))
-	c.add_child(divbar)
-	var head := "7 DESAFIOS    /    RECORDE   %d" % _night.best if defense else "8 ATLETAS    /    UMA NOITE"
-	c.add_child(UIKit.eyebrow(head, UIColors.D_GOLD))
-	c.add_child(FightKit.faceoff(_roster, _roster.fighter(_ids[0]), _roster.fighter(_ids[7]), 176))
-	c.add_child(UIKit.segment([["cage", "São Paulo  •  Grade"], ["ring", "Tóquio  •  Ringue"]], "ring" if _ring else "cage",
-		func(k: String):
-			_ring = k == "ring"
-			refresh()))
-	c.add_child(UIKit.label("Regras asiáticas  ·  Julgamento da luta inteira" if _ring else "Regras unificadas  ·  Pontos por round", "Meta", true))
-	c.add_child(UIKit.button("Defender o cinturão" if defense else "Abrir o Grand Prix", "PrimaryButton", _start, "belt" if defense else "glove"))
-	c.add_child(UIKit.label("Exibição com atletas fictícios. O cartel e as finanças ficam intactos.", "Meta", true))
-	c.add_child(UIKit.section_header("Convocados", "Sortear", _shuffle_invites))
+	var poster := FightPoster.of_pair(_roster, _roster.fighter(_ids[0]), _roster.fighter(_ids[7]),
+		I18n.t("Sete desafios") if defense else I18n.t("Grand Prix"), Matchmaker.division_short(_division))
+	var page := beside(HubKit.sized(poster), 0.9)
+	var rows := UIKit.vbox(0)
+	rows.add_child(OptionRow.pick(I18n.t("Formato"), [["gp", I18n.t("Oito numa noite")], ["belt", I18n.t("Defender o cinturão")]], _mode, func(k: String):
+		_mode = k
+		refresh.call_deferred()))
+	rows.add_child(OptionRow.pick(I18n.t("Categoria"), _divs.map(func(d: String) -> Array: return [d, Matchmaker.division_short(d)]), _division, func(d: String):
+		_division = d
+		_invites()
+		refresh.call_deferred()))
+	rows.add_child(OptionRow.pick(I18n.t("Palco"), [[false, I18n.t("Octógono, São Paulo")], [true, I18n.t("Ringue, Tóquio")]], _ring, func(on: bool):
+		_ring = on
+		refresh.call_deferred()))
+	page.add_child(rows)
+	var words := I18n.t("Os juízes olham a luta inteira.") if _ring else I18n.t("Pontos round a round.")
+	if defense and _night.best > 0:
+		words += " " + I18n.t("Seu recorde é de %d defesas.") % _night.best
+	page.add_child(UIKit.label(words + " " + I18n.t("Nada daqui mexe na sua carreira."), "Small", true))
 	var order := [0, 7, 6, 5, 4, 3, 2, 1] if defense else Special.SEEDS
+	var people := []
 	for i in 8:
 		var index: int = order[i]
-		var label := "Campeão" if i == 0 else "Desafiante %d" % i
+		var label := (I18n.t("Campeã") if _division.begins_with("F") else I18n.t("Campeão")) if i == 0 else I18n.t("Desafiante %d") % i
 		if not defense:
-			label = "Quartas %d   •   %s" % [1 + floori(i / 2.0), "Vermelho" if i % 2 == 0 else "Azul"]
-		elif i == 0 and _division.begins_with("F"):
-			label = "Campeã"
-		c.add_child(_athlete(_roster.fighter(_ids[index]), label, _pick.bind(index)))
+			label = I18n.t("Quartas %d") % (1 + floori(i / 2.0))
+		people.append(_athlete(_roster.fighter(_ids[index]), label, _pick.bind(index)))
+	page.add_child(PaperSheet.list(I18n.t("Convocados"), people))
+	page.add_child(ProgrammeLine.make(I18n.t("Sortear outros nomes"), "", _shuffle_invites))
+	DuelSheet.answers(footer(), [[I18n.t("Abrir a série") if defense else I18n.t("Abrir o Grand Prix"), "PrimaryButton", _start]])
 
 
 func _athlete(f: Fighter, label: String, cb: Callable) -> Control:
-	var row := UIKit.hbox(UITokens.S2)
-	row.add_child(FightKit.portrait(_roster, f, 80))
-	var text := UIKit.vbox(0)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text.add_child(UIKit.fit_font(UIKit.label(f.display_name(), "H3"), 18))
-	text.add_child(UIKit.fit_font(UIKit.label(label + "  ·  " + f.style_label(), "Meta"), 16))
-	row.add_child(text)
-	row.add_child(UIKit.badge(str(f.level()), UIColors.D_GOLD))
-	return UIKit.tap_row(row, cb)
+	var row := PaperRow.of(_roster, f, cb)
+	row.under = "%s, %s" % [label, f.style_label().to_lower()]
+	row.side = str(f.level())
+	return row
 
 
 func _shuffle_invites() -> void:
@@ -179,27 +174,28 @@ func _replace(fid: int) -> void:
 
 
 func _picker(c: VBoxContainer) -> void:
-	c.add_child(UIKit.button("Manter " + _roster.fighter(_ids[_entry]).short_name(), "GhostButton", _show_builder.bind(true), "back"))
-	var bar := UIKit.hbox()
+	var now := _roster.fighter(_ids[_entry])
+	c.add_child(UIKit.label(I18n.t("Quem entra no lugar de %s?") % now.short_name(), "Title", true))
 	var field := LineEdit.new()
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.placeholder_text = "Nome, país ou estilo"
+	field.placeholder_text = I18n.t("Nome, país ou estilo")
+	field.clear_button_enabled = true
 	field.text = _query
 	field.text_submitted.connect(_search)
-	bar.add_child(field)
-	bar.add_child(UIKit.icon_button("search", func(): _search(field.text), "Buscar"))
-	c.add_child(bar)
+	c.add_child(field)
 	var key := Search.search_key(_query.strip_edges())
 	var options := _pool.filter(func(f: Fighter) -> bool:
-		return key.is_empty() or Search.search_key("%s %s %s" % [f.display_name(), f.nation + " " + DataDB.nation_name(f.nation), f.style_label()]).contains(key))
+		return f != now and (key.is_empty() or Search.search_key("%s %s %s" % [f.display_name(), f.nation + " " + DataDB.nation_name(f.nation), f.style_label()]).contains(key)))
 	if options.is_empty():
-		c.add_child(UIKit.label("Nenhum atleta encontrado.", "Meta"))
-	for f: Fighter in options.slice(_page * 10, _page * 10 + 10):
-		c.add_child(_athlete(f, "Trocar de posição" if f.id in _ids else f.nation, _replace.bind(f.id)))
-	if _page > 0:
-		c.add_child(UIKit.button("Anteriores", "GhostButton", _search.bind(_query, _page - 1), "back"))
-	if options.size() > (_page + 1) * 10:
-		c.add_child(UIKit.button("Mais atletas", "GhostButton", _search.bind(_query, _page + 1), "forward"))
+		c.add_child(UIKit.label(I18n.t("Nenhum atleta encontrado."), "", true))
+		return
+	var rows := []
+	for f: Fighter in options.slice(0, (_page + 1) * 10):
+		rows.append(_athlete(f, I18n.t("Troca de lugar") if f.id in _ids else I18n.t(DataDB.nation_name(f.nation)), _replace.bind(f.id)))
+	c.add_child(PaperSheet.list("", rows))
+	if options.size() > rows.size():
+		c.add_child(UIKit.button(I18n.t("Mais atletas"), "GhostButton", func():
+			_page += 1
+			refresh()))
 
 
 func _save() -> void:
@@ -237,64 +233,52 @@ func _watch(w: GameWorld, lineup: Array) -> void:
 
 
 func _program(c: VBoxContainer) -> void:
-	var w := _night.w
 	var ev := _night.ev
-	var n := ev.bouts.size()
-	var name := "Defesas" if _night.belt else "Grand Prix"
-	c.add_child(UIKit.eyebrow("%s #%d   /   %s   /   %s" % [name, _night.edition, Matchmaker.division_short(_night.division()), ev.city], UIColors.D_GOLD))
-	c.add_child(UIKit.tabs([["fight", I18n.t("Resultado") if ev.done else I18n.t("Confronto")],
+	sections([["fight", I18n.t("Resultado") if ev.done else I18n.t("Próxima luta")],
 		["bracket", I18n.t("Desafios") if _night.belt else I18n.t("Chave")],
-		["archive", I18n.t("Reprises")]], _page_tv, _switch_program))
-	var progress := UIKit.hbox(UITokens.S1)
-	for i in 7:
-		var strip := ColorRect.new()
-		strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		strip.custom_minimum_size.y = 6
-		strip.color = UIColors.D_GOLD if i < n else (UIColors.INK_ACCENT if i == n and not ev.done else UIColors.D_SURFACE_3)
-		progress.add_child(strip)
-	c.add_child(progress)
-	if _page_tv == "bracket":
-		_bracket(c)
+		["archive", I18n.t("Reprises")]], _page_tv, _switch_program)
+	match _page_tv:
+		"bracket":
+			_bracket(c)
+		"archive":
+			_replays(c)
+		_:
+			if ev.done:
+				_result(c)
+			else:
+				_next(c, ev.bouts.size())
+
+
+func _named() -> String:
+	return I18n.t("Sete desafios") if _night.belt else I18n.t("Grand Prix %d") % _night.edition
+
+
+## A edição acabou: quem ficou com o título, o caminho dele e a próxima.
+func _result(c: VBoxContainer) -> void:
+	var w := _night.w
+	DuelSheet.answers(footer(), [[I18n.t("Montar outra noite"), "PrimaryButton", _show_builder.bind(true)]])
+	if _night.ended_early or _night.advanced.is_empty():
+		c.add_child(HubKit.idle(I18n.t("Noite encerrada"), "octogono"))
 		return
-	if _page_tv == "archive":
-		_replays(c)
-		return
-	if not ev.done:
-		_next(c, n)
-	elif _night.ended_early:
-		c.add_child(UIKit.label("Edição encerrada", "Section"))
-		c.add_child(UIKit.button("Novo especial", "PrimaryButton", _show_builder.bind(true)))
-	else:
-		var winner := w.fighter(_night.advanced.back())
-		var row := UIKit.hbox()
-		row.add_child(FightKit.cutout(w, winner, 172))
-		var summary := UIKit.vbox(4)
-		summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		summary.add_child(UIKit.icon_rect("belt", 48, UIColors.D_GOLD))
-		summary.add_child(UIKit.fit_font(UIKit.label(winner.display_name(), "Section"), 19))
-		var title := "Campeã do GP" if winner.sex == "f" else "Campeão do GP"
-		if _night.belt:
-			title = "Título mantido" if winner.id == _night.seeds[0] else "Mudança de campeão"
-		summary.add_child(UIKit.label(title, "Small", true))
-		row.add_child(summary)
-		c.add_child(row)
-		c.add_child(UIKit.button("Assistir em sequência", "PrimaryButton", _watch.bind(w, ev.bouts), "play"))
-		c.add_child(UIKit.button("Novo especial", "GhostButton", _show_builder.bind(true)))
+	var winner := w.fighter(_night.advanced.back())
+	var title := I18n.t("Campeã do GP") if winner.sex == "f" else I18n.t("Campeão do GP")
 	if _night.belt:
-		c.add_child(UIKit.label(I18n.t("Defesas vitoriosas   %d    •    Recorde   %d") % [_night.wins, _night.best], "Meta"))
-	if ev.done:
-		var score := _night.score()
-		if score.y > 0:
-			c.add_child(UIKit.kv(I18n.t("Palpites certos"), "%d / %d" % [score.x, score.y], UIColors.D_GOLD))
-		if n > 0 and not _night.ended_early:
-			_path_to_title(c, int(_night.advanced.back()))
-	elif n > 0:
-		var last := w.bout(ev.bouts.back())
-		var last_info := I18n.t("Última luta") + "  ·  %s  ·  R%d" % [last.result.method, last.result.round]
-		c.add_child(TV.listing(w, last, TV.names(w, last), last_info, _watch.bind(w, [last.id])))
-	if not ev.done:
-		c.add_child(UIKit.button("Encerrar a edição", "GhostButton", _end))
+		title = I18n.t("Manteve o cinturão") if winner.id == _night.seeds[0] else I18n.t("Tomou o cinturão")
+	var poster := AthletePoster.of_prize(w, winner, _named(), title)
+	poster.custom_minimum_size.y = HubKit.poster_height(true)
+	var page := beside(poster, 0.9)
+	var facts := []
+	if _night.belt:
+		facts.append([I18n.t("Defesas"), str(_night.wins)])
+		facts.append([I18n.t("Recorde"), str(_night.best)])
+	var score := _night.score()
+	if score.y > 0:
+		facts.append([I18n.t("Palpites certos"), I18n.t("%d de %d") % [score.x, score.y]])
+	facts.append_array(_path_to_title(winner.id))
+	page.add_child(DuelSheet.facts(facts))
+	page.add_child(HubKit.index([
+		ProgrammeLine.make(I18n.t("Assistir ao caminho até o título"), "", _watch.bind(w, _road(winner.id))),
+		ProgrammeLine.make(I18n.t("Assistir à noite inteira"), Fmt.plural(_night.ev.bouts.size(), "luta", "lutas"), _watch.bind(w, _night.ev.bouts))]))
 
 
 func _end() -> void:
@@ -310,51 +294,30 @@ func _next(c: VBoxContainer, n: int) -> void:
 	var w := _night.w
 	var a := w.fighter(pair[0])
 	var b := w.fighter(pair[1])
-	var split := UILayout.is_landscape() or content_width() >= 930
-	var info := UIKit.vbox(UITokens.S2)
-	var actions := UIKit.vbox(UITokens.S2)
-	if split:
-		var columns := UIKit.hbox(UITokens.S4)
-		for col in [info, actions]:
-			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			columns.add_child(col)
-		c.add_child(columns)
-	else:
-		c.add_child(info)
-		c.add_child(actions)
-	info.add_child(UIKit.label(_night.stage(n).to_upper(), "Title"))
-	info.add_child(FightKit.faceoff(w, a, b, 172 if split else 196))
-	var condition := UIKit.hbox(16)
+	var poster := FightPoster.of_pair(w, a, b, _night.stage(n), Matchmaker.division_short(_night.division()))
+	var page := beside(HubKit.sized(poster), 0.9)
+	# O que cada um traz da luta anterior, e o atendimento extra que só dá para usar uma vez.
+	var body := []
+	var care := []
 	for f: Fighter in [a, b]:
-		var col := UIKit.vbox(4)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var fresh := roundi(100 * (1 - _night.fatigue(f.id)))
-		col.add_child(UIKit.fit_font(UIKit.label(f.style_label(), "H3"), UITokens.F_CAPTION))
-		col.add_child(UIKit.label(I18n.t("Condição  %d%%") % fresh, "Meta"))
-		col.add_child(UIKit.bar(fresh, 100, UIColors.D_GREEN if fresh >= 80 else UIColors.D_GOLD, 6))
+		if n > 0:
+			body.append([I18n.t("Condição de %s") % f.short_name(), "%d%%" % fresh, UIColors.TEXT if fresh >= 80 else UIColors.ORANGE])
 		if _night.can_recover(f.id):
-			var gain := roundi(100 * minf(Special.CARE, _night.fatigue(f.id)))
-			var btn := UIKit.button(I18n.t("Recuperar +%d") % gain, "GhostButton", _recover.bind(f.id))
-			UIKit.shrink_button(btn)
-			col.add_child(btn)
-		condition.add_child(col)
-	info.add_child(condition)
-	_forecast(actions, n, a, b)
-	actions.add_child(UIKit.section_header("Estratégia do córner"))
-	actions.add_child(UIKit.segment([["0", a.short_name()], ["1", b.short_name()]], str(_side), func(k: String): _side = int(k)))
-	actions.add_child(UIKit.segment([["auto", "Técnico"], ["press", "Pressão"], ["counter", "Contra"], ["ground", "Chão"]], _plan, func(k: String): _plan = k))
-	var buttons := UIKit.hbox()
-	var play := UIKit.button("Assistir", "PrimaryButton", _play.bind(true), "play")
-	var skip := UIKit.button("Simular", "GhostButton", _play.bind(false))
-	for button: Button in [play, skip]:
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		buttons.add_child(button)
-	footer().add_child(buttons)
-	actions.add_child(UIKit.section_header(I18n.t("Comparação")))
-	for key: String in ["maos", "queda", "finalizacao", "cardio"]:
-		var va := maxf(0.0, a.a(key) + float(_night._mods(a.id).get(key, 0.0)))
-		var vb := maxf(0.0, b.a(key) + float(_night._mods(b.id).get(key, 0.0)))
-		actions.add_child(UIKit.versus_row(Fighter.ATTR_NAMES[key], str(roundi(va)), str(roundi(vb)), va, vb))
+			care.append(ProgrammeLine.say(I18n.t("Atender %s") % f.short_name(), "+%d" % roundi(100 * minf(Special.CARE, _night.fatigue(f.id))), _recover.bind(f.id), I18n.t("Um atendimento extra por noite"), UIColors.GREEN))
+	if not body.is_empty():
+		page.add_child(DuelSheet.facts(body))
+	var rows := UIKit.vbox(0)
+	for line: Control in care:
+		rows.add_child(line)
+	var score := _night.score()
+	var guess := I18n.t("Seu palpite") if score.y == 0 else I18n.t("Palpite (%d de %d)") % [score.x, score.y]
+	rows.add_child(OptionRow.pick(guess, [["-1", I18n.t("Sem palpite")], [str(a.id), a.short_name()], [str(b.id), b.short_name()]], str(_night.picks.get(n, -1)), _pick_winner))
+	rows.add_child(OptionRow.pick(I18n.t("Seu córner"), [[0, a.short_name()], [1, b.short_name()]], _side, func(k: int): _side = k))
+	rows.add_child(OptionRow.pick(I18n.t("Plano"), [["auto", I18n.t("Do técnico")], ["press", I18n.t("Pressão")], ["counter", I18n.t("Contra-ataque")], ["ground", I18n.t("Chão")]], _plan, func(k: String): _plan = k))
+	page.add_child(rows)
+	page.add_child(HubKit.index([DuelSheet.compare_line(w, a, b), ProgrammeLine.make(I18n.t("Encerrar a noite"), "", _end)]))
+	DuelSheet.answers(footer(), [[I18n.t("Só o resultado"), "GhostButton", _play.bind(false)], [I18n.t("Assistir"), "PrimaryButton", _play.bind(true)]])
 
 
 func _switch_program(key: String) -> void:
@@ -363,69 +326,43 @@ func _switch_program(key: String) -> void:
 	refresh()
 
 
-## A chave mantém os classificados visíveis em cada fase. Tocar no duelo
-## resolvido abre só a gravação correspondente, sem simular uma nova luta.
+## A chave impressa: cada fase, o resultado do que já passou e a luta de agora. Tocar no duelo resolvido abre só a
+## gravação dele.
 func _bracket(c: VBoxContainer) -> void:
 	var n := _night.ev.bouts.size()
 	var w := _night.w
 	if n == 0 and _night.ended_early:
-		c.add_child(UIKit.state_block("empty", I18n.t("Nenhuma luta disputada")))
+		c.add_child(UIKit.label(I18n.t("Nenhuma luta disputada."), "H3", true))
 		return
 	var phase := ""
+	var rows := []
 	for i in 7:
 		var section := I18n.t("Defesas do cinturão")
 		if not _night.belt:
 			section = I18n.t("Quartas de final") if i < 4 else (I18n.t("Semifinais") if i < 6 else I18n.t("Final"))
 		if section != phase:
+			if not rows.is_empty():
+				c.add_child(PaperSheet.list(phase, rows))
 			phase = section
-			c.add_child(UIKit.section_header(section))
-		var pair := _night.pair_at(i)
+			rows = []
+		var two := _night.pair_at(i).map(func(id: int) -> String: return w.fighter(id).short_name() if w.fighter(id) != null else I18n.t("A definir"))
 		var now := i == n and not _night.ev.done
 		var done := i < n
-		var row := UIKit.hbox(UITokens.S1)
-		for side in 2:
-			if side == 1:
-				var mid := UIKit.vbox(0)
-				mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				mid.custom_minimum_size.x = 74
-				if done:
-					var info := w.bout(_night.ev.bouts[i])
-					mid.add_child(UIKit.icon_rect("play", 20, UIColors.INK_ACCENT))
-					var result := UIKit.label("%s R%d" % [info.result.method, info.result.round], "Meta")
-					result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-					mid.add_child(result)
-				else:
-					var label := UIKit.colored(I18n.t("Agora") if now else "%02d" % [i + 1], UIColors.D_GOLD if now else UIColors.D_MUTED, "Caps")
-					label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-					mid.add_child(label)
-				row.add_child(mid)
-			var fighter := w.fighter(int(pair[side]))
-			var badge := UIKit.hbox(UITokens.S1)
-			badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var face := FightKit.cutout(w, fighter, 76, side == 1) if fighter else null
-			var won: bool = done and _night.advanced[i] == pair[side]
-			var txt := fighter.short_name() if fighter != null else "—"
-			var color := UIColors.D_GOLD if won else (UIColors.D_MUTED if done else UIColors.D_TEXT)
-			var name_l := UIKit.fit_font(UIKit.colored(txt, color, "H3"), UITokens.F_CAPTION)
-			name_l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if side == 1 else HORIZONTAL_ALIGNMENT_LEFT
-			if face and side == 0:
-				badge.add_child(face)
-			badge.add_child(name_l)
-			if face and side == 1:
-				badge.add_child(face)
-			row.add_child(badge)
-		row.custom_minimum_size.y = UITokens.H_BUTTON
+		var row := PaperRow.plain("%s vs %s" % two, _watch.bind(w, [_night.ev.bouts[i]]) if done else (_switch_program.bind("fight") if now else Callable()))
+		row.lead = str(i + 1)
 		if done:
-			c.add_child(UIKit.tap_row(row, _watch.bind(w, [_night.ev.bouts[i]])))
+			var info := w.bout(_night.ev.bouts[i])
+			row.under = I18n.t("Passou %s") % w.fighter(_night.advanced[i]).short_name()
+			row.side = "%s R%d" % [info.result.method, info.result.round]
 		elif now:
-			c.add_child(UIKit.tap_row(row, _switch_program.bind("fight")))
-		else:
-			c.add_child(row)
+			row.under = I18n.t("Agora")
+			row.loud = true
+			row.mine = true
+		rows.append(row)
 		if (_night.belt or _night.ended_early) and _night.ev.done and i + 1 >= n:
 			break
+	if not rows.is_empty():
+		c.add_child(PaperSheet.list(phase, rows))
 
 
 func _recover(fid: int) -> void:
@@ -446,36 +383,23 @@ func _pick_winner(id: String) -> void:
 		_save()
 
 
-func _forecast(c: VBoxContainer, i: int, a: Fighter, b: Fighter) -> void:
-	var score := _night.score()
-	var title := I18n.t("Seu palpite")
-	if score.y > 0:
-		title += "   ·   " + I18n.t("%d de %d acertos") % [score.x, score.y]
-	c.add_child(UIKit.section_header(title))
-	var selected := str(_night.picks.get(i, -1))
-	c.add_child(UIKit.segment([[str(a.id), a.short_name()], ["-1", I18n.t("Passar")], [str(b.id), b.short_name()]], selected, _pick_winner))
+func _road(winner: int) -> Array:
+	return _night.ev.bouts.filter(func(id: int) -> bool:
+		var b := _night.w.bout(id)
+		return winner == b.a or winner == b.b)
 
 
-func _path_to_title(c: VBoxContainer, winner: int) -> void:
-	var ids := []
+func _path_to_title(winner: int) -> Array:
 	var strikes := 0
 	var takedowns := 0
-	for id: int in _night.ev.bouts:
+	for id: int in _road(winner):
 		var b := _night.w.bout(id)
-		if winner != b.a and winner != b.b:
-			continue
-		ids.append(id)
 		var stats: Array = b.result.get("stats", [])
 		if stats.size() == 2:
 			var totals: Dictionary = stats[0 if winner == b.a else 1]
 			strikes += int(totals.get("sig_land", 0))
 			takedowns += int(totals.get("td", 0))
-	c.add_child(UIKit.section_header(I18n.t("Caminho até o título"), I18n.t("Assistir"), _watch.bind(_night.w, ids)))
-	var row := UIKit.hbox(UITokens.S2)
-	row.add_child(UIKit.stat(str(ids.size()), I18n.t("Lutas")))
-	row.add_child(UIKit.stat(str(strikes), I18n.t("Significativos")))
-	row.add_child(UIKit.stat(str(takedowns), I18n.t("Quedas")))
-	c.add_child(row)
+	return [[I18n.t("Golpes significativos"), str(strikes)], [I18n.t("Quedas"), str(takedowns)]]
 
 
 func _replays(c: VBoxContainer) -> void:
@@ -483,24 +407,24 @@ func _replays(c: VBoxContainer) -> void:
 	var ev := _night.ev
 	var n := ev.bouts.size()
 	if n == 0 and _night.archive.is_empty():
-		c.add_child(UIKit.state_block("empty", I18n.t("Nenhuma luta disputada")))
+		c.add_child(UIKit.label(I18n.t("Nenhuma luta disputada."), "H3", true))
 	if n > 0:
-		c.add_child(UIKit.section_header("Na TV", "Ver todas", _watch.bind(w, ev.bouts)))
+		var v := UIKit.vbox(0)
+		v.add_child(UIKit.section_header(I18n.t("Esta noite"), I18n.t("Ver todas"), _watch.bind(w, ev.bouts)))
 		for i in range(n - 1, -1, -1):
 			var b := w.bout(ev.bouts[i])
-			var info := "%s   ·   %s   R%d" % [_night.stage(i), b.result.method, b.result.round]
-			var result := w.fighter(_night.advanced[i]).short_name()
+			var info := I18n.t("Venceu %s, %s no round %d") % [w.fighter(_night.advanced[i]).short_name(), b.result.method, b.result.round]
 			if int(b.result.winner) < 0:
-				info = "Empate  ·  " + ("título mantido" if _night.belt else "desempate por dano")
-			if _night.picks.has(i):
-				var right: bool = _night.picks[i] == int(b.result.winner_id)
-				var mark := I18n.t("Anulado") if int(b.result.winner) < 0 else (I18n.t("Acerto") if right else I18n.t("Erro"))
-				info = "%s  ·  %s R%d" % [mark, b.result.method, b.result.round]
-			c.add_child(TV.listing(w, b, TV.names(w, b), info + "   ·   " + result, _watch.bind(w, [b.id])))
+				info = I18n.t("Empate. O título não mudou de mão.") if _night.belt else I18n.t("Empate. Passou quem causou mais dano.")
+			elif _night.picks.has(i):
+				info += ". " + (I18n.t("Você acertou") if _night.picks[i] == int(b.result.winner_id) else I18n.t("Você errou"))
+			v.add_child(TV.listing(w, b, TV.names(w, b), info, _watch.bind(w, [b.id])))
+		c.add_child(v)
 	if not _night.archive.is_empty():
-		c.add_child(UIKit.section_header("Edições anteriores"))
+		var v := UIKit.vbox(0)
+		v.add_child(UIKit.section_header(I18n.t("Edições anteriores")))
 		for data: Dictionary in _night.archive:
 			var old := Special.new()
 			if old.restore(data):
-				var title := "%s #%d  •  %s" % ["Defesas" if old.belt else "GP", old.edition, Matchmaker.division_short(old.division())]
-				c.add_child(UIKit.menu_row("play", title, old.ev.city, _watch.bind(old.w, old.ev.bouts)))
+				v.add_child(ProgrammeLine.say("%s, %s" % [I18n.t("Sete desafios") if old.belt else I18n.t("Grand Prix %d") % old.edition, Matchmaker.division_short(old.division())], old.ev.city, _watch.bind(old.w, old.ev.bouts)))
+		c.add_child(v)

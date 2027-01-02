@@ -8,7 +8,7 @@ const Place := preload("res://scripts/ui/gym3d/place_set.gd")
 const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 ## Passo de passeio e passo de quem tem pressa, em metros por segundo.
 const STROLL := 1.30
 const BRISK := 2.35
@@ -111,9 +111,9 @@ func _lights() -> void:
 	_env.adjustment_saturation = 1.05
 	_env.glow_enabled = AppSettings.cinema and quality.level >= Quality.HIGH
 	cam.environment = _env
-	_sun = _lamp(Vector3(2.6, 6.2, 3.4), Color("#FFEAD2"), 1.18)
+	_sun = _lamp(Vector3(2.6, 5.4, 3.8), Color("#FFF0DE"), 1.50)
 	Studio.key_light(_sun, quality.level, 60.0)
-	_fill = _lamp(Vector3(-3.4, 2.2, 2.0), Color("#C4D3EA"), 0.44)
+	_fill = _lamp(Vector3(-3.4, 2.2, 2.4), Color("#D3DEEF"), 0.56)
 	_rims = [_lamp(Vector3(-1.2, 3.4, -4.2), Color("#D9E6F8"), 0.95)]
 
 
@@ -143,10 +143,31 @@ func mood(kind: String, left := Color.WHITE, right := Color.WHITE) -> void:
 			_rims[1].light_color = right.lerp(Color.WHITE, 0.40)
 			_aim(_rims[0], Vector3(-3.0, 2.2, -2.6), 1.05)
 			_aim(_rims[1], Vector3(3.0, 2.2, -2.6), 1.35)
+		"quadra":
+			# Sol alto pelo basculante e lâmpada de ginásio: claro, com um lado do corpo mais quente.
+			_env.ambient_light_energy = 0.27
+			_sun.light_color = left
+			_aim(_sun, Vector3(-2.2, 4.8, 3.6), 1.40)
+			_fill.light_color = Color("#BFD0E4")
+			_aim(_fill, Vector3(3.2, 2.0, 1.6), 0.26)
+			_rims[0].light_color = right
+			_aim(_rims[0], Vector3(1.6, 3.6, -4.0), 0.90)
+			_rims[1].light_energy = 0.0
+		"arena":
+			# Quem anda fora da jaula recebe a sobra da luz dela: topo duro, frente baixa e recorte frio.
+			_env.ambient_light_energy = 0.17
+			_sun.light_color = Color("#FFF6EA")
+			_aim(_sun, Vector3(1.2, 6.0, 2.4), 1.38)
+			_fill.light_color = Color("#9FB6DC")
+			_aim(_fill, Vector3(-3.0, 1.6, 3.0), 0.28)
+			_rims[0].light_color = left.lerp(Color.WHITE, 0.5)
+			_rims[1].light_color = right.lerp(Color.WHITE, 0.5)
+			_aim(_rims[0], Vector3(-3.2, 2.9, -3.0), 1.05)
+			_aim(_rims[1], Vector3(3.4, 2.7, -2.6), 0.85)
 		"quarto":
 			_env.ambient_light_energy = 0.20
 			_sun.light_color = Color("#FFE3BE")
-			_aim(_sun, Vector3(2.4, 4.2, 1.6), 1.12)
+			_aim(_sun, Vector3(2.4, 4.0, 1.9), 1.28)
 			_fill.light_color = Color("#B9C8DA")
 			_aim(_fill, Vector3(-2.4, 1.5, 2.6), 0.24)
 			_rims[0].light_color = Color("#CFE0EA")

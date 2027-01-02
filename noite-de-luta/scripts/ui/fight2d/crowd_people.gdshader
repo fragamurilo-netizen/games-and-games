@@ -128,8 +128,8 @@ void vertex() {
 	float delay = t - .048 * away;
 	float wave = smoothstep(.34, .94, reaction.y) * (.5 + .5 * sin(2.6 * delay + phase));
 	float sector = sin(atan(seat.z, seat.x) * 9. + .41 * seat.y);
-	vec3 lamp = mix(vec3(.40, .50, .72), vec3(.99, .80, .62), smoothstep(.18, .99, sector));
-	vec3 wash = mix(vec3(.16, .44, .95), vec3(.83, .37, .18), smoothstep(.64, .98, sector));
+	vec3 lamp = mix(vec3(.60, .62, .68), vec3(.95, .84, .72), smoothstep(.18, .99, sector));
+	vec3 wash = mix(vec3(.38, .44, .56), vec3(.62, .48, .38), smoothstep(.64, .98, sector));
 	vec3 warm = COLOR.a * mix(vec3(1.), house_tint, .25 + .3 * min(1., fall + .3));
 	vec3 to_cage = normalize(aim - spot + vec3(0., 4., 0.));
 	float over = n.y * .5 + .5;
@@ -150,10 +150,12 @@ void vertex() {
 		vec3 to_star = normalize(vec3(star.x, seat.y + 9., star.z) - spot);
 		glow += warm * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.)) * (.35 + .75 * max(0., dot(n, to_star)));
 	}
-	base = mix(vec3(.030, .034, .044), vec3(.046, .056, .080), fall) * house;
+	base = mix(vec3(.040, .039, .040), vec3(.050, .050, .055), fall) * house;
 	base += (lamp * (.016 + .019 * wave) + wash * (.066 + .132 * fall + .045 * wave)) * house * (.35 + .65 * over);
-	base = base * vec3(.73, .83, .98) * .55;
-	glow *= lift;
+	base = base * vec3(.90, .90, .94) * .60;
+	// Plano geral: a câmera longe da jaula abre o diafragma e a casa aparece.
+	float open_shot = smoothstep(62., 112., length(CAMERA_POSITION_WORLD));
+	glow *= lift * mix(vec3(1.), vec3(1.32, 1.16, 1.12), open_shot);
 	// Contraluz dos refletores de trás: um fio no alto da cabeça e dos ombros.
 	vec3 look = normalize(CAMERA_POSITION_WORLD - spot);
 	rim = pow(1. - abs(dot(n, look)), 3.) * smoothstep(-.1, .7, n.y) * (.16 + .34 * house) * COLOR.a;
@@ -187,12 +189,20 @@ void fragment() {
 		vec4 ink = texture(people, UV, cut.w);
 		float pants = smoothstep(.32, .13, ink.a), shirt = smoothstep(.95, .78, ink.a) - pants;
 		vec3 dye = top_dye;
-		c = ink.rgb * mix(cut.y, 1., max(shirt, pants));
-		c = mix(c, ink.rgb * 1.32 * dye, shirt);
+		// O rosto é o que se reconhece de longe; a roupa fica um passo atrás dele.
+		c = ink.rgb;
+		if (shirt + pants < .5 && cut.w < .75) {
+			// Nas primeiras fileiras olho, sobrancelha e boca sumiam na foto pequena: a diferença para a média do rosto volta
+			// dobrada, e a pele perde o rosa que a lona azul deixava.
+			vec3 mean = textureLod(people, UV, 3.4).rgb;
+			c = max(c + (c - mean) * 1.25 * (1. - cut.w / .75), c * .25) * vec3(.97, .93, .84);
+		}
+		c *= mix(cut.y * 1.06, 1., max(shirt, pants));
+		c = mix(c, ink.rgb * 1.05 * dye, shirt);
 		c = mix(c, ink.rgb * 1.38 * low_dye, pants);
 		float lum = dot(c, vec3(.24, .66, .10));
 		c = mix(c, vec3(lum), .18);
-		c = c * glow + base * (.5 + lum) + vec3(.62, .74, 1.) * rim * (.25 + lum);
+		c = c * glow + base * (.5 + lum) + vec3(.80, .84, .94) * rim * (.25 + lum);
 	}
 	ALBEDO = c;
 	COR_SAIDA

@@ -7,6 +7,8 @@ const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Book := preload("res://scripts/systems/athlete_story_book.gd")
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
+const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
 
 var bad := 0
 
@@ -49,10 +51,14 @@ func _initialize() -> void:
 					break
 				var n: int = free[mini(fixed, free.size() - 1)] if fixed >= 0 else free[r.randi() % free.size()]
 				Story.answer(w, f, p, n)
-			if r.randf() < 0.3:
-				var tops := Story.topics(w, f, p)
-				if not tops.is_empty() and String(tops[0].k) != "fim":
-					Story.talk(w, f, p, String(tops[0].k))
+			if r.randf() < 0.4:
+				var tops := Story.topics(w, f, p).filter(func(t: Dictionary) -> bool: return String(t.k) != "fim" and float(t.get("cost", 0.0)) <= Story.wallet(w, f))
+				if not tops.is_empty():
+					Story.talk(w, f, p, String(tops[r.randi() % tops.size()].k))
+		for o: Dictionary in Brands.offers(w).duplicate():
+			var place := Brands.best_place(w, f, o)
+			if place != "" and Brands.leaving(w, o, place).is_empty():
+				_check(Brands.sign_deal(w, f, int(o.id), place, ["fixo", "vitoria", "entrada"][r.randi() % 3]) == "", "assina com a marca")
 		if Manager.of(w).is_empty() and w.week % 20 == 6:
 			var cands := Manager.candidates(w, f)
 			if not cands.is_empty():
@@ -62,6 +68,7 @@ func _initialize() -> void:
 			Mode.book(w, offers[r.randi() % offers.size()])
 		if String(w.athlete.activity) == "livre" and r.randf() < 0.25:
 			w.athlete.activity = ["familia", "midia", "fisio"][r.randi() % 3]
+		_arsenal(w, f, r)
 		for d: Dictionary in Decisions.of_fighter(w, f.id):
 			Decisions.resolve(w, int(d.id), r.randi() % (d.o as Array).size())
 		Career.advance_week(w, true)
@@ -74,6 +81,8 @@ func _initialize() -> void:
 			print("support: ", w.support)
 	var js := JSON.stringify(w.to_dict())
 	var back := GameWorld.from_dict(JSON.parse_string(js))
+	_check(JSON.stringify(back.athlete.get("arte", {})) == JSON.stringify(JSON.parse_string(JSON.stringify(Arms.state(w, f)))), "o save guarda o arsenal")
+	_check(JSON.stringify(back.fighters[f.id].vida.get("golpes", {})) == JSON.stringify(JSON.parse_string(JSON.stringify(f.vida.get("golpes", {})))), "o save guarda os golpes da luta")
 	_check(JSON.stringify(back.athlete).length() > 100 and (back.athlete.get("gente", []) as Array).size() == People.all(w).size(), "o save guarda as pessoas")
 	if show_log:
 		for p: Dictionary in People.all(w):
@@ -83,9 +92,44 @@ func _initialize() -> void:
 			for row: Dictionary in p.chat:
 				print("  [%3d] %s%s%s" % [int(row.w) - int(w.athlete.start), "            EU: " if row.has("m") else "", Story.words(f, p, row), "  <proposta>" if row.has("o") else ""])
 	print("\n%d semanas, %d histórias encerradas, %d tipos de %d, %s, moral %d, casa %d, bolso %s, fundo %s, conversa %d KB" % [weeks, stories, seen.size(), Book.STORIES.size(), f.record_text(), int(f.morale), Story.home_tier(w), Fmt.money(Fortuna.cash(f)), Fmt.money(w.user_team().balance), JSON.stringify(w.athlete.gente).length() / 1024])
+	print("golpes: %d aprendidos, casa %s, %s" % [learnt, f.sig, ", ".join(Arms.SLOTS.map(func(s: String) -> String: return "%s %s %d" % [s, Arms.equipped(w, f, s), roundi(Arms.edge(w, f, Arms.equipped(w, f, s)))]))])
 	print("histórias: ", ", ".join(seen.keys()))
 	print("RESULTADO: %s" % ("ok" if bad == 0 else "%d falhas" % bad))
 	quit(0 if bad == 0 else 1)
+
+
+var learnt := 0
+
+
+## Escolhe o que aprender, treina no aparelho certo, leva o golpe pronto para o arsenal e assina o que chega ao ponto.
+func _arsenal(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
+	var rows := Arms.offers(w, f)
+	for row: Dictionary in rows:
+		for t: String in [Arms.pitch(f, row), Arms.teacher(row), Arms.where(String(row.k)), Arms.use(String(row.k)), I18n.t(Arms.label(String(row.k), f))]:
+			_check(t != "" and not t.contains("#") and not t.contains("{") and not t.contains("["), "texto do golpe %s: %s" % [row.k, t])
+	if Arms.studying(w, f).is_empty() and not rows.is_empty():
+		var row: Dictionary = rows[r.randi() % rows.size()]
+		if Arms.gate(w, f, String(row.k)) == "":
+			Arms.take(w, f, row)
+			_check(String(Arms.studying(w, f).k) == String(row.k), "o golpe escolhido entra em treino")
+	var now := Arms.studying(w, f)
+	if not now.is_empty() and r.randf() < 0.7:
+		var at := Arms.stations(String(now.k))
+		if not at.is_empty():
+			var got := Arms.drill(w, f, String(at[r.randi() % at.size()]), r.randf(), r.randi() % 12)
+			_check(float(got.now) >= float(got.was), "treinar não faz desaprender")
+	var k := Arms.fresh(w, f, true)
+	if k != "":
+		learnt += 1
+		_check(k in Arms.known(w, f, Arms.slot_of(k)), "golpe novo fica sabido: " + k)
+		Arms.equip(w, f, k)
+		_check(Arms.equipped(w, f, Arms.slot_of(k)) == k, "golpe novo entra no lugar: " + k)
+	for slot: String in Arms.SLOTS:
+		var own := Arms.equipped(w, f, slot)
+		_check(own == "" or Arms.slot_of(own) == slot, "golpe no lugar errado: %s em %s" % [own, slot])
+		if own != "" and Arms.can_sign(w, f, own) and r.randf() < 0.2:
+			Arms.sign_it(w, f, own)
+			_check(f.sig == own, "golpe da casa: " + own)
 
 
 func _world(seed_now: int) -> GameWorld:

@@ -89,6 +89,10 @@ static func leverage(w: GameWorld, o: Dictionary) -> Dictionary:
 	var rep := (t.reputation if t != null else 30.0) / 400.0
 	if rep >= 0.1:
 		rs.append(["A academia é respeitada", rep])
+	var trust := Memoria.mesa(w, ev)
+	if not trust.is_empty():
+		rs.append(trust)
+		rep += float(trust[1])
 	# O empresário do atleta (modo Atleta) senta na mesa por ele.
 	var agent: Array = preload("res://scripts/systems/athlete_manager.gd").table(w)
 	if not agent.is_empty():
@@ -117,6 +121,8 @@ static func block_reason(w: GameWorld, o: Dictionary, key: String) -> String:
 	var a: Dictionary = ASKS.get(key, {})
 	if a.is_empty():
 		return "Pedido desconhecido."
+	if bool(o.get("dwcs", false)):
+		return "No Contender Series a bolsa e a noite já vêm fechadas."
 	if patience(o) <= 0:
 		return "A organização não quer mais conversa: é aceitar ou recusar."
 	if asked(o, String(a["group"])):

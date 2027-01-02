@@ -119,6 +119,24 @@ em Opções. Detalhes e custo medido: rodada 268 do [HANDOFF.md](HANDOFF.md).
 9. Figura plana de costas mostrava o rosto. Atrás da câmera ela vira vulto escuro (`away_from` em `stands_3d` e `bowl_3d`).
 10. Luz da torcida 3D: `lift` 3,1 em `crowd_people.gdshader` iguala as figuras planas de trás. Mudou uma, confira a outra.
 
+## Segunda metade da 4.63.0
+
+- **Dano** (`face_harm.gdshaderinc`, `fight_wounds.gd`, `arena_effects_3d.gd`): tudo sai de `r.harm`. Cada corte tem lugar, ângulo
+  e comprimento do golpe que o abriu; o filete vem de quatro mapas assados (sobrancelha, maçã, nariz e boca) torcidos até o lugar
+  dele; cada olho incha e fecha sozinho. Folha de conferência: `tools/sangue_sheet.gd` (`FIGHTS` são golpes de verdade).
+- **Corpo feminino e ring girls** (`ring_cast.gd`): medidas de 353 mulheres da base pública ANSUR II, 19 pessoas no elenco.
+- **Cabelo comprido** (`hair_fall.gd`, `mechas.png`, `HumanLocks._own`): cabelo medido na própria cabeça está na escala do corpo,
+  por isso `_own` guarda `height_k`.
+- **Opções gráficas** (`graphics_options.gd`, `device_power.gd`): 33 itens. O A56 (Exynos 1580) abre no Equilibrado.
+- **Sombra na lona** (`canvas_3d.gdshader`, `cast`): a transmissão tem dezenas de refletores em volta, e a sombra do corpo inteiro
+  quase some. Ela vale 46%, e quem prende o pé no chão é a mancha curta (`SOLES` em `canvas_shadows.gd`), também no árbitro.
+- **PC**: a pele seca devolve menos lâmpada branca e ganha um ponto de cor; tinta preta e branca da lona e cabelo preto têm conta
+  própria, porque lá os refletores se somam em luz linear.
+- **Conta do processador**: o editor mente para mais. Meça no modelo de versão final: exporte uma cópia do projeto com uma cena
+  que roda a luta sem desenhar. Nesta nuvem, no Equilibrado, a mediana ficou em 5,5 ms por quadro e o p95 em 7,7. O nível
+  Desempenho não alivia o processador, só a placa de vídeo. No Equilibrado o árbitro parado é refeito em quadros alternados.
+- **Placa de vídeo**: a lente (`arena_lens`) só existe do Alto para cima; no Equilibrado são perto de 190 chamadas de desenho.
+
 ## Como conferir sem aparelho
 
 - Celular: `xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tools/...`.

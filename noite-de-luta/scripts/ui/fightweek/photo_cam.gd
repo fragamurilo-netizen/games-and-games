@@ -2,7 +2,7 @@ extends Node
 ## Máquina fotográfica da cena 3D: fotografa uma pessoa só, recortada do fundo, com a pose daquele instante e a luz própria dela, sem
 ## mexer no que está na tela. Serve ao ensaio do cartaz e a qualquer retrato que o jogo queira guardar.
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 ## Camada só de quem está sendo fotografado.
 const ONLY := 1 << 17
 

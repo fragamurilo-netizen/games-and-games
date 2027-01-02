@@ -9,10 +9,12 @@ uniform vec2 gallery = vec2(0.);
 uniform float veil = 1.;
 varying vec3 at;
 varying flat float window_light;
+varying flat float open_shot;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	window_light = 0.;
+	open_shot = smoothstep(62., 112., length(CAMERA_POSITION_WORLD));
 	if (gallery.x > 0.) {
 		// A planta dos camarotes precisa seguir o mesmo retângulo arredondado
 		// das fileiras. Uma elipse simples encobria os painéis nas quinas.
@@ -31,7 +33,7 @@ void fragment() {
 	vec3 c = COLOR.rgb * tint.rgb;
 	float depth = smoothstep(31., 180., length(at.xz));
 	// Ar da arena: a luz da jaula e dos telões se espalha e o fundo nunca fica preto.
-	vec3 air = mix(vec3(.010,.010,.012), vec3(.017,.020,.029), depth) * veil;
+	vec3 air = mix(vec3(.034,.033,.034), vec3(.042,.042,.046), depth) * mix(.55, 1., veil);
 	float near = length(at.xz) / 62.;
 	c = mix(c, vec3(dot(c, vec3(.25,.62,.13))), .35);
 	c += c * vec3(1.,.97,.92) * veil * 1.1 / (1. + near * near * near);
@@ -43,7 +45,7 @@ void fragment() {
 			// Reflexo no vidro e janelas de serviço entre os camarotes.
 			float shutter = .64 + .36 * smoothstep(.08, .15, abs(UV.y - .24));
 			float warm = smoothstep(.72,.95,window_light);
-			c += mix(vec3(.011,.025,.052), vec3(.18,.128,.074),warm) * shutter;
+			c += mix(vec3(.018,.022,.030), vec3(.18,.128,.074),warm) * shutter;
 			c += vec3(.05,.047,.042) * warm * (1. - smoothstep(.06,.21,UV.y));
 		}
 	} else if (UV.y < -.5) {
@@ -61,7 +63,7 @@ void fragment() {
 		float strip = 1. - smoothstep(.055,.089,abs(y-.735));
 		float join = 1. - smoothstep(.425,.49,abs(fract(12.*section)-.5));
 		float segment = smoothstep(.085,.13,gate) * (1.-smoothstep(.392,.444,gate));
-		vec3 led = mix(vec3(.24,.40,.59),vec3(.12,.19,.31),segment);
+		vec3 led = mix(vec3(.34,.38,.45),vec3(.17,.19,.23),segment);
 		led *= .25+.75*veil;
 		c += run * led * (strip * (.48+.41*join) + .115*glass);
 		float beacon = 1. - smoothstep(.011,.026,abs(gate-.054));
@@ -80,6 +82,6 @@ void fragment() {
 	} else {
 		c *= .80;
 	}
-	ALBEDO = c + air;
+	ALBEDO = (c + air) * mix(vec3(1.), vec3(1.75, 1.42, 1.38), open_shot);
 	COR_SAIDA
 }

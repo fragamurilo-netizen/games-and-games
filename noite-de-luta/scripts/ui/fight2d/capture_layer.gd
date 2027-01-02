@@ -1435,10 +1435,11 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			var apart := foot.x - hip.x
 			goal = minf(goal, sqrt(maxf(0.01, legs * legs * stand - apart * apart)) + (float(j.gy) - foot.y))
 			most = minf(most, sqrt(maxf(0.01, legs * legs * STRIDE - apart * apart)) + (float(j.gy) - foot.y))
-		var aim := minf(hip.y, float(j.gy) - goal)
+		# A escola só levanta o desenho; quem luta agachado de verdade (`Movimento`) também desce até a altura dele.
+		var aim := float(j.gy) - goal if r.capture_style.has("low") else minf(hip.y, float(j.gy) - goal)
 		if firm > 0.0:
 			goal = lerpf(goal, minf(goal * 1.14, legs * (cap.feet as PackedVector3Array)[0].y), firm)
-			aim = minf(hip.y, float(j.gy) - goal)
+			aim = float(j.gy) - goal if r.capture_style.has("low") else minf(hip.y, float(j.gy) - goal)
 			if not r.boxing and (cap.feet as PackedVector3Array).size() == 7:
 				# A altura é a que o passo mediu (`_level_of`). A perna que estica no meio de um passo só a puxa para baixo depois de o
 				# calcanhar ter subido o que dá.

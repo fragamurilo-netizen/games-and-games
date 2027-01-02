@@ -8,22 +8,7 @@ uniform vec4 lining : source_color, color_conversion_disabled = vec4(.1, .1, .1,
 uniform float curl = 1.;
 varying vec3 tp;
 
-float hh(vec3 p) {
-	p = fract(p * vec3(.1031, .1030, .0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float hn(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3. - 2. * f);
-	vec4 a = vec4(hh(i), hh(i + vec3(1., 0., 0.)), hh(i + vec3(0., 1., 0.)), hh(i + vec3(1., 1., 0.)));
-	vec4 b = vec4(hh(i + vec3(0., 0., 1.)), hh(i + vec3(1., 0., 1.)), hh(i + vec3(0., 1., 1.)), hh(i + vec3(1.)));
-	vec4 c = mix(a, b, f.z);
-	vec2 d = mix(c.xz, c.yw, f.x);
-	return mix(d.x, d.y, f.y);
-}
+#include "ruido.gdshaderinc"
 
 void vertex() {
 	tp = VERTEX / unit;

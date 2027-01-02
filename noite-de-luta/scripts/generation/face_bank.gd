@@ -25,6 +25,9 @@ static var _shapes := PackedByteArray()
 static var _fields: Array[PackedVector2Array] = []
 static var _lips: Dictionary = {}
 static var _by_sex: Array = [PackedInt32Array(), PackedInt32Array()]
+## Quem tem o cabelo e quem tem a barba recortados, para emprestar a outra cabeça.
+static var _haired := PackedInt32Array()
+static var _bearded := PackedInt32Array()
 static var _masks: Array[Image] = []
 static var _mask_tex: Array[ImageTexture] = []
 
@@ -79,12 +82,26 @@ static func _open() -> void:
 		var ids: PackedInt32Array = _by_sex[sex]
 		ids.append(i)
 		_by_sex[sex] = ids
+		if (list[i] as Dictionary).has("cabelo"):
+			_haired.append(i)
+		if (list[i] as Dictionary).has("barba"):
+			_bearded.append(i)
 	people = list
 
 
 static func ids(fem: bool) -> PackedInt32Array:
 	ready()
 	return _by_sex[int(fem)]
+
+
+static func haired() -> PackedInt32Array:
+	ready()
+	return _haired
+
+
+static func bearded() -> PackedInt32Array:
+	ready()
+	return _bearded
 
 
 ## Os quatro doadores existem e são do mesmo sexo do atleta.
@@ -262,6 +279,115 @@ static func _drape_lid(mesh: PackedVector2Array, axis: int, upper: int, lower: i
 		mesh[i].y += travel * weight * lift
 
 
+## O alto e o baixo do anel da íris ficam na pele, rente à pálpebra, e cada doador tem os dele num lugar. Com a
+## pálpebra mexida, os triângulos em volta se cruzavam e cortavam a íris num degrau. Aqui cada um desses pontos
+## acompanha os quatro vizinhos de pele, com o peso que tem no rosto médio.
+const RING := {472: [145, 153, 22, 23], 470: [159, 158, 28, 27], 477: [374, 380, 252, 253], 475: [386, 385, 258, 257]}
+static var _ring := {}
+
+
+static func _seat_iris(out: PackedVector2Array) -> void:
+	if _ring.is_empty():
+		var found := {}
+		for i: int in RING:
+			# Coordenadas de valor médio: devolvem o próprio ponto quando os vizinhos estão no lugar.
+			var around: Array = RING[i]
+			var pull := PackedFloat32Array()
+			var total := 0.0
+			for k in 4:
+				var to := canon[around[k]] - canon[i]
+				var w := 0.0
+				for step in [1, 3]:
+					w += tan(absf(to.angle_to(canon[around[(k + step) % 4]] - canon[i])) * 0.5)
+				pull.append(w / maxf(0.01, to.length()))
+				total += pull[k]
+			for k in 4:
+				pull[k] /= total
+			found[i] = pull
+		_ring = found
+	for i: int in RING:
+		var at := Vector2.ZERO
+		for k in 4:
+			at += out[RING[i][k]] * float(_ring[i][k])
+		out[i] = at
+
+
+## Pálpebras que quase se encontram: a íris e as duas pontas dela ficam dentro da fresta.
+const SLITS := [[[468, 469, 471], [161, 160, 159, 158, 157], [163, 144, 145, 153, 154]], [[473, 474, 476], [384, 385, 386, 387, 388], [381, 380, 374, 373, 390]]]
+## Triângulos de pele do meio do rosto, os vizinhos de cada ponto e o lado para o qual cada um olha.
+static var _skin := PackedInt32Array()
+static var _near := {}
+
+
+static func _level_at(out: PackedVector2Array, line: Array, x: float) -> float:
+	for k in line.size() - 1:
+		var b := out[line[k + 1]]
+		if x <= b.x or k == line.size() - 2:
+			var a := out[line[k]]
+			return lerpf(a.y, b.y, clampf((x - a.x) / maxf(0.5, b.x - a.x), 0.0, 1.0))
+	return out[line[0]].y
+
+
+static func _find_skin() -> void:
+	var near := {}
+	var found := PackedInt32Array()
+	for t in range(0, triangles.size(), 3):
+		var three := [triangles[t], triangles[t + 1], triangles[t + 2]]
+		for a: int in three:
+			for b: int in three:
+				if a != b:
+					near.get_or_add(a, {})[b] = true
+		var mid := (canon[three[0]] + canon[three[1]] + canon[three[2]]) / 3.0
+		var size := absf((canon[three[1]] - canon[three[0]]).cross(canon[three[2]] - canon[three[0]]))
+		# Ficam de fora a orelha, o encontro dos lábios e o escuro das narinas, que já nascem dobrados.
+		var nostril := mid.y > 532.0 and mid.y < 560.0 and absf(mid.x - 513.0) < 76.0 and size < 260.0
+		var seam := mid.y > 614.0 and mid.y < 634.0 and size < 30.0
+		if mid.x > 305.0 and mid.x < 715.0 and size >= 12.0 and not nostril and not seam:
+			found.append(t)
+	for a: int in near:
+		_near[a] = PackedInt32Array((near[a] as Dictionary).keys())
+	_skin = found
+
+
+## Traço puxado demais dobra a malha sobre ela mesma (lábio de baixo cheio num queixo curto), e a dobra aparece como
+## uma mancha. Os pontos do triângulo virado vão para perto de onde os vizinhos foram, até ele abrir.
+static func _unfold(out: PackedVector2Array) -> void:
+	if _skin.is_empty():
+		_lock.lock()
+		if _skin.is_empty():
+			_find_skin()
+		_lock.unlock()
+	for side: Array in SLITS:
+		for i: int in side[0]:
+			var top := _level_at(out, side[1], out[i].x)
+			var room := maxf(1.0, _level_at(out, side[2], out[i].x) - top)
+			out[i].y = clampf(out[i].y, top + 0.22 * room, top + 0.78 * room)
+	for step in 30:
+		var turned := {}
+		for t in _skin:
+			var a := triangles[t]
+			var b := triangles[t + 1]
+			var c := triangles[t + 2]
+			var was := (canon[b] - canon[a]).cross(canon[c] - canon[a])
+			if (out[b] - out[a]).cross(out[c] - out[a]) * signf(was) < 0.08 * absf(was):
+				turned[a] = true
+				turned[b] = true
+				turned[c] = true
+		if turned.is_empty():
+			return
+		if step >= 8:
+			# A dobra teimosa precisa de mais espaço: os vizinhos cedem também.
+			for i: int in turned.keys():
+				for k in _near[i]:
+					turned[k] = true
+		var was_at := out.duplicate()
+		for i: int in turned:
+			var to := Vector2.ZERO
+			for k in _near[i]:
+				to += was_at[k] - canon[k]
+			out[i] = was_at[i].lerp(canon[i] + to / _near[i].size(), 0.6)
+
+
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
 	var out := shape(params.parts, params.own, params.values)
 	if params.has("eye_focus"):
@@ -274,5 +400,8 @@ static func mesh_of(params: Dictionary) -> PackedVector2Array:
 			var mid: Vector2 = out[top + 1]
 			out[top].x = lerpf(out[top].x, mid.x - side * 17.0, 0.65)
 			out[top].y = lerpf(out[top].y, mid.y - 43.0, 0.53)
+	_seat_iris(out)
+	if params.get("solta", false):
+		_unfold(out)
 	turn(out, params.pose.x, params.pose.y)
 	return out

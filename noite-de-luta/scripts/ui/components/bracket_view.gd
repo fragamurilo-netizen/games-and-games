@@ -1,27 +1,31 @@
 extends Control
-## A chave do mata-mata: uma coluna por fase, com as linhas que ligam uma luta à seguinte.
-## Cada confronto é um botão, então a chave funciona com o dedo, o mouse e o controle.
+## A chave do mata-mata impressa no papel: uma coluna por fase e os traços que ligam uma luta à seguinte. Cada confronto
+## é um botão, então a chave funciona com o dedo, o mouse e o controle. Quem perdeu perde tinta.
 signal chosen(match: Dictionary)
 
-const Cup := preload("res://scripts/systems/cup_run.gd")
-const GOLD := Color("#FFCF4A")
-const HEAD := 34.0
-var _run: Cup
-var _pick := {}
-var _wide := 0.0
+const Roster := preload("res://scripts/systems/exhibition_roster.gd")
+const INK := FightPoster.INK
+const HEAD := 40.0
+## Com coluna larga, o rosto de cada um entra ao lado do nome.
+const FACES := 236.0
+## O torneio: CupRun ou, no boxe, BoxBracket. Os dois respondem às mesmas perguntas.
+var _run: RefCounted
 var _cells: Array = []
+var _second := INK
 
 
-func _init(run: Cup, width: float, pick: Dictionary) -> void:
+## `world` é de onde vêm os rostos; sem ele, o elenco da luta rápida. `bars` é o que as barras da tela tomam da altura.
+func _init(run: RefCounted, width: float, pick: Dictionary, second := INK, world: GameWorld = null, bars := 300.0) -> void:
 	_run = run
-	_pick = pick
-	_wide = width
+	_second = second
 	var first: int = run.state.cards.size() / 2
-	var line := clampf((UILayout.viewport.y - 330.0) / first, 74.0, 112.0) if UILayout.is_landscape() else 78.0
+	# Deitado, a chave cresce até encher a altura da janela; os nomes e os rostos crescem junto.
+	var line := clampf((UILayout.viewport.y - bars) / first, 84.0, 190.0) if UILayout.is_landscape() else 86.0
+	var tall := clampf(roundf(line * 0.68), 74.0, 112.0)
 	custom_minimum_size = Vector2(width, HEAD + first * line)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var total := run.stage_total()
-	var gap := 14.0 if width < 700 else 34.0
+	var total: int = run.stage_total()
+	var gap := 16.0 if width < 700 else 40.0
 	var cw := (width - gap * (total - 1)) / total
 	for s in total:
 		var count := first >> s
@@ -30,39 +34,25 @@ func _init(run: Cup, width: float, pick: Dictionary) -> void:
 		for i in count:
 			var known: bool = s < run.state.stages.size()
 			var m: Dictionary = run.state.stages[s][i] if known else {}
-			var box := Rect2(s * (cw + gap), HEAD + step * (i + 0.5) - 33.0, cw, 66.0)
-			column.append(box)
-			var b := Button.new()
-			for mode: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
-				b.add_theme_stylebox_override(mode, StyleBoxEmpty.new())
-			b.position = box.position
-			b.size = box.size
-			b.disabled = m.is_empty()
-			b.focus_mode = Control.FOCUS_NONE if m.is_empty() else Control.FOCUS_ALL
-			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			var cell := Match.new().of(run, m, cw >= FACES, tall / 74.0, world if world != null else Roster.world())
+			cell.position = Vector2(s * (cw + gap), HEAD + step * (i + 0.5) - tall * 0.5)
+			cell.size = Vector2(cw, tall)
+			cell.chosen = not m.is_empty() and m == pick
+			column.append(Rect2(cell.position, cell.size))
 			if not m.is_empty():
-				b.accessibility_name = "%s × %s" % [run.fighter(m.a).short_name(), run.fighter(m.b).short_name()]
-			b.draw.connect(_draw_match.bind(b, m))
-			for change: Signal in [b.mouse_entered, b.mouse_exited, b.focus_entered, b.focus_exited]:
-				change.connect(b.queue_redraw)
-			b.pressed.connect(func():
-				Sfx.play("tab", -6.0)
-				chosen.emit(m))
-			add_child(b)
+				cell.pressed.connect(func():
+					Sfx.play("tab", -6.0)
+					chosen.emit(m))
+			add_child(cell)
 		_cells.append(column)
 
 
 func _draw() -> void:
-	var font := Fonts.ui(640, 88)
 	for s in _cells.size():
 		var column: Array = _cells[s]
 		var head: Rect2 = column[0]
-		var on := s == _run.stage() and not _run.finished()
-		var px := 19
-		var text := _run.stage_name(s).to_upper()
-		while px > 13 and font.get_string_size(text, 0, -1, px).x > head.size.x:
-			px -= 1
-		draw_string(font, Vector2(head.position.x, 22), text, 0, head.size.x, px, GOLD if on else UIColors.MUTED)
+		var on: bool = s == _run.stage() and not _run.finished()
+		PosterLabel.print_line(self, Rect2(head.position.x, 0, head.size.x, 30), String(_run.stage_name(s)).to_upper(), 24, _second if on else Color(INK, 0.62), 92.0)
 		if s == 0:
 			continue
 		for i in column.size():
@@ -70,29 +60,76 @@ func _draw() -> void:
 			var x := to.position.x
 			for k in 2:
 				var from: Rect2 = _cells[s - 1][i * 2 + k]
-				var bend := (from.end.x + x) * 0.5
-				draw_polyline(PackedVector2Array([Vector2(from.end.x, from.get_center().y), Vector2(bend, from.get_center().y),
-					Vector2(bend, to.get_center().y), Vector2(x, to.get_center().y)]), Color(1, 1, 1, 0.28), 2.0)
+				var bend := roundf((from.end.x + x) * 0.5)
+				var y := roundf(from.get_center().y)
+				var goal := roundf(to.get_center().y)
+				draw_rect(Rect2(from.end.x, y - 1.5, bend - from.end.x + 1.5, 3), INK)
+				draw_rect(Rect2(bend - 1.5, minf(y, goal) - 1.5, 3, absf(goal - y) + 3.0), INK)
+				if k == 0:
+					draw_rect(Rect2(bend, goal - 1.5, x - bend, 3), INK)
 
 
-func _draw_match(b: Button, m: Dictionary) -> void:
-	var s := b.size
-	var picked: bool = not m.is_empty() and m == _pick
-	var lit := b.is_hovered() or b.has_focus()
-	b.draw_rect(Rect2(Vector2.ZERO, s), Color("#2D323C") if lit or picked else Color("#171A21"))
-	if picked:
-		b.draw_rect(Rect2(0, 0, 5, s.y), Color("#EF1934"))
-	b.draw_line(Vector2(6, s.y * 0.5), Vector2(s.x - 6, s.y * 0.5), Color(1, 1, 1, 0.13), 1.0)
-	if m.is_empty():
-		return
-	var font := Fonts.condensed(700)
-	for k in 2:
-		var i: int = m.a if k == 0 else m.b
-		var won: bool = m.has("w") and int(m.w) == i
-		var lost: bool = m.has("w") and not won
-		var color := GOLD if won else (Color("#8A8F9A") if lost else Color.WHITE)
-		var y := s.y * (0.25 + 0.5 * k) + 8.0
-		var mine: bool = i == _run.state.me
-		if mine:
-			b.draw_rect(Rect2(8, y - 14, 5, 15), Color("#EF1934"))
-		b.draw_string(font, Vector2(19, y), _run.fighter(i).short_name().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, s.x - 24, 22, color)
+## Um confronto: os dois nomes, um em cima do outro.
+class Match extends TapedButton:
+	var _names := ["", ""]
+	var _won := -1
+	var _mine := -1
+	var _faces: Array[Portrait] = []
+	## Quanto o confronto cresceu em relação à altura de 74.
+	var _k := 1.0
+
+	func of(run: RefCounted, m: Dictionary, faces: bool, k: float, world: GameWorld) -> Match:
+		_k = k
+		disabled = m.is_empty()
+		if m.is_empty():
+			focus_mode = Control.FOCUS_NONE
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
+			return self
+		var two := [int(m.a), int(m.b)]
+		for i in 2:
+			var f: Fighter = run.fighter(two[i])
+			_names[i] = f.short_name().to_upper() if f != null else I18n.t("Vaga").to_upper()
+			if two[i] == int(run.state.me):
+				_mine = i
+			if faces:
+				var face := Portrait.new()
+				face.cutout = true
+				face.inked = true
+				face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if f != null:
+					face.setup(Portraits.spec_of(world, f), 64 if k < 1.2 else 96)
+				else:
+					face.nobody()
+				face.custom_minimum_size = Vector2.ZERO
+				face.size = Vector2(40, 40) * k
+				face.position = Vector2(2, -3 + i * 37) * k
+				_faces.append(face)
+				add_child(face)
+		if m.has("w"):
+			_won = two.find(int(m.w))
+			for i in _faces.size():
+				_faces[i].modulate.a = 1.0 if i == _won else 0.4
+		accessibility_name = "%s vs %s" % _names
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		return self
+
+	func _draw() -> void:
+		var on := _stuck() > 0.0
+		var box := Rect2(Vector2.ZERO, size)
+		if on or (is_hovered() and not disabled):
+			var tape := Color("#CBC2AE") if not on else (UIColors.L_RED if has_focus(true) or is_pressed() else FightPoster.INK)
+			TapeBox.paint(get_canvas_item(), box, tape, 5.0, 0.0, 0.0, on, Vector2.ZERO, _grow if on else 1.0)
+		if disabled:
+			# A vaga de quem ainda vai ganhar a fase anterior.
+			for i in 2:
+				draw_rect(Rect2(8, (30 + i * 32) * _k, size.x - 16, 2), Color(FightPoster.INK, 0.32))
+			return
+		var ink := Color.WHITE if on else FightPoster.INK
+		var left := 46.0 * _k if not _faces.is_empty() else 10.0
+		for i in 2:
+			var tint := Color(ink, 0.45) if _won >= 0 and _won != i else ink
+			var line := Rect2(left, (4 + i * 34) * _k, size.x - left - 10.0, 32 * _k)
+			var wide := PosterLabel.print_line(self, line, _names[i], roundi(30 * _k), tint, 94.0)
+			if i == _mine and not on:
+				TapeBox.paint(get_canvas_item(), Rect2(line.position.x, line.end.y - 4.0, wide, 5.0), UIColors.L_RED, 2.0, 0.0, 0.0, false)

@@ -90,7 +90,7 @@ const PARTS := {"nomes": "Nomes e apelidos", "fotos": "Fotos", "visual": "Aparê
 static func parts_of(p: Dictionary) -> Array:
 	var n := {}
 	for row: Dictionary in p.atletas.values():
-		for it: Array in [["nomes", ["nome", "apelido"]], ["fotos", ["foto"]], ["visual", ["modelo", "oficina"]], ["fichas", ["ficha"]]]:
+		for it: Array in [["nomes", ["nome", "apelido", "sem_apelido"]], ["fotos", ["foto"]], ["visual", ["modelo", "oficina"]], ["fichas", ["ficha"]]]:
 			if (it[1] as Array).any(func(k: String) -> bool: return row.has(k)):
 				n[it[0]] = int(n.get(it[0], 0)) + 1
 	n["academias"] = p.academias.size()
@@ -224,6 +224,13 @@ static func _clear(folder: String) -> void:
 	DirAccess.remove_absolute(folder)
 
 
+## Uma linha do pacote mudou e a carreira aberta já recebeu a mudança: relê só o que os pacotes trocam.
+static func rebook() -> void:
+	_book = {}
+	_bases = {}
+	_gym_bases = {}
+
+
 ## Esquece o que foi montado com os nomes de antes.
 static func refresh() -> void:
 	_loaded = false
@@ -263,8 +270,8 @@ static func book() -> Dictionary:
 				var row: Dictionary = p.atletas[name]
 				if on.nomes and row.has("nome"):
 					out.atletas[name] = row.nome
-				if on.nomes and row.has("apelido"):
-					out.apelidos[name] = row.apelido
+				if on.nomes and (row.has("apelido") or row.has("sem_apelido")):
+					out.apelidos[name] = String(row.get("apelido", ""))
 				if on.fotos and row.has("foto"):
 					out.fotos[name] = folder + _photo_file(row.foto)
 				if on.visual and row.has("modelo"):
@@ -539,6 +546,13 @@ static func _profile(w: GameWorld, f: Fighter, row: Dictionary) -> void:
 	if row.is_empty():
 		return
 	var touched := f.vida.has("editado")
+	# Os números do jogo ficam guardados: o editor do atleta sabe voltar a eles.
+	var first: Dictionary = f.vida.get_or_add("ficha0", {})
+	var was: Dictionary = WorldIndex.CareerEdit.athlete_values(w, f)
+	for k: String in row:
+		var field := "birth_year" if k == "age" else k
+		if not first.has(field) and (k == "age" or was.has(k)):
+			first[field] = f.birth_year if k == "age" else was[k]
 	WorldIndex.apply_to(w, f, {"edit": row})
 	VisualIdentity.sync(f)
 	if not touched:
@@ -560,18 +574,22 @@ static func model(f: Fighter, base: String) -> void:
 	var preset: Dictionary = book().modelos.get(base, {})
 	var parts: Dictionary = book().oficina.get(base, {})
 	var own := not preset.is_empty() and String(preset.sexo) == f.sex
-	if not (own or parts.has("calcao") or parts.has("rosto")) or int(f.look.get("ed", 0)) == 1 or not ShortsDesign.of(f.look).is_empty():
+	if not (own or LOOKS.any(func(k: String) -> bool: return parts.has(k))) or int(f.look.get("ed", 0)) == 1 or not ShortsDesign.of(f.look).is_empty():
 		return
 	var plain := {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
 	if own:
 		RosterLook.apply({"visual": preset.visual}, f)
-	for kind: String in ["rosto", "calcao"]:
+	for kind: String in LOOKS:
 		if parts.has(kind):
 			Workshop.put_on(kind, f, parts[kind])
 	# Sem isto o editor da carreira trataria o visual do pacote como edição do jogador.
 	f.look.erase("gente")
 	plain["marca"] = _look_mark(f.look)
 	f.vida["mod_look"] = plain
+
+
+## As criações que moram no visual.
+const LOOKS := ["rosto", "corpo", "tinta", "calcao"]
 
 
 ## O save arredonda e troca inteiros por decimais: a marca compara o visual já nessa forma. O que o
@@ -769,6 +787,8 @@ static func clean(part: String, v: Variant) -> Dictionary:
 	for key: String in COLORS[part]:
 		if src.get(key) is String and Color.html_is_valid(src[key]):
 			row[key] = "#" + Color(String(src[key])).to_html(false)
+	if part == "atletas" and src.get("sem_apelido") is bool and src.sem_apelido and not row.has("apelido"):
+		row["sem_apelido"] = true
 	if part == "atletas" and src.get("modelo") is Dictionary:
 		var preset := Collections.Preset.decode(JSON.stringify(src.modelo))
 		if not preset.is_empty():
@@ -844,6 +864,7 @@ static func _image(bytes: PackedByteArray, side: int) -> Image:
 
 
 const NOT_PACK := "O arquivo não é um pacote do CagePulse ou veio incompleto."
+const NO_ROOM := "Não foi possível gravar. Confira o espaço livre."
 
 
 ## O que o último pacote instalado sem manifesto não encontrou no jogo, para mostrar ao jogador.
@@ -927,7 +948,7 @@ static func install(path: String, origin := "", title := "", stamp := {}) -> Str
 		var copy := ROOT + "abrindo.part"
 		var f := FileAccess.open(copy, FileAccess.WRITE)
 		if f == null or not f.store_buffer(src.get_buffer(src.get_length())):
-			return "Não foi possível gravar. Confira o espaço livre."
+			return NO_ROOM
 		f.close()
 		var fail := install(copy, origin, path.uri_decode().get_file(), stamp)
 		DirAccess.remove_absolute(copy)
@@ -981,7 +1002,7 @@ static func install(path: String, origin := "", title := "", stamp := {}) -> Str
 		ok = DirAccess.rename_absolute(fresh, ROOT + String(m.id)) == OK
 	if not ok:
 		_clear(fresh)
-		return "Não foi possível gravar. Confira o espaço livre."
+		return NO_ROOM
 	if m.id not in state.ordem:
 		# Entra por cima dos outros, mas embaixo do que o próprio jogador montou.
 		var at: int = state.ordem.size()
@@ -1216,14 +1237,14 @@ static func _fetch(tree: SceneTree, url: String, limit: int, sha := "", before :
 		var body: PackedByteArray = reply[3]
 		var f := FileAccess.open(path, FileAccess.READ_WRITE if code == 206 and have > 0 else FileAccess.WRITE)
 		if f == null or have + body.size() > limit + 4096:
-			fail = "Não foi possível gravar. Confira o espaço livre." if f == null else "O pacote é grande demais."
+			fail = NO_ROOM if f == null else "O pacote é grande demais."
 			break
 		if code == 206:
 			f.seek_end()
 		var stored := f.store_buffer(body)
 		f.close()
 		if not stored:
-			fail = "Não foi possível gravar. Confira o espaço livre."
+			fail = NO_ROOM
 			break
 		got = before + (have if code == 206 else 0) + body.size()
 		var total := -1

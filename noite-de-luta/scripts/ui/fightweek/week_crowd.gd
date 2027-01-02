@@ -1,7 +1,7 @@
 extends Node3D
 ## Quem assiste à semana da luta: fileiras de torcida e de imprensa em poucas malhas. A reação é uma só (0 a 1) e cada
 ## pessoa entra nela no seu tempo.
-const M := 4.08
+const M := ArenaBowl.METER
 const SHADER := preload("res://scripts/ui/fightweek/week_crowd.gdshader")
 const FANS := preload("res://assets/corpo3d/torcida.png")
 const PRESS := preload("res://assets/corpo3d/imprensa.png")

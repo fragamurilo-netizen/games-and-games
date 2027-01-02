@@ -178,14 +178,22 @@ func _refresh_soon() -> void:
 
 # --- Ajustes -------------------------------------------------------------------------------
 
+static func _group(title := "", note := "") -> VBoxContainer:
+	var v := UIKit.vbox(0)
+	if title != "":
+		v.add_child(UIKit.section_header(title))
+	if note != "":
+		v.add_child(UIKit.label(note, "Small", true))
+		v.add_child(UIKit.gap(6))
+	return v
+
+
 func _tab_tuning(c: VBoxContainer, rows: Array, note: String) -> void:
 	_tuning_bar(c)
-	var card := UIKit.card()
-	if note != "":
-		card.add_child(UIKit.label(note, "Meta", true))
+	var v := _group("", note)
 	for row: Array in rows:
-		_slider(card, row[1], float(LabTuning.values.get(row[0], 1.0)), 0.0, row[5], func(v: float): LabTuning.put(row[0], v))
-	c.add_child(UIKit.card_panel(card))
+		_slider(v, row[1], float(LabTuning.values.get(row[0], 1.0)), 0.0, row[5], func(x: float): LabTuning.put(row[0], x))
+	c.add_child(v)
 	_keep_card(c)
 
 
@@ -203,27 +211,21 @@ func _tuning_bar(c: VBoxContainer) -> void:
 
 
 func _keep_card(c: VBoxContainer) -> void:
-	var card := UIKit.card()
-	var toggle := CheckButton.new()
-	toggle.text = "Usar estes ajustes nas lutas"
-	toggle.button_pressed = _was_on
-	toggle.toggled.connect(func(yes: bool): _was_on = yes)
-	card.add_child(toggle)
-	card.add_child(UIKit.button("Salvar ajustes", "InkButton", func():
+	c.add_child(OptionRow.toggle("Usar estes ajustes nas lutas", _was_on, func(yes: bool): _was_on = yes))
+	c.add_child(UIKit.button("Salvar ajustes", "InkButton", func():
 		LabTuning.on = _was_on
 		var ok := LabTuning.store()
 		LabTuning.on = true
 		UIManager.toast("Ajustes salvos." if ok else "Não foi possível salvar.", UIColors.GREEN if ok else UIColors.RED)))
-	c.add_child(UIKit.card_panel(card))
 
 
 func _slider(box: Control, title: String, value: float, lo: float, hi: float, cb: Callable, unit := "%") -> void:
 	var head := UIKit.hbox(8)
-	var name_l := UIKit.label(title, "Muted")
+	var name_l := UIKit.label(title)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
 	var show := func(v: float) -> String: return ("%d%%" % roundi(v * 100.0)) if unit == "%" else "%+d" % roundi(v * 100.0)
-	var number := UIKit.label(show.call(value), "Muted")
+	var number := UIKit.label(show.call(value), "H3")
 	head.add_child(number)
 	box.add_child(head)
 	var s := HSlider.new()
@@ -231,7 +233,7 @@ func _slider(box: Control, title: String, value: float, lo: float, hi: float, cb
 	s.max_value = hi
 	s.step = 0.01
 	s.value = value
-	s.custom_minimum_size.y = 48
+	s.custom_minimum_size.y = 32 if AppSettings.only_3d() else 46
 	s.accessibility_name = title
 	s.value_changed.connect(func(v: float):
 		number.text = show.call(v)
@@ -240,65 +242,55 @@ func _slider(box: Control, title: String, value: float, lo: float, hi: float, cb
 
 
 func _tab_athlete(c: VBoxContainer) -> void:
-	c.add_child(UIKit.segment(PAIRS, _bench.pair, func(key: String):
+	c.add_child(OptionRow.pick("Dupla", PAIRS, _bench.pair, func(key: String):
 		_bench.pair = key
 		_load()))
 	_tab_tuning(c, LabTuning.SKIN, "")
-	var state := UIKit.card()
-	state.add_child(UIKit.label("Desgaste da luta", "H3"))
-	state.add_child(UIKit.label("Só na prévia. Na luta, quem decide é o que aconteceu nela.", "Meta", true))
+	var state := _group("Desgaste da luta", "Só na prévia. Na luta, quem decide é o que aconteceu nela.")
 	for row: Array in STATES:
 		_slider(state, row[1], float(_bench.condition.get(row[0], 0.0)), 0.0, 1.0, func(v: float): _bench.condition[row[0]] = v)
 	state.add_child(UIKit.button("Voltar ao desgaste da luta", "GhostButton", func():
 		_bench.condition = {}
 		_load()
 		_refresh_soon()))
-	c.add_child(UIKit.card_panel(state))
-	var body := UIKit.card()
-	body.add_child(UIKit.label("Corpo", "H3"))
-	body.add_child(UIKit.label("Só na prévia. Para mudar um atleta da carreira, use o editor dele. O corpo é refeito quando você solta a barra.", "Meta", true))
+	c.add_child(state)
+	var body := _group("Corpo", "Só na prévia. Para mudar um atleta da carreira, use o editor dele. O corpo é refeito quando você solta a barra.")
 	for row: Array in BODY:
 		_slider(body, row[1], float(_bench.look.get("an_" + row[0], 0.0)), -1.0, 1.0, func(v: float):
 			_bench.look["an_" + row[0]] = v
 			_rebuild.start(0.45), "±")
-	c.add_child(UIKit.card_panel(body))
+	c.add_child(body)
 
 
 # --- Visualizar ----------------------------------------------------------------------------
 
 func _tab_view(c: VBoxContainer) -> void:
-	var card := UIKit.card()
-	card.add_child(UIKit.label("Cena", "Muted"))
-	var grid: Array = []
+	var v := _group()
+	var scenes: Array = []
 	for code: String in FightBench.CODES:
-		grid.append([code, FightBench.NAMES[code], ""])
-	card.add_child(UIKit.option_grid(grid, _scene, func(key: String):
+		scenes.append([code, FightBench.NAMES[code]])
+	v.add_child(OptionRow.pick("Cena", scenes, _scene, func(key: String):
 		_scene = key
 		_load()
 		_refresh_soon()))
 	if _scene not in ["rosto", "arena"]:
-		card.add_child(UIKit.label("Câmera", "Muted"))
-		card.add_child(UIKit.segment([["transmissao", "TV"], ["frente", "Frente"], ["lado", "Lado"], ["costas", "Costas"]], _angle, func(key: String):
+		v.add_child(OptionRow.pick("Câmera", [["transmissao", "TV"], ["frente", "Frente"], ["lado", "Lado"], ["costas", "Costas"]], _angle, func(key: String):
 			_angle = key
 			_bench.view._snap = true))
-	card.add_child(UIKit.label("Ritmo", "Muted"))
-	card.add_child(UIKit.segment([["0", "Parado"], ["0.25", "25%"], ["0.5", "50%"], ["1", "Normal"]], str(_speed) if _playing and _speed < 1.0 else ("1" if _playing else "0"), func(key: String):
-		_playing = key != "0"
-		_speed = maxf(0.01, float(key))))
-	c.add_child(UIKit.card_panel(card))
-	var layers := UIKit.card()
-	layers.add_child(_switch("Esqueleto", _overlay.bones, func(yes: bool): _overlay.bones = yes; _overlay.queue_redraw()))
-	layers.add_child(_switch("Cápsulas de contato", _overlay.capsules, func(yes: bool): _overlay.capsules = yes; _overlay.queue_redraw()))
-	layers.add_child(_switch("Medidas na tela", _monitor.visible, func(yes: bool): _monitor.visible = yes))
-	layers.add_child(UIKit.label("Superfície", "Muted"))
-	layers.add_child(UIKit.segment([["0", "Final"], [str(Viewport.DEBUG_DRAW_UNSHADED), "Sem luz"], [str(Viewport.DEBUG_DRAW_OVERDRAW), "Sobreposição"], [str(Viewport.DEBUG_DRAW_WIREFRAME), "Malha"]], str(_surface), func(key: String):
-		_surface = int(key)
+	v.add_child(OptionRow.pick("Ritmo", [[0.0, "Parado"], [0.25, "Um quarto"], [0.5, "Metade"], [1.0, "Normal"]], _speed if _playing else 0.0, func(k: float):
+		_playing = k > 0.0
+		_speed = maxf(0.01, k)))
+	v.add_child(OptionRow.toggle("Esqueleto", _overlay.bones, func(yes: bool): _overlay.bones = yes; _overlay.queue_redraw()))
+	v.add_child(OptionRow.toggle("Cápsulas de contato", _overlay.capsules, func(yes: bool): _overlay.capsules = yes; _overlay.queue_redraw()))
+	v.add_child(OptionRow.toggle("Medidas na tela", _monitor.visible, func(yes: bool): _monitor.visible = yes))
+	v.add_child(OptionRow.pick("Superfície", [[0, "Final"], [int(Viewport.DEBUG_DRAW_UNSHADED), "Sem luz"], [int(Viewport.DEBUG_DRAW_OVERDRAW), "Sobreposição"], [int(Viewport.DEBUG_DRAW_WIREFRAME), "Malha"]], _surface, func(key: int):
+		_surface = key
 		# A malha de arame só existe se for pedida antes de as peças nascerem.
 		RenderingServer.set_debug_generate_wireframes(_surface == Viewport.DEBUG_DRAW_WIREFRAME)
 		if _surface == Viewport.DEBUG_DRAW_WIREFRAME:
 			_load()
 		_apply_view()))
-	c.add_child(UIKit.card_panel(layers))
+	c.add_child(v)
 
 
 var _surface := 0
@@ -308,42 +300,33 @@ func _apply_view() -> void:
 	_bench.view._vp.debug_draw = _surface as Viewport.DebugDraw
 
 
-func _switch(title: String, value: bool, cb: Callable) -> CheckButton:
-	var b := CheckButton.new()
-	b.text = title
-	b.button_pressed = value
-	b.toggled.connect(cb)
-	return b
-
-
 # --- Teste do aparelho ---------------------------------------------------------------------
 
 func _tab_test(c: VBoxContainer) -> void:
 	if not _last.is_empty():
 		_result(c, _last)
 	else:
-		var hello := UIKit.card()
-		hello.add_child(UIKit.label("Quanto este aparelho aguenta?", "H3"))
-		hello.add_child(UIKit.label("O teste roda cinco cenas da luta em tela cheia e os níveis de qualidade. Leva perto de um minuto. Deixe o aparelho fora da tomada e sem o modo de economia de bateria.", "Muted", true))
-		c.add_child(UIKit.card_panel(hello))
+		c.add_child(_group("Quanto este aparelho aguenta?", "O teste roda cinco cenas da luta em tela cheia e os níveis de qualidade. Leva perto de um minuto. Deixe o aparelho fora da tomada e sem o modo de economia de bateria."))
 	c.add_child(UIKit.button("Medir de novo" if not _last.is_empty() else "Medir este aparelho", "PrimaryButton", _test))
 
 
 func _result(c: VBoxContainer, r: Dictionary) -> void:
 	var s: Dictionary = r.resumo
-	var card := UIKit.card()
 	var verdict := "Segura 60 quadros por segundo" if s.cumpre_60 else ("Segura 30, mas não 60" if s.cumpre_30 else "Não segura 30 quadros por segundo")
-	card.add_child(UIKit.label(verdict, "H3", true))
-	card.add_child(UIKit.label("%s · %s · nível %s" % [r.maquina.aparelho if r.maquina.celular else r.maquina.processador, r.maquina.video, FightBench.LEVELS[int(r.nivel)]], "Meta", true))
+	var card := UIKit.vbox(UITokens.S2)
+	card.add_child(UIKit.label(verdict, "Title", true))
+	card.add_child(UIKit.label("%s, %s, nível %s" % [r.maquina.aparelho if r.maquina.celular else r.maquina.processador, r.maquina.video, FightBench.LEVELS[int(r.nivel)]], "Small", true))
+	var rows := []
 	for code: String in r.cenas:
 		var t: Dictionary = r.cenas[code].quadro_ms
-		card.add_child(UIKit.kv(r.cenas[code].nome, "%d FPS · %.1f ms (piores %.1f)" % [roundi(1000.0 / float(t.media)), t.media, t.p95],
-			UIColors.GREEN if float(t.media) <= 17.2 else (UIColors.TEXT if float(t.media) <= 34.4 else UIColors.RED)))
+		rows.append([r.cenas[code].nome, "%d FPS" % roundi(1000.0 / float(t.media)),
+			UIColors.GREEN if float(t.media) <= 17.2 else (UIColors.TEXT if float(t.media) <= 34.4 else UIColors.RED)])
+	card.add_child(DuelSheet.facts(rows))
 	var g: Dictionary = r.get("gargalo", {})
 	if not g.is_empty():
 		card.add_child(UIKit.label("Quem segura o quadro é %s. Com metade da resolução, %.1f ms viram %.1f ms." % [
-			"a placa de vídeo" if g.culpado == "placa" else "o processador", g.inteira_ms, g.metade_ms], "Muted", true))
-	c.add_child(UIKit.card_panel(card))
+			"a placa de vídeo" if g.culpado == "placa" else "o processador", g.inteira_ms, g.metade_ms], "Small", true))
+	c.add_child(card)
 	var lv: Dictionary = r.get("qualidade", {})
 	var best := int(lv.get("para_60", -1))
 	var target := 60
@@ -351,8 +334,8 @@ func _result(c: VBoxContainer, r: Dictionary) -> void:
 		best = int(lv.get("para_30", -1))
 		target = 30
 	if best >= 0:
-		var tip := UIKit.card()
-		tip.add_child(UIKit.label("O nível mais alto que segura %d quadros aqui é %s." % [target, FightBench.LEVELS[best]], "Muted", true))
+		var tip := UIKit.vbox(UITokens.S2)
+		tip.add_child(UIKit.label("O nível mais alto que segura %d quadros aqui é %s." % [target, FightBench.LEVELS[best]], "", true))
 		tip.add_child(UIKit.button("Usar o nível " + FightBench.LEVELS[best], "InkButton", func():
 			if OS.has_feature("mobile"):
 				AppSettings.mobile_profile = AppSettings.GraphicsProfile.AUTO
@@ -362,7 +345,7 @@ func _result(c: VBoxContainer, r: Dictionary) -> void:
 			AppSettings.save_settings()
 			UIManager.toast("Nível %s nas próximas lutas." % FightBench.LEVELS[best], UIColors.GREEN)
 			_load()))
-		c.add_child(UIKit.card_panel(tip))
+		c.add_child(tip)
 	c.add_child(UIKit.button("Copiar o relatório", "InkButton", func():
 		DisplayServer.clipboard_set(text_of(r))
 		UIManager.toast("Relatório copiado. Cole na conversa.", UIColors.GREEN)))

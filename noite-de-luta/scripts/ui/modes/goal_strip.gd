@@ -2,9 +2,7 @@ extends Control
 ## Os objetivos do modo por cima da luta: aparecem no começo de cada round e quando um deles muda.
 ## Não recebem toque e somem sozinhos.
 const Historic := preload("res://scripts/systems/historic_fights.gd")
-const Art := preload("res://scripts/ui/modes/mode_art.gd")
 const HOLD := 4.2
-const RED := Color("#FF6A70")
 
 var _goals: Array = []
 var _state: Array[int] = []
@@ -12,7 +10,7 @@ var _round := -1
 var _show_until := 0.0
 var _clock := 0.0
 var _screen: BaseScreen
-var _font := Fonts.condensed(650)
+var _font := Fonts.cut(820.0, 88.0)
 
 
 ## Espera a tela da luta ficar pronta e se prende a ela.
@@ -64,26 +62,25 @@ func _process(delta: float) -> void:
 	modulate.a = move_toward(modulate.a, 1.0 if _clock < _show_until else 0.0, delta * 4.0)
 
 
+## A mesma lista com quadradinhos da página da luta, numa fita preta: o risco vermelho é objetivo cumprido, a linha por
+## cima do texto é o que já não dá mais.
 func _draw() -> void:
 	var tall := size.y > size.x
 	var px := 23 if tall else clampi(roundi(size.y * 0.026), 17, 30)
-	var line := px * 1.52
+	var line := px * 1.62
 	var wide := 0.0
 	for goal: Dictionary in _goals:
 		wide = maxf(wide, _font.get_string_size(goal.text, 0, -1, px).x)
-	var box := Rect2(Vector2(14.0 if tall else size.x * 0.03, size.y * (0.20 if tall else 0.17)), Vector2(wide + px * 2.4, line * _goals.size() + px * 0.7))
-	draw_rect(box, Color("#0B0C10CC"))
-	draw_rect(Rect2(box.position, Vector2(4, box.size.y)), UIColors.L_RED)
+	var box := Rect2(Vector2(14.0 if tall else size.x * 0.03, size.y * (0.20 if tall else 0.17)), Vector2(wide + px * 3.1, line * _goals.size() + px * 0.7))
+	TapeBox.paint(get_canvas_item(), box, Color("#0B0C10E0"), px * 0.25, 0.0, 0.0, false)
 	for n in _goals.size():
-		var y := box.position.y + px * 0.35 + line * n
-		var tone: Color = Art.GOLD if _state[n] == 1 else (RED if _state[n] == -1 else Color.WHITE)
-		var mark := px * 0.86
-		var x := box.position.x + px * 0.7
-		var w := mark * 0.42
-		draw_colored_polygon(PackedVector2Array([Vector2(x + mark * 0.26, y + line * 0.5 - mark * 0.5), Vector2(x + mark * 0.26 + w, y + line * 0.5 - mark * 0.5),
-			Vector2(x + w, y + line * 0.5 + mark * 0.5), Vector2(x, y + line * 0.5 + mark * 0.5)]), tone if _state[n] != 0 else Art.FADED)
-		var at := Vector2(x + px * 1.1, y + line * 0.5 + _font.get_ascent(px) * 0.36)
+		var mid := box.position.y + px * 0.35 + line * (n + 0.5)
+		var tone := Color(Color.WHITE, 0.45 if _state[n] == -1 else 1.0)
+		var mark := Rect2(box.position.x + px * 0.8, mid - px * 0.42, px * 0.84, px * 0.84)
+		draw_rect(mark, tone, false, maxf(2.0, px * 0.11))
+		if _state[n] == 1:
+			PaperChecks.tick(self, mark, UIColors.L_RED)
+		var at := Vector2(mark.end.x + px * 0.7, mid + px * PosterLabel.CAP * 0.5)
 		draw_string(_font, at, _goals[n].text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tone)
 		if _state[n] == -1:
-			var len := _font.get_string_size(_goals[n].text, 0, -1, px).x
-			draw_line(at + Vector2(0, -px * 0.32), at + Vector2(len, -px * 0.32), tone, 2.0)
+			draw_rect(Rect2(at.x, mid - 1.0, _font.get_string_size(_goals[n].text, 0, -1, px).x, 2.0), tone)

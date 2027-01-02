@@ -3,7 +3,7 @@ extends "res://scripts/ui/gym3d/drill.gd"
 ## e as marcas da casa para ir passando uma a uma. Cada aparelho diz só o que acontece quando o golpe chega.
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
 const Hands := preload("res://scripts/ui/gym3d/strike_pad.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 ## Golpes emendados para cada degrau do embalo: x1, x2, x3, x4, x5.
 const STEPS := [0, 6, 14, 26, 42]
 const SOUND := {"jab": "golpe_jab", "jab_corpo": "golpe_jab", "corpo": "golpe_corpo", "corpo_tras": "golpe_corpo", "direto_corpo": "golpe_corpo",
@@ -11,6 +11,8 @@ const SOUND := {"jab": "golpe_jab", "jab_corpo": "golpe_jab", "corpo": "golpe_co
 	"frontal": "chute_corpo", "frontal_frente": "chute_corpo", "lateral": "chute_corpo", "joelho": "joelhada", "cotovelo": "cotovelada", "cotovelo_frente": "cotovelada"}
 const BODY := ["jab_corpo", "direto_corpo", "corpo", "corpo_tras", "chute", "chute_frente", "frontal", "frontal_frente", "joelho"]
 const KICKS := ["chute", "chute_frente", "chute_alto", "alto_frente", "chute_baixo", "baixo_frente", "frontal", "frontal_frente", "lateral"]
+## Na fila do técnico, o golpe que ele está aprendendo.
+const ARM := "arma"
 ## Frases de quem está em volta quando o embalo sobe.
 const SHOUTS := ["Isso!", "Olha o barulho disso!", "Não para!", "Que pegada!", "Vai, vai, vai!"]
 
@@ -32,6 +34,11 @@ var combo: Array = []
 var combo_i := 0
 var combo_t := 0.0
 var combo_len := 1.0
+## O golpe em treino (`athlete_arsenal`): {"limb", "move", "name", "n", "leg"}, e quantos entraram limpos.
+var study := {}
+var clean := 0
+var _mine := false
+var _queue_mine := false
 var _shown := 0.0
 var _pump := 0.0
 var _queue := ""
@@ -46,6 +53,10 @@ var _way := Vector2.RIGHT
 var _pops: Array = []
 var _eye := Vector3.ZERO
 var _aim := Vector3.ZERO
+
+
+## Luva de boxe nos aparelhos de mão; quem chuta aparador usa a luva aberta.
+var padded := true
 
 
 ## Chamado no fim do `_setup` de cada aparelho.
@@ -63,9 +74,17 @@ func _arm(legs := true, slips := false, extras := true) -> void:
 	add_child(hands)
 	hands.struck.connect(_want)
 	hands.dodged.connect(_slip)
-	hero.gloves(true)
+	hero.gloves(true, padded)
 	hero.perform("guarda")
 	hero.gaze = Vector3.INF
+	study = ctx.get("study", {})
+	if not study.is_empty() and (not extras or bool(study.leg) and not legs):
+		study = {}
+	if not study.is_empty():
+		hands.own_limb = String(study.limb)
+		hands.own_move = String(study.move)
+		hands.own_name = String(study.name)
+		goals.append({"k": "estudo", "n": int(study.n), "t": I18n.t("%s, %d vezes") % [String(study.name), int(study.n)], "now": 0, "won": false})
 	_draw_goals()
 	chase = (ctx.get("marks", {}) as Dictionary).get("rows", [])
 
@@ -82,7 +101,7 @@ func southpaw() -> bool:
 ## Perfil como na luta: o alvo fica à direita de quem é destro e à esquerda do canhoto.
 func _profile(target: Vector2, keep: Array = [], cut := false, near := 1.0) -> void:
 	var tall := size.y > size.x
-	var side := _way.orthogonal() * (-1.0 if southpaw() else 1.0)
+	var side := _way.orthogonal() * (1.0 if southpaw() else -1.0)
 	hands.ahead = -1.0 if southpaw() else 1.0
 	# Em pé, a tela é estreita: a câmera vai mais para trás do ombro e os dois cabem na largura.
 	var mid: Vector2 = (hero.at as Vector2).lerp(target, 0.62 if tall else 0.52)
@@ -179,6 +198,20 @@ static func _kin(a: String, b: String) -> bool:
 	return false
 
 
+func _name(move: String) -> String:
+	return String(study.name) if move == ARM else I18n.t(String(Hands.NAMES[move]))
+
+
+## O golpe em treino entrou limpo: conta para aprender.
+func _studied(at: Vector3) -> void:
+	if not _mine:
+		return
+	clean += 1
+	_gain(90.0 * mult())
+	_score_goal("estudo", 1)
+	_pop(String(study.name), true, at)
+
+
 # --- Golpes ----------------------------------------------------------------------------------
 
 ## Ponto do mundo em que o golpe entra.
@@ -199,20 +232,31 @@ func _want(move: String) -> void:
 		return
 	touch = hands.touch
 	pad = hands.pad
+	var mine := _own(move)
+	if move == ARM:
+		move = String(study.move)
 	if _clock < _free_at:
 		_queue = move
+		_queue_mine = mine
 		_queue_t = 0.28
 		return
-	_throw(move)
+	_throw(move, mine)
 
 
-func _throw(move: String) -> void:
+## Este pedido é o golpe em treino? Vale o comando da luta, não um golpe parecido.
+func _own(move: String) -> bool:
+	var mine := move == ARM or hands.fresh
+	hands.fresh = false
+	return mine
+
+
+func _throw(move: String, mine := false) -> void:
 	_queue = ""
 	var st: Dictionary = Moves.STRIKES[move]
 	hero.perform("golpe", {"k": move, "pick": rng.randi() % 4, "target": _target(move)})
 	hero._blend = maxf(hero._blend, 0.42)
 	var wait := Moves.seconds_to_hit(move)
-	_hits.append([wait, move])
+	_hits.append([wait, move, mine])
 	_free_at = _clock + wait + (0.24 if int(st.hand) < 0 else 0.035)
 	if tires:
 		gas = maxf(0.0, gas - float(st.power) * _toll() * lerpf(1.15, 0.8, _lungs()))
@@ -239,7 +283,7 @@ func _strikes(delta: float) -> void:
 	if _queue != "":
 		_queue_t -= delta
 		if _clock >= _free_at:
-			_throw(_queue)
+			_throw(_queue, _queue_mine)
 		elif _queue_t <= 0.0:
 			_queue = ""
 	hero.tired = clampf(1.15 - gas, 0.1, 1.0)
@@ -250,6 +294,7 @@ func _land(delta: float) -> void:
 		h[0] = float(h[0]) - delta
 		if float(h[0]) <= 0.0:
 			_hits.erase(h)
+			_mine = h.size() > 2 and bool(h[2])
 			_contact(String(h[1]))
 
 
@@ -308,13 +353,17 @@ func _order(list: Array, seconds: float) -> void:
 func _follow(move: String) -> bool:
 	if combo.is_empty():
 		return false
-	if _kin(move, String(combo[combo_i])):
+	if _is(move, String(combo[combo_i])):
 		combo_i += 1
-	elif _kin(move, String(combo[0])):
+	elif _is(move, String(combo[0])):
 		combo_i = 1
 	else:
 		combo_i = 0
 	return combo_i >= combo.size()
+
+
+func _is(move: String, asked: String) -> bool:
+	return _mine if asked == ARM else _kin(move, asked)
 
 
 # --- Desenho ---------------------------------------------------------------------------------
@@ -413,7 +462,7 @@ func _call_row(s: float, tall: bool) -> void:
 	var widths: Array[float] = []
 	var sum := 0.0
 	for move: String in combo:
-		var w := maxf(66 * s, _bold.get_string_size(I18n.t(Hands.NAMES[move]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 20 * s)
+		var w := maxf(66 * s, _bold.get_string_size(_name(move).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 20 * s)
 		widths.append(w)
 		sum += w + gap
 	sum -= gap
@@ -431,7 +480,7 @@ func _call_row(s: float, tall: bool) -> void:
 		var now := i == combo_i
 		var r := Rect2(x, y, w, 38 * s)
 		draw_rect(r, RED if now else (Color(1, 1, 1, 0.95) if was else INK))
-		var label := I18n.t(Hands.NAMES[combo[i]]).to_upper()
+		var label := _name(String(combo[i])).to_upper()
 		var fs := UfcTv.fit(_bold, label, px, w - 10 * s)
 		draw_string(_bold, Vector2(x, y + 19 * s + fs * 0.35), label, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color("#111111") if was else Color.WHITE)
 		if not was:

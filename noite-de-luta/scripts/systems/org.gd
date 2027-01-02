@@ -382,7 +382,7 @@ static func book(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: 
 	_reorder(w, ev)
 	if title:
 		Eliminators.track(w, b)
-		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s vs %s %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week)], [b.a, b.b], true)
+		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s vs %s %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week, true, ev.weekday())], [b.a, b.b], true)
 	elif main and (b.main_event or not Calendar.ufc_calendar(w)):
 		w.add_news("organizacao", "Luta principal %s: %s vs %s." % ["d" + Pauta.at(ev.name).substr(1), w.fighter(b.a).display_name(), w.fighter(b.b).display_name()], [b.a, b.b])
 	return b
@@ -662,6 +662,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		return ev.report
 	var t := w.user_team()
 	var pr := projection(w, ev)
+	Memoria.noite(w, ev)
 	# Bolsas de verdade (o bônus de vitória só de quem ganhou).
 	var purses := 0.0
 	var finishes := 0

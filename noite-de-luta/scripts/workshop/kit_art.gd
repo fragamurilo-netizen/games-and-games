@@ -205,8 +205,10 @@ static func piece(l: Dictionary, i: int, art: Dictionary) -> String:
 	var tall := float(l.tam) * 100.0
 	match String(l.tipo):
 		"texto":
-			var words := String(l.txt) if String(l.txt) != "" else String(art.get("nome", ""))
-			return _text(l, words, tall)
+			if String(l.txt) != "":
+				return _text(l, String(l.txt), tall)
+			var mine := String(art.get("nome", ""))
+			return _text(l, mine, tall, _snug(mine, String(l.letra)))
 		"forma":
 			var key := String(l.forma)
 			return _inked(l, splash(7, 50.0) if key == "respingo" else String(SHAPES[key][1]), tall / 100.0, 'fill-rule="evenodd"')
@@ -333,7 +335,15 @@ static func _ring(p: PackedVector3Array) -> String:
 	return out + "Z"
 
 
-static func _text(l: Dictionary, words: String, tall: float) -> String:
+## O desenho é feito com um nome curto, e o do atleta entra sozinho: o comprido estreita, e o muito comprido também
+## encolhe, para não dar a volta na perna.
+static func _snug(words: String, face: String) -> Vector2:
+	var fits := minf(1.0, float(letters("SILVAS", face).largura) / maxf(1.0, float(letters(words, face).largura)))
+	var high := minf(1.0, fits / 0.72)
+	return Vector2(fits, high)
+
+
+static func _text(l: Dictionary, words: String, tall: float, snug := Vector2.ONE) -> String:
 	if words == "":
 		return ""
 	var got := letters(words, String(l.letra))
@@ -355,7 +365,7 @@ static func _text(l: Dictionary, words: String, tall: float) -> String:
 		var turn := (at + float(row[2]) * 0.5) / radius
 		out += '<path transform="translate(%.1f %.1f) rotate(%.2f) translate(%.1f 73)" d="%s"/>' % [
 			radius * sin(turn), radius * (1.0 - cos(turn)), rad_to_deg(turn), -float(row[2]) * 0.5, row[0]]
-	var lean := 'transform="scale(%.4f) skewX(%.1f)"' % [k, -float(l.inclina)]
+	var lean := 'transform="scale(%.4f %.4f) skewX(%.1f)"' % [k * snug.x, k * snug.y, -float(l.inclina)]
 	var edge := ""
 	if float(l.borda) > 0.0:
 		edge = '<g %s fill="%s" stroke="%s" stroke-width="%.1f" stroke-linejoin="round">%s</g>' % [lean, l.cor2, l.cor2, float(l.borda) * 44.0, out]

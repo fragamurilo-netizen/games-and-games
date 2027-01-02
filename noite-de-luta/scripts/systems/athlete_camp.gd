@@ -12,6 +12,7 @@ extends RefCounted
 ## (força do sparring), partner, bout, week, plan (6 × 2 sessões), play {sessão: nota}, log, war (semanas de sparring
 ## forte), sore (sessões perdidas).
 const Day := preload("res://scripts/systems/gym_day.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const DAYS := ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 ## n: nome no quadro; m: minutos; r: esforço (0 a 10); fx: o que empurra; gym: aparelhos da academia que valem por ela.
 const SESSIONS := {
@@ -56,6 +57,19 @@ static func on(w: GameWorld, f: Fighter) -> bool:
 	return w != null and w.role == "atleta" and f != null and w.is_user_fighter(f)
 
 
+## A luta para a qual ele treina: a marcada ou, no circuito amador, o campeonato em que se inscreveu.
+static func bout(w: GameWorld, f: Fighter) -> Bout:
+	var b := Camp.bout_of(w, f)
+	return b if b != null else Am.date(w, f)
+
+
+## O adversário desta luta. No campeonato amador ninguém sabe antes do sorteio (só no interclubes).
+static func rival(w: GameWorld, f: Fighter, b: Bout) -> Fighter:
+	if b == null:
+		return null
+	return w.fighter(b.other(f.id)) if b.id >= 0 else Am.who(w, f, b.other(f.id))
+
+
 static func state(w: GameWorld, f: Fighter) -> Dictionary:
 	var s: Dictionary = w.athlete.get("rt", {})
 	if s.is_empty():
@@ -63,7 +77,7 @@ static func state(w: GameWorld, f: Fighter) -> Dictionary:
 		s = {"ctl": base, "atl": base * 0.8, "gas": 38.0, "pow": 36.0, "sharp": 34.0, "read": 0.0, "kg": snappedf(WeightPlan.walk_kg(f), 0.1),
 			"diet": -1, "hit": 1, "partner": -1, "bout": -1, "week": -1, "plan": [], "play": {}, "log": [], "war": 0, "sore": 0}
 		w.athlete["rt"] = s
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	var id := b.id if b != null else -1
 	var foe := b.other(f.id) if b != null else -1
 	if int(s.bout) == id and id >= 0 and int(s.get("foe", foe)) != foe:
@@ -99,9 +113,10 @@ static func phase(w: GameWorld, f: Fighter) -> String:
 
 
 static func _phase_at(w: GameWorld, f: Fighter, week: int) -> String:
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b == null or b.week - week > Camp.WEEKS:
-		return "volta" if not f.injury.is_empty() or week - f.last_fight_week in [1, 2] and f.last_fight_week >= 0 else "fora"
+		var last := maxi(f.last_fight_week, int(Am.state(w).get("last", -999)))
+		return "volta" if not f.injury.is_empty() or week - last in [1, 2] and last >= 0 else "fora"
 	var left := b.week - week
 	if left <= 0:
 		return "luta"
@@ -116,10 +131,16 @@ static func _phase_at(w: GameWorld, f: Fighter, week: int) -> String:
 static func proposal(w: GameWorld, f: Fighter, week: int) -> Array:
 	var ph := _phase_at(w, f, week)
 	var out: Array = (PLAN[ph] as Array).duplicate(true)
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b != null and ph in ["base", "auge", "afia"]:
-		var opp := w.fighter(b.other(f.id))
-		if opp != null:
+		var opp := rival(w, f, b)
+		if opp == null:
+			# Campeonato: a chave só sai no dia. O que seria estudo de um vira treino para qualquer um.
+			_swap(out, "rival", "queda")
+			_swap(out, "rival", "chao")
+			_swap(out, "video", "solto")
+			_swap(out, "video", "solto")
+		else:
 			match Camp.counter_attr(opp):
 				"def_queda":
 					_swap(out, "chao", "queda")
@@ -180,7 +201,7 @@ static func sync(w: GameWorld, f: Fighter) -> void:
 
 ## Por que esta sessão não cabe neste dia ("" = cabe).
 static func block(w: GameWorld, f: Fighter, kind: String, day: int) -> String:
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	var left := b.week - w.week if b != null else 99
 	match kind:
 		"spar":
@@ -198,6 +219,8 @@ static func block(w: GameWorld, f: Fighter, kind: String, day: int) -> String:
 		"rival", "video":
 			if b == null:
 				return I18n.t("Ainda não tem rival.")
+			if rival(w, f, b) == null:
+				return I18n.t("A chave só sai no dia.")
 		"fisio":
 			if w.user_team().balance < 90.0:
 				return I18n.t("Sem dinheiro no fundo.")
@@ -337,7 +360,7 @@ static func strain(s: Dictionary) -> float:
 static func _ctx(w: GameWorld, f: Fighter, real: bool) -> Dictionary:
 	var s := state(w, f)
 	var c := {"real": real, "diet": diet(w, f), "walk": WeightPlan.walk_kg(f)}
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	c["limit"] = limit(w, f)
 	c["cap"] = capacity(w, f)
 	var q := Camp.coach_quality(w, f, w.user_team()) if b != null and not f.camp.is_empty() else Day.coach_quality(w)
@@ -346,7 +369,7 @@ static func _ctx(w: GameWorld, f: Fighter, real: bool) -> Dictionary:
 	c["read_top"] = clampf(58.0 + q * 0.45, 60.0, 100.0)
 	var p := w.fighter(int(s.partner))
 	if p != null and b != null:
-		c["fit"] = likeness(p, w.fighter(b.other(f.id)))
+		c["fit"] = likeness(p, rival(w, f, b))
 		c["level"] = lerpf(0.86, 1.14, clampf((p.level() - f.level() + 10.0) / 20.0, 0.0, 1.0))
 	return c
 
@@ -355,7 +378,7 @@ static func _ctx(w: GameWorld, f: Fighter, real: bool) -> Dictionary:
 static func close_week(w: GameWorld, f: Fighter) -> Dictionary:
 	var s := state(w, f)
 	var rows := plan(w, f)
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	var was := form(w, f, s)
 	var kg := float(s.kg)
 	rows = _without(rows, lost(w, f))
@@ -449,7 +472,7 @@ static func risk_k(w: GameWorld, f: Fighter) -> float:
 ## A forma semana a semana até a luta com o quadro de hoje e o do técnico daqui para a frente:
 ## [{"w", "form", "kg", "s"}], a última linha é a noite. `now` experimenta outro quadro nesta semana.
 static func forecast(w: GameWorld, f: Fighter, now: Array = []) -> Array:
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b == null:
 		return []
 	var s := state(w, f).duplicate(true)
@@ -463,7 +486,7 @@ static func forecast(w: GameWorld, f: Fighter, now: Array = []) -> Array:
 			# Da segunda à sexta: a luta é no sábado.
 			_walk(s, rows, ctx, 5)
 		else:
-			ctx["diet"] = diet_for(float(s.kg), float(ctx.limit), b.week - wk) if int(state(w, f).diet) < 0 else int(state(w, f).diet)
+			ctx["diet"] = diet_for(float(s.kg), float(ctx.limit), b.week - wk, room(w, f)) if int(state(w, f).diet) < 0 else int(state(w, f).diet)
 			_walk(s, rows, ctx)
 		out.append({"w": wk, "form": form(w, f, s), "kg": float(s.kg), "s": s.duplicate()})
 	return out
@@ -494,7 +517,7 @@ static func arrival(w: GameWorld, f: Fighter, s: Dictionary) -> String:
 ## Como ele chega na noite. Na semana da luta já é quase certeza.
 static func night(w: GameWorld, f: Fighter) -> Dictionary:
 	var s := state(w, f).duplicate(true)
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b != null:
 		var ctx := _ctx(w, f, false)
 		for wk in range(w.week, b.week + 1):
@@ -552,41 +575,46 @@ static func limit(w: GameWorld, f: Fighter) -> float:
 	return WeightPlan.scale_limit(b, Promotions.rules_for_bout(w, b)) if b != null else WeightPlan.limit_of(f.division)
 
 
+## Quanto ainda pode passar do limite na segunda-feira da luta. No amador a balança é na manhã da luta: quase nada.
+static func room(w: GameWorld, f: Fighter) -> float:
+	return ENTRY if Camp.bout_of(w, f) != null or Am.date(w, f) == null else Am.EASY + 0.01
+
+
 const HABITS := ["relaxado", "controlado", "rigido"]
 
 
 ## A dieta valendo: a que ele escolheu ou a mais leve que ainda chega. Longe do camp é o hábito dele.
 static func diet(w: GameWorld, f: Fighter) -> int:
 	var s := state(w, f)
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b == null or b.week - w.week > Camp.WEEKS:
 		return maxi(0, HABITS.find(f.diet))
 	if int(s.diet) >= 0:
 		return int(s.diet)
-	return diet_for(float(s.kg), limit(w, f), b.week - w.week)
+	return diet_for(float(s.kg), limit(w, f), b.week - w.week, room(w, f))
 
 
 static func set_diet(w: GameWorld, f: Fighter, i: int) -> void:
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b == null or b.week - w.week > Camp.WEEKS:
 		WeightPlan.set_diet(w, f, HABITS[clampi(i, 0, 2)])
 	else:
 		state(w, f)["diet"] = clampi(i, 0, 2)
 
 
-static func diet_for(kg: float, top: float, weeks: int) -> int:
+static func diet_for(kg: float, top: float, weeks: int, over := ENTRY) -> int:
 	if weeks <= 0:
 		return 1
-	var need := (kg - top * (1.0 + ENTRY)) / maxf(kg, 1.0) / weeks * 100.0
+	var need := (kg - top * (1.0 + over)) / maxf(kg, 1.0) / weeks * 100.0
 	return 2 if need > 0.85 else (1 if need > 0.02 else 0)
 
 
 ## Quanto ele deveria pesar no fim desta semana para chegar na segunda-feira da luta sem susto.
 static func target(w: GameWorld, f: Fighter, week: int) -> float:
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	if b == null:
 		return WeightPlan.walk_kg(f)
-	var top := limit(w, f) * (1.0 + ENTRY)
+	var top := limit(w, f) * (1.0 + room(w, f))
 	var from := WeightPlan.walk_kg(f)
 	var t := clampf(1.0 - float(b.week - week) / float(Camp.WEEKS), 0.0, 1.0)
 	return maxf(top, lerpf(from, top, t)) if from > top else from
@@ -596,7 +624,7 @@ static func target(w: GameWorld, f: Fighter, week: int) -> float:
 static func need(w: GameWorld, f: Fighter) -> float:
 	var s := state(w, f)
 	var top := limit(w, f)
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	var kg := float(s.kg)
 	if b != null and b.week > w.week:
 		kg = float((forecast(w, f).back() as Dictionary).kg)
@@ -656,8 +684,8 @@ static func likeness_word(v: float) -> String:
 
 ## Quem pode treinar com ele: a turma da casa e dois que aceitam vir de fora (pagos por semana). [{"f", "fit", "cost"}]
 static func partners(w: GameWorld, f: Fighter) -> Array:
-	var b := Camp.bout_of(w, f)
-	var opp := w.fighter(b.other(f.id)) if b != null else null
+	var b := bout(w, f)
+	var opp := rival(w, f, b)
 	var out: Array = []
 	for m: Fighter in Day.mates(w, f, 12):
 		if Camp.contact_ok(m):
@@ -721,7 +749,7 @@ static func body_word(s: Dictionary) -> String:
 ## Uma frase sobre o que mais precisa de atenção hoje.
 static func eye(w: GameWorld, f: Fighter) -> String:
 	var s := state(w, f)
-	var b := Camp.bout_of(w, f)
+	var b := bout(w, f)
 	var left := b.week - w.week if b != null else 99
 	var rows := plan(w, f)
 	var spars := 0
@@ -733,8 +761,8 @@ static func eye(w: GameWorld, f: Fighter) -> String:
 	if left == 0:
 		if not b.weigh.is_empty():
 			return I18n.t("Passou pela balança. Agora come, bebe e dorme.") if not (b.weigh.get("missed", []) as Array).has(f.id) else I18n.t("O peso ficou para trás. Ganha a luta e a gente conversa.")
-		if need(w, f) > ENTRY * 1.25:
-			return I18n.t("Tem água demais para sair até sexta. Ninguém solta a sua mão agora.")
+		if need(w, f) > room(w, f) * 1.25:
+			return I18n.t("Tem água demais para sair até a balança. Ninguém solta a sua mão agora.")
 		return I18n.t("O trabalho está feito. Agora é guardar a mão e bater o peso.")
 	if strain(s) >= 1.5 and load_now > float(s.ctl) * 0.95:
 		return I18n.t("Você está se arrastando. Ou tira sessão do quadro, ou o corpo tira por você.")

@@ -72,6 +72,9 @@ func _draw() -> void:
 	var used := 0.0
 	if value != "":
 		var room := minf(size.x * (0.5 if caps else 0.34), maxf(60.0, size.x - 130.0))
+		if caps:
+			# Nome curto deixa a linha quase toda para o valor.
+			room = maxf(room, minf(size.x * 0.72, size.x - Fonts.cut(weight, wide).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x - 40.0))
 		var px_v := px - 3
 		var shade := ink if on else (tint if tint.a > 0.0 else UIColors.MUTED)
 		used = write(value, Rect2(top.end.x - room, top.position.y, room, top.size.y), px_v, 600.0, shade, HORIZONTAL_ALIGNMENT_RIGHT, 92.0) + 14.0

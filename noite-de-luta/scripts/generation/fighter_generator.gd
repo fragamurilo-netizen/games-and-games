@@ -210,7 +210,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if generated:
 		Profile.physique(f, rng, d, age)
 		Profile.training_build(f, w.week)
-		InkStudio.design(f,age)
+		InkWear.design(f, age)
 	else:
 		physique(f, rng, String(origin["c"]))
 	Persona.make(f, rng, String(origin["c"]))
@@ -524,9 +524,49 @@ static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, a
 		# A derrota ficou lá atrás, entre a segunda e a quinta luta: a série de hoje começa depois
 		# dela (antes sobrava "15-1 com 16 vitórias seguidas").
 		streak = mini(streak, int(rec["w"]) - 1 - absi(hash([f.id, "tropeco"])) % 4)
+	if generated and _promessa(f, rec, level, age):
+		streak = int(rec.w)
 	f.record = rec
 	f.streak = streak
 	f.amateur = _amateur_record(f, rng)
+
+
+## O promotor regional protege quem vende ingresso: boa parte dos bons de até 28 anos chega invicta ao fim das primeiras lutas. Só troca
+## a derrota do começo por vitória, pelo mesmo caminho; não gasta o sorteio de quem gera o mundo.
+static func _promessa(f: Fighter, rec: Dictionary, level: float, age: int) -> bool:
+	var n := int(rec.w) + int(rec.l)
+	if age > 28 or level < 53.0 or int(rec.l) < 1 or int(rec.l) > 2 or n < 4 or n > 10 or int(rec.get("d", 0)) + int(rec.get("nc", 0)) > 0:
+		return false
+	if float(absi(hash([f.face_seed, "promessa"])) % 1000) / 1000.0 >= (0.62 if int(rec.l) == 1 else 0.34):
+		return false
+	for k: String in ["ko", "sub", "dec"]:
+		rec[k + "_w"] = int(rec.get(k + "_w", 0)) + int(rec.get(k + "_l", 0))
+		rec[k + "_l"] = 0
+	rec.w = n
+	rec.l = 0
+	return true
+
+
+## Quem os olheiros acham num ginásio pequeno já chega com cartel: quatro a oito lutas e, em sete de cada dez casos, nenhuma derrota.
+## O mundo do jogo mostra dois mil atletas, e o de verdade tem dezenas de milhares: é desse resto que sai metade do Contender Series.
+static func do_interior(f: Fighter, age: int, clean := false) -> void:
+	var h := absi(hash([f.face_seed, "interior"]))
+	var n := 4 + h % 5 + int(clean and h % 3 == 0) * 2
+	var lost := int((h / 7) % 10 >= 7 and not clean)
+	var stop := clampf(float(DataDB.division(f.division).get("ko", 1.0)) * 0.50, 0.24, 0.66)
+	var before := int(f.record.w) - int(f.record.l)
+	for k: String in f.record:
+		f.record[k] = 0
+	for i in n:
+		var luck := float(absi(hash([f.face_seed, i, "interior"])) % 1000) / 1000.0
+		var how := "ko" if luck < stop else ("sub" if luck < stop + 0.25 else "dec")
+		var side := "l" if lost == 1 and i == h % 3 else "w"
+		f.record[side] = int(f.record[side]) + 1
+		f.record[how + "_" + side] = int(f.record.get(how + "_" + side, 0)) + 1
+	f.streak = n if lost == 0 else n - 1 - h % 3
+	f.vida["estreia_mma"] = maxi(18, mini(int(f.vida.get("estreia_mma", age)), age - ceili(n / 2.6)))
+	f.rating += 2.0 * (int(f.record.w) - int(f.record.l) - before)
+	f.popularity = clampf(f.popularity + 0.6 * n, 1.0, 90.0)
 
 
 ## Cartel amador: quem veio da luta olímpica, do judô ou do muay thai de estádio quase não fez

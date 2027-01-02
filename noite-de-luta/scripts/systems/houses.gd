@@ -950,6 +950,7 @@ static func book_cards(w: GameWorld) -> void:
 			if data().has(code):
 				events.append([ev, code])
 	events.sort_custom(func(x: Array, y: Array) -> bool: return x[0].week < y[0].week if x[0].week != y[0].week else x[0].id < y[0].id)
+	var open := {} if events.is_empty() else _soltos(w)
 	for it: Array in events:
 		var ev: FightEvent = it[0]
 		var code: String = it[1]
@@ -962,14 +963,18 @@ static func book_cards(w: GameWorld) -> void:
 			continue
 		var pool: Array = roster(w, code).filter(func(f: Fighter) -> bool:
 			return f.is_pro() and not w.is_user_fighter(f) and f.bout_id < 0 and not _saved_for_belt(w, code, f) and _ready(w, f, ev))
+		# A promessa invicta passa na frente de quem espera há mais tempo.
+		var turn := {}
+		for f: Fighter in pool:
+			turn[f.id] = f.last_fight_week - (int(Matchmaker.VEZ) if Matchmaker.protegida(w, f) else 0)
 		pool.sort_custom(func(a: Fighter, b: Fighter) -> bool:
-			return a.last_fight_week < b.last_fight_week if a.last_fight_week != b.last_fight_week else a.id < b.id)
+			return turn[a.id] < turn[b.id] if turn[a.id] != turn[b.id] else a.id < b.id)
 		for f: Fighter in pool:
 			if ev.bouts.size() >= cap:
 				break
 			if f.bout_id >= 0:
 				continue
-			var best := _rival_for(w, code, f, pool)
+			var best := _rival_for(w, code, f, pool, ev, open)
 			if best != null:
 				Matchmaker.make_bout(w, ev, f, best, false, false)
 
@@ -985,21 +990,44 @@ static func _saved_for_belt(w: GameWorld, code: String, f: Fighter) -> bool:
 	return champ == f or interim(w, code, f.division) == f
 
 
-static func _rival_for(w: GameWorld, code: String, f: Fighter, pool: Array) -> Fighter:
+## Quem luta sem casa, por categoria: é dessa lista que sai o adversário da promessa quando o elenco não tem um na medida.
+static func _soltos(w: GameWorld) -> Dictionary:
+	var out := {}
+	for f: Fighter in w.fighters.values():
+		if f.retired or not f.is_pro() or f.bout_id >= 0 or int(f.record.l) == 0 or not f.injury.is_empty() or w.is_user_fighter(f) \
+				or Promotions.on_roster(w, f) or Leagues.signed(f) or Rival.signed(f) or exclusive(w, f) or Reality.busy(f) or Promotions._holds_cont_belt(w, f):
+			continue
+		if not out.has(f.division):
+			out[f.division] = []
+		(out[f.division] as Array).append(f)
+	return out
+
+
+static func _rival_for(w: GameWorld, code: String, f: Fighter, pool: Array, ev: FightEvent = null, open := {}) -> Fighter:
 	var lst := ranking(w, code, f.division)
 	var mine := lst.find(f.id)
 	var best: Fighter = null
 	var cost := INF
+	var young := Matchmaker.protegida(w, f)
 	for o: Fighter in pool:
 		if o == f or o.bout_id >= 0 or o.division != f.division or not Matchmaker.can_face(w, f, o):
 			continue
 		var gap := absf(f.rating - o.rating)
-		if gap > 230.0 or absf(f.level() - o.level()) > 17.0:
+		if gap > (420.0 if young else 230.0) or absf(f.level() - o.level()) > (26.0 if young else 17.0):
 			continue
-		var c := gap / 14.0 + absi(mine - lst.find(o.id)) * 0.8 + Matchmaker.form_cost(f, o) - Rivalry.pull(w, f, o) - Matchmaker.style_pull(f, o)
+		var c := Matchmaker.promessa_cost(w, f, o, gap / 14.0 + absi(mine - lst.find(o.id)) * 0.8) + Matchmaker.form_cost(f, o) - Rivalry.pull(w, f, o) - Matchmaker.style_pull(f, o)
 		if c < cost:
 			cost = c
 			best = o
+	if young and ev != null and cost > 3.0:
+		var here := Promotions.circuit_of_nation(ev.nation)
+		for o: Fighter in open.get(f.division, []):
+			if o.bout_id >= 0 or o.level() > f.level() or not _ready(w, o, ev) or not Matchmaker.can_face(w, f, o):
+				continue
+			var c := Matchmaker.promessa_cost(w, f, o, 0.0) + Matchmaker.form_cost(f, o) + (1.0 if Promotions.circuit_of(o) == here else 3.5)
+			if c < cost:
+				cost = c
+				best = o
 	return best
 
 

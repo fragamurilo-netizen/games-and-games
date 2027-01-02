@@ -209,6 +209,9 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 	var half := Vector2(base.x * float(out.length), base.y * float(out.width)) * 0.5
 	var room := sqrt(maxf(0.1, FOLGA * FOLGA - half.length_squared())) / base.w
 	out["height"] = clampf(minf(lerpf(1.0, _curve(QUADRIL, m.altura) / usual.z, full), maxf(room, 0.0)), 0.92, 1.06)
+	out["own"] = k
+	if k > 0.0 and float(m.altura) < 0.9:
+		out["low"] = true
 	out["bounce"] = clampf(lerpf(1.0, 0.10 + 0.92 * float(m.quica), [0.35, 0.7, 1.0][int(m.fonte)]), 0.20, 1.90)
 	# A mão desce longe do outro; a guarda alta quase não solta, e a que já é baixa não tem para onde descer.
 	out["loose"] = clampf(1.22 - 0.20 * (float(m.mao_f) + float(m.mao_t) - 2.0), 0.42, 1.05)

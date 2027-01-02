@@ -27,7 +27,7 @@ static func make(fields: Array, group: String, data: Dictionary) -> SpecList:
 
 ## Esta escolha tem opções demais para as setas, ou desenhos para mostrar.
 static func wide(f: Dictionary) -> bool:
-	return f.tipo == "lista" and ((f.ops as Array).size() > MANY or f.has("mini"))
+	return f.tipo == "lista" and ((f.ops as Array).size() > MANY or f.has("mini") or f.has("retrato"))
 
 
 func _add(f: Dictionary, v: Variant, data: Dictionary) -> void:
@@ -48,6 +48,8 @@ func _add(f: Dictionary, v: Variant, data: Dictionary) -> void:
 			row = OptionRow.toggle(name_, v, say, note)
 		"cor":
 			row = TintRow.make(name_, v, opened.emit.bind(f), note)
+		"gente":
+			row = PersonRow.make(f, v, opened.emit.bind(f), note)
 		_:
 			row = OptionRow.go(name_, opened.emit.bind(f), note, DesignSpec.shown(f, v))
 	_fields.append(f)
@@ -64,7 +66,7 @@ func _items(f: Dictionary, list: Array, data: Dictionary) -> void:
 	for n in list.size():
 		var i := list.size() - 1 - n
 		var it: Dictionary = list[i]
-		var row := LibraryRow.make({"id": str(i), "nome": (f.rotulo as Callable).call(it), "origem": "", "autor": ""}, I18n.t("Escondida") if bool(it.get("oculta", false)) else "", entered.emit.bind(f, i))
+		var row := LibraryRow.make({"id": str(i), "nome": (f.rotulo as Callable).call(it), "origem": "", "autor": ""}, I18n.t("Escondida") if bool(it.get("oculta", false)) else ((f.onde as Callable).call(it) if f.has("onde") else ""), entered.emit.bind(f, i))
 		row.name = "Peca%d" % i
 		if f.has("mini"):
 			row.thumb = (f.mini as Callable).call(it, data)
@@ -85,7 +87,7 @@ func row_of(k: String) -> OptionRow:
 ## Mostra só as linhas que fazem sentido com o resto da ficha.
 func sync(data: Dictionary) -> void:
 	for f: Dictionary in _fields:
-		if f.has("so"):
+		if f.has("so") or f.has("mostra"):
 			(_rows[f.k] as OptionRow).visible = DesignSpec.visible(f, data)
 
 
@@ -94,7 +96,7 @@ func show_data(data: Dictionary) -> void:
 	for f: Dictionary in _fields:
 		var row: OptionRow = _rows[f.k]
 		var v: Variant = data.get(f.k, f.ini)
-		if row.kind == OptionRow.Kind.GO and not row is TintRow:
+		if row.kind == OptionRow.Kind.GO and not row is TintRow and not row is PersonRow:
 			row.values = [[0, DesignSpec.shown(f, v)]]
 			row._tell()
 		else:

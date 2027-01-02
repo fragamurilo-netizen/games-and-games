@@ -8,10 +8,11 @@ uniform bool sheet = false;
 uniform int kind = 0;
 uniform vec4 tint : source_color, color_conversion_disabled = vec4(1.);
 uniform vec4 second : source_color, color_conversion_disabled = vec4(.5);
-uniform float unit = 4.08; // unidades do palco por metro
+uniform float unit = 3.85; // unidades do palco por metro
 uniform float fine = 1.;   // 0 no celular mais simples
 uniform float lift = 1.;   // quanto da luz assada aparece
 uniform float sun = .30;   // quanto das luzes do motor cai no cenário (em quem anda elas caem inteiras)
+uniform mat4 undo = mat4(1.); // desfaz o giro do lugar inteiro (sparring: o salão gira com a lona), para o desenho não correr
 varying vec3 wp;
 varying vec3 lp;
 varying vec3 span;
@@ -35,7 +36,7 @@ float cn(vec2 p) {
 }
 
 void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz / unit;
+	wp = (undo * MODEL_MATRIX * vec4(VERTEX, 1.)).xyz / unit;
 	if (sheet) {
 		baked = COLOR.rgb * 2.;
 		paint = tint.rgb;
@@ -57,6 +58,7 @@ void vertex() {
 void fragment() {
 	int m = int(mat_id + .5);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz);
+	nw = mat3(undo) * nw;
 	vec3 a = abs(nw);
 	// Plano de desenho: o eixo mais de frente para a normal.
 	vec2 p = a.y > a.x && a.y > a.z ? wp.xz : (a.x > a.z ? wp.zy : wp.xy);
@@ -160,6 +162,19 @@ void fragment() {
 		col = mix(second.rgb, col * (.95 + .08 * ch(floor(q))), h);
 		rough = .16 + .05 * broad;
 		spec = .75;
+	} else if (m == 14) { // quadra: ripa fina de madeira envernizada
+		vec2 q = vec2(p.y / .062, p.x);
+		float row = floor(q.x);
+		float shift = ch(vec2(row, 7.)) * 5.;
+		float board = floor(q.y / 1.15 + shift);
+		float tone = ch(vec2(row, board));
+		float seen = 1. - smoothstep(.010, .045, px);
+		float grain = cn(vec2(q.x * 3. + tone * 31., q.y * 2.3)) * seen;
+		float gap = min(fract(q.x), 1. - fract(q.x)) * .062;
+		h = mix(1., smoothstep(0., .0014 + px * .7, gap), .55 * seen);
+		col *= mix(1., .82 + .30 * tone, mix(.45, 1., seen)) * (.93 + .12 * grain) * (.94 + .10 * broad);
+		rough = .20 + .10 * broad;
+		spec = .62;
 	} else {
 		col *= .96 + .07 * broad;
 	}
