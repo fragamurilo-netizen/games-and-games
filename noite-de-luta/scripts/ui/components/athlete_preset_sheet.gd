@@ -96,16 +96,15 @@ static func add_collections(parent: VBoxContainer, cb: Callable, sex := "") -> v
 		var matches: Array = pack.modelos.filter(func(p: Dictionary): return sex == "" or p.sexo == sex)
 		if matches.is_empty():
 			continue
-		var hint := I18n.t("Coleção  ·  1 modelo") if matches.size() == 1 else I18n.t("Coleção  ·  %d modelos") % matches.size()
-		parent.add_child(UIKit.menu_row("users", pack.nome, hint, _open_collection.bind(pack.nome, matches, cb)))
+		var hint := I18n.t("1 modelo") if matches.size() == 1 else I18n.t("%d modelos") % matches.size()
+		parent.add_child(ProgrammeLine.make(pack.nome, hint, _open_collection.bind(pack.nome, matches, cb)))
 
 
 static func _open_collection(title: String, models: Array, cb: Callable) -> void:
-	var sheet := UIKit.vbox(8)
-	sheet.add_child(UIKit.section_header(title, I18n.t("Voltar"), UIManager.close_modal))
+	var sheet := UIKit.vbox(0)
+	sheet.add_child(UIKit.label(title, "Title", true))
 	for p: Dictionary in models:
-		var detail := Styles.name(p.ficha.base) + "   ·   " + ("F" if p.sexo == "f" else "M")
-		sheet.add_child(UIKit.menu_row("", p.nome, detail, func():
+		sheet.add_child(ProgrammeLine.say(p.nome, I18n.t(Styles.name(p.ficha.base)), func():
 			UIManager.close_modal()
 			cb.call(p)))
 	UIManager.show_modal(sheet, true)

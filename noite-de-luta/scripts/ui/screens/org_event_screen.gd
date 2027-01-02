@@ -25,12 +25,12 @@ func _lines(w: GameWorld, ev: FightEvent, fights: Array, main: Bout) -> Array:
 	var open := _open(ev)
 	var out: Array = []
 	if ev.closed:
-		out.append(_money(I18n.t("Contas da noite"), ev.report, ev.ppv))
+		out.append(_money(w, ev, I18n.t("Contas da noite"), ev.report))
 	elif open:
 		if not fights.is_empty() and not ev.report.has("sales"):
 			out.append(DuelSheet.hype_line(Hype.event(w, ev)))
 		var pr := Org.projection(w, ev)
-		out.append(_money(I18n.t("Previsão das contas"), pr, ev.ppv))
+		out.append(_money(w, ev, I18n.t("Previsão das contas"), pr))
 		var cap := maxi(1, int(pr.get("capacity", 1)))
 		var want := float(pr.get("demand", 0)) / cap
 		out.append(ProgrammeLine.make(I18n.t("Sede e ingressos"), I18n.t("%d%% da casa") % int(minf(100.0, want * 100.0)), UIManager.push.bind("venue", {"id": ev.id}),
@@ -55,13 +55,12 @@ func _lines(w: GameWorld, ev: FightEvent, fights: Array, main: Bout) -> Array:
 	return out
 
 
-static func _money(title: String, r: Dictionary, ppv: bool) -> Control:
+static func _money(w: GameWorld, ev: FightEvent, title: String, r: Dictionary) -> Control:
 	var profit := float(r.get("profit", 0.0))
 	return ProgrammeLine.make(title, Fmt.money(profit), func():
-		var v := UIKit.vbox(UITokens.S1)
+		var v := UIKit.vbox(UITokens.S2)
 		v.custom_minimum_size.x = 560
-		v.add_child(UIKit.label(title, "Title"))
-		OrgKit.money_rows(v, r, ppv)
+		v.add_child(OrgKit.accounts(w, ev, r, title))
 		UIManager.show_modal(v, true), UIColors.GREEN if profit >= 0.0 else UIColors.RED)
 
 

@@ -7,10 +7,11 @@ extends Node
 ## Cada item da LISTA (separados por vírgula): `nome`, `area.nome` (troca a aba), com opções coladas:
 ##   `:chave=valor` (repete) · `~600` rola até 600 · `!metodo` chama um método da tela depois de abrir ·
 ##   `?Texto` aperta o botão que tem esse texto (repete: `?Equipe?Miller` aperta um e depois o outro).
-## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @offer.
+## Valores especiais: @me (primeiro atleta da casa), @rival, @champ, @bout, @event, @noite, @bonus, @fechada, @offer, @alvo (quem aceita ouvir um desafio).
 ## Com --fixed-fps 60 o desenho fica desligado nas esperas. Não use partículas de GPU nas telas fotografadas.
 
 const AthleteCareer := preload("res://scripts/systems/athlete_career.gd")
+const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 
 var out_dir := "user://shots"
 var prefix := ""
@@ -78,6 +79,12 @@ func _take(whole: String) -> void:
 		if name not in ["hub", "menu"] or not params.is_empty():
 			UIManager.push(name, params)
 	await _frames(10)
+	# As telas de exibição leem os elencos antes de montar.
+	var guard := 0
+	while UIManager.current().get("_loaded") == false and guard < 6000:
+		await get_tree().process_frame
+		guard += 1
+	await _frames(6)
 	if method != "":
 		UIManager.current().call(method)
 		await _frames(6)
@@ -89,13 +96,19 @@ func _take(whole: String) -> void:
 		await _frames(4)
 	# Retrato novo é fotografado num SubViewport: precisa do desenho ligado.
 	RenderingServer.render_loop_enabled = Portraits.pending() > 0
-	var guard := 0
+	guard = 0
 	while Portraits.pending() > 0 and guard < 1200:
 		await get_tree().process_frame
 		guard += 1
 	# A vitrine do cinturão lê a peça em segundo plano e imprime a gravação num SubViewport.
 	guard = 0
 	while guard < 600 and get_tree().get_nodes_in_group(BeltStage.SIDE).any(func(s: Node) -> bool: return s.is_visible_in_tree() and (s._belt == null or s._belt.ink.texture == null)):
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		guard += 1
+	# O corpo em 3D da seleção é montado e fotografado um por vez.
+	guard = 0
+	while guard < 600 and UIManager.current().find_children("*", "Control", true, false).any(_body_due):
 		RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
 		guard += 1
@@ -109,6 +122,10 @@ func _take(whole: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s%02d_%s.png" % [out_dir, prefix, _n, label])
 	RenderingServer.render_loop_enabled = false
 	print("[foto] ", whole)
+
+
+func _body_due(n: Node) -> bool:
+	return n.get_script() == Figure and n.is_visible_in_tree() and n._f != null and n._tex == null and n._flat == null
 
 
 func _press(words: String) -> void:
@@ -144,8 +161,27 @@ func _value(v: String) -> Variant:
 				if not e.done and (next == null or e.week < next.week):
 					next = e
 			return next.id if next != null else -1
+		"@noite", "@bonus", "@fechada":
+			# A noite de luta: o mundo anda até a semana do card. Em @bonus as lutas já aconteceram; em @fechada, as contas.
+			var ev := w.event(int(_value("@event")))
+			w.week = ev.week
+			FightWeek.resolve_default(w, ev)
+			if v != "@noite":
+				for b: Bout in Org.event_bouts(w, ev):
+					if b.status == "marcada":
+						Career.simulate(w, b)
+			if v == "@fechada":
+				Org.close_event(w, ev, Org.auto_bonuses(w, ev))
+			return ev.id
 		"@offer":
 			return int(w.offers[0]["id"]) if not w.offers.is_empty() else -1
+		"@alvo":
+			# Alguém que aceitaria ouvir o desafio de um atleta da casa.
+			for mine: Fighter in w.user_fighters():
+				for f: Fighter in w.fighters.values():
+					if f.division == mine.division and Matchmaker.challenge_block_reason(w, mine, f) == "":
+						return f.id
+			return -1
 		"@set":
 			for o: Dictionary in w.offers:
 				if int(o.get("set", -1)) >= 0:

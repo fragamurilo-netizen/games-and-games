@@ -594,6 +594,8 @@ func _theater_buttons() -> void:
 			_theater.extra.add_child(again)
 		_theater.extra.add_child(UIKit.button("Ver resultado", "PrimaryButton", _leave_cinema))
 		_theater.extra.visible = true
+		# Revanche e resultado aparecem com o fim da luta, somem durante a cerimônia e voltam quando ela acaba.
+		_theater.wake()
 		_show_over = false
 		set_process(true)
 

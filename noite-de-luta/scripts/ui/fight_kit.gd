@@ -366,41 +366,21 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 	var v := UIKit.vbox(0)
 	v.add_child(bodies(w, fa, fb, 300))
 	var rows := [
-		["Cartel", fa.record_text() if fa.is_pro() else "Amador", fb.record_text() if fb.is_pro() else "Amador"],
-		["Ranking", w.rank_text(fa), w.rank_text(fb)],
-		["Idade", str(w.age_of(fa)), str(w.age_of(fb))],
-		["Altura", Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
-		["Envergadura", "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
-		["Base", fa.stance_name(), fb.stance_name()],
-		["Estilo", fa.style_label(), fb.style_label()],
-		["Arte de base", Styles.describe(fa), Styles.describe(fb)],
-		["Nível", str(fa.level()), str(fb.level())],
+		[I18n.t("Cartel"), fa.record_text() if fa.is_pro() else I18n.t("Amador"), fb.record_text() if fb.is_pro() else I18n.t("Amador")],
+		[I18n.t("Ranking"), I18n.t(w.rank_text(fa)), I18n.t(w.rank_text(fb))],
+		[I18n.t("Idade"), str(w.age_of(fa)), str(w.age_of(fb))],
+		[I18n.t("Altura"), Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
+		[I18n.t("Envergadura"), "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
+		[I18n.t("Base"), I18n.t(fa.stance_name()), I18n.t(fb.stance_name())],
+		[I18n.t("Estilo"), I18n.t(fa.style_label()), I18n.t(fb.style_label())],
+		[I18n.t("Arte de base"), I18n.t(Styles.describe(fa)), I18n.t(Styles.describe(fb))],
+		[I18n.t("Nível"), str(fa.level()), str(fb.level()), fa.level(), fb.level()],
 	]
 	for key: String in ["contra", "entrada", "controle", "escape"]:
-		rows.append([I18n.t(FightSkills.NAMES[key]), str(roundi(FightSkills.rating(fa, key))), str(roundi(FightSkills.rating(fb, key)))])
-	for r: Array in rows:
-		var h := UIKit.hbox(8)
-		h.custom_minimum_size.y = 46
-		var a := UIKit.label(String(r[1]), "H3")
-		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		a.size_flags_stretch_ratio = 1.2
-		a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		h.add_child(a)
-		var c := UIKit.label(String(r[0]), "Caps", true)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(c)
-		var b := UIKit.label(String(r[2]), "H3")
-		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_stretch_ratio = 1.2
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		h.add_child(b)
-		v.add_child(h)
-		var line := ColorRect.new()
-		line.color = UITokens.HAIRLINE
-		line.custom_minimum_size.y = 1
-		v.add_child(line)
+		var x := roundi(FightSkills.rating(fa, key))
+		var y := roundi(FightSkills.rating(fb, key))
+		rows.append([I18n.t(FightSkills.NAMES[key]), str(x), str(y), x, y])
+	v.add_child(DuelTable.make("", "", rows))
 	if fa.is_pro() and fb.is_pro():
 		v.add_child(UIKit.gap(UITokens.S1))
 		v.add_child(UIKit.button("Comparar estatísticas", "GhostButton", UIManager.push.bind("fighter_stats", {"id": fa.id, "vs": fb.id})))
