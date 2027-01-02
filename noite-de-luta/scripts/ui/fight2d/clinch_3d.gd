@@ -96,18 +96,21 @@ func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
 	return out
 
 
-## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos.
+## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos. Ele já sobe
+## com o joelho a um palmo da lona: a separação dos corpos, que vem depois, pode pousar o joelho neste mesmo quadro.
 func _kneel_down(i: int, p: PackedVector3Array) -> void:
 	var m := _build[i]
 	for s in 2:
-		if p[KN + s].y >= 0.44 * m.u:
+		var down := 1.0 - smoothstep(0.44, 0.75, p[KN + s].y / m.u)
+		if down <= 0.0:
 			continue
 		p[KN + s].y = maxf(p[KN + s].y, 0.30 * m.u)
 		var way := p[AN + s].direction_to(p[TO + s])
 		if way.slide(Vector3.UP).normalized().dot((p[KN + s] - p[AN + s]).slide(Vector3.UP).normalized()) < 0.2 or p[AN + s].y >= 0.38 * m.u:
 			continue
-		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], 0.38 * m.u)
-		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, 0.04 * m.u)
+		var tip := lerpf(p[TO + s].y, 0.04 * m.u, down)
+		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], lerpf(p[AN + s].y, 0.38 * m.u, down))
+		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, tip)
 
 
 ## A ficha da pegada ou da defesa de queda em curso.
